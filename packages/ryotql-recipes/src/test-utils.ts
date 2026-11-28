@@ -197,9 +197,9 @@ const conjunctsOf = (predicate: Predicate): ReadonlyArray<Predicate> =>
  */
 const correlatedMatches = (
 	query: {
+		readonly where?: Predicate | undefined;
+		readonly joins?: undefined | ReadonlyArray<Join>;
 		readonly from: { readonly table: string; readonly alias: string };
-		readonly joins?: ReadonlyArray<Join>;
-		readonly where?: Predicate;
 	},
 	outer: JoinedRows,
 	store: Store,
