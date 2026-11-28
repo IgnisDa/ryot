@@ -240,7 +240,7 @@ const keepsCoverage = Effect.fnUntraced(function* <E, R>(
 		later.length < sinceLimit &&
 		added.every((event) => later.every((existing) => compareHistory(event, existing) > 0)) &&
 		!(simultaneous && added.some(isExplicitCompletion));
-	if (!append) {
+	if (!append || (input.subject.terminal && input.previous.terminal !== true)) {
 		return false;
 	}
 	const episodes = added.filter(
@@ -251,10 +251,7 @@ const keepsCoverage = Effect.fnUntraced(function* <E, R>(
 	if (episodes.length === 0) {
 		return true;
 	}
-	if (
-		input.previous.waiting === true ||
-		(input.subject.terminal && input.previous.terminal !== true)
-	) {
+	if (input.previous.waiting === true) {
 		return false;
 	}
 	return (

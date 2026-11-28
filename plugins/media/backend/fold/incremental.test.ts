@@ -486,6 +486,37 @@ describe("incremental media history", () => {
 	);
 
 	it.effect(
+		"replays an append that touches no episode once the show newly became terminal, completing its covered cycle",
+		() =>
+			Effect.gen(function* () {
+				const ongoing = { id: "show", episodic: true, terminal: false, entitySchemaSlug: "show" };
+				const inventory = Array.from({ length: 3 }, (_, index) => storedId("episode", index));
+				const history = Array.from({ length: 3 }, (_, index) => episodeCompletion(index));
+				const stored = yield* settle("full", ongoing, inventory, empty, history, { rows: 0 });
+				expect(stored.value).toMatchObject({ terminal: false, occurrences: [] });
+				const ended = { ...ongoing, terminal: true };
+				const dropped = {
+					...base(storedId("dropped", 0), "2021-01-01T00:00:00.000Z", {
+						entityId: "show",
+						sessionEntityId: null,
+						entitySchemaSlug: "show",
+					}),
+					eventSchemaSlug: "dropped",
+					properties: { consumptionBasis: { unit: "episodes" } },
+				};
+				const appended = [...history, dropped];
+				const incremental = yield* settle("incremental", ended, inventory, stored, appended, {
+					rows: 0,
+				});
+				const full = yield* settle("full", ended, inventory, stored, appended, { rows: 0 });
+				expect(incremental.history).toEqual(full.history);
+				expect(incremental.value).toEqual(full.value);
+				expect(full.value.occurrences).toMatchObject([{ rule: "coverage", covered: 3 }]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
 		"folds an append to a show whose completion was deleted without replaying, and replays one while a lapsed completion's closing episode is in the open cycle, restoring it",
 		() =>
 			Effect.gen(function* () {
