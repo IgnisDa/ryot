@@ -11,9 +11,12 @@ import {
 } from "@ryot-app/plugin-backend-sdk/automation";
 import type { ChangeSet, IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { inMemoryRyotql } from "@ryot-app/ryotql-recipes/test-utils";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 
 const timestamp = "2026-01-01T00:00:00.000Z";
+
+const mediaOwner = "media-owner";
 
 export const execution = { metadata: {}, startedAt: timestamp, sandboxScriptId: "script-test" };
 
@@ -58,8 +61,8 @@ export const eventAutomationContext = (
 				occurredAt: timestamp,
 				entitySchemaSlug: "movie",
 				eventSchemaSlug: "event-schema-1",
-				eventSchemaPluginId: PluginId.make("media-owner"),
-				entitySchemaPluginId: PluginId.make("media-owner"),
+				eventSchemaPluginId: PluginId.make(mediaOwner),
+				entitySchemaPluginId: PluginId.make(mediaOwner),
 				...overrides,
 				sessionEntityId: overrides.sessionEntityId ?? null,
 			},
@@ -99,8 +102,8 @@ const policyEventDraft = {
 	sessionEntityId: null,
 	entitySchemaSlug: "movie",
 	eventSchemaSlug: "event-schema-1",
-	eventSchemaPluginId: PluginId.make("media-owner"),
-	entitySchemaPluginId: PluginId.make("media-owner"),
+	eventSchemaPluginId: PluginId.make(mediaOwner),
+	entitySchemaPluginId: PluginId.make(mediaOwner),
 };
 
 const policyInput = (payload: Record<string, unknown>) =>
@@ -146,7 +149,7 @@ export const entityRecord = (
 	createdAt: timestamp,
 	updatedAt: timestamp,
 	entitySchemaSlug: "entity-schema-1",
-	entitySchemaPluginId: PluginId.make("media-owner"),
+	entitySchemaPluginId: PluginId.make(mediaOwner),
 	...overrides,
 });
 
@@ -162,8 +165,8 @@ export const eventRecord = (
 	sessionEntityId: null,
 	eventSchemaSlug: "event-schema-1",
 	entitySchemaSlug: "entity-schema-1",
-	eventSchemaPluginId: PluginId.make("media-owner"),
-	entitySchemaPluginId: PluginId.make("media-owner"),
+	eventSchemaPluginId: PluginId.make(mediaOwner),
+	entitySchemaPluginId: PluginId.make(mediaOwner),
 	...overrides,
 });
 
@@ -239,37 +242,29 @@ export const httpFailure = (message = "request failed") => Effect.fail({ message
 export const toRecord = (value: unknown): Record<string, unknown> =>
 	isObjectRecord(value) ? value : {};
 
-export const containmentRyotql =
-	(containers: Readonly<Record<string, string>> = {}) =>
-	(document: unknown) => {
-		const requested = JSON.stringify(document);
-		return Effect.succeed(
-			ryotqlRows(
-				"containers",
-				Object.entries(containers)
-					.filter(([childId]) => requested.includes(`"${childId}"`))
-					.map(([childId, containerId]) => ({ childId, containerId })),
-			),
-		);
-	};
+/** Answers the containment reads from `containers`, keyed by child ID, as season and episode links. */
+export const containmentRyotql = (containers: Readonly<Record<string, string>> = {}) =>
+	inMemoryRyotql({
+		pluginId: mediaOwner,
+		tables: {
+			relationship: Object.entries(containers).map(([childId, containerId]) => ({
+				sourceEntityId: containerId,
+				targetEntityId: childId,
+				id: `containment-${childId}`,
+				relationshipSchemaSlug: "show-season-to-show-episode",
+			})),
+		},
+	});
 
 /** Answers an integration push's reads: its entity, then the slug of that entity's provider. */
-export const integrationPushRyotql =
-	(
-		entity: null | undefined | typeof AutomationEntitySnapshot.Encoded,
-		providerSlugs: Readonly<Record<string, string>>,
-	) =>
-	(document: unknown) => {
-		const requested = JSON.stringify(document);
-		if (requested.includes('"sandboxProvider"')) {
-			return hostSuccess(
-				ryotqlRows(
-					"provider",
-					Object.entries(providerSlugs)
-						.filter(([providerId]) => requested.includes(`"${providerId}"`))
-						.map(([, slug]) => ({ slug })),
-				),
-			);
-		}
-		return entity ? hostSuccess(ryotqlRows("entities", [entity])) : hostFailure();
-	};
+export const integrationPushRyotql = (
+	entity: null | undefined | typeof AutomationEntitySnapshot.Encoded,
+	providerSlugs: Readonly<Record<string, string>>,
+) =>
+	inMemoryRyotql({
+		pluginId: mediaOwner,
+		tables: {
+			entity: entity ? [entity] : [],
+			sandboxProvider: Object.entries(providerSlugs).map(([id, slug]) => ({ id, slug })),
+		},
+	});
