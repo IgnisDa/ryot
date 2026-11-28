@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 
 import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
 import { SandboxRunError } from "@ryot-app/contract/errors";
+import { dataJsonSourceReference } from "@ryot-app/contract/modules/imports/data-json";
 import { ImportRunId, PluginId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
 import { UTC } from "@ryot-app/contract/schema/time-zone";
 import { fixtureManifest } from "@ryot-app/contract/testing";
@@ -107,6 +108,7 @@ const serviceCase = (
 		readonly admissionKey: string;
 		readonly existing: null | { readonly id: ImportRunId; readonly admitted: boolean };
 	},
+	reference = source.reference,
 ) =>
 	Effect.gen(function* () {
 		const events: string[] = [];
@@ -243,7 +245,7 @@ const serviceCase = (
 		const exit = yield* Effect.flatMap(ImportsService, (service) =>
 			service.startImportRun(
 				user,
-				{ apiKey: "secret", source: source.reference },
+				{ apiKey: "secret", source: reference },
 				admission === undefined ? undefined : { admissionKey: admission.admissionKey },
 			),
 		).pipe(
@@ -351,6 +353,21 @@ it.effect(
 				"dispatch",
 			]);
 			expect(result.admissionKeys).toEqual(["part"]);
+		}),
+	testTimeout,
+);
+it.effect(
+	"refuses an admission key for a data-json submission, which its submission key identifies",
+	() =>
+		Effect.gen(function* () {
+			const result = yield* serviceCase(
+				"success",
+				{},
+				{ existing: null, admissionKey: "part" },
+				dataJsonSourceReference,
+			);
+			expect(Exit.hasDies(result.exit)).toBe(true);
+			expect(result.events).toEqual([]);
 		}),
 	testTimeout,
 );
