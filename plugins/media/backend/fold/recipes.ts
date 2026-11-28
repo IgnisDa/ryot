@@ -2,6 +2,7 @@ import { Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	and,
 	ascending,
+	castJson,
 	castText,
 	column,
 	defineRecipe,
@@ -36,6 +37,7 @@ import {
 	mediaLibraryMemberEntitySchemaSlugs,
 } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
+import { ProgressCompletion } from "./events";
 
 const pageSize = 100;
 export const mediaFoldSubjectRecipe = (() => {
@@ -83,7 +85,10 @@ const listed = (label: Parameters<typeof catalogMessage>[0], description: string
 	items: { description, type: "string" as const, label: catalogMessage("query-parameter.id") },
 });
 
-/** The subject's fold events, each set parameter adding one condition, in pages of up to 100. */
+/**
+ * The subject's fold events with the completion each one's projection records, each set parameter
+ * adding one condition, in pages of up to 100.
+ */
 export const mediaFoldEventsRecipe = (() => {
 	const inputParameters = parameters({
 		fields: {
@@ -122,8 +127,14 @@ export const mediaFoldEventsRecipe = (() => {
 			events: selectedRows(event, {
 				limit: pageSize,
 				orderBy: [ascending(column(event, "id"))],
-				selection: foldEventImageSelection(event, entity),
 				joins: [join("inner", entity, eq(column(entity, "id"), column(event, "entityId")))],
+				selection: {
+					...foldEventImageSelection(event, entity),
+					completion: selectedField(
+						castJson(jsonPath(column(event, "projection"), "completion")),
+						Schema.NullOr(ProgressCompletion),
+					),
+				},
 				where: and(
 					foldSubjectEventPredicate(event, {
 						folds: mediaFolds,

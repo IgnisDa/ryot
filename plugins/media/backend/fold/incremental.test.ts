@@ -2,10 +2,11 @@ import { describe, expect } from "bun:test";
 
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { type FoldEventChange, FoldResult } from "@ryot-app/plugin-backend-sdk/folds";
+import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import type { FoldEvent } from "./events";
+import { type FoldEvent, type HistoryEvent, ProgressCompletion } from "./events";
 import { compareHistory, type MediaFoldValue } from "./history";
 import { applyHistoryChanges, imagesBetween } from "./history.test-support";
 import { foldMediaHistory, type MediaHistoryReads, replayMediaHistory } from "./incremental";
@@ -20,7 +21,7 @@ type Subject = {
 type Store = {
 	readonly value: MediaFoldValue;
 	readonly history: ReadonlyArray<FoldEvent>;
-	readonly contributions: ReadonlyMap<string, unknown>;
+	readonly contributions: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
 };
 
 const empty: Store = { history: [], contributions: new Map(), value: { occurrences: [] } };
@@ -30,17 +31,26 @@ const time = (value: string) => Date.parse(value);
 const consumption = (event: FoldEvent) =>
 	["dropped", "on_hold", "progress", "complete", "item-complete"].includes(event.eventSchemaSlug);
 
-/** Answers each read from the current history, the way the subject's RyotQL recipes would. */
+/**
+ * Answers each read from the current history and stored projections, the way the subject's RyotQL
+ * recipes would.
+ */
 const reads = (
 	subjectId: string,
-	history: ReadonlyArray<FoldEvent>,
+	store: Pick<Store, "history" | "contributions">,
 	inventory: ReadonlyArray<string>,
 	counts: { rows: number },
 ): MediaHistoryReads<never, never> => {
+	const { history } = store;
 	const counted = (rows: ReadonlyArray<FoldEvent>) =>
 		Effect.sync(() => {
 			counts.rows += rows.length;
-			return rows;
+			return rows.map((event): HistoryEvent => {
+				const completion = Schema.decodeUnknownOption(ProgressCompletion)(
+					store.contributions.get(event.id)?.["completion"],
+				);
+				return { ...event, completion: completion._tag === "Some" ? completion.value : null };
+			});
 		});
 	return {
 		history: counted(history),
@@ -114,7 +124,7 @@ const reads = (
 
 /**
  * One kernel settle: a run, its history changes applied, and the run they cause, which must change
- * nothing. A full settle replays the whole history with the same change lists.
+ * nothing. A full settle replays the whole history.
  */
 const settle = Effect.fnUntraced(function* (
 	mode: "full" | "incremental",
@@ -127,13 +137,15 @@ const settle = Effect.fnUntraced(function* (
 	let current = { ...store, history };
 	let changes: ReadonlyArray<FoldEventChange> = yield* imagesBetween(store.history, history);
 	for (let run = 0; run < 2; run += 1) {
-		const fold = mode === "full" ? replayMediaHistory : foldMediaHistory;
-		const output = yield* fold({
+		const input = {
 			subject,
-			changes,
 			previous: current.value,
-			reads: reads(subject.id, current.history, inventory, counts),
-		});
+			reads: reads(subject.id, current, inventory, counts),
+		};
+		const output =
+			mode === "full"
+				? yield* replayMediaHistory(input)
+				: yield* foldMediaHistory({ ...input, changes });
 		yield* Schema.decodeEffect(FoldResult)({
 			value: null,
 			relationships: [],
@@ -252,6 +264,19 @@ const episodic =
 
 const showEpisodes = ["e1", "e2", "e3"];
 
+const completions = (history: ReadonlyArray<FoldEvent>) =>
+	history.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete");
+
+/** A movie watched to the end at `occurredAt`, which the fold completes. */
+const movieProgress = (id: string, occurredAt: string) => ({
+	...base(id, occurredAt, { entityId: "movie", sessionEntityId: null, entitySchemaSlug: "movie" }),
+	eventSchemaSlug: "progress",
+	properties: {
+		progressPercent: 100,
+		consumptionBasis: { total: 120, unit: "minutes", property: "runtime" },
+	},
+});
+
 const podcastEpisodes = ["p1", "p2", "p3", "p4"];
 
 /** A 32-character ID, as the kernel generates them, so value sizes match stored ones. */
@@ -352,7 +377,7 @@ const compare = Effect.fnUntraced(function* (input: {
 			changes: null,
 			previous: full.value,
 			subject: input.subject,
-			reads: reads(input.subject.id, full.history, inventory, { rows: 0 }),
+			reads: reads(input.subject.id, full, inventory, { rows: 0 }),
 		});
 		expect(replayed.changes).toEqual([]);
 		expect(replayed.value).toEqual(full.value);
@@ -613,6 +638,137 @@ describe("incremental media history", () => {
 					},
 				]);
 				expect(restored.incremental.value).not.toHaveProperty("waiting");
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"keeps a deleted completion deleted and makes an edited one explicit through a replay that never saw the change",
+		() =>
+			Effect.gen(function* () {
+				const subject = {
+					id: "movie",
+					terminal: false,
+					episodic: false,
+					entitySchemaSlug: "movie",
+				};
+				const progress = movieProgress(storedId("progress", 0), "2026-01-01T12:00:00.000Z");
+				const completed = yield* settle("full", subject, [], empty, [progress], { rows: 0 });
+				const [completion] = completions(completed.history);
+				assert(completion);
+				expect(completed.contributions.get(progress.id)).toMatchObject({
+					completion: { revision: 0, silent: false, subject: "movie" },
+				});
+
+				const deleted = yield* settle(
+					"full",
+					subject,
+					[],
+					completed,
+					completed.history.filter(({ id }) => id !== completion.id),
+					{ rows: 0 },
+				);
+				expect(deleted.history).toEqual([progress]);
+				expect(deleted.value.occurrences).toMatchObject([
+					{ status: "suppressed", sourceEventId: progress.id },
+				]);
+				expect(deleted.contributions.get(progress.id)).not.toHaveProperty("completion");
+				const corrected = yield* settle(
+					"full",
+					subject,
+					[],
+					deleted,
+					[{ ...progress, revision: 1, occurredAt: "2026-01-02T12:00:00.000Z" }],
+					{ rows: 0 },
+				);
+				expect(completions(corrected.history)).toEqual([]);
+
+				const edit = {
+					...completion,
+					revision: 1,
+					properties: { ...completion.properties, timeSpent: 90 },
+				};
+				const edited = yield* settle(
+					"full",
+					subject,
+					[],
+					completed,
+					completed.history.map((event) => (event.id === edit.id ? edit : event)),
+					{ rows: 0 },
+				);
+				const explicit = completions(edited.history);
+				expect(explicit).toMatchObject([{ id: completion.id, properties: { timeSpent: 90 } }]);
+				expect(explicit[0]?.properties).not.toHaveProperty("completionKey");
+				expect(edited.value.occurrences).toMatchObject([
+					{ status: "overridden", sourceEventId: progress.id },
+				]);
+				expect(edited.contributions.get(progress.id)).not.toHaveProperty("completion");
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"keeps an episode completion deleted while its show became terminal, which replays the show",
+		() =>
+			Effect.gen(function* () {
+				const ongoing = { id: "show", episodic: true, terminal: false, entitySchemaSlug: "show" };
+				const inventory = Array.from({ length: 3 }, (_, index) => storedId("episode", index));
+				const history = Array.from({ length: 2 }, (_, index) => episodeProgress(index));
+				const watched = yield* settle("full", ongoing, inventory, empty, history, { rows: 0 });
+				const [completion] = completions(watched.history);
+				assert(completion);
+				const ended = yield* settle(
+					"full",
+					{ ...ongoing, terminal: true },
+					inventory,
+					watched,
+					watched.history.filter(({ id }) => id !== completion.id),
+					{ rows: 0 },
+				);
+				expect(completions(ended.history)).toHaveLength(1);
+				expect(ended.value.occurrences).toMatchObject([
+					{ status: "suppressed", sourceEventId: history[0]?.id },
+				]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"replays when an explicit completion at the same time blocks automatically completed progress whose run it cannot rewrite, so deleting it completes the progress again",
+		() =>
+			Effect.gen(function* () {
+				const subject = {
+					id: "movie",
+					terminal: false,
+					episodic: false,
+					entitySchemaSlug: "movie",
+				};
+				const occurredAt = "2026-01-01T12:00:00.000Z";
+				const progress = movieProgress(storedId("progress", 0), occurredAt);
+				const explicit = {
+					...base(storedId("explicit", 0), occurredAt, {
+						entityId: "movie",
+						sessionEntityId: null,
+						entitySchemaSlug: "movie",
+					}),
+					eventSchemaSlug: "complete",
+					orderCreatedAt: "2026-01-01T12:30:00.000Z",
+					properties: { consumptionBasis: { total: 120, unit: "minutes", property: "runtime" } },
+				};
+				const completed = yield* settle("full", subject, [], empty, [progress], { rows: 0 });
+				let incremental = completed;
+				let full = completed;
+				for (const step of [[...completed.history, explicit], [progress]] satisfies ReadonlyArray<
+					ReadonlyArray<FoldEvent>
+				>) {
+					incremental = yield* settle("incremental", subject, [], incremental, step, { rows: 0 });
+					full = yield* settle("full", subject, [], full, step, { rows: 0 });
+					expect(incremental.history).toEqual(full.history);
+					expect(incremental.contributions).toEqual(full.contributions);
+				}
+				expect(completions(incremental.history)).toMatchObject([
+					{ properties: { completionKey: `progress:${progress.id}` } },
+				]);
 			}),
 		testTimeout,
 	);

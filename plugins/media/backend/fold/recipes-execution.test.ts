@@ -3,6 +3,8 @@ import { expect } from "bun:test";
 import { stampRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
 import { PluginRevisionId } from "@ryot-app/contract/schema/brands";
 import { RyotQLService } from "@ryot-app/kernel-backend/modules/ryotql/service";
+import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
+import * as tables from "@ryot-app/kernel-backend/schema/tables/combined";
 import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Result } from "effect";
@@ -50,6 +52,20 @@ const seed = Effect.gen(function* () {
 		},
 		{ slug: "seen", id: "show-seen", entityId: "show", occurredAt: at(6) },
 	]);
+	const session = yield* DatabaseSession;
+	yield* session.run((db) =>
+		db
+			.insert(tables.derivedValue)
+			.values({
+				kind: "event",
+				userId: "owner",
+				pluginId: mediaPluginId,
+				subjectEntityId: "show",
+				targetId: "show-progress",
+				pluginRevisionId: "media-revision",
+				value: { contribution: {}, completion: { revision: 0, silent: true, subject: "show" } },
+			}),
+	);
 });
 
 const ids = (
@@ -83,7 +99,7 @@ const read = (argumentsValue: Recipe.Arguments<typeof mediaFoldEventsRecipe>) =>
 layer(Layer.effectDiscard(seed).pipe(Layer.provideMerge(mediaDatabaseLayer("media_fold_events"))))(
 	(test) => {
 		test.effect(
-			"reads a subject's fold events as the kernel routes them, with ISO timestamps",
+			"reads a subject's fold events as the kernel routes them, with ISO timestamps and the completion each projection records",
 			() =>
 				Effect.gen(function* () {
 					const events = yield* read({ subjectEntityId: "show" });
@@ -93,10 +109,16 @@ layer(Layer.effectDiscard(seed).pipe(Layer.provideMerge(mediaDatabaseLayer("medi
 						"show-progress",
 					]);
 					expect(events.find(({ id }) => id === "episode-complete")).toMatchObject({
+						completion: null,
 						entityId: "episode",
 						sessionEntityId: "show",
 						entitySchemaSlug: "show-episode",
 						occurredAt: "2026-01-01T02:00:00.000Z",
+					});
+					expect(events.find(({ id }) => id === "show-progress")?.completion).toEqual({
+						revision: 0,
+						silent: true,
+						subject: "show",
 					});
 					expect(
 						(yield* read({ subjectEntityId: "other-show" })).map(({ id }) => id),

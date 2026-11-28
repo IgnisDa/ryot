@@ -796,11 +796,19 @@ completion it last wrote, its closing source and how many episodes it required, 
 the history position of the latest episode completion it counted (`counted`) and whether the title was
 terminal, so its size does not grow with the episodes a title covers. It holds a progress occurrence
 only while a writer has deleted (`suppressed`) or edited (`overridden`) its completion, so it does not
-grow with the progress a title completes either. The fold tells those from its change list: a deleted
-completion whose source still reaches its total and is not in the same list is suppressed, and one
-changed away from what its unchanged source writes becomes explicit. When its source changed too, the
-fold writes the completion from the source again, and a full replay, which has no change list, writes
-a deleted or edited completion its run never saw back as its source derives it. A replay restores a coverage
+grow with the progress a title completes either. Instead, each progress event's consumption
+projection records the completion the fold last wrote from it as `completion`: the title it was
+written for, the progress revision it was written from and whether it is silent. The fold returns that
+record with the completion it writes, so both commit in one transaction, and every history read
+returns it, so an incremental run and a full replay decide alike. While the source still reaches its
+total, a recorded completion that is gone was deleted and stays suppressed. One that differs from what
+its source writes was edited and becomes explicit when the source is still at its recorded revision;
+a changed source writes it again, which is also how a merge that moves both repairs it. A record
+written for another title counts only when the value naming that title was merged or restored into
+this one, so progress moved alone to another title completes there. An incremental run that cannot
+rewrite a progress event's projection because its allocation run is only partly known replays in
+full when that event's record changes. Projections are not backed up, so a restore compares restored
+completions afresh, as it does coverage outputs. A replay restores a coverage
 occurrence at the first episode completion of a cycle that holds its closing source and has completed
 at least that many episodes, so replaying the fold's own completions changes nothing, later provider
 changes do not rewrite past completions, and a corrected source keeps the completion it supports.

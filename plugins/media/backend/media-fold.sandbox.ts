@@ -74,13 +74,13 @@ const foldSubject = (
 			({ config }) => config.parentSchemaSlug === subject.entitySchemaSlug,
 		);
 		const productionStatus = subject.properties["productionStatus"];
-		const { renameKey, value: previous } = absorbFoldValues(
+		const { renameId, value: previous } = absorbFoldValues(
 			input.value ?? { occurrences: [] },
 			input.absorbed,
 		);
 		const derived = yield* foldMediaHistory({
 			previous,
-			renameKey,
+			renameId,
 			changes: input.changes,
 			subject: {
 				id: subjectEntityId,
