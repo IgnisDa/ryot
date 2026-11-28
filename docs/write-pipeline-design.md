@@ -394,10 +394,10 @@ and its named tests, then its e2e files.
    shipped Media and Fitness archives against PostgreSQL:
 
    | Operation      | Longest stall: in process → definition set in worker → source too | Wall time           |
-   | -------------- | ------------------------------------------------------------------- | ------------------- |
-   | Media update   | 1.3 s → 0.82 s → 0.16 s                                             | 2.6 → 2.95 → 3.4 s  |
-   | Fitness update | 0.84 s → 0.17 s → 0.04 s                                            | 1.2 → 1.58 → 1.73 s |
-   | Boot full set  | 1.95 s → 13 ms → 15 ms                                              | 2.0 → 2.5 → 2.6 s   |
+   | -------------- | ----------------------------------------------------------------- | ------------------- |
+   | Media update   | 1.3 s → 0.82 s → 0.16 s                                           | 2.6 → 2.95 → 3.4 s  |
+   | Fitness update | 0.84 s → 0.17 s → 0.04 s                                          | 1.2 → 1.58 → 1.73 s |
+   | Boot full set  | 1.95 s → 13 ms → 15 ms                                            | 2.0 → 2.5 → 2.6 s   |
 
    The remaining Media stall is the in-process manifest decode, which the rest of ingestion reads
    and Effect Schema cannot decode without its checks. The worker peaks at 600 to 660 MB during a
@@ -411,221 +411,223 @@ and its named tests, then its e2e files.
    a larger change, such as auditing scripts as they stream in or not decoding the manifest twice.
 
 10. **Reads on a real library** (measured). `library-check` and `warm-writes` in `e2e/src/api/perf`
-   run against an external server ([real-data probes](../e2e/README.md#real-data-probes)). On the
-   migrated V1 clone (28,962 library members, 180k events, 1,254 workouts; 2 cores, 4 GB), warm,
-   10 samples per read, most pages answer in 25 to 230 ms round trip (p50). Over the 250 ms target:
+    run against an external server ([real-data probes](../e2e/README.md#real-data-probes)). On the
+    migrated V1 clone (28,962 library members, 180k events, 1,254 workouts; 2 cores, 4 GB), warm,
+    10 samples per read, most pages answer in 25 to 230 ms round trip (p50). Over the 250 ms target:
 
-   | Read                         | p50 before → after | SQL per request before → after |
-   | ---------------------------- | -----------------: | -----------------------------: |
-   | Media activity (365 days)    |   3,060 → 1,509 ms |               2,867 → 1,302 ms |
-   | Analytics summary, year      |   6,209 → 2,069 ms |               6,029 → 1,892 ms |
-   | Analytics records, all time  |     1,447 → 122 ms |                  1,348 → 32 ms |
-   | Analytics summary, all time  |   1,912 → 1,928 ms |               1,736 → 1,753 ms |
-   | Analytics trend, all time    |   1,099 → 1,071 ms |                   958 → 940 ms |
-   | Music view, three pages      |       973 → 977 ms |                   904 → 917 ms |
-   | Fitness totals, all time     |       605 → 589 ms |                   465 → 459 ms |
-   | Show detail activity         |       429 → 422 ms |                   262 → 263 ms |
-   | Analytics ranking / hours    |  473 / 374 → 583 / 356 ms |      379 / 278 → 495 / 263 ms |
-   | Fitness target ranking       |       334 → 326 ms |                   215 → 220 ms |
-   | Continue / backlog shows     |  315 / 285 → 302 / 287 ms |          49 / 20 → 48 / 19 ms |
-   | Show detail summary          |       315 → 312 ms |                     29 → 29 ms |
+| Read                        |       p50 before → after | SQL per request before → after |
+| --------------------------- | -----------------------: | -----------------------------: |
+| Media activity (365 days)   |         3,060 → 1,509 ms |               2,867 → 1,302 ms |
+| Analytics summary, year     |         6,209 → 2,069 ms |               6,029 → 1,892 ms |
+| Analytics records, all time |           1,447 → 122 ms |                  1,348 → 32 ms |
+| Analytics summary, all time |         1,912 → 1,928 ms |               1,736 → 1,753 ms |
+| Analytics trend, all time   |         1,099 → 1,071 ms |                   958 → 940 ms |
+| Music view, three pages     |             973 → 977 ms |                   904 → 917 ms |
+| Fitness totals, all time    |             605 → 589 ms |                   465 → 459 ms |
+| Show detail activity        |             429 → 422 ms |                   262 → 263 ms |
+| Analytics ranking / hours   | 473 / 374 → 583 / 356 ms |       379 / 278 → 495 / 263 ms |
+| Fitness target ranking      |             334 → 326 ms |                   215 → 220 ms |
+| Continue / backlog shows    | 315 / 285 → 302 / 287 ms |           49 / 20 → 48 / 19 ms |
+| Show detail summary         |             315 → 312 ms |                     29 → 29 ms |
 
-   Schema catalogs reach SQL as `user_*` relations built from `jsonb_array_elements`, which
-   PostgreSQL estimates at one row once any filter applies. Media's analytics joined them inner for
-   type and event labels, so the planner made the catalog the outer side of a nested loop and
-   scanned the user's events once per catalog row (24 to 105 times; 790k–886k entity lookups for
-   33k events). Those label joins are left joins now: the event policy already limits rows to Media's
-   effective schemas, so they never filtered. The other slow statements aggregate every consumption
-   event or workout set with per-row JSON extraction (5 to 10 µs a row), and the remaining catalog
-   misestimates show up as per-row scans of `projectionDeclarations` and the projection-status
-   lateral (about 80 ms each on 41k sets). Both grow with history; fixing them needs stored rollups
-   or catalog relations the planner can estimate, which this item does not attempt. Lists pay about
-   70 ms per page walking all library memberships to filter by schema, and the music view rebuilds
-   its sorted 27k-member set for each page.
+Schema catalogs reach SQL as `user_*` relations built from `jsonb_array_elements`, which
+PostgreSQL estimates at one row once any filter applies. Media's analytics joined them inner for
+type and event labels, so the planner made the catalog the outer side of a nested loop and
+scanned the user's events once per catalog row (24 to 105 times; 790k–886k entity lookups for
+33k events). Those label joins are left joins now: the event policy already limits rows to Media's
+effective schemas, so they never filtered. The other slow statements aggregate every consumption
+event or workout set with per-row JSON extraction (5 to 10 µs a row), and the remaining catalog
+misestimates show up as per-row scans of `projectionDeclarations` and the projection-status
+lateral (about 80 ms each on 41k sets). Both grow with history; fixing them needs stored rollups
+or catalog relations the planner can estimate, which this item does not attempt. Lists pay about
+70 ms per page walking all library memberships to filter by schema, and the music view rebuilds
+its sorted 27k-member set for each page.
 
-   Earlier findings: the plugin catalog is 663 KB on every refresh, 98% Media `clientEntities`
-   (show and podcast owner presentations are 160 KB and 146 KB of RyotQL); it does not grow with
-   data. Movies and shows carry on average 220 images (up to 1,020, about 26 KB), and list rows select
-   the whole array, so home rails return 197 to 453 KB for 20 rows and a show detail summary 48 KB.
-   RyotQL statements are 1 to 191 KB with up to 1,473 parameters; planning is 1 to 6 ms of that. No
-   measured page read is bound by the GIN-only property indexes; the property lookups found earlier
-   are on the write path and were not measured again here. Server time outside SQL is 70 to 280 ms
-   for the larger recipes, split about evenly between request preparation, execution scope,
-   response encoding and row decoding. Warm writes did not move (p50, through the host forwarder,
-   which adds 10 to 20 ms): review delete 121 to 138 ms, movie and music logs 152 to 161 ms, show
-   episode logs 200 to 235 ms (the 69 KB fold state 235 ms against 212 and 223 ms before), one-exercise
-   saves 197 ms and a 35-set, 9-exercise repeat 286 ms.
+Earlier findings: the plugin catalog is 663 KB on every refresh, 98% Media `clientEntities`
+(show and podcast owner presentations are 160 KB and 146 KB of RyotQL); it does not grow with
+data. Movies and shows carry on average 220 images (up to 1,020, about 26 KB), and list rows select
+the whole array, so home rails return 197 to 453 KB for 20 rows and a show detail summary 48 KB.
+RyotQL statements are 1 to 191 KB with up to 1,473 parameters; planning is 1 to 6 ms of that. No
+measured page read is bound by the GIN-only property indexes; the property lookups found earlier
+are on the write path and were not measured again here. Server time outside SQL is 70 to 280 ms
+for the larger recipes, split about evenly between request preparation, execution scope,
+response encoding and row decoding. Warm writes did not move (p50, through the host forwarder,
+which adds 10 to 20 ms): review delete 121 to 138 ms, movie and music logs 152 to 161 ms, show
+episode logs 200 to 235 ms (the 69 KB fold state 235 ms against 212 and 223 ms before), one-exercise
+saves 197 ms and a 35-set, 9-exercise repeat 286 ms.
 
 11. **Real data at the merged head** (measured). `5cb1615d59` against `70935b1882`, before #1878's
-   performance fixes, on the measurement host: 2 shared cores (other tenants used 20–40% of a core),
-   app 2 GB, database 768 MiB, no egress. Three V1 dumps were restored unpatched. `file2` has 319
-   users, 175 with events; its largest library has 14.7k members and 302k events. It is a newer copy
-   of the 299-user dump measured before. `file3` has one user with 16.2k members, 198k events and
-   602 workouts. `file.sql` (one user, 29k members) was last measured at `4c64f50ae7`, before the
-   ultra-rewrite merge, and migrated at `13463d2959`; its numbers are in
-   [the follow-up plan](performance-follow-up.md).
+    performance fixes, on the measurement host: 2 shared cores (other tenants used 20–40% of a core),
+    app 2 GB, database 768 MiB, no egress. Three V1 dumps were restored unpatched. `file2` has 319
+    users, 175 with events; its largest library has 14.7k members and 302k events. It is a newer copy
+    of the 299-user dump measured before. `file3` has one user with 16.2k members, 198k events and
+    602 workouts. `file.sql` (one user, 29k members) was last measured at `4c64f50ae7`, before the
+    ultra-rewrite merge, and migrated at `13463d2959`; its numbers are in
+    [the follow-up plan](performance-follow-up.md).
 
-   | Dataset  | Legacy migration | Artwork cutover | Drain after listening |
-   | -------- | ---------------: | --------------: | --------------------: |
-   | file2    |  47.9 → 46.4 min |      2 h 21 min |   2 h 01 → 2 h 33 min |
-   | file3    |   8.6 → 12.9 min |          18 min |           66 → 72 min |
-   | file.sql |   11.4 → 4.1 min |         not run |                     – |
+| Dataset  | Legacy migration | Artwork cutover | Drain after listening |
+| -------- | ---------------: | --------------: | --------------------: |
+| file2    |  47.9 → 46.4 min |      2 h 21 min |   2 h 01 → 2 h 33 min |
+| file3    |   8.6 → 12.9 min |          18 min |           66 → 72 min |
+| file.sql |   11.4 → 4.1 min |         not run |                     – |
 
-   `file3`'s earlier migration ran on a copy patched after five aborts. The collection phase fell
-   from 201 to 79 s on `file2` and from 430 to 17 s on `file.sql`. The artwork cutover from the
-   ultra-rewrite merge runs in one transaction between the legacy migration and listening. It read
-   380,130 rows in 763 pages (9.5 s mean) on `file2` and 153,075 rows in 308 pages (2.8 s) on
-   `file3`. Each page index-scans every Media entity, with the id cursor only as a filter, and runs
-   the translation lateral for each remaining row, so the total is quadratic. ultra-rewrite
-   `7b09e6fc93` pages by primary key instead, and #1878 includes it: at `2f9e710d34` the `file2`
-   cutover took 11.2 min. Its 1,505 id pages took 3.5 ms each and its 1,504 artwork pages 34 ms;
-   writing the 379,997 patched rows took 593 s of the 674 s.
+`file3`'s earlier migration ran on a copy patched after five aborts. The collection phase fell
+from 201 to 79 s on `file2` and from 430 to 17 s on `file.sql`. The artwork cutover from the
+ultra-rewrite merge runs in one transaction between the legacy migration and listening. It read
+380,130 rows in 763 pages (9.5 s mean) on `file2` and 153,075 rows in 308 pages (2.8 s) on
+`file3`. Each page index-scans every Media entity, with the id cursor only as a filter, and runs
+the translation lateral for each remaining row, so the total is quadratic. ultra-rewrite
+`7b09e6fc93` pages by primary key instead, and #1878 includes it: at `2f9e710d34` the `file2`
+cutover took 11.2 min. Its 1,505 id pages took 3.5 ms each and its 1,504 artwork pages 34 ms;
+writing the 379,997 patched rows took 593 s of the 674 s.
 
-   Folds drain on the single background sandbox slot: attempt time is 9,067 s of `file2`'s 9,193 s
-   drain. That drain includes a one-minute app restart, and it cost 3.9 CPU-seconds per fold job,
-   against 2.9 before. Each fold job made 52 host RyotQL calls at 44 ms, against 55 at 31.5 ms. The
-   regression found at `13463d2959` is gone: `file3` drained in 72 min instead of 6 h 52 min, at 2.2
-   CPU-seconds per fold job instead of 8.1.
+Folds drain on the single background sandbox slot: attempt time is 9,067 s of `file2`'s 9,193 s
+drain. That drain includes a one-minute app restart, and it cost 3.9 CPU-seconds per fold job,
+against 2.9 before. Each fold job made 52 host RyotQL calls at 44 ms, against 55 at 31.5 ms. The
+regression found at `13463d2959` is gone: `file3` drained in 72 min instead of 6 h 52 min, at 2.2
+CPU-seconds per fold job instead of 8.1.
 
-   One abort on `file2`'s newer dump: one of its 153 OIDC users has a name that is not an email. The
-   copy got a placeholder email, as the abort message asks. Without a Media provider token,
-   handed-off history waits: 12 users and 470 watches on `file2`, and one user with 1,306 watches
-   and one review on `file3`. With a placeholder token, `file.sql` admitted one import run and
-   recorded the provider failure as an import issue. The handoff table was dropped, and a second
-   restart changed nothing.
+One abort on `file2`'s newer dump: one of its 153 OIDC users has a name that is not an email. The
+copy got a placeholder email, as the abort message asks. Without a Media provider token,
+handed-off history waits: 12 users and 470 watches on `file2`, and one user with 1,306 watches
+and one review on `file3`. With a placeholder token, `file.sql` admitted one import run and
+recorded the provider failure as an import issue. The handoff table was dropped, and a second
+restart changed nothing.
 
-   Reads, p50 round trip over 10 warm samples, before → after:
+Reads, p50 round trip over 10 warm samples, before → after:
 
-   | Read                         |             file2 before → after |              file3 before → after |
-   | ---------------------------- | -------------------------------: | --------------------------------: |
-   | All shows / search           |    10,962 / 4,278 → 717 / 382 ms |          943 / 559 → 453 / 380 ms |
-   | Continue / backlog shows     |     7,014 / 1,941 → 660 / 693 ms |      2,290 / 1,813 → 516 / 543 ms |
-   | Show detail summary          |                   2,181 → 705 ms |                    1,540 → 624 ms |
-   | Continue / backlog podcasts  |         658 / 573 → 265 / 281 ms |        1,027 / 586 → 337 / 277 ms |
-   | Upcoming                     |             1,078 ms → over 30 s |                    915 → 8,689 ms |
-   | Show episode calendar        |               166 ms → over 30 s |                    274 → 4,158 ms |
-   | Analytics summary, all time  |                9,605 → 19,788 ms | 21,201 → 25,760 ms, some time out |
-   | Analytics records, all time  |               11,288 → 17,147 ms |                      573 → 560 ms |
-   | Analytics trend, all time    |                 7,339 → 9,205 ms |                11,564 → 11,754 ms |
-   | Analytics ranking / hours    | 3,552 / 5,785 → 8,364 / 7,685 ms |  7,534 / 2,252 → 8,928 / 2,420 ms |
-   | Fitness totals, all time     |                     765 → 778 ms |                    775 → 1,848 ms |
+| Read                        |             file2 before → after |              file3 before → after |
+| --------------------------- | -------------------------------: | --------------------------------: |
+| All shows / search          |    10,962 / 4,278 → 717 / 382 ms |          943 / 559 → 453 / 380 ms |
+| Continue / backlog shows    |     7,014 / 1,941 → 660 / 693 ms |      2,290 / 1,813 → 516 / 543 ms |
+| Show detail summary         |                   2,181 → 705 ms |                    1,540 → 624 ms |
+| Continue / backlog podcasts |         658 / 573 → 265 / 281 ms |        1,027 / 586 → 337 / 277 ms |
+| Upcoming                    |             1,078 ms → over 30 s |                    915 → 8,689 ms |
+| Show episode calendar       |               166 ms → over 30 s |                    274 → 4,158 ms |
+| Analytics summary, all time |                9,605 → 19,788 ms | 21,201 → 25,760 ms, some time out |
+| Analytics records, all time |               11,288 → 17,147 ms |                      573 → 560 ms |
+| Analytics trend, all time   |                 7,339 → 9,205 ms |                11,564 → 11,754 ms |
+| Analytics ranking / hours   | 3,552 / 5,785 → 8,364 / 7,685 ms |  7,534 / 2,252 → 8,928 / 2,420 ms |
+| Fitness totals, all time    |                     765 → 778 ms |                    775 → 1,848 ms |
 
-   Show lists and details no longer grow with the library. List rows carry one preferred image
-   (ultra-rewrite `45a33088a1`). Backlog rows fell from 71.0 to 4.7 KB on `file2` and from 137.6 to
-   12.7 KB on `file3`. Backlog shows fell from 43.8 to 8.8 KB and from 66.4 to 19.9 KB, and
-   `file3`'s upcoming fell from 60.0 to 3.3 KB.
+Show lists and details no longer grow with the library. List rows carry one preferred image
+(ultra-rewrite `45a33088a1`). Backlog rows fell from 71.0 to 4.7 KB on `file2` and from 137.6 to
+12.7 KB on `file3`. Backlog shows fell from 43.8 to 8.8 KB and from 66.4 to 19.9 KB, and
+`file3`'s upcoming fell from 60.0 to 3.3 KB.
 
-   At `5cb1615d59`, the merged release-time airing made upcoming and the show episode calendar look
-   up every episode of every library show: on `file3`, 187,190 entity lookups across 3,296 shows
-   returned 30 calendar rows, and upcoming made 65k and 100k. On `file2`'s largest library both
-   passed the 30 s RyotQL statement timeout, so the home page failed its upcoming rail.
-   Signal-schedule evaluation ran the same statements, so `file2`'s database time per 5-minute cron
-   went from 0.7 to 35 s right after the drain (`file3`: 0.08 → 3.0 s).
+At `5cb1615d59`, the merged release-time airing made upcoming and the show episode calendar look
+up every episode of every library show: on `file3`, 187,190 entity lookups across 3,296 shows
+returned 30 calendar rows, and upcoming made 65k and 100k. On `file2`'s largest library both
+passed the 30 s RyotQL statement timeout, so the home page failed its upcoming rail.
+Signal-schedule evaluation ran the same statements, so `file2`'s database time per 5-minute cron
+went from 0.7 to 35 s right after the drain (`file3`: 0.08 → 3.0 s).
 
-   At `2f9e710d34`, from ultra-rewrite `22a3e3fdcd`, show and podcast episodes store their airing
-   instant, or else their publish date, in the indexed `entity.occurs_at`. Upcoming starts from the
-   episodes in its window, and the calendar and signal schedules are bounded by `occurs_at`.
-   Upcoming's shows statement now reads 94 episodes through `entity_schema_occurs_at_idx`. The aired
-   rule decides most episodes from `occurs_at` too. `file2`, `5cb1615d59` → `2f9e710d34`:
+At `2f9e710d34`, from ultra-rewrite `22a3e3fdcd`, show and podcast episodes store their airing
+instant, or else their publish date, in the indexed `entity.occurs_at`. Upcoming starts from the
+episodes in its window, and the calendar and signal schedules are bounded by `occurs_at`.
+Upcoming's shows statement now reads 94 episodes through `entity_schema_occurs_at_idx`. The aired
+rule decides most episodes from `occurs_at` too. `file2`, `5cb1615d59` → `2f9e710d34`:
 
-   | Measure                                       |                 5cb1615d59 → 2f9e710d34 |
-   | --------------------------------------------- | --------------------------------------: |
-   | Upcoming                                      |                      over 30 s → 626 ms |
-   | Show episode calendar                         |                      over 30 s → 146 ms |
-   | Home page load                                |          32.9 s, upcoming fails → 5.2 s |
-   | All shows / continue / backlog shows          |    717 / 660 / 693 → 492 / 660 / 665 ms |
-   | Show detail summary                           |                            705 → 679 ms |
-   | Suggestions                                   |                          162 → 9,287 ms |
-   | Database time per cron, after drain / later   |                  35 / 5.7 → 1.1 / 4.9 s |
-   | Show log SQL, long history / oversized state  |            803 / 3,508 → 510 / 2,154 ms |
-   | Show log, long history / oversized state      |        2,291 / 5,186 → 1,947 / 3,890 ms |
-   | Show log, median user, short / long history   |        1,368 / 1,417 → 1,337 / 1,485 ms |
-   | Four users at once, p50 range / worst p95     |      1.9–11.3 / 28.7 → 1.4–9.3 / 19.7 s |
-   | Migration: legacy / artwork cutover           | 46.4 min / 2 h 21 min → 45.3 / 11.2 min |
-   | Drain after listening                         |                     2 h 33 → 2 h 29 min |
+| Measure                                      |                 5cb1615d59 → 2f9e710d34 |
+| -------------------------------------------- | --------------------------------------: |
+| Upcoming                                     |                      over 30 s → 626 ms |
+| Show episode calendar                        |                      over 30 s → 146 ms |
+| Home page load                               |          32.9 s, upcoming fails → 5.2 s |
+| All shows / continue / backlog shows         |    717 / 660 / 693 → 492 / 660 / 665 ms |
+| Show detail summary                          |                            705 → 679 ms |
+| Suggestions                                  |                          162 → 9,287 ms |
+| Database time per cron, after drain / later  |                  35 / 5.7 → 1.1 / 4.9 s |
+| Show log SQL, long history / oversized state |            803 / 3,508 → 510 / 2,154 ms |
+| Show log, long history / oversized state     |        2,291 / 5,186 → 1,947 / 3,890 ms |
+| Show log, median user, short / long history  |        1,368 / 1,417 → 1,337 / 1,485 ms |
+| Four users at once, p50 range / worst p95    |      1.9–11.3 / 28.7 → 1.4–9.3 / 19.7 s |
+| Migration: legacy / artwork cutover          | 46.4 min / 2 h 21 min → 45.3 / 11.2 min |
+| Drain after listening                        |                     2 h 33 → 2 h 29 min |
 
-   The drain still costs 4.1 CPU-seconds per fold job, with no failed jobs. The later idle window
-   started 1.5 h after the drain, against 1.75 h before.
+The drain still costs 4.1 CPU-seconds per fold job, with no failed jobs. The later idle window
+started 1.5 h after the drain, against 1.75 h before.
 
-   At `2f9e710d34`, the next-instant schedule query for the largest library passed the 30 s
-   statement timeout in all 51 crons, so that target never saved an evaluation. A worker run took
-   31 s at p50 when idle, 43 s overall and 50 s during the drain. A `signalScheduleNext` statement
-   walked 40.9k entities of one schema to find nothing. At `8487b9c021`, `signalScheduleNext` and
-   `signalScheduleNextInstant` look only three days past their window's end. A target with no row
-   there is due again when its window reaches that end. `file2` from a fresh restore, with no read
-   or write probes, `2f9e710d34` → `8487b9c021`:
+At `2f9e710d34`, the next-instant schedule query for the largest library passed the 30 s
+statement timeout in all 51 crons, so that target never saved an evaluation. A worker run took
+31 s at p50 when idle, 43 s overall and 50 s during the drain. A `signalScheduleNext` statement
+walked 40.9k entities of one schema to find nothing. At `8487b9c021`, `signalScheduleNext` and
+`signalScheduleNextInstant` look only three days past their window's end. A target with no row
+there is due again when its window reaches that end. `file2` from a fresh restore, with no read
+or write probes, `2f9e710d34` → `8487b9c021`:
 
-   | Measure                                       |       2f9e710d34 → 8487b9c021 |
-   | --------------------------------------------- | ----------------------------: |
-   | `frequent-cron` statement timeouts            |      51 of 51 crons → 0 of 44 |
-   | Worker run p50, drain (max)                   |          50 s → 8.9 s (147 s) |
-   | Worker run p50, first idle window (max)       |         31 s → 0.6 s (12.1 s) |
-   | Worker run p50, second idle window (max)      |          31 s → 0.3 s (0.6 s) |
-   | Next-instant statement, mean / max            |       timed out → 26 / 546 ms |
-   | `signalScheduleNext`, mean / max              |             – → 62 ms / 3.0 s |
-   | `signalScheduleDue`, mean / max               |               – → 37 / 930 ms |
-   | Database time per cron, first / second window |       1.1 / 4.9 → 1.2 / 0.8 s |
-   | Targets evaluated                             |                – → 472 of 472 |
-   | Migration: legacy / artwork cutover           | 45.3 / 11.2 → 46.4 / 11.1 min |
-   | Drain after listening                         |           2 h 29 → 3 h 10 min |
+| Measure                                       |       2f9e710d34 → 8487b9c021 |
+| --------------------------------------------- | ----------------------------: |
+| `frequent-cron` statement timeouts            |      51 of 51 crons → 0 of 44 |
+| Worker run p50, drain (max)                   |          50 s → 8.9 s (147 s) |
+| Worker run p50, first idle window (max)       |         31 s → 0.6 s (12.1 s) |
+| Worker run p50, second idle window (max)      |          31 s → 0.3 s (0.6 s) |
+| Next-instant statement, mean / max            |       timed out → 26 / 546 ms |
+| `signalScheduleNext`, mean / max              |             – → 62 ms / 3.0 s |
+| `signalScheduleDue`, mean / max               |               – → 37 / 930 ms |
+| Database time per cron, first / second window |       1.1 / 4.9 → 1.2 / 0.8 s |
+| Targets evaluated                             |                – → 472 of 472 |
+| Migration: legacy / artwork cutover           | 45.3 / 11.2 → 46.4 / 11.1 min |
+| Drain after listening                         |           2 h 29 → 3 h 10 min |
 
-   Statement figures come from `pg_stat_statements` from the drain's start to the end of the second
-   window: 248 next-instant calls, 619 next calls and 620 due calls. No statement was cancelled, so
-   none are missing, and no "Signal schedule delivery deferred" warning was logged. All eight of the
-   largest library's targets saved an evaluation, and three deliveries were recorded.
+Statement figures come from `pg_stat_statements` from the drain's start to the end of the second
+window: 248 next-instant calls, 619 next calls and 620 due calls. No statement was cancelled, so
+none are missing, and no "Signal schedule delivery deferred" warning was logged. All eight of the
+largest library's targets saved an evaluation, and three deliveries were recorded.
 
-   Plans for the largest library (14.7k members) were captured after deleting its eight evaluations
-   on the copy. The next statement took 595 ms under `EXPLAIN ANALYZE` and next-instant 211 ms. Both
-   start from the library and look up each member's derived value (14.7k lookups); neither walks the
-   show episodes.
+Plans for the largest library (14.7k members) were captured after deleting its eight evaluations
+on the copy. The next statement took 595 ms under `EXPLAIN ANALYZE` and next-instant 211 ms. Both
+start from the library and look up each member's derived value (14.7k lookups); neither walks the
+show episodes.
 
-   The drain overlapped Media's midnight-UTC provider refresh: 105 sandbox runs from 00:02 to 00:55
-   UTC on the single background slot. Its monitoring sweep failed with "Provider population
-   failed", as it must without egress, and no job failed. Other tenants used 0.7 of a core on
-   average during the drain, and it cost 3.5 CPU-seconds per fold job. In both idle windows other
-   tenants used about 1.2 cores. The 1-min load averaged 2.5 (max 3.6) and 2.8 (max 10.4).
+The drain overlapped Media's midnight-UTC provider refresh: 105 sandbox runs from 00:02 to 00:55
+UTC on the single background slot. Its monitoring sweep failed with "Provider population
+failed", as it must without egress, and no job failed. Other tenants used 0.7 of a core on
+average during the drain, and it cost 3.5 CPU-seconds per fold job. In both idle windows other
+tenants used about 1.2 cores. The 1-min load averaged 2.5 (max 3.6) and 2.8 (max 10.4).
 
-   A driver error started the second window 15 minutes after the first instead of 1.5 h after the
-   drain. No write probes ran before it, so its 0.8 s does not compare with the earlier 4.9 s.
+A driver error started the second window 15 minutes after the first instead of 1.5 h after the
+drain. No write probes ran before it, so its 0.8 s does not compare with the earlier 4.9 s.
 
-   Suggestions ran two statements that returned no rows after 3.6 and 4.0 s. A later plan capture,
-   after the write probes, ran neither. The cost depends on the library's state at the time, and it
-   is not diagnosed here. Idle app CPU stays at 3–4%.
+Suggestions ran two statements that returned no rows after 3.6 and 4.0 s. A later plan capture,
+after the write probes, ran neither. The cost depends on the library's state at the time, and it
+is not diagnosed here. Idle app CPU stays at 3–4%.
 
-   Analytics trend went from 2.7 to 4.4 s on `file.sql` across #1878 with the same statement. That
-   was host I/O and cache state, not a plan change:
-   - The captured `file2` plans before and after have the same nodes and the same 24.4k entity
-     lookups, and read about as many blocks (122k → 113k).
-   - Only one hash join swapped its build side.
-   - The extra time is in reading the same uncached blocks: the event heap scan read 17k blocks in
-     1.0 s before and 4.1 s after.
+Analytics trend went from 2.7 to 4.4 s on `file.sql` across #1878 with the same statement. That
+was host I/O and cache state, not a plan change:
 
-   Analytics summary and hours on `file2` show the same pattern. In the plan capture, ranking and
-   records ran at their earlier speed, so their slower probe p50s are the same host variance. At
-   `2f9e710d34`, the same statements took 2.5–9.5 s on `file2` (summary 19.8 → 6.8 s, trend 9.2 →
-   4.1 s).
-   Analytics stays linear in history, as item 10 says. Some of `file3`'s all-time summaries now
-   exceed the 30 s timeout.
+- The captured `file2` plans before and after have the same nodes and the same 24.4k entity
+  lookups, and read about as many blocks (122k → 113k).
+- Only one hash join swapped its build side.
+- The extra time is in reading the same uncached blocks: the event heap scan read 17k blocks in
+  1.0 s before and 4.1 s after.
 
-   Warm writes, p50 over 20 samples, before → after. The median user is rank 24 of 49 users with
-   events before and rank 20 of 40 after, because the dumps differ.
+Analytics summary and hours on `file2` show the same pattern. In the plan capture, ranking and
+records ran at their earlier speed, so their slower probe p50s are the same host variance. At
+`2f9e710d34`, the same statements took 2.5–9.5 s on `file2` (summary 19.8 → 6.8 s, trend 9.2 →
+4.1 s).
+Analytics stays linear in history, as item 10 says. Some of `file3`'s all-time summaries now
+exceed the 30 s timeout.
 
-   | Write                          |     file2, largest library | file2, median user |                      file3 |
-   | ------------------------------ | -------------------------: | -----------------: | -------------------------: |
-   | Review delete, movie / show    | 549 / 774 → 600 / 1,020 ms |   – → 504 / 917 ms | 601 / 833 → 532 / 1,010 ms |
-   | Movie log                      |               793 → 745 ms |       772 → 735 ms |               807 → 743 ms |
-   | Show log, short history        |           1,165 → 1,362 ms |   1,106 → 1,368 ms |           1,165 → 1,385 ms |
-   | Show log, long history         |           1,441 → 2,291 ms |   1,213 → 1,417 ms |           1,236 → 1,673 ms |
-   | Show log, oversized fold state |           2,427 → 5,186 ms |                  – |           1,860 → 1,958 ms |
-   | Workout save, one exercise     |                          – |                  – |           1,034 → 1,007 ms |
+Warm writes, p50 over 20 samples, before → after. The median user is rank 24 of 49 users with
+events before and rank 20 of 40 after, because the dumps differ.
 
-   A write still makes about 2.6 sandbox runs. Show logs' SQL grows with the library and the show's
-   history: on `file2`'s largest library it went from 232 to 803 ms at 2.8k events, and from 822 to
-   3,508 ms for the 1.9k-event oversized state. `file.sql` added 60–90 ms at 300–400 events. With
-   `file2`'s four largest users writing at once:
-   - p50 was 1.9–11.3 s and p95 reached 28.7 s, against 0.7–9.1 s and 15.1 s before;
-   - `reserveRun` waited p50 0.79 s, p95 3.3 s and at most 21 s, against 0.66 s, 2.4 s and 11.9 s;
-   - nothing was refused.
+| Write                          |     file2, largest library | file2, median user |                      file3 |
+| ------------------------------ | -------------------------: | -----------------: | -------------------------: |
+| Review delete, movie / show    | 549 / 774 → 600 / 1,020 ms |   – → 504 / 917 ms | 601 / 833 → 532 / 1,010 ms |
+| Movie log                      |               793 → 745 ms |       772 → 735 ms |               807 → 743 ms |
+| Show log, short history        |           1,165 → 1,362 ms |   1,106 → 1,368 ms |           1,165 → 1,385 ms |
+| Show log, long history         |           1,441 → 2,291 ms |   1,213 → 1,417 ms |           1,236 → 1,673 ms |
+| Show log, oversized fold state |           2,427 → 5,186 ms |                  – |           1,860 → 1,958 ms |
+| Workout save, one exercise     |                          – |                  – |           1,034 → 1,007 ms |
+
+A write still makes about 2.6 sandbox runs. Show logs' SQL grows with the library and the show's
+history: on `file2`'s largest library it went from 232 to 803 ms at 2.8k events, and from 822 to
+3,508 ms for the 1.9k-event oversized state. `file.sql` added 60–90 ms at 300–400 events. With
+`file2`'s four largest users writing at once:
+
+- p50 was 1.9–11.3 s and p95 reached 28.7 s, against 0.7–9.1 s and 15.1 s before;
+- `reserveRun` waited p50 0.79 s, p95 3.3 s and at most 21 s, against 0.66 s, 2.4 s and 11.9 s;
+- nothing was refused.
 
 ## Code placement
 

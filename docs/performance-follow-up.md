@@ -25,6 +25,7 @@ Every action feels fast on a 2-core / 4 GB server with a large real library: **a
 server time (p50)** for interactive reads and writes. An empty library keeps its current feel.
 
 These constraints are settled, and the user decided each of them:
+
 - First-party plugins stay sandboxed and use the same contract as third-party ones. There is one way of
   doing things, and no second trust level.
 - Ryot is greenfield: no compatibility paths, shims or workarounds. Code stays DRY at the right layer,
@@ -37,6 +38,7 @@ These constraints are settled, and the user decided each of them:
 #1878 made writes independent of history size and moved every kernel write onto one commit path. On a
 local container limited to 2 CPU / 4 GB, warm writes and most reads meet the target. On the
 measurement host they don't:
+
 - writes are 3–6× slower there;
 - most of that time is sandbox runs;
 - analytics and some lists are still O(history) or O(library).
@@ -44,15 +46,16 @@ measurement host they don't:
 ### Datasets
 
 These are real V1 databases. They hold other people's data, so the following rules apply:
+
 - Never print, open or commit rows. Report aggregates only.
 - Upload them only to the measurement host, which has no egress.
 - Never copy them into the repository.
 
-| Dataset | Users | Shape |
-|---|---|---|
-| `file.sql` | 1 | 28.9k library members, 68k watches, 1,254 workouts |
-| `file2` | 299 (49 with events) | owner: 14.7k library, 56.6k events, 4,610 shows; 3.65 GB database |
-| `file3` | 2 (1 with data) | 16k library, 154k watches |
+| Dataset    | Users                | Shape                                                             |
+| ---------- | -------------------- | ----------------------------------------------------------------- |
+| `file.sql` | 1                    | 28.9k library members, 68k watches, 1,254 workouts                |
+| `file2`    | 299 (49 with events) | owner: 14.7k library, 56.6k events, 4,610 shows; 3.65 GB database |
+| `file3`    | 2 (1 with data)      | 16k library, 154k watches                                         |
 
 The Ryot Cloud dumps (`dump1`–`dump3`) are pre-release V2 databases, not V1. The migration can't read
 them, and a converter would be a compatibility path, so they are not used.
@@ -65,6 +68,7 @@ them, and a converter would be a compatibility path, so they are not used.
   - `flow-probes`.
 
   They run against an external server, as described in [real-data probes](../e2e/README.md#real-data-probes).
+
 - **Local clone:** Docker limited to 2 CPU / 4 GB. The design doc's numbers come from here.
 - **Measurement host:**
   - 2 cores shared with other services (up to about 1 core of other load), app 2 GB, database 768 MiB,
@@ -83,13 +87,13 @@ design doc's item 11.
 
 **Writes.** Before #1878's performance fixes → after. Local clone figures are for comparison.
 
-| Write | Host before | Host after | Local clone |
-|---|---:|---:|---:|
-| Review delete | 569–719 ms | 593–887 ms | 121–138 ms |
-| Progress log (movie, music) | 739–787 ms | 741–829 ms | 152–161 ms |
-| Show episode log | 1,137–1,386 ms | 1,345–1,755 ms | 200–235 ms |
-| Workout save, one exercise | 1,018–1,095 ms | 1,002–1,049 ms | 197 ms |
-| Workout save, 9 exercises / 35 sets | 1,633 ms | 1,731 ms | 286 ms |
+| Write                               |    Host before |     Host after | Local clone |
+| ----------------------------------- | -------------: | -------------: | ----------: |
+| Review delete                       |     569–719 ms |     593–887 ms |  121–138 ms |
+| Progress log (movie, music)         |     739–787 ms |     741–829 ms |  152–161 ms |
+| Show episode log                    | 1,137–1,386 ms | 1,345–1,755 ms |  200–235 ms |
+| Workout save, one exercise          | 1,018–1,095 ms | 1,002–1,049 ms |      197 ms |
+| Workout save, 9 exercises / 35 sets |       1,633 ms |       1,731 ms |      286 ms |
 
 - **Run cost:** a write makes about 2.7 sandbox runs, and about 760 ms of the mean 1.13 s request is
   sandbox attempt time.
@@ -100,26 +104,27 @@ design doc's item 11.
 
 **Reads**
 
-| Read | Before #1878's fixes | After |
-|---|---:|---:|
-| Continue / backlog shows | 1,674 / 1,559 ms | 378 / 398 ms |
-| Show detail summary | 1,716 ms | 536 ms |
-| All shows / search | 865 / 842 ms | 478 / 533 ms |
-| Upcoming | 831 ms | 463 ms |
-| Continue / backlog podcasts | 448 / 501 ms | 221 / 245 ms |
-| Show detail activity | 1,934 ms | 1,582 ms |
-| Flat rails | 0.7–0.8 s | unchanged |
-| Analytics summary, all time / year | 8.7 / 9.4 s | unchanged |
-| Analytics trend, all time | 2,660 ms | 4,427 ms (recheck 4,741), same statement |
-| Analytics ranking / records / activity | 2.3 s / 0.39 s / 6.2 s | unchanged (activity 6.7 s) |
-| Music view, three pages | 4.4 s | unchanged |
-| Fitness totals | 2.7 s | unchanged |
-| Page load | 10.8 s | 10.2 s |
+| Read                                   |   Before #1878's fixes |                                    After |
+| -------------------------------------- | ---------------------: | ---------------------------------------: |
+| Continue / backlog shows               |       1,674 / 1,559 ms |                             378 / 398 ms |
+| Show detail summary                    |               1,716 ms |                                   536 ms |
+| All shows / search                     |           865 / 842 ms |                             478 / 533 ms |
+| Upcoming                               |                 831 ms |                                   463 ms |
+| Continue / backlog podcasts            |           448 / 501 ms |                             221 / 245 ms |
+| Show detail activity                   |               1,934 ms |                                 1,582 ms |
+| Flat rails                             |              0.7–0.8 s |                                unchanged |
+| Analytics summary, all time / year     |            8.7 / 9.4 s |                                unchanged |
+| Analytics trend, all time              |               2,660 ms | 4,427 ms (recheck 4,741), same statement |
+| Analytics ranking / records / activity | 2.3 s / 0.39 s / 6.2 s |               unchanged (activity 6.7 s) |
+| Music view, three pages                |                  4.4 s |                                unchanged |
+| Fitness totals                         |                  2.7 s |                                unchanged |
+| Page load                              |                 10.8 s |                                   10.2 s |
 
 On `file2` before the fixes, all shows took 11 s (p95 26 s, with 30 s timeouts) and continue-show
 took 7 s.
 
 **Background**
+
 - **Fold drain after migration:** 45 min for 1,177 jobs, 0 failed, about 3 CPU-s per job, 2.36 s per
   sandbox attempt, 97 host calls per attempt at 16.7 ms mean. `file2` took 2 h before the fixes.
 - **Steady state:** 108 statements and 1.7 s of SQL per 5-minute cron, against 1.3 s before. Signal
@@ -161,16 +166,17 @@ The `#n` numbers are the measurement diagnoses' numbers, kept for cross-referenc
 
 - **Cost (p50):**
 
-  | Read | `file2` | `file3` |
-  |---|---:|---:|
-  | Summary, all time | 9.6 s | 21.2 s |
-  | Trend, all time | 7.3 s | 11.6 s |
-  | Hours, all time | 5.8 s | 2.3 s |
-  | Ranking, all time | 3.6 s | 7.5 s |
-  | Records, all time | 11.3 s (cold I/O) | 0.57 s |
-  | Summary, year | 2.8 s | 8.2 s |
+  | Read              |           `file2` | `file3` |
+  | ----------------- | ----------------: | ------: |
+  | Summary, all time |             9.6 s |  21.2 s |
+  | Trend, all time   |             7.3 s |  11.6 s |
+  | Hours, all time   |             5.8 s |   2.3 s |
+  | Ranking, all time |             3.6 s |   7.5 s |
+  | Records, all time | 11.3 s (cold I/O) |  0.57 s |
+  | Summary, year     |             2.8 s |   8.2 s |
 
   On the local clone the slowest are 1.1–2.1 s.
+
 - **Cause:** every statement aggregates all of the user's consumption events (24.4k on `file2`, 153k on
   `file3`). Per event it:
   - joins `entity` by primary key only for the media type, which is the top self-time node;
@@ -179,6 +185,7 @@ The `#n` numbers are the measurement diagnoses' numbers, kept for cross-referenc
 
   45–85% of blocks come from disk. Summary's `processing` counts projection status per event, which
   takes 1.6–4.8 s.
+
 - **Fix:**
   - **(a) Media:** carry the media type in the consumption contribution
     (`consumption-projection.ts`, `ConsumptionContribution`) and group by it. Join `entity` only for
@@ -298,6 +305,7 @@ The `#n` numbers are the measurement diagnoses' numbers, kept for cross-referenc
 ## Not scheduled
 
 These are listed so they aren't rediscovered; each needs the user's go-ahead.
+
 - **Server memory budget.** The user deferred it on 2026-11-19. Earlier threads: one Ryo compile
   takes 340–740 MB, the app grew from 329 MB to 1.9 GB, and the host froze.
 - **Show episode log cost.** Each write refolds the stored library summary, about 60–90 ms of SQL on
