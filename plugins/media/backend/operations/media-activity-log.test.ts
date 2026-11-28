@@ -23,7 +23,7 @@ const episodeIds = (count: number) => Array.from({ length: count }, (_, index) =
  * The titles the tests log, one per schema as `<schema>-1`, and for a show or podcast its episodes,
  * each linked to it unless foreign.
  */
-const mediaTables = (schemaSlug: undefined | string, foreignEpisodeIds: readonly string[]) => {
+const mediaTables = (schemaSlug: string | undefined, foreignEpisodeIds: readonly string[]) => {
 	const owned = { entitySchemaPluginId: mediaOwner };
 	const parentId = `${schemaSlug}-1`;
 	const episodic = schemaSlug === "show" || schemaSlug === "podcast";
@@ -42,7 +42,9 @@ const mediaTables = (schemaSlug: undefined | string, foreignEpisodeIds: readonly
 			...(schemaSlug === undefined
 				? []
 				: [{ ...owned, id: parentId, entitySchemaSlug: schemaSlug }]),
-			...episodes.map((id) => ({ ...owned, id, entitySchemaSlug: `${schemaSlug}-episode` })),
+			...episodes.map((id) =>
+				Object.assign({ id, entitySchemaSlug: `${schemaSlug}-episode` }, owned),
+			),
 			...(schemaSlug === "show" ? [season] : []),
 		],
 		relationship:

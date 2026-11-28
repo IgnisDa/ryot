@@ -331,31 +331,29 @@ type SummaryFields = typeof librarySummaryPropertiesSchema.fields;
 type SummaryFieldProperty<Name extends keyof SummaryFields> = SummaryFields[Name] extends {
 	readonly properties: infer Properties;
 }
-	? keyof Properties & string
+	? string & keyof Properties
 	: never;
 
 /** A field of the summary a link stores, as the fold wrote it, such as a date in the text it was stored as. */
 const librarySummaryField = <Name extends keyof SummaryFields>(
 	membership: Table,
 	name: Name,
-	property?: SummaryFieldProperty<Name>,
+	key?: SummaryFieldProperty<Name>,
 ) => {
 	const projection = column(membership, "projection");
-	return property === undefined ? jsonPath(projection, name) : jsonPath(projection, name, property);
+	return key === undefined ? jsonPath(projection, name) : jsonPath(projection, name, key);
 };
 
 export const storedLibrarySummaryValue = <Name extends keyof SummaryFields>(
 	link: LibraryLink,
 	name: Name,
-	property?: SummaryFieldProperty<Name>,
-) => link((membership) => librarySummaryField(membership, name, property));
+	key?: SummaryFieldProperty<Name>,
+) => link((membership) => librarySummaryField(membership, name, key));
 
 /** The summary a link stores; every field is null before the title's first fold. */
 const storedSummary = (membership: Table): Summary => {
-	const read = <Name extends keyof SummaryFields>(
-		name: Name,
-		property?: SummaryFieldProperty<Name>,
-	) => librarySummaryField(membership, name, property);
+	const read = <Name extends keyof SummaryFields>(name: Name, key?: SummaryFieldProperty<Name>) =>
+		librarySummaryField(membership, name, key);
 	return {
 		releaseDate: castDate(read("releaseDate")),
 		lifecycleState: castText(read("lifecycleState")),

@@ -272,8 +272,8 @@ export const mediaFoldLibraryLinksRecipe = (() => {
 				limit: pageSize,
 				joins: [library.join],
 				orderBy: [ascending(column(library.link, "id"))],
-				selection: { id: selectedField(column(library.link, "id"), RelationshipId) },
 				where: eq(column(subject, "id"), inputParameters.value("subjectEntityId")),
+				selection: { id: selectedField(column(library.link, "id"), RelationshipId) },
 			}),
 		},
 	});

@@ -248,8 +248,8 @@ export const containmentRyotql = (containers: Readonly<Record<string, string>> =
 		pluginId: mediaOwner,
 		tables: {
 			relationship: Object.entries(containers).map(([childId, containerId]) => ({
-				sourceEntityId: containerId,
 				targetEntityId: childId,
+				sourceEntityId: containerId,
 				id: `containment-${childId}`,
 				relationshipSchemaSlug: "show-season-to-show-episode",
 			})),

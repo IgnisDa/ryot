@@ -192,8 +192,8 @@ const completionOutput = (input: {
 	readonly anchor: FoldEvent;
 	readonly closing: FoldEvent;
 	readonly suffix: Desired["suffix"];
-	readonly target: { readonly entityId: string; readonly sessionEntityId: null | string };
 	readonly properties: Readonly<Record<string, JsonValue>>;
+	readonly target: { readonly entityId: string; readonly sessionEntityId: null | string };
 }): WrittenOutput => ({
 	...input.target,
 	orderKey: `${input.anchor.orderKey}~${input.suffix}`,
@@ -249,14 +249,14 @@ const progressCompletionChanges = (
 	const deleted = new Set<string>();
 	const explicit = new Set<string>();
 	const edited = new Set<string>();
-	for (const { before, after } of changes) {
+	for (const { after, before } of changes) {
 		const original = before === null ? undefined : completionKeyOf(before);
 		const key = original === undefined ? undefined : renameKey(original);
 		if (key === undefined || progressSourceOf(key) === undefined) {
 			continue;
 		}
 		const current = after === null ? undefined : completionKeyOf(after);
-		if (after === null || after.eventSchemaSlug !== "complete") {
+		if (after?.eventSchemaSlug !== "complete") {
 			deleted.add(key);
 		} else if (current === undefined) {
 			explicit.add(key);
@@ -264,7 +264,7 @@ const progressCompletionChanges = (
 			edited.add(key);
 		}
 	}
-	return { deleted, explicit, edited, ids: foldChangeImages(changes).ids };
+	return { edited, deleted, explicit, ids: foldChangeImages(changes).ids };
 };
 
 /**
@@ -288,10 +288,10 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 	 */
 	readonly fresh?: ReadonlySet<string>;
 	readonly events: ReadonlyArray<FoldEvent>;
-	/** The changes this run folds, which show what a writer did to automatic progress completions. */
-	readonly changes?: ReadonlyArray<FoldEventChange>;
 	/** Gives a completion restored under its source's old ID the key that source now answers to. */
 	readonly renameKey?: (key: string) => string;
+	/** The changes this run folds, which show what a writer did to automatic progress completions. */
+	readonly changes?: ReadonlyArray<FoldEventChange>;
 	readonly inventory: Effect.Effect<ReadonlyArray<string>, E, R>;
 }) {
 	const renameKey = input.renameKey ?? ((key: string) => key);
@@ -560,8 +560,8 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 				status,
 				rule: "coverage",
 				sourceEventId: anchor.id,
-				written: status === "active" ? completion : null,
 				covered: restored?.covered ?? live?.length ?? 0,
+				written: status === "active" ? completion : null,
 			};
 			occurrences.push(occurrence);
 			if (status === "active") {

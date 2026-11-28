@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { FoldEventChange, FoldResult } from "@ryot-app/plugin-backend-sdk/folds";
+import { type FoldEventChange, FoldResult } from "@ryot-app/plugin-backend-sdk/folds";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
@@ -368,6 +368,8 @@ const compare = Effect.fnUntraced(function* (input: {
 
 const seeds = Array.from({ length: 40 }, (_, index) => index + 1);
 
+const bytes = (value: MediaFoldValue) => new TextEncoder().encode(JSON.stringify(value)).byteLength;
+
 describe("incremental media history", () => {
 	it.effect.each([
 		{
@@ -459,8 +461,6 @@ describe("incremental media history", () => {
 			Effect.gen(function* () {
 				const subject = { id: "show", episodic: true, terminal: false, entitySchemaSlug: "show" };
 				const inventory = Array.from({ length: 460 }, (_, index) => storedId("episode", index));
-				const bytes = (value: MediaFoldValue) =>
-					new TextEncoder().encode(JSON.stringify(value)).byteLength;
 				const history = Array.from({ length: 450 }, (_, index) => episodeProgress(index));
 				let store = yield* settle("full", subject, inventory, empty, history, { rows: 0 });
 				expect(
@@ -543,7 +543,7 @@ describe("incremental media history", () => {
 				const full = yield* settle("full", ended, inventory, stored, appended, { rows: 0 });
 				expect(incremental.history).toEqual(full.history);
 				expect(incremental.value).toEqual(full.value);
-				expect(full.value.occurrences).toMatchObject([{ rule: "coverage", covered: 3 }]);
+				expect(full.value.occurrences).toMatchObject([{ covered: 3, rule: "coverage" }]);
 			}),
 		testTimeout,
 	);
