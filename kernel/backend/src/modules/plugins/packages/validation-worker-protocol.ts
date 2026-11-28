@@ -19,7 +19,7 @@ const DefinitionSetValidationRequest = Schema.Struct({
 	),
 });
 
-export type DefinitionSetValidationRequest = typeof DefinitionSetValidationRequest.Type;
+type DefinitionSetValidationRequest = typeof DefinitionSetValidationRequest.Type;
 
 const DefinitionSetValidationResponse = Schema.Union([
 	Schema.Struct({ valid: Schema.Literal(true) }),

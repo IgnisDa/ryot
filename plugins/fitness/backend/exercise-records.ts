@@ -81,7 +81,7 @@ export const replayExerciseRecords = (sets: ReadonlyArray<WorkoutRecordSet>) => 
 };
 
 /** A set that left the exercise's history, as its change image holds it. */
-export type RetractedSet = Pick<
+type RetractedSet = Pick<
 	WorkoutRecordSet,
 	"id" | "reps" | "weight" | "distance" | "duration" | "occurredAt" | "exerciseKind"
 >;

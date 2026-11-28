@@ -22,7 +22,7 @@ import { strictStruct } from "@ryot-app/contract/schema/utils";
 import { Effect, Schema } from "effect";
 
 /** What conflicted, with the event or entities it names. */
-export const CommitConflictReason = Schema.Union([
+const CommitConflictReason = Schema.Union([
 	strictStruct({ eventId: EventId, code: Schema.Literal("event-stale") }),
 	strictStruct({ eventId: EventId, code: Schema.Literal("event-not-found") }),
 	strictStruct({ entityId: EntityId, code: Schema.Literal("entity-stale") }),
@@ -42,7 +42,7 @@ export const CommitConflictReason = Schema.Union([
 		]),
 	}),
 ]);
-export type CommitConflictReason = typeof CommitConflictReason.Type;
+type CommitConflictReason = typeof CommitConflictReason.Type;
 
 /**
  * The change set's baseline changed or vanished concurrently, or the user data it clears or merges no

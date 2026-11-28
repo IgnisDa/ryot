@@ -241,7 +241,7 @@ export type LibrarySummarySourceRow = Recipe.Success<
 >[number];
 
 /** The release the summary next changes at, as the fold stores it: its instant, else its date. */
-export const librarySummaryNextRelease = (
+const librarySummaryNextRelease = (
 	row: LibrarySummarySourceRow,
 ): null | { readonly date: string } | { readonly instant: string } => {
 	if (row.nextReleaseAt !== null) {
@@ -295,7 +295,7 @@ export const libraryMembershipValue = (
 };
 
 /** How a query reaches a title's `in-media-library` link: one it joins, or the title's own. */
-export type LibraryLink = (read: (membership: Table) => ScalarExpression) => ScalarExpression;
+type LibraryLink = (read: (membership: Table) => ScalarExpression) => ScalarExpression;
 
 export const joinedLibraryLink =
 	(membership: Table): LibraryLink =>

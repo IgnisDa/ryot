@@ -644,7 +644,7 @@ export const episodicEpisodeQuery = (
  * A parent's regular episodes of one airing. Its measures share one query set, so they fuse into one
  * pass over the episodes.
  */
-export type EpisodicEpisodeWalk = ReturnType<typeof episodicEpisodeWalk>;
+type EpisodicEpisodeWalk = ReturnType<typeof episodicEpisodeWalk>;
 
 export const episodicEpisodeWalk = (
 	config: EpisodicKindConfig,

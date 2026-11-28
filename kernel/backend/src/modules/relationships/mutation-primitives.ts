@@ -57,7 +57,7 @@ export type MutationEntities = {
 };
 
 /** A planned source to persist; a write carries its validation under the commit's locks. */
-export type PersistedSource =
+type PersistedSource =
 	| Exclude<PlannedSource, { readonly kind: "write" }>
 	| ({ readonly validated: ValidatedMutation } & Extract<
 			PlannedSource,

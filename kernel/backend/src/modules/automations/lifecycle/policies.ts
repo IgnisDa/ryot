@@ -80,7 +80,7 @@ export type PolicyDecisions = {
 };
 
 /** An item after its policies: the request they left, or why they refused it. */
-export type PolicyDecision = PolicyItem & {
+type PolicyDecision = PolicyItem & {
 	readonly error: null | ItemError;
 	readonly rejected: null | Message;
 	readonly patches: ReadonlyArray<AutomationPolicyPatch>;

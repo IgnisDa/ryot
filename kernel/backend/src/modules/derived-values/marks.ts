@@ -25,7 +25,7 @@ export type FoldSubject = { readonly userId: UserId; readonly entityId: EntityId
 export type ResolvedFold = { readonly subject: FoldSubject; readonly declaration: FoldDeclaration };
 
 /** An entity whose content changed, with the properties whose values changed. */
-export type ChangedEntity = {
+type ChangedEntity = {
 	readonly id: EntityId;
 	readonly entitySchemaSlug: string;
 	readonly properties: ReadonlyArray<string>;
