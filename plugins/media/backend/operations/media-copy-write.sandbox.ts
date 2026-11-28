@@ -24,6 +24,7 @@ import { MediaCopyWriteInput, MediaCopyWriteOutput } from "../../shared/media-ow
 import { mediaOwnableEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
 import { userMediaLibraryRecipe } from "../../shared/user-media-library";
+import { libraryLinkUpsert } from "../lib/library-links";
 
 const ownershipTargetsRecipe = (() => {
 	const inputParameters = parameters({
@@ -127,15 +128,7 @@ export default defineOperation({
 					relationships: {
 						upserts: [
 							...(input.action === "add"
-								? [
-										{
-											properties: {},
-											target: library,
-											source: identity.target,
-											propertiesMode: "merge" as const,
-											relationshipSchemaSlug: "in-media-library",
-										},
-									]
+								? [libraryLinkUpsert("in-media-library", targetEntityId, libraryEntity.entityId)]
 								: []),
 							{
 								...identity,
