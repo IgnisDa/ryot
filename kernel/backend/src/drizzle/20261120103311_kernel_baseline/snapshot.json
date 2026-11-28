@@ -2535,6 +2535,23 @@
 		},
 		{
 			"statementType": "create_index",
+			"statementTarget": ["index", "public", "import_run", "import_run_admission_key_unique"],
+			"writes": [
+				"s|idx|public.import_run_admission_key_unique",
+				"n|idx|public.import_run_admission_key_unique",
+				"e|idx|public.import_run_admission_key_unique",
+				"n|rel|public.import_run_admission_key_unique"
+			],
+			"reads": [
+				"n|tbl|public.import_run",
+				"n|sch|public",
+				"n|col|public.import_run.user_id",
+				"n|col|public.import_run.source",
+				"n|col|public.import_run.admission_key"
+			]
+		},
+		{
+			"statementType": "create_index",
 			"statementTarget": ["index", "public", "integration", "integration_user_id_created_at_idx"],
 			"writes": [
 				"s|idx|public.integration_user_id_created_at_idx",
@@ -13181,6 +13198,19 @@
 		{
 			"schema": "public",
 			"table": "import_run",
+			"name": "admission_key",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "import_run",
 			"name": "started_at",
 			"type": "timestamp(3) with time zone",
 			"typeSchema": null,
@@ -22027,6 +22057,41 @@
 			],
 			"isUnique": true,
 			"where": "\"integration_lot\" = 'yank' and \"status\" in ('pending', 'blocked', 'running', 'cancelling')",
+			"with": "",
+			"method": "btree",
+			"concurrently": false,
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "import_run",
+			"name": "import_run_admission_key_unique",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "source",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "admission_key",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": true,
+			"where": null,
 			"with": "",
 			"method": "btree",
 			"concurrently": false,

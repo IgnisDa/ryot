@@ -173,6 +173,12 @@ everything else a run produces, one row per `kind`:
 A submission key lives in `idempotency_key` and outlives the run it names, so retrying a submission
 whose report was deleted does not import it again.
 
+A plugin source's run may be started with an admission key, kept in `import_run.admission_key` and
+unique per user and source. Starting again with that key returns the run once its plan is pinned, even
+when the source is no longer ready, and aborts and replaces a run that never finished admission, as
+recovery would. Deleting the run frees its key. A `data-json` submission is identified by its
+submission key instead.
+
 ## Chunks
 
 An import writes in chunks, in the execution that produces them: a Data segment in the run's root, a

@@ -33,7 +33,8 @@ const StagedRow = Schema.Struct({
 	entitySchemaSlug: Schema.String,
 });
 
-export type HistoryPart = { pluginId: string; fileName: string; bytes: Uint8Array };
+/** A part of a user's history document; its SHA-256 `hash` is the admission key of its import run. */
+export type HistoryPart = { hash: string; pluginId: string; fileName: string; bytes: Uint8Array };
 
 type StagedRow = typeof StagedRow.Type;
 
@@ -90,8 +91,13 @@ const buildHistoryParts = Effect.fn("buildHistoryParts")(function* (
 	const flush = () => {
 		if (pending) {
 			const bytes = encoder.encode(`[${pending.encoded.join(",")}]`);
-			const hash = new CryptoHasher("sha256").update(bytes).digest("hex").slice(0, 16);
-			parts.push({ bytes, pluginId: pending.pluginId, fileName: `media-history-${hash}.json` });
+			const hash = new CryptoHasher("sha256").update(bytes).digest("hex");
+			parts.push({
+				hash,
+				bytes,
+				pluginId: pending.pluginId,
+				fileName: `media-history-${hash.slice(0, 16)}.json`,
+			});
 		}
 	};
 	for (const { item, pluginId } of items) {
@@ -118,10 +124,6 @@ const decodeUserIds = Schema.decodeUnknownEffect(
 );
 
 const decodeStagedRows = Schema.decodeUnknownEffect(Schema.Array(StagedRow));
-
-const decodeAdmitted = Schema.decodeUnknownEffect(
-	Schema.Array(Schema.Struct({ admitted: Schema.Boolean })),
-);
 
 const findUserIds = withReservedConnection((connection) =>
 	Effect.gen(function* () {
@@ -161,25 +163,6 @@ const readStagedRows = (userId: string) =>
 			.pipe(Effect.flatMap(decodeStagedRows), Effect.orDie),
 	);
 
-// A run without a plan never finished admission; recovery aborts it, so the part is admitted again.
-const isPartAdmitted = (userId: string, fileName: string) =>
-	withReservedConnection((connection) =>
-		Effect.gen(function* () {
-			const [row] = yield* connection
-				.execute(
-					`SELECT EXISTS (
-						SELECT 1 FROM "import_run"
-						WHERE "user_id" = $1 AND "source" = $2 AND "plan" IS NOT NULL
-							AND "input_summary" -> 'fileNames' ->> 'uploadToken' = $3
-					) AS "admitted"`,
-					[userId, mediaHistorySource, fileName],
-					undefined,
-				)
-				.pipe(Effect.flatMap(decodeAdmitted), Effect.orDie);
-			return row?.admitted === true;
-		}),
-	);
-
 export const handOffLegacyHistory = Effect.gen(function* () {
 	const userIds = yield* findUserIds;
 	if (userIds === null) {
@@ -206,10 +189,6 @@ export const handOffLegacyHistory = Effect.gen(function* () {
 			preferences: user.preferences,
 		};
 		for (const part of yield* buildHistoryParts(yield* readStagedRows(userId))) {
-			if (yield* isPartAdmitted(userId, part.fileName)) {
-				runs++;
-				continue;
-			}
 			const outcome = yield* admission
 				.admit(currentUser, part)
 				.pipe(
@@ -303,10 +282,14 @@ const LegacyHistoryAdmissionLive = Layer.effect(
 						return yield* Effect.die(new Error("A temporary upload completed without a token"));
 					}
 					const admitted = yield* imports
-						.startImportRun(user, {
-							uploadToken: completion.token,
-							source: { slug: mediaHistorySource, owner: definitionOwner(part.pluginId) },
-						})
+						.startImportRun(
+							user,
+							{
+								uploadToken: completion.token,
+								source: { slug: mediaHistorySource, owner: definitionOwner(part.pluginId) },
+							},
+							{ admissionKey: part.hash },
+						)
 						.pipe(
 							Effect.as("admitted" as const),
 							Effect.catchTag("ImportRequestError", (error) => {

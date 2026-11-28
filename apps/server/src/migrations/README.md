@@ -238,9 +238,10 @@ failure, becomes an issue in that run's report. Once no user waits, the phase
 admission, and the users whose Media history import source or workflow no longer resolves, and drops
 the table in the same statement. Migration-only mode leaves the table for the next normal start.
 
-The document is deterministic, so a part's file name, `media-history-<sha256 prefix>.json`,
-identifies it across restarts: a part whose run has a plan is never admitted again. A run without a
-plan never finished admission; recovery aborts it and the next start admits the part again. A user
+The document is deterministic, so a part's SHA-256 identifies it across restarts. It is the admission
+key of the part's run and its prefix names the file, `media-history-<sha256 prefix>.json`: starting a
+run with the key of one that finished admission returns that run, so a part is admitted once, and a
+run that never finished admission is aborted and replaced by the next start. A user
 whose Media import is not ready (every Media import requires `tmdbAccessToken`) or whose admission
 fails for another reason, which is logged, waits: the other users are still admitted, the server
 keeps running, and the table stays for the next start.

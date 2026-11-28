@@ -248,6 +248,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 			const insertRun = Effect.fn("ImportsRepository.insertRun")(function* (input: {
 				userId: UserId;
 				source: ImportRunSource;
+				admissionKey: null | string;
 				pluginInstallationId: null | string;
 				integrationId: null | IntegrationId;
 				inputSummary: Record<string, unknown>;
@@ -260,6 +261,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 						.values({
 							userId: input.userId,
 							source: input.source,
+							admissionKey: input.admissionKey,
 							inputSummary: input.inputSummary,
 							integrationId: input.integrationId,
 							integrationLot: input.integrationLot,
@@ -276,11 +278,34 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 			const createManualRun = Effect.fn("ImportsRepository.createManualRun")(function* (input: {
 				userId: UserId;
 				source: ImportRunSource;
+				admissionKey: null | string;
 				pluginInstallationId: null | string;
 				inputSummary: Record<string, unknown>;
 			}) {
 				return yield* insertRun({ ...input, integrationId: null, integrationLot: null });
 			});
+
+			/** The user's run of `source` started with `admissionKey`, and whether it finished admission. */
+			const findRunByAdmissionKey = Effect.fn("ImportsRepository.findRunByAdmissionKey")(
+				function* (input: { userId: UserId; admissionKey: string; source: ImportRunSource }) {
+					const [run] = yield* database.run((db) =>
+						db
+							.select({
+								id: schema.importRun.id,
+								admitted: sql<boolean>`${schema.importRun.plan} is not null`,
+							})
+							.from(schema.importRun)
+							.where(
+								and(
+									eq(schema.importRun.userId, input.userId),
+									eq(schema.importRun.source, input.source),
+									eq(schema.importRun.admissionKey, input.admissionKey),
+								),
+							),
+					);
+					return run === undefined ? null : { ...run, id: ImportRunId.make(run.id) };
+				},
+			);
 
 			const createIntegrationRun = Effect.fn("ImportsRepository.createIntegrationRun")(
 				function* (input: {
@@ -291,7 +316,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					pluginInstallationId: null | string;
 					inputSummary: Record<string, unknown>;
 				}) {
-					return yield* insertRun(input);
+					return yield* insertRun({ ...input, admissionKey: null });
 				},
 			);
 
@@ -2167,6 +2192,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				releaseIngestionPins,
 				createIntegrationRun,
 				getRunControlForUser,
+				findRunByAdmissionKey,
 				putSettlementActivity,
 				deleteIngestionReport,
 				getPayloadReservation,
