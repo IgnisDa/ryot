@@ -105,8 +105,8 @@ describe("workout record recipes", () => {
 		expect(where).toContain('"value":"2026-01-02T00:00:00.000Z"');
 		expect(where).toContain('"value":"set-9"');
 		expect(where).toContain('"path":["oneRm"]');
-		expect(where).toContain('"value":49.999');
-		expect(where).toContain('"value":80.001');
+		expect(where).toContain('"value":50,');
+		expect(where).toContain('"value":80,');
 	});
 
 	it("reads each record type over its widest changed bound across exercise kinds", () => {
@@ -119,11 +119,7 @@ describe("workout record recipes", () => {
 					{ above: 20, atMost: 60, kind: "reps", type: "weight" },
 				],
 			}),
-		).toEqual<unknown>({
-			weightAbove: 19.999,
-			weightAtMost: 80.001,
-			from: "2026-01-02T00:00:00.000Z",
-		});
+		).toEqual<unknown>({ weightAbove: 20, weightAtMost: 80, from: "2026-01-02T00:00:00.000Z" });
 	});
 
 	it("decodes only nullable recorded measurements and supported kinds", () => {

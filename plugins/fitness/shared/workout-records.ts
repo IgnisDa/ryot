@@ -28,18 +28,6 @@ export const PersonalBestSchema = Schema.Literals(personalBestTypes);
 
 export type PersonalBest = Schema.Schema.Type<typeof PersonalBestSchema>;
 
-export const WorkoutRecordMaximaSchema = Schema.Struct({
-	time: Schema.optional(Schema.Finite),
-	pace: Schema.optional(Schema.Finite),
-	reps: Schema.optional(Schema.Finite),
-	one_rm: Schema.optional(Schema.Finite),
-	volume: Schema.optional(Schema.Finite),
-	weight: Schema.optional(Schema.Finite),
-	distance: Schema.optional(Schema.Finite),
-});
-
-export type WorkoutRecordMaxima = Schema.Schema.Type<typeof WorkoutRecordMaximaSchema>;
-
 export const workoutSetScales = {
 	oneRm: 6,
 	pace: 12,
@@ -151,22 +139,4 @@ export const recordCandidates = (
 		}
 	}
 	return candidates;
-};
-
-export const awardWorkoutPersonalBests = (
-	kind: ExerciseKind,
-	measurements: WorkoutSetMeasurements,
-	maxima: WorkoutRecordMaxima,
-) => {
-	const candidates = recordCandidates(kind, measurements);
-	const nextMaxima = { ...maxima };
-	const personalBests = personalBestTypes.filter((key) => {
-		const candidate = candidates[key];
-		if (candidate === undefined || candidate <= (maxima[key] ?? 0)) {
-			return false;
-		}
-		nextMaxima[key] = candidate;
-		return true;
-	});
-	return { personalBests, maxima: nextMaxima };
 };

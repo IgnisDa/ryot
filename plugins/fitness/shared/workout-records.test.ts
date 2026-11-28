@@ -1,12 +1,10 @@
 import { expect, it } from "bun:test";
 
 import {
-	awardWorkoutPersonalBests,
 	calculateWorkoutSetStatistics,
 	normalizeWorkoutMeasurements,
 	recordCandidates,
 } from "./workout-records";
-import { poundsToKilograms } from "./workout-units";
 
 it("normalizes base measurements and calculates only the statistics for the exercise kind", () => {
 	expect(
@@ -64,40 +62,7 @@ it("limits record candidates to each exercise kind and its supplied operands", (
 	expect(recordCandidates("reps_and_weight", { reps: 8 })).toEqual({ reps: 8 });
 });
 
-it("does not award the Dec22 side lateral 25 x 10 tie and advances in-session maxima", () => {
-	const tie = awardWorkoutPersonalBests(
-		"reps_and_weight",
-		{ reps: 10, weight: 25 },
-		{ reps: 10, weight: 25, volume: 250, one_rm: 33.333333 },
-	);
-	expect(tie.personalBests).toEqual([]);
-	expect(tie.maxima).toEqual({ reps: 10, weight: 25, volume: 250, one_rm: 33.333333 });
-
-	const first = awardWorkoutPersonalBests("reps_and_weight", { reps: 8, weight: 20 }, {});
-	expect(first.personalBests).toEqual(["reps", "one_rm", "volume", "weight"]);
-	expect(first.maxima).toEqual({ reps: 8, weight: 20, volume: 160, one_rm: 24.827586 });
-
-	const next = awardWorkoutPersonalBests("reps_and_weight", { reps: 10, weight: 25 }, first.maxima);
-	expect(next.personalBests).toEqual(["reps", "one_rm", "volume", "weight"]);
-	expect(next.maxima).toEqual({ reps: 10, weight: 25, volume: 250, one_rm: 33.333333 });
-});
-
-it("treats weights that round to the same scale as one maximum and keeps zero and missing values distinct", () => {
-	const unroundedWeight = poundsToKilograms(10);
-	const first = awardWorkoutPersonalBests(
-		"reps_and_weight",
-		{ reps: 5, weight: unroundedWeight },
-		{},
-	);
-	const second = awardWorkoutPersonalBests(
-		"reps_and_weight",
-		{ reps: 5, weight: 4.5359237 },
-		first.maxima,
-	);
-	expect(first.maxima.weight).toBe(4.535924);
-	expect(second.personalBests).toEqual([]);
-	expect(second.maxima.weight).toBe(4.535924);
-
+it("keeps zero and missing measurements distinct", () => {
 	expect(normalizeWorkoutMeasurements({})).toEqual({});
 	expect(normalizeWorkoutMeasurements({ reps: 0, weight: 0, duration: 0, distance: 0 })).toEqual({
 		reps: 0,

@@ -1,5 +1,5 @@
 import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import {
+import { type Recipe,
 	and,
 	ascending,
 	coalesce,
@@ -22,8 +22,7 @@ import {
 	schemaOwnerPredicate,
 	selectedField,
 	selectedRows,
-	table,
-} from "@ryot-app/plugin-kit/ryotql";
+	table } from "@ryot-app/plugin-kit/ryotql";
 import { EventId } from "@ryot-app/plugin-kit/schema";
 
 import { projectionNumber, property, propertyDate, propertyNumber } from "./entity-selections";
@@ -37,9 +36,8 @@ import {
 
 const workoutRecordPageSize = 100;
 const unorderedLast = 2147483647;
-const boundTolerance = 0.001;
 
-/** Sets after `from` whose personal-best candidate may lie in one of `bounds`; callers recheck exactly. */
+/** Sets after `from` whose personal-best candidate may lie in one of `bounds`; callers recheck by kind. */
 export type WorkoutRecordRange = {
 	readonly from: string;
 	readonly excluded: ReadonlyArray<string>;
@@ -99,6 +97,7 @@ const recordRows = (exerciseId: ScalarExpression, range?: Predicate) =>
 			ascending(coalesce(propertyNumber(event, "setOrder"), literal(unorderedLast))),
 			ascending(column(event, "id")),
 		],
+		// `workoutRecordPosition` and `compareWorkoutRecordPositions` follow this order.
 		where: and(
 			schemaOwnerPredicate(exercise, "entitySchemaPluginId", self),
 			schemaOwnerPredicate(workout, "entitySchemaPluginId", self),
@@ -212,7 +211,55 @@ export const workoutRecordRangeRecipe = (() => {
 	});
 })();
 
-/** The range read's arguments: each record type's widest bound across kinds, widened by a tolerance. */
+/** A set as the records fold reads it. */
+export type WorkoutRecordSet = Recipe.Success<typeof workoutRecordsRecipe>["items"][number];
+
+/** A set's place in record order, as the records recipe sorts it. */
+export const WorkoutRecordPosition = Schema.Tuple([
+	Schema.String,
+	Schema.NullOr(Schema.String),
+	Schema.String,
+	Schema.Finite,
+	Schema.Finite,
+	Schema.String,
+]);
+export type WorkoutRecordPosition = typeof WorkoutRecordPosition.Type;
+
+export const workoutRecordPosition = (set: WorkoutRecordSet): WorkoutRecordPosition => [
+	set.occurredAt,
+	set.startedAt,
+	set.sessionEntityId,
+	set.exerciseOrder ?? unorderedLast,
+	set.setOrder ?? unorderedLast,
+	set.id,
+];
+
+const compareText = (left: string, right: string) => {
+	if (left === right) {
+		return 0;
+	}
+	return left < right ? -1 : 1;
+};
+
+/** Record order: occurrence, workout start (a missing one last), workout, exercise and set order, ID. */
+export const compareWorkoutRecordPositions = (
+	left: WorkoutRecordPosition,
+	right: WorkoutRecordPosition,
+) =>
+	Date.parse(left[0]) - Date.parse(right[0]) ||
+	(left[1] === null || right[1] === null
+		? Number(left[1] === null) - Number(right[1] === null)
+		: Date.parse(left[1]) - Date.parse(right[1])) ||
+	compareText(left[2], right[2]) ||
+	left[3] - right[3] ||
+	left[4] - right[4] ||
+	compareText(left[5], right[5]);
+
+/**
+ * The range read's arguments: each record type's widest bound across kinds. Set properties and the
+ * fold's projections are stored normalized to `workoutSetScales`, as the fold computes candidates, so
+ * the read compares the same values the fold rechecks.
+ */
 export const workoutRecordRangeArguments = (range: WorkoutRecordRange) => {
 	const bounds = new Map<PersonalBest, { above: number; atMost: number }>();
 	for (const { type, above, atMost } of range.bounds) {
@@ -227,8 +274,8 @@ export const workoutRecordRangeArguments = (range: WorkoutRecordRange) => {
 		...(range.excluded.length === 0 ? {} : { excluded: range.excluded }),
 		...Object.fromEntries(
 			[...bounds].flatMap(([type, { above, atMost }]) => [
-				[`${type}Above`, above - boundTolerance],
-				[`${type}AtMost`, atMost + boundTolerance],
+				[`${type}Above`, above],
+				[`${type}AtMost`, atMost],
 			]),
 		),
 	};

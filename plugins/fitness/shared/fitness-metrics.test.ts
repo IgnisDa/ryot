@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { workoutSet } from "../tests/client/workout-fixtures";
 import { countMuscleSets, muscleSetWeight, summarizeRecordedSets } from "./fitness-metrics";
-import { awardWorkoutPersonalBests, calculateWorkoutSetStatistics } from "./workout-records";
+import { calculateWorkoutSetStatistics } from "./workout-records";
 
 describe("canonical fitness metrics", () => {
 	it("keeps equally named targets separate while combining the same identity", () => {
@@ -52,15 +52,10 @@ describe("canonical fitness metrics", () => {
 			});
 		}
 	});
-	it("counts awards separately from sets and uses kind-aware weight volume", () => {
+	it("calculates weight volume only for weighted kinds", () => {
 		const measurements = { reps: 10, weight: 20, distance: 1, duration: 60 };
-		const result = awardWorkoutPersonalBests("reps_and_weight", measurements, {});
-		expect(result.personalBests).toEqual(["reps", "one_rm", "volume", "weight"]);
 		expect(calculateWorkoutSetStatistics("reps_and_weight", measurements).volume).toBe(200);
 		expect(calculateWorkoutSetStatistics("reps", measurements).volume).toBeUndefined();
-		expect(
-			awardWorkoutPersonalBests("reps_and_weight", measurements, result.maxima).personalBests,
-		).toEqual([]);
 	});
 
 	it("retains the historical weighted muscle-set definition", () => {
