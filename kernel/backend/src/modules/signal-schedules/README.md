@@ -37,62 +37,50 @@ after 30 days. A failing target, or one whose signal is blocked, is logged and s
 
 ## Evaluation
 
-A run evaluates only targets that may hold a new due occurrence. Between evaluations the window's
-start and the freshness boundary only move forward, which removes rows, so a new one appears only
-when the window's end passes a known `dueAt` or when the data the query reads changes.
+A run evaluates only targets that may hold a new due occurrence. The window's start and the freshness
+boundary only move forward, which removes rows, so a new occurrence appears only when the window's end
+passes a known `dueAt` or when data the query reads changes.
 
-`signal_schedule_evaluation` keeps, per target, the PostgreSQL snapshot taken at the start of the
-run that evaluated it or last advanced it, the time zone and content language it used, and `next_due_at`: when the
-earliest fresh row due in the three days after that window's end enters the window
-(`dueFrom` in the contract's calendar module, which also resolves fold refresh times), when the window reaches the end of those three days if there is none, or
+`signal_schedule_evaluation` keeps, per target, the PostgreSQL snapshot of the run that evaluated or
+last advanced it, the time zone and content language it used, and `next_due_at`. That is when the
+earliest fresh row due in the three days after the window's end enters the window (`dueFrom` in the
+contract's calendar module), when the window reaches the end of those three days if there is none, or
 the evaluation time when the occurrence page limit cut it short. The closed look-ahead lets the
-queries start from an index on `dueAt` instead of reading every later row. A schedule with
-`instantAt` also looks for its earliest timed row in the three days after the instant window's end,
-and the earlier of the two entry times is kept. One recipe request returns the first page of due occurrences
-and those rows. An evaluation is saved only when
-every occurrence it found was delivered or already recorded.
+queries start from an index on `dueAt`. A schedule with `instantAt` also looks three days past the
+instant window, and the earlier entry time is kept. An evaluation is saved only when every occurrence
+it found was delivered or already recorded.
 
 Statement triggers (`platform/db/data-changes.ts`) record each transaction that writes entities,
 relationships, events, derived values, translations, enrichment requests, plugins or installations
-in `data_change`, as `(user, schema slug, transaction ID)`. A user's change has no schema slug. A
-global change (a null user) to an entity or relationship, or to an entity's translation or provider
-check, carries the changed row's schema slug; a global plugin change has none and reaches every
-target. Rows are only inserted, so concurrent writers never wait for each other.
+in `data_change` as `(user, schema slug, transaction ID)`. A global change (null user) to an entity or
+relationship, or to an entity's translation or provider check, carries the row's schema slug; a user's
+change and a global plugin change carry none, and the latter reaches every target. Rows are only
+inserted, so writers never wait for each other.
 
-A schedule's `read_schema_slugs`, computed at ingestion by `signalScheduleReadSchemaSlugs`, bounds
-the global rows its two recipe queries can read. Each table the RyotQL catalog gives a
-`globalSchemaField` (entity, relationship) must be bounded by that schema slug in its query set's
-`where` or inner join conditions, or in its own left join condition, through `eq` and `in` with text
-literals, `and` and `or`; the declared subject schemas bound the subject. A table without such a
-condition, or a read of a `readsEverySchema` field such as `relatedPopulationStatus`, which reads
-every relationship of an entity, leaves the schedule unbounded (null). Event rows, whose table has
-no global schema field, are never global. A global row of another schema joins no row the query returns, and translations and provider
-checks are read only through their own entity, so a change to it cannot add a due occurrence.
+A schedule's `read_schema_slugs`, computed at ingestion by `signalScheduleReadSchemaSlugs`, bounds the
+global rows its queries can read. Each table with a catalog `globalSchemaField` (entity, relationship)
+must be bounded by schema slug in its query set's `where`, inner join or own left join condition,
+through `eq` and `in` with text literals, `and` and `or`; the declared subject schemas bound the
+subject. An unbounded table, or a `readsEverySchema` field such as `relatedPopulationStatus`, leaves
+the schedule unbounded (null). Event rows are never global.
 
-A data change is one that the evaluation's snapshot does not see: an indexed probe of the user's
-rows and the global rows of its schemas (or every global row, when unbounded) at or above the
-snapshot's `xmin`. A transaction still running when the snapshot was taken is not visible to it, so
-its change is found once it commits, whatever its ID order.
+A data change is one the evaluation's snapshot does not see: an indexed probe of the user's rows and
+the global rows of its schemas (every global row when unbounded) at or above the snapshot's `xmin`. A
+transaction still running at the snapshot is found once it commits, whatever its ID order.
 
-One query per page of 50 targets (ten pages per run) lists the targets to evaluate: those without
-an evaluation, in another time zone or content language, or with a data change, and those whose
-`next_due_at` has passed. Targets are listed in `(user, plugin, schedule)` order; a run that reads
-all ten pages leaves the next run to start after its last target, and a run that reaches the end
-leaves it to start from the beginning, so targets whose evaluation keeps failing cannot hold back
-later ones. There is no periodic refresh. Nothing else moves a target's result: its queries cannot
-read the clock, a local-day boundary or a date-precision `dueAt` enters the window at
-`next_due_at`, a row's freshness only expires, and a new plugin revision or catalog change writes a
+One query per page of 50 targets, ten pages per run, lists the targets to evaluate: those without a
+current evaluation (none, another time zone or content language, or an unseen data change) and those
+whose `next_due_at` has passed. Targets are listed in `(user, plugin, schedule)` order, and a run that
+reads all ten pages leaves the next to resume after its last target, so failing targets cannot hold
+back later ones. Nothing else moves a target's result: its queries cannot read the clock, date
+boundaries arrive at `next_due_at`, freshness only expires, and revision or catalog changes write a
 plugin or installation row.
 
-`evaluated_at` is when the evaluation's snapshot was taken. Each run first deletes deliveries older
-than 30 days, evaluations older than two days and the `data_change` rows below every remaining
-snapshot's `xmin` and the current one. This retention runs whatever the dispatcher configuration; with
-`scheduler.disableDispatchers` the run evaluates nothing after it. Otherwise the run takes its
-snapshot and moves to it every current target's evaluation taken over an hour earlier that has no
-unseen data change and no `next_due_at` by now, since evaluating it would find nothing new; that
-keeps an hour of data changes. One subquery defines the current targets for this and for the target
-listing: each schedule in the active revision of a listed, effective plugin installation, for an
-active user with an active subscription to its signal, whose entitlement the deployment holds;
-evaluations of other targets age out. No evaluation the run saves can need a deleted row; runs are
-serial because the frequent cron job runs one at a time.
-Evaluations of a page are saved together. Occurrences come in pages of 100, five per target.
+Each run first deletes deliveries older than 30 days, evaluations older than two days, and the
+`data_change` rows below every remaining snapshot's `xmin`, whatever the dispatcher configuration;
+with `scheduler.disableDispatchers` it evaluates nothing after that. Otherwise it takes its snapshot
+and advances to it every current evaluation over an hour old with no unseen data change and no
+`next_due_at` by now. One subquery defines the current targets: each schedule in the active revision
+of a listed, effective installation, for an active user subscribed to its signal, whose entitlement
+the deployment holds; other evaluations age out. Runs are serial because the frequent cron runs one at
+a time. A page's evaluations are saved together; occurrences come in pages of 100, five per target.

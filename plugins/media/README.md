@@ -561,34 +561,28 @@ shell tray owns the outcome and Retry. Toggles show the requested state optimist
 visibly when the settled outcome is a failure.
 
 `media-activity-update`, `media-activity-delete`, `media-review-update`, and `media-review-delete`
-edit or remove recorded history and are protected in demo sessions. The host scopes event writes to
-the caller and to this plugin's event schemas but not to particular schemas, so each operation first
-reads its targets through an explicit allow-list: `complete`, `item-complete`, `progress`, `dropped`, `on_hold`, and
-`backlog` on built-in media and episodes for activity, and `review` on library members for reviews.
-`list-state`, `add-to-media-library`, kernel collection events, and other plugins' events are
-refused. Inputs carry `submittedAt` and the background submission ID. Each operation reads its
-targets and returns its writes as one change set that the kernel commits atomically. A review delete
-returns the delete of a visible review without a precondition; an ID that resolves to nothing returns
-no changes and a count of zero. Updates and single-record deletes send the row's full snapshot as a
-`fields` precondition (every current property and every absent editable one), so a concurrent
-change fails the commit with `changes-conflict` instead of being merged; a single-record delete
-under a snapshot whose record no longer exists fails with `StaleBaselineError`, which reaches the
-caller as the same conflict. Edits never touch `sessionEntityId` and touch `entityId` only
-through `episodeEntityId`: a show or podcast episode `complete` or `progress` record can move to another
-episode of the same show (across seasons) or podcast, which must be visible to the caller; moving to the
-record's own episode changes nothing, and any other record or parent is refused. Reviews that name the moved
-record stop naming it in the same change set, guarded by the old entity's event-scope revision so a
-review linked in between conflicts. The session policy
-then recomputes the record's session, and the fold refolds the subjects it leaves and joins.
-The field matrix in `shared/media-activity-fields.ts` mirrors the declared event schemas; a field
-the schema does not declare, and a stored record carrying keys its schema no longer declares, are
-refused. Progress follows the logging rules: a position on Anime/Manga, a percent elsewhere. Moving
-a date sets `occurredAt` (and `startedOn` where declared); an unknown date keeps `occurredAt` so
-history is not reordered. The edit sheet opens a record without `calendarDate` with its local time
-and keeps the start of progress and completions. Manga progress edits can switch the position's
-unit; a chapter's volume context survives only while the unit stays chapters. Deletes accept up to 500 unique IDs, read them in 100-ID chunks, and return one change set that
-deletes every ID that resolves; IDs that resolve to nothing are skipped. A refusal or conflict leaves
-every record untouched.
+edit or remove recorded history and are protected in demo sessions. Each reads its targets through an
+explicit allow-list (`complete`, `item-complete`, `progress`, `dropped`, `on_hold` and `backlog` on
+built-in media and episodes for activity; `review` on library members for reviews), refusing
+`list-state`, `add-to-media-library`, kernel collection events and other plugins' events, and returns
+its writes as one change set. Inputs carry `submittedAt` and the background submission ID.
+
+- Updates and single-record deletes send the row's full snapshot as a `fields` precondition, so a
+  concurrent change fails the commit with `changes-conflict` instead of merging; a single-record
+  delete whose record is already gone fails with `StaleBaselineError`, the same conflict. A review
+  delete of an ID that resolves to nothing returns a count of zero.
+- Edits never touch `sessionEntityId` and change `entityId` only through `episodeEntityId`: a show or
+  podcast episode `complete` or `progress` record can move to another visible episode of the same
+  title, and any other move is refused. Reviews naming the moved record stop naming it in the same change set, guarded by the old
+  entity's event-scope revision. The session policy then recomputes the session, and the fold refolds
+  the subjects the record leaves and joins.
+- `shared/media-activity-fields.ts` mirrors the declared event schemas; undeclared fields, and stored
+  records carrying keys their schema no longer declares, are refused. Progress takes a position on
+  Anime/Manga and a percent elsewhere. Moving a date sets `occurredAt` (and `startedOn` where
+  declared); an unknown date keeps `occurredAt`. Manga progress edits can switch unit, keeping a
+  chapter's volume only while the unit stays chapters.
+- Deletes accept up to 500 unique IDs, read in 100-ID chunks, and delete every ID that resolves in one
+  change set. A refusal or conflict leaves every record untouched.
 
 Activity and review rows in the Activity tab and complete history offer a row menu. Delete names
 the number of records a folded row stands for; Edit appears only when the row is one completion,
@@ -598,14 +592,13 @@ record the sheet also shows the episode picker, prefilled with the current episo
 daily watches in an episodic summary carry no record IDs and are edited from complete history.
 Collection, library, and synced list-state rows have no menu.
 
-History creation, edits, and deletions reconcile automatic completions in the same write.
-Full-progress corrections can create, move or remove their derived completion; episode corrections reconcile
-the affected parent and subsequent consumption cycles. Explicit completions are never removed by
-inference. Editing an automatic completion makes it explicit; deleting one suppresses that occurrence
-without deleting its supporting history. A later independent repeat can complete again. Automatic
-completions run no after-hooks, so they send no notifications or Jellyfin pushes; a Jellyfin push fires
-only for completions written by the user or an import. Library membership and monitoring are unchanged
-by history correction.
+History creation, edits and deletions reconcile automatic completions through the fold, which runs
+right after the write. Full-progress corrections can create, move or remove their derived completion,
+and episode corrections reconcile the affected parent and later cycles. Explicit completions are never
+removed by inference; editing an automatic completion makes it explicit, and deleting one suppresses
+its occurrence without deleting the supporting history, though a later independent repeat completes
+again. Automatic completions run no after-hooks, so they send no notifications or Jellyfin pushes.
+History correction leaves library membership and monitoring unchanged.
 
 ## Imports
 
@@ -763,95 +756,73 @@ Shows without a completion anchor have no next-up; earlier gaps are skipped.
 ### The fold
 
 Every media schema declares `fold: { scriptSlug: "fold.media-history", eventSchemaSlugs,
-entityProperties }` over its history schemas, naming what the fold reads of entities: a title's
+entityProperties }` over its history schemas. `entityProperties` names what the fold reads: a title's
 `publishDate` and `publishYear`, and for a Show or Podcast its `productionStatus` and its episodes'
-`airingAt`, `publishDate` and `episodeNumber`. `backend/media-fold.sandbox.ts` reads the subject, its history and, for a Show or
-Podcast, its required episodes with the static documents in `backend/fold/recipes.ts`; the history
-read routes events with the kernel's `foldSubjectEventPredicate` and narrows them by typed
-parameters. An episode with a parent session belongs to the parent's fold, and a sessionless special
-to its own. `foldSubjects` replays a title without a stored value and fails a run whose stored value
-does not decode. `backend/fold/history.ts` derives automatic
-completions, and `backend/fold/consumption.ts` allocates consumption contributions. Each run returns
-the completions to change, one contribution per consumption event, the library summary for each
-`in-media-library` link, and the fold's value.
+`airingAt`, `publishDate` and `episodeNumber`. An episode with a parent session belongs to the parent's
+fold, and a sessionless special to its own.
 
-The library summary holds the lifecycle state, release date and latest activity, and for a Show or
-Podcast its aired, upcoming, completed and in-progress regular-episode counts, its next-up episode and
-its next release: the release instant, else the date, of its first upcoming regular episode in
-release order. The fold returns that release as its refresh time, so the kernel refolds the title
-when it arrives and, for example, a `caught_up` summary turns `in_progress` with the new episode
-counted. `librarySummary` in `shared/library-summary.ts` is the one reader: lifecycle lists, card
-presentations and Upcoming read the stored summary once the title has folded, including while it is
-`pending` or `failed`, and compute the summary the fold would store from the user's history and the
-title's episodes only for a title that has never folded or is outside the library. Browse and the
-signal schedules read only the stored summary, since a signal schedule cannot read the clock.
+`backend/media-fold.sandbox.ts` reads the subject, its history and, for a Show or Podcast, its required
+episodes through the static recipes in `backend/fold/recipes.ts`, routing events with
+`foldSubjectEventPredicate`. `backend/fold/history.ts` derives automatic completions and
+`backend/fold/consumption.ts` allocates consumption contributions. Each run returns the completions to
+change, one contribution per consumption event, the library summary of each `in-media-library` link,
+and the fold's value.
 
-The fold replays history in order, resetting coverage at each explicit or automatic cycle boundary. A
-new Show or Podcast completion requires a terminal production status (`Ended`, `Canceled`, or
-`Cancelled`, case-insensitive) and either a closing episode completion later in history than every
-one the previous fold counted or the title newly reaching that status, so an inventory change or an
-unrelated edit to an old cycle cannot complete it, and neither can a completion logged before the
-latest counted one. The fold's value holds each coverage occurrence with its key, status and the
-completion it last wrote, its closing source and how many episodes it required, and the value keeps
-the history position of the latest episode completion it counted (`counted`) and whether the title was
-terminal, so its size does not grow with the episodes a title covers. It holds a progress occurrence
-only while a writer has deleted (`suppressed`) or edited (`overridden`) its completion, so it does not
-grow with the progress a title completes either. Instead, each progress event's consumption
-projection records the completion the fold last wrote from it as `completion`: the title it was
-written for, the progress revision it was written from and whether it is silent. The fold returns that
-record with the completion it writes, so both commit in one transaction, and every history read
-returns it, so an incremental run and a full replay decide alike. While the source still reaches its
-total, a recorded completion that is gone was deleted and stays suppressed. One that differs from what
-its source writes was edited and becomes explicit when the source is still at its recorded revision;
-a changed source writes it again, which is also how a merge that moves both repairs it. A record
-written for another title counts only when the value naming that title was merged or restored into
-this one, so progress moved alone to another title completes there. An incremental run that cannot
-rewrite a progress event's projection because its allocation run is only partly known replays in
-full when that event's record changes. Projections are not backed up, so a restore compares restored
-completions afresh, as it does coverage outputs. A replay restores a coverage
-occurrence at the first episode completion of a cycle that holds its closing source and has completed
-at least that many episodes, so replaying the fold's own completions changes nothing, later provider
-changes do not rewrite past completions, and a corrected source keeps the completion it supports.
-Otherwise the occurrence lapses unless the title completes anew; while a lapsed occurrence's closing
-source is in the open cycle, the value marks it `waiting`. Relationship changes still affect live
-coverage without creating history. A change to one of the declared properties of a title, such as a new status,
-replays it for every user, and one of an episode replays the titles of the users with events on it;
-other content changes, such as a new overview or images, fold nothing. Other users' summaries follow
-episode changes through all-users fold requests, which refold without replaying history:
-`media-entity-updated` returns one for an episode's title when the episode's `airingAt`,
-`publishDate` or `episodeNumber` changes, and `media-relationship-sync` one for the titles whose
-container links are created or deleted, since an inventory change alone completes nothing. One
-request holds at most 100 entities, so relationship sync batches are capped at 100 items.
+**Library summary.** It holds the lifecycle state, release date and latest activity, and for a Show or
+Podcast its aired, upcoming, completed and in-progress regular-episode counts, next-up episode and
+next release (the instant, else the date, of its first upcoming regular episode). The fold returns that
+release as its refresh time, so the title refolds when the episode arrives. `librarySummary` in
+`shared/library-summary.ts` is the one reader: lists, cards and Upcoming read the stored summary once
+the title has folded, even while `pending` or `failed`, and compute it live only for a title that never
+folded or is outside the library. Browse and signal schedules read only the stored summary, since a
+schedule cannot read the clock.
 
-A full replay (a new subject, a revision whose fold changed, a change to a declared property) reads the
-whole history.
-`backend/fold/incremental.ts` handles a change list without it, and the value carries no events or
-coverage state between runs, so its size does not grow with an unfinished run or with the episodes a
-Show or Podcast covers:
+**Coverage completions.** The fold replays history in order, resetting coverage at each cycle boundary.
+A new Show or Podcast completion needs a terminal production status (`Ended`, `Canceled` or
+`Cancelled`, case-insensitive) and either a closing episode completion later than every one the
+previous fold counted or the title newly turning terminal; an inventory change or an edit to an old
+cycle completes nothing. The value keeps each coverage occurrence's key, status, last written
+completion, closing source and required episode count, plus `counted` (the latest episode completion
+counted) and whether the title was terminal, so it does not grow with a title's episodes. A replay
+restores an occurrence at the first episode completion of a cycle that holds its closing source and
+has completed as many episodes, so replaying the fold's own output changes nothing; otherwise it lapses
+unless the title completes anew, and is `waiting` while its closing source is in the open cycle.
+
+**Progress completions.** The value keeps a progress occurrence only while a writer has deleted
+(`suppressed`) or edited (`overridden`) its completion. Each progress event's consumption projection
+records, as `completion`, the completion the fold last wrote from it (the title, the progress revision
+and whether it is silent); the fold returns that record with the completion, so both commit together,
+and every history read returns it. While the source still reaches its total, a recorded completion that
+is gone stays suppressed, and one edited while its source is unchanged becomes explicit; a changed
+source writes it again. A record for another title counts only when that title's value was merged or
+restored into this one. Projections are not backed up, so a restore compares completions afresh.
+
+**Replays and refreshes.** A change to a declared title property replays the title for every user, and
+one to an episode replays the titles of the users with events on it; other content changes fold nothing.
+Other users' summaries follow episode changes through all-users fold requests that refold without
+replaying: `media-entity-updated` sends one when an episode's `airingAt`, `publishDate` or
+`episodeNumber` changes, and `media-relationship-sync` one for titles whose container links change. A
+request holds at most 100 entities, so sync batches are capped at 100 items.
+
+**Incremental runs.** A full replay (a new subject, a changed fold revision, a declared property change)
+reads the whole history; `backend/fold/incremental.ts` handles a change list without it:
 
 - Each touched title or episode replays from the latest unsourced completion before its earliest
-  change to the present, plus touched source runs in full. Runs that hold an earlier event contribute
-  nothing; their contributions stand. On an Anime or Manga, a changed completion decides whether every
+  change, plus touched source runs in full. On an Anime or Manga a changed completion decides whether
   earlier progress completes, so that replay starts at the previous explicit completion.
-- A Show or Podcast replays in full, because coverage spans every episode, unless the change is an
-  append, every changed event created after every existing consumption event, that cannot complete
-  the title. Coverage before the appended events is judged as before, so an append that completes or
-  progresses no episode cannot; one that does can only restore a lapsed occurrence while the value
-  is `waiting`, complete a title that just became terminal, or complete a terminal title once no
-  required episode is left uncovered in the current cycle, which the kind's `uncovered` recipe reads
-  from the written history, counting the episodes the append progresses as covered. Suppressed,
-  overridden or lapsed occurrences elsewhere do not replay it. The append still advances `counted`
-  to the latest episode completion it sources, and an explicit title completion ends `waiting`.
+- A Show or Podcast replays in full unless the change is an append (every changed event created after
+  every existing consumption event) that cannot complete it. An append can only restore a `waiting`
+  occurrence, complete a title that just turned terminal, or complete a terminal title once the kind's
+  `uncovered` recipe finds no uncovered required episode, counting the episodes the append progresses.
+  The append still advances `counted`, and an explicit title completion ends `waiting`.
+- A run that would change a progress event's `completion` record but cannot rewrite its projection,
+  because the event's allocation run is only partly known, replays in full.
 
-Occurrences stay sorted by key. Changes to review, list-state and other non-consumption events need no
-history work; links refresh on every run.
-
-Completion time follows the closing coverage event; consumption sources are the ordered union of the
-sources of the episodes its cycle completed, deduplicated ignoring case. Source corrections can change that time or invalidate the completion.
-A fold runs right after the write that caused it, before the save returns, and commits its own writes.
-If it cannot finish, the write still stands and a `fold` job takes over; meanwhile the previous
-contributions and summaries stay visible and processing reads as pending. A subject that keeps failing
-reads as failed, and its next write folds it again.
+Review, list-state and other non-consumption changes need no history work; links refresh on every run.
+Completion time follows the closing coverage event, and consumption sources are the deduplicated union
+of the sources of the episodes its cycle completed. A fold runs right after the write that caused it;
+if it cannot finish, the write stands, a `fold` job takes over, and the previous values stay visible
+as pending until it succeeds.
 
 100% progress completes other flat media. Anime/Manga complete when a progress event's
 position reaches the total of its basis, in the same unit (episodes, chapters or volumes), or its

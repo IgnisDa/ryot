@@ -6,11 +6,37 @@ Automation triggers record participating after hooks. Change triggers retain exa
 
 Owning services commit the source write and matching pinned after-hook runs in one transaction; sandbox work starts only after commit. Policies (before hooks) run in deterministic order before the source write, cannot perform mutations, and may accept, reject, or transform the command draft. After hooks run independently, so one failure does not roll back committed source data or prevent sibling hooks. A write without matching hooks leaves no automation snapshots or dummy parent trigger.
 
-Each run pins the exact sandbox script, its input projection, plugin revision, and plugin configuration revision accepted during planning. Kernel runs pin a source-zero script and use null plugin/configuration revisions. A job claims numbered attempts, derives a deterministic invocation from retained evidence and the pinned projection, executes the exact pin, and records bounded logs, errors, timing, and output. After hooks have no write host capabilities: a hook returns `{ changes? }`, and a succeeded attempt commits them through `ScriptChanges` in the same transaction that finalizes it. The attempt row is the receipt: the commit first locks the run and stops if the attempt is already settled, so a retried or concurrent execution of the same attempt never commits twice. Signals and notifications are the change set's `signals` and `notifications`. A change set that conflicts with a newer write, or whose policy could not run, fails the attempt as `resource-unavailable` (retryable); a policy rejection or a refusal as `business-failure`; an invalid change set as `invalid-output`. Compatible upgrades do not change accepted pins. Current account and installation authority still applies; unavailable or quarantined installations fail with a typed boundary reason without replacing code or deleting history.
+Each run pins the exact sandbox script, its input projection, plugin revision and configuration
+revision accepted during planning; kernel runs pin a source-zero script with null revisions. A job
+claims numbered attempts, derives a deterministic invocation from retained evidence and the pinned
+projection, and records bounded logs, errors, timing and output. A hook returns `{ changes? }`, and a
+succeeded attempt commits them through `ScriptChanges` in the transaction that finalizes it. The
+attempt row is the receipt: the commit locks the run and stops if the attempt is already settled, so
+an attempt never commits twice. A change set that conflicts with a newer write, or whose policy could
+not run, fails the attempt as `resource-unavailable` (retryable); a policy rejection or refusal as
+`business-failure`; an invalid change set as `invalid-output`. Compatible upgrades keep accepted pins,
+but current account and installation authority still applies: unavailable or quarantined
+installations fail with a typed boundary reason without replacing code or deleting history.
 
 `LifecyclePlanner.plan` runs on the caller's active transaction and returns either `NoHooks` or a persisted trigger with ordered pinned after-hook runs. Callers resolve signal audiences and supply recipients; the planner deduplicates the actor. A trigger over the root budget records its omitted hooks in `blockedReason` and queues no runs; the source write still commits. Callers dispatch after-hook runs only after the source commit.
 
-A `PolicyRequest` (`lifecycle/policies.ts`) is the in-memory description of the writes one policy call decides: their resource, scope user, causation, time, entity references, and each item's request payload. It is never stored. `LifecyclePolicies.match` resolves a request's matching policies on the caller's transaction under the catalog lock, ordered by position, plugin, and hook slug; each match carries its plugin, configuration, and script pins. `LifecyclePolicies.run` calls one policy once with every item it targets: it pins the script for a `before`-stage `automation-run` subject, which names no run or trigger, prepares the invocation from the pinned script and projection in a short transaction of its own, runs it through `ScriptCalls` on the request's lane, and requires the output to decide each item exactly once. Items the policy does not target get no decision. A policy failure (no valid pin, declaration, invocation or output, or a failed run) is `AutomationPolicyExecutionError` carrying its sandbox failure kind, while a database failure while preparing it propagates as itself. Owning services share one adapter: `matchPolicies` chunks a batch and matches each chunk on the commit transaction, `applyPolicies` calls each chunk's policies in order with the items earlier policies left active and classifies a failure as `PolicyUnavailable` (a run that failed with `resource-unavailable`, `timeout` or `infrastructure`, which callers retry) or `PolicyRejected` with `policy-execution-failed`, and `acceptedPolicyRequests` gives each item its accepted request or fails it with `PolicyRejected`. The commit never retries a policy failure itself.
+A `PolicyRequest` (`lifecycle/policies.ts`) describes, in memory only, the writes one policy call
+decides: resource, scope user, causation, time, entity references and each item's payload.
+`LifecyclePolicies.match` resolves its matching policies on the caller's transaction under the catalog
+lock, ordered by position, plugin and hook slug, each with its plugin, configuration and script pins.
+`LifecyclePolicies.run` calls one policy once with every item it targets: it pins the script for a
+`before`-stage subject naming no run or trigger, prepares the invocation in a short transaction of its
+own, runs it through `ScriptCalls` on the request's lane, and requires one decision per targeted item.
+A policy that cannot be prepared or run fails with `AutomationPolicyExecutionError` and its sandbox
+failure kind. Owning services share one adapter:
+
+- `matchPolicies` chunks a batch and matches each chunk on the commit transaction;
+- `applyPolicies` calls each chunk's policies in order with the items earlier policies left active,
+  and classifies a failure as `PolicyUnavailable` (a `resource-unavailable`, `timeout` or
+  `infrastructure` run, which callers retry) or `PolicyRejected` (`policy-execution-failed`);
+- `acceptedPolicyRequests` gives each item its accepted request or fails it with `PolicyRejected`.
+
+The commit never retries a policy failure itself.
 
 Signals are written only as a change set's `signals` part, which `SignalEmissionService.planSignal` plans in the commit transaction. `KernelSignals.commit` commits one signal the kernel emits under a user's principal and its own command; durable callers run it in an activity. An optional ledger makes it conditional: its `check` is the commit's precondition, and its `record` stores the planned trigger in the commit transaction. A blocked trigger fails the commit with `KernelSignalBlocked` instead, rolling it back so the ledger tries again. Due reminders, signal schedule deliveries and disabled integrations emit their signals through it.
 

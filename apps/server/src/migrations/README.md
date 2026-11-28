@@ -215,46 +215,30 @@ Seen-history copying and description normalization each defer their table's non-
 
 ### History handoff
 
-A watch of a show or podcast episode that the parent's stored episode list lacks cannot become an
-episode event. When the parent is a global provider entity and the user is enabled, a completed or
-in-progress watch is staged instead of skipped, as is a review naming an absent episode or season.
-The seen and review phases write one Media history event per legacy row to
-`legacy_history_handoff` (watches keep `sourceRun: seen:<id>` and leave the consumption basis to the
-import), report them as `seen-episode-handed-off`, `review-episode-handed-off` and
-`review-season-handed-off`, and clear their parents' `populated_at`, in the phase's transaction.
-Dropped and on-hold rows keep their parent status event and stay `seen-episode-absent`: an imported
-progress event would sort after that status and reopen the title. Custom parents and disabled users
-keep the `*-absent` codes.
+A watch of a show or podcast episode missing from the parent's stored episode list cannot become an
+episode event. For a global provider parent and an enabled user, a completed or in-progress watch, or
+a review naming an absent episode or season, is staged instead: the seen and review phases write one
+Media history event per legacy row to `legacy_history_handoff` (watches keep `sourceRun: seen:<id>`),
+report it as `seen-episode-handed-off`, `review-episode-handed-off` or `review-season-handed-off`, and
+clear the parent's `populated_at`, in the phase's transaction. Dropped and on-hold rows stay
+`seen-episode-absent`, since an imported progress event would sort after their status event and
+reopen the title; custom parents and disabled users keep the `*-absent` codes too.
 
-The table outlives the legacy tables. After the runtime server starts and registers the import
-workflows, `history-handoff.ts` builds each user's Media history document from the staged rows,
-ordered by parent, then watches before reviews, then legacy ID, and split at title boundaries to stay
-within the upload file limit. It admits one `media-history` import run per part through the normal upload and import
-admission. The import populates each unpopulated parent at `base` level, which creates the
-provider's missing episodes without announcing them, resolves each event's episode, and writes the
-events through the normal import lifecycle. An episode the provider also lacks, or a provider
-failure, becomes an issue in that run's report. Once no user waits, the phase
-`history handoff -> import runs` reports the run count, the users disabled or deleted before
-admission, and the users whose Media history import source or workflow no longer resolves, and drops
-the table in the same statement. Migration-only mode leaves the table for the next normal start.
+The table outlives the legacy tables. Once the server listens and the import workflows are registered,
+`history-handoff.ts` builds each user's Media history document from the staged rows (by parent, then
+watches before reviews, then legacy ID), split at title boundaries within the upload file limit, and
+admits one `media-history` import run per part. That import populates each parent at `base` level,
+which creates the provider's missing episodes without announcing them, and writes the events through
+the normal import lifecycle; an episode the provider also lacks becomes an issue in the run's report.
+Once no user waits, the phase `history handoff -> import runs` reports the run count and the users
+disabled, deleted or without a resolvable Media history source, and drops the table. Migration-only
+mode leaves the table for the next normal start.
 
-The document is deterministic, so a part's SHA-256 identifies it across restarts. It is the admission
-key of the part's run and its prefix names the file, `media-history-<sha256 prefix>.json`: starting a
-part whose key already admitted a run is skipped before its upload, so a part is uploaded and admitted
-once, and a run that never finished admission is aborted and replaced by the next start. A user
-whose Media import is not ready (every Media import requires `tmdbAccessToken`) or whose admission
-fails for another reason, which is logged, waits: the other users are still admitted, the server
-keeps running, and the table stays for the next start.
-
-## Reports And Failures
-
-After Drizzle creates V2 schema, each phase appends structured rows to `migration_report`: sequence, timestamp, phase, level, message, optional count, elapsed seconds, and — on anomalies only — a stable `code`. The table remains for inspection; pre-schema table renames cannot report there.
-
-Bulk-copy boundaries log committed report rows before later phases finish. Elapsed seconds measure the containing phase, including asset transfer and workout recalculation; several rows can share one phase duration, so do not sum report-row timings. Measure build, assembly, restore, and migration-only wall time separately. Reuse built artifacts between dump validations unless their inputs change.
-
-A warning also writes one row per offending record to `migration_report_detail`, keyed to its summary by `report_seq`. Legacy tables are dropped when the migration finishes, so each detail row denormalises everything needed to explain that record — including workout-set completion details. Emission is uncapped; the instance-admin API serves the first 100 details per summary alongside the true total, and the rest stay queryable in SQL. Only a sample reaches the terminal log.
-
-Warnings are allowed by `code`, never by message text, so report copy can be rewritten without changing abort behaviour:
+Each part's SHA-256 is its run's admission key, and its prefix names the file
+(`media-history-<sha256 prefix>.json`). A part whose key already admitted a run is skipped before
+upload, and a run that never finished admission is aborted and replaced. A user whose Media import is
+not ready (it requires `tmdbAccessToken`) or whose admission fails, which is logged, waits for the next
+start while the other users are admitted.
 
 | Code                                     | Phase                                                        | Meaning                                                                                                                                               | Per-record detail |
 | ---------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |

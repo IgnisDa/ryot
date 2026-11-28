@@ -516,63 +516,43 @@ annotations. See
 
 Set `fold: { scriptSlug, eventSchemaSlugs, entityProperties }` on an entity schema to derive values
 from its subjects' events after each write that changes them. An event of a listed slug belongs to its
-session entity when the session's schema folds that slug, and otherwise to its own entity.
-`entityProperties` lists `{ entitySchemaSlug, properties }` for every property of the plugin's entities
-the fold reads, whether of a subject or of an entity or session its events are on: a change to one
-replays the subjects that read it, and other content changes, such as new images, fold nothing. Set
-`projection: { propertiesSchema }` on an event or relationship schema to receive a value per record.
+session when the session's schema folds that slug, and otherwise to its own entity.
+`entityProperties` lists every property of the plugin's entities the fold reads, as
+`{ entitySchemaSlug, properties }`: a change to one replays the subjects that read it, and other
+content changes fold nothing. Set `projection: { propertiesSchema }` on an event or relationship schema
+to receive a value per record.
 
-The fold is a read-only script of the same plugin using `FoldInput` and `FoldOutput` from
-`@ryot-app/plugin-backend-sdk/folds`. One run folds up to `FOLD_LIMITS.runSubjects` subjects, which
-share the run's sandbox budgets: it receives `{ subjects }`, each `{ subjectEntityId, value, absorbed,
-changes }`, and returns `{ subjects }` with exactly one result per subject, carrying its
-`subjectEntityId` and next `value`. Write `run: foldSubjects({ value, replay, update })` to fold one
-subject at a time, or handle `subjects` directly to batch reads across them. `foldSubjects` decodes each
-subject's stored value and absorbed values with the `value` schema, failing the run on one that does
-not decode, calls `replay` for a subject without a value or with `changes: null` and `update`
-otherwise, and encodes the value each returns. `absorbed` lists the values of subjects merged or
-restored into this one, each with `ids` mapping the entity and event IDs it holds to their new ones;
-carry over whatever must survive.
+The fold is a read-only script of the same plugin. One run folds up to `FOLD_LIMITS.runSubjects`
+subjects: it receives `{ subjects }`, each `{ subjectEntityId, value, absorbed, changes }`, and returns
+exactly one result per subject. `run: foldSubjects({ value, replay, update })` from
+`@ryot-app/plugin-backend-sdk/folds` decodes each stored and absorbed value with `value` (failing the run
+on one that does not decode), calls `replay` when there is no value or `changes` is `null`, and
+`update` otherwise. `absorbed` holds the values of subjects merged or restored into this one, with
+`ids` mapping their old entity and event IDs to new ones.
 
-`changes` selects the mode:
+- `changes: null` is a full replay: read the subject's history and return every projected event and
+  link output; the kernel replaces all of the subject's outputs. New subjects, rebuilds, merges and
+  declared property changes replay.
+- Otherwise `changes` lists `{ before, after }` per changed event, `null` outside the subject. Return
+  only outputs that changed, reading only the history the change can affect; the kernel deletes the
+  outputs of events without an `after` and keeps the rest. An empty list means only links, a fold
+  request or a refresh changed. `foldChangeImages` splits it into retracted and added images.
 
-- `null` asks for a full replay: read the subject's history and return one `events` entry per subject
-  event with a projection and one `relationships` entry per projected link from the subject. The kernel
-  replaces all of the subject's outputs with them. New subjects, rebuilds, merges and changes to a declared
-  entity property replay.
-- Otherwise it lists `{ before, after }` for each changed event: `before` is its image while it belonged
-  to the subject (`null` for a create or an event that moved in) and `after` its image now (`null` once
-  deleted or moved away). Combine `value` with the changes and return only outputs that changed; read
-  only the bounded range of history the change can affect. The kernel deletes the outputs of events
-  without an `after` and keeps every output you do not return. An empty list means nothing in the
-  subject's history changed: its links changed, a fold request asked for it, or its refresh time
-  passed.
+Incremental results must equal a full replay of the same history, so keep in `value` what an update
+needs to resume. Read history with `foldSubjectEventPredicate(event, { subject, eventSchemaSlugs, folds })`
+and `foldEventImageSelection(event, entity)` from `@ryot-app/plugin-kit/ryotql`, which route and shape
+events as the kernel does (ISO UTC timestamps), in a static recipe with bounds as parameters.
 
-Change images carry ISO UTC `occurredAt` and `orderCreatedAt`. To read a subject's history, filter
-the `event` table with `foldSubjectEventPredicate(event, { subject, eventSchemaSlugs, folds })` from
-`@ryot-app/plugin-kit/ryotql`, where `folds` lists the plugin's fold declarations, so the read routes
-events to subjects as the kernel does, and select `foldEventImageSelection(event, entity)` to read
-them as change images, with the same timestamps. Keep the recipe a static document and pass bounds and
-filters as parameters.
+A result whose outputs depend on the current time sets `refresh`: `{ date }` (`YYYY-MM-DD`, from the
+start of that day in the user's reporting time zone) or `{ instant }`. When it passes, the kernel folds
+the subject again with an empty change list.
 
-`foldChangeImages` splits a change list into retracted and added images. Incremental results must
-equal a full replay of the same history, so keep in `value` whatever an update needs to resume, and
-fall back to reading the history when it cannot be bounded.
-
-A result whose outputs depend on the current time sets `refresh` to when they next change on their
-own: `{ date }`, a `YYYY-MM-DD` that arrives at the start of that day in the user's reporting time
-zone, or `{ instant }`, a UTC ISO time. Once it passes, the kernel folds the subject again with an
-empty change list, ahead of other queued folds; a result without `refresh` has none. Each run's result
-replaces the previous refresh.
-
-`changes` in a result are applied before the kernel runs the fold a second time, once for every subject
-they changed, with their images. A subject whose second run returns changes again is marked failed.
-Fold-owned events skip before-policies and after-hooks. A fold runs right after an interactive write,
-outside its transaction, or later as a job, for example after a background-lane write or when that
-first run fails, so it must compute the same result however late it runs. A failing fold never undoes
-the write; its subject reads as pending, or failed, until a fold succeeds. A revision whose fold script and folded event schemas are unchanged keeps every
-stored value; changing either replays every subject.
-See [folds](../../kernel/backend/src/modules/derived-values/README.md).
+A result's `changes` are applied before the fold runs once more for the subjects they changed; asking
+again fails the subject. Fold-owned events skip before-policies and after-hooks. A fold runs right after
+an interactive write, outside its transaction, or later as a job, so it must give the same result
+however late it runs; a failing fold never undoes the write, and its subject reads as pending or failed
+until a fold succeeds. Changing the fold script or a folded event schema replays every subject. See
+[folds](../../kernel/backend/src/modules/derived-values/README.md).
 
 Exact host-function and filesystem limits are in the
 [sandbox runtime reference](../../kernel/backend/src/modules/scripts/README.md).
@@ -936,19 +916,18 @@ over them, and answers `{ result, committed }`, where `committed` carries the ro
 written event ID by item identity. A policy rejection of the changes reaches the caller as HTTP 422, a
 stale baseline as HTTP 409 `changes-conflict`, and any other invalid or unauthorized change set as
 HTTP 502. A client plugin's `client.operations.invoke` resolves the output, and
-`client.operations.invokeCommitted` resolves `{ output, committed }` (`CommittedChanges`); both fail a
-stale baseline with a `RyotClientError` whose reason is `changes-conflict` and whose `conflict` is the
-commit's conflict code.
+`client.operations.invokeCommitted` resolves `{ output, committed }` (`CommittedChanges`). Both fail a
+stale baseline with `ChangesConflict` (`isChangesConflict`), carrying the commit's `conflict` code, and
+a refusal with `OperationRejected` (`isOperationRejected`).
 
 ### Change sets
 
-`ChangeSet` and `CHANGE_SET_LIMITS` come from `@ryot-app/plugin-backend-sdk/core`,
-with `rootEntity`, `existingEntity(id)` and `upsertedGlobalEntity(entitySchemaSlug, externalId)`
-references, `entityUpdateTarget(entity)`, `expectedEventFields(event, editable?)` and
-`expectedRelationshipProperties(properties, checked)` baselines,
-`createEventChange(itemIdentity, event)`, `updateEventChange` and `deleteEventChange`, and the item types `EventCreate`, `EventUpdate`,
-`EventDelete`, `EventChange`, `RelationshipUpsert`, `SignalChange` and `GlobalRelationship`. Every part names schemas of the writing plugin by slug, and every slug must be declared
-by its revision.
+`@ryot-app/plugin-backend-sdk/core` exports `ChangeSet` and `CHANGE_SET_LIMITS`; the references
+`rootEntity`, `existingEntity(id)` and `upsertedGlobalEntity(entitySchemaSlug, externalId)`; the
+baselines `entityUpdateTarget(entity)`, `expectedEventFields(event, editable?)` and
+`expectedRelationshipProperties(properties, checked)`; the builders `createEventChange`,
+`updateEventChange` and `deleteEventChange`; and the item types. Every part names the writing plugin's
+own schemas by slug, each declared by its revision.
 
 | Part                  | Writes                                                                                                                      | Writer                                                                     |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -971,11 +950,10 @@ ownership or `populatedAt`. Global writes run no policies. Notifications are que
 the commit. A part the writer may not write fails the whole change set.
 
 Refuse a request that cannot succeed as submitted with `reject(message)` from
-`@ryot-app/plugin-backend-sdk/operation`; the caller receives the message (HTTP 422) instead of a
-generic runtime failure (HTTP 502); outputs are success-only. A baseline that changed is reported by
-the commit of the returned changes as HTTP 409 `changes-conflict`; a baseline the operation already
-finds gone or changed while reading fails with `StaleBaselineError({ conflict })`, which the caller
-receives as the same conflict. A signal notification automation passes `notifySignals(signals)` from
+`@ryot-app/plugin-backend-sdk/operation`: the caller receives the message (HTTP 422), and outputs are
+success-only. A changed baseline fails the commit as HTTP 409 `changes-conflict`; an operation that
+finds its baseline gone while reading fails with `StaleBaselineError({ conflict })`, which reaches the
+caller the same way. A signal notification automation passes `notifySignals(signals)` from
 `automation` as the `run` of `defineAutomation`: each signal schema slug names a properties schema and
 a `notify` formatter, the formatted message is returned as a change-set notification, and undecodable
 properties fail with `SignalNotificationError`. Import

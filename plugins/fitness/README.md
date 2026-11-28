@@ -320,14 +320,13 @@ restores inheritance, while omitted fields stay unchanged. An exercise missing f
 preserve occurrence/event identity across reorder. Draft encoding and baseline decoding bound
 decompression to 128 KiB; encoded drafts and uncompressed complete save inputs have separate 64 KiB
 budgets. The draft's retained submission freezes data, baseline, ID, and timestamp, including across
-settings changes. The operation reads only and returns the entity, sets, relationships, and any
-new-workout completion event as one change set, which the kernel commits atomically; asset uploads
-are separate. The client takes the saved workout's ID from the commit's root entity. A baseline that
-is gone, a source exercise position the workout no longer records, or a recorded occurrence whose
-exercise or kind no longer matches the baseline's sets fails with `StaleBaselineError`; a baseline missing a kept set is left to the change set's entity update target,
-`expected` set IDs and scope baseline, so the commit reports the conflict. Both reach the client as a
-`changes-conflict`. An invalid save or a forbidden managed asset
-is refused with `OperationRejectedError` and a `rejection.workout-save.*` message; the output is
+settings changes. The operation reads only and returns the entity, sets, relationships and any
+new-workout completion event as one change set, which the kernel commits atomically; asset uploads are
+separate, and the client takes the saved workout's ID from the commit's root entity. A baseline that is
+gone, or a recorded occurrence that no longer matches the baseline's sets, fails with
+`StaleBaselineError`; other stale baselines fail the commit through the entity update target,
+`expected` set IDs and scope baseline. Both reach the client as `changes-conflict`. An invalid save or
+a forbidden managed asset is refused with a `rejection.workout-save.*` message; the output is
 success-only.
 
 New sets need not be confirmed: creates and historical edits save unconfirmed sets at their supplied
@@ -387,24 +386,17 @@ belongs to the [kernel client](../../kernel/client/README.md#ios-live-activities
   preserves the supplied event time. It preserves recorded exercise kind or fills it from the exercise.
   Writers use workout start for new untimed historical sets. Source schemas reject computed fields.
 - `exercise` declares `fold: { scriptSlug: "fold.exercise-records", eventSchemaSlugs: ["workout-set"] }`
-  with `entityProperties` naming only the workout's `startedAt`: a change to a workout's start replays
-  the exercises whose sets it holds, and no other workout or exercise change folds anything.
-  `backend/exercise-records.sandbox.ts` computes statistics and badges per recorded kind into separate
-  projection rows, without changing source events or replaying historical hooks. It runs right after
-  each write that changes a set, including a workout time correction, which moves its sets. Sets order by
-  occurrence, workout start, workout, exercise order, set order and ID. The fold's value holds every
-  personal best in that order, the running maximum of each kind and record type. A full replay reads
-  every set. `backend/exercise-records.ts` updates from a change list instead: the bests before the
-  earliest change stand, a later set's badge can only flip when its candidate lies between the
-  maximum there and the largest changed candidate, so only those later sets are read (none when no
-  changed set sets a best), and later bests above that range carry the maximum forward. It reads the
-  start of every added set's workout and replays when one of those workouts is missing. Deleting the
-  earliest heavy set of a long history can still read most of it. Both reads are static documents in
-  `shared/workout-record-recipes.ts` that route sets with the kernel's `foldSubjectEventPredicate`;
-  the later-sets read takes each record type's widest changed bound as `<type>Above` and
-  `<type>AtMost` arguments. `foldSubjects` replays an exercise without a stored value and fails a run
-  whose stored value does not decode. A value stays visible while its plugin revision is active;
-  pending or failed status is noted until processing finishes.
+  with `entityProperties` naming only the workout's `startedAt`, so a workout's new start replays the
+  exercises whose sets it holds and no other workout or exercise change folds anything.
+  `backend/exercise-records.sandbox.ts` writes statistics and badges per recorded kind as projections,
+  right after each write that changes a set. Sets order by occurrence, workout start, workout, exercise
+  order, set order and ID, and the value holds every personal best in that order. A full replay reads
+  every set; `backend/exercise-records.ts` updates from a change list instead, keeping the bests
+  before the earliest change and reading only later sets whose candidate lies between the maximum
+  there and the largest changed candidate (none when no changed set sets a best). It replays when an
+  added set's workout is missing. Both reads are static recipes in `shared/workout-record-recipes.ts`
+  routed by `foldSubjectEventPredicate`. A value stays visible while its revision is active; pending
+  or failed status is shown until processing finishes.
 
 Domain recipes author static documents with typed flat parameters. Factories configure plugin
 identity and schemas; runtime IDs, lists, filters, searches, and reporting choices remain arguments.

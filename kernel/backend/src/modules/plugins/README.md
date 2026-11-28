@@ -205,41 +205,27 @@ controls independently, and builds the definition snapshot. Invalid declarations
 `ryot plugin build` runs the same definition validator over the plugin and its declared dependency
 closure; ingestion still validates every archive.
 
-System package ingestion keeps its event loop free by running its CPU-heavy checks in a worker.
-`PluginValidationWorker` is a pool of one `@ryot-app/compiler-worker` worker started from
-`packages/plugin-validation-worker.ts` (`plugin-validation-worker.js` in the production build) and
-speaking `packages/validation-worker-protocol.ts`. An ingestion leases the worker for its whole
-operation, before it takes the ingestion lock so a lock holder never waits for the worker, and runs
-two jobs on the one process:
+System package ingestion runs its CPU-heavy checks in `PluginValidationWorker`, a pool of one
+`@ryot-app/compiler-worker` process (`packages/plugin-validation-worker.ts`) speaking
+`packages/validation-worker-protocol.ts`. An ingestion leases the worker before it takes the ingestion
+lock, so a lock holder never waits for it, and runs two jobs on it:
 
 - `checkSource` runs `checkPluginSource`: catalogs, integration and import schemas, compiled script
-  matching, encoding and output audits, the client artifact, and the content hash.
-- `validateDefinitionSet` runs `@ryot-app/definitions` definition-set validation over the active
-  system set inside the ingestion transaction. `validation-worker-protocol.ts` keeps only the fields
-  validation reads and answers `{ valid: true }` or `{ valid: false, issue }` with the string of the
-  error the in-process validator throws.
+  matching, encoding and output audits, the client artifact and the content hash.
+- `validateDefinitionSet` validates the active system definition set inside the ingestion transaction,
+  answering `{ valid: true }` or `{ valid: false, issue }`.
 
-In process stay the manifest decode, which the rest of ingestion (policy, schema evolution,
-persistence and catalog invalidation) reads and Effect Schema cannot decode without its checks; the
-deployment rules for active system packages, `validateSystemPluginDeployment` (unique package IDs,
-configuration environment keys and HTTP rate-limit lookups); and each package's manifest references.
-These run before the worker jobs, so their errors are reported first. Boot's kernel definition
-replacement runs through `validateActiveSystemPlugins`, which takes the lease before the lock. User
-installations check sources and definition sets in process through `normalizePluginSource` and
-`buildValidatedDefinitionSnapshot`: their scoped validation is shorter than a worker round trip, and
-a worker would add its memory per install and serialize concurrent users' installs behind one
-process.
+The manifest decode, `validateSystemPluginDeployment` and each package's manifest references stay in
+process and run first, so their errors are reported first. Boot's kernel definition replacement runs
+through `validateActiveSystemPlugins`. User installations validate in process
+(`normalizePluginSource`, `buildValidatedDefinitionSnapshot`): their scoped checks are shorter than a
+worker round trip and would serialize concurrent installs behind one process.
 
-A failed check or invalid set keeps its `PluginValidationError` and message. CPU time and memory
-above the worker limits also fail as `PluginValidationError`; a worker that cannot start, exits,
-outlasts its elapsed-time limit or answers with an invalid result fails with
-`CompilerWorkerUnavailable`, which ingestion raises as a defect so its transaction rolls back like a
-database failure.
-
-The worker exits when its lease ends, so nothing outlives a job. Its peak memory is garbage from
-receiving and parsing the request and decoding the manifest, which the definition-set job then runs
-on top of, and Bun returns little freed memory to the system; a resident worker would keep that
-memory for an operation that runs only at boot and on rare administrative installs.
+A failed check keeps its `PluginValidationError`, as do CPU time and memory over the worker limits. A
+worker that cannot start, exits, times out or answers invalidly fails with `CompilerWorkerUnavailable`,
+which ingestion raises as a defect so its transaction rolls back. The worker exits when its lease
+ends: its peak memory is parse garbage that Bun barely returns, for work that runs only at boot and on
+rare administrative installs.
 
 Service integration tests use `RyotQLService.layer`, `isolatedDatabaseLayer`, and
 `makeAppConfigLayer` from the explicit `modules/ryotql/service`, `testing/isolated-database`, and
