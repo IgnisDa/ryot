@@ -16,7 +16,6 @@ import {
 	lte,
 	not,
 	parameters,
-	schemaOwnerPredicate,
 	selectedField,
 	selectedOptionalRow,
 	selectedRows,
@@ -24,6 +23,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/ryotql";
 import { RelationshipId } from "@ryot-app/plugin-kit/schema";
 
+import { libraryLinkJoin } from "../../shared/entity-selections";
 import {
 	currentCycleEpisodeState,
 	episodicEpisodeQuery,
@@ -262,20 +262,18 @@ export const mediaFoldLibraryLinksRecipe = (() => {
 			},
 		},
 	});
-	const link = table("relationship", "foldLibraryLink");
+	const subject = table("entity", "foldLibrarySubject");
+	const library = libraryLinkJoin(subject, "foldLibraryLink", "in-media-library");
 	return defineRecipe({
 		parameters: inputParameters.schema,
 		map: ({ links }) => Result.succeed(links.items.map(({ id }) => id)),
 		queries: {
-			links: selectedRows(link, {
+			links: selectedRows(subject, {
 				limit: pageSize,
-				orderBy: [ascending(column(link, "id"))],
-				selection: { id: selectedField(column(link, "id"), RelationshipId) },
-				where: and(
-					schemaOwnerPredicate(link, "relationshipSchemaPluginId", { kind: "self" }),
-					eq(column(link, "sourceEntityId"), inputParameters.value("subjectEntityId")),
-					eq(column(link, "relationshipSchemaSlug"), literal("in-media-library")),
-				),
+				joins: [library.join],
+				orderBy: [ascending(column(library.link, "id"))],
+				selection: { id: selectedField(column(library.link, "id"), RelationshipId) },
+				where: eq(column(subject, "id"), inputParameters.value("subjectEntityId")),
 			}),
 		},
 	});

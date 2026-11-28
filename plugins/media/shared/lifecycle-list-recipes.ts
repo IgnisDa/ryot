@@ -29,12 +29,13 @@ import { mediaPresentationImageSelection } from "./entity-presentations";
 import {
 	entityIdentitySelection,
 	libraryLinkExists,
+	libraryLinkJoin,
 	propertyJson,
 	propertyNumber,
 	type Table,
 } from "./entity-selections";
 import { episodicEpisodeSelection } from "./episodic-recipes";
-import { joinedLibraryLink, libraryMembershipJoin, librarySummary } from "./library-summary";
+import { joinedLibraryLink, librarySummary } from "./library-summary";
 import {
 	type EpisodicKindConfig,
 	EpisodicLifecycleStateSchema,
@@ -121,8 +122,8 @@ export const episodicByLifecycleStateRecipe = (input: {
 		},
 	});
 	const entity = table("entity", "entity");
-	const library = libraryMembershipJoin(entity, "listLibrary");
-	const summary = librarySummary(joinedLibraryLink(library.membership), {
+	const library = libraryLinkJoin(entity, "listLibrary", "in-media-library");
+	const summary = librarySummary(joinedLibraryLink(library.link), {
 		entity,
 		kind: input.config,
 		alias: "listSummary",
@@ -227,8 +228,8 @@ export const flatByLifecycleStateRecipe = (input: {
 		},
 	});
 	const entity = table("entity", "entity");
-	const library = libraryMembershipJoin(entity, "listLibrary");
-	const summary = librarySummary(joinedLibraryLink(library.membership), {
+	const library = libraryLinkJoin(entity, "listLibrary", "in-media-library");
+	const summary = librarySummary(joinedLibraryLink(library.link), {
 		entity,
 		kind: "flat",
 		alias: "listSummary",
