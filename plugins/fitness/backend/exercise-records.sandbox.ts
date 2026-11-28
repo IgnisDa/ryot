@@ -79,6 +79,7 @@ export default defineScript({
 		update: ({ value, changes, subjectEntityId }, host) =>
 			Effect.gen(function* () {
 				const { added, retracted } = foldChangeImages(changes);
+				// The records read joins each set to its workout, so a set outside one holds no record.
 				const performed = added.flatMap((image) =>
 					image.sessionEntityId === null ? [] : [{ image, sessionEntityId: image.sessionEntityId }],
 				);

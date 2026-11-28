@@ -1,6 +1,5 @@
 import {
 	type ChangeSet,
-	continuationCursor,
 	createEventChange,
 	deleteEventChange,
 	EntitlementRequiredError,
@@ -17,13 +16,12 @@ import {
 	updateEventChange,
 	verifyManagedAssets,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Array, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { reject, StaleBaselineError } from "@ryot-app/plugin-backend-sdk/operation";
 import {
 	entityEventScopeRevisionRecipe,
 	executeRyotqlRecipe,
 } from "@ryot-app/plugin-backend-sdk/ryotql";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 import { EntityId, EventId, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
@@ -61,7 +59,7 @@ import {
 	type WorkoutSetAssetLocator,
 	workoutSetEditableFields,
 } from "../../shared/workout-set";
-import { workoutOccurrencesRecipe } from "../../shared/workout-taxonomy-recipes";
+import { readWorkoutOccurrences } from "./workout-occurrences";
 
 type Data = WorkoutEditorSaveInput["data"];
 type InvalidCode = keyof typeof invalidMessages;
@@ -97,12 +95,6 @@ const invalidMessages = {
 const invalid = (code: InvalidCode) => reject(catalogMessage(invalidMessages[code]));
 
 const proRequired = () => Effect.fail(new EntitlementRequiredError({ entitlement: "pro" }));
-
-const chunked = <Item>(items: ReadonlyArray<Item>, size: number) =>
-	Array.from({ length: Math.ceil(items.length / size) }, (_, index) => ({
-		offset: index * size,
-		items: items.slice(index * size, (index + 1) * size),
-	}));
 
 const editableFields: ReadonlyArray<string> = workoutSetEditableFields;
 
@@ -352,7 +344,7 @@ const verifyBaselineEvents = Effect.fn("verifyBaselineEvents")(function* (
 	baseline: Baseline,
 	host: ScriptHost,
 ) {
-	for (const { items } of chunked(baseline.sets, WORKOUT_EDITOR_PAGE_SIZE)) {
+	for (const items of Array.chunksOf(baseline.sets, WORKOUT_EDITOR_PAGE_SIZE)) {
 		const identities = yield* executeRyotqlRecipe(
 			host.executeRyotql,
 			workoutEditorEventIdentitiesRecipe({ reference: { kind: "self" } }),
@@ -409,16 +401,16 @@ const loadExercises = Effect.fn("loadExercises")(function* (
 	exerciseIds: ReadonlyArray<string>,
 	host: ScriptHost,
 ) {
-	const exercises: WorkoutEditorExercise[] = [];
-	for (const { items } of chunked(exerciseIds, WORKOUT_EDITOR_PAGE_SIZE)) {
-		const page = yield* executeRyotqlRecipe(
-			host.executeRyotql,
-			workoutEditorExercisesRecipe({ reference: { kind: "self" } }),
-			{ exerciseIds: items },
-			{ pages: { exercises: { after: undefined } } },
-		);
-		exercises.push(...page.items);
-	}
+	const exercises = (yield* Effect.forEach(
+		Array.chunksOf(exerciseIds, WORKOUT_EDITOR_PAGE_SIZE),
+		(batch) =>
+			executeRyotqlRecipe(
+				host.executeRyotql,
+				workoutEditorExercisesRecipe({ reference: { kind: "self" } }),
+				{ exerciseIds: batch },
+				{ pages: { exercises: { after: undefined } } },
+			),
+	)).flatMap(({ items }) => items);
 	if (exercises.length !== exerciseIds.length) {
 		return yield* invalid("missing-exercise");
 	}
@@ -609,12 +601,15 @@ export const saveWorkoutEditor = Effect.fn("saveWorkoutEditor")(function* (
 	]
 		.filter((locator) => locator.type !== "remote")
 		.filter((locator) => !existingMedia.some((old) => jsonValueEquals(old, locator)));
-	for (const { items } of chunked(managed, MANAGED_ASSET_VERIFY_SANDBOX_LIMITS.locators)) {
-		yield* verifyManagedAssets(host.verifyManagedAssets, items).pipe(
-			Effect.catchTag("ManagedAssetForbiddenError", () => invalid("media-forbidden")),
-		);
-	}
-	const relationships: Array<RelationshipUpsert> = [];
+	yield* Effect.forEach(
+		Array.chunksOf(managed, MANAGED_ASSET_VERIFY_SANDBOX_LIMITS.locators),
+		(batch) =>
+			verifyManagedAssets(host.verifyManagedAssets, batch).pipe(
+				Effect.catchTag("ManagedAssetForbiddenError", () => invalid("media-forbidden")),
+			),
+		{ discard: true },
+	);
+	const relationships: RelationshipUpsert[] = [];
 	if (data.kind === "workout" && exerciseIds.length > 0) {
 		const library = yield* executeRyotqlRecipe(
 			host.executeRyotql,
@@ -641,33 +636,18 @@ export const saveWorkoutEditor = Effect.fn("saveWorkoutEditor")(function* (
 		});
 	}
 	const updates: EventChange[] = [];
-	const creates: Array<EventCreate> = [];
+	const creates: EventCreate[] = [];
 	const occurrenceChanges: EventChange[] = [];
 	let scopeRevision: number | undefined;
 	if (data.kind === "workout") {
-		const recorded: Array<
-			Recipe.Success<ReturnType<typeof workoutOccurrencesRecipe>>["items"][number]
-		> = [];
 		if (baseline) {
 			scopeRevision = yield* executeRyotqlRecipe(
 				host.executeRyotql,
 				entityEventScopeRevisionRecipe,
 				{ entityId: baseline.entity.id },
 			);
-			let after: string | undefined;
-			do {
-				const page = yield* executeRyotqlRecipe(
-					host.executeRyotql,
-					workoutOccurrencesRecipe({ reference: { kind: "self" } }),
-					{ workoutId: baseline.entity.id },
-					{ pages: { occurrences: { after: after } } },
-				);
-				recorded.push(...page.items);
-				after = yield* continuationCursor(page.pageInfo, after).pipe(
-					Effect.catchTag("PaginationError", () => invalid("invalid-source")),
-				);
-			} while (after !== undefined);
 		}
+		const recorded = baseline ? yield* readWorkoutOccurrences(host, baseline.entity.id) : [];
 		const retainedOccurrences = new Set<string>();
 		for (const [exerciseOrder, occurrence] of data.occurrences.entries()) {
 			if (occurrence.sets.length === 0) {
@@ -691,7 +671,7 @@ export const saveWorkoutEditor = Effect.fn("saveWorkoutEditor")(function* (
 							set.set.exerciseKind !== previous.properties.exerciseKind,
 					)
 				) {
-					return yield* invalid("invalid-source");
+					return yield* new StaleBaselineError({ conflict: "event-stale" });
 				}
 			}
 			if (previous && previous.entityId === occurrence.exerciseId) {

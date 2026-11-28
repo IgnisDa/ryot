@@ -1,5 +1,4 @@
 import {
-	continuationCursor,
 	entityUpdateTarget,
 	expectedEventFields,
 	updateEventChange,
@@ -11,24 +10,22 @@ import {
 	entityEventScopeRevisionRecipe,
 	executeRyotqlRecipe,
 } from "@ryot-app/plugin-backend-sdk/ryotql";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 import { EventId } from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { applyWorkoutTimes } from "../../shared/workout-editor-properties";
 import { decodeWorkoutEditorBaseline } from "../../shared/workout-editor-recipes";
-import { workoutOccurrencesRecipe } from "../../shared/workout-taxonomy-recipes";
 import {
 	WorkoutTimeCorrectionInputSchema,
 	WorkoutTimeCorrectionOutputSchema,
 } from "../../shared/workout-time-operations";
+import { readWorkoutOccurrences } from "./workout-occurrences";
 
 export const manifest = defineManifest({
 	kind: "operation",
 	name: "Correct workout times",
 	slug: "operation.workout-time-correction",
 });
-type Occurrence = Recipe.Success<ReturnType<typeof workoutOccurrencesRecipe>>["items"][number];
 export default defineOperation({
 	manifest,
 	input: WorkoutTimeCorrectionInputSchema,
@@ -48,18 +45,7 @@ export default defineOperation({
 				entityEventScopeRevisionRecipe,
 				{ entityId: input.entityId },
 			);
-			const occurrences: Occurrence[] = [];
-			let after: string | undefined;
-			do {
-				const page = yield* executeRyotqlRecipe(
-					host.executeRyotql,
-					workoutOccurrencesRecipe({ reference: { kind: "self" } }),
-					{ workoutId: input.entityId },
-					{ pages: { occurrences: { after: after } } },
-				);
-				occurrences.push(...page.items);
-				after = yield* continuationCursor(page.pageInfo, after);
-			} while (after !== undefined);
+			const occurrences = yield* readWorkoutOccurrences(host, input.entityId);
 			const { entity } = decoded.success;
 			return {
 				output: { entityId: input.entityId },

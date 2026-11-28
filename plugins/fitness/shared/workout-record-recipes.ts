@@ -1,5 +1,5 @@
 import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { type Recipe,
+import {
 	and,
 	ascending,
 	coalesce,
@@ -18,11 +18,13 @@ import { type Recipe,
 	or,
 	parameters,
 	type Predicate,
+	type Recipe,
 	type ScalarExpression,
 	schemaOwnerPredicate,
 	selectedField,
 	selectedRows,
-	table } from "@ryot-app/plugin-kit/ryotql";
+	table,
+} from "@ryot-app/plugin-kit/ryotql";
 import { EventId } from "@ryot-app/plugin-kit/schema";
 
 import { projectionNumber, property, propertyDate, propertyNumber } from "./entity-selections";

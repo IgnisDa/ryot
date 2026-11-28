@@ -212,7 +212,7 @@ const harness = (
 };
 
 describe("workout editor save", () => {
-	it("rejects occurrence evidence that disagrees with its sets before committing", () =>
+	it("fails occurrence evidence that disagrees with its sets as a stale baseline", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {
 				const occurrence: WorkoutEditorEvent = {
@@ -229,8 +229,8 @@ describe("workout editor save", () => {
 					baseline,
 					occurrences: [{ ...occurrence, entityId: EntityId.make("different-exercise") }],
 				});
-				expect(yield* Effect.flip(save(yield* input(true), host))).toMatchObject(
-					rejected("invalid-source"),
+				expect(yield* Effect.flip(save(yield* input(true), host))).toEqual(
+					new StaleBaselineError({ conflict: "event-stale" }),
 				);
 			}),
 		));
