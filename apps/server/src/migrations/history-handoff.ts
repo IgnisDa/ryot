@@ -1,4 +1,5 @@
 import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import { UPLOAD_MAX_FILE_BYTES } from "@ryot-app/contract/modules/assets/upload-policy";
 import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { AuthRepository } from "@ryot-app/kernel-backend/modules/accounts/auth/repository";
@@ -21,9 +22,6 @@ import {
 const handoffPhase = "history handoff -> import runs";
 
 const mediaHistorySource = "media-history";
-
-// The temporary upload limit is 50 MiB; titles are never split across parts.
-const partLimitBytes = 40 * 1024 * 1024;
 
 const StagedRow = Schema.Struct({
 	title: Schema.String,
@@ -99,7 +97,7 @@ const buildHistoryParts = Effect.fn("buildHistoryParts")(function* (
 	for (const { item, pluginId } of items) {
 		const encoded = yield* encodeItem(item).pipe(Effect.orDie);
 		const size = encoder.encode(encoded).length + 1;
-		if (pending && (pending.pluginId !== pluginId || pending.size + size > partLimitBytes)) {
+		if (pending && (pending.pluginId !== pluginId || pending.size + size > UPLOAD_MAX_FILE_BYTES)) {
 			flush();
 			pending = undefined;
 		}
