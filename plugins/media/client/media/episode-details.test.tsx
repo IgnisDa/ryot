@@ -34,12 +34,16 @@ import {
 	mountRyotClient,
 } from "../../tests/client/test-support";
 import { testMediaText } from "../../tests/client/test-text";
+import { readsTableAlias } from "../../tests/ryotql-test-utils";
 import { mediaCursorPageError } from "./cursor-page-state";
 import { MediaEpisodePages, type MediaEpisodePagesCopy } from "./episodes";
 
 const watchEntities = () => ({ update: () => undefined, dispose: () => undefined });
 
 const contextQuery = activityLogQuery({ target: contextTarget() });
+
+/** The episode table the fixture episodes recipe reads. */
+const EPISODES = "fixtureEpisodeEpisode";
 
 const COPY: MediaEpisodePagesCopy = {
 	empty: "No episodes.",
@@ -67,11 +71,11 @@ describe("episode details", () => {
 									reminders.push(request);
 									return { kind: "cancelled" };
 								}),
-							query: (document) => {
-								if (!JSON.stringify(bindTestRequest(document)).includes("fixtureEpisode")) {
-									return contextQuery(bindTestRequest(document));
+							query: (request) => {
+								if (!readsTableAlias(request, EPISODES)) {
+									return contextQuery(request);
 								}
-								documents.push(bindTestRequest(document));
+								documents.push(bindTestRequest(request));
 								return Effect.succeed(
 									episodicEpisodePageData({
 										episodes: [
@@ -144,10 +148,9 @@ describe("episode details", () => {
 					const view = mountRyotClient(
 						{
 							watchEntities,
-							query: (document) => {
-								const request = bindTestRequest(document);
-								if (JSON.stringify(request).includes("guestStarPerson")) {
-									creditDocuments.push(request);
+							query: (request) => {
+								if (readsTableAlias(request, "guestStarPerson")) {
+									creditDocuments.push(bindTestRequest(request));
 									return Effect.succeed(
 										episodicCreditsData({
 											crew: [
@@ -172,7 +175,7 @@ describe("episode details", () => {
 										}),
 									);
 								}
-								if (!JSON.stringify(request).includes("fixtureEpisode")) {
+								if (!readsTableAlias(request, EPISODES)) {
 									return contextQuery(request);
 								}
 								return Effect.succeed(
@@ -244,14 +247,14 @@ describe("episode details", () => {
 							navigate: (_mode, target) => {
 								navigations.push(target);
 							},
-							query: (document) =>
-								JSON.stringify(bindTestRequest(document)).includes("fixtureEpisode")
+							query: (request) =>
+								readsTableAlias(request, EPISODES)
 									? Effect.succeed(
 											episodicEpisodePageData({
 												episodes: [episodicEpisode({ name: "Pilot", id: "episode/1" })],
 											}),
 										)
-									: contextQuery(bindTestRequest(document)),
+									: contextQuery(request),
 						},
 						<MediaEpisodePages
 							compact
@@ -316,10 +319,10 @@ describe("episode details", () => {
 				const view = mountRyotClient(
 					{
 						watchEntities,
-						query: (document) =>
-							JSON.stringify(bindTestRequest(document)).includes("fixtureEpisode")
+						query: (request) =>
+							readsTableAlias(request, EPISODES)
 								? Effect.succeed(episodicEpisodePageData({}))
-								: contextQuery(bindTestRequest(document)),
+								: contextQuery(request),
 					},
 					<MediaEpisodePages
 						compact
@@ -385,8 +388,8 @@ const mountDetails = (options: {
 		{
 			watchEntities: () => ({ update: () => undefined, dispose: () => undefined }),
 			...background.adapter,
-			query: (document) => {
-				if (JSON.stringify(bindTestRequest(document)).includes("fixtureEpisode")) {
+			query: (request) => {
+				if (readsTableAlias(request, EPISODES)) {
 					return Effect.succeed(
 						episodicEpisodePageData({
 							episodes: [
@@ -403,8 +406,8 @@ const mountDetails = (options: {
 				}
 				contexts.push(contexts.length);
 				return contexts.length > 1 && options.refresh !== undefined
-					? options.refresh(logQuery(bindTestRequest(document)))
-					: logQuery(bindTestRequest(document));
+					? options.refresh(logQuery(request))
+					: logQuery(request);
 			},
 		},
 		<MediaEpisodePages

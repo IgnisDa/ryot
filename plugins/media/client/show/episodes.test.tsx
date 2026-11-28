@@ -1,6 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
+import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
 import { type RyotClientAdapter, RyotClientError } from "@ryot-app/plugin-client-sdk";
 import { DateTime, Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { createTestPluginStorage } from "@ryot-app/plugin-client-sdk/testing";
@@ -24,6 +25,7 @@ import {
 	showSeasonRow,
 } from "../../tests/client/show/episodes-fixture";
 import { flushRyotClient, localDateTime, mountRyotClient } from "../../tests/client/test-support";
+import { holdsLiteral, readsTableAlias, rowsPagination } from "../../tests/ryotql-test-utils";
 import type { MediaActivityLogger } from "../media/activity-log/state";
 import { ShowEpisodesTab } from "./episodes";
 import type { ShowEpisode } from "./episodes-state";
@@ -99,18 +101,18 @@ const absoluteOrder = {
 };
 
 const showAdapter = (input: {
-	readonly queries?: string[];
 	readonly activity?: ActivityLogFake;
+	readonly documents?: RyotQLDocument[];
 	readonly seasons?: readonly Record<string, unknown>[];
 	readonly episodeOrders?: readonly Record<string, unknown>[];
 	readonly episodes?: (seasonId: string) => readonly Record<string, unknown>[];
 }) => {
 	const adapter: Partial<RyotClientAdapter> = {
 		watchEntities: () => ({ update: () => undefined, dispose: () => undefined }),
-		query: (document) => {
-			const serialized = JSON.stringify(bindTestRequest(document));
-			input.queries?.push(serialized);
-			if (serialized.includes('"logSeasonChoice"')) {
+		query: (request) => {
+			const document = bindTestRequest(request);
+			input.documents?.push(document);
+			if (readsTableAlias(document, "logSeasonChoice")) {
 				return Effect.succeed({
 					data: {
 						seasons: rows(
@@ -122,34 +124,34 @@ const showAdapter = (input: {
 			if (
 				input.activity !== undefined &&
 				["logEntity", "choiceEpisode", "earlierEpisode"].some((alias) =>
-					serialized.includes(`"${alias}"`),
+					readsTableAlias(document, alias),
 				)
 			) {
-				return activityLogQuery(input.activity)(bindTestRequest(document));
+				return activityLogQuery(input.activity)(request);
 			}
-			if (serialized.includes('"orderGroupShow"')) {
+			if (readsTableAlias(document, "orderGroupShow")) {
 				return Effect.succeed({
 					data: { coverage: rows([{ episodeTotal: 2, watchedTotal: 1, upcomingTotal: 0 }]) },
 				});
 			}
-			if (serialized.includes('"orderEpisode"')) {
+			if (readsTableAlias(document, "orderEpisode")) {
 				return Effect.succeed({
 					data: {
 						episodes: rows(
-							orderEpisodeRows.filter(({ externalId }) => serialized.includes(`"${externalId}"`)),
+							orderEpisodeRows.filter(({ externalId }) => holdsLiteral(document, externalId)),
 						),
 					},
 				});
 			}
-			if (Object.hasOwn(bindTestRequest(document).queries, "episodes")) {
+			if (Object.hasOwn(document.queries, "episodes")) {
 				const seasonId =
-					["season-0", "season-2"].find((id) => serialized.includes(id)) ?? "season-1";
+					["season-0", "season-2"].find((id) => holdsLiteral(document, id)) ?? "season-1";
 				return Effect.succeed({
 					data: { episodes: rows(input.episodes?.(seasonId) ?? [showEpisodeRow]) },
 				});
 			}
 			const seasons = input.seasons ?? [showSeasonRow];
-			const page = Number(/"after":"seasons-(\d+)"/.exec(serialized)?.[1] ?? 0);
+			const page = Number(rowsPagination(document, "seasons")?.after?.replace("seasons-", "") ?? 0);
 			const nextOffset = (page + 1) * 40;
 			const hasMore = nextOffset < seasons.length;
 			return Effect.succeed({
@@ -252,10 +254,10 @@ describe("show season browser", () => {
 		"pages beyond forty seasons and selects the final season without changing aggregate totals",
 		() =>
 			Effect.gen(function* () {
-				const queries: string[] = [];
+				const documents: RyotQLDocument[] = [];
 				const view = renderTab(
 					showAdapter({
-						queries,
+						documents,
 						seasons: Array.from({ length: 85 }, (_, index) => ({
 							...showSeasonRow,
 							seasonNumber: index + 1,
@@ -279,11 +281,18 @@ describe("show season browser", () => {
 					expect(view.container.textContent).toContain("85 seasons");
 				}
 				yield* Effect.promise(() => click(radio(view.container, "Season 85")));
-				yield* Effect.promise(() => waitFor(() => expect(queries.at(-1)).toContain("season-85")));
+				yield* Effect.promise(() =>
+					waitFor(() => {
+						const last = documents.at(-1);
+						expect(last !== undefined && holdsLiteral(last, "season-85")).toBe(true);
+					}),
+				);
 				expect(
 					getByRole(view.container, "radio", { name: "Season 85" }).getAttribute("aria-checked"),
 				).toBe("true");
-				expect(queries.filter((query) => query.includes('"coverageSeason"'))).toHaveLength(0);
+				expect(
+					documents.filter((document) => readsTableAlias(document, "coverageSeason")),
+				).toHaveLength(0);
 				view.unmount();
 			}),
 		testTimeout,
@@ -521,9 +530,9 @@ describe("show episode orders", () => {
 			Effect.gen(function* () {
 				const storage = createTestPluginStorage([[STORAGE_ENTRY, "order-dvd"]]);
 				const pending: (() => void)[] = [];
-				const queries: string[] = [];
+				const documents: RyotQLDocument[] = [];
 				const view = renderTab({
-					...showAdapter({ queries, episodeOrders: [dvdOrder] }),
+					...showAdapter({ documents, episodeOrders: [dvdOrder] }),
 					accessStorage: (request) =>
 						Effect.callback<unknown, RyotClientError>((resume) => {
 							pending.push(() => resume(storage.accessStorage(request)));
@@ -532,7 +541,7 @@ describe("show episode orders", () => {
 				yield* Effect.promise(() => flushRyotClient());
 
 				expect(view.container.textContent).toContain("Restoring your episode order.");
-				expect(queries).toEqual([]);
+				expect(documents).toEqual([]);
 
 				pending.forEach((resume) => resume());
 				yield* Effect.promise(() => flushRyotClient());
