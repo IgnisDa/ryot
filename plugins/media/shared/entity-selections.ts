@@ -57,32 +57,32 @@ export const propertyNumber = (entity: Table, ...path: PropertyPath) =>
 export const propertyBoolean = (entity: Table, ...path: PropertyPath) =>
 	castBoolean(jsonPath(column(entity, "properties"), ...path));
 
-export const libraryLinkExists = (entity: Table, alias: string, slug: string) => {
-	const mediaLibrary = table("entity", alias);
-	const relationship = table("relationship", `${alias}Relationship`);
-	return exists(mediaLibrary, {
-		joins: [
-			join(
-				"inner",
-				relationship,
-				eq(column(relationship, "targetEntityId"), column(mediaLibrary, "id")),
-			),
-		],
-		where: and(
-			entitySchemaIs(mediaLibrary, "media-library"),
-			sameSchemaOwner(mediaLibrary, "entitySchemaPluginId", entity),
-			sameSchemaOwner(relationship, "relationshipSchemaPluginId", entity),
-			eq(column(relationship, "sourceEntityId"), column(entity, "id")),
-			eq(column(relationship, "relationshipSchemaSlug"), literal(slug)),
-		),
-	});
+export type LibraryLinkSlug = "in-media-library" | "media-monitoring";
+
+/** `link` is one of `entity`'s own `slug` links to the user's Media library. */
+export const libraryLinkOf = (link: Table, entity: Table, slug: LibraryLinkSlug) =>
+	and(
+		eq(column(link, "sourceEntityId"), column(entity, "id")),
+		sameSchemaOwner(link, "relationshipSchemaPluginId", entity),
+		eq(column(link, "relationshipSchemaSlug"), literal(slug)),
+	);
+
+export const libraryLinkExists = (entity: Table, alias: string, slug: LibraryLinkSlug) => {
+	const link = table("relationship", alias);
+	return exists(link, { where: libraryLinkOf(link, entity, slug) });
+};
+
+/** Joins `entity`'s `slug` link, so a query reaches only linked titles; `link` is the relationship. */
+export const libraryLinkJoin = (entity: Table, alias: string, slug: LibraryLinkSlug) => {
+	const link = table("relationship", alias);
+	return { link, join: join("inner", link, libraryLinkOf(link, entity, slug)) };
 };
 
 /**
  * A query set starting at the user's Media library and following its `slug` links to `entity`, so
  * it visits only linked titles; `link` is the relationship.
  */
-export const libraryLinkSource = (entity: Table, alias: string, slug: string) => {
+export const libraryLinkSource = (entity: Table, alias: string, slug: LibraryLinkSlug) => {
 	const mediaLibrary = table("entity", alias);
 	const link = table("relationship", `${alias}Relationship`);
 	return {
@@ -91,18 +91,10 @@ export const libraryLinkSource = (entity: Table, alias: string, slug: string) =>
 		where: and(
 			entitySchemaIs(mediaLibrary, "media-library"),
 			sameSchemaOwner(mediaLibrary, "entitySchemaPluginId", entity),
-			sameSchemaOwner(link, "relationshipSchemaPluginId", entity),
 		),
 		joins: [
-			join(
-				"inner",
-				link,
-				and(
-					eq(column(link, "targetEntityId"), column(mediaLibrary, "id")),
-					eq(column(link, "relationshipSchemaSlug"), literal(slug)),
-				),
-			),
-			join("inner", entity, eq(column(link, "sourceEntityId"), column(entity, "id"))),
+			join("inner", link, eq(column(link, "targetEntityId"), column(mediaLibrary, "id"))),
+			join("inner", entity, libraryLinkOf(link, entity, slug)),
 		] as const,
 	};
 };

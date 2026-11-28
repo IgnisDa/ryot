@@ -228,8 +228,8 @@ keep the `*-absent` codes.
 
 The table outlives the legacy tables. After the runtime server starts and registers the import
 workflows, `history-handoff.ts` builds each user's Media history document from the staged rows,
-ordered by parent, then watches before reviews, then legacy ID, and split at title boundaries above
-40 MiB. It admits one `media-history` import run per part through the normal upload and import
+ordered by parent, then watches before reviews, then legacy ID, and split at title boundaries to stay
+within the upload file limit. It admits one `media-history` import run per part through the normal upload and import
 admission. The import populates each unpopulated parent at `base` level, which creates the
 provider's missing episodes without announcing them, resolves each event's episode, and writes the
 events through the normal import lifecycle. An episode the provider also lacks, or a provider

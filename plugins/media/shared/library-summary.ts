@@ -1,6 +1,5 @@
 import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 import {
-	and,
 	ascending,
 	castDate,
 	castNumber,
@@ -10,12 +9,10 @@ import {
 	concat,
 	conditional,
 	defineRecipe,
-	eq,
 	first,
 	inArray,
 	isNotNull,
 	IsoDateString,
-	join,
 	jsonPath,
 	literal,
 	parameters,
@@ -25,7 +22,7 @@ import {
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
 
-import type { Table } from "./entity-selections";
+import { libraryLinkOf, type Table } from "./entity-selections";
 import {
 	type EpisodicEpisodeCounts,
 	episodicEpisodeCounts,
@@ -38,7 +35,6 @@ import {
 	mediaLifecycleExpressions,
 	podcastEpisodicKindConfig,
 	type Predicate,
-	sameSchemaOwner,
 	type ScalarExpression,
 	showEpisodicKindConfig,
 } from "./lifecycle-expressions";
@@ -285,18 +281,6 @@ export const librarySummaryProperties = (row: LibrarySummarySourceRow) => {
 	};
 };
 
-const libraryLinkWhere = (membership: Table, entity: Table) =>
-	and(
-		eq(column(membership, "sourceEntityId"), column(entity, "id")),
-		sameSchemaOwner(membership, "relationshipSchemaPluginId", entity),
-		eq(column(membership, "relationshipSchemaSlug"), literal("in-media-library")),
-	);
-
-export const libraryMembershipJoin = (entity: Table, alias: string) => {
-	const membership = table("relationship", alias);
-	return { membership, join: join("inner", membership, libraryLinkWhere(membership, entity)) };
-};
-
 /** A value read from `entity`'s own `in-media-library` relationship; null outside the library. */
 export const libraryMembershipValue = (
 	entity: Table,
@@ -305,8 +289,8 @@ export const libraryMembershipValue = (
 	const membership = table("relationship", "summaryMembership");
 	return first(membership, {
 		select: read(membership),
-		where: libraryLinkWhere(membership, entity),
 		orderBy: [ascending(column(membership, "id"))],
+		where: libraryLinkOf(membership, entity, "in-media-library"),
 	});
 };
 
@@ -341,19 +325,35 @@ const summaryFields = (
 	},
 });
 
-type SummaryFieldName = keyof typeof librarySummaryPropertiesSchema.fields;
+type SummaryFields = typeof librarySummaryPropertiesSchema.fields;
 
-/** A stored summary field as the fold wrote it, such as a date in the text it was stored as. */
-export const storedLibrarySummaryValue = (
+/** The properties of a summary field that holds an object; none for any other field. */
+type SummaryFieldProperty<Name extends keyof SummaryFields> = SummaryFields[Name] extends {
+	readonly properties: infer Properties;
+}
+	? string & keyof Properties
+	: never;
+
+/** A field of the summary a link stores, as the fold wrote it, such as a date in the text it was stored as. */
+const librarySummaryField = <Name extends keyof SummaryFields>(
+	membership: Table,
+	name: Name,
+	key?: SummaryFieldProperty<Name>,
+) => {
+	const projection = column(membership, "projection");
+	return key === undefined ? jsonPath(projection, name) : jsonPath(projection, name, key);
+};
+
+export const storedLibrarySummaryValue = <Name extends keyof SummaryFields>(
 	link: LibraryLink,
-	name: SummaryFieldName,
-	...path: readonly string[]
-) => link((membership) => jsonPath(column(membership, "projection"), name, ...path));
+	name: Name,
+	key?: SummaryFieldProperty<Name>,
+) => link((membership) => librarySummaryField(membership, name, key));
 
 /** The summary a link stores; every field is null before the title's first fold. */
 const storedSummary = (membership: Table): Summary => {
-	const read = (name: SummaryFieldName, ...path: readonly string[]) =>
-		jsonPath(column(membership, "projection"), name, ...path);
+	const read = <Name extends keyof SummaryFields>(name: Name, key?: SummaryFieldProperty<Name>) =>
+		librarySummaryField(membership, name, key);
 	return {
 		releaseDate: castDate(read("releaseDate")),
 		lifecycleState: castText(read("lifecycleState")),

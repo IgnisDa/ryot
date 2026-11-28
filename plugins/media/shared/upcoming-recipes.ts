@@ -48,16 +48,12 @@ import {
 import {
 	entityIdentitySelection,
 	libraryLinkExists,
+	libraryLinkJoin,
 	propertyNumber,
 	propertyText,
 	type Table,
 } from "./entity-selections";
-import {
-	joinedLibraryLink,
-	libraryMembershipJoin,
-	librarySummary,
-	type LibrarySummaryKind,
-} from "./library-summary";
+import { joinedLibraryLink, librarySummary, type LibrarySummaryKind } from "./library-summary";
 import {
 	episodeDisplayStateExpression,
 	episodeReleaseCandidates,
@@ -114,11 +110,11 @@ const WINDOW_TITLE_LIMIT = 1000;
 const inDateWindow = (date: ScalarExpression) =>
 	and(gte(castDate(date), reportingToday), lte(castDate(date), lastDay));
 const followed = (entity: Table, alias: string, kind: LibrarySummaryKind) => {
-	const library = libraryMembershipJoin(entity, `${alias}Library`);
+	const library = libraryLinkJoin(entity, `${alias}Library`, "in-media-library");
 	return {
 		join: library.join,
 		monitored: libraryLinkExists(entity, `${alias}Monitoring`, "media-monitoring"),
-		lifecycleState: librarySummary(joinedLibraryLink(library.membership), {
+		lifecycleState: librarySummary(joinedLibraryLink(library.link), {
 			kind,
 			entity,
 			alias: `${alias}Summary`,

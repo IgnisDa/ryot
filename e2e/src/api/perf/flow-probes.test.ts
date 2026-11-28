@@ -1,11 +1,6 @@
 import { EntityId, EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
+import { mediaReviewCreateRecipe } from "@ryot-app/media-plugin/contracts/operation-recipes";
 import { flatByLifecycleStateRecipe } from "@ryot-app/media-plugin/shared/lifecycle-list-recipes";
-import {
-	MediaReviewCreateInput,
-	MediaReviewOutput,
-} from "@ryot-app/media-plugin/shared/media-review-operations";
-import { defineOperationRecipe } from "@ryot-app/plugin-kit/operations";
 import { entityReadRecipe } from "@ryot-app/ryotql-recipes/scripts";
 import { randomUuid } from "@ryot-app/testing/random";
 import { Duration, Effect, FileSystem, Schema } from "effect";
@@ -55,13 +50,6 @@ const FLOW_PROBE_OUT = process.env.FLOW_PROBE_OUT;
 const FLOW_PROBE_FOCUS = Number(process.env.FLOW_PROBE_FOCUS ?? "0");
 const SETTLE_WINDOW_MS = 1500;
 const SETTLE_MAX_MS = 120_000;
-
-const createReview = defineOperationRecipe({
-	output: MediaReviewOutput,
-	input: MediaReviewCreateInput,
-	operationSlug: "media-review-create",
-	packageId: mediaPlugin.metadata.packageId,
-});
 
 const DatabaseRow = Schema.Struct({ xacts: Schema.FiniteFromString });
 const StatementsRow = Schema.Struct({ calls: Schema.Finite, execMs: Schema.Finite });
@@ -465,7 +453,7 @@ describe.skipIf(!RUN_FLOW_PROBES)("flow probes", () => {
 						});
 						return yield* invokeOperation(
 							client,
-							createReview,
+							mediaReviewCreateRecipe,
 							{ rating: 80, text: null, isSpoiler: false, entityId: movie.entityId },
 							{ idempotencyKey: yield* randomUuid },
 						);

@@ -133,6 +133,14 @@ const mediaReads = Effect.fn("mediaReads")(function* (
 		count: read((pageClient) =>
 			mediaRecipes.execute(pageClient, libraryMediaCountRecipe(reference), {}),
 		),
+		trending: read((pageClient) =>
+			mediaRecipes.execute(
+				pageClient,
+				trendingLatestMediaRecipe({ reference }),
+				{},
+				{ pages: { trending: { limit: 20 } } },
+			),
+		),
 		suggestions: read((pageClient) =>
 			mediaRecipes.execute(
 				pageClient,
@@ -163,14 +171,6 @@ const mediaReads = Effect.fn("mediaReads")(function* (
 				flatByLifecycleStateRecipe({ reference }),
 				{ states: ["in_progress"] },
 				{ pages: { items: { limit: 20 } } },
-			),
-		),
-		trending: read((pageClient) =>
-			mediaRecipes.execute(
-				pageClient,
-				trendingLatestMediaRecipe({ reference }),
-				{ entitySchemaSlugs: ["movie", "show"] },
-				{ pages: { trending: { limit: 20 } } },
 			),
 		),
 		"backlog-show": read((pageClient) =>

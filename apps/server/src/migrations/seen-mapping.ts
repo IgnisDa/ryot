@@ -10,7 +10,7 @@ import {
 	buildEpisodeResolutionFallbackSql,
 	handedOffConsequence,
 } from "./episode-resolution-sql";
-import { buildHistoryHandoffStagingSql, isoUtcSql } from "./history-handoff-sql";
+import { buildHistoryHandoffStagingSql, episodeLocatorSql, isoUtcSql } from "./history-handoff-sql";
 import {
 	buildConsumedOnDroppedDetailSql,
 	buildSeenConsumptionFactsSql,
@@ -283,10 +283,7 @@ BEGIN
 			SELECT u.legacy_record_id, u.user_id, u.parent_entity_id, jsonb_build_object(
 				'eventSchemaSlug', CASE WHEN ${seenCompletesSql} THEN 'complete' ELSE 'progress' END,
 				'occurredAt', ${isoUtcSql(`CASE WHEN ${seenCompletesSql} THEN COALESCE(f.finished_on, f.ordering_time) ELSE f.ordering_time END`)},
-				'episode', CASE WHEN u.kind = 'show'
-					THEN jsonb_build_object('type', 'show', 'seasonNumber', u.requested_season::numeric,
-						'episodeNumber', u.requested_episode::numeric)
-					ELSE jsonb_build_object('type', 'podcast', 'episodeNumber', u.requested_episode::numeric) END,
+				'episode', ${episodeLocatorSql("u")},
 				'properties', CASE WHEN ${seenCompletesSql}
 					THEN ${seenConsumptionPropertiesSql("f", "f.finished_on")} - 'consumptionBasis'
 					ELSE (${seenConsumptionPropertiesSql("f", null)} - 'consumptionBasis') || jsonb_strip_nulls(

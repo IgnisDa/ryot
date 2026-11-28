@@ -791,10 +791,16 @@ new Show or Podcast completion requires a terminal production status (`Ended`, `
 `Cancelled`, case-insensitive) and either a closing episode completion later in history than every
 one the previous fold counted or the title newly reaching that status, so an inventory change or an
 unrelated edit to an old cycle cannot complete it, and neither can a completion logged before the
-latest counted one. The fold's value holds each occurrence with its key and status; a coverage
-occurrence also keeps its closing source and how many episodes it required, and the value keeps the
-history position of the latest episode completion it counted (`counted`) and whether the title was
-terminal, so its size does not grow with the episodes a title covers. A replay restores a coverage
+latest counted one. The fold's value holds each coverage occurrence with its key, status and the
+completion it last wrote, its closing source and how many episodes it required, and the value keeps
+the history position of the latest episode completion it counted (`counted`) and whether the title was
+terminal, so its size does not grow with the episodes a title covers. It holds a progress occurrence
+only while a writer has deleted (`suppressed`) or edited (`overridden`) its completion, so it does not
+grow with the progress a title completes either. The fold tells those from its change list: a deleted
+completion whose source still reaches its total and is not in the same list is suppressed, and one
+changed away from what its unchanged source writes becomes explicit. When its source changed too, the
+fold writes the completion from the source again, and a full replay, which has no change list, writes
+a deleted or edited completion its run never saw back as its source derives it. A replay restores a coverage
 occurrence at the first episode completion of a cycle that holds its closing source and has completed
 at least that many episodes, so replaying the fold's own completions changes nothing, later provider
 changes do not rewrite past completions, and a corrected source keeps the completion it supports.

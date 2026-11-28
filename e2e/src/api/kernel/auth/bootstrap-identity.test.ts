@@ -1,3 +1,6 @@
+import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
+import { entityPickerEntitiesRecipe } from "@ryot-app/ryotql-recipes/entity-picker";
 import {
 	instanceAdminUsersRecipe,
 	userLifecycleOperationRecipe,
@@ -7,8 +10,10 @@ import { randomUuid } from "@ryot-app/testing/random";
 import { Deferred, Effect, Option, Queue, Schema } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
+import { createImpersonationSession } from "~/fixtures/kernel/auth-impersonation";
 import { getApiClient } from "~/fixtures/kernel/contract-client";
-import { executeAdminRyotQLRecipe } from "~/fixtures/kernel/ryotql";
+import { pollUntil } from "~/fixtures/kernel/polling";
+import { executeAdminRyotQLRecipe, executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
 import {
 	encodePluginSourceFiles,
 	installTestSupportSystemPlugin,
@@ -49,7 +54,7 @@ it.live("joins creation and reset bootstrap for each recreated account", () =>
 			upstream.url,
 		);
 		const scriptSlug = "bootstrap.record-identity";
-		yield* Effect.acquireRelease(
+		const { pluginId } = yield* Effect.acquireRelease(
 			installTestSupportSystemPlugin({
 				target,
 				manifest: testPluginManifest({
@@ -87,10 +92,12 @@ export default defineScript({
 `,
 				}),
 			}),
-			({ pluginId, activationId }) =>
+			(installed) =>
 				getApiClient(target)
 					.adminCall((contract) =>
-						contract.testSupport.uninstallSystemPlugin({ params: { pluginId, activationId } }),
+						contract.testSupport.uninstallSystemPlugin({
+							params: { pluginId: installed.pluginId, activationId: installed.activationId },
+						}),
 					)
 					.pipe(Effect.orDie),
 		);
@@ -108,7 +115,20 @@ export default defineScript({
 		yield* Effect.addFinalizer(() =>
 			held ? Deferred.succeed(held, undefined).pipe(Effect.asVoid) : Effect.void,
 		);
+		const markers = entityPickerEntitiesRecipe({
+			schema: { owner: definitionOwner(pluginId), slug: EntitySchemaSlug.make("bootstrap-marker") },
+		});
+		const committedMarkers = Effect.fnUntraced(function* () {
+			const { client } = yield* createImpersonationSession(userId, undefined, target);
+			return yield* pollUntil(
+				"Bootstrap marker to commit",
+				executeRyotQLRecipe(client, markers, {}).pipe(
+					Effect.map(({ items }) => (items.length === 0 ? null : items)),
+				),
+			);
+		});
 		yield* nextBootstrap();
+		expect(yield* committedMarkers()).toHaveLength(1);
 		for (let reset = 0; reset < 2; reset++) {
 			held = yield* Deferred.make<void>();
 			const accepted = yield* requestUserReset(userId, target);
@@ -143,6 +163,7 @@ export default defineScript({
 					"Reset user is missing",
 				).disabledAt,
 			).toBeNull();
+			expect(yield* committedMarkers()).toHaveLength(1);
 			held = undefined;
 		}
 		expect(upstream.requests.filter(({ path }) => path === userPath)).toHaveLength(3);

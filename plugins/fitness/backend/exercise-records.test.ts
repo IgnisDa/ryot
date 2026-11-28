@@ -10,11 +10,12 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import type { ExerciseKind } from "../shared/exercise-kinds";
+import type { WorkoutRecordRange, WorkoutRecordSet } from "../shared/workout-record-recipes";
 import { recordCandidates } from "../shared/workout-records";
+import { poundsToKilograms } from "../shared/workout-units";
 import {
 	ExerciseRecordsValue,
-	type LaterSetsRequest,
-	type RecordSet,
+	measurementsOf,
 	replayExerciseRecords,
 	updateExerciseRecords,
 } from "./exercise-records";
@@ -92,6 +93,60 @@ it.effect(
 		}),
 	testTimeout,
 );
+
+const weightedSet = (
+	id: string,
+	occurredAt: string,
+	measurements: { readonly reps: number; readonly weight: number },
+) => ({
+	...workoutRecord(id, measurements.weight, occurredAt),
+	...measurements,
+	id: EventId.make(id),
+});
+
+const awardsOf = (sets: ReadonlyArray<WorkoutRecordSet>) =>
+	replayExerciseRecords(sets).events.map(({ eventId, properties }) => [
+		eventId,
+		properties.personalBests,
+	]);
+
+describe("personal bests", () => {
+	it("advances the maxima within a workout and awards no tie", () => {
+		const day = "2026-01-01T00:00:00.000Z";
+		expect(
+			awardsOf([
+				{ ...weightedSet("first", day, { reps: 8, weight: 20 }), sessionEntityId: "workout-1" },
+				{
+					...weightedSet("next", day, { reps: 10, weight: 25 }),
+					setOrder: 1,
+					sessionEntityId: "workout-1",
+				},
+				weightedSet("tie", "2026-01-02T00:00:00.000Z", { reps: 10, weight: 25 }),
+			]),
+		).toEqual<unknown>([
+			["first", ["reps", "one_rm", "volume", "weight"]],
+			["next", ["reps", "one_rm", "volume", "weight"]],
+			["tie", []],
+		]);
+	});
+
+	it("treats weights that round to the same scale as one maximum", () => {
+		const replayed = replayExerciseRecords([
+			weightedSet("converted", "2026-01-01T00:00:00.000Z", {
+				reps: 5,
+				weight: poundsToKilograms(10),
+			}),
+			weightedSet("entered", "2026-01-02T00:00:00.000Z", { reps: 5, weight: 4.5359237 }),
+		]);
+		expect(replayed.events.map(({ properties }) => properties.personalBests)).toEqual([
+			["reps", "one_rm", "volume", "weight"],
+			[],
+		]);
+		expect(
+			replayed.value.records.filter(({ type }) => type === "weight").map(({ value }) => value),
+		).toEqual([4.535924]);
+	});
+});
 
 const addedSet = (index: number) => {
 	const occurredAt = new Date(Date.UTC(2026, 0, 1, index)).toISOString();
@@ -233,7 +288,7 @@ describe("incremental fold input", () => {
 });
 
 type Stored = { value: ExerciseRecordsValue; outputs: Map<string, unknown> };
-type HistorySet = RecordSet & { readonly exerciseId: (typeof exercises)[number] };
+type HistorySet = WorkoutRecordSet & { readonly exerciseId: (typeof exercises)[number] };
 
 const exercises = ["bench", "run"] as const;
 const kindOf: Record<(typeof exercises)[number], ExerciseKind> = {
@@ -241,11 +296,11 @@ const kindOf: Record<(typeof exercises)[number], ExerciseKind> = {
 	run: "distance_and_duration",
 };
 
-/** Mirrors the later-sets query: the SQL range is widened by a tolerance and rechecked exactly. */
+/** Mirrors the later-sets query, which compares the same normalized candidates the fold rechecks. */
 const laterSets = (
 	history: ReadonlyArray<HistorySet>,
 	exerciseId: string,
-	request: LaterSetsRequest,
+	request: WorkoutRecordRange,
 ) =>
 	Effect.succeed(
 		history.filter((set) => {
@@ -256,19 +311,14 @@ const laterSets = (
 			) {
 				return false;
 			}
-			const candidates = recordCandidates(set.exerciseKind, {
-				reps: set.reps ?? undefined,
-				weight: set.weight ?? undefined,
-				duration: set.duration ?? undefined,
-				distance: set.distance ?? undefined,
-			});
+			const candidates = recordCandidates(set.exerciseKind, measurementsOf(set));
 			return request.bounds.some(({ kind, type, above, atMost }) => {
 				const candidate = candidates[type];
 				return (
 					kind === set.exerciseKind &&
 					candidate !== undefined &&
-					candidate > above - 0.001 &&
-					candidate <= atMost + 0.001
+					candidate > above &&
+					candidate <= atMost
 				);
 			});
 		}),

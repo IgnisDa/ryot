@@ -4,7 +4,7 @@ import {
 	buildEpisodeResolutionFallbackSql,
 	handedOffConsequence,
 } from "./episode-resolution-sql";
-import { buildHistoryHandoffStagingSql, isoUtcSql } from "./history-handoff-sql";
+import { buildHistoryHandoffStagingSql, episodeLocatorSql, isoUtcSql } from "./history-handoff-sql";
 // V1 review.entity_id (generated COALESCE of the entity FK columns) equals the V2 entity.id since
 // legacy ids are preserved; reviews whose entity was not migrated are skipped via INNER JOIN.
 // Ratings are clamped to 100 via a CASE guard — LEAST(NULL, 100) returns 100, not NULL. Manga
@@ -308,12 +308,8 @@ BEGIN
 				'properties', ${reviewPropertiesSql("r")}
 			) AS event
 			FROM (
-				SELECT legacy_record_id, user_id, parent_entity_id, CASE WHEN kind = 'show'
-					THEN jsonb_build_object('type', 'show', 'seasonNumber', requested_season::numeric,
-						'episodeNumber', requested_episode::numeric)
-					ELSE jsonb_build_object('type', 'podcast', 'episodeNumber', requested_episode::numeric)
-				END AS episode
-				FROM _review_unresolved_positions WHERE cause = 'absent'
+				SELECT legacy_record_id, user_id, parent_entity_id, ${episodeLocatorSql("p")} AS episode
+				FROM _review_unresolved_positions p WHERE cause = 'absent'
 				UNION ALL
 				SELECT legacy_record_id, user_id, parent_entity_id,
 					jsonb_build_object('type', 'show-season', 'seasonNumber', requested_season::numeric)

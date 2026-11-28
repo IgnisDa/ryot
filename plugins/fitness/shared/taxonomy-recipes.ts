@@ -25,6 +25,7 @@ import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/sch
 import { property } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";
 import { exerciseTargetKindSchema, exerciseTargetRoleSchema } from "./taxonomy";
+import { WORKOUT_TAXONOMY_LIMIT } from "./workout-taxonomy";
 
 type Table = Parameters<typeof column>[0];
 export const effectiveTaxonomyLink = (relationship: Table) => {
@@ -81,7 +82,7 @@ export const exerciseTargetInclude = (exercise: Table) => {
 	const relationship = table("relationship", "exerciseTargetRelationship");
 	const target = table("entity", "exerciseTarget");
 	return selectedInclude(relationship, {
-		limit: 100,
+		limit: WORKOUT_TAXONOMY_LIMIT,
 		...exerciseLink(
 			"target",
 			relationship,
@@ -102,7 +103,7 @@ export const exerciseEquipmentInclude = (exercise: Table) => {
 	const relationship = table("relationship", "exerciseEquipmentRelationship");
 	const equipment = table("entity", "exerciseEquipment");
 	return selectedInclude(relationship, {
-		limit: 100,
+		limit: WORKOUT_TAXONOMY_LIMIT,
 		...exerciseLink(
 			"equipment",
 			relationship,

@@ -1,13 +1,18 @@
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { foldChangeImages, type FoldEventChange } from "@ryot-app/plugin-backend-sdk/folds";
 
-import { consumptionEventSlugs } from "../../shared/consumption-projection";
 import { isPositional } from "../../shared/media-schema-slugs";
 import { consumptionContributions } from "./consumption";
 import {
+	type FoldEvent,
+	isConsumption,
+	isExplicitCompletion,
+	isUnsourced,
+	sourceRunOf,
+} from "./events";
+import {
 	compareHistory,
 	deriveHistory,
-	type FoldEvent,
 	latestPosition,
 	type MediaFoldValue,
 	sortedOccurrences,
@@ -55,25 +60,40 @@ type HistorySubject = {
 
 const sinceLimit = 20;
 
-const isConsumption = (event: FoldEvent) =>
-	consumptionEventSlugs.some((slug) => slug === event.eventSchemaSlug);
-
-const sourceRunOf = (event: FoldEvent) => {
-	const run = event.properties["sourceRun"];
-	return typeof run === "string" ? run : null;
-};
-
-const isUnsourced = (event: FoldEvent) =>
-	sourceRunOf(event) === null && event.eventSchemaSlug !== "item-complete";
-
-const isExplicitCompletion = (event: FoldEvent) =>
-	event.eventSchemaSlug === "complete" && typeof event.properties["completionKey"] !== "string";
-
 const earliest = (events: ReadonlyArray<FoldEvent>) =>
 	events.reduce<undefined | FoldEvent>(
 		(first, event) => (first === undefined || compareHistory(event, first) < 0 ? event : first),
 		undefined,
 	);
+
+type HistoryInput<E, R> = {
+	readonly subject: HistorySubject;
+	readonly previous: MediaFoldValue;
+	readonly reads: MediaHistoryReads<E, R>;
+	readonly renameKey?: (key: string) => string;
+};
+
+/**
+ * Folds a subject's whole history. `changes`, when it folds a change list, show what a writer did to
+ * automatic progress completions.
+ */
+export const replayMediaHistory = Effect.fn("replayMediaHistory")(function* <E, R>(
+	input: HistoryInput<E, R> & { readonly changes: null | ReadonlyArray<FoldEventChange> },
+) {
+	const derived = yield* deriveHistory({
+		subject: input.subject,
+		previous: input.previous,
+		inventory: input.reads.inventory,
+		events: yield* input.reads.history,
+		...(input.changes === null ? {} : { changes: input.changes }),
+		...(input.renameKey === undefined ? {} : { renameKey: input.renameKey }),
+	});
+	return {
+		value: derived.value,
+		changes: derived.changes,
+		contributions: yield* consumptionContributions(derived),
+	};
+});
 
 /**
  * Folds a subject's whole history, or with `changes` only the runs they touch:
@@ -84,29 +104,11 @@ const earliest = (events: ReadonlyArray<FoldEvent>) =>
  * - An episodic subject's coverage spans every episode, so it replays in full unless `keepsCoverage`
  *   shows the change cannot alter its coverage completions.
  */
-export const foldMediaHistory = Effect.fn("foldMediaHistory")(function* <E, R>(input: {
-	readonly subject: HistorySubject;
-	readonly previous: MediaFoldValue;
-	readonly reads: MediaHistoryReads<E, R>;
-	readonly renamedKeys?: ReadonlyMap<string, string>;
-	readonly changes: null | ReadonlyArray<FoldEventChange>;
-}) {
-	const replay = Effect.gen(function* () {
-		const derived = yield* deriveHistory({
-			subject: input.subject,
-			previous: input.previous,
-			inventory: input.reads.inventory,
-			events: yield* input.reads.history,
-			...(input.renamedKeys === undefined ? {} : { renamedKeys: input.renamedKeys }),
-		});
-		return {
-			value: derived.value,
-			changes: derived.changes,
-			contributions: yield* consumptionContributions(derived),
-		};
-	});
+export const foldMediaHistory = Effect.fn("foldMediaHistory")(function* <E, R>(
+	input: HistoryInput<E, R> & { readonly changes: null | ReadonlyArray<FoldEventChange> },
+) {
 	if (input.changes === null) {
-		return yield* replay;
+		return yield* replayMediaHistory(input);
 	}
 	const images = foldChangeImages(input.changes);
 	const added = images.added.filter(isConsumption);
@@ -116,7 +118,7 @@ export const foldMediaHistory = Effect.fn("foldMediaHistory")(function* <E, R>(i
 	}
 	const changedIds = new Set<string>([...added, ...retracted].map(({ id }) => id));
 	if (input.subject.episodic && !(yield* keepsCoverage(input, added, retracted, changedIds))) {
-		return yield* replay;
+		return yield* replayMediaHistory(input);
 	}
 	const entities = [...new Set([...added, ...retracted].map(({ entityId }) => entityId))].sort();
 	const window = new Map<string, FoldEvent>();
@@ -125,7 +127,10 @@ export const foldMediaHistory = Effect.fn("foldMediaHistory")(function* <E, R>(i
 		const touched = [...added, ...retracted].filter((event) => event.entityId === entityId);
 		const runs = [
 			...new Set(
-				touched.flatMap((event) => (sourceRunOf(event) === null ? [] : [sourceRunOf(event) ?? ""])),
+				touched.flatMap((event) => {
+					const run = sourceRunOf(event);
+					return run === null ? [] : [run];
+				}),
 			),
 		];
 		const sourced = runs.length === 0 ? [] : yield* input.reads.runs({ runs, entityId });
@@ -180,6 +185,7 @@ export const foldMediaHistory = Effect.fn("foldMediaHistory")(function* <E, R>(i
 	const scope = new Set([...window.keys(), ...retracted.map(({ id }) => id)]);
 	const derived = yield* deriveHistory({
 		scope,
+		changes: input.changes,
 		subject: input.subject,
 		previous: input.previous,
 		events: [...window.values()],
@@ -246,7 +252,7 @@ const keepsCoverage = Effect.fnUntraced(function* <E, R>(
 		later.length < sinceLimit &&
 		added.every((event) => later.every((existing) => compareHistory(event, existing) > 0)) &&
 		!(simultaneous && added.some(isExplicitCompletion));
-	if (!append) {
+	if (!append || (input.subject.terminal && input.previous.terminal !== true)) {
 		return false;
 	}
 	const episodes = added.filter(
@@ -257,10 +263,7 @@ const keepsCoverage = Effect.fnUntraced(function* <E, R>(
 	if (episodes.length === 0) {
 		return true;
 	}
-	if (
-		input.previous.waiting === true ||
-		(input.subject.terminal && input.previous.terminal !== true)
-	) {
+	if (input.previous.waiting === true) {
 		return false;
 	}
 	return (

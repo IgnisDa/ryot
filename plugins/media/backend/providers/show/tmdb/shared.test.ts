@@ -3,7 +3,6 @@ import { describe, expect, it } from "bun:test";
 import { type ScriptHost, upsertedGlobalEntity } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
-import { rowsResponse } from "@ryot-app/ryotql-recipes/test-utils";
 
 import details, { manifest as detailsManifest } from "./details.sandbox";
 import related, { manifest as relatedManifest } from "./related.sandbox";
@@ -13,11 +12,6 @@ import { manifest } from "./shared";
 import translate, { manifest as translateManifest } from "./translate.sandbox";
 import trending, { manifest as trendingManifest } from "./trending.sandbox";
 
-const emptyTrending = rowsResponse("trending", [], {
-	limit: 100,
-	hasMore: false,
-	nextCursor: null,
-});
 type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({
@@ -1072,7 +1066,6 @@ describe("show.tmdb sandbox script", () => {
 	it("returns the TMDB trending shows it fetched, deduplicated in fetch order", () => {
 		const requestedPages: string[] = [];
 		const host = defineSandboxTestHost(manifest, {
-			executeRyotql: () => Effect.succeed(emptyTrending),
 			getPluginConfig: ({ required: keys = [] }) =>
 				Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
 			httpCall: (_method, url) => {

@@ -11,7 +11,11 @@ import { objectContaining } from "@ryot-app/testing/matchers";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Result } from "effect";
 
-import { libraryLinkExists, libraryLinkSource } from "../shared/entity-selections";
+import {
+	libraryLinkExists,
+	type LibraryLinkSlug,
+	libraryLinkSource,
+} from "../shared/entity-selections";
 import {
 	insertEntities,
 	insertEpisodicTitle,
@@ -91,7 +95,7 @@ describe("media signal schedules", () => {
 		}
 	});
 
-	it.each([
+	it.each<[string, LibraryLinkSlug]>([
 		["show-episode-releases", "media-monitoring"],
 		["podcast-episode-releases", "media-monitoring"],
 		["anime-airing-releases", "media-monitoring"],

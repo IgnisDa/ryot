@@ -3,7 +3,7 @@ import {
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Array, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
@@ -41,17 +41,16 @@ export default defineAutomationPolicy({
 					: [],
 			);
 			const exerciseIds = [...new Set(created.map(({ draft }) => draft.entityId))];
-			const read = [];
-			for (let index = 0; index < exerciseIds.length; index += WORKOUT_TAXONOMY_BATCH) {
-				read.push(
-					...(yield* executeRyotqlRecipe(
+			const read = yield* Effect.forEach(
+				Array.chunksOf(exerciseIds, WORKOUT_TAXONOMY_BATCH),
+				(batch) =>
+					executeRyotqlRecipe(
 						host.executeRyotql,
 						workoutExerciseTaxonomyRecipe({ reference: { kind: "self" } }),
-						{ exerciseIds: exerciseIds.slice(index, index + WORKOUT_TAXONOMY_BATCH) },
-					)),
-				);
-			}
-			const taxonomy = new Map(read.map((exercise) => [exercise.id, exercise]));
+						{ exerciseIds: batch },
+					),
+			);
+			const taxonomy = new Map(read.flat().map((exercise) => [exercise.id, exercise]));
 			const decide = (draft: (typeof created)[number]["draft"]): AutomationPolicyResult => {
 				const exercise = workoutEventExercise(automation, draft);
 				const exerciseKind = Schema.decodeUnknownResult(exerciseKindSchema)(

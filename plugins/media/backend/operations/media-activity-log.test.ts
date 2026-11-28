@@ -1,9 +1,9 @@
 import { describe, expect } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
+import { inMemoryRyotql } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
@@ -13,11 +13,51 @@ import definition, { manifest } from "./media-activity-log.sandbox";
 
 const submittedAt = "2026-03-10T09:00:00.000Z";
 
-const page = (items: readonly unknown[]) => ({
-	items,
-	type: "rows",
-	pageInfo: { limit: 500, hasMore: false, nextCursor: null },
-});
+const mediaOwner = "media-owner";
+
+const episodeId = (index: number) => `episode-${String(index).padStart(3, "0")}`;
+
+const episodeIds = (count: number) => Array.from({ length: count }, (_, index) => episodeId(index));
+
+/**
+ * The titles the tests log, one per schema as `<schema>-1`, and for a show or podcast its episodes,
+ * each linked to it unless foreign.
+ */
+const mediaTables = (schemaSlug: string | undefined, foreignEpisodeIds: readonly string[]) => {
+	const owned = { entitySchemaPluginId: mediaOwner };
+	const parentId = `${schemaSlug}-1`;
+	const episodic = schemaSlug === "show" || schemaSlug === "podcast";
+	const episodes = episodic ? [...episodeIds(500), "episode-1", "foreign"] : [];
+	const members = episodes.filter((id) => !foreignEpisodeIds.includes(id));
+	const link = (id: string, sourceEntityId: string, targetEntityId: string, slug: string) => ({
+		id,
+		sourceEntityId,
+		targetEntityId,
+		relationshipSchemaSlug: slug,
+		relationshipSchemaPluginId: mediaOwner,
+	});
+	const season = { ...owned, id: "season-1", entitySchemaSlug: "show-season" };
+	return {
+		entity: [
+			...(schemaSlug === undefined
+				? []
+				: [{ ...owned, id: parentId, entitySchemaSlug: schemaSlug }]),
+			...episodes.map((id) =>
+				Object.assign({ id, entitySchemaSlug: `${schemaSlug}-episode` }, owned),
+			),
+			...(schemaSlug === "show" ? [season] : []),
+		],
+		relationship:
+			schemaSlug === "show"
+				? [
+						link("show-season", parentId, season.id, "show-to-show-season"),
+						...members.map((id) =>
+							link(`season-${id}`, season.id, id, "show-season-to-show-episode"),
+						),
+					]
+				: members.map((id) => link(`podcast-${id}`, parentId, id, "podcast-to-podcast-episode")),
+	};
+};
 
 const recordingHost = (input: {
 	readonly failSettings?: true;
@@ -26,7 +66,11 @@ const recordingHost = (input: {
 	readonly foreignEpisodeIds?: undefined | readonly string[];
 }) => {
 	const logs: unknown[] = [];
-	const memberQueries: unknown[] = [];
+	const memberQueries: number[] = [];
+	const ryotql = inMemoryRyotql({
+		pluginId: mediaOwner,
+		tables: mediaTables(input.schemaSlug, input.foreignEpisodeIds ?? []),
+	});
 	const host = defineSandboxTestHost(manifest, {
 		log: (entries) =>
 			Effect.sync(() => {
@@ -37,30 +81,17 @@ const recordingHost = (input: {
 			input.failSettings
 				? Effect.fail({ message: "Settings unavailable" })
 				: Effect.succeed(input.settings ?? {}),
-		executeRyotql: (document) =>
-			Effect.gen(function* () {
-				if (!("members" in bindTestRequest(document).queries)) {
-					return {
-						data: {
-							target: page(
-								input.schemaSlug === undefined ? [] : [{ schemaSlug: input.schemaSlug }],
-							),
-						},
-					};
-				}
-				const serialized = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(
-					bindTestRequest(document).queries.members,
-				).pipe(Effect.orDie);
-				const ids = serialized.match(/(?<=")(episode-\d+|foreign)(?=")/g) ?? [];
-				memberQueries.push(ids.length);
-				return {
-					data: {
-						members: page(
-							ids.filter((id) => !input.foreignEpisodeIds?.includes(id)).map((id) => ({ id })),
-						),
-					},
-				};
-			}),
+		executeRyotql: (request) =>
+			ryotql(request).pipe(
+				Effect.tap(({ data }) =>
+					Effect.sync(() => {
+						const members = data["members"];
+						if (members !== undefined) {
+							memberQueries.push(members.items.length);
+						}
+					}),
+				),
+			),
 	});
 	return { host, logs, memberQueries };
 };
@@ -105,10 +136,6 @@ const rejects = (
 		const result = yield* Effect.result(run({ entry }, host));
 		expect(result).toMatchObject({ _tag: "Failure", failure: { _tag: expectedTag } });
 	});
-
-const episodeId = (index: number) => `episode-${String(index).padStart(3, "0")}`;
-
-const episodeIds = (count: number) => Array.from({ length: count }, (_, index) => episodeId(index));
 
 describe("media activity log", () => {
 	it.live(

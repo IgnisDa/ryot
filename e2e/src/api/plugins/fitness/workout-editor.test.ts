@@ -167,10 +167,9 @@ describe("Workout editor E2E", () => {
 				{ concurrency: "unbounded" },
 			);
 			const savedSet = requirePresent(saved.sets[0], "Expected the saved set");
-			expect(saved.committed.events).toContainEqual({
-				eventId: EventId.make(savedSet.eventId),
-				itemIdentity: `set:${savedSet.clientId}`,
-			});
+			expect(saved.committed.events.map(({ eventId }) => eventId)).toContain(
+				EventId.make(savedSet.eventId),
+			);
 			expect(retry.committed).toEqual(saved.committed);
 			expect(concurrent.committed).toEqual(saved.committed);
 

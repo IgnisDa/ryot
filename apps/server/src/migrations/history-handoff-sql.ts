@@ -5,6 +5,13 @@ export const historyHandoffTable = "legacy_history_handoff";
 export const isoUtcSql = (timestamp: string) =>
 	`to_char((${timestamp}) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
+// The Media history episode an unresolved position names, from its `kind`, `requested_season` and
+// `requested_episode`.
+export const episodeLocatorSql = (alias: string) => `CASE WHEN ${alias}.kind = 'show'
+	THEN jsonb_build_object('type', 'show', 'seasonNumber', ${alias}.requested_season::numeric,
+		'episodeNumber', ${alias}.requested_episode::numeric)
+	ELSE jsonb_build_object('type', 'podcast', 'episodeNumber', ${alias}.requested_episode::numeric) END`;
+
 // `candidates` yields `legacy_record_id`, `user_id`, `parent_entity_id` and a Media history `event`
 // for records whose parent lacks the episode or season they name. Those on a global provider parent of
 // an enabled user stay in `stagedTable` for the phase's reports and in the handoff table until their

@@ -45,7 +45,7 @@ The strict properties are:
 ```
 
 Each array has at most 100 items. `policy.workout-exercise` captures applicable effective
-taxonomy links on creation, reading every exercise of its batch in one query, and rejects overflow
+taxonomy links on creation, reading its batch's exercises 100 per query, and rejects overflow
 rather than truncating; it allows updates, whose
 immutability the kernel event group enforces. Replacing an occurrence's exercise deletes its anchor
 and creates a new one so the replacement's taxonomy is captured, recreating its kept sets with their
@@ -323,8 +323,8 @@ budgets. The draft's retained submission freezes data, baseline, ID, and timesta
 settings changes. The operation reads only and returns the entity, sets, relationships, and any
 new-workout completion event as one change set, which the kernel commits atomically; asset uploads
 are separate. The client takes the saved workout's ID from the commit's root entity. A baseline that
-is gone, or a source exercise position the workout no longer records, fails with
-`StaleBaselineError`; a baseline missing a kept set is left to the change set's entity update target,
+is gone, a source exercise position the workout no longer records, or a recorded occurrence whose
+exercise or kind no longer matches the baseline's sets fails with `StaleBaselineError`; a baseline missing a kept set is left to the change set's entity update target,
 `expected` set IDs and scope baseline, so the commit reports the conflict. Both reach the client as a
 `changes-conflict`. An invalid save or a forbidden managed asset
 is refused with `OperationRejectedError` and a `rejection.workout-save.*` message; the output is

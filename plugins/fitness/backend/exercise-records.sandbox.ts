@@ -19,7 +19,6 @@ import {
 } from "../shared/workout-record-recipes";
 import {
 	ExerciseRecordsValue,
-	type RecordSet,
 	replayExerciseRecords,
 	updateExerciseRecords,
 } from "./exercise-records";
@@ -40,10 +39,9 @@ const SetProperties = Schema.Struct({
 	exerciseOrder: Schema.optional(Schema.Finite),
 });
 
-const recordSetOf = Effect.fnUntraced(function* (image: FoldEventImage, startedAt: null | string) {
+const setOf = Effect.fnUntraced(function* (image: FoldEventImage) {
 	const properties = yield* Schema.decodeUnknownEffect(SetProperties)(image.properties);
 	return {
-		startedAt,
 		id: image.id,
 		occurredAt: image.occurredAt,
 		reps: properties.reps ?? null,
@@ -52,9 +50,8 @@ const recordSetOf = Effect.fnUntraced(function* (image: FoldEventImage, startedA
 		distance: properties.distance ?? null,
 		setOrder: properties.setOrder ?? null,
 		exerciseKind: properties.exerciseKind,
-		sessionEntityId: image.sessionEntityId ?? "",
 		exerciseOrder: properties.exerciseOrder ?? null,
-	} satisfies RecordSet;
+	};
 });
 
 const replay = (exerciseId: string, host: ScriptHost) =>
@@ -82,11 +79,11 @@ export default defineScript({
 		update: ({ value, changes, subjectEntityId }, host) =>
 			Effect.gen(function* () {
 				const { added, retracted } = foldChangeImages(changes);
-				const workoutIds = [
-					...new Set(
-						added.flatMap(({ sessionEntityId }) => (sessionEntityId ? [sessionEntityId] : [])),
-					),
-				];
+				// The records read joins each set to its workout, so a set outside one holds no record.
+				const performed = added.flatMap((image) =>
+					image.sessionEntityId === null ? [] : [{ image, sessionEntityId: image.sessionEntityId }],
+				);
+				const workoutIds = [...new Set(performed.map(({ sessionEntityId }) => sessionEntityId))];
 				const starts = new Map(
 					workoutIds.length === 0
 						? []
@@ -104,10 +101,13 @@ export default defineScript({
 				}
 				const updated = yield* updateExerciseRecords({
 					value,
-					retracted: yield* Effect.forEach(retracted, (image) => recordSetOf(image, null)),
-					added: yield* Effect.forEach(
-						added.filter(({ sessionEntityId }) => sessionEntityId !== null),
-						(image) => recordSetOf(image, starts.get(image.sessionEntityId ?? "") ?? null),
+					retracted: yield* Effect.forEach(retracted, setOf),
+					added: yield* Effect.forEach(performed, ({ image, sessionEntityId }) =>
+						Effect.map(setOf(image), (set) => ({
+							...set,
+							sessionEntityId,
+							startedAt: starts.get(sessionEntityId) ?? null,
+						})),
 					),
 					later: (range) =>
 						readAllPages((after) =>

@@ -1,15 +1,14 @@
-import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
 
 import {
 	MediaMonitoringEnableInput,
 	MediaMonitoringOutput,
 } from "../../shared/media-monitoring-operations";
 import { userMediaLibraryRecipe } from "../../shared/user-media-library";
+import { libraryLinkUpsert } from "../lib/library-links";
 import {
 	alignedMediaMonitoringResults,
 	queryMediaMonitoringTargets,
@@ -31,7 +30,6 @@ export default defineOperation({
 				queryMediaMonitoringTargets(input.entityIds, host.executeRyotql),
 				executeRyotqlRecipe(host.executeRyotql, userMediaLibraryRecipe({ kind: "self" }), {}),
 			]);
-			const library = existingEntity(EntityId.make(mediaLibrary.entityId));
 			const output = {
 				results: alignedMediaMonitoringResults(input.entityIds, targets, () => true),
 			};
@@ -43,13 +41,9 @@ export default defineOperation({
 				changes: {
 					relationships: {
 						upserts: targets.flatMap(({ entityId }) =>
-							["in-media-library", "media-monitoring"].map((relationshipSchemaSlug) => ({
-								properties: {},
-								target: library,
-								relationshipSchemaSlug,
-								propertiesMode: "merge" as const,
-								source: existingEntity(EntityId.make(entityId)),
-							})),
+							(["in-media-library", "media-monitoring"] as const).map((slug) =>
+								libraryLinkUpsert(slug, entityId, mediaLibrary.entityId),
+							),
 						),
 					},
 				},

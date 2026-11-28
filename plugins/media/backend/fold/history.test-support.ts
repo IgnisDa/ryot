@@ -1,7 +1,9 @@
 import type { EventChange } from "@ryot-app/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { FoldEventChange } from "@ryot-app/plugin-backend-sdk/folds";
 import { assert } from "@ryot-app/testing/assert";
 
-import type { FoldEvent } from "./history";
+import type { FoldEvent } from "./events";
 
 const find = (list: ReadonlyArray<FoldEvent>, id: string) => {
 	const found = list.find((value) => value.id === id);
@@ -75,4 +77,22 @@ export const applyHistoryChanges = (
 		}
 	}
 	return next;
+};
+
+/** The kernel's change list from one history to the next: one image pair per event that differs. */
+export const imagesBetween = (
+	before: ReadonlyArray<FoldEvent>,
+	after: ReadonlyArray<FoldEvent>,
+) => {
+	const old = new Map(before.map((event) => [event.id, event]));
+	const now = new Map(after.map((event) => [event.id, event]));
+	const ids = [...new Set([...old.keys(), ...now.keys()])].sort();
+	return Effect.forEach(
+		ids.filter((id) => !Bun.deepEquals(old.get(id) ?? null, now.get(id) ?? null)),
+		(id) =>
+			Schema.decodeEffect(FoldEventChange)({
+				after: now.get(id) ?? null,
+				before: old.get(id) ?? null,
+			}),
+	);
 };

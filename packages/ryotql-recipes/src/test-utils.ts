@@ -1,6 +1,7 @@
 import type { AuthoredSchemaText } from "@ryot-app/contract/modules/plugins/manifest-text";
 import type * as Authored from "@ryot-app/contract/modules/ryotql/authored";
 import type {
+	Join,
 	NamedQuery,
 	Predicate,
 	RowsOutput,
@@ -168,10 +169,80 @@ export type StoredTables = Readonly<Record<string, readonly StoredRow[]>>;
 type StoredRow = Readonly<Record<string, unknown>>;
 type JoinedRows = Readonly<Record<string, StoredRow>>;
 
+type Store = { readonly pluginId: string; readonly tables: StoredTables };
+
+/** Every table alias an expression reads, including those of the queries nested in it. */
+const aliasesOf = (node: unknown, aliases = new Set<string>()): ReadonlySet<string> => {
+	if (Array.isArray(node)) {
+		for (const item of node) {
+			aliasesOf(item, aliases);
+		}
+	} else if (typeof node === "object" && node !== null) {
+		if ("type" in node && node.type === "column" && "tableAlias" in node) {
+			aliases.add(String(node.tableAlias));
+		}
+		for (const value of Object.values(node)) {
+			aliasesOf(value, aliases);
+		}
+	}
+	return aliases;
+};
+
+const conjunctsOf = (predicate: Predicate): ReadonlyArray<Predicate> =>
+	predicate.type === "and" ? predicate.predicates.flatMap(conjunctsOf) : [predicate];
+
+/**
+ * The rows of a query set within `outer`. Each conjunct of `where` filters as soon as the tables it
+ * reads are joined, so a correlated set narrows before its later joins.
+ */
+const correlatedMatches = (
+	query: {
+		readonly where?: Predicate | undefined;
+		readonly joins?: undefined | ReadonlyArray<Join>;
+		readonly from: { readonly table: string; readonly alias: string };
+	},
+	outer: JoinedRows,
+	store: Store,
+) => {
+	const bound = new Set([...Object.keys(outer), query.from.alias]);
+	let pending = (query.where === undefined ? [] : conjunctsOf(query.where)).map((predicate) => ({
+		predicate,
+		aliases: aliasesOf(predicate),
+	}));
+	const narrow = (rows: ReadonlyArray<JoinedRows>) => {
+		const ready = pending.filter(({ aliases }) => [...aliases].every((alias) => bound.has(alias)));
+		pending = pending.filter((conjunct) => !ready.includes(conjunct));
+		return rows.filter((row) =>
+			ready.every(({ predicate }) => evaluate(predicate, row, store) === true),
+		);
+	};
+	let rows = narrow(
+		(store.tables[query.from.table] ?? []).map((row) =>
+			Object.assign({ [query.from.alias]: row }, outer),
+		),
+	);
+	for (const joined of query.joins ?? []) {
+		if (joined.type !== "inner") {
+			throw new Error(`Unsupported RyotQL join '${joined.type}'`);
+		}
+		bound.add(joined.table.alias);
+		rows = narrow(
+			rows.flatMap((row) =>
+				(store.tables[joined.table.table] ?? [])
+					.map((candidate) => Object.assign({ [joined.table.alias]: candidate }, row))
+					.filter((candidate) => evaluate(joined.on, candidate, store) === true),
+			),
+		);
+	}
+	return rows.filter((row) =>
+		pending.every(({ predicate }) => evaluate(predicate, row, store) === true),
+	);
+};
+
 const evaluate = (
 	expression: Predicate | ScalarExpression,
 	rows: JoinedRows,
-	store: { readonly pluginId: string; readonly tables: StoredTables },
+	store: Store,
 ): unknown => {
 	if (expression.type === "literal") {
 		return expression.value;
@@ -196,11 +267,10 @@ const evaluate = (
 		return value;
 	}
 	if (expression.type === "aggregate") {
-		const { from, where } = expression.query;
-		return (store.tables[from.table] ?? []).filter(
-			(row) =>
-				where === undefined || evaluate(where, { ...rows, [from.alias]: row }, store) === true,
-		).length;
+		return correlatedMatches(expression.query, rows, store).length;
+	}
+	if (expression.type === "exists") {
+		return correlatedMatches(expression.query, rows, store).length > 0;
 	}
 	if (expression.type === "column") {
 		return rows[expression.tableAlias]?.[expression.field];
@@ -210,6 +280,9 @@ const evaluate = (
 	}
 	if (expression.type === "and") {
 		return expression.predicates.every((predicate) => evaluate(predicate, rows, store) === true);
+	}
+	if (expression.type === "or") {
+		return expression.predicates.some((predicate) => evaluate(predicate, rows, store) === true);
 	}
 	if (expression.type === "in") {
 		const value = evaluate(expression.expr, rows, store);
@@ -223,60 +296,43 @@ const evaluate = (
 
 /**
  * Answers a request's single rows query from `tables`, keyed by catalog table name, with `pluginId`
- * as the requesting plugin. It evaluates inner joins, equality, `in`, `and`, null checks, JSON paths,
- * casts, and counting aggregates, and pages by row `id`; anything else throws.
+ * as the requesting plugin. It evaluates inner joins, equality, `in`, `and`, `or`, null checks, JSON
+ * paths, casts, `exists` and counting aggregates, and pages by row `id`; anything else throws.
  */
-export const inMemoryRyotql =
-	(store: { readonly pluginId: string; readonly tables: StoredTables }) =>
-	(request: PluginExecutionRequest) =>
-		Effect.sync(() => {
-			const [[key, query] = []] = Object.entries(bindTestRequest(request).queries);
-			if (key === undefined || query?.output.type !== "rows") {
-				throw new Error("Expected a single rows query");
-			}
-			const { output } = query;
-			let rows: JoinedRows[] = (store.tables[query.from.table] ?? []).map((row) => ({
-				[query.from.alias]: row,
-			}));
-			for (const joined of query.joins ?? []) {
-				if (joined.type !== "inner") {
-					throw new Error(`Unsupported RyotQL join '${joined.type}'`);
-				}
-				rows = rows.flatMap((row) =>
-					(store.tables[joined.table.table] ?? [])
-						.map((candidate) => Object.assign({ [joined.table.alias]: candidate }, row))
-						.filter((candidate) => evaluate(joined.on, candidate, store) === true),
-				);
-			}
-			const matches = rows
-				.filter((row) => query.where === undefined || evaluate(query.where, row, store) === true)
-				.map((row) =>
-					Object.fromEntries(
-						output.fields.map((selection) => {
-							if (!("key" in selection)) {
-								throw new Error("Unsupported RyotQL selection");
-							}
-							return [selection.key, evaluate(selection.expr, row, store)];
-						}),
-					),
-				);
-			const offset =
-				output.pagination.after === undefined
-					? 0
-					: matches.findIndex(({ id }) => id === output.pagination.after) + 1;
-			const items = matches.slice(offset, offset + output.pagination.limit);
-			const hasMore = offset + items.length < matches.length;
-			return {
-				data: {
-					[key]: {
-						items,
-						type: "rows",
-						pageInfo: {
-							hasMore,
-							limit: output.pagination.limit,
-							nextCursor: hasMore ? items.at(-1)?.id : null,
-						},
+export const inMemoryRyotql = (store: Store) => (request: PluginExecutionRequest) =>
+	Effect.sync(() => {
+		const [[key, query] = []] = Object.entries(bindTestRequest(request).queries);
+		if (key === undefined || query?.output.type !== "rows") {
+			throw new Error("Expected a single rows query");
+		}
+		const { output } = query;
+		const matches = correlatedMatches(query, {}, store).map((row) =>
+			Object.fromEntries(
+				output.fields.map((selection) => {
+					if (!("key" in selection)) {
+						throw new Error("Unsupported RyotQL selection");
+					}
+					return [selection.key, evaluate(selection.expr, row, store)];
+				}),
+			),
+		);
+		const offset =
+			output.pagination.after === undefined
+				? 0
+				: matches.findIndex(({ id }) => id === output.pagination.after) + 1;
+		const items = matches.slice(offset, offset + output.pagination.limit);
+		const hasMore = offset + items.length < matches.length;
+		return {
+			data: {
+				[key]: {
+					items,
+					type: "rows",
+					pageInfo: {
+						hasMore,
+						limit: output.pagination.limit,
+						nextCursor: hasMore ? items.at(-1)?.id : null,
 					},
 				},
-			};
-		});
+			},
+		};
+	});

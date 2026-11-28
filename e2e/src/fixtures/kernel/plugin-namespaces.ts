@@ -401,13 +401,32 @@ const retainedSource = (label: string) => `
 import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
-export const manifest = defineManifest({ kind: "script", name: "Retained Whiskey writer", slug: "retained" });
+export const manifest = defineManifest({ kind: "script", name: "Retained Whiskey script", slug: "retained" });
 export default defineScript({
   manifest, input: Schema.Struct({ gateUrl: Schema.String }), output: jsonValueSchema,
   run: (input, host, execution) => Effect.gen(function* () {
     yield* host.httpCall("GET", input.gateUrl);
     const config = yield* host.getPluginConfig({ optional: ["writerMarker"] });
     return { label: ${JSON.stringify(label)}, scriptId: execution.sandboxScriptId, config };
+  }),
+});
+`;
+
+const retainedWriterSource = (label: string, strength: string | number) => `
+import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
+import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
+export const manifest = defineManifest({ kind: "operation", name: "Retained Whiskey writer", slug: "retained-writer" });
+export default defineOperation({
+  manifest, input: Schema.Struct({ gateUrl: Schema.String }), output: jsonValueSchema,
+  run: (input, host, execution) => Effect.gen(function* () {
+    yield* host.httpCall("GET", input.gateUrl);
+    const config = yield* host.getPluginConfig({ optional: ["writerMarker"] });
+    return {
+      output: { label: ${JSON.stringify(label)}, scriptId: execution.sandboxScriptId, config },
+      changes: { entity: { target: { kind: "create" }, name: ${JSON.stringify(`${label} retained bottle`)}, entitySchemaSlug: "bottle", properties: { strength: ${JSON.stringify(strength)} } } },
+    };
   }),
 });
 `;
@@ -705,51 +724,6 @@ const namespacePackage = (input: {
 				inputSchema: { fields: {}, unknownKeys: "strict" },
 			},
 		],
-		operations: [
-			{
-				auth: "integration",
-				title: "Fixture operation",
-				slug: "inspect-integration",
-				scriptSlug: "inspect-integration",
-				description: "Inspect an exact integration installation",
-				hints: { readOnly: true, idempotent: true, destructive: false },
-				input: {
-					type: "object",
-					additionalProperties: false,
-					required: ["integrationId"],
-					properties: { integrationId: { type: "string" } },
-				},
-				output: {
-					type: "object",
-					additionalProperties: false,
-					required: ["integrationId", "label"],
-					properties: { label: { type: "string" }, integrationId: { type: "string" } },
-				},
-			},
-			{
-				output: {},
-				auth: "user",
-				slug: "inspect",
-				scriptSlug: "inspect",
-				demoAccess: "allowed",
-				title: "Fixture operation",
-				description: "Inspect exact namespace",
-				hints: { readOnly: false, idempotent: false, destructive: false },
-				input: {
-					required: [],
-					type: "object",
-					additionalProperties: false,
-					properties: {
-						kernelInput: {},
-						action: { type: "string" },
-						eventId: { type: "string" },
-						entityId: { type: "string" },
-						externalId: { type: "string" },
-						targetEntityId: { type: "string" },
-					},
-				},
-			},
-		],
 		entitySchemas: [
 			{
 				icon: "wine",
@@ -800,6 +774,67 @@ const namespacePackage = (input: {
 				propertiesSchema: { fields: {}, unknownKeys: "strict" as const },
 			})),
 		],
+		operations: [
+			{
+				auth: "integration",
+				title: "Fixture operation",
+				slug: "inspect-integration",
+				scriptSlug: "inspect-integration",
+				description: "Inspect an exact integration installation",
+				hints: { readOnly: true, idempotent: true, destructive: false },
+				input: {
+					type: "object",
+					additionalProperties: false,
+					required: ["integrationId"],
+					properties: { integrationId: { type: "string" } },
+				},
+				output: {
+					type: "object",
+					additionalProperties: false,
+					required: ["integrationId", "label"],
+					properties: { label: { type: "string" }, integrationId: { type: "string" } },
+				},
+			},
+			{
+				output: {},
+				auth: "user",
+				slug: "retained-writer",
+				demoAccess: "protected",
+				title: "Retained writer",
+				scriptSlug: "retained-writer",
+				description: "Write a bottle once its gate opens",
+				hints: { readOnly: false, idempotent: false, destructive: false },
+				input: {
+					type: "object",
+					required: ["gateUrl"],
+					additionalProperties: false,
+					properties: { gateUrl: { type: "string" } },
+				},
+			},
+			{
+				output: {},
+				auth: "user",
+				slug: "inspect",
+				scriptSlug: "inspect",
+				demoAccess: "allowed",
+				title: "Fixture operation",
+				description: "Inspect exact namespace",
+				hints: { readOnly: false, idempotent: false, destructive: false },
+				input: {
+					required: [],
+					type: "object",
+					additionalProperties: false,
+					properties: {
+						kernelInput: {},
+						action: { type: "string" },
+						eventId: { type: "string" },
+						entityId: { type: "string" },
+						externalId: { type: "string" },
+						targetEntityId: { type: "string" },
+					},
+				},
+			},
+		],
 		scripts: [
 			{
 				kind: "script",
@@ -828,6 +863,7 @@ const namespacePackage = (input: {
 			},
 			{
 				kind: "script",
+				activity: true,
 				capabilities: [],
 				slug: "checkpoint",
 				name: "Whiskey checkpoint",
@@ -844,7 +880,6 @@ const namespacePackage = (input: {
 			},
 			{
 				kind: "script",
-				activity: true,
 				capabilities: [],
 				slug: "bootstrap",
 				entry: bootstrapEntry,
@@ -884,8 +919,16 @@ const namespacePackage = (input: {
 				slug: "retained",
 				capabilities: [],
 				requiredPluginConfigKeys: [],
-				name: "Retained Whiskey writer",
+				name: "Retained Whiskey script",
 				entry: "backend/scripts/retained.sandbox.ts",
+			},
+			{
+				capabilities: [],
+				kind: "operation",
+				slug: "retained-writer",
+				requiredPluginConfigKeys: [],
+				name: "Retained Whiskey writer",
+				entry: "backend/scripts/retained-writer.sandbox.ts",
 			},
 			{
 				slug: "policy",
@@ -939,10 +982,14 @@ const namespacePackage = (input: {
 			"backend/automations/formatter.sandbox.ts": formatterSource,
 			"backend/automations/after.sandbox.ts": afterSource(input.label),
 			"client/home.tsx": 'export { Home as default } from "./catalog";',
-			"backend/scripts/retained.sandbox.ts": retainedSource(input.label),
 			"backend/automations/policy.sandbox.ts": policySource(input.label),
+			"backend/scripts/retained.sandbox.ts": retainedSource(input.label),
 			"backend/scripts/integration.sandbox.ts": integrationSource(input.label),
 			"backend/scripts/kernel-write-workflow.sandbox.ts": kernelWriteWorkflowSource,
+			"backend/scripts/retained-writer.sandbox.ts": retainedWriterSource(
+				input.label,
+				input.strength,
+			),
 			"client/catalog.tsx": clientSource(
 				input.label,
 				input.packageId,
@@ -1075,6 +1122,19 @@ export const invokeNamespaceOperation = (
 		contract.plugins.invoke({
 			payload: { payload, ...(contentHash ? { contentHash } : {}) },
 			params: { ...pluginPackageSegments(targetPackageId), operationSlug: "inspect" },
+		}),
+	);
+
+/** Invokes the retained writer, which waits for `gateUrl` before returning a bottle to write. */
+export const invokeRetainedWriter = (
+	client: Client,
+	targetPackageId: PluginPackageId,
+	gateUrl: string,
+) =>
+	client.call((contract) =>
+		contract.plugins.invoke({
+			payload: { payload: { gateUrl } },
+			params: { ...pluginPackageSegments(targetPackageId), operationSlug: "retained-writer" },
 		}),
 	);
 
