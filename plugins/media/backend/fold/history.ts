@@ -6,16 +6,13 @@ import {
 	updateEventChange,
 } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import type { FoldEventImage } from "@ryot-app/plugin-backend-sdk/folds";
 import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { EntityId, EventId, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
 
 import { mergeConsumedOn } from "../../shared/consumed-on";
 import { ConsumptionBasis, progressReachesTotal } from "../../shared/consumption";
 import { isPositional } from "../../shared/media-schema-slugs";
-
-/** A fold event as history reads and change images both supply it, without ID brands. */
-export type FoldEvent = typeof FoldEventImage.Encoded;
+import { completionKeyOf, type FoldEvent, isExplicitCompletion, sourceRunOf } from "./events";
 
 const WrittenOutput = Schema.Struct({
 	entityId: Schema.String,
@@ -158,11 +155,6 @@ export const latestPosition = (
 	return compareHistory(right, left) > 0 ? right : left;
 };
 
-const completionKeyOf = (event: FoldEvent) => {
-	const key = event.properties["completionKey"];
-	return event.eventSchemaSlug === "complete" && typeof key === "string" ? key : undefined;
-};
-
 const written = (event: FoldEvent): WrittenOutput => ({
 	entityId: event.entityId,
 	orderKey: event.orderKey,
@@ -180,11 +172,6 @@ const consumedOnOf = (event: FoldEvent) => {
 	return Array.isArray(value)
 		? value.filter((item): item is string => typeof item === "string")
 		: [];
-};
-
-const sourceRunOf = (event: FoldEvent) => {
-	const run = event.properties["sourceRun"];
-	return typeof run === "string" ? run : null;
 };
 
 /**
@@ -252,9 +239,7 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 		const { completionKey: _key, completionSilent: _silent, ...properties } = event.properties;
 		return Object.assign({}, event, { properties });
 	});
-	const explicitCompletions = history.filter(
-		(event) => event.eventSchemaSlug === "complete" && completionKeyOf(event) === undefined,
-	);
+	const explicitCompletions = history.filter(isExplicitCompletion);
 
 	const desired: Array<Desired> = [];
 	const output = (
@@ -416,7 +401,7 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 				continue;
 			}
 			if (event.entityId === input.subject.id) {
-				if (event.eventSchemaSlug === "complete" && completionKeyOf(event) === undefined) {
+				if (isExplicitCompletion(event)) {
 					coverage = new Map();
 				}
 				continue;

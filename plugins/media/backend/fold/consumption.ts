@@ -15,16 +15,14 @@ import {
 import {
 	ConsumptionContribution,
 	consumptionContribution,
-	consumptionEventSlugs,
 } from "../../shared/consumption-projection";
 import { MediaSandboxError } from "../lib/failures";
-import { compareHistory, compareText, type FoldEvent } from "./history";
-
-const isConsumption = (slug: string) => consumptionEventSlugs.some((value) => value === slug);
+import { type FoldEvent, isConsumption, sourceRunOf } from "./events";
+import { compareHistory, compareText } from "./history";
 
 const groupOf = (event: FoldEvent) => {
-	const run = event.properties["sourceRun"];
-	if (typeof run === "string") {
+	const run = sourceRunOf(event);
+	if (run !== null) {
 		return `source:${run}`;
 	}
 	return event.eventSchemaSlug === "item-complete" ? `item:${event.id}` : "";
@@ -49,7 +47,7 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 }) {
 	const byEntity = new Map<string, Array<{ group: string; event: FoldEvent }>>();
 	for (const event of input.history) {
-		if (!isConsumption(event.eventSchemaSlug)) {
+		if (!isConsumption(event)) {
 			continue;
 		}
 		const rows = byEntity.get(event.entityId) ?? [];

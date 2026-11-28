@@ -1,7 +1,7 @@
 import type { EventChange } from "@ryot-app/plugin-backend-sdk/core";
 import { assert } from "@ryot-app/testing/assert";
 
-import type { FoldEvent } from "./history";
+import type { FoldEvent } from "./events";
 
 const find = (list: ReadonlyArray<FoldEvent>, id: string) => {
 	const found = list.find((value) => value.id === id);

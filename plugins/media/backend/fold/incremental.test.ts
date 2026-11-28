@@ -5,7 +5,8 @@ import { FoldEventChange, FoldResult } from "@ryot-app/plugin-backend-sdk/folds"
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { compareHistory, type FoldEvent, type MediaFoldValue } from "./history";
+import type { FoldEvent } from "./events";
+import { compareHistory, type MediaFoldValue } from "./history";
 import { applyHistoryChanges } from "./history.test-support";
 import { foldMediaHistory, type MediaHistoryReads } from "./incremental";
 

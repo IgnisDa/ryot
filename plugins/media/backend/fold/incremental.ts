@@ -1,13 +1,18 @@
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { foldChangeImages, type FoldEventChange } from "@ryot-app/plugin-backend-sdk/folds";
 
-import { consumptionEventSlugs } from "../../shared/consumption-projection";
 import { isPositional } from "../../shared/media-schema-slugs";
 import { consumptionContributions } from "./consumption";
 import {
+	type FoldEvent,
+	isConsumption,
+	isExplicitCompletion,
+	isUnsourced,
+	sourceRunOf,
+} from "./events";
+import {
 	compareHistory,
 	deriveHistory,
-	type FoldEvent,
 	latestPosition,
 	type MediaFoldValue,
 	sortedOccurrences,
@@ -54,20 +59,6 @@ type HistorySubject = {
 };
 
 const sinceLimit = 20;
-
-const isConsumption = (event: FoldEvent) =>
-	consumptionEventSlugs.some((slug) => slug === event.eventSchemaSlug);
-
-const sourceRunOf = (event: FoldEvent) => {
-	const run = event.properties["sourceRun"];
-	return typeof run === "string" ? run : null;
-};
-
-const isUnsourced = (event: FoldEvent) =>
-	sourceRunOf(event) === null && event.eventSchemaSlug !== "item-complete";
-
-const isExplicitCompletion = (event: FoldEvent) =>
-	event.eventSchemaSlug === "complete" && typeof event.properties["completionKey"] !== "string";
 
 const earliest = (events: ReadonlyArray<FoldEvent>) =>
 	events.reduce<undefined | FoldEvent>(
@@ -125,7 +116,10 @@ export const foldMediaHistory = Effect.fn("foldMediaHistory")(function* <E, R>(i
 		const touched = [...added, ...retracted].filter((event) => event.entityId === entityId);
 		const runs = [
 			...new Set(
-				touched.flatMap((event) => (sourceRunOf(event) === null ? [] : [sourceRunOf(event) ?? ""])),
+				touched.flatMap((event) => {
+					const run = sourceRunOf(event);
+					return run === null ? [] : [run];
+				}),
 			),
 		];
 		const sourced = runs.length === 0 ? [] : yield* input.reads.runs({ runs, entityId });
