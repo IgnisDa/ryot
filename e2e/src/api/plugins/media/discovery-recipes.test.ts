@@ -186,6 +186,7 @@ describe("Trending latest media", () => {
 				{ pages: { trending: { limit: 20 } } },
 			);
 			expect(result.items.map((item) => [item.id, item.rank, item.fetchedAt])).toEqual([
+				[newestBook.id, 1, at(1)],
 				[movieOne.id, 1, at(0)],
 				[showOne.id, 1, at(-1)],
 				[movieTwo.id, 2, at(0)],
