@@ -169,7 +169,7 @@ const mediaReads = Effect.fn("mediaReads")(function* (
 			mediaRecipes.execute(
 				pageClient,
 				trendingLatestMediaRecipe({ reference }),
-				{ entitySchemaSlugs: ["movie", "show"] },
+				{},
 				{ pages: { trending: { limit: 20 } } },
 			),
 		),

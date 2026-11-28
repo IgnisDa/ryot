@@ -182,7 +182,7 @@ describe("Trending latest media", () => {
 			const result = yield* mediaRecipes.execute(
 				client,
 				trendingLatestMediaRecipe({ reference: { pluginId, kind: "local" } }),
-				{ entitySchemaSlugs: ["movie", "show"] },
+				{},
 				{ pages: { trending: { limit: 20 } } },
 			);
 			expect(result.items.map((item) => [item.id, item.rank, item.fetchedAt])).toEqual([
