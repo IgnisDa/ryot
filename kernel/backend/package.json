@@ -59,7 +59,7 @@
 		"./schema/tables/entities": "./src/schema/tables/entities.ts",
 		"./schema/tables/events": "./src/schema/tables/events.ts",
 		"./testing/effect": "./src/testing/effect.ts",
-		"./testing/database-run": "./src/testing/database-run.ts",
+		"./testing/database-runner": "./src/testing/database-runner.ts",
 		"./testing/isolated-database": "./src/testing/isolated-database.ts",
 		"./testing/plugin-revision": "./src/testing/plugin-revision.ts"
 	},

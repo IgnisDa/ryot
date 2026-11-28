@@ -1,5 +1,5 @@
 import { BunRuntime } from "@effect/platform-bun";
-import { runDatabaseTests } from "@ryot-app/kernel-backend/testing/database-run";
+import { runDatabaseTests } from "@ryot-app/kernel-backend/testing/database-runner";
 import { runTests, testWorkers } from "@ryot-app/testing/runner";
 import { Effect } from "effect";
 

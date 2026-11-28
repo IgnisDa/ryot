@@ -2,7 +2,7 @@ import { BunRuntime } from "@effect/platform-bun";
 import { runTests, testWorkers } from "@ryot-app/testing/runner";
 import { Effect } from "effect";
 
-import { runDatabaseTests } from "#testing/database-run";
+import { runDatabaseTests } from "#testing/database-runner";
 
 BunRuntime.runMain(
 	Effect.scoped(
