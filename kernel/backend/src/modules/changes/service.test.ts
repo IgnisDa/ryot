@@ -310,7 +310,6 @@ const policyPackage = (
 	};
 };
 
-/** Renames a created entity, and sets a created event's value to its entity's name as policies see it. */
 const renamingRoot = (
 	request: PolicyRequest["items"][number]["request"],
 	references: Readonly<Record<string, AutomationEntityDraft>>,
@@ -1322,7 +1321,6 @@ const entityUpdates = (
 		},
 	});
 
-/** A fixture whose plugin declares a keyed record link, with a committed root and another record. */
 const keyedLinkFixture = Effect.gen(function* () {
 	const source = revisionPackage("atomic", "fixture", "record");
 	const input = yield* fixture({
@@ -2806,7 +2804,6 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 	);
 });
 
-/** A clear or merge naming an entity of another plugin or schema is refused; other parts are invalid. */
 const rejectedReference = (part: string, message: string) =>
 	part === "entities.clears" || part === "entities.merges"
 		? { code: "refused", message: kernelMessage("error.entity-user-data.schema-mismatch") }

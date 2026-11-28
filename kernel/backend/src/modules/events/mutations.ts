@@ -181,7 +181,6 @@ const createdEventIds = (batches: ReadonlyArray<{ readonly prepared: PreparedEve
 		prepared.items.flatMap((row) => (row.change.kind === "create" ? [preparedEventId(row)] : [])),
 	);
 
-/** The request each prepared change asks its policies to decide, its entity as the subject. */
 export const eventPolicyItems = (prepared: PreparedEventChanges) =>
 	Effect.forEach(prepared.items, (item): Effect.Effect<PolicyItem> => {
 		const common = {
@@ -218,7 +217,6 @@ export const eventPolicyItems = (prepared: PreparedEventChanges) =>
 		});
 	});
 
-/** Matches the policies of each subject chunk, in the transaction that prepared the changes. */
 export const matchEventPolicies = Effect.fnUntraced(function* (input: {
 	readonly userId: UserId;
 	readonly transaction: WriteTransaction;
@@ -1049,7 +1047,6 @@ export class EventMutations extends Context.Service<EventMutations>()(
 						),
 					),
 			};
-			/** Folds the user's subjects that have work, writing their results through event transactions. */
 			const fold = (input: Parameters<Folds["Service"]["fold"]>[0]) => folds.fold(input, writer);
 			/**
 			 * Commits event writes. An `eager` commit then folds the subjects it queued on the interactive

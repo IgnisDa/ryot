@@ -579,7 +579,6 @@ export const runDataImportSegment = Effect.fn("runDataImportSegment")(
 				},
 			} satisfies Changes;
 		});
-		/** The record's schema, rewritten properties and command, or why it cannot be written. */
 		const prepareRecord = Effect.fnUntraced(function* (item: DataGraphRecord) {
 			const schema = dataGraphPropertiesSchema(item, entitySchemasByKey, input.snapshot);
 			if (!schema) {

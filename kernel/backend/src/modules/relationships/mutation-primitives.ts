@@ -56,17 +56,16 @@ export type MutationEntities = {
 	readonly global: ReadonlyMap<EntityId, MutationEntity>;
 };
 
-/** A planned source to persist; a write carries its validation under the commit's locks. */
+type SourceRow = NonNullable<
+	Effect.Success<ReturnType<RelationshipsRepository["Service"]["findRelationship"]>>
+>;
+
 type PersistedSource =
 	| Exclude<PlannedSource, { readonly kind: "write" }>
 	| ({ readonly validated: ValidatedMutation } & Extract<
 			PlannedSource,
 			{ readonly kind: "write" }
 	  >);
-
-type SourceRow = NonNullable<
-	Effect.Success<ReturnType<RelationshipsRepository["Service"]["findRelationship"]>>
->;
 
 /**
  * How a batch item stands against its locked row: unchanged, ensured by the earlier item of the
@@ -346,7 +345,6 @@ export const makeRelationshipMutationPrimitives = ({
 					resource: "relationship",
 				} satisfies AutomationRelationshipRequestPayload);
 	});
-	/** Revalidates a prepared request against the relationship's current `definition`. */
 	const revalidateRequest = Effect.fnUntraced(function* (
 		mutation: Mutation,
 		request: AutomationRelationshipRequestPayload,
@@ -607,7 +605,6 @@ export const makeRelationshipMutationPrimitives = ({
 	};
 };
 
-/** A population command's context with the relationship batch `id` its counts describe. */
 export const relationshipPopulation = (
 	command: DomainLifecycleCommand,
 	id: string,

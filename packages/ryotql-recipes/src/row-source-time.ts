@@ -15,7 +15,6 @@ const dayPadded = (at: ScalarExpression, start: ScalarExpression, end: ScalarExp
 	lt(at, dateAdd(end, 1, "day")),
 ];
 
-/** A row's `at` is in `[start, end)`. */
 export const rowSourceDateWindow = (at: ScalarExpression, bounds: Bounds) => [
 	gte(at, bounds.start),
 	lt(at, bounds.end),

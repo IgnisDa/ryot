@@ -14,7 +14,6 @@ import { makePlannedRelationshipReconciliation } from "./planned-reconciliation"
 import { makePreparedRelationshipMutations } from "./prepared-mutations";
 import { RelationshipsRepository } from "./repository";
 
-/** Relationship preparation and persistence for the commits that own relationship writes. */
 export class RelationshipsService extends Context.Service<RelationshipsService>()(
 	"@ryot-app/kernel-backend/modules/relationships/service/RelationshipsService",
 	{

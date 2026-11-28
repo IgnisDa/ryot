@@ -97,7 +97,6 @@ export const perfDatabase = Effect.gen(function* () {
 		probeIds.add(id);
 	}
 
-	/** Waits until no application statement runs for a short window. */
 	const quiet = Effect.gen(function* () {
 		const started = performance.now();
 		let last = statementCalls(yield* statements).calls;
@@ -158,7 +157,6 @@ export const perfDatabase = Effect.gen(function* () {
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
-/** Runs `effect` and sums the `content-length` of every response it receives. */
 export const countingResponseBytes = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 	Effect.gen(function* () {
 		let bytes = 0;
@@ -183,7 +181,6 @@ export const impersonate = (userId: string) =>
 		Effect.retry({ times: 20, schedule: Schedule.spaced("3 seconds") }),
 	);
 
-/** Appends one aggregate row to the report file at `path`. */
 export const appendReport = (path: string, row: unknown) =>
 	Effect.gen(function* () {
 		const fs = yield* FileSystem.FileSystem;

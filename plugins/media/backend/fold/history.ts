@@ -68,7 +68,6 @@ export const MediaFoldValue = Schema.Struct({
 });
 export type MediaFoldValue = typeof MediaFoldValue.Type;
 
-/** A key with each of its colon-separated IDs renamed. */
 const renamedKey = (key: string, renameId: (id: string) => string) =>
 	key.split(":").map(renameId).join(":");
 
@@ -210,7 +209,6 @@ const completionOutput = (input: {
 	properties: { completionKey: input.key, completionSilent: input.silent, ...input.properties },
 });
 
-/** The completion a progress source writes: its facts, at its time and order. */
 const progressCompletion = (source: FoldEvent, key: string, silent: boolean) =>
 	completionOutput({
 		key,
@@ -274,7 +272,6 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 	 * source's old ID answers to that source's key.
 	 */
 	readonly renameId?: (id: string) => string;
-	/** The completion each progress source's projection records the fold wrote from it. */
 	readonly recorded: ReadonlyMap<string, ProgressCompletion>;
 	readonly inventory: Effect.Effect<ReadonlyArray<string>, E, R>;
 }) {

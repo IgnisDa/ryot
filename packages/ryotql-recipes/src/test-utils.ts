@@ -171,7 +171,6 @@ type JoinedRows = Readonly<Record<string, StoredRow>>;
 
 type Store = { readonly pluginId: string; readonly tables: StoredTables };
 
-/** Every table alias an expression reads, including those of the queries nested in it. */
 const aliasesOf = (node: unknown, aliases = new Set<string>()): ReadonlySet<string> => {
 	if (Array.isArray(node)) {
 		for (const item of node) {

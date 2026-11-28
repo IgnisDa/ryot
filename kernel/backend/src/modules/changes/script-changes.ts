@@ -72,7 +72,6 @@ const rejection = (error: typeof ChangeSetFailure.Type) => {
 	return invalid(`${error._tag}${hasReasonCode(error) ? `: ${error.reason.code}` : ""}`);
 };
 
-/** `ScriptChanges` over the caller's `ChangeSets`. */
 export const ScriptChangesLayer = Layer.effect(
 	ScriptChanges,
 	Effect.gen(function* () {

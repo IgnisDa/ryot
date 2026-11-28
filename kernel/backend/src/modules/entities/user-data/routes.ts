@@ -20,7 +20,6 @@ const stateConflict = () =>
 const relationshipMergeFailed = () =>
 	Effect.fail(new EntityUserDataBadRequest({ reason: { code: "relationship-merge-failed" } }));
 
-/** The user data no longer allows the clear or merge, or one of its entities is gone. */
 const userDataConflict = ({
 	reason,
 }: CommitConflict): Effect.Effect<never, EntityUserDataNotFound | EntityUserDataBadRequest> => {

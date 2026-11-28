@@ -33,7 +33,6 @@ import { toCreateEventsResponse } from "./outcomes";
 import { type CommitResult, emptyCommitResult } from "./receipts";
 import { ChangeSets } from "./service";
 
-/** A commit a recording `ChangeSets` received. */
 export type RecordedCommit = {
 	readonly changes: Changes;
 	readonly command: DomainLifecycleCommand;
@@ -111,20 +110,14 @@ const partialChangeSets = (
 		Effect.scoped,
 	);
 
-/** `ChangeSets` that writes only events over the caller's event services; other parts are absent. */
 export const eventChangeSets = (folds: Folds["Service"] = unfoldedFolds) =>
 	partialChangeSets({}, folds);
 
-/** `ChangeSets` that writes entities and events over the caller's entity and event services. */
 export const entityChangeSets = (folds: Folds["Service"] = unfoldedFolds) =>
 	Effect.flatMap(EntitiesService, (entities) =>
 		partialChangeSets({ entities: Layer.succeed(EntitiesService, entities) }, folds),
 	);
 
-/**
- * `ChangeSets` that writes events, entity data clears and merges, and signals over the caller's event,
- * `EntityUserDataService` and `SignalEmissionService` services; other parts are absent.
- */
 export const userDataChangeSets = (folds: Folds["Service"] = unfoldedFolds) =>
 	Effect.gen(function* () {
 		const userData = yield* EntityUserDataService;
@@ -161,7 +154,6 @@ export const createEvents = (input: {
 		),
 	).pipe(Effect.map((result) => toCreateEventsResponse(result.outcomes)));
 
-/** An update of the loaded `entity` under its own schema, expecting it unchanged since it was loaded. */
 export const entityUpdate = (entity: ListedEntity, name: string, properties: unknown) => ({
 	name,
 	properties,
@@ -189,7 +181,6 @@ export const eventDelete = (eventId: EventId, expected?: EventWritePrecondition)
 	...(expected === undefined ? {} : { expected }),
 });
 
-/** Event updates and deletes committed together by a kernel writer, answering the written event IDs. */
 export const commitEventChanges = (
 	userId: UserId,
 	command: DomainLifecycleCommand,
@@ -207,7 +198,6 @@ export const eventMove = (input: {
 	readonly references?: ReadonlyArray<{ readonly from: EntityId; readonly into: EntityId }>;
 }): EventChange => ({ ...input, kind: "move", itemIdentity: `event:${input.eventId}` });
 
-/** Clears the user's data for an entity of any schema as a kernel writer, answering its result. */
 export const clearUserData = (
 	userId: UserId,
 	entityId: EntityId,
@@ -220,7 +210,6 @@ export const clearUserData = (
 		),
 	).pipe(Effect.map((result) => result.cleared[0]));
 
-/** Merges one entity's user data into another of any schema as a kernel writer, answering its result. */
 export const mergeUserData = (
 	userId: UserId,
 	merge: { readonly mergeFrom: EntityId; readonly mergeInto: EntityId },

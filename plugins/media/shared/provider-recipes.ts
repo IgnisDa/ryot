@@ -12,7 +12,6 @@ import {
 
 import { catalogMessage } from "./messages.generated";
 
-/** The slug of one sandbox provider, or `null` when it is not visible. */
 export const providerSlugRecipe = (() => {
 	const args = parameters({
 		fields: {

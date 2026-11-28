@@ -84,7 +84,6 @@ const resolved = (
 	...overrides,
 });
 
-/** The pin of a declared bootstrap script while `bootstrap` is still installing its activation. */
 const bootstrapPin =
 	(lookups: Ref.Ref<ReadonlyArray<ScriptPinLookup>>, bootstrap: Ref.Ref<ResolvedBootstrap>) =>
 	(...[scriptId, expectedRevision, subject, binding]: ScriptPinLookupArguments) =>

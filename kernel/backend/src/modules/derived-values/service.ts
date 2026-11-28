@@ -67,7 +67,6 @@ export type FoldWriter = {
 	) => Effect.Effect<{ readonly value: A; readonly queued: ReadonlyArray<FoldSubject> }, DbError>;
 };
 
-/** A stored change a run read, at the version it read. */
 type Consumed = { readonly eventId: string; readonly version: number };
 
 type Binding = NonNullable<Effect.Success<ReturnType<FoldScripts["Service"]["resolve"]>>>;
@@ -86,7 +85,6 @@ type Changed = {
 	readonly changes: ReadonlyArray<EventMutation>;
 };
 
-/** Subjects of one fold that one script run folds together. */
 type Run = {
 	readonly userId: UserId;
 	readonly binding: Binding;
@@ -324,7 +322,6 @@ export class Folds extends Context.Service<Folds>()(
 					),
 				);
 
-			/** Reads the subjects' rows, absorbed values and stored changes in one statement. */
 			const readStored = (userId: UserId, ids: ReadonlyArray<string>) =>
 				session.run((db) =>
 					db.execute<StoredRow>(
@@ -449,7 +446,6 @@ export class Folds extends Context.Service<Folds>()(
 				}));
 			});
 
-			/** Builds the runs of the user's subjects that have work, grouped by fold. */
 			const runsOf = Effect.fnUntraced(function* (
 				userId: UserId,
 				entityIds: ReadonlyArray<EntityId>,
@@ -626,7 +622,6 @@ export class Folds extends Context.Service<Folds>()(
 				} satisfies DomainLifecycleCommand;
 			});
 
-			/** Runs the fold once over subjects that fit one run and pairs each with its result. */
 			const execute = Effect.fnUntraced(function* (run: Run, lane: ExecutionLane) {
 				const result = yield* calls.run(
 					{
@@ -657,10 +652,6 @@ export class Folds extends Context.Service<Folds>()(
 				});
 			});
 
-			/**
-			 * Validates and writes a run's results, returning the changes each subject asked for and each
-			 * subject's revision after the write.
-			 */
 			const persist = Effect.fnUntraced(function* (
 				transaction: WriteTransaction,
 				run: Run,

@@ -199,7 +199,6 @@ const getEntityWriteScope = (payload: EntityImportPayload) =>
 const writeUserId = (payload: EntityImportPayload) =>
 	payload.entityScope.type === "user" ? payload.entityScope.userId : null;
 
-/** The provider's own entity: the root a population upserts and then stamps populated. */
 const rootUpsert = (
 	payload: PopulationWritePayload,
 	details: ValidatedEntityDetails,

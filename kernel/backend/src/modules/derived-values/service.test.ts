@@ -77,7 +77,6 @@ const propertiesSchema = {
 
 const eventSchemaName = { key: "test.changed", namespace: KERNEL_NAMESPACE };
 
-/** A revision whose entity folds its `changed` events, each of which projects the value it carries. */
 const foldedPackage = (packageId: PluginPackageId, version: string, scriptHash = "fold") => {
 	const plugin = revisionPackage("folded", "v1", "folded-entity", packageId);
 	const [entity] = plugin.manifest.entitySchemas;
@@ -124,7 +123,6 @@ type Recorded = {
 	readonly changes: null | ReadonlyArray<FoldEventChange>;
 };
 
-/** The fold the current test installed; every script call runs it. */
 class InstalledFold extends Context.Service<InstalledFold, Ref.Ref<FoldRun>>()(
 	"@ryot-app/kernel-backend/modules/derived-values/service.test/InstalledFold",
 ) {}
@@ -158,7 +156,6 @@ const testLayer = FoldJobsLive.pipe(
 	Layer.provideMerge(Layer.merge(revisionDatabaseLayer, makeAppConfigLayer())),
 );
 
-/** Runs one attempt of the fold job for the subjects, as the job worker would. */
 const runFoldJob = (entityIds: ReadonlyArray<EntityId>, attempt = 1) =>
 	Effect.gen(function* () {
 		const handler = (yield* JobHandlers).get("fold");
@@ -177,7 +174,6 @@ type SubjectFold = (
 	readonly changes?: ReadonlyArray<unknown>;
 }>;
 
-/** Projects each changed event's value and counts its runs. */
 const countingFold: SubjectFold = (subject) =>
 	Effect.succeed({
 		value: { runs: runsOf(subject) + 1 },
@@ -253,13 +249,11 @@ const setup = Effect.fn(function* (fold: SubjectFold = countingFold, count?: num
 	return { ids, runs, first, second, recorded, installed, packageId };
 });
 
-/** Commits `work` as an interactive write, which folds what it changed right after, or as a background one. */
 const write = <A, E, R>(
 	work: (transaction: WriteTransaction) => Effect.Effect<A, E, R>,
 	mode: FoldMode = "eager",
 ) => Effect.flatMap(EventMutations, (mutations) => mutations.transaction(work, mode));
 
-/** Writes fold results in transactions that queue what they change, applying fold changes with `apply`. */
 const writer = (apply: ApplyFoldChanges) =>
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
@@ -279,7 +273,6 @@ const writer = (apply: ApplyFoldChanges) =>
 		} satisfies FoldWriter;
 	});
 
-/** Creates one `changed` event per item in one write. */
 const createEvents = Effect.fn(function* (
 	pluginId: Effect.Success<ReturnType<typeof setup>>["installed"]["pluginId"],
 	items: ReadonlyArray<{
@@ -402,7 +395,6 @@ const listingFold =
 			};
 		});
 
-/** Changes an event's value, or deletes it with a null value, in the caller's write transaction. */
 const changeValue = (
 	transaction: WriteTransaction,
 	pluginId: string,
@@ -469,7 +461,6 @@ const createValues = (
 		return ids;
 	});
 
-/** A background-lane write: its folds are queued as fold jobs. */
 const background = <A, E, R>(work: (transaction: WriteTransaction) => Effect.Effect<A, E, R>) =>
 	write(work, "queue");
 
@@ -531,7 +522,6 @@ const setReportingTimeZone = (timeZone: string) =>
 		),
 	);
 
-/** Queued fold jobs in the order the job worker claims them. */
 const claimOrder = Effect.flatMap(DatabaseSession, (session) =>
 	session.run((db) =>
 		db.execute<{ key: string; priority: number }>(
@@ -541,7 +531,6 @@ const claimOrder = Effect.flatMap(DatabaseSession, (session) =>
 	),
 );
 
-/** A change list as values and revisions, which do not depend on the subject it was recorded for. */
 const changeShape = (changes: null | undefined | ReadonlyArray<FoldEventChange>) =>
 	(changes ?? [])
 		.map(({ after, before }) => [

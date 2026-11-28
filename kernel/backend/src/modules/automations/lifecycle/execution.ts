@@ -6,7 +6,6 @@ import type { LifecycleDispatchPlan, LifecyclePersistenceError } from "./plannin
 export class LifecycleExecution extends Context.Service<
 	LifecycleExecution,
 	{
-		/** Queues a committed write's after-hook runs as jobs. */
 		dispatch: (
 			plans: ReadonlyArray<LifecycleDispatchPlan>,
 		) => Effect.Effect<void, DbError | LifecyclePersistenceError>;

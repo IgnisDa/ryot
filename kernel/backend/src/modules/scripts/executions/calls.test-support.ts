@@ -4,7 +4,6 @@ import { Effect, Layer } from "effect";
 import { decodeScriptCall, type ScriptCall, ScriptCalls } from "./calls";
 import { sandboxExecutionFailure, type SandboxExecutionResult } from "./result";
 
-/** `ScriptCalls` running every call through `run`, whose value decodes like a sandbox run's. */
 export const scriptCallsLayer = (
 	run: (call: ScriptCall) => Effect.Effect<SandboxExecutionResult>,
 ) =>
@@ -12,7 +11,6 @@ export const scriptCallsLayer = (
 		run: (call, output) => Effect.flatMap(run(call), (result) => decodeScriptCall(result, output)),
 	});
 
-/** `ScriptCalls` for suites that start no script: every call fails as `resource-unavailable`. */
 export const unavailableScriptCallsLayer = scriptCallsLayer(() =>
 	Effect.succeed(
 		sandboxExecutionFailure(

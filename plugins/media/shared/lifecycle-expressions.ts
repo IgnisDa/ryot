@@ -128,7 +128,6 @@ export const sameSchemaOwner = (from: TableReference, ownerField: string, parent
 export const entitySchemaIs = (entity: TableReference, slug: string) =>
 	eq(column(entity, "entitySchemaSlug"), literal(slug));
 
-/** The ownership and slug of a relationship from `parent` to `child`, without its endpoints. */
 const relationshipOwnership = (
 	relationship: TableReference,
 	parent: TableReference,
@@ -777,7 +776,6 @@ const newCycleSignals = (parent: TableReference, alias: string) => {
 	};
 };
 
-/** Whether a new cycle has begun: one of `newCycleSignals` exists. */
 const episodicNewCycle = (parent: TableReference, alias: string) => {
 	const { event, ...signals } = newCycleSignals(parent, alias);
 	return exists(event, signals);
@@ -1004,7 +1002,6 @@ export const episodicNextUpId = (
 	);
 };
 
-/** The episode `episodicNextUpId` resolves, as a limit-1 include. */
 export const episodicNextUpInclude = <const Selection extends SelectedSelection>(
 	config: EpisodicKindConfig,
 	parent: TableReference,

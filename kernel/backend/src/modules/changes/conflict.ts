@@ -21,7 +21,6 @@ import { EntityId, EventId } from "@ryot-app/contract/schema/brands";
 import { strictStruct } from "@ryot-app/contract/schema/utils";
 import { Effect, Schema } from "effect";
 
-/** What conflicted, with the event or entities it names. */
 const CommitConflictReason = Schema.Union([
 	strictStruct({ eventId: EventId, code: Schema.Literal("event-stale") }),
 	strictStruct({ eventId: EventId, code: Schema.Literal("event-not-found") }),

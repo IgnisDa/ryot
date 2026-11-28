@@ -269,7 +269,6 @@ export const exerciseEquipmentRecipe = (input: { readonly reference: PluginIdent
 /** How many exercises one taxonomy read covers. */
 export const WORKOUT_TAXONOMY_BATCH = 100;
 
-/** The targets and equipment of a batch of exercises, read together for one workout policy run. */
 export const workoutExerciseTaxonomyRecipe = (input: {
 	readonly reference: PluginIdentityReference;
 }) => {

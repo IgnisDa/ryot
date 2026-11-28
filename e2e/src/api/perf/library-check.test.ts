@@ -441,7 +441,6 @@ const attempt = (run: Read, client: Client) =>
 		Effect.catchCause((cause) => Effect.succeed(failureTag(cause))),
 	);
 
-/** Times `run` warm: `WARMUP` unmeasured runs, then `SAMPLES` runs, each after the database is quiet. */
 const measure = Effect.fn("measure")(function* (
 	db: PerfDatabase,
 	label: string,

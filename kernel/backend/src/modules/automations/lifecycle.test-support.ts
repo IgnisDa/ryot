@@ -184,7 +184,6 @@ export const policyFixture = (
 	},
 });
 
-/** Matches policies with `match` and decides each item with `decide`, without a sandbox. */
 export const decidingPolicies = <E>(
 	match: LifecyclePolicies["Service"]["match"],
 	decide: (
@@ -208,7 +207,6 @@ export const decidingPolicies = <E>(
 			),
 	});
 
-/** Real policy matching and preparation, with each policy call decided by `decide`. */
 export const decidedPoliciesLayer = (
 	decide: (
 		item: AutomationPolicyBatchInput["items"][number],
@@ -234,7 +232,6 @@ export const decidedPoliciesLayer = (
 		),
 	);
 
-/** A policy request for `items`, made with the fixture trigger's causation and time. */
 export const policyRequestFixture = (
 	resource: PolicyRequest["resource"],
 	items: PolicyRequest["items"],

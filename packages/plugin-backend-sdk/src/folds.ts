@@ -23,7 +23,6 @@ export {
 	FoldSubjectInput,
 };
 
-/** A subject's result with its value before encoding. */
 export type FoldValueResult<Value> = Omit<FoldResult, "value"> & { readonly value: Value };
 
 type FoldedSubject<Value> = {

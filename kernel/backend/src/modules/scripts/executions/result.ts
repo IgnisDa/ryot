@@ -40,7 +40,6 @@ export const SandboxExecutionResult = Schema.Struct({
 
 export type SandboxExecutionResult = Schema.Schema.Type<typeof SandboxExecutionResult>;
 
-/** A run that failed before the sandbox reported a result, as a completed execution. */
 export const sandboxExecutionFailure = (error: SandboxRunError) => ({
 	logs: [],
 	value: null,

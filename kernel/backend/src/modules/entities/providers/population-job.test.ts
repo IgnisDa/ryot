@@ -138,7 +138,6 @@ class FakePopulationWrites extends Context.Service<
 	"@ryot-app/kernel-backend/modules/entities/providers/population-job.test/FakePopulationWrites",
 ) {}
 
-/** The writes of a population commit, labelled by what they write. */
 const commitLabels = ({ changes }: RecordedCommit, rootExternalId: string) => [
 	...(changes.globalEntities ?? []).map((item) => {
 		if (item.externalId !== rootExternalId) {

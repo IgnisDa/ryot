@@ -62,7 +62,6 @@ type AutomationRunSubject = Extract<
 	{ stage: "after"; type: "automation-run" }
 >;
 
-/** The sandbox subject of one automation run triggered by `trigger`, for its principal to decode. */
 export const automationRunSubject = <
 	Plugin extends Pick<
 		AutomationRunSubject,

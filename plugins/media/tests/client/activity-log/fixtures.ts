@@ -92,7 +92,6 @@ const pagedRows = (pages: Pages, after: string | undefined) => {
 	});
 };
 
-/** Answers the log-activity queries by recognising their table aliases. */
 export const activityLogQuery =
 	(fake: ActivityLogFake, requests: string[] = []) =>
 	(request: PluginExecutionRequest) => {

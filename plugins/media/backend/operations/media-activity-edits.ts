@@ -138,7 +138,6 @@ export const loadEditTargets = (
 		return targets;
 	});
 
-/** Deletes of the events `ids` names, each checked against `expected` when given. */
 export const deleteTargetChanges = (ids: readonly string[], expected?: MediaEventSnapshot) => ({
 	events: {
 		changes: ids.map((id) =>

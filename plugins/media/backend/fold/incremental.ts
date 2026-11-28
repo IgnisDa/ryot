@@ -32,7 +32,6 @@ export type MediaHistoryReads<E, R> = {
 	readonly uncovered: (input: {
 		readonly excluded: ReadonlyArray<string>;
 	}) => Effect.Effect<boolean, E, R>;
-	/** An entity's completions that occurred at or before `until`. */
 	readonly completions: (input: {
 		readonly until: string;
 		readonly entityId: string;
@@ -42,7 +41,6 @@ export type MediaHistoryReads<E, R> = {
 		readonly entityId: string;
 		readonly from: null | string;
 	}) => Effect.Effect<ReadonlyArray<HistoryEvent>, E, R>;
-	/** An entity's consumption events in the listed source runs. */
 	readonly runs: (input: {
 		readonly entityId: string;
 		readonly runs: ReadonlyArray<string>;
@@ -76,7 +74,6 @@ type HistoryInput<E, R> = {
 	readonly renameId?: (id: string) => string;
 };
 
-/** The completion each read progress event's projection records. */
 const recordedOf = (events: Iterable<HistoryEvent>) => {
 	const recorded = new Map<string, ProgressCompletion>();
 	for (const { id, completion } of events) {
@@ -87,7 +84,6 @@ const recordedOf = (events: Iterable<HistoryEvent>) => {
 	return recorded;
 };
 
-/** Folds a subject's whole history. */
 export const replayMediaHistory = Effect.fn("replayMediaHistory")(function* <E, R>(
 	input: HistoryInput<E, R>,
 ) {

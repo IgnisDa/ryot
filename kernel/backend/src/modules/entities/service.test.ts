@@ -555,7 +555,6 @@ const expectInvariant = (counts: ReadonlyArray<ReturnType<typeof countStatementC
 	expect([small.check, small.lock].every((count) => count > 0)).toBe(true);
 };
 
-/** Deletes of `ids` under `schema` by a kernel writer in `userId`'s scope. */
 const deletesOf = (
 	userId: null | UserId,
 	ids: ReadonlyArray<EntityId>,
@@ -565,7 +564,6 @@ const deletesOf = (
 	entities: { deletes: ids.map((entityId) => ({ entityId, entitySchema: schema })) },
 });
 
-/** Commits provider upserts as global entities of `userId`'s scope, answering each entity in order. */
 const commitUpserts = (
 	items: ReadonlyArray<GlobalUpsert>,
 	lifecycle: DomainLifecycleCommand,
@@ -1318,7 +1316,6 @@ describe("EntitiesService committed lifecycle", () => {
 			definitions: revisionDefinitions("provider-plugin", manifest),
 		});
 	});
-	/** A kernel writer's provider upsert of `externalId`, updating an existing entity. */
 	const providerUpsert = (externalId: string): GlobalUpsert => ({
 		externalId,
 		name: externalId,

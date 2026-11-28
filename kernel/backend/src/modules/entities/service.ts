@@ -92,7 +92,6 @@ export type EntityUpsertBatchScope = Pick<LifecycleBatchInput, "identity"> & {
 	command: DomainLifecycleCommand;
 };
 type Scope = { scope: "global" } | { scope: "user"; userId: UserId };
-/** A prepared entity write with the request its policies receive. */
 type EntityPolicyItem = {
 	readonly mutation: PreparedMutation;
 	readonly propertiesSchema: AppSchema;
@@ -112,7 +111,6 @@ type UpsertEntityInput = Scope & {
 };
 const policyItems = Symbol("EntityPolicyItems");
 type PolicyItems = { readonly [policyItems]: ReadonlyArray<EntityPolicyItem> };
-/** The entity writes a prepared token asks its policies to decide. */
 export const entityPolicyItems = (token: PolicyItems) => token[policyItems];
 
 /**
@@ -205,7 +203,6 @@ export const entitySaveDraft = (
 		? Effect.succeed(null)
 		: Effect.map(accept(mutation), ({ draft }) => draft);
 };
-/** The deletes of the events referencing the deleted entities, by the user who owns them. */
 export const entityDeleteEvents = (deletes: PreparedEntityDeletes) =>
 	deletes[preparedEntityDeletes].events;
 
@@ -328,7 +325,6 @@ const requestOf = (input: PreparedMutation): Effect.Effect<AutomationEntityReque
 const policyItem = (mutation: PreparedMutation, propertiesSchema: AppSchema) =>
 	Effect.map(requestOf(mutation), (request) => ({ request, mutation, propertiesSchema }));
 
-/** Matches the policies of every prepared entity write in one scope, in the caller's transaction. */
 export const matchEntityPolicies = (input: {
 	readonly userId: null | UserId;
 	readonly transaction: WriteTransaction;

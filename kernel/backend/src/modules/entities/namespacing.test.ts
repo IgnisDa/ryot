@@ -215,7 +215,6 @@ const withEventChangeSets = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 		);
 	});
 
-/** Merges user data of the writer's own schema `slug` through `ChangeSets`, answering its result. */
 const mergeUserData = (
 	userId: UserId,
 	merge: { readonly slug: string; readonly mergeFrom: EntityId; readonly mergeInto: EntityId },

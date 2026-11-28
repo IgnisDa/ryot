@@ -38,13 +38,10 @@ import type {
 	RelationshipWriteResult,
 } from "#modules/relationships/mutation-support";
 
-/** A user entity: the root, an existing one, or one this change set creates or references by `key`. */
 export type EntityReference =
 	ChangeSetEntityReference | { readonly key: string; readonly kind: "keyed" };
-/** One event change a writer commits: a create by reference, or a kernel event mutation. */
 export type EventChange<Reference = EntityReference> =
 	EventCreateChange<Reference> | Exclude<EventMutation, { readonly kind: "create" }>;
-/** An existing entity, or one this change set upserts under `providerId`. */
 export type GlobalEntityReference =
 	| Extract<ChangeSetGlobalEntityReference, { readonly kind: "existing" }>
 	| ({ readonly providerId?: SandboxProviderId } & OwnedEntity<
@@ -179,7 +176,6 @@ type SignalEmission = Pick<EmitSignalInput, "principal" | "properties"> & {
 	readonly reference: SignalSchemaReference;
 };
 
-/** An event create naming its entity and session by reference, with properties the write validates. */
 type EventCreateChange<Reference = EntityReference> = Omit<
 	EventCreate,
 	"entity" | "session" | "properties"
@@ -263,18 +259,15 @@ const ownRelationship =
  */
 export type ChangeSetWriter = "user" | "system" | "direct-user";
 
-/** The writer a script's change set is translated for. */
 type ScriptWriter = {
 	readonly userId: null | UserId;
 	readonly owner: DefinitionOwner;
 	readonly providerId: null | SandboxProviderId;
 };
 
-/** One part of a script's change set. */
 type ScriptChangeSetPart = {
 	/** The part's name in `ChangeSetRejected`. */
 	readonly part: string;
-	/** Whether committing the part writes anything. */
 	readonly present: (changeSet: ChangeSet) => boolean;
 	/**
 	 * The part as kernel `Changes`, every schema owned by the writer. Notifications are admitted from
@@ -289,12 +282,10 @@ type ScriptChangeSetPart = {
 		readonly kind: ChangeSetWriter;
 		readonly named?: (changeSet: ChangeSet) => boolean;
 	};
-	/** The existing events the part names, and entities, with the schema the part writes one under. */
 	readonly references?: (changeSet: ChangeSet) => {
 		readonly events?: ReadonlyArray<EventId>;
 		readonly entities?: ReadonlyArray<readonly [entityId: EntityId, entitySchemaSlug?: string]>;
 	};
-	/** The schema slugs the part names, by kind. */
 	readonly schemas?: (changeSet: ChangeSet) => {
 		readonly event?: ReadonlyArray<string>;
 		readonly entity?: ReadonlyArray<string>;
@@ -588,7 +579,6 @@ export const fromScriptChangeSet = (
 	return Object.keys(entities).length === 0 ? changes : Object.assign(changes, { entities });
 };
 
-/** One part of kernel `Changes` that a commit rule names. */
 type ChangesPart = {
 	/** The part writes in a user's scope, so a global commit cannot carry it. */
 	readonly user?: true;
@@ -597,7 +587,6 @@ type ChangesPart = {
 	/** Only a script writer's principal resolves the part. */
 	readonly script?: true;
 	readonly present: (changes: Changes) => boolean;
-	/** The entity and relationship schemas the part names. */
 	readonly schemas?: (changes: Changes) => {
 		readonly entity?: ReadonlyArray<EntitySchemaReference>;
 		readonly relationship?: ReadonlyArray<RelationshipSchemaReference>;
@@ -725,7 +714,6 @@ export const eventMutation = <Reference, E, R>(
 				};
 			});
 
-/** The create of one event of `entity` under `itemIdentity`; an absent optional field is left out. */
 export const eventCreateChange = <Reference>(
 	itemIdentity: string,
 	event: {
@@ -771,7 +759,6 @@ export const eventCreateChanges = (
 	},
 });
 
-/** Event changes of the user's existing events, committed together. */
 export const eventChanges = (
 	userId: UserId,
 	changes: ReadonlyArray<EventChange>,

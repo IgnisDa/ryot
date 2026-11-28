@@ -593,13 +593,11 @@ describe("media history fold", () => {
 	);
 });
 
-/** The events a merge of the `merged` movie into `movie` moved. */
 const moved = (events: ReadonlyArray<FoldEvent>) =>
 	events.map((value) =>
 		Object.assign({}, value, { entityId: "movie", revision: value.revision + 1 }),
 	);
 
-/** The value a merge of the `merged` movie into `movie` hands the destination. */
 const merge = (from: Folded) =>
 	absorbFoldValues({ occurrences: [] }, [{ value: from.value, ids: { merged: "movie" } }]);
 

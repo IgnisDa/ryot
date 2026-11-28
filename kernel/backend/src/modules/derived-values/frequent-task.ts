@@ -7,7 +7,6 @@ import { FoldMarks } from "./marks";
 
 const REFRESH_LIMIT = 500;
 
-/** Queues the folds of subjects whose values changed on their own since they folded. */
 export const foldRefreshFrequentTask: CronTask<never, FoldMarks | DatabaseSession> = {
 	name: "fold-refreshes",
 	run: () =>

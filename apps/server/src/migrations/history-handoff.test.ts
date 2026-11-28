@@ -37,7 +37,6 @@ const handOff = (
 		}),
 	);
 
-/** A start under a key that admitted a run returns it, so user A's part reads as admitted. */
 const admittedOrNot = (outcome: "source-not-ready" | "source-unavailable") => (userId: string) =>
 	userId === "user-a" ? "admitted" : outcome;
 

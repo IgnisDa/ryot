@@ -47,7 +47,6 @@ const USER_RANKS = (process.env.WARM_WRITES_USER_RANKS ?? "0").split(",").map(Nu
 type PerfDatabase = Effect.Success<typeof perfDatabase>;
 type Write<A> = Effect.Effect<A, unknown, HttpClient.HttpClient>;
 
-/** One write measured warm against existing history; `undo` restores the history after each sample. */
 type Scenario = {
 	readonly info: Readonly<Record<string, number>>;
 	readonly undo: (client: Client) => Write<unknown>;
@@ -376,7 +375,6 @@ const scenarios = (db: PerfDatabase, userId: string) =>
 
 type Session = { client: Client; readonly renew: Effect.Effect<Client, unknown, E2eServices> };
 
-/** Runs a write as the session's user, signing in again once when its token has expired. */
 const authorized = <A>(session: Session, write: (client: Client) => Write<A>) =>
 	write(session.client).pipe(
 		Effect.catchIf(

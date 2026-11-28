@@ -62,7 +62,6 @@ export type PreparedUserRelationship = {
 	readonly before: null | AutomationRelationshipSnapshot;
 	readonly request: null | AutomationRelationshipRequestPayload;
 };
-/** A user relationship change a commit prepares: a write in its mode, or a delete by its endpoints. */
 export type UserRelationshipChange =
 	| {
 			readonly mode: "delete";
@@ -75,7 +74,6 @@ export type UserRelationshipChange =
 			readonly command: DomainLifecycleCommand;
 			readonly expected?: RelationshipExpectation;
 	  };
-/** What a write expects of the relationship it changes: its target, and property values it holds. */
 type RelationshipExpectation = {
 	readonly targetEntityId?: EntityId;
 	readonly properties?: Readonly<Record<string, unknown>>;
@@ -88,7 +86,6 @@ type RequestedRelationship = {
 
 const prepared = (data: PreparedUserRelationship): PreparedUserRelationship => Object.freeze(data);
 
-/** The endpoints a prepared relationship write references. */
 export const preparedRelationshipEntityIds = ({
 	mutation,
 }: PreparedUserRelationship): ReadonlyArray<EntityId> => [
@@ -100,7 +97,6 @@ export const preparedRelationshipEntityIds = ({
 const concurrentChange = () =>
 	new RelationshipBadRequest({ reason: { code: "concurrent-relationship-change" } });
 
-/** Matches the policies of every prepared write with a request, in the caller's transaction. */
 export const matchRelationshipPolicies = (input: {
 	readonly userId: UserId;
 	readonly transaction: WriteTransaction;
@@ -173,7 +169,6 @@ const withCreatedEndpoints = (
 	return { ...reads, users };
 };
 
-/** The relationship schemas each user's writes name, read once per user. */
 const writtenSchemas = (
 	changes: ReadonlyArray<{
 		readonly userId: UserId;

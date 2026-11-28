@@ -24,14 +24,6 @@ export type FoldSubject = { readonly userId: UserId; readonly entityId: EntityId
 
 export type ResolvedFold = { readonly subject: FoldSubject; readonly declaration: FoldDeclaration };
 
-/** An entity whose content changed, with the properties whose values changed. */
-type ChangedEntity = {
-	readonly id: EntityId;
-	readonly entitySchemaSlug: string;
-	readonly properties: ReadonlyArray<string>;
-	readonly entitySchemaPluginId: null | string;
-};
-
 /** One changed event: its image before the transaction first changed it, null for a create, and where it is now, null once deleted. */
 type FoldMark = {
 	readonly userId: string;
@@ -40,7 +32,13 @@ type FoldMark = {
 	readonly before: null | FoldEventRow;
 };
 
-/** What a transaction's writes left to fold. */
+type ChangedEntity = {
+	readonly id: EntityId;
+	readonly entitySchemaSlug: string;
+	readonly properties: ReadonlyArray<string>;
+	readonly entitySchemaPluginId: null | string;
+};
+
 type PendingFolds = {
 	readonly refolds: Array<FoldSubject>;
 	readonly replays: Array<FoldSubject>;
@@ -65,7 +63,6 @@ const markEvents = (transaction: WriteTransaction, marks: ReadonlyArray<FoldMark
 		}
 	});
 
-/** Marks subjects for a full replay. */
 const markSubjects = (transaction: WriteTransaction, subjects: ReadonlyArray<FoldSubject>) =>
 	Effect.sync(() => {
 		pendingFolds(transaction).replays.push(...subjects);
@@ -92,7 +89,6 @@ export type FoldSource = {
 	readonly sessionEntityId?: null | string | undefined;
 };
 
-/** A subject's queued fold: whether it replays in full, and its changed events with their first image before the change. */
 type QueuedSubject = ResolvedFold & {
 	replay: boolean;
 	readonly changes: Map<string, null | FoldEventImage>;
@@ -208,7 +204,6 @@ const folds = (declaration: undefined | FoldDeclaration, source: FoldSource) =>
 	declaration.pluginId === source.eventSchemaPluginId &&
 	declaration.eventSchemaSlugs.includes(source.eventSchemaSlug);
 
-/** Whether a fold reads a property whose value the entity's content change changed. */
 const readsChange = (declaration: FoldDeclaration, entity: ChangedEntity) =>
 	declaration.pluginId === entity.entitySchemaPluginId &&
 	declaration.entityProperties.some(
@@ -423,7 +418,6 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				return queued;
 			});
 
-			/** Queues full replays of the subjects. */
 			const queueResolved = Effect.fn("FoldMarks.queueResolved")(function* (
 				resolved: ReadonlyArray<ResolvedFold>,
 			) {
@@ -501,7 +495,6 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				return resolved.length;
 			});
 
-			/** Resolves the user's date refreshes again in `timeZone`, the reporting time zone they moved to. */
 			const resolveRefreshes = Effect.fn("FoldMarks.resolveRefreshes")(function* (
 				userId: UserId,
 				timeZone: TimeZone,

@@ -705,7 +705,6 @@ const harnessLayer = (initialOptions: HarnessOptions = {}) =>
 const run = (input = payload, folds = unfoldedFolds) =>
 	createEvents(input).pipe(Effect.provideServiceEffect(ChangeSets, eventChangeSets(folds)));
 
-/** Folds that record each commit's queue mode and each fold's lane, queuing one subject per commit. */
 const recordingFolds = (calls: Array<string>) =>
 	Folds.of({
 		...unfoldedFolds,

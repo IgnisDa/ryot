@@ -111,7 +111,6 @@ const collectionRejected = (error: CommitConflict | EntityNotFound | EntityBadRe
 		: Effect.fail(invalidCollection(error));
 };
 
-/** The membership event a relationship change records when it adds or deletes the member. */
 const membershipEvent = (input: {
 	readonly occurredAt: string;
 	readonly itemIdentity: string;
@@ -203,7 +202,6 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 				return undefined;
 			});
 
-			/** Commits one collection entity create or update, answering the saved entity or `rejected`'s. */
 			const saveCollection = <A, E>(
 				userId: UserId,
 				entity: NonNullable<Changes["entity"]>,
@@ -409,7 +407,6 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 				return parts;
 			});
 
-			/** The membership fields of the user's collections with the names, by name. */
 			const membershipFieldsByName = Effect.fn("CollectionsService.membershipFieldsByName")(
 				function* (userId: UserId, names: ReadonlyArray<string>) {
 					const collections = yield* repository.findCollectionsByNameForUser({
@@ -496,7 +493,6 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 				return { entity, collection };
 			});
 
-			/** Commits a membership's relationship change and the membership event it records. */
 			const commitMembership = Effect.fnUntraced(function* (
 				target: MembershipTarget & { readonly change: "add" | "remove" },
 				relationships: NonNullable<Changes["relationships"]>,

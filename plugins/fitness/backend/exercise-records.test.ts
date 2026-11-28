@@ -180,7 +180,6 @@ const addedSet = (index: number) => {
 	};
 };
 
-/** Answers workout-start reads from `workouts` in pages of 100 and set reads with `records`. */
 const foldHost = (input: {
 	readonly workoutReads: Array<string | undefined>;
 	readonly records: ReadonlyArray<ReturnType<typeof workoutRecord>>;

@@ -91,7 +91,6 @@ const relationshipKey = (
 		relationship.key === undefined ? relationship.targetEntityId : ["key", relationship.key],
 	]);
 
-/** The user's relationship as the endpoints of a relationship change. */
 const relationshipInput = (userId: UserId, relationship: RelationshipRow) => ({
 	userId,
 	scope: "user" as const,
@@ -275,7 +274,6 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 					].sort((left, right) => left.id.localeCompare(right.id)),
 				};
 			});
-			/** Prepares a clear's or merge's relationship changes as one set; none prepares nothing. */
 			const prepareRelationshipChanges = (
 				preparation: WritePreparation,
 				changes: ReadonlyArray<UserRelationshipChange>,
@@ -291,10 +289,6 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 									RelationshipBadRequest: relationshipFailure(operation),
 								}),
 							);
-			/**
-			 * Persists a clear's or merge's prepared relationship changes with their accepted policy
-			 * decisions as one set in `batch`, answering their dispatch.
-			 */
 			const persistRelationshipChanges = (
 				transaction: WriteTransaction,
 				input: {

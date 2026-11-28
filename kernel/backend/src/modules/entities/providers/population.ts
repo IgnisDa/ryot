@@ -24,10 +24,8 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import type { DatabaseSessionStateError } from "#platform/db/session";
 
-/** The population request attempt whose writes a commit must still own. */
 export type PopulationOwner = { readonly requestId: string; readonly requestAttempt: number };
 
-/** The population command of one write, which every change and trigger it records carries. */
 export const populationCommand = (
 	command: DomainLifecycleCommand,
 	itemIdentity: ReadonlyArray<string>,
@@ -120,7 +118,6 @@ export const commitRelatedPopulation = Effect.fn("commitRelatedPopulation")(func
 	);
 });
 
-/** The entity a population commit upserted under `itemIdentity`. */
 export const upsertedEntity = (result: CommitResult, itemIdentity: string) => {
 	const upserted = result.entities.find((entry) => entry.itemIdentity === itemIdentity);
 	return upserted

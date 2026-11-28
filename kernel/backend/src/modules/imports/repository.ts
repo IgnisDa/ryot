@@ -285,7 +285,6 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				return yield* insertRun({ ...input, integrationId: null, integrationLot: null });
 			});
 
-			/** The user's run of `source` started with `admissionKey`, and whether it finished admission. */
 			const findRunByAdmissionKey = Effect.fn("ImportsRepository.findRunByAdmissionKey")(
 				function* (input: { userId: UserId; admissionKey: string; source: ImportRunSource }) {
 					const [run] = yield* database.run((db) =>
@@ -2057,7 +2056,6 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				);
 				return row ? yield* decodeItem(IngestionOutcome)(row.data) : null;
 			});
-			/** The operations among `operationIds` that already have an outcome. */
 			const recordedOutcomeIds = Effect.fn("ImportsRepository.recordedOutcomeIds")(function* (
 				scope: IngestionScope,
 				operationIds: ReadonlyArray<string>,

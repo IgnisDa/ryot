@@ -31,7 +31,6 @@ export type ExerciseRecordsValue = typeof ExerciseRecordsValue.Type;
 
 type RecordedMeasurements = Pick<WorkoutRecordSet, "reps" | "weight" | "distance" | "duration">;
 
-/** A set's recorded measurements, leaving out the ones it did not record. */
 export const measurementsOf = (set: RecordedMeasurements): WorkoutSetMeasurements => ({
 	...(set.reps === null ? {} : { reps: set.reps }),
 	...(set.weight === null ? {} : { weight: set.weight }),
@@ -56,7 +55,6 @@ const recordKey = (kind: string, type: string) => `${kind}:${type}`;
 const beatsBest = (candidate: number | undefined, best: number | undefined): candidate is number =>
 	candidate !== undefined && candidate > (best ?? 0);
 
-/** Awards personal bests over an exercise's whole history. */
 export const replayExerciseRecords = (sets: ReadonlyArray<WorkoutRecordSet>) => {
 	const sorted = [...sets]
 		.map((set) => ({ set, position: workoutRecordPosition(set) }))
@@ -80,13 +78,12 @@ export const replayExerciseRecords = (sets: ReadonlyArray<WorkoutRecordSet>) => 
 	return { events, value: { records } satisfies ExerciseRecordsValue };
 };
 
-/** A set that left the exercise's history, as its change image holds it. */
+type Walked = { readonly set: WorkoutRecordSet; readonly position: WorkoutRecordPosition };
+
 type RetractedSet = Pick<
 	WorkoutRecordSet,
 	"id" | "reps" | "weight" | "distance" | "duration" | "occurredAt" | "exerciseKind"
 >;
-
-type Walked = { readonly set: WorkoutRecordSet; readonly position: WorkoutRecordPosition };
 
 /**
  * Updates personal bests after sets were added or retracted. The records before the earliest change stand,

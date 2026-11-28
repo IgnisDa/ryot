@@ -111,7 +111,6 @@ export const failureReasonByStage = {
 	input_transformation: { code: "input-transformation-failed" },
 } as const satisfies Record<ImportRunFailureStage, ImportRunFailureReason>;
 
-/** What an import item's commit wrote: its entities and relationships by item identity, and its events. */
 const ImportItemCommitted = Schema.Struct({
 	events: CreateEventsResponse,
 	entities: Schema.Array(Schema.Struct({ entityId: EntityId, itemIdentity: Schema.String })),
@@ -120,7 +119,6 @@ const ImportItemCommitted = Schema.Struct({
 	),
 });
 
-/** The run an import commit records event outcomes in, and each event create's operation by position. */
 type ImportEventOutcomes = {
 	readonly scope: IngestionScope;
 	readonly inputFingerprint: string;

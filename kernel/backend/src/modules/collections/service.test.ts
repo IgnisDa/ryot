@@ -172,12 +172,10 @@ type EntityDeleteCall = readonly [
 	NonNullable<NonNullable<Changes["entities"]>["deletes"]>,
 	DomainLifecycleCommand,
 ];
-/** A committed collection entity create or update, with the user and command it was committed under. */
 type EntityWrite = NonNullable<Changes["entity"]> & {
 	readonly userId: Changes["userId"];
 	readonly lifecycle: DomainLifecycleCommand;
 };
-/** A membership event the relationship commit recorded, with the properties it was given. */
 type RecordedEvent = {
 	readonly event: RelationshipEvent;
 	readonly command: DomainLifecycleCommand;
@@ -276,7 +274,6 @@ const makeServiceLayer = (
 				...options.relationships,
 			};
 			const workflow = options.workflow ?? {};
-			/** A relationship commit with the events it records; a failing event writes neither. */
 			const commitRelationships = Effect.fnUntraced(function* (
 				changes: Changes,
 				part: NonNullable<Changes["relationships"]>,

@@ -12,7 +12,6 @@ export const verifyManagedAssetsArgsSchema = Schema.Tuple([
 ]);
 export const verifyManagedAssetsResultSchema = hostResultSchema(Schema.Null);
 
-/** A managed asset the run's user may not reference. */
 export class ManagedAssetForbiddenError extends Schema.TaggedError<
 	ManagedAssetForbiddenError,
 	{ readonly brand: unique symbol }

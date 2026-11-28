@@ -40,7 +40,6 @@ export type ScriptCall = {
 	readonly principal: ScriptExecutionPrincipal;
 };
 
-/** A run's outcome: its decoded output, or the failure that stopped it or its output. */
 export type ScriptCallResult<A> = Omit<SandboxExecutionResult, "error"> &
 	(
 		| { readonly output: A; readonly error: null }

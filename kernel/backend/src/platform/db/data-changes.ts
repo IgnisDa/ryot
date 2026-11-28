@@ -2,7 +2,6 @@ import { statementTriggers, type TransitionTable } from "./statement-triggers";
 
 type ChangedRows = (rows: TransitionTable) => string;
 
-/** A row's user and, for a global row with a schema, that schema's slug. */
 const changed = (user: string, slug?: string) =>
 	`${user} as user_id, ${slug === undefined ? "null::text" : `case when ${user} is null then ${slug} end`} as schema_slug`;
 

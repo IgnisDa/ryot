@@ -14,7 +14,6 @@ export type PluginBootstrapEntitiesInput = {
 	readonly entities: ReadonlyArray<PluginUserBootstrapEntity>;
 };
 
-/** Writes the entities a user bootstrap entry declares, in the kernel's name. */
 export class PluginBootstrapEntities extends Context.Service<
 	PluginBootstrapEntities,
 	{ readonly ensure: (input: PluginBootstrapEntitiesInput) => Effect.Effect<void, InternalError> }

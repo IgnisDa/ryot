@@ -164,7 +164,6 @@ export const ChangeSetFailure = Schema.Union([
 	ChangeSetRejected,
 ]);
 
-/** A command whose write context is the writing script's principal. */
 export type ScriptLifecycleCommand = DomainLifecycleCommand & {
 	readonly writeContext: ScriptExecutionPrincipal;
 };
@@ -203,7 +202,6 @@ type CommitPrecondition<E> = {
 	readonly check: (transaction: WriteTransaction) => Effect.Effect<boolean, E | DbError>;
 };
 
-/** A precondition's `written` refused the commit's writes, which its transaction rolls back. */
 class WrittenRefusal<E> {
 	readonly refused: E;
 	readonly _tag = "WrittenRefusal";
@@ -212,11 +210,9 @@ class WrittenRefusal<E> {
 	}
 }
 
-/** Whether committing the change set would write nothing. */
 const isEmptyChangeSet = (changes: ChangeSet) =>
 	!scriptChangeSetParts.some(({ present }) => present(changes));
 
-/** A part only a script writer's principal resolves. */
 const scriptOnlyPart = (changes: Changes) =>
 	changesParts.find(({ script, present }) => script === true && present(changes))?.part;
 
@@ -250,7 +246,6 @@ const upsertedKey = (
 	providerId: undefined | SandboxProviderId,
 ) => stableStringify([entitySchemaSlug, externalId, providerId ?? null]);
 
-/** Whether a commit wrote anything its precondition's `written` records. */
 const wroteAnything = (result: CommitResult) =>
 	result.signals.length > 0 ||
 	result.entities.length > 0 ||
@@ -269,7 +264,6 @@ type PreparedEventChange = PreparedEventChanges["items"][number];
 
 type EntitySave = { readonly itemIdentity: string; readonly prepared: Prepared<"prepareSave"> };
 
-/** A user relationship change prepared under its item identity; null when it prepares nothing. */
 type PreparedRelationship = {
 	readonly itemIdentity: string;
 	readonly prepared: null | PreparedUserRelationship;
@@ -316,7 +310,6 @@ type ValidatedPolicies = {
 	}>;
 };
 
-/** A change set prepared outside the commit, which its policy and write steps take. */
 type PreparedChanges = {
 	readonly input: Changes;
 	readonly entityOf: EntityResolver;
@@ -325,7 +318,6 @@ type PreparedChanges = {
 	readonly options: CommitOptions<unknown>;
 	/** The root entity, then entity creates, references and updates. */
 	readonly saves: ReadonlyArray<EntitySave>;
-	/** Each event create's position among the change set's creates, by item identity. */
 	readonly creates: ReadonlyMap<string, number>;
 	readonly eventGroups: ReadonlyArray<EventGroup>;
 	readonly pluginRevision: null | ScriptPluginRevision;
@@ -355,7 +347,6 @@ const identityCommand = (
 	return part.kernelCollection ? kernelCollectionLifecycleCommand(itemScoped) : itemScoped;
 };
 
-/** Resolves a user entity reference: an existing entity, the root, or one the change set keys. */
 const entityResolver =
 	(rootId: EntityId | undefined, keyed: ReadonlyMap<string, EntityId>): EntityResolver =>
 	(reference) => {
@@ -376,7 +367,6 @@ const entityResolver =
 		return rootId === undefined ? Effect.fail(rootRequired()) : Effect.succeed(rootId);
 	};
 
-/** Entity deletes grouped by schema and history preservation, under their group key. */
 const deleteGroups = (deletes: NonNullable<NonNullable<Changes["entities"]>["deletes"]>) => {
 	const groups = new Map<
 		string,
@@ -462,13 +452,11 @@ const groupEventChanges = Effect.fnUntraced(function* (
 	return groups;
 });
 
-/** A create's position among the change set's event creates; -1 for any other item. */
 const createIndex = (prepared: PreparedChanges, itemIdentity: string) =>
 	prepared.creates.get(itemIdentity) ?? -1;
 
 const entityBatch = (command: DomainLifecycleCommand) => ({ command, identity: ["entities"] });
 
-/** Each save's draft as `accept` leaves it, by entity. */
 const savedDrafts = (saves: ReadonlyArray<EntitySave>, accept?: EntityPolicyAcceptance) =>
 	Effect.map(
 		Effect.forEach(saves, ({ prepared }) =>
@@ -542,7 +530,6 @@ const rematchOnce = <A, E, R>(work: Effect.Effect<A, E | EntityMatchAppeared, R>
 		),
 	);
 
-/** A commit's value, or its precondition's refusal as its failure. */
 const settledOutcome = <A, E>(
 	outcome: { readonly value: A } | { readonly refused: E },
 ): Effect.Effect<A, E> =>
@@ -861,7 +848,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					prepared: tokens.get(item) ?? null,
 				}));
 			});
-			/** The entity deletes, prepared once per schema and history preservation. */
 			const prepareEntityDeletes = (
 				preparation: WritePreparation,
 				input: Changes,

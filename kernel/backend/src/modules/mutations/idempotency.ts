@@ -58,7 +58,6 @@ export type CommitReceipt<Result, A> = {
 	readonly record: (result: Result) => Effect.Effect<A, DbError>;
 };
 
-/** No durable state: the commit answers `toResponse` of its result. */
 export const unrecorded = <Result, A>(
 	toResponse: (result: Result) => A,
 ): CommitReceipt<Result, A> => ({

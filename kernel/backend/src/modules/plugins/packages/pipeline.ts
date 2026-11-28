@@ -167,7 +167,6 @@ const pairCompiledScripts = (
 	return { scripts, compiledByEntry };
 };
 
-/** Checks a package's catalogs, compiled scripts and client artifact, and returns its content hash. */
 export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(function* (
 	manifest: PluginManifest,
 	source: CheckedPluginSource,
@@ -286,7 +285,6 @@ export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(f
 	return pluginContentHash(manifest, source.catalogs, source.compiledScripts, compiledClient);
 });
 
-/** Assembles a source whose manifest decoded and whose checks returned its content hash. */
 export const checkedPluginSource = (
 	manifest: PluginManifest,
 	source: PluginSource,

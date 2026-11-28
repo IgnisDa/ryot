@@ -28,7 +28,6 @@ import {
 	scriptChangeSetParts,
 } from "./changes";
 
-/** What a change set may write, resolved once from its writer's principal. */
 export type ChangeSetAuthority = {
 	readonly userId: null | UserId;
 	readonly pluginRevision: null | ScriptPluginRevision;
@@ -44,7 +43,6 @@ type ChangeSetNotification = {
 	readonly accountUserId: UserId;
 };
 
-/** A change set part its writer may not write, or that does not resolve. */
 export class ChangeSetRejected extends Schema.TaggedError<
 	ChangeSetRejected,
 	{ readonly brand: unique symbol }
@@ -61,7 +59,6 @@ const isSystemWriter = (subject: Subject) =>
 	subject.type === "system" ||
 	(subject.type === "automation-run" && subject.executionUserId === null);
 
-/** The parts the change set names that only writers of `kinds` may write, in check order. */
 const namedParts = (changes: ChangeSet, kinds: ReadonlyArray<ChangeSetWriter>) =>
 	scriptChangeSetParts.flatMap(({ part, writer, present }) =>
 		writer !== undefined && kinds.includes(writer.kind) && (writer.named ?? present)(changes)
@@ -206,7 +203,6 @@ export const authorizeChangeSet = (
 
 const schemaKinds = ["entity", "relationship", "event", "signal"] as const;
 
-/** The first schema a change set names that its plugin revision does not declare. */
 export const undeclaredSchema = (changes: ChangeSet, scope: PluginSchemaScope) => {
 	const declared = {
 		entity: (slug: string) => scope.entitySchemaSlugs.includes(slug),
@@ -226,10 +222,6 @@ export const undeclaredSchema = (changes: ChangeSet, scope: PluginSchemaScope) =
 	return undefined;
 };
 
-/**
- * Every existing entity and event a change set names, with the part that names it and, for an
- * entity the part writes, the schema it names that entity under.
- */
 export const changeSetReferences = (changes: ChangeSet) => {
 	const named = scriptChangeSetParts.flatMap(({ part, references }) =>
 		references === undefined ? [] : [[part, references(changes)] as const],

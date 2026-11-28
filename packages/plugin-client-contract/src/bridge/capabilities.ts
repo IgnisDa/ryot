@@ -52,7 +52,6 @@ import { PluginFileSource } from "./files";
 export const PLUGIN_STORAGE_KEY_MAX_LENGTH = 128;
 export const PLUGIN_STORAGE_VALUE_MAX_BYTES = 65536;
 
-/** Why an operation failed with no detail to carry. */
 export const PluginOperationPlainFailureReason = Schema.Literals([
 	"transport",
 	"operation-failed",

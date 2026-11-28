@@ -96,7 +96,6 @@ const seed = Effect.gen(function* () {
 	);
 });
 
-/** RyotQL over an isolated database holding two users with the Media plugin installed. */
 export const mediaDatabaseLayer = (prefix: string) =>
 	Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)).pipe(
 		Layer.provideMerge(isolatedDatabaseLayer(prefix)),
@@ -222,7 +221,6 @@ export const insertEpisodicTitle = (
 		);
 	});
 
-/** Links titles to the user's Media library through `slug`. */
 export const linkToLibrary = (user: MediaUser, slug: string, entityIds: readonly string[]) =>
 	insertRelationships(
 		entityIds.map((entityId) => ({
@@ -286,7 +284,6 @@ const derivedValueKey = [
 	tables.derivedValue.targetId,
 ];
 
-/** Stores `value` as the user's `in-media-library` summary for `entityId`, folded and ready. */
 export const storeLibrarySummary = (
 	user: MediaUser,
 	entityId: string,
@@ -337,10 +334,6 @@ export const markLibrarySummary = (
 		);
 	});
 
-/**
- * Stores the library summary the `fold.media-history` fold writes for the user's link to
- * `entityId`, computed from the current history and episodes.
- */
 export const foldLibrarySummary = (user: MediaUser, entityId: string, slug: string) =>
 	Effect.gen(function* () {
 		const [summary] = yield* executeRecipe(

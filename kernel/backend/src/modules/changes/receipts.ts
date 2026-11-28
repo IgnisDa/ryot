@@ -34,7 +34,6 @@ export type CommitResult = {
 	}>;
 };
 
-/** The result of a commit that wrote nothing. */
 export const emptyCommitResult: CommitResult = {
 	merged: [],
 	signals: [],
@@ -46,7 +45,6 @@ export const emptyCommitResult: CommitResult = {
 	committed: { events: [] },
 };
 
-/** The one entity a commit saved. */
 export const savedEntity = (result: CommitResult) => {
 	const [saved] = result.entities;
 	return saved ? Effect.succeed(saved.entity) : Effect.die("A commit saved no entity");

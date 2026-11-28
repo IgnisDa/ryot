@@ -221,7 +221,6 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 					}),
 				);
 			});
-			/** Moves an unsettled reminder's next attempt `RECONCILE_DELAY_MS` past `now`. */
 			const defer = (row: ReminderRecord, now: Date) =>
 				transaction(
 					Effect.gen(function* () {

@@ -367,7 +367,6 @@ export class ImportsService extends Context.Service<ImportsService>()(
 				},
 			);
 
-			/** The run of the user's source that `admissionKey` admitted, or null. */
 			const admittedRun = Effect.fn("ImportsService.admittedRun")(function* (
 				user: CurrentUserValue,
 				input: { readonly source: string; readonly admissionKey: string },

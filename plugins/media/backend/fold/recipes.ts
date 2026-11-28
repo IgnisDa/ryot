@@ -257,7 +257,6 @@ const episodicRecipes = (config: EpisodicKindConfig) => {
 	};
 };
 
-/** The inventory and coverage reads of each episodic subject kind. */
 export const mediaFoldEpisodicRecipes = [showEpisodicKindConfig, podcastEpisodicKindConfig].map(
 	episodicRecipes,
 );

@@ -29,6 +29,5 @@ export class PolicyUnavailable extends Schema.TaggedError<
 	reason: strictStruct({ code: Schema.Literal("policy-unavailable") }),
 }) {}
 
-/** A change's policies refused it or could not run. */
 export const PolicyFailure = Schema.Union([PolicyRejected, PolicyUnavailable]);
 export type PolicyFailure = typeof PolicyFailure.Type;

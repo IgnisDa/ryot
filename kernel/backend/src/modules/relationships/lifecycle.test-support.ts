@@ -242,7 +242,6 @@ export class RelationshipFixture extends Context.Service<
 	}
 >()("@ryot-app/kernel-backend/modules/relationships/lifecycle.test-support/RelationshipFixture") {}
 
-/** `ChangeSets` whose relationship writes run under the given lifecycle services. */
 export const changeSetsWith = Effect.fnUntraced(function* (lifecycle: {
 	readonly planner?: LifecyclePlanner["Service"];
 	readonly policies?: LifecyclePolicies["Service"];
@@ -304,7 +303,6 @@ export const writeRelationship = (
 		return result;
 	});
 
-/** Upserts one global relationship as a kernel writer, answering the stored row. */
 export const upsertGlobalRelationship = (
 	input: { readonly properties: unknown } & Omit<RelationshipEndpoints, "userId">,
 	lifecycle: DomainLifecycleCommand,
@@ -347,7 +345,6 @@ export const upsertGlobalRelationship = (
 		return row;
 	});
 
-/** Deletes the user's relationship by ID as a kernel writer, answering its result. */
 export const deleteRelationshipById = (
 	owner: UserId,
 	relationshipId: RelationshipId,
@@ -366,7 +363,6 @@ export const deleteRelationshipById = (
 		return result;
 	});
 
-/** Prepares one user relationship change outside any transaction, answering its prepared write. */
 export const prepareUserChange = (change: UserRelationshipChange) =>
 	Effect.gen(function* () {
 		const service = yield* RelationshipsService;
@@ -375,7 +371,6 @@ export const prepareUserChange = (change: UserRelationshipChange) =>
 		return prepared;
 	});
 
-/** Persists prepared user relationship writes as one batch in one transaction, answering its work. */
 export const persistPrepared = (...prepared: ReadonlyArray<PreparedUserRelationship>) =>
 	Effect.gen(function* () {
 		const service = yield* RelationshipsService;
@@ -607,7 +602,6 @@ export const relationshipDatabaseLayer = (
 		Layer.provideMerge(makeConfigProviderLayer()),
 	);
 
-/** `relationshipDatabaseLayer` with `ChangeSets` over it. */
 export const relationshipChangeSetsLayer = (
 	options: Parameters<typeof relationshipDatabaseLayer>[0] = {},
 ) =>

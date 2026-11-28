@@ -130,7 +130,6 @@ const recordRows = (exerciseId: ScalarExpression, range?: Predicate) =>
 		},
 	});
 
-/** One exercise's sets in record order. */
 export const workoutRecordsRecipe = (() => {
 	const inputParameters = parameters({ fields: { exerciseId: exerciseParameter } });
 	return defineRecipe({
@@ -213,10 +212,8 @@ export const workoutRecordRangeRecipe = (() => {
 	});
 })();
 
-/** A set as the records fold reads it. */
 export type WorkoutRecordSet = Recipe.Success<typeof workoutRecordsRecipe>["items"][number];
 
-/** A set's place in record order, as the records recipe sorts it. */
 export const WorkoutRecordPosition = Schema.Tuple([
 	Schema.String,
 	Schema.NullOr(Schema.String),
@@ -283,7 +280,6 @@ export const workoutRecordRangeArguments = (range: WorkoutRecordRange) => {
 	};
 };
 
-/** The start of each listed workout, as the record order reads it. */
 export const workoutStartsRecipe = (() => {
 	const inputParameters = parameters({
 		fields: {

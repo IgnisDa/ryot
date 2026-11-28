@@ -475,7 +475,6 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		return { response, data: decoded.success };
 	});
 
-	/** Invokes an operation, answering its output and what its changes committed. */
 	const invokeCommitted = <
 		Input extends Schema.Codec<unknown, unknown>,
 		Output extends Schema.Codec<unknown, unknown>,

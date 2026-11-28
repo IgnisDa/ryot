@@ -126,7 +126,6 @@ export const makePersistMutation = <E, R, Result>({
 		R
 	>;
 }) => {
-	/** Locks and reads the rows of `inputs` and of the entities kept unchanged beside them. */
 	const lockRows = Effect.fnUntraced(function* (
 		inputs: ReadonlyArray<PreparedMutation>,
 		keptIds: ReadonlyArray<EntityId> = [],

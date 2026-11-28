@@ -738,14 +738,12 @@ export const catalogTables = {
 
 export type CatalogTableName = keyof typeof catalogTables;
 
-/** The tables whose writes record a data change. */
 export const dataChangeTables: ReadonlySet<string> = new Set(
 	Object.entries<CatalogTable>(catalogTables).flatMap(([name, table]) =>
 		table.dataChanges === undefined ? [] : [name],
 	),
 );
 
-/** The fields whose values read global rows of every schema. */
 export const everySchemaFields: ReadonlySet<string> = new Set(
 	Object.values<CatalogTable>(catalogTables).flatMap((table) =>
 		Object.entries(table.fields).flatMap(([name, field]) =>

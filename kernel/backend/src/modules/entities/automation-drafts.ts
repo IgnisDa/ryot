@@ -28,7 +28,6 @@ export const automationEntityDraft = (entity: DraftSource) =>
 		entitySchemaPluginId: entity.entitySchemaPluginId,
 	});
 
-/** The drafts of the user's visible entities among `entityIds`, read in one statement. */
 export const automationEntityDrafts = Effect.fn("automationEntityDrafts")(function* (
 	userId: UserId,
 	entityIds: ReadonlyArray<EntityId>,

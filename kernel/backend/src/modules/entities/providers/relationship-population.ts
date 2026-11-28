@@ -73,7 +73,6 @@ const findRelationshipSchema = (
 			);
 };
 
-/** The relationship from or to the primary entity, by the group's direction. */
 const oriented = (
 	direction: "incoming" | "outgoing",
 	primary: GlobalEntityReference,
@@ -126,7 +125,6 @@ export const sweepRelatedEntityGroup = Effect.fn("sweepRelatedEntityGroup")(func
 	return { superseded: swept === null };
 });
 
-/** Upserts one page of a related group's entities and their relationships to the primary entity. */
 export const syncRelatedEntityGroup = Effect.fn("syncRelatedEntityGroup")(function* (input: {
 	pluginId: PluginId;
 	userId: null | UserId;

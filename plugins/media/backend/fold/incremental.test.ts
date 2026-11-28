@@ -31,10 +31,6 @@ const time = (value: string) => Date.parse(value);
 const consumption = (event: FoldEvent) =>
 	["dropped", "on_hold", "progress", "complete", "item-complete"].includes(event.eventSchemaSlug);
 
-/**
- * Answers each read from the current history and stored projections, the way the subject's RyotQL
- * recipes would.
- */
 const reads = (
 	subjectId: string,
 	store: Pick<Store, "history" | "contributions">,
@@ -267,7 +263,6 @@ const showEpisodes = ["e1", "e2", "e3"];
 const completions = (history: ReadonlyArray<FoldEvent>) =>
 	history.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete");
 
-/** A movie watched to the end at `occurredAt`, which the fold completes. */
 const movieProgress = (id: string, occurredAt: string) => ({
 	...base(id, occurredAt, { entityId: "movie", sessionEntityId: null, entitySchemaSlug: "movie" }),
 	eventSchemaSlug: "progress",
@@ -300,7 +295,6 @@ const episodeCompletion = (index: number) => {
 	};
 };
 
-/** An episode watched to the end through progress, which the fold completes. */
 const episodeProgress = (index: number) => {
 	const watched = episodeCompletion(index);
 	return {
@@ -329,7 +323,6 @@ const bookProgress = (index: number) => {
 	};
 };
 
-/** Drives the same random appends, past inserts, edits, deletes and completion overrides through both folds. */
 const compare = Effect.fnUntraced(function* (input: {
 	readonly seed: number;
 	readonly steps: number;

@@ -287,10 +287,6 @@ const recordFixture = (memberCount: number) =>
 		],
 	);
 
-/**
- * A standalone item: a created entity linked to the fixture's subject, found by name, and a note on
- * the subject with `properties`.
- */
 const noteFixture = (properties: GenericImportWriteItem["events"][number]["properties"]) =>
 	chunkFixture(
 		noteSchemas,

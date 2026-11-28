@@ -50,7 +50,6 @@ import { showRecipes } from "./show-recipes";
 const kinds = { show: showEpisodicKindConfig, podcast: podcastEpisodicKindConfig };
 type Kind = keyof typeof kinds;
 
-/** The state and counts computed live from history and episodes, as the fold computes them. */
 const liveRecipe = (config: EpisodicKindConfig, ids: readonly string[]) => {
 	const entity = table("entity", "entity");
 	const lifecycle = episodicLifecycleExpressions(config, entity, "live");
@@ -109,7 +108,6 @@ const presented = (user: MediaUser, kind: Kind, ids: readonly string[]) =>
 const live = (user: MediaUser, kind: Kind, ids: readonly string[]) =>
 	Effect.map(executeRecipe(user, liveRecipe(kinds[kind], ids), {}), ({ items }) => items.items);
 
-/** Asserts the presentation equals the live computation, as it does after a fold, and returns it. */
 const expectLive = (user: MediaUser, kind: Kind, ids: readonly string[]) =>
 	Effect.gen(function* () {
 		const shown = yield* presented(user, kind, ids);
@@ -145,7 +143,6 @@ const states = [
 	"caught_up",
 ] as const;
 
-/** The next episode the lifecycle list shows for one in-library title. */
 const listedNextUp = (user: MediaUser, kind: Kind, entityId: string) =>
 	Effect.map(
 		executeRecipe(
@@ -160,7 +157,6 @@ const listedNextUp = (user: MediaUser, kind: Kind, entityId: string) =>
 		},
 	);
 
-/** Asserts the lifecycle list's next episode equals the live next-up and returns its ID. */
 const expectNextUpLive = (user: MediaUser, kind: Kind, entityId: string) =>
 	Effect.gen(function* () {
 		const nextUp = yield* listedNextUp(user, kind, entityId);

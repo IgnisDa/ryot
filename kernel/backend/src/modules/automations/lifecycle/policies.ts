@@ -34,7 +34,6 @@ import type { WriteTransaction } from "#platform/db/write-transaction";
 import { lifecycleChunks } from "./batch";
 import { applyLifecyclePolicyPatch, canonicalLifecyclePolicyPatch } from "./policy-patch";
 
-/** A policy that did not decide its items, with the sandbox failure kind that stopped it. */
 export class AutomationPolicyExecutionError extends Schema.TaggedError<
 	AutomationPolicyExecutionError,
 	{ readonly brand: unique symbol }
@@ -62,7 +61,6 @@ export type PolicyRequest = {
 
 type PolicyResource = "event" | "entity" | "relationship";
 
-/** A policy matched to a request, in call order. */
 export const LifecyclePolicy = Schema.Struct({
 	pluginId: PluginId,
 	hook: PluginBeforeHook,
@@ -73,17 +71,9 @@ export const LifecyclePolicy = Schema.Struct({
 });
 export type LifecyclePolicy = typeof LifecyclePolicy.Type;
 
-/** A chunk's decisions, with the entity references its policies saw. */
 export type PolicyDecisions = {
 	readonly items: ReadonlyArray<PolicyDecision>;
 	readonly references: Readonly<Record<string, AutomationEntityDraft>>;
-};
-
-/** An item after its policies: the request they left, or why they refused it. */
-type PolicyDecision = PolicyItem & {
-	readonly error: null | ItemError;
-	readonly rejected: null | Message;
-	readonly patches: ReadonlyArray<AutomationPolicyPatch>;
 };
 
 /**
@@ -105,6 +95,12 @@ export type MatchedPolicyChunk<T> = {
 	readonly policies: ReadonlyArray<LifecyclePolicy>;
 };
 
+type PolicyDecision = PolicyItem & {
+	readonly error: null | ItemError;
+	readonly rejected: null | Message;
+	readonly patches: ReadonlyArray<AutomationPolicyPatch>;
+};
+
 type ItemError =
 	| { readonly code: "invalid-policy-transform" }
 	| { readonly entityId: EntityId; readonly code: "reference-not-found" }
@@ -122,7 +118,6 @@ type PolicyBatch<T> = {
 export class LifecyclePolicies extends Context.Service<
 	LifecyclePolicies,
 	{
-		/** The request's matching policies in call order, read on the caller's transaction. */
 		match: (
 			request: PolicyRequest,
 			transaction: WriteTransaction,
@@ -144,7 +139,6 @@ const unchanged = (item: PolicyItem): PolicyDecision => ({
 	rejected: null,
 });
 
-/** The batch's items decided by no policy. */
 export const unchangedPolicies = (
 	items: ReadonlyArray<PolicyItem>,
 	references: Readonly<Record<string, AutomationEntityDraft>>,
@@ -191,7 +185,6 @@ export const matchPolicies = <T>(
 		);
 	});
 
-/** Whether no chunk matched a policy, so committing needs no policy call. */
 export const unmatchedPolicies = (chunks: ReadonlyArray<MatchedPolicyChunk<unknown>>) =>
 	chunks.every(({ policies }) => policies.length === 0);
 
@@ -335,7 +328,6 @@ export const applyPolicies = <T>(chunks: ReadonlyArray<MatchedPolicyChunk<T>>) =
 		),
 	);
 
-/** Why policies refused a decided item, or null when they accepted it. */
 export const policyFailureReason = (decision: PolicyDecision): null | PolicyFailureReason => {
 	if (decision.rejected !== null) {
 		return { code: "policy-rejected", message: decision.rejected };

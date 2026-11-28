@@ -190,7 +190,6 @@ export const integrationRecord = (
 	...overrides,
 });
 
-/** The change set an after hook returned, empty when it wrote nothing. */
 export const returnedChanges = (result: { readonly changes?: ChangeSet }): ChangeSet =>
 	result.changes ?? {};
 
@@ -256,7 +255,6 @@ export const containmentRyotql = (containers: Readonly<Record<string, string>> =
 		},
 	});
 
-/** Answers an integration push's reads: its entity, then the slug of that entity's provider. */
 export const integrationPushRyotql = (
 	entity: null | undefined | typeof AutomationEntitySnapshot.Encoded,
 	providerSlugs: Readonly<Record<string, string>>,

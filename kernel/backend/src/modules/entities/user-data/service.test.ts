@@ -243,7 +243,6 @@ const recordingServiceLayer = <A>(
 	};
 };
 
-/** Plans a clear and writes it in one transaction, as `ChangeSets` does around its event changes. */
 const clear = (entityId: EntityId, lifecycle: DomainLifecycleCommand = command) =>
 	Effect.gen(function* () {
 		const prepared = yield* (yield* EntityUserDataService).prepareClear(
@@ -267,7 +266,6 @@ const clear = (entityId: EntityId, lifecycle: DomainLifecycleCommand = command) 
 		return { ...written, events: prepared.events };
 	});
 
-/** Plans a merge and writes it in one transaction, as `ChangeSets` does around its event changes. */
 const merge = (
 	payload: { readonly mergeFrom: EntityId; readonly mergeInto: EntityId },
 	lifecycle: DomainLifecycleCommand = command,

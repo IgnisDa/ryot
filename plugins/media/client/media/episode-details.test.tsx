@@ -42,7 +42,6 @@ const watchEntities = () => ({ update: () => undefined, dispose: () => undefined
 
 const contextQuery = activityLogQuery({ target: contextTarget() });
 
-/** The episode table the fixture episodes recipe reads. */
 const EPISODES = "fixtureEpisodeEpisode";
 
 const COPY: MediaEpisodePagesCopy = {

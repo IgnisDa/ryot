@@ -58,7 +58,6 @@ const PreparedAutomationRun = Schema.Struct({
 	scriptId: SandboxScriptId,
 	subject: SandboxExecutionSubject,
 });
-/** A prepared run with the exact principal its changes commit under. */
 export type PreparedAutomationAttempt = PreparedAutomationRun & {
 	readonly principal: ScriptExecutionPrincipal;
 };

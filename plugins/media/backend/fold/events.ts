@@ -18,7 +18,6 @@ export const ProgressCompletion = Schema.Struct({
 });
 export type ProgressCompletion = typeof ProgressCompletion.Type;
 
-/** A fold event as the subject's history reads return it, with its recorded progress completion. */
 export type HistoryEvent = FoldEvent & { readonly completion: null | ProgressCompletion };
 
 export const isConsumption = (event: Pick<FoldEvent, "eventSchemaSlug">) =>
@@ -29,7 +28,6 @@ export const sourceRunOf = (event: FoldEvent) => {
 	return typeof run === "string" ? run : null;
 };
 
-/** The occurrence key an automatic completion the fold wrote carries. */
 export const completionKeyOf = (event: FoldEvent) => {
 	const key = event.properties["completionKey"];
 	return event.eventSchemaSlug === "complete" && typeof key === "string" ? key : undefined;

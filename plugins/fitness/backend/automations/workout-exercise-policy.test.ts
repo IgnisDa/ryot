@@ -78,7 +78,6 @@ const links = (hasMore: boolean, items: ReadonlyArray<unknown>) => ({
 	pageInfo: { hasMore, limit: 100 },
 });
 
-/** Answers every taxonomy read with the exercise's links, recording each read. */
 const host = (hasMore = false, reads: Array<unknown> = []) =>
 	defineSandboxTestHost(manifest, {
 		executeRyotql: (document) => {

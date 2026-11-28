@@ -63,7 +63,6 @@ export const foldSubjectEventPredicate = (
 	);
 };
 
-/** Selects `event`, on `entity`, as the fold image a change carries. */
 export const foldEventImageSelection = (event: Table, entity: Table) => ({
 	id: selectedField(column(event, "id"), EventId),
 	entityId: selectedField(column(event, "entityId"), EntityId),

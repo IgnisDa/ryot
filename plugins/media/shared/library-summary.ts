@@ -125,7 +125,6 @@ export const librarySummaryKind = (entitySchemaSlug: string): LibrarySummaryKind
 		({ parentSchemaSlug }) => parentSchemaSlug === entitySchemaSlug,
 	) ?? (flatSlugs.has(entitySchemaSlug) ? "flat" : "other");
 
-/** A library summary as expressions, stored or computed alike. */
 type Summary = EpisodicEpisodeCounts & {
 	readonly releaseDate: ScalarExpression;
 	readonly lifecycleState: ScalarExpression;
@@ -327,7 +326,6 @@ const summaryFields = (
 
 type SummaryFields = typeof librarySummaryPropertiesSchema.fields;
 
-/** The properties of a summary field that holds an object; none for any other field. */
 type SummaryFieldProperty<Name extends keyof SummaryFields> = SummaryFields[Name] extends {
 	readonly properties: infer Properties;
 }

@@ -150,7 +150,6 @@ export class LifecyclePlanner extends Context.Service<
 			id: string,
 			change: LifecycleBatchChange & { readonly index: number },
 		) => Effect.Effect<void, DbError>;
-		/** Plans a committed change or signal trigger's after hooks on the caller's transaction. */
 		plan: (input: {
 			trigger: AutomationTrigger;
 			transaction: WriteTransaction;

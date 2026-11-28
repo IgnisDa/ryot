@@ -132,7 +132,6 @@ const matchesItem = (
 	}
 };
 
-/** Whether a hook target matches a request, a change, or any item of a batch change. */
 export const matchesTarget = (
 	owner: DefinitionOwner,
 	target: PluginHookTarget,
@@ -490,7 +489,6 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 				}
 				return result;
 			});
-			/** The before hooks of the request's scope whose targets match any of its items. */
 			const resolvePolicies = Effect.fn(function* (
 				request: PolicyRequest,
 				transaction: WriteTransaction,

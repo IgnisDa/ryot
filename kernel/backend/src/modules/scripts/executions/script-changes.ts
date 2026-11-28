@@ -24,7 +24,6 @@ export type ScriptChangesInput = {
 	readonly population?: AutomationPopulationContext;
 };
 
-/** How a caller reports a rejection: the failure kind, a stable code and a diagnostic message. */
 type ScriptChangesFailure =
 	| {
 			readonly message: string;
@@ -98,7 +97,6 @@ export const scriptChangesFailure = ({ reason }: ScriptChangesRejected): ScriptC
 	};
 };
 
-/** Commits the changes a script returned, under the script's principal and causation. */
 export class ScriptChanges extends Context.Service<
 	ScriptChanges,
 	{
@@ -109,7 +107,6 @@ export class ScriptChanges extends Context.Service<
 		readonly commitKeyed: (
 			input: ScriptChangesInput,
 		) => Effect.Effect<CommittedChanges, DbError | ScriptChangesRejected>;
-		/** Commits once against the caller's durable state, which `receipt` reads and writes. */
 		readonly commit: <A>(
 			input: ScriptChangesInput & { readonly receipt: CommitReceipt<CommittedChanges, A> },
 		) => Effect.Effect<A, DbError | ScriptChangesRejected>;

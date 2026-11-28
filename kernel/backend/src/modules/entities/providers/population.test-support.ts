@@ -13,7 +13,6 @@ import { emptyCommitResult } from "#modules/changes/receipts";
 
 type GlobalUpsert = NonNullable<Changes["globalEntities"]>[number];
 
-/** The entity a fake commit stores for an upsert: `entity-<externalId>`, unless `id` names another. */
 export const upsertedFixture = (
 	item: GlobalUpsert,
 	occurredAt: string,
@@ -35,10 +34,6 @@ export const upsertedFixture = (
 		})),
 	);
 
-/**
- * `ChangeSets` whose `commit` hands each commit to `observe` and answers each global upsert with the
- * entity `entityOf` gives, under its item identity.
- */
 export const populationCommitsLayer = (
 	observe: (commit: RecordedCommit) => Effect.Effect<void>,
 	entityOf: (item: GlobalUpsert, commit: RecordedCommit) => Effect.Effect<ListedEntity> = (
