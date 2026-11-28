@@ -7,8 +7,8 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import type { FoldEvent } from "./events";
 import { compareHistory, type MediaFoldValue } from "./history";
-import { applyHistoryChanges } from "./history.test-support";
-import { foldMediaHistory, type MediaHistoryReads } from "./incremental";
+import { applyHistoryChanges, imagesBetween } from "./history.test-support";
+import { foldMediaHistory, type MediaHistoryReads, replayMediaHistory } from "./incremental";
 
 type Subject = {
 	readonly id: string;
@@ -112,21 +112,10 @@ const reads = (
 	};
 };
 
-const imagesBetween = (before: ReadonlyArray<FoldEvent>, after: ReadonlyArray<FoldEvent>) => {
-	const old = new Map(before.map((event) => [event.id, event]));
-	const now = new Map(after.map((event) => [event.id, event]));
-	const ids = [...new Set([...old.keys(), ...now.keys()])].sort();
-	return Effect.forEach(
-		ids.filter((id) => !Bun.deepEquals(old.get(id) ?? null, now.get(id) ?? null)),
-		(id) =>
-			Schema.decodeEffect(FoldEventChange)({
-				after: now.get(id) ?? null,
-				before: old.get(id) ?? null,
-			}),
-	);
-};
-
-/** One kernel settle: a run, its history changes applied, and the run they cause, which must change nothing. */
+/**
+ * One kernel settle: a run, its history changes applied, and the run they cause, which must change
+ * nothing. A full settle replays the whole history with the same change lists.
+ */
 const settle = Effect.fnUntraced(function* (
 	mode: "full" | "incremental",
 	subject: Subject,
@@ -138,10 +127,11 @@ const settle = Effect.fnUntraced(function* (
 	let current = { ...store, history };
 	let changes: ReadonlyArray<FoldEventChange> = yield* imagesBetween(store.history, history);
 	for (let run = 0; run < 2; run += 1) {
-		const output = yield* foldMediaHistory({
+		const fold = mode === "full" ? replayMediaHistory : foldMediaHistory;
+		const output = yield* fold({
 			subject,
+			changes,
 			previous: current.value,
-			changes: mode === "full" ? null : changes,
 			reads: reads(subject.id, current.history, inventory, counts),
 		});
 		yield* Schema.decodeEffect(FoldResult)({
@@ -282,6 +272,16 @@ const episodeCompletion = (index: number) => {
 			calendarDate: occurredAt.slice(0, 10),
 			consumptionBasis: { total: 45, unit: "minutes", property: "runtime" },
 		},
+	};
+};
+
+/** An episode watched to the end through progress, which the fold completes. */
+const episodeProgress = (index: number) => {
+	const watched = episodeCompletion(index);
+	return {
+		...watched,
+		eventSchemaSlug: "progress",
+		properties: { ...watched.properties, timeSpent: 45, progressPercent: 100 },
 	};
 };
 
@@ -449,6 +449,38 @@ describe("incremental media history", () => {
 				expect(counts.rows).toBeLessThan(subject.episodic ? 50 : appended.length * 2);
 				expect(incremental.value).toEqual(full.value);
 				expect(incremental.contributions).toEqual(full.contributions);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"keeps no state for the completions a show's episode progress derives, so its value stays under 512 bytes as they grow",
+		() =>
+			Effect.gen(function* () {
+				const subject = { id: "show", episodic: true, terminal: false, entitySchemaSlug: "show" };
+				const inventory = Array.from({ length: 460 }, (_, index) => storedId("episode", index));
+				const bytes = (value: MediaFoldValue) =>
+					new TextEncoder().encode(JSON.stringify(value)).byteLength;
+				const history = Array.from({ length: 450 }, (_, index) => episodeProgress(index));
+				let store = yield* settle("full", subject, inventory, empty, history, { rows: 0 });
+				expect(
+					store.history.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete"),
+				).toHaveLength(450);
+				expect(bytes(store.value)).toBeLessThan(512);
+				for (let index = 450; index < 460; index += 1) {
+					store = yield* settle(
+						"incremental",
+						subject,
+						inventory,
+						store,
+						[...store.history, episodeProgress(index)],
+						{ rows: 0 },
+					);
+				}
+				expect(
+					store.history.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete"),
+				).toHaveLength(460);
+				expect(bytes(store.value)).toBeLessThan(512);
 			}),
 		testTimeout,
 	);
