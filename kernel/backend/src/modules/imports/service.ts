@@ -367,6 +367,15 @@ export class ImportsService extends Context.Service<ImportsService>()(
 				},
 			);
 
+			/** The run of the user's source that `admissionKey` admitted, or null. */
+			const admittedRun = Effect.fn("ImportsService.admittedRun")(function* (
+				user: CurrentUserValue,
+				input: { readonly source: string; readonly admissionKey: string },
+			) {
+				const existing = yield* repository.findRunByAdmissionKey({ ...input, userId: user.id });
+				return existing?.admitted === true ? existing.id : null;
+			});
+
 			/**
 			 * Starts a run of the user's source. A start with `admissionKey` returns the run of the same
 			 * source that key admitted; a run that never finished admission is aborted, as recovery would,
@@ -604,6 +613,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 
 			return {
 				recoverRuns,
+				admittedRun,
 				startImportRun,
 				createManualRun,
 				removeImportRun,

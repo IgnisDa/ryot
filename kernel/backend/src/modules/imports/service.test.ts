@@ -109,6 +109,12 @@ const serviceCase = (
 		readonly existing: null | { readonly id: ImportRunId; readonly admitted: boolean };
 	},
 	reference = source.reference,
+	invoke: (service: ImportsService["Service"]) => Effect.Effect<unknown, unknown> = (service) =>
+		service.startImportRun(
+			user,
+			{ apiKey: "secret", source: reference },
+			admission === undefined ? undefined : { admissionKey: admission.admissionKey },
+		),
 ) =>
 	Effect.gen(function* () {
 		const events: string[] = [];
@@ -242,13 +248,7 @@ const serviceCase = (
 				}),
 			),
 		);
-		const exit = yield* Effect.flatMap(ImportsService, (service) =>
-			service.startImportRun(
-				user,
-				{ apiKey: "secret", source: reference },
-				admission === undefined ? undefined : { admissionKey: admission.admissionKey },
-			),
-		).pipe(
+		const exit = yield* Effect.flatMap(ImportsService, invoke).pipe(
 			Effect.exit,
 			Effect.provideContext(
 				yield* Layer.build(ImportsService.layer.pipe(Layer.provide(dependencies))),
@@ -330,6 +330,23 @@ it.effect(
 			);
 			expect(result.exit).toEqual(Exit.succeed({ id }));
 			expect(result.events).toEqual(["find"]);
+		}),
+	testTimeout,
+);
+const admittedRunLookup = (
+	existing: null | { readonly id: ImportRunId; readonly admitted: boolean },
+) =>
+	serviceCase("success", {}, { existing, admissionKey: "part" }, source.reference, (service) =>
+		service.admittedRun(user, { source: "fixture", admissionKey: "part" }),
+	);
+it.effect(
+	"names the run an admission key admitted and nothing for a key whose run never finished admission",
+	() =>
+		Effect.gen(function* () {
+			const id = ImportRunId.make("admitted-run");
+			expect((yield* admittedRunLookup({ id, admitted: true })).exit).toEqual(Exit.succeed(id));
+			expect((yield* admittedRunLookup({ id, admitted: false })).exit).toEqual(Exit.succeed(null));
+			expect((yield* admittedRunLookup(null)).exit).toEqual(Exit.succeed(null));
 		}),
 	testTimeout,
 );

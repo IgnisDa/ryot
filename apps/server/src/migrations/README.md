@@ -240,8 +240,8 @@ the table in the same statement. Migration-only mode leaves the table for the ne
 
 The document is deterministic, so a part's SHA-256 identifies it across restarts. It is the admission
 key of the part's run and its prefix names the file, `media-history-<sha256 prefix>.json`: starting a
-run with the key of one that finished admission returns that run, so a part is admitted once, and a
-run that never finished admission is aborted and replaced by the next start. A user
+part whose key already admitted a run is skipped before its upload, so a part is uploaded and admitted
+once, and a run that never finished admission is aborted and replaced by the next start. A user
 whose Media import is not ready (every Media import requires `tmdbAccessToken`) or whose admission
 fails for another reason, which is logged, waits: the other users are still admitted, the server
 keeps running, and the table stays for the next start.

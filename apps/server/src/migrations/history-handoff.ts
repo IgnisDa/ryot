@@ -263,6 +263,14 @@ const LegacyHistoryAdmissionLive = Layer.effect(
 		return {
 			admit: Effect.fn("LegacyHistoryAdmission.admit")(
 				function* (user: CurrentUserValue, part: HistoryPart) {
+					if (
+						(yield* imports.admittedRun(user, {
+							admissionKey: part.hash,
+							source: mediaHistorySource,
+						})) !== null
+					) {
+						return "admitted" as const;
+					}
 					const contentType = "application/json";
 					const intent = yield* uploads.createUploadIntent(user, {
 						contentType,
