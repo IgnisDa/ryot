@@ -17,7 +17,7 @@ import {
 	consumptionContribution,
 } from "../../shared/consumption-projection";
 import { MediaSandboxError } from "../lib/failures";
-import { type FoldEvent, isConsumption, sourceRunOf } from "./events";
+import { type FoldEvent, isConsumption, type ProgressCompletion, sourceRunOf } from "./events";
 import { compareHistory, compareText } from "./history";
 
 const groupOf = (event: FoldEvent) => {
@@ -34,12 +34,14 @@ const allocationFailure = (cause: unknown) =>
 /**
  * Allocates each consumption event's contribution, title by title, in source-run groups and then
  * history order. Retained boundaries close their progress runs, and automatic completions join them.
- * A run holding a `context` event is only partly known, so it contributes nothing.
+ * A run holding a `context` event is only partly known, so it contributes nothing. A progress event's
+ * projection also records the completion the fold wrote from it.
  */
 export const consumptionContributions = Effect.fn("consumptionContributions")(function* (input: {
 	readonly context?: ReadonlySet<string>;
 	readonly boundaries: ReadonlySet<string>;
 	readonly history: ReadonlyArray<FoldEvent>;
+	readonly records: ReadonlyMap<string, ProgressCompletion>;
 	readonly automatic: ReadonlyMap<
 		string,
 		{ readonly sourceEventId: string; readonly rule: "progress" | "coverage" }
@@ -103,12 +105,14 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 					try: () => allocateConsumptionObservation(plan, state, observation),
 				});
 				state = next.state;
+				const completion = input.records.get(observation.id);
 				contributions.push({
 					eventId: EventId.make(observation.id),
 					properties: {
 						contribution: yield* Schema.encodeEffect(Schema.toCodecJson(ConsumptionContribution))(
 							consumptionContribution(next.allocation),
 						),
+						...(completion === undefined ? {} : { completion }),
 					},
 				});
 			}

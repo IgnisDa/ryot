@@ -3,8 +3,8 @@ import { expect } from "bun:test";
 import { AuthRepository } from "@ryot-app/kernel-backend/modules/accounts/auth/repository";
 import { MediaHistoryDocument } from "@ryot-app/media-plugin/shared/media-history";
 import { layer } from "@voila.dev/effect-bun-test";
+import { CryptoHasher } from "bun";
 import { Effect, Layer, Schema } from "effect";
-import type * as SqlConnection from "effect/sql/SqlConnection";
 
 import {
 	handOffLegacyHistory,
@@ -37,17 +37,9 @@ const handOff = (
 		}),
 	);
 
-const insertImportRun = (
-	connection: SqlConnection.Connection,
-	input: { id: string; userId: string; fileName: string; admitted: boolean },
-) =>
-	connection.execute(
-		`INSERT INTO "import_run" ("id", "user_id", "source", "input_summary", "plan")
-		VALUES ($1, $2, 'media-history', jsonb_build_object('source', 'media-history', 'fileNames', jsonb_build_object('uploadToken', $3::text)),
-			CASE WHEN $4 THEN '{"operation": "import", "selection": {}}'::jsonb END)`,
-		[input.id, input.userId, input.fileName, input.admitted],
-		undefined,
-	);
+/** A start under a key that admitted a run returns it, so user A's part reads as admitted. */
+const admittedOrNot = (outcome: "source-not-ready" | "source-unavailable") => (userId: string) =>
+	userId === "user-a" ? "admitted" : outcome;
 
 const decodeDocument = (part: undefined | HistoryPart) =>
 	Schema.decodeEffect(Schema.fromJsonString(MediaHistoryDocument))(
@@ -57,7 +49,7 @@ const decodeDocument = (part: undefined | HistoryPart) =>
 layer(Layer.provideMerge(AuthRepository.layer, legacyDatabaseLayer("legacy_history_handoff")))(
 	(test) => {
 		test.effect(
-			"admits each user's history once across failures, deferrals and restarts, retrying runs that never finished admission",
+			"admits each user's history under its parts' hashes across failures, deferrals and restarts, and drops the staging once no user waits",
 			() =>
 				withReservedConnection((connection) =>
 					Effect.gen(function* () {
@@ -102,28 +94,24 @@ layer(Layer.provideMerge(AuthRepository.layer, legacyDatabaseLayer("legacy_histo
 						]);
 
 						const [userAPart, userBPart] = deferred.map(({ part }) => part);
-						yield* insertImportRun(connection, {
-							id: "run-a",
-							admitted: true,
-							userId: "user-a",
-							fileName: userAPart?.fileName ?? "",
-						});
-						yield* insertImportRun(connection, {
-							id: "run-b",
-							admitted: false,
-							userId: "user-b",
-							fileName: userBPart?.fileName ?? "",
+						const hash = new CryptoHasher("sha256").update(userAPart?.bytes ?? "").digest("hex");
+						expect(userAPart).toMatchObject({
+							hash,
+							fileName: `media-history-${hash.slice(0, 16)}.json`,
 						});
 
 						const waiting: Array<{ userId: string; part: HistoryPart }> = [];
-						yield* handOff(waiting, () => "source-not-ready");
-						expect(waiting).toEqual<unknown>([{ part: userBPart, userId: "user-b" }]);
+						yield* handOff(waiting, admittedOrNot("source-not-ready"));
+						expect(waiting).toEqual<unknown>([
+							{ part: userAPart, userId: "user-a" },
+							{ part: userBPart, userId: "user-b" },
+						]);
 						expect(yield* stagingPresent()).toEqual([{ present: true }]);
 						expect(yield* handoffReports()).toEqual([]);
 
 						const resumed: Array<{ userId: string; part: HistoryPart }> = [];
-						yield* handOff(resumed, () => "source-unavailable");
-						expect(resumed).toEqual<unknown>([{ part: userBPart, userId: "user-b" }]);
+						yield* handOff(resumed, admittedOrNot("source-unavailable"));
+						expect(resumed.map(({ userId }) => userId)).toEqual(["user-a", "user-b"]);
 						expect(yield* stagingPresent()).toEqual([{ present: false }]);
 						expect(yield* handoffReports()).toEqual([
 							{ count: 1, message: "Media history import run(s) hold handed-off records" },

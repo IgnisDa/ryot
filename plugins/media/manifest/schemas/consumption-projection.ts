@@ -36,6 +36,30 @@ const measure = (label: ManifestText, description: string) => ({
 const propertiesSchema: AuthoredAppSchema = {
 	unknownKeys: "strict",
 	fields: {
+		completion: {
+			type: "object",
+			unknownKeys: "strict",
+			label: catalogMessage("property.automatic-completion"),
+			description: "The automatic completion the fold last wrote from this progress",
+			properties: {
+				silent: boolean(
+					catalogMessage("property.silent-history-correction"),
+					"Silent history correction",
+				),
+				subject: {
+					type: "string",
+					validation: { required: true },
+					label: catalogMessage("property.folded-title"),
+					description: "Title whose history the completion was written for",
+				},
+				revision: {
+					type: "integer",
+					validation: { minimum: 0, required: true },
+					label: catalogMessage("property.source-revision"),
+					description: "Progress revision the completion was written from",
+				},
+			},
+		},
 		contribution: {
 			type: "object",
 			unknownKeys: "strict",

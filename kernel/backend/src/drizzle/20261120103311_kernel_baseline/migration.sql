@@ -660,6 +660,7 @@ CREATE TABLE "import_item" (
 );
 --> statement-breakpoint
 CREATE TABLE "import_run" (
+	"admission_key" text,
 	"started_at" timestamp(3) with time zone,
 	"finished_at" timestamp(3) with time zone,
 	"block_deadline" timestamp(3) with time zone,
@@ -1516,6 +1517,7 @@ CREATE INDEX "import_run_user_id_created_at_idx" ON "import_run" ("user_id","cre
 CREATE INDEX "import_run_integration_id_created_at_idx" ON "import_run" ("integration_id","created_at" DESC NULLS LAST);--> statement-breakpoint
 CREATE INDEX "import_run_plugin_installation_id_idx" ON "import_run" ("plugin_installation_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "import_run_integration_active_unique" ON "import_run" ("integration_id") WHERE "integration_lot" = 'yank' and "status" in ('pending', 'blocked', 'running', 'cancelling');--> statement-breakpoint
+CREATE UNIQUE INDEX "import_run_admission_key_unique" ON "import_run" ("user_id","source","admission_key");--> statement-breakpoint
 CREATE INDEX "integration_user_id_created_at_idx" ON "integration" ("user_id","created_at" DESC NULLS LAST);--> statement-breakpoint
 CREATE INDEX "integration_user_id_provider_idx" ON "integration" ("user_id","provider");--> statement-breakpoint
 CREATE INDEX "integration_plugin_installation_id_idx" ON "integration" ("plugin_installation_id");--> statement-breakpoint

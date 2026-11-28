@@ -1,5 +1,6 @@
 import { afterEach, expect } from "bun:test";
 
+import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
 import { RyotClientError } from "@ryot-app/plugin-client-sdk";
 import { DateTime, Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { createTestBackgroundSubmissions } from "@ryot-app/plugin-client-sdk/testing";
@@ -41,6 +42,7 @@ import {
 	mountRyotClient,
 } from "../../../tests/client/test-support";
 import { testMediaCopy } from "../../../tests/client/test-text";
+import { holdsLiteral, readsTableAlias } from "../../../tests/ryotql-test-utils";
 import { MediaSummaryHeader } from "../summary-header";
 import { MediaLogActivityButton } from "./button";
 import { MediaActivityEditSheet } from "./edit-sheet";
@@ -112,8 +114,10 @@ const mountLog = (options: {
 	readonly logger: MediaActivityLogger;
 	readonly settings?: (read: number) => Record<string, unknown>;
 	readonly accept?: (attempt: number) => Effect.Effect<string, RyotClientError>;
-	readonly refresh?: (document: unknown) => Effect.Effect<unknown, RyotClientError>;
-	readonly query?: (document: unknown) => undefined | Effect.Effect<unknown, RyotClientError>;
+	readonly refresh?: (request: PluginExecutionRequest) => Effect.Effect<unknown, RyotClientError>;
+	readonly query?: (
+		request: PluginExecutionRequest,
+	) => undefined | Effect.Effect<unknown, RyotClientError>;
 }) => {
 	const background = createTestBackgroundSubmissions(
 		() =>
@@ -132,16 +136,16 @@ const mountLog = (options: {
 					return options.settings?.(settingsReads) ?? {};
 				}),
 			...background.adapter,
-			query: (document) => {
+			query: (request) => {
 				if (
 					options.refresh !== undefined &&
-					JSON.stringify(bindTestRequest(document)).includes('"logEntity"') &&
+					readsTableAlias(request, "logEntity") &&
 					queries.includes("context")
 				) {
 					queries.push("context");
-					return options.refresh(bindTestRequest(document));
+					return options.refresh(request);
 				}
-				return options.query?.(bindTestRequest(document)) ?? answer(bindTestRequest(document));
+				return options.query?.(request) ?? answer(request);
 			},
 		},
 		<MediaLogActivityButton
@@ -215,8 +219,8 @@ const mountEpisodeEdit = (options: {
 		{
 			...background.adapter,
 			watchEntities,
+			query: activityLogQuery(options.fake),
 			readUserSettings: () => Effect.succeed({}),
-			query: (request) => activityLogQuery(options.fake)(bindTestRequest(request)),
 		},
 		<MediaActivityEditSheet
 			compact
@@ -1198,16 +1202,15 @@ it.live(
 			const mounted = mountLog({
 				fake,
 				logger: show,
-				query: (document) => {
-					const text = JSON.stringify(document);
-					if (!text.includes('"earlierEpisode"')) {
+				query: (request) => {
+					if (!readsTableAlias(request, "earlierEpisode")) {
 						return undefined;
 					}
-					const isA = text.includes('"s2e5"');
+					const isA = holdsLiteral(bindTestRequest(request), "s2e5");
 					started.push(isA ? "A" : "B");
 					return Effect.gen(function* () {
 						yield* Deferred.await(isA ? releaseA : releaseB);
-						const result = yield* answer(document);
+						const result = yield* answer(request);
 						if (isA) {
 							yield* Deferred.succeed(finishedA, undefined);
 						}
@@ -1285,12 +1288,12 @@ it.live(
 			const mounted = mountLog({
 				fake,
 				logger: show,
-				query: (document) => {
-					if (!JSON.stringify(document).includes('"earlierEpisode"')) {
+				query: (request) => {
+					if (!readsTableAlias(request, "earlierEpisode")) {
 						return undefined;
 					}
 					attempts += 1;
-					return answer(document);
+					return answer(request);
 				},
 			});
 			try {
@@ -1337,8 +1340,8 @@ it.live(
 			const mounted = mountLog({
 				fake,
 				logger: show,
-				query: (document) => {
-					if (!JSON.stringify(document).includes('"earlierEpisode"')) {
+				query: (request) => {
+					if (!readsTableAlias(request, "earlierEpisode")) {
 						return undefined;
 					}
 					attempts += 1;
@@ -1346,7 +1349,7 @@ it.live(
 						? Deferred.await(failure).pipe(
 								Effect.andThen(Effect.fail(new RyotClientError({ reason: "query-failed" }))),
 							)
-						: Deferred.await(retry).pipe(Effect.andThen(answer(document)));
+						: Deferred.await(retry).pipe(Effect.andThen(answer(request)));
 				},
 			});
 			try {
@@ -2085,7 +2088,7 @@ it.live(
 			const mounted = mountLog({
 				logger: show,
 				fake: showFake(),
-				refresh: (document) => Deferred.await(release).pipe(Effect.andThen(answer(document))),
+				refresh: (request) => Deferred.await(release).pipe(Effect.andThen(answer(request))),
 			});
 			try {
 				yield* saveQuick(mounted);
@@ -2162,10 +2165,7 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const mounted = mountRyotClient(
-				{
-					watchEntities,
-					query: (request) => activityLogQuery(showFake({ earlier: {} }))(bindTestRequest(request)),
-				},
+				{ watchEntities, query: activityLogQuery(showFake({ earlier: {} })) },
 				<SubmittingLogSheet
 					compact
 					logger={show}

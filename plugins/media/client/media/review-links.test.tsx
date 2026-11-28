@@ -352,7 +352,7 @@ describe("review links", () => {
 											]),
 										},
 									})
-								: base(bindTestRequest(document)),
+								: base(document),
 					},
 					<fixtureSchema.Activity
 						compact
