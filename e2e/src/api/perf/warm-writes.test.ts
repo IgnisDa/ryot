@@ -12,19 +12,13 @@ import {
 	WorkoutSetLotSchema,
 } from "@ryot-app/fitness-plugin/workout-set";
 import {
-	MediaActivityDeleteInput,
-	MediaActivityEditOutput,
-	type MediaActivityEntry,
-	MediaActivityLogInput,
-	MediaActivityLogOutput,
-} from "@ryot-app/media-plugin/shared/media-activity-operations";
-import {
-	MediaReviewCreateInput,
-	MediaReviewDeleteInput,
-	MediaReviewOutput,
-} from "@ryot-app/media-plugin/shared/media-review-operations";
-import { PLUGIN_PACKAGE_ID } from "@ryot-app/media-plugin/shared/plugin-identity";
-import { defineOperationRecipe, type OperationRecipe } from "@ryot-app/plugin-kit/operations";
+	mediaActivityDeleteRecipe,
+	mediaActivityLogRecipe,
+	mediaReviewCreateRecipe,
+	mediaReviewDeleteRecipe,
+} from "@ryot-app/media-plugin/contracts/operation-recipes";
+import type { MediaActivityEntry } from "@ryot-app/media-plugin/shared/media-activity-operations";
+import type { OperationRecipe } from "@ryot-app/plugin-kit/operations";
 import { Effect, Predicate, Schema } from "effect";
 import type { HttpClient } from "effect/http";
 
@@ -49,31 +43,6 @@ const WARMUP = Number(process.env.WARM_WRITES_WARMUP ?? "3");
 const SAMPLES = Number(process.env.WARM_WRITES_SAMPLES ?? "20");
 const ONLY = process.env.WARM_WRITES_ONLY?.split(",").filter(Boolean);
 const USER_RANKS = (process.env.WARM_WRITES_USER_RANKS ?? "0").split(",").map(Number);
-
-const reviewCreate = defineOperationRecipe({
-	output: MediaReviewOutput,
-	packageId: PLUGIN_PACKAGE_ID,
-	input: MediaReviewCreateInput,
-	operationSlug: "media-review-create",
-});
-const reviewDelete = defineOperationRecipe({
-	output: MediaReviewOutput,
-	packageId: PLUGIN_PACKAGE_ID,
-	input: MediaReviewDeleteInput,
-	operationSlug: "media-review-delete",
-});
-const activityLog = defineOperationRecipe({
-	packageId: PLUGIN_PACKAGE_ID,
-	input: MediaActivityLogInput,
-	output: MediaActivityLogOutput,
-	operationSlug: "media-activity-log",
-});
-const activityDelete = defineOperationRecipe({
-	packageId: PLUGIN_PACKAGE_ID,
-	output: MediaActivityEditOutput,
-	input: MediaActivityDeleteInput,
-	operationSlug: "media-activity-delete",
-});
 
 type PerfDatabase = Effect.Success<typeof perfDatabase>;
 type Write<A> = Effect.Effect<A, unknown, HttpClient.HttpClient>;
@@ -160,9 +129,9 @@ const reviewScenario = Effect.fn("reviewScenario")(function* (
 	let eventId = target.id;
 	return {
 		info: { subjectHistory: target.history },
-		act: (client) => commit(client, reviewDelete, { ...submission(), eventId }),
+		act: (client) => commit(client, mediaReviewDeleteRecipe, { ...submission(), eventId }),
 		undo: (client) =>
-			commit(client, reviewCreate, {
+			commit(client, mediaReviewCreateRecipe, {
 				entityId: target.entityId,
 				text: properties.text ?? null,
 				rating: properties.rating ?? null,
@@ -179,9 +148,10 @@ const activityScenario = (info: Scenario["info"], entry: MediaActivityEntry): Sc
 	let created: readonly string[] = [];
 	return {
 		info,
-		undo: (client) => commit(client, activityDelete, { ...submission(), eventIds: created }),
+		undo: (client) =>
+			commit(client, mediaActivityDeleteRecipe, { ...submission(), eventIds: created }),
 		act: (client) =>
-			commit(client, activityLog, { ...submission(), entry }).pipe(
+			commit(client, mediaActivityLogRecipe, { ...submission(), entry }).pipe(
 				Effect.tap((changes) =>
 					Effect.sync(() => {
 						created = eventIds(changes);
