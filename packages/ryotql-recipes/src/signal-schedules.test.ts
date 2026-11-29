@@ -295,14 +295,14 @@ describe("signal schedule read schemas", () => {
 						and(
 							eq(column(target, "id"), column(link, "targetEntityId")),
 							or(
-								eq(column(target, "entitySchemaSlug"), literal("book")),
-								inArray(column(target, "entitySchemaSlug"), [literal("movie"), literal("show")]),
+								eq(column(target, "entitySchemaSlug"), literal("journal")),
+								inArray(column(target, "entitySchemaSlug"), [literal("item"), literal("task")]),
 							),
 						),
 					),
 				],
 			}),
-		).toEqual(["book", "linked-to", "movie", "record", "show"]);
+		).toEqual(["item", "journal", "linked-to", "record", "task"]);
 	});
 
 	it("leaves a table without a schema condition unbounded", () => {

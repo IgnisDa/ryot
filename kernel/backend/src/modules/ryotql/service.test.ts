@@ -369,7 +369,7 @@ layer(makeServiceLayer())((test) => {
 					});
 
 				const branched = yield* execute({
-					where: eq(slug, literal("watched")),
+					where: eq(slug, literal("logged")),
 					orderBy: [ascending(slug), descending(events)],
 					fields: [
 						field("slug", slug),

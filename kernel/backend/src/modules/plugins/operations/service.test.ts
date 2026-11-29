@@ -1476,8 +1476,8 @@ const returnedChanges = {
 				{
 					kind: "create",
 					properties: {},
-					itemIdentity: "review",
-					eventSchemaSlug: "review",
+					itemIdentity: "entry",
+					eventSchemaSlug: "entry",
 					entity: { kind: "existing", entityId: "entity-1" },
 				},
 			],
@@ -1507,9 +1507,7 @@ layer(
 				};
 				const receipt = {
 					result: "saved",
-					committed: {
-						events: [{ itemIdentity: "review", eventId: EventId.make("event-review") }],
-					},
+					committed: { events: [{ itemIdentity: "entry", eventId: EventId.make("event-entry") }] },
 				};
 				expect(yield* service.invoke(request)).toEqual(receipt);
 				expect(yield* service.invoke(request)).toEqual(receipt);
