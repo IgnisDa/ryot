@@ -2,7 +2,7 @@ import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
@@ -83,9 +83,9 @@ function PluginManagement() {
 	const content = (() => {
 		if (query.status === "pending") {
 			return (
-				<p role="status" className="text-sm text-text-muted">
+				<StatusMessage tone="pending" className="text-sm">
 					{t(kernelMessage("client.route.settings.plugins.loading"))}
-				</p>
+				</StatusMessage>
 			);
 		}
 		if (query.status === "error") {

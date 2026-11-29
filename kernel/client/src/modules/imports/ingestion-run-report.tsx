@@ -1,7 +1,7 @@
 import type { Message } from "@ryot-app/i18n/message";
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { ProgressBar } from "@ryot-app/plugin-ui-sdk";
+import { ProgressBar, Spinner } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import type { ImportRunSummary } from "@ryot-app/ryotql-recipes/import-runs";
 
@@ -141,12 +141,7 @@ export function IngestionRunReport(props: {
 					{status === "completed" && !completedWithIssues && (
 						<AppIcon size={18} name="circle-check" className="shrink-0 text-success" />
 					)}
-					{showSpinner && (
-						<span
-							aria-hidden="true"
-							className="size-4 shrink-0 animate-spin rounded-full border-2 border-accent border-e-transparent motion-reduce:animate-none"
-						/>
-					)}
+					{showSpinner && <Spinner className="text-accent" />}
 					{t(title)}
 				</h2>
 				{notice ? (

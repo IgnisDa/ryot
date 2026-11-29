@@ -12,6 +12,7 @@ import {
 	LoadMoreButton,
 	Menu,
 	type MenuItem,
+	StatusMessage,
 	TextField,
 	useFieldEscape,
 } from "@ryot-app/plugin-ui-sdk";
@@ -75,17 +76,19 @@ function UserPageStatus(props: {
 }) {
 	const t = useT();
 	if (props.state === "loading") {
-		return <p role="status">{t(kernelMessage("client.instance-admin.users.loading"))}</p>;
+		return (
+			<StatusMessage tone="pending">
+				{t(kernelMessage("client.instance-admin.users.loading"))}
+			</StatusMessage>
+		);
 	}
 	return (
-		<div className="grid justify-items-center gap-3">
-			<p role="alert" className="text-danger">
-				{t(kernelMessage("client.instance-admin.users.load-failed"))}
-			</p>
-			<Button type="button" variant="secondary" onClick={props.onRetry}>
-				{t(kernelMessage("common.action.retry"))}
-			</Button>
-		</div>
+		<StatusMessage
+			tone="error"
+			action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.retry")) }}
+		>
+			{t(kernelMessage("client.instance-admin.users.load-failed"))}
+		</StatusMessage>
 	);
 }
 

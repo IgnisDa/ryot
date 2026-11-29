@@ -17,6 +17,7 @@ import {
 	Field,
 	LoadMoreButton,
 	Notice,
+	StatusMessage,
 	TextField,
 } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
@@ -136,22 +137,20 @@ function CollectionOptions(props: {
 		result.error instanceof PaginationError ? (
 			<Notice tone="danger">{t(kernelMessage("client.collections.picker.more-failed"))}</Notice>
 		) : (
-			<Notice
-				tone="danger"
-				action={
-					<Button variant="secondary" onClick={result.retry}>
-						{t(kernelMessage("common.action.retry"))}
-					</Button>
-				}
+			<StatusMessage
+				tone="error"
+				action={{ onClick: result.retry, label: t(kernelMessage("common.action.retry")) }}
 			>
 				{t(kernelMessage("client.collections.picker.load-failed"))}
-			</Notice>
+			</StatusMessage>
 		);
 	if (result.pages.length === 0) {
 		return result.isError ? (
 			errorNotice
 		) : (
-			<p role="status">{t(kernelMessage("client.collections.picker.loading"))}</p>
+			<StatusMessage tone="pending">
+				{t(kernelMessage("client.collections.picker.loading"))}
+			</StatusMessage>
 		);
 	}
 	if (items.length === 0 && result.pageParams[0] === undefined) {

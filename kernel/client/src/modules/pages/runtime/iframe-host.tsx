@@ -676,7 +676,9 @@ export function PageIframeHost(props: {
 			{frameStatus === "ready" ? null : (
 				<div className="absolute inset-0">
 					{props.embedded ? (
-						<p role="status">{t(kernelMessage("client.pages.preview.loading"))}</p>
+						<StatusMessage tone="pending">
+							{t(kernelMessage("client.pages.preview.loading"))}
+						</StatusMessage>
 					) : (
 						<ClientPageLoading
 							{...chrome}

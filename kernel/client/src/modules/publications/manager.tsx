@@ -30,6 +30,7 @@ import {
 	LoadMoreButton,
 	Notice,
 	Select,
+	StatusMessage,
 	Switch,
 	TextArea,
 } from "@ryot-app/plugin-ui-sdk";
@@ -143,14 +144,12 @@ export function PublicationsManager(props: {
 				</Button>
 			</div>
 			{query.isError && publications.length === 0 ? (
-				<Notice
-					tone="danger"
-					action={
-						<Button onClick={query.refetch}>{t(kernelMessage("common.action.retry"))}</Button>
-					}
+				<StatusMessage
+					tone="error"
+					action={{ onClick: query.refetch, label: t(kernelMessage("common.action.retry")) }}
 				>
 					{t(kernelMessage("client.publications.manager.load-failed"))}
-				</Notice>
+				</StatusMessage>
 			) : null}
 			{!query.isPending && !query.isError && publications.length === 0 ? (
 				<EmptyState
@@ -257,14 +256,12 @@ function PublicationEditor(props: {
 				]}
 			/>
 			{pages.isError ? (
-				<Notice
-					tone="danger"
-					action={
-						<Button onClick={pages.refetch}>{t(kernelMessage("common.action.retry"))}</Button>
-					}
+				<StatusMessage
+					tone="error"
+					action={{ onClick: pages.refetch, label: t(kernelMessage("common.action.retry")) }}
 				>
 					{t(kernelMessage("client.page-authoring.list.load-failed"))}
-				</Notice>
+				</StatusMessage>
 			) : null}
 			{pages.data?.pageInfo.hasMore === true ? (
 				<LoadMoreButton

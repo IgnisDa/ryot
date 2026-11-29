@@ -20,6 +20,7 @@ import {
 	LoadMoreButton,
 	MenuButton,
 	Notice,
+	StatusMessage,
 	TextField,
 } from "@ryot-app/plugin-ui-sdk";
 import {
@@ -219,16 +220,12 @@ export function AssistantConversation(props: {
 					</Notice>
 				) : null}
 				{transcript.isError ? (
-					<Notice
-						tone="danger"
-						action={
-							<Button onClick={transcript.refetch}>
-								{t(kernelMessage("common.action.retry"))}
-							</Button>
-						}
+					<StatusMessage
+						tone="error"
+						action={{ onClick: transcript.refetch, label: t(kernelMessage("common.action.retry")) }}
 					>
 						{t(kernelMessage("client.assistant.thread.load-failed"))}
-					</Notice>
+					</StatusMessage>
 				) : null}
 				{transcript.hasNextPage ? (
 					<LoadMoreButton
@@ -238,9 +235,9 @@ export function AssistantConversation(props: {
 					/>
 				) : null}
 				{transcript.isPending ? (
-					<p role="status" className="text-sm text-text-muted">
+					<StatusMessage tone="pending" className="text-sm">
 						{t(kernelMessage("client.assistant.thread.loading"))}
-					</p>
+					</StatusMessage>
 				) : null}
 				{turns.map((turn) => (
 					<AssistantTurn

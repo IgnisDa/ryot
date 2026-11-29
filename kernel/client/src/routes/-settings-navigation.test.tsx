@@ -634,7 +634,7 @@ describe("account settings", () => {
 
 				yield* Effect.promise(() => screen.findByText("Could not load your account."));
 				retry = true;
-				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+				fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
 				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
 				expect(sessionReads).toBeGreaterThan(2);

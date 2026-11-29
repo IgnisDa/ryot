@@ -2,7 +2,7 @@ import { ASSISTANT_DEFAULT_MODEL_LIMITS } from "@ryot-app/contract/modules/assis
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Card, Field, Notice, TextField } from "@ryot-app/plugin-ui-sdk";
+import { Button, Card, Field, Notice, StatusMessage, TextField } from "@ryot-app/plugin-ui-sdk";
 import { Effect } from "effect";
 import { useState } from "react";
 
@@ -38,14 +38,12 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 		<Card className="grid gap-4">
 			<p>{t(kernelMessage("client.assistant.provider.intro", { name: ASSISTANT_NAME }))}</p>
 			{provider.isError ? (
-				<Notice
-					tone="danger"
-					action={
-						<Button onClick={provider.refetch}>{t(kernelMessage("common.action.retry"))}</Button>
-					}
+				<StatusMessage
+					tone="error"
+					action={{ onClick: provider.refetch, label: t(kernelMessage("common.action.retry")) }}
 				>
 					{t(kernelMessage("client.assistant.provider.load-failed"))}
-				</Notice>
+				</StatusMessage>
 			) : null}
 			{provider.data !== undefined ? (
 				<p>
@@ -60,7 +58,9 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 				</p>
 			) : null}
 			{provider.isPending ? (
-				<p role="status">{t(kernelMessage("client.assistant.provider.loading"))}</p>
+				<StatusMessage tone="pending">
+					{t(kernelMessage("client.assistant.provider.loading"))}
+				</StatusMessage>
 			) : null}
 			{props.disabled ? (
 				<Notice tone="info">{t(kernelMessage("client.assistant.provider.demo-disabled"))}</Notice>

@@ -3,7 +3,7 @@ import { useFormatters, useT } from "@ryot-app/i18n/react";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { nextPageCursor, paginationItems, usePagination } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Eyebrow, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
+import { Button, Eyebrow, LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { DataTable, type DataTableColumn } from "@ryot-app/plugin-ui-sdk/table";
 import { Cause, Effect, Option } from "effect";
 import { useRef, useState } from "react";
@@ -155,7 +155,9 @@ export function ServerLogsView(props: {
 				</Button>
 			</div>
 			{!unauthorized && pagination.isPending && (
-				<p role="status">{t(kernelMessage("client.instance-admin.logs.loading"))}</p>
+				<StatusMessage tone="pending">
+					{t(kernelMessage("client.instance-admin.logs.loading"))}
+				</StatusMessage>
 			)}
 			{!unauthorized &&
 				pagination.errorOperation !== null &&
@@ -194,9 +196,9 @@ export function ServerLogsView(props: {
 				</div>
 			)}
 			{pagination.isFetchingNextPage && (
-				<p role="status" className="mt-4 text-center text-sm text-text-muted">
+				<StatusMessage tone="pending" className="mt-4 text-center text-sm">
 					{t(kernelMessage("client.instance-admin.logs.loading-more"))}
-				</p>
+				</StatusMessage>
 			)}
 			{!unauthorized && pagination.errorOperation === "append" && (
 				<div className="mt-5 grid justify-items-center gap-3">

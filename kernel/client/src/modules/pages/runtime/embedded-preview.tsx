@@ -4,7 +4,7 @@ import { useT } from "@ryot-app/i18n/react";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { createRyotHostQuery, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Notice } from "@ryot-app/plugin-ui-sdk";
+import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { createUuid } from "@ryot-app/ts-utils/uuid";
 import { useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
@@ -54,20 +54,20 @@ export function EmbeddedPagePreview(props: {
 	};
 	if (preview.isError) {
 		return (
-			<Notice
-				tone="danger"
-				action={<Button onClick={retry}>{t(kernelMessage("common.action.retry"))}</Button>}
+			<StatusMessage
+				tone="error"
+				action={{ onClick: retry, label: t(kernelMessage("common.action.retry")) }}
 			>
 				{t(kernelMessage("client.pages.preview.unavailable"))}
-			</Notice>
+			</StatusMessage>
 		);
 	}
 	const prepared = preview.data;
 	if (prepared === undefined || preview.isFetching) {
 		return (
-			<p role="status" className="text-sm text-text-muted">
+			<StatusMessage tone="pending" className="text-sm">
 				{t(kernelMessage("client.pages.preview.loading"))}
-			</p>
+			</StatusMessage>
 		);
 	}
 	const { identity } = props;

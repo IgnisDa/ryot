@@ -2,6 +2,7 @@ import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
 
 import { RUN_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 
@@ -34,8 +35,8 @@ export function NotificationTestOutcome(props: { readonly id: string }) {
 				: outcomeLabels[result.outcome];
 	}
 	return (
-		<p role="status" className="mt-3 text-sm text-text-muted">
+		<StatusMessage className="mt-3 text-sm" tone={outcome.isError ? "error" : "pending"}>
 			{t(detail)}
-		</p>
+		</StatusMessage>
 	);
 }

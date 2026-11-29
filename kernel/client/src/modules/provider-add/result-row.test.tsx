@@ -80,8 +80,7 @@ describe("provider search result row", () => {
 		);
 		const status = screen.getByRole("status", { name: "Adding Fixture item" });
 		expect(status.textContent).toContain("Adding…");
-		const spinner = status.querySelector('[aria-hidden="true"]');
-		expect(spinner?.classList.contains("motion-reduce:animate-none")).toBe(true);
+		expect(status.querySelector('[aria-hidden="true"]')).not.toBeNull();
 		expect(view.container.firstElementChild?.getAttribute("aria-busy")).toBe("true");
 
 		view.rerender(

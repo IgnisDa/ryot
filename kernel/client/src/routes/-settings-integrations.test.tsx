@@ -907,7 +907,7 @@ describe("integration detail", () => {
 					"https://edited.example",
 				);
 				current = [libraryProvider];
-				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+				fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Check setup again" }));
 				expect(screen.queryByText("This service is no longer available.")).toBeNull();
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Base URL" }).value).toBe(

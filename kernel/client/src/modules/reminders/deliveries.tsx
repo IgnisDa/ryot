@@ -5,7 +5,7 @@ import {
 	paginationItems,
 	useRyotInfiniteQuery,
 } from "@ryot-app/plugin-client-sdk/react";
-import { Button, LoadMoreButton, Notice } from "@ryot-app/plugin-ui-sdk";
+import { LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import clsx from "clsx";
 
 import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
@@ -61,19 +61,17 @@ export function ReminderDeliveries(props: {
 			className="grid gap-2 rounded-md bg-surface-2 px-3 py-2.5 text-label text-text"
 		>
 			{query.isPending ? (
-				<p role="status">{t(kernelMessage("client.reminders.delivery.loading"))}</p>
+				<StatusMessage tone="pending">
+					{t(kernelMessage("client.reminders.delivery.loading"))}
+				</StatusMessage>
 			) : null}
 			{query.isError ? (
-				<Notice
-					tone="danger"
-					action={
-						<Button size="sm" variant="secondary" onClick={query.retry}>
-							{t(kernelMessage("common.action.retry"))}
-						</Button>
-					}
+				<StatusMessage
+					tone="error"
+					action={{ onClick: query.retry, label: t(kernelMessage("common.action.retry")) }}
 				>
 					{t(kernelMessage("client.reminders.delivery.load-failed"))}
-				</Notice>
+				</StatusMessage>
 			) : null}
 			{!query.isPending && items.length === 0 ? (
 				<p className="text-text-muted">{t(kernelMessage("client.reminders.delivery.empty"))}</p>

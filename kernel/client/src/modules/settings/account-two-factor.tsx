@@ -40,14 +40,12 @@ function AccountTwoFactorContent(props: Parameters<typeof AccountTwoFactor>[0]) 
 				{t(kernelMessage("client.settings.account.two-factor.loading"))}
 			</StatusMessage>
 		) : (
-			<div className="flex flex-col items-start gap-3">
-				<StatusMessage tone="error">
-					{t(kernelMessage("client.settings.account.two-factor.load-failed"))}
-				</StatusMessage>
-				<Button type="button" variant="secondary" onClick={props.onRetry}>
-					{t(kernelMessage("common.action.try-again"))}
-				</Button>
-			</div>
+			<StatusMessage
+				tone="error"
+				action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.retry")) }}
+			>
+				{t(kernelMessage("client.settings.account.two-factor.load-failed"))}
+			</StatusMessage>
 		);
 	}
 

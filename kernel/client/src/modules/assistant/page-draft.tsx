@@ -8,7 +8,7 @@ import { formatDisplayText } from "@ryot-app/i18n/format";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Badge, Button, Dialog, Notice, tabId, Tabs } from "@ryot-app/plugin-ui-sdk";
+import { Badge, Button, Dialog, Notice, StatusMessage, tabId, Tabs } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-app/ts-utils/uuid";
 import { useNavigate } from "@tanstack/react-router";
@@ -138,13 +138,13 @@ function DraftSource(props: { readonly pageId: string }) {
 	const page = useRyotQuery(pageQuery, { reload: 0, pageId: props.pageId });
 	if (page.data == null) {
 		return (
-			<p role="status" className="text-sm text-text-muted">
+			<StatusMessage className="text-sm" tone={page.isError ? "error" : "pending"}>
 				{t(
 					page.isError
 						? kernelMessage("client.assistant.draft.source-unavailable")
 						: kernelMessage("client.assistant.draft.source-loading"),
 				)}
-			</p>
+			</StatusMessage>
 		);
 	}
 	return (

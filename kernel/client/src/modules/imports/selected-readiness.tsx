@@ -7,7 +7,7 @@ import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { type RyotQueryResult, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { evaluateImportSourceReadiness } from "@ryot-app/ryotql-recipes/import-sources";
 import { Result } from "effect";
 import type { ReactNode } from "react";
@@ -53,22 +53,23 @@ export function SelectedReadiness(props: {
 	let notice: ReactNode;
 	if (query.status === "error" || props.evaluationFailed) {
 		notice = (
-			<p role="status" className="text-sm text-text-muted">
-				{t(kernelMessage("client.imports.setup-check-failed"))}{" "}
-				<Button variant="secondary" onClick={query.refetch}>
-					{t(kernelMessage("common.action.try-again"))}
-				</Button>
-			</p>
+			<StatusMessage
+				tone="error"
+				className="text-sm"
+				action={{ onClick: query.refetch, label: t(kernelMessage("common.action.retry")) }}
+			>
+				{t(kernelMessage("client.imports.setup-check-failed"))}
+			</StatusMessage>
 		);
 	} else if (readiness === undefined) {
 		notice = (
-			<p role="status" className="text-sm text-text-muted">
+			<StatusMessage tone="pending" className="text-sm">
 				{t(
 					query.status === "success"
 						? props.missingLabel
 						: kernelMessage("client.imports.checking-setup"),
 				)}
-			</p>
+			</StatusMessage>
 		);
 	} else {
 		notice = <IngestionReadinessNotice readiness={readiness} scope={props.scope ?? null} />;

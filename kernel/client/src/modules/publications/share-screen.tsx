@@ -96,14 +96,12 @@ export function ShareSheet(props: {
 		content = null;
 	} else if (publications.data === undefined) {
 		content = publications.isError ? (
-			<Notice
-				tone="danger"
-				action={
-					<Button onClick={publications.refetch}>{t(kernelMessage("common.action.retry"))}</Button>
-				}
+			<StatusMessage
+				tone="error"
+				action={{ onClick: publications.refetch, label: t(kernelMessage("common.action.retry")) }}
 			>
 				{t(kernelMessage("client.publications.share.load-failed"))}
-			</Notice>
+			</StatusMessage>
 		) : (
 			<StatusMessage tone="pending">
 				{t(kernelMessage("client.publications.share.loading"))}
@@ -211,12 +209,12 @@ function PublishDefaultsGate(
 	const t = useT();
 	if (props.defaults === undefined) {
 		return props.isError ? (
-			<Notice
-				tone="danger"
-				action={<Button onClick={props.onRetry}>{t(kernelMessage("common.action.retry"))}</Button>}
+			<StatusMessage
+				tone="error"
+				action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.retry")) }}
 			>
 				{t(kernelMessage("client.publications.share.defaults-failed"))}
-			</Notice>
+			</StatusMessage>
 		) : (
 			<StatusMessage tone="pending">{t(kernelMessage("common.status.loading"))}</StatusMessage>
 		);

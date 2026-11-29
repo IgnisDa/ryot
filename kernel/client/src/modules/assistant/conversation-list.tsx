@@ -7,7 +7,7 @@ import {
 	paginationItems,
 	useRyotInfiniteQuery,
 } from "@ryot-app/plugin-client-sdk/react";
-import { Button, LoadMoreButton, Notice } from "@ryot-app/plugin-ui-sdk";
+import { LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
 
@@ -68,16 +68,15 @@ export function AssistantConversationList(props: {
 			aria-label={t(kernelMessage("client.assistant.conversations.label"))}
 		>
 			{conversations.isError ? (
-				<Notice
-					tone="danger"
-					action={
-						<Button onClick={conversations.refetch}>
-							{t(kernelMessage("common.action.retry"))}
-						</Button>
-					}
+				<StatusMessage
+					tone="error"
+					action={{
+						onClick: conversations.refetch,
+						label: t(kernelMessage("common.action.retry")),
+					}}
 				>
 					{t(kernelMessage("client.assistant.conversations.load-failed"))}
-				</Notice>
+				</StatusMessage>
 			) : null}
 			{items.length === 0 && !conversations.isPending && !conversations.isError ? (
 				<p className="px-2.5 py-4 text-label text-text-subtle">

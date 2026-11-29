@@ -1,6 +1,6 @@
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
 
 import { SettingsSection } from "#/modules/settings/settings-section";
 import { versionUrl } from "#/modules/settings/version-url";
@@ -68,13 +68,11 @@ function ServerVersion(props: AboutVersionsProps) {
 		);
 	}
 	return (
-		<div className="flex flex-col items-start gap-3">
-			<StatusMessage tone="error">
-				{t(kernelMessage("client.settings.about.version.load-failed"))}
-			</StatusMessage>
-			<Button type="button" variant="secondary" onClick={props.onRetry}>
-				{t(kernelMessage("common.action.try-again"))}
-			</Button>
-		</div>
+		<StatusMessage
+			tone="error"
+			action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.retry")) }}
+		>
+			{t(kernelMessage("client.settings.about.version.load-failed"))}
+		</StatusMessage>
 	);
 }

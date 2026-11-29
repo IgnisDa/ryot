@@ -22,6 +22,7 @@ import {
 	RadioGroup,
 	RowGroup,
 	SearchField,
+	StatusMessage,
 } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon, appIconNames } from "@ryot-app/plugin-ui-sdk/icon";
 import type { PageRecord } from "@ryot-app/ryotql-recipes/pages";
@@ -107,14 +108,12 @@ export function PagesManager(props: { readonly disabled: boolean }) {
 				/>
 			)}
 			{query.isError && (
-				<Notice
-					tone="danger"
-					action={
-						<Button onClick={query.refetch}>{t(kernelMessage("common.action.retry"))}</Button>
-					}
+				<StatusMessage
+					tone="error"
+					action={{ onClick: query.refetch, label: t(kernelMessage("common.action.retry")) }}
 				>
 					{t(kernelMessage("client.page-authoring.list.load-failed"))}
-				</Notice>
+				</StatusMessage>
 			)}
 			{!query.isPending && !query.isError && pages.length === 0 && (
 				<EmptyState
@@ -174,44 +173,6 @@ function DocsLink() {
 	);
 }
 
-function PageDetails(props: {
-	readonly pageId: string;
-	readonly disabled: boolean;
-	readonly onDone: () => void;
-}) {
-	const t = useT();
-	const [reload, setReload] = useState(0);
-	const query = useRyotQuery(pageQuery, { reload, pageId: props.pageId });
-	if (query.isError) {
-		return (
-			<Notice
-				tone="danger"
-				action={<Button onClick={query.refetch}>{t(kernelMessage("common.action.retry"))}</Button>}
-			>
-				{t(kernelMessage("client.page-authoring.page.load-failed"))}
-			</Notice>
-		);
-	}
-	if (query.data === undefined) {
-		return <p role="status">{t(kernelMessage("client.page-authoring.page.loading"))}</p>;
-	}
-	if (query.data === null) {
-		return (
-			<Notice tone="danger">{t(kernelMessage("client.page-authoring.error.not-found"))}</Notice>
-		);
-	}
-	return (
-		<PageEditor
-			page={query.data}
-			onDone={props.onDone}
-			disabled={props.disabled}
-			onRefresh={query.refetch}
-			key={`${props.pageId}:${reload}`}
-			onReload={() => setReload((value) => value + 1)}
-		/>
-	);
-}
-
 function PageStatus(props: {
 	readonly slug?: string;
 	readonly draftRevision: number;
@@ -244,6 +205,48 @@ function PageStatus(props: {
 				</Badge>
 			)}
 		</div>
+	);
+}
+
+function PageDetails(props: {
+	readonly pageId: string;
+	readonly disabled: boolean;
+	readonly onDone: () => void;
+}) {
+	const t = useT();
+	const [reload, setReload] = useState(0);
+	const query = useRyotQuery(pageQuery, { reload, pageId: props.pageId });
+	if (query.isError) {
+		return (
+			<StatusMessage
+				tone="error"
+				action={{ onClick: query.refetch, label: t(kernelMessage("common.action.retry")) }}
+			>
+				{t(kernelMessage("client.page-authoring.page.load-failed"))}
+			</StatusMessage>
+		);
+	}
+	if (query.data === undefined) {
+		return (
+			<StatusMessage tone="pending">
+				{t(kernelMessage("client.page-authoring.page.loading"))}
+			</StatusMessage>
+		);
+	}
+	if (query.data === null) {
+		return (
+			<Notice tone="danger">{t(kernelMessage("client.page-authoring.error.not-found"))}</Notice>
+		);
+	}
+	return (
+		<PageEditor
+			page={query.data}
+			onDone={props.onDone}
+			disabled={props.disabled}
+			onRefresh={query.refetch}
+			key={`${props.pageId}:${reload}`}
+			onReload={() => setReload((value) => value + 1)}
+		/>
 	);
 }
 

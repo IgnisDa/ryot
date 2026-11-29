@@ -2,6 +2,7 @@ import type { EntityId } from "@ryot-app/contract/schema/brands";
 import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { Spinner } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { EntityArtWell } from "@ryot-app/plugin-ui-sdk/sync";
 import { Link } from "@tanstack/react-router";
@@ -105,14 +106,7 @@ function ResultAction(props: {
 					}),
 				)}
 			>
-				{importing ? (
-					<span
-						aria-hidden="true"
-						className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none"
-					/>
-				) : (
-					<AppIcon size={14} name="clock" />
-				)}
+				{importing ? <Spinner className="size-3.5" /> : <AppIcon size={14} name="clock" />}
 				{t(
 					importing
 						? kernelMessage("client.provider-add.row.adding")

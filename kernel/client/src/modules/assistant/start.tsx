@@ -1,7 +1,7 @@
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Eyebrow, Notice } from "@ryot-app/plugin-ui-sdk";
+import { Eyebrow, Notice, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
@@ -51,14 +51,12 @@ export function AssistantStart(props: {
 				</div>
 			</div>
 			{provider.isError ? (
-				<Notice
-					tone="danger"
-					action={
-						<Button onClick={provider.refetch}>{t(kernelMessage("common.action.retry"))}</Button>
-					}
+				<StatusMessage
+					tone="error"
+					action={{ onClick: provider.refetch, label: t(kernelMessage("common.action.retry")) }}
 				>
 					{t(kernelMessage("client.assistant.provider.load-failed"))}
-				</Notice>
+				</StatusMessage>
 			) : null}
 			{provider.data === null ? (
 				<Notice

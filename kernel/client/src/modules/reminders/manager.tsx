@@ -18,6 +18,7 @@ import {
 	Notice,
 	SegmentedControl,
 	Skeleton,
+	StatusMessage,
 } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import type { RemindersResult } from "@ryot-app/ryotql-recipes/reminders";
@@ -219,16 +220,12 @@ export function ReminderManager(props: {
 				</Notice>
 			) : null}
 			{query.isError ? (
-				<Notice
-					tone="danger"
-					action={
-						<Button size="sm" variant="secondary" onClick={query.retry}>
-							{t(kernelMessage("common.action.retry"))}
-						</Button>
-					}
+				<StatusMessage
+					tone="error"
+					action={{ onClick: query.retry, label: t(kernelMessage("common.action.retry")) }}
 				>
 					{t(kernelMessage("client.reminders.load-failed"))}
-				</Notice>
+				</StatusMessage>
 			) : null}
 			{query.isPending ? (
 				<div

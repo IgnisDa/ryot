@@ -2,7 +2,7 @@ import type { Formatters } from "@ryot-app/i18n/formatters";
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { nextPageCursor, paginationItems, usePagination } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Eyebrow, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
+import { Button, Eyebrow, LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { Effect } from "effect";
@@ -80,19 +80,18 @@ export function MigrationReportView(props: {
 				</div>
 			)}
 			{pagination.isPending || pagination.isFetchingNextPage ? (
-				<p role="status" className="py-12 text-center text-sm text-text-muted">
+				<StatusMessage tone="pending" className="py-12 text-center text-sm">
 					{t(kernelMessage("client.instance-admin.migration-report.loading"))}
-				</p>
+				</StatusMessage>
 			) : null}
 			{pagination.errorOperation !== null && (
-				<div className="grid justify-items-center gap-4 py-10 text-center">
-					<p role="alert" className="text-sm text-danger">
-						{t(kernelMessage("client.instance-admin.migration-report.load-failed"))}
-					</p>
-					<Button type="button" variant="secondary" onClick={pagination.retry}>
-						{t(kernelMessage("common.action.retry"))}
-					</Button>
-				</div>
+				<StatusMessage
+					tone="error"
+					className="text-sm"
+					action={{ onClick: pagination.retry, label: t(kernelMessage("common.action.retry")) }}
+				>
+					{t(kernelMessage("client.instance-admin.migration-report.load-failed"))}
+				</StatusMessage>
 			)}
 			{pagination.hasNextPage && pagination.errorOperation !== "append" && (
 				<div className="mt-5 flex justify-center">

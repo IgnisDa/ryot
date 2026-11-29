@@ -12,7 +12,14 @@ import {
 	useRyotInfiniteQuery,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Card, Dialog, LoadMoreButton, Notice, RatingValue } from "@ryot-app/plugin-ui-sdk";
+import {
+	Button,
+	Card,
+	Dialog,
+	LoadMoreButton,
+	RatingValue,
+	StatusMessage,
+} from "@ryot-app/plugin-ui-sdk";
 import { useRef, useState } from "react";
 
 import { collectionHeaderQuery } from "#/modules/collections/collection-header";
@@ -147,15 +154,17 @@ function CollectionReviews(props: {
 				{t(kernelMessage("client.collections.reviews.post"))}
 			</Button>
 			{query.isPending ? (
-				<p role="status">{t(kernelMessage("client.collections.reviews.loading"))}</p>
+				<StatusMessage tone="pending">
+					{t(kernelMessage("client.collections.reviews.loading"))}
+				</StatusMessage>
 			) : null}
 			{query.isError ? (
-				<Notice
-					tone="danger"
-					action={<Button onClick={query.retry}>{t(kernelMessage("common.action.retry"))}</Button>}
+				<StatusMessage
+					tone="error"
+					action={{ onClick: query.retry, label: t(kernelMessage("common.action.retry")) }}
 				>
 					{t(kernelMessage("client.collections.reviews.load-failed"))}
-				</Notice>
+				</StatusMessage>
 			) : null}
 			{!query.isPending && !query.isError && reviews.length === 0 ? (
 				<p>{t(kernelMessage("client.collections.reviews.empty"))}</p>
@@ -175,17 +184,17 @@ function CollectionReviews(props: {
 				/>
 			) : null}
 			{editor !== null && scale === undefined && preferences.isError ? (
-				<Notice
-					tone="danger"
-					action={
-						<Button onClick={preferences.refetch}>{t(kernelMessage("common.action.retry"))}</Button>
-					}
+				<StatusMessage
+					tone="error"
+					action={{ onClick: preferences.refetch, label: t(kernelMessage("common.action.retry")) }}
 				>
 					{t(kernelMessage("client.collections.reviews.preferences-failed"))}
-				</Notice>
+				</StatusMessage>
 			) : null}
 			{editor !== null && scale === undefined && !preferences.isError ? (
-				<p role="status">{t(kernelMessage("client.collections.reviews.preferences-loading"))}</p>
+				<StatusMessage tone="pending">
+					{t(kernelMessage("client.collections.reviews.preferences-loading"))}
+				</StatusMessage>
 			) : null}
 			{editor === null || scale === undefined ? null : (
 				<CollectionReviewEditor

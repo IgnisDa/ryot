@@ -465,7 +465,7 @@ describe("import data list", () => {
 					"someone",
 				);
 				current = catalogSources;
-				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+				fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 				yield* Effect.promise(() => screen.findByText("Set TOKEN on your server."));
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Username" }).value).toBe(
 					"someone",
