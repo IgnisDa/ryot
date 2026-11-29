@@ -11,10 +11,12 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 
 import { AutomationRunRepository } from "#modules/automations/run-repository";
+import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
 import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph-repository";
 import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
+import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
@@ -39,7 +41,9 @@ const testLayer = Layer.mergeAll(EntityGraphCollector.layer, RemindersService.la
 			RemindersRepository.layer,
 			AutomationRunRepository.layer,
 			AutomationTriggerRepository.layer,
+			AutomationTriggerPayloads.layer,
 			NotificationDeliveryRepository.layer,
+			NotificationRunLedger.layer,
 		),
 	),
 	Layer.provideMerge(revisionDatabaseLayer),

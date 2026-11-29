@@ -32,6 +32,7 @@ import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import { AutomationRunRepository } from "#modules/automations/run-repository";
 import { SignalEmissionService } from "#modules/automations/signal-service";
+import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
 import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
 import {
 	clearUserData,
@@ -52,6 +53,7 @@ import { deliverEnabledChannels } from "#modules/notifications/deliver-enabled-c
 import { NotificationDeliveryService } from "#modules/notifications/delivery";
 import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
 import { NotificationsRepository } from "#modules/notifications/repository";
+import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
@@ -136,6 +138,8 @@ const repositories = Layer.mergeAll(
 	RelationshipsRepository.layer,
 	AutomationRunRepository.layer,
 	AutomationTriggerRepository.layer,
+	AutomationTriggerPayloads.layer,
+	NotificationRunLedger.layer,
 	EventsRepository.layer,
 );
 const dependencies = SignalEmissionService.layer.pipe(

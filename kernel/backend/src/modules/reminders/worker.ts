@@ -18,8 +18,7 @@ import { AutomationRunRepository } from "#modules/automations/run-repository";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { AccountAdmission } from "#modules/mutations/account-admission";
-import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
-import { summarizeNotification } from "#modules/notifications/ledger";
+import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -44,7 +43,7 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 			const definitions = yield* DefinitionRepository;
 			const kernelSignals = yield* KernelSignals.make;
 			const execution = yield* LifecycleExecution;
-			const notifications = yield* NotificationDeliveryRepository;
+			const notifications = yield* NotificationRunLedger;
 			const runs = yield* AutomationRunRepository;
 			const config = yield* AppConfig;
 			const lockCandidate = Effect.fnUntraced(function* (
@@ -164,36 +163,11 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 								DateTime.addDuration(DateTime.makeUnsafe(now), RECONCILE_DELAY_MS),
 							),
 						});
-						const admitted = yield* notifications.listForRun(row.formatterRunId);
-						if (admitted.length > 0) {
-							for (const notification of admitted) {
-								yield* notifications.settle(notification.id, now);
-							}
-							const current = yield* notifications.listForRun(row.formatterRunId);
-							if (current.some((notification) => notification.state !== "settled")) {
-								return null;
-							}
-							const statuses = current.flatMap((notification) =>
-								notification.outcome === "partial"
-									? ["accepted" as const, "failed" as const]
-									: [
-											notification.outcome === "not-sent" || notification.outcome === null
-												? ("skipped" as const)
-												: notification.outcome,
-										],
-							);
-							const outcome = summarizeNotification(statuses);
-							let reason: null | ReminderReason = null;
-							if (outcome === "not-sent") {
-								for (const notification of current) {
-									reason ??= notification.reason;
-									reason ??=
-										(yield* notifications.deliveries(notification.id)).find(
-											(delivery) => delivery.reason !== null,
-										)?.reason ?? null;
-								}
-							}
-							yield* settle(row, now, outcome, reason);
+						const notified = yield* notifications.settle(row.formatterRunId, now);
+						if (notified.kind === "settled") {
+							yield* settle(row, now, notified.outcome, notified.reason);
+						}
+						if (notified.kind !== "none") {
 							return null;
 						}
 						const formatter = yield* runs.findById(AutomationRunId.make(row.formatterRunId));

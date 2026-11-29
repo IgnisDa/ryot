@@ -16,15 +16,14 @@ import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
-import { AutomationRunRepository } from "#modules/automations/run-repository";
-import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
+import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph-repository";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { idempotencyIdentity, IdempotencyKeys } from "#modules/mutations/idempotency";
 import { requireOpenSubmission } from "#modules/mutations/submission-window";
-import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
+import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -44,9 +43,8 @@ export class RemindersService extends Context.Service<RemindersService>()(
 			const definitions = yield* DefinitionRepository;
 			const entities = yield* EntitiesRepository;
 			const graph = yield* EntityUserDataGraphRepository;
-			const notifications = yield* NotificationDeliveryRepository;
-			const triggers = yield* AutomationTriggerRepository;
-			const runs = yield* AutomationRunRepository;
+			const notifications = yield* NotificationRunLedger;
+			const triggerPayloads = yield* AutomationTriggerPayloads;
 			const validateSchedule = Effect.fnUntraced(function* (input: {
 				dueAt: string;
 				message: string;
@@ -322,14 +320,12 @@ export class RemindersService extends Context.Service<RemindersService>()(
 								: { settledAt: now, dispatch: null, state: "cancelled", reason: "cancelled" }),
 						});
 						if (remove && current.triggerId !== null) {
-							const triggerId = AutomationTriggerId.make(current.triggerId);
-							yield* triggers.erasePayload(triggerId, now);
-							yield* runs.clearHistoryPayloads([triggerId]);
+							yield* triggerPayloads.erase(AutomationTriggerId.make(current.triggerId), now);
 						}
 						const sendStarted =
 							current.formatterRunId === null
 								? false
-								: yield* notifications.revokeRun(current.formatterRunId, now, remove);
+								: yield* notifications.revoke(current.formatterRunId, now, remove);
 						return { id, sendStarted, revision: current.revision + 1 };
 					}),
 				);

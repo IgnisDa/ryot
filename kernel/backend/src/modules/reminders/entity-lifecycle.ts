@@ -1,10 +1,9 @@
 import { AutomationTriggerId, EntityId, UserId } from "@ryot-app/contract/schema/brands";
 import { DateTime, Effect, Layer } from "effect";
 
-import { AutomationRunRepository } from "#modules/automations/run-repository";
-import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
+import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
 import { EntityUserDataAttachments } from "#modules/entities/user-data/attachments";
-import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
+import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 
 import { RemindersRepository } from "./repository";
 
@@ -12,9 +11,8 @@ export const ReminderEntityLifecycleLive = Layer.effect(
 	EntityUserDataAttachments,
 	Effect.gen(function* () {
 		const repository = yield* RemindersRepository;
-		const notifications = yield* NotificationDeliveryRepository;
-		const triggers = yield* AutomationTriggerRepository;
-		const runs = yield* AutomationRunRepository;
+		const notifications = yield* NotificationRunLedger;
+		const triggerPayloads = yield* AutomationTriggerPayloads;
 		const clear = Effect.fn("ReminderEntityLifecycle.clear")(function* (input: {
 			userId: UserId;
 			ids: ReadonlyArray<string>;
@@ -42,12 +40,10 @@ export const ReminderEntityLifecycleLive = Layer.effect(
 						: { settledAt: now, state: "cancelled", reason: "cancelled" }),
 				});
 				if (row.triggerId !== null) {
-					const triggerId = AutomationTriggerId.make(row.triggerId);
-					yield* triggers.erasePayload(triggerId, now);
-					yield* runs.clearHistoryPayloads([triggerId]);
+					yield* triggerPayloads.erase(AutomationTriggerId.make(row.triggerId), now);
 				}
 				if (row.formatterRunId !== null) {
-					yield* notifications.revokeRun(row.formatterRunId, now, true);
+					yield* notifications.revoke(row.formatterRunId, now, true);
 				}
 			}
 		});
@@ -100,9 +96,8 @@ export const ReminderEntityLifecycleLive = Layer.effect(
 	Layer.provide(
 		Layer.mergeAll(
 			RemindersRepository.layer,
-			NotificationDeliveryRepository.layer,
-			AutomationTriggerRepository.layer,
-			AutomationRunRepository.layer,
+			NotificationRunLedger.layer,
+			AutomationTriggerPayloads.layer,
 		),
 	),
 );

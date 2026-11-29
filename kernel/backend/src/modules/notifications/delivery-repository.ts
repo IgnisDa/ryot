@@ -302,40 +302,33 @@ export class NotificationDeliveryRepository extends Context.Service<Notification
 						.where(eq(notification.sourceRunId, runId))
 						.orderBy(asc(notification.id)),
 				);
-			const revokeRun = Effect.fn("NotificationDeliveryRepository.revokeRun")(function* (
-				runId: string,
+			const skipQueued = Effect.fn("NotificationDeliveryRepository.skipQueued")(function* (
+				notificationId: string,
 				now: Date,
-				eraseContent?: boolean,
 			) {
 				yield* requireTransaction;
-				const rows = yield* listForRun(runId);
-				let sendStarted = false;
-				for (const row of rows) {
-					yield* lock(row.id);
-					const attempts = yield* deliveries(row.id);
-					sendStarted ||= attempts.some((attempt) => attempt.attemptId !== null);
-					yield* session.run((db) =>
-						db
-							.update(notificationDelivery)
-							.set({ settledAt: now, status: "skipped", reason: "source-cancelled" })
-							.where(
-								and(
-									eq(notificationDelivery.notificationId, row.id),
-									eq(notificationDelivery.status, "queued"),
-								),
+				yield* session.run((db) =>
+					db
+						.update(notificationDelivery)
+						.set({ settledAt: now, status: "skipped", reason: "source-cancelled" })
+						.where(
+							and(
+								eq(notificationDelivery.notificationId, notificationId),
+								eq(notificationDelivery.status, "queued"),
 							),
-					);
-					yield* settle(row.id, now);
-					if (eraseContent) {
-						yield* session.run((db) =>
-							db
-								.update(notification)
-								.set({ request: { kind: "message", message: unavailableMessage } })
-								.where(eq(notification.id, row.id)),
-						);
-					}
-				}
-				return sendStarted;
+						),
+				);
+			});
+			const eraseContent = Effect.fn("NotificationDeliveryRepository.eraseContent")(function* (
+				notificationId: string,
+			) {
+				yield* requireTransaction;
+				yield* session.run((db) =>
+					db
+						.update(notification)
+						.set({ request: { kind: "message", message: unavailableMessage } })
+						.where(eq(notification.id, notificationId)),
+				);
 			});
 			return {
 				find,
@@ -343,9 +336,10 @@ export class NotificationDeliveryRepository extends Context.Service<Notification
 				claim,
 				insert,
 				settle,
-				revokeRun,
+				skipQueued,
 				deliveries,
 				listForRun,
+				eraseContent,
 				lookupSource,
 				finishAttempt,
 				pruneDiagnostics,
