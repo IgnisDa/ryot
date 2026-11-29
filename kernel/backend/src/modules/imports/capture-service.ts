@@ -1,4 +1,5 @@
 import type { IngestionRun, IngestionScope } from "@ryot-app/contract/modules/imports/ingestion";
+import { isTerminalImportRunStatus } from "@ryot-app/contract/modules/imports/schemas";
 import { ImportRunId } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { stableStringify } from "@ryot-app/ts-utils/json";
@@ -292,7 +293,7 @@ export class IngestionCaptures extends Context.Service<IngestionCaptures>()(
 			});
 			const cleanup = Effect.fn("IngestionCaptures.cleanup")(function* (scope: IngestionScope) {
 				const run = yield* repository.getIngestionRunControl(scope);
-				if (!run || !["failed", "expired", "completed", "cancelled"].includes(run.status)) {
+				if (!run || !isTerminalImportRunStatus(run.status)) {
 					return;
 				}
 				yield* stopWrites(scope);

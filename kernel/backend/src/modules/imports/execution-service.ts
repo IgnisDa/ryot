@@ -4,6 +4,7 @@ import type {
 	IngestionScope,
 	IngestionSummary,
 } from "@ryot-app/contract/modules/imports/ingestion";
+import { isTerminalImportRunStatus } from "@ryot-app/contract/modules/imports/schemas";
 import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
@@ -72,7 +73,7 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 			});
 			const cleanup = Effect.fn("IngestionExecution.cleanup")(function* (scope: IngestionScope) {
 				const run = yield* repository.getIngestionRunControl(scope);
-				if (!run || !["failed", "expired", "completed", "cancelled"].includes(run.status)) {
+				if (!run || !isTerminalImportRunStatus(run.status)) {
 					return;
 				}
 				if (!(yield* canCleanup(scope))) {
@@ -111,7 +112,7 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 								reason: { ...run.failureReason, code: "package-identity-conflict" },
 							}
 						: { kind: "removal" });
-				if (["failed", "expired", "completed", "cancelled"].includes(run.status)) {
+				if (isTerminalImportRunStatus(run.status)) {
 					if (policy.kind === "removal") {
 						yield* cleanup(input.scope);
 					}

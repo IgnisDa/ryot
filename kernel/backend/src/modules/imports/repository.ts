@@ -14,6 +14,10 @@ import {
 	type IngestionScope,
 	type IngestionSummary,
 } from "@ryot-app/contract/modules/imports/ingestion";
+import {
+	isTerminalImportRunStatus,
+	terminalImportRunStatuses,
+} from "@ryot-app/contract/modules/imports/schemas";
 import type {
 	ImportRunFailureReason,
 	ListedImportRun,
@@ -1562,7 +1566,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					"cancelled",
 					"expired",
 				]);
-				if (["failed", "expired", "completed", "cancelled"].includes(run.status)) {
+				if (isTerminalImportRunStatus(run.status)) {
 					return null;
 				}
 				const state = run.status === "cancelling" ? "cancelled" : status;
@@ -1795,7 +1799,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 									sql`${schema.importRun.createdAt} < now() - interval '5 minutes'`,
 								),
 								and(
-									inArray(schema.importRun.status, ["completed", "failed", "cancelled", "expired"]),
+									inArray(schema.importRun.status, terminalImportRunStatuses),
 									or(
 										isNotNull(schema.importRun.pins),
 										sql`exists (select 1 from ${schema.importItem} where ${schema.importItem.kind} = 'payload' and ${schema.importItem.runId} = ${schema.importRun.id} and not ${schema.importItem.released})`,
@@ -2108,12 +2112,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 							preparedRelease: null,
 							updatedAt: sql`${schema.importRun.updatedAt}`,
 						})
-						.where(
-							and(
-								owned(scope),
-								inArray(schema.importRun.status, ["completed", "failed", "cancelled", "expired"]),
-							),
-						)
+						.where(and(owned(scope), inArray(schema.importRun.status, terminalImportRunStatuses)))
 						.returning({ id: schema.importRun.id }),
 				);
 				return rows.length > 0;
@@ -2124,12 +2123,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				const rows = yield* database.run((db) =>
 					db
 						.delete(schema.importRun)
-						.where(
-							and(
-								owned(scope),
-								inArray(schema.importRun.status, ["completed", "failed", "cancelled", "expired"]),
-							),
-						)
+						.where(and(owned(scope), inArray(schema.importRun.status, terminalImportRunStatuses)))
 						.returning({ id: schema.importRun.id }),
 				);
 				return rows.length > 0;

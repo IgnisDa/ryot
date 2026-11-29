@@ -24,6 +24,16 @@ export const ImportRunStatus = Schema.Literals([
 ]);
 export type ImportRunStatus = typeof ImportRunStatus.Type;
 
+export const terminalImportRunStatuses = [
+	"completed",
+	"failed",
+	"cancelled",
+	"expired",
+] as const satisfies ReadonlyArray<ImportRunStatus>;
+const terminalImportRunStatusSet: ReadonlySet<ImportRunStatus> = new Set(terminalImportRunStatuses);
+export const isTerminalImportRunStatus = (status: ImportRunStatus) =>
+	terminalImportRunStatusSet.has(status);
+
 export const ImportRequestFailureReason = Schema.Union([
 	Schema.Struct({ source: Schema.String, code: Schema.Literal("source-not-found") }),
 	Schema.Struct({ source: Schema.String, code: Schema.Literal("workflow-unavailable") }),

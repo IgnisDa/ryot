@@ -7,7 +7,7 @@ import {
 	ImportConflictError,
 	ImportNotFoundError,
 	ImportRequestError,
-	type ImportRunStatus,
+	isTerminalImportRunStatus,
 } from "@ryot-app/contract/modules/imports/schemas";
 import type { ImportRunSource } from "@ryot-app/contract/modules/imports/types";
 import type { IntegrationLot } from "@ryot-app/contract/modules/integrations/types";
@@ -80,9 +80,6 @@ type DispatchImportRunInput = {
 	sourcePayload: ImportSourceState["sourcePayload"];
 	namedArtifactPaths: ImportSourceState["namedArtifactPaths"];
 };
-
-const isTerminalStatus = (status: ImportRunStatus): boolean =>
-	status === "completed" || status === "failed" || status === "cancelled" || status === "expired";
 
 export class ImportsService extends Context.Service<ImportsService>()(
 	"@ryot-app/kernel-backend/modules/imports/service/ImportsService",
@@ -492,7 +489,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 				runId: ImportRunId,
 			) {
 				const run = yield* requireImportRun(user, runId);
-				if (!isTerminalStatus(run.status)) {
+				if (!isTerminalImportRunStatus(run.status)) {
 					return yield* new ImportConflictError({
 						reason: { runId, status: run.status, code: "run-not-terminal" },
 					});
@@ -575,7 +572,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 						yield* execution.abortAdmission(scope);
 						continue;
 					}
-					if (["failed", "expired", "completed", "cancelled"].includes(run.status)) {
+					if (isTerminalImportRunStatus(run.status)) {
 						yield* execution.cleanup(scope);
 						continue;
 					}

@@ -3,6 +3,7 @@ import type { LifecycleCommand } from "@ryot-app/contract/modules/automations/li
 import { CreateEventsResponse } from "@ryot-app/contract/modules/events/schemas";
 import { DataJsonDocument, dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
 import type { IngestionBatch, IngestionScope } from "@ryot-app/contract/modules/imports/ingestion";
+import { isTerminalImportRunStatus } from "@ryot-app/contract/modules/imports/schemas";
 import { importRunFailureStages } from "@ryot-app/contract/modules/imports/types";
 import type { EntitySchemaReference } from "@ryot-app/contract/modules/plugins/references";
 import type { ImportRunId, UserId } from "@ryot-app/contract/schema/brands";
@@ -138,7 +139,7 @@ export const runDataImportWorkflow = Effect.fn("runDataImportWorkflow")(
 		const initial = yield* repository
 			.getIngestionRunControl(scope)
 			.pipe(Effect.mapError(toWorkflowError));
-		if (!initial || ["failed", "expired", "completed", "cancelled"].includes(initial.status)) {
+		if (!initial || isTerminalImportRunStatus(initial.status)) {
 			if (ownsSettlement) {
 				yield* execution.cleanup(scope);
 			}

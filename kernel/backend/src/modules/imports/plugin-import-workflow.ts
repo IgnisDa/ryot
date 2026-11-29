@@ -1,4 +1,5 @@
 import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
+import { isTerminalImportRunStatus } from "@ryot-app/contract/modules/imports/schemas";
 import { JsonValue } from "@ryot-app/contract/schema/json";
 import { genericImportWorkflowInputSchema } from "@ryot-app/plugin-backend-sdk/imports";
 import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
@@ -69,7 +70,7 @@ export const runPluginImportWorkflow = Effect.fn("runPluginImportWorkflow")(func
 	const initial = yield* repository
 		.getIngestionRunControl(scope)
 		.pipe(Effect.mapError(toWorkflowError));
-	if (!initial || ["failed", "expired", "completed", "cancelled"].includes(initial.status)) {
+	if (!initial || isTerminalImportRunStatus(initial.status)) {
 		yield* execution.cleanup(scope).pipe(Effect.mapError(toWorkflowError));
 		return yield* Effect.void;
 	}
