@@ -2,80 +2,13 @@ import { pluginPackageSegments } from "@ryot-app/contract/schema/brands";
 import { Effect } from "effect";
 
 import {
-	type Client,
 	createAuthenticatedClient,
 	getApiClient,
+	installEchoOperationPlugin,
 	installFixtureClientPlugin,
-	installPrivatePluginPackage,
-	operationSandboxSource,
-	releasePrivatePlugin,
-	settledPrivateInstallation,
-	testPluginManifest,
 } from "~/fixtures/kernel";
 import { assertTaggedError } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
-
-const installOtherOperationPlugin = (client: Client) => {
-	const scriptSlug = `e2e-operation-${crypto.randomUUID()}`;
-	const pluginSlug = `e2e-operations-${crypto.randomUUID()}`;
-	const entry = "backend/scripts/operation.sandbox.ts";
-	const manifest = testPluginManifest({
-		pluginSlug,
-		configSchema: { fields: {}, unknownKeys: "strict" },
-		scripts: [
-			{
-				entry,
-				capabilities: [],
-				slug: scriptSlug,
-				kind: "operation",
-				name: "E2E Echo Operation",
-				requiredPluginConfigKeys: [],
-			},
-		],
-		operations: [
-			{
-				scriptSlug,
-				auth: "user",
-				slug: "echo",
-				demoAccess: "allowed",
-				title: "Fixture operation",
-				description: "Uppercases every requested title",
-				hints: { readOnly: true, idempotent: true, destructive: false },
-				input: {
-					type: "object",
-					required: ["titles"],
-					additionalProperties: false,
-					properties: { titles: { type: "array", items: { type: "string" } } },
-				},
-				output: {
-					type: "object",
-					required: ["results"],
-					additionalProperties: false,
-					properties: { results: { type: "array", items: { type: "string" } } },
-				},
-			},
-		],
-	});
-	return Effect.acquireRelease(
-		Effect.gen(function* () {
-			const installed = yield* installPrivatePluginPackage({
-				client,
-				config: {},
-				pluginPackage: {
-					manifest,
-					files: {
-						[entry]: new TextEncoder().encode(
-							operationSandboxSource({ slug: scriptSlug, name: "E2E Echo Operation" }),
-						),
-					},
-				},
-			});
-			yield* settledPrivateInstallation(client, installed.id);
-			return { pluginSlug, installationId: installed.id, packageId: manifest.metadata.packageId };
-		}),
-		({ installationId }) => releasePrivatePlugin(client, installationId),
-	);
-};
 
 describe("client plugin operations", () => {
 	it.live("invokes an authenticated operation on an installed client plugin", () =>
@@ -141,7 +74,7 @@ describe("client plugin operations", () => {
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
 			yield* installFixtureClientPlugin(client);
-			const other = yield* installOtherOperationPlugin(client);
+			const other = yield* installEchoOperationPlugin(client);
 
 			const failure = yield* Effect.flip(
 				client.call((c) =>

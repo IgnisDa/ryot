@@ -10,81 +10,14 @@ import { Effect, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import {
-	type Client,
 	createAuthenticatedClient,
 	getApiClient,
-	installPrivatePluginPackage,
-	operationSandboxSource,
-	releasePrivatePlugin,
-	settledPrivateInstallation,
-	testPluginManifest,
+	installEchoOperationPlugin,
 } from "~/fixtures/kernel";
 import { assertTaggedError } from "~/support/assertions";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { describe, expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
-
-const installEchoOperationPlugin = (client: Client) => {
-	const scriptSlug = `e2e-operation-${crypto.randomUUID()}`;
-	const pluginSlug = `e2e-operations-${crypto.randomUUID()}`;
-	const entry = "backend/scripts/operation.sandbox.ts";
-	const manifest = testPluginManifest({
-		pluginSlug,
-		configSchema: { fields: {}, unknownKeys: "strict" },
-		scripts: [
-			{
-				entry,
-				capabilities: [],
-				slug: scriptSlug,
-				kind: "operation",
-				name: "E2E Echo Operation",
-				requiredPluginConfigKeys: [],
-			},
-		],
-		operations: [
-			{
-				scriptSlug,
-				auth: "user",
-				slug: "echo",
-				demoAccess: "allowed",
-				title: "Fixture operation",
-				description: "Uppercases every requested title",
-				hints: { readOnly: true, idempotent: true, destructive: false },
-				input: {
-					type: "object",
-					required: ["titles"],
-					additionalProperties: false,
-					properties: { titles: { type: "array", items: { type: "string" } } },
-				},
-				output: {
-					type: "object",
-					required: ["results"],
-					additionalProperties: false,
-					properties: { results: { type: "array", items: { type: "string" } } },
-				},
-			},
-		],
-	});
-	return Effect.acquireRelease(
-		Effect.gen(function* () {
-			const installed = yield* installPrivatePluginPackage({
-				client,
-				config: {},
-				pluginPackage: {
-					manifest,
-					files: {
-						[entry]: new TextEncoder().encode(
-							operationSandboxSource({ slug: scriptSlug, name: "E2E Echo Operation" }),
-						),
-					},
-				},
-			});
-			yield* settledPrivateInstallation(client, installed.id);
-			return { pluginSlug, installationId: installed.id, packageId: manifest.metadata.packageId };
-		}),
-		({ installationId }) => releasePrivatePlugin(client, installationId),
-	);
-};
 
 describe("plugin operations", () => {
 	it.live("dispatches an operation and returns its decoded result", () =>

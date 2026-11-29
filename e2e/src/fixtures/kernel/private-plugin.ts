@@ -556,3 +556,65 @@ export const releasePrivatePlugin = (
 			),
 		);
 	}).pipe(Effect.asVoid, Effect.orDie);
+
+export const installEchoOperationPlugin = (client: Client) => {
+	const scriptSlug = `e2e-operation-${crypto.randomUUID()}`;
+	const pluginSlug = `e2e-operations-${crypto.randomUUID()}`;
+	const entry = "backend/scripts/operation.sandbox.ts";
+	const manifest = testPluginManifest({
+		pluginSlug,
+		configSchema: { fields: {}, unknownKeys: "strict" },
+		scripts: [
+			{
+				entry,
+				capabilities: [],
+				slug: scriptSlug,
+				kind: "operation",
+				name: "E2E Echo Operation",
+				requiredPluginConfigKeys: [],
+			},
+		],
+		operations: [
+			{
+				scriptSlug,
+				auth: "user",
+				slug: "echo",
+				demoAccess: "allowed",
+				title: "Fixture operation",
+				description: "Uppercases every requested title",
+				hints: { readOnly: true, idempotent: true, destructive: false },
+				input: {
+					type: "object",
+					required: ["titles"],
+					additionalProperties: false,
+					properties: { titles: { type: "array", items: { type: "string" } } },
+				},
+				output: {
+					type: "object",
+					required: ["results"],
+					additionalProperties: false,
+					properties: { results: { type: "array", items: { type: "string" } } },
+				},
+			},
+		],
+	});
+	return Effect.acquireRelease(
+		Effect.gen(function* () {
+			const installed = yield* installPrivatePluginPackage({
+				client,
+				config: {},
+				pluginPackage: {
+					manifest,
+					files: {
+						[entry]: encoder.encode(
+							operationSandboxSource({ slug: scriptSlug, name: "E2E Echo Operation" }),
+						),
+					},
+				},
+			});
+			yield* settledPrivateInstallation(client, installed.id);
+			return { pluginSlug, installationId: installed.id, packageId: manifest.metadata.packageId };
+		}),
+		({ installationId }) => releasePrivatePlugin(client, installationId),
+	);
+};
