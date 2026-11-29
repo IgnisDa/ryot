@@ -32,7 +32,7 @@ import { AccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 
-import { PluginCatalogInvalidator } from "../catalog/events";
+import { PluginCatalogInvalidator, userCatalogTransaction } from "../catalog/events";
 import { PluginSavedViewReferences } from "../catalog/saved-view-references";
 import { isPluginConfigTooLarge, pluginConfigTooLargeMessage } from "../configuration/revisions";
 import { PluginIngestionLock } from "../packages/ingestion-lock";
@@ -168,10 +168,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			const uploadIntents = yield* UploadIntentsService;
 			const objectStorage = yield* ObjectStorageService;
 			const invalidator = yield* PluginCatalogInvalidator;
-			const transaction = <A, E, R>(userId: UserId, work: Effect.Effect<A, E, R>) =>
-				database
-					.transaction(work.pipe(Effect.tap(() => invalidator.user(userId))))
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+			const transaction = userCatalogTransaction(database, invalidator);
 			const installations = yield* PluginInstallationRepository;
 			const userSettings = yield* PluginUserSettingsWriter;
 			const savedViewReferences = yield* PluginSavedViewReferences;

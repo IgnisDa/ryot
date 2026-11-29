@@ -19,7 +19,7 @@ import { AccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 
-import { PluginCatalogInvalidator } from "../catalog/events";
+import { PluginCatalogInvalidator, userCatalogTransaction } from "../catalog/events";
 import { PluginInstallationRepository } from "../installations/repository";
 import { PluginRepository } from "../packages/repository";
 import {
@@ -47,10 +47,7 @@ export class PluginUserSettingsWriter extends Context.Service<PluginUserSettings
 			const invalidator = yield* PluginCatalogInvalidator;
 			const admission = yield* AccountAdmission.make;
 			const assetReferences = yield* ManagedAssetReferenceLocker.make;
-			const transaction = <A, E, R>(userId: UserId, work: Effect.Effect<A, E, R>) =>
-				database
-					.transaction(work.pipe(Effect.tap(() => invalidator.user(userId))))
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+			const transaction = userCatalogTransaction(database, invalidator);
 			const persist = Effect.fn("PluginUserSettingsWriter.persist")(function* (input: {
 				readonly userId: UserId;
 				readonly installationId: string;
