@@ -4,6 +4,16 @@ export type RyotSubmission<Input> = {
 	readonly submissionId: string;
 };
 
+export const submissionInvocation = <Input extends object>(submission: RyotSubmission<Input>) => ({
+	submittedAt: submission.submittedAt,
+	idempotencyKey: submission.submissionId,
+	input: {
+		...submission.input,
+		submittedAt: submission.submittedAt,
+		submissionId: submission.submissionId,
+	},
+});
+
 type SubmissionState<Input> =
 	| { readonly status: "idle"; readonly submission: null }
 	| { readonly status: "pending" | "retained"; readonly submission: RyotSubmission<Input> };

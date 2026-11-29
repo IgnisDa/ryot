@@ -17,7 +17,12 @@ import {
 	useMetricFormat,
 } from "@ryot-app/plugin-ui-sdk";
 import { formatReportingDateTime } from "@ryot-app/plugin-ui-sdk/charts";
-import { DataTable, type DataTableColumn } from "@ryot-app/plugin-ui-sdk/table";
+import {
+	DataTable,
+	type DataTableColumn,
+	dataTableHeaderCellClassName,
+	metricColumn,
+} from "@ryot-app/plugin-ui-sdk/table";
 import { useMemo } from "react";
 
 import { type FitnessText, useFitnessMessages } from "../messages";
@@ -161,8 +166,6 @@ export function AnalyticsWorkoutDrill(props: {
 	);
 }
 
-const headerClassName = "px-3 py-2.5 text-left font-medium text-text-muted";
-
 const workoutColumns = (
 	format: MetricFormat,
 	formatters: Formatters,
@@ -171,8 +174,8 @@ const workoutColumns = (
 ): DataTableColumn<DrillWorkout>[] => [
 	{
 		id: "workout",
-		headerClassName,
 		cellClassName: "px-3 py-2.5",
+		headerClassName: dataTableHeaderCellClassName,
 		header: text("client.workouts.column-workout"),
 		cell: (workout) => (
 			<PluginLink
@@ -185,22 +188,22 @@ const workoutColumns = (
 	},
 	{
 		id: "started",
-		headerClassName,
 		header: text("browse.field.started"),
 		cellClassName: "px-3 py-2.5 text-text-muted",
+		headerClassName: dataTableHeaderCellClassName,
 		cell: (workout) => (
 			<time dateTime={workout.startedAt}>
 				{formatReportingDateTime(formatters, workout.startedAt, timeZone)}
 			</time>
 		),
 	},
-	{
-		id: "active-duration",
-		header: text("client.workout.active-duration"),
-		cellClassName: "px-3 py-2.5 text-right text-text-muted",
-		headerClassName: "px-3 py-2.5 text-right font-medium text-text-muted",
-		cell: (workout) => format.formatMetric(workout.activeDuration, activeTimeUnit),
-	},
+	metricColumn(
+		format,
+		"active-duration",
+		text("client.workout.active-duration"),
+		activeTimeUnit,
+		(workout) => workout.activeDuration,
+	),
 ];
 
 function WorkoutTable(props: {

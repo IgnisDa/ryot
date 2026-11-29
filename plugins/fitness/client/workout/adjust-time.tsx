@@ -5,6 +5,7 @@ import {
 	createRyotQuery,
 	formatError,
 	type RyotSubmission,
+	submissionInvocation,
 	useRyotQuery,
 	useRyotSubmission,
 	useT,
@@ -50,12 +51,10 @@ const correctTime = createRyotMutation<
 >(({ input, client }) =>
 	client.operations.invoke({
 		packageId: PLUGIN_PACKAGE_ID,
-		submittedAt: input.submittedAt,
-		idempotencyKey: input.submissionId,
 		slug: workoutTimeCorrectionOperationSlug,
 		output: WorkoutTimeCorrectionOutputSchema,
 		inputSchema: WorkoutTimeCorrectionInputSchema,
-		input: { ...input.input, submittedAt: input.submittedAt, submissionId: input.submissionId },
+		...submissionInvocation(input),
 	}),
 );
 const timeSourceQuery = () =>

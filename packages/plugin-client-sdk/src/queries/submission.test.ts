@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 
 import { it } from "@voila.dev/effect-bun-test";
 
-import { createRyotSubmission } from "./submission";
+import { createRyotSubmission, submissionInvocation } from "./submission";
 
 describe("retryable submissions", () => {
 	it("retains an immutable snapshot and identity across failures and blocks double submission", () => {
@@ -46,5 +46,25 @@ describe("retryable submissions", () => {
 		unsubscribe();
 		controller.start("another");
 		expect(statuses).toEqual(["pending", "retained", "idle"]);
+	});
+});
+
+describe("submissionInvocation", () => {
+	it("sends the submission identity as the write key and inside the operation input", () => {
+		expect(
+			submissionInvocation({
+				submissionId: "submission-1",
+				input: { entityId: "entity-1" },
+				submittedAt: "2026-10-15T08:00:00.000Z",
+			}),
+		).toEqual({
+			idempotencyKey: "submission-1",
+			submittedAt: "2026-10-15T08:00:00.000Z",
+			input: {
+				entityId: "entity-1",
+				submissionId: "submission-1",
+				submittedAt: "2026-10-15T08:00:00.000Z",
+			},
+		});
 	});
 });

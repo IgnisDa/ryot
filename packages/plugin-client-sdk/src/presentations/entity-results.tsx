@@ -16,6 +16,7 @@ import {
 } from "@ryot-app/plugin-ui-sdk";
 import {
 	EntityArtWell,
+	entityArtworkClassName,
 	fieldSyncState,
 	isTitleProvisional,
 	SettleHighlight,
@@ -243,7 +244,7 @@ const GenericEntityCard = ({
 					url={undefined}
 					monogram={title}
 					state={fieldSyncState(null, reference)}
-					className={layout === "grid" ? "aspect-3/4 w-full rounded-lg" : "h-16 w-11 rounded-sm"}
+					className={entityArtworkClassName(layout)}
 				/>
 			</PluginLink>
 			<div className="grid min-w-0 flex-1 gap-1">
@@ -426,11 +427,7 @@ const PendingPresentation = ({
 		>
 			<div
 				aria-hidden="true"
-				className={
-					layout === "grid"
-						? "aspect-3/4 w-full rounded-lg bg-surface animate-pulse"
-						: "h-16 w-11 shrink-0 rounded-sm bg-surface animate-pulse"
-				}
+				className={`shrink-0 animate-pulse bg-surface ${entityArtworkClassName(layout)}`}
 			/>
 			<StatusMessage tone="pending">
 				{t(

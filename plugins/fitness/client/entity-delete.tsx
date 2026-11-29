@@ -1,13 +1,13 @@
-import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { Effect, Schema } from "@ryot-app/plugin-client-sdk/effect";
 import {
 	createRyotMutation,
 	formatError,
 	type RyotSubmission,
+	submissionInvocation,
 	useRyot,
 	useRyotSubmission,
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
+import { EntityId } from "@ryot-app/plugin-kit/schema";
 import { Button, Dialog, Notice } from "@ryot-app/plugin-ui-sdk";
 import { useEffect } from "react";
 
@@ -34,25 +34,14 @@ const deleteEntity = createRyotMutation<
 	RyotSubmission<DeleteInput>,
 	typeof WorkoutDeleteOutputSchema.Type
 >(({ input, client }) =>
-	Schema.decodeEffect(WorkoutDeleteInputSchema)({
-		entityId: input.input.entityId,
-		submittedAt: input.submittedAt,
-		submissionId: input.submissionId,
-	}).pipe(
-		Effect.mapError(() => new RyotClientError({ reason: "invalid-input" })),
-		Effect.flatMap((payload) =>
-			client.operations.invoke({
-				input: payload,
-				refreshOnSuccess: false,
-				packageId: PLUGIN_PACKAGE_ID,
-				submittedAt: input.submittedAt,
-				output: WorkoutDeleteOutputSchema,
-				idempotencyKey: input.submissionId,
-				inputSchema: WorkoutDeleteInputSchema,
-				slug: entityKinds[input.input.kind].operationSlug,
-			}),
-		),
-	),
+	client.operations.invoke({
+		refreshOnSuccess: false,
+		packageId: PLUGIN_PACKAGE_ID,
+		output: WorkoutDeleteOutputSchema,
+		inputSchema: WorkoutDeleteInputSchema,
+		slug: entityKinds[input.input.kind].operationSlug,
+		...submissionInvocation({ ...input, input: { entityId: EntityId.make(input.input.entityId) } }),
+	}),
 );
 
 export function DeleteFitnessEntity(

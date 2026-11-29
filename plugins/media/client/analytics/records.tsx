@@ -17,7 +17,11 @@ import {
 	useMetricFormat,
 } from "@ryot-app/plugin-ui-sdk";
 import { formatReportingDateTime } from "@ryot-app/plugin-ui-sdk/charts";
-import { DataTable, type DataTableColumn } from "@ryot-app/plugin-ui-sdk/table";
+import {
+	DataTable,
+	type DataTableColumn,
+	dataTableHeaderCellClassName,
+} from "@ryot-app/plugin-ui-sdk/table";
 import { useMemo } from "react";
 
 import { type MediaText, useMediaMessages } from "../messages";
@@ -264,8 +268,6 @@ function Contribution(props: { readonly contribution: MediaAnalyticsRecord["cont
 	);
 }
 
-const headerClassName = "px-3 py-2.5 text-left font-medium text-text-muted";
-
 const recordColumns = (
 	{ timeZone }: RecordTableProps,
 	t: ReturnType<typeof useT>,
@@ -273,9 +275,9 @@ const recordColumns = (
 ): DataTableColumn<RecordRow>[] => [
 	{
 		id: "name",
-		headerClassName,
 		cellClassName: "px-3 py-2.5",
 		header: text("property.name"),
+		headerClassName: dataTableHeaderCellClassName,
 		cell: ({ source: row }) => (
 			<PluginLink
 				className="font-medium text-accent-text"
@@ -287,35 +289,35 @@ const recordColumns = (
 	},
 	{
 		id: "category",
-		headerClassName,
 		cell: ({ source: row }) => t(row.label),
 		header: text("analytics.table.category"),
 		cellClassName: "px-3 py-2.5 text-text-muted",
+		headerClassName: dataTableHeaderCellClassName,
 	},
 	{
-		headerClassName,
 		id: "event-type",
 		cell: ({ source: row }) => t(row.eventLabel),
 		cellClassName: "px-3 py-2.5 text-text-muted",
+		headerClassName: dataTableHeaderCellClassName,
 		header: text("analytics.records.column-event-type"),
 	},
 	{
 		id: "date",
-		headerClassName,
+		headerClassName: dataTableHeaderCellClassName,
 		header: text("analytics.records.column-date"),
 		cellClassName: "whitespace-nowrap px-3 py-2.5 text-text-muted",
 		cell: ({ source: row }) => <RecordDate row={row} timeZone={timeZone} />,
 	},
 	{
 		id: "facts",
-		headerClassName,
+		headerClassName: dataTableHeaderCellClassName,
 		header: text("analytics.records.column-facts"),
 		cellClassName: "min-w-55 px-3 py-2.5 text-text-muted",
 		cell: (modeled) => <SourceFacts modeled={modeled} row={modeled.source} />,
 	},
 	{
-		headerClassName,
 		id: "contribution",
+		headerClassName: dataTableHeaderCellClassName,
 		header: text("analytics.records.column-contribution"),
 		cellClassName: "min-w-64 px-3 py-2.5 text-text-muted",
 		cell: ({ source }) => <Contribution contribution={source.contribution} />,

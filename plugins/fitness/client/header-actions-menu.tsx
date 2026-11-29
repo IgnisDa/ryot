@@ -1,13 +1,8 @@
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { createRyotMutation, useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
+import { useManageReminders } from "@ryot-app/plugin-client-sdk/react";
 import { MenuButton, type MenuItem } from "@ryot-app/plugin-ui-sdk";
 
 import { useFitnessMessages } from "./messages";
-
-const manageReminders = createRyotMutation<{ readonly entityId: string }, void>(
-	({ input, client }) => client.screens.manageReminders(input).pipe(Effect.asVoid),
-);
 
 export function HeaderActionsMenu(props: {
 	readonly label: Text;
@@ -15,7 +10,7 @@ export function HeaderActionsMenu(props: {
 	readonly items: ReadonlyArray<MenuItem>;
 }) {
 	const text = useFitnessMessages();
-	const reminders = useRyotMutation(manageReminders);
+	const reminders = useManageReminders();
 	return (
 		<>
 			<MenuButton

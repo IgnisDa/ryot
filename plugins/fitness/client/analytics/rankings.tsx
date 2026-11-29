@@ -10,14 +10,19 @@ import {
 	EmptyState,
 	LoadMoreButton,
 	type MetricFormat,
-	type MetricUnit,
 	ReportText,
 	SegmentedControl,
 	StatusMessage,
 	useMetricFormat,
 } from "@ryot-app/plugin-ui-sdk";
 import { RankedBarList } from "@ryot-app/plugin-ui-sdk/charts";
-import { DataTable, type DataTableColumn } from "@ryot-app/plugin-ui-sdk/table";
+import {
+	DataTable,
+	type DataTableColumn,
+	dataTableHeaderCellClassName,
+	dataTableNumericHeaderCellClassName,
+	metricColumn,
+} from "@ryot-app/plugin-ui-sdk/table";
 import { useMemo, useState } from "react";
 
 import { type FitnessText, useCountUnits, useFitnessMessages } from "../messages";
@@ -40,6 +45,14 @@ const rankingKindOptions = (text: FitnessText) =>
 			content: text("client.analytics.rankings.kind-equipment"),
 		},
 	] as const;
+
+type RankingTableProps = {
+	readonly kind: RankingKind;
+	readonly periodCaption: string;
+	readonly items: readonly AnalyticsRankingRow[];
+	readonly selection: undefined | AnalyticsScope["selection"];
+	readonly onOpenWorkouts: (request: WorkoutDrillRequest) => void;
+};
 
 export function AnalyticsRankings(props: {
 	readonly compact: boolean;
@@ -70,31 +83,6 @@ export function AnalyticsRankings(props: {
 	);
 }
 
-const headerClassName = "px-3 py-2.5 text-right font-medium text-text-muted";
-const cellClassName = "px-3 py-2.5 text-right text-text-muted";
-
-const countColumn = (
-	format: MetricFormat,
-	id: string,
-	header: string,
-	unit: MetricUnit,
-	value: (row: AnalyticsRankingRow) => null | number,
-): DataTableColumn<AnalyticsRankingRow> => ({
-	id,
-	header,
-	cellClassName,
-	headerClassName,
-	cell: (row) => format.formatMetric(value(row), unit),
-});
-
-type RankingTableProps = {
-	readonly kind: RankingKind;
-	readonly periodCaption: string;
-	readonly items: readonly AnalyticsRankingRow[];
-	readonly selection: undefined | AnalyticsScope["selection"];
-	readonly onOpenWorkouts: (request: WorkoutDrillRequest) => void;
-};
-
 const rankingColumns = (
 	{ kind, selection, onOpenWorkouts, periodCaption: caption }: RankingTableProps,
 	format: MetricFormat,
@@ -106,11 +94,11 @@ const rankingColumns = (
 		cell: (row) => row.name,
 		header: text("table-column.name"),
 		cellClassName: "px-3 py-2.5 text-text",
-		headerClassName: "px-3 py-2.5 text-left font-medium text-text-muted",
+		headerClassName: dataTableHeaderCellClassName,
 	},
 	...(kind === "targets"
 		? [
-				countColumn(
+				metricColumn<AnalyticsRankingRow>(
 					format,
 					"weighted-sets",
 					text("client.analytics.rankings.column-weighted-sets"),
@@ -119,21 +107,21 @@ const rankingColumns = (
 				),
 			]
 		: []),
-	countColumn(
+	metricColumn(
 		format,
 		"sets",
 		text("client.analytics.rankings.column-sets"),
 		units("set"),
 		(row) => row.sets,
 	),
-	countColumn(
+	metricColumn(
 		format,
 		"occurrences",
 		text("client.analytics.rankings.column-occurrences"),
 		units("occurrence"),
 		(row) => row.exerciseOccurrences,
 	),
-	countColumn(
+	metricColumn(
 		format,
 		"workouts",
 		text("client.analytics.rankings.column-workouts"),
@@ -143,8 +131,8 @@ const rankingColumns = (
 	{
 		id: "actions",
 		report: false,
-		headerClassName,
 		cellClassName: "px-3 py-2.5 text-right",
+		headerClassName: dataTableNumericHeaderCellClassName,
 		header: <span className="sr-only">{text("client.measurements.column-actions")}</span>,
 		cell: (row) => (
 			<Button

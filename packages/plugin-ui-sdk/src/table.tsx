@@ -9,6 +9,7 @@ import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { type ComponentProps, Fragment, type ReactNode } from "react";
 
+import type { MetricFormat, MetricUnit } from "./metric-format";
 import { reportText, useReportBlock } from "./report";
 
 export const displayValueText = (
@@ -55,6 +56,25 @@ export type DataTableColumn<T> = {
 	readonly headerClassName?: string;
 	readonly cell?: (item: T) => ReactNode;
 };
+
+export const dataTableHeaderCellClassName = "px-3 py-2.5 text-left font-medium text-text-muted";
+
+export const dataTableNumericHeaderCellClassName =
+	"px-3 py-2.5 text-right font-medium text-text-muted";
+
+export const metricColumn = <T,>(
+	format: MetricFormat,
+	id: string,
+	header: ReactNode,
+	unit: MetricUnit,
+	value: (item: T) => null | number,
+): DataTableColumn<T> => ({
+	id,
+	header,
+	headerClassName: dataTableNumericHeaderCellClassName,
+	cell: (item) => format.formatMetric(value(item), unit),
+	cellClassName: "px-3 py-2.5 text-right text-text-muted",
+});
 
 type DataTableBodyEndRow = {
 	readonly id: string;

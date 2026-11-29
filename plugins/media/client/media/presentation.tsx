@@ -14,7 +14,12 @@ import {
 	useUserPreferences,
 } from "@ryot-app/plugin-client-sdk/react";
 import { Eyebrow, RatingValue } from "@ryot-app/plugin-ui-sdk";
-import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-app/plugin-ui-sdk/sync";
+import {
+	entityArtworkClassName,
+	fieldSyncState,
+	isTitleProvisional,
+	SyncPip,
+} from "@ryot-app/plugin-ui-sdk/sync";
 import clsx from "clsx";
 
 import {
@@ -27,13 +32,6 @@ import { createMediaPresentationPrepare, mediaEntityPresentation } from "./entit
 
 export type MediaPresentationViewData = MediaPresentationData & {
 	readonly batchAssets: readonly ManagedAssetLocator[];
-};
-
-const artworkSize = (layout: "grid" | "list", compact: boolean) => {
-	if (layout === "grid") {
-		return "aspect-3/4 w-full";
-	}
-	return compact ? "h-24 w-16" : "h-16 w-11 rounded-sm";
 };
 
 const posterAsset = (media: MediaPresentationData) => media.image ?? undefined;
@@ -122,7 +120,7 @@ function MediaArtwork(props: {
 			asset={poster}
 			monogram={props.data.name}
 			state={fieldSyncState(poster, props.data)}
-			className={clsx("shrink-0", artworkSize(props.layout, props.compact))}
+			className={clsx("shrink-0", entityArtworkClassName(props.layout, props.compact))}
 		/>
 	);
 }

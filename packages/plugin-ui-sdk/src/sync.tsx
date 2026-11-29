@@ -106,6 +106,13 @@ export function SyncCountLine(props: {
 	);
 }
 
+export const entityArtworkClassName = (layout: "grid" | "list", compact = false) => {
+	if (layout === "grid") {
+		return "aspect-3/4 w-full rounded-lg";
+	}
+	return compact ? "h-24 w-16 rounded-sm" : "h-16 w-11 rounded-sm";
+};
+
 export function EntityArtWell(props: {
 	readonly monogram: string;
 	readonly className: string;

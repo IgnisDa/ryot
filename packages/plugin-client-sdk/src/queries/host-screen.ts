@@ -1,5 +1,8 @@
 import { Effect } from "effect";
 
+import type { RyotManageRemindersRequest } from "../client/adapter";
+import { createRyotMutation } from "./definitions";
+import { useRyotMutation } from "./hooks";
 import { useRyotSchedule } from "./provider";
 
 export const useHostScreen = () => {
@@ -16,3 +19,9 @@ export const useHostScreen = () => {
 			() => undefined,
 		);
 };
+
+const manageReminders = createRyotMutation<RyotManageRemindersRequest, void>(({ input, client }) =>
+	client.screens.manageReminders(input).pipe(Effect.asVoid),
+);
+
+export const useManageReminders = () => useRyotMutation(manageReminders);

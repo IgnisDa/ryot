@@ -11,7 +11,6 @@ import {
 	EmptyState,
 	LoadMoreButton,
 	type MetricFormat,
-	type MetricUnit,
 	ReportText,
 	Select,
 	StatusMessage,
@@ -19,7 +18,13 @@ import {
 } from "@ryot-app/plugin-ui-sdk";
 import { RankedBarList } from "@ryot-app/plugin-ui-sdk/charts";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { DataTable, type DataTableColumn } from "@ryot-app/plugin-ui-sdk/table";
+import {
+	DataTable,
+	type DataTableColumn,
+	dataTableHeaderCellClassName,
+	dataTableNumericHeaderCellClassName,
+	metricColumn,
+} from "@ryot-app/plugin-ui-sdk/table";
 import { useMemo, useState } from "react";
 
 import { type MediaText, useMediaMessages } from "../messages";
@@ -85,24 +90,6 @@ export function MediaAnalyticsRankings(props: RankingsRecordsProps) {
 	);
 }
 
-const headerClassName = "px-3 py-2.5 text-left font-medium text-text-muted";
-const countHeaderClassName = "px-3 py-2.5 text-right font-medium text-text-muted";
-const countCellClassName = "px-3 py-2.5 text-right text-text-muted";
-
-const countColumn = (
-	format: MetricFormat,
-	id: string,
-	header: string,
-	unit: MetricUnit,
-	value: (row: RankingRow) => null | number,
-): DataTableColumn<RankingRow> => ({
-	id,
-	header,
-	cellClassName: countCellClassName,
-	headerClassName: countHeaderClassName,
-	cell: (row) => format.formatMetric(value(row), unit),
-});
-
 const rankingColumns = (
 	{ request, onDrill }: RankingTableProps,
 	t: ReturnType<typeof useT>,
@@ -112,9 +99,9 @@ const rankingColumns = (
 ): DataTableColumn<RankingRow>[] => [
 	{
 		id: "name",
-		headerClassName,
 		cellClassName: "px-3 py-2.5",
 		header: text("property.name"),
+		headerClassName: dataTableHeaderCellClassName,
 		cell: (row) => (
 			<PluginLink
 				className="font-medium text-accent-text"
@@ -126,26 +113,26 @@ const rankingColumns = (
 	},
 	{
 		id: "category",
-		headerClassName,
 		cell: (row) => t(row.label),
 		header: text("analytics.table.category"),
 		cellClassName: "px-3 py-2.5 text-text-muted",
+		headerClassName: dataTableHeaderCellClassName,
 	},
-	countColumn(
+	metricColumn(
 		format,
 		"active",
 		text("analytics.metric.activity-entries"),
 		units.entryUnit,
 		(row) => row.activeObservations,
 	),
-	countColumn(
+	metricColumn(
 		format,
 		"titles",
 		text("analytics.metric.titles-completed"),
 		units.titleUnit,
 		(row) => row.titleCompletions,
 	),
-	countColumn(
+	metricColumn(
 		format,
 		"episodes",
 		text("analytics.metric.episodes-finished"),
@@ -155,8 +142,8 @@ const rankingColumns = (
 	{
 		id: "actions",
 		report: false,
-		headerClassName: countHeaderClassName,
 		cellClassName: "px-3 py-2.5 text-right",
+		headerClassName: dataTableNumericHeaderCellClassName,
 		header: <span className="sr-only">{text("analytics.rankings.actions")}</span>,
 		cell: (row) => {
 			const drill = request(row);

@@ -21,6 +21,7 @@ import {
 import { Eyebrow } from "@ryot-app/plugin-ui-sdk";
 import {
 	EntityArtWell,
+	entityArtworkClassName,
 	fieldSyncState,
 	isTitleProvisional,
 	SyncPip,
@@ -111,13 +112,6 @@ export const prepareFitnessPresentations: EntityPresentationPrepare<
 	);
 };
 
-const artworkSize = (layout: "grid" | "list", compact: boolean) => {
-	if (layout === "grid") {
-		return "aspect-3/4 w-full";
-	}
-	return compact ? "h-24 w-16" : "h-16 w-11";
-};
-
 function FitnessRow({
 	data,
 	reference,
@@ -145,10 +139,9 @@ function FitnessArtwork(props: {
 	return (
 		<EntityArtWell
 			url={url}
-			shape="rounded"
 			monogram={props.data.name}
 			state={fieldSyncState(asset, props.reference)}
-			className={clsx("shrink-0", artworkSize(props.layout, props.compact))}
+			className={clsx("shrink-0", entityArtworkClassName(props.layout, props.compact))}
 		/>
 	);
 }

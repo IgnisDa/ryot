@@ -1,5 +1,4 @@
-import { isOperationRejected, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { Effect, Schema } from "@ryot-app/plugin-client-sdk/effect";
+import { isOperationRejected } from "@ryot-app/plugin-client-sdk";
 import {
 	createRyotMutation,
 	formatError,
@@ -8,6 +7,7 @@ import {
 	useRyotMutation,
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
+import { EntityId } from "@ryot-app/plugin-kit/schema";
 import { DestructiveConfirmation, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { useEffect, useRef, useState } from "react";
 
@@ -26,18 +26,13 @@ const mergeMutation = createRyotMutation<
 	{ readonly mergeFrom: string; readonly mergeInto: string },
 	typeof ExerciseMergeOutputSchema.Type
 >(({ input, client }) =>
-	Schema.decodeEffect(ExerciseMergeInputSchema)(input).pipe(
-		Effect.mapError(() => new RyotClientError({ reason: "invalid-input" })),
-		Effect.flatMap((payload) =>
-			client.operations.invoke({
-				input: payload,
-				packageId: PLUGIN_PACKAGE_ID,
-				slug: exerciseMergeOperationSlug,
-				output: ExerciseMergeOutputSchema,
-				inputSchema: ExerciseMergeInputSchema,
-			}),
-		),
-	),
+	client.operations.invoke({
+		packageId: PLUGIN_PACKAGE_ID,
+		slug: exerciseMergeOperationSlug,
+		output: ExerciseMergeOutputSchema,
+		inputSchema: ExerciseMergeInputSchema,
+		input: { mergeFrom: EntityId.make(input.mergeFrom), mergeInto: EntityId.make(input.mergeInto) },
+	}),
 );
 
 export const mergeBlockedReason = (text: FitnessText, draftKind: "workout" | "template") =>
