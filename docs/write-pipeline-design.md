@@ -620,14 +620,80 @@ events before and rank 20 of 40 after, because the dumps differ.
 | Show log, oversized fold state |           2,427 → 5,186 ms |                  – |           1,860 → 1,958 ms |
 | Workout save, one exercise     |                          – |                  – |           1,034 → 1,007 ms |
 
-A write still makes about 2.6 sandbox runs. Show logs' SQL grows with the library and the show's
-history: on `file2`'s largest library it went from 232 to 803 ms at 2.8k events, and from 822 to
-3,508 ms for the 1.9k-event oversized state. `file.sql` added 60–90 ms at 300–400 events. With
-`file2`'s four largest users writing at once:
+At `5cb1615d59`, a write made about 2.6 sandbox runs. Show logs' SQL grew with the library and the
+show's history: on `file2`'s largest library it went from 232 to 803 ms at 2.8k events, and from
+822 to 3,508 ms for the 1.9k-event oversized state. `file.sql` added 60–90 ms at 300–400 events.
+With `file2`'s four largest users writing at once:
 
 - p50 was 1.9–11.3 s and p95 reached 28.7 s, against 0.7–9.1 s and 15.1 s before;
 - `reserveRun` waited p50 0.79 s, p95 3.3 s and at most 21 s, against 0.66 s, 2.4 s and 11.9 s;
 - nothing was refused.
+
+`6b321d7958`, after the pre-merge refactor, was measured on a fresh `file2` restore. Interactive
+writes fold after their commit and wait for the fold, background writes queue fold jobs, the Media
+fold value is bounded, library summaries store a refresh time that the frequent cron refolds, and
+large RyotQL statements are smaller. `cf9610b664` was then measured on the same migrated database.
+Reads and writes compare with `2f9e710d34`, the rest with `8487b9c021`, which measured only
+schedules.
+
+At `6b321d7958`, reads that had been fast regressed, and upcoming timed out again:
+
+- The database client prepares each statement once per connection. From a statement's sixth
+  execution there, PostgreSQL may switch to its generic plan, chosen without the parameter values.
+  On the largest library every regressed statement switched at that point. Generic plans took
+  61–79 s for upcoming's shows statement (0.5 s with its parameters), 0.6–1.9 s for the lifecycle
+  lists, 1.0–1.3 s for the show lists and 3.2–5.7 s for the fold's library summary of a long show.
+  Of 20 upcoming requests, 10 hit the 30 s statement timeout.
+- A relationship's projection joined every user's projections, because the scope user did not
+  reach the projection join. Activity recomputed a reporting-day bound for every event row.
+
+`cf9610b664` plans every RyotQL read with its parameters (`plan_cache_mode = force_custom_plan` in
+the read's transaction). It computes a reporting day that reads no row once per statement and joins
+a relationship's projection once, right after the relationship, for the scope user. Round trip p50,
+with SQL time in brackets:
+
+| Measure                                   |                   Before |                     `6b321d7958` |             `cf9610b664` |
+| ----------------------------------------- | -----------------------: | -------------------------------: | -----------------------: |
+| Upcoming                                  |              626 (48) ms | 1,199 (248) ms, 1 of 6 timed out |            1,351 (55) ms |
+| Upcoming, 20 requests: timed out          |                        – |                               10 |                        0 |
+| Activity                                  |              858 (45) ms |                   1,414 (721) ms |            1,228 (50) ms |
+| Backlog / continue flat lists             | 415 / 372 (269 / 247) ms |         698 / 686 (574 / 545) ms | 479 / 445 (277 / 280) ms |
+| Backlog / continue shows                  | 665 / 660 (258 / 324) ms |     1,031 / 1,066 (483 / 531) ms | 754 / 916 (158 / 176) ms |
+| Analytics records / ranking, all time     |         9,465 / 2,959 ms |                10,338 / 2,917 ms |           626 / 1,626 ms |
+| Suggestions                               |                 9,287 ms |                           134 ms |                   200 ms |
+| Home page load                            |                    5.2 s |                            8.0 s |                    7.8 s |
+| Show log, long history                    |           1,947 (510) ms |                 4,541 (3,063) ms |           3,055 (359) ms |
+| Show log, short history                   |            1,610 (66) ms |                    1,470 (80) ms |           2,726 (106) ms |
+| Show log, median user, long history       |            1,485 (81) ms |                   1,719 (116) ms |           2,644 (125) ms |
+| Four users at once, p50 range / worst p95 |         1.4–9.3 / 19.7 s |                1.5–20.7 / 24.8 s |        1.5–18.2 / 27.6 s |
+| Four users, second user's long show log   |           2,637 (951) ms |               20,710 (17,825) ms |           2,154 (254) ms |
+| `frequent-cron` statement timeouts        |            0 of 44 crons |                                0 |                        – |
+| Worker run p50 (max), drain               |            8.9 s (147 s) |                    6.2 s (273 s) |                        – |
+| Worker run p50, first window              |                    0.6 s |                            0.2 s |                        – |
+| Database time per cron, first window      |                    1.2 s |                           0.54 s |                        – |
+| Targets evaluated (largest library)       |      472 of 472 (8 of 8) |              472 of 472 (8 of 8) |                        – |
+| Migration: legacy / artwork cutover       |          46.4 / 11.1 min |                  49.0 / 12.2 min |                        – |
+| Drain after listening                     |               3 h 10 min |                       2 h 52 min |                        – |
+
+- Round trips at `cf9610b664` carry host contention: other tenants used 0.9–1.1 cores during its
+  probes, against 0.2–0.5 at `6b321d7958`. SQL time is the steadier comparison there.
+- Planning every read costs what the generic plans skipped. A short show log's RyotQL statements
+  took 337 instead of 63 ms in the app's spans while their execution went from 80 to 106 ms: about
+  250 ms of planning for ten statements.
+- With four users writing at once, a sandbox run held the single slot longer (p50 318 instead of
+  179 ms). `reserveRun` waited p50 1.7 s and p95 5.8 s, against 0.8 s and 5.3 s, and nothing was
+  refused.
+- No interactive fold failed in any write probe, so every write returned with its subjects folded.
+  A long show log's post-commit fold took p50 3.8 s at `6b321d7958` and 2.1 s at `cf9610b664`. The
+  log made 10 host RyotQL calls, and its undo 19–26, most of them history pages.
+- The oversized-state write no longer exists: the largest show's fold value is 229 bytes.
+- The drain ran 3,145 fold jobs, none failed, at 4.4 CPU-seconds each (3.5 at `8487b9c021`).
+- The fold-refresh cron queued 35 subjects once, at the UTC day boundary, and none in its other 55
+  runs. Those refolds cost 75 s of database time in one 5-minute bucket. Quiet buckets of the later
+  window took 2.5–3.8 s.
+- Statement sizes at `6b321d7958`: the show presentation went from 50.9 to 24.7 KB, and
+  continue-show stayed at 46.5 KB. The show detail summary is 59.6 KB and the fold's library
+  summary 36.2 KB. `cf9610b664`'s projection join adds up to 3.4 KB, for continue-show.
 
 ## Code placement
 
