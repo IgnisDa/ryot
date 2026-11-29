@@ -15,7 +15,7 @@ import { parseMediaServer } from "./shared";
 
 type LookupHost = Pick<
 	ScriptHost,
-	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
+	"log" | "httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
 >;
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
@@ -39,6 +39,7 @@ const lookupHost = (
 	requests: string[] = [],
 ): LookupHost =>
 	defineSandboxTestHost(manifest, {
+		log: () => hostSuccess(null),
 		getCachedValue: (key) => hostSuccess(cache.get(key) ?? null),
 		getPluginConfig: () => hostSuccess({ tmdbAccessToken: "test-token" }),
 		setCachedValue: (key, value) => {
@@ -144,6 +145,7 @@ describe("Emby episode show resolution", () => {
 				const result = yield* parseEmby(
 					{ ...episode, ...series },
 					{
+						log: () => fail("log"),
 						httpCall: () => fail("httpCall"),
 						getCachedValue: () => fail("getCachedValue"),
 						setCachedValue: () => fail("setCachedValue"),

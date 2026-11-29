@@ -5,11 +5,12 @@ import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../failures";
+import { cacheBestEffort } from "../host";
 import { decodeJsonResponse, numberValue, stringValue } from "../records";
 
 export type SpotifyHost = Pick<
 	ScriptHost,
-	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
+	"log" | "httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
 >;
 
 const SPOTIFY_TOKEN_URL = "https://accounts.spotify.com/api/token";
@@ -229,13 +230,7 @@ export const getAccessToken = (host: SpotifyHost) =>
 								const expiresIn =
 									expiresInValue !== null && expiresInValue > 0 ? expiresInValue : 3600;
 								const expiryWithBuffer = Math.max(60, expiresIn - 300);
-								return host.setCachedValue(TOKEN_CACHE_KEY, accessToken, expiryWithBuffer).pipe(
-									Effect.as(accessToken),
-									Effect.catch((error) => {
-										console.warn(`Spotify token cache write failed: ${error.message}`);
-										return Effect.succeed(accessToken);
-									}),
-								);
+								return cacheBestEffort(host, TOKEN_CACHE_KEY, accessToken, expiryWithBuffer);
 							}),
 						);
 				}),

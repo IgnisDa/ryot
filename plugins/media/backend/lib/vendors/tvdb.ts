@@ -6,6 +6,7 @@ import { languageCodeForIso6393 } from "@ryot-app/plugin-kit/languages";
 
 import type { CreditRoleCode } from "../../../shared/credit-roles";
 import { MediaSandboxError } from "../failures";
+import { cacheBestEffort } from "../host";
 import { normalizePlainDescription } from "../plain-description";
 import {
 	decodeJsonResponse,
@@ -23,7 +24,7 @@ export type RemoteImage = { url: string; type: "remote"; purpose: TvdbImagePurpo
 export type TvdbImagePurpose = "logo" | "cover" | "still" | "profile" | "artwork" | "backdrop";
 export type TvdbHost = Pick<
 	ScriptHost,
-	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
+	"log" | "httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
 >;
 
 const TVDB_BASE_URL = "https://api4.thetvdb.com/v4";
@@ -85,13 +86,7 @@ export const getTvdbAccessToken = (host: TvdbHost) =>
 						return Effect.fail(new MediaSandboxError({ message: "TVDB login returned no token" }));
 					}
 					const accessToken = `Bearer ${token}`;
-					return host.setCachedValue(TOKEN_CACHE_KEY, accessToken, TOKEN_CACHE_TTL_SECONDS).pipe(
-						Effect.as(accessToken),
-						Effect.catch((error) => {
-							console.warn(`TVDB token cache write failed: ${error.message}`);
-							return Effect.succeed(accessToken);
-						}),
-					);
+					return cacheBestEffort(host, TOKEN_CACHE_KEY, accessToken, TOKEN_CACHE_TTL_SECONDS);
 				}),
 			);
 		}),

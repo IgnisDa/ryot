@@ -3,12 +3,13 @@ import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../failures";
+import { cacheBestEffort } from "../host";
 import { decodeJsonResponse, numberValue, stringValue } from "../records";
 import { fetchVendorJson } from "./http";
 
 export type IgdbHost = Pick<
 	ScriptHost,
-	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
+	"log" | "httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
 >;
 
 const BASE_URL = "https://api.igdb.com/v4";
@@ -93,13 +94,7 @@ export const getAccessToken = (host: IgdbHost) =>
 								expiresInValue !== null && expiresInValue > 0 ? expiresInValue : 3600;
 							const expiryWithBuffer = Math.max(60, expiresIn - 300);
 							const token = { clientId, accessToken };
-							return host.setCachedValue(TOKEN_CACHE_KEY, token, expiryWithBuffer).pipe(
-								Effect.as(token),
-								Effect.catch((error) => {
-									console.warn(`IGDB token cache write failed: ${error.message}`);
-									return Effect.succeed(token);
-								}),
-							);
+							return cacheBestEffort(host, TOKEN_CACHE_KEY, token, expiryWithBuffer);
 						}),
 					);
 				}),

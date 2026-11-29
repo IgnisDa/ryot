@@ -9,7 +9,7 @@ import { isNotFound, searchTmdbShow, tmdbEpisodeExternalIds } from "./tmdb-episo
 
 type LookupHost = Pick<
 	ScriptHost,
-	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
+	"log" | "httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
 >;
 
 const itemId = (payload: unknown, provider: string) =>
