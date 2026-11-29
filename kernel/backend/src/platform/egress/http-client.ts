@@ -8,7 +8,6 @@ import {
 } from "effect/http";
 import { type IpNetwork, NetAddress } from "effect/net";
 
-import { AppConfig } from "../config/service";
 import { classifyAddress } from "./address-policy";
 import { EgressResolver } from "./resolver";
 
@@ -130,15 +129,13 @@ export const withEgressPolicy = (
 		});
 	});
 
-export const egressHttpClientLayer = Layer.effect(
-	HttpClient.HttpClient,
-	Effect.gen(function* () {
-		const config = yield* AppConfig;
-		return withEgressPolicy(yield* HttpClient.HttpClient, {
-			resolver: yield* EgressResolver,
-			allowedNetworks: config.server.egressAllowedNetworks,
-		});
-	}),
-).pipe(Layer.provide(FetchHttpClient.layer));
-
-export const EgressHttpClientLive = egressHttpClientLayer.pipe(Layer.provide(EgressResolver.layer));
+export const egressHttpClientLayer = (allowedNetworks: EgressPolicy["allowedNetworks"]) =>
+	Layer.effect(
+		HttpClient.HttpClient,
+		Effect.gen(function* () {
+			return withEgressPolicy(yield* HttpClient.HttpClient, {
+				allowedNetworks,
+				resolver: yield* EgressResolver,
+			});
+		}),
+	).pipe(Layer.provide(FetchHttpClient.layer));

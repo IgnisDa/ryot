@@ -9,6 +9,7 @@ import { IpNetwork } from "effect/net";
 
 import { makeAppConfigLayer } from "#testing/effect";
 
+import { EgressHttpClientLive } from "../http/egress-client";
 import { EgressDenied, egressHttpClientLayer, RequirePublicHttps } from "./http-client";
 import { EgressResolutionError, EgressResolver } from "./resolver";
 
@@ -86,10 +87,7 @@ const recordingLayer = Layer.effectContext(
 );
 
 const egressLayer = (allowedNetworks: ReadonlyArray<IpNetwork.IpNetwork> = []) =>
-	egressHttpClientLayer.pipe(
-		Layer.provideMerge(recordingLayer),
-		Layer.provide(makeAppConfigLayer({ server: { egressAllowedNetworks: allowedNetworks } })),
-	);
+	egressHttpClientLayer(allowedNetworks).pipe(Layer.provideMerge(recordingLayer));
 
 const denialReason = (request: HttpClientRequest.HttpClientRequest) =>
 	Effect.gen(function* () {
@@ -317,6 +315,32 @@ layer(egressLayer([IpNetwork.fromStringUnsafe("127.0.0.1/32")]))((test) => {
 			Effect.gen(function* () {
 				expect(yield* denialReason(HttpClientRequest.get("http://loopback.test/"))).toBe("address");
 				expect(yield* (yield* Recorded).fetches).toEqual([]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	EgressHttpClientLive.pipe(
+		Layer.provideMerge(recordingLayer),
+		Layer.provide(
+			makeAppConfigLayer({
+				server: { egressAllowedNetworks: [IpNetwork.fromStringUnsafe("127.0.0.0/8")] },
+			}),
+		),
+	),
+)((test) => {
+	test.effect(
+		"the live HTTP client uses the validated allowlist",
+		() =>
+			Effect.gen(function* () {
+				const client = yield* HttpClient.HttpClient;
+				yield* client.execute(HttpClientRequest.get("http://127.0.0.1/allowed"));
+				expect(yield* deniedGet("http://192.168.1.1/denied")).toBe("address");
+				const recorded = yield* Recorded;
+				expect((yield* recorded.fetches).map(({ url }) => url)).toEqual([
+					"http://127.0.0.1/allowed",
+				]);
 			}),
 		testTimeout,
 	);

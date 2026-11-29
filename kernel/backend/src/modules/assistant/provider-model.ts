@@ -20,7 +20,7 @@ import {
 import { AiError, Prompt, Tool, Toolkit } from "effect/ai";
 import { HttpClient } from "effect/http";
 
-import { EgressHttpClientLive } from "#platform/egress/http-client";
+import { EgressHttpClientLive } from "#platform/http/egress-client";
 
 import { retainedPreview } from "./local-tools";
 import type { AssistantProvider } from "./provider-configuration";

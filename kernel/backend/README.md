@@ -68,6 +68,10 @@ Detailed behavior belongs to [automations](src/modules/automations/README.md),
 
 ## Storage And Transport
 
+The platform HTTP composition layer binds the validated AppConfig allowlist to the egress
+client. Address policy owns both allowlist validation and destination classification. The egress
+client receives its networks and resolver through the layer constructor.
+
 Assets split upload intents in `modules/assets/uploads/`, permanent storage and managed records in
 `modules/assets/storage/`, and file delivery in `modules/assets/routes.ts`. Temporary storage is
 ephemeral local working space. Permanent uploads prefer fully configured S3 and otherwise use
