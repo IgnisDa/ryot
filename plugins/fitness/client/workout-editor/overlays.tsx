@@ -14,6 +14,7 @@ import {
 	Card,
 	Checkbox,
 	Collapse,
+	DestructiveConfirmation,
 	EmptyState,
 	IconButton,
 	LoadMoreButton,
@@ -42,7 +43,6 @@ import { type DraftChange, pruneSupersets, supersetOf } from "./draft-ops";
 import { EditorSheet } from "./editor-sheet";
 import { editorHistoryQuery, readHistorySets } from "./queries";
 import { supersetNames } from "./superset-group";
-import { ConfirmDialog } from "./workout-sheets";
 
 const historySetsQuery = createRyotQuery<
 	{ readonly workoutId: string; readonly exerciseId: string },
@@ -283,21 +283,22 @@ function HistorySession(props: {
 					{text("client.history.sets-failed")}
 				</Notice>
 			) : null}
-			<ConfirmDialog
-				open={confirming}
-				disabled={result.data === undefined}
-				onClose={() => setConfirming(false)}
-				cancelLabel={text("common.action.cancel")}
-				confirmLabel={text("client.history.add-sets")}
-				title={text("client.history.add-title", { name: props.session.name })}
-				description={text("client.history.add-description", { count: result.data?.length ?? 0 })}
-				onConfirm={() => {
-					if (result.data !== undefined) {
-						props.onAppend(result.data);
-					}
-					setConfirming(false);
-				}}
-			/>
+			{confirming ? (
+				<DestructiveConfirmation
+					onClose={() => setConfirming(false)}
+					actionDisabled={result.data === undefined}
+					cancelLabel={text("common.action.cancel")}
+					actionLabel={text("client.history.add-sets")}
+					title={text("client.history.add-title", { name: props.session.name })}
+					detail={text("client.history.add-description", { count: result.data?.length ?? 0 })}
+					onConfirm={() => {
+						if (result.data !== undefined) {
+							props.onAppend(result.data);
+						}
+						setConfirming(false);
+					}}
+				/>
+			) : null}
 		</Card>
 	);
 }
@@ -482,26 +483,27 @@ export function BulkDeleteOverlay(
 					);
 				})}
 			</div>
-			<ConfirmDialog
-				open={confirming}
-				disabled={count === 0}
-				onClose={() => setConfirming(false)}
-				title={text("client.bulk.confirm-title")}
-				cancelLabel={text("common.action.cancel")}
-				confirmLabel={text("client.bulk.delete-selected")}
-				description={text("client.bulk.confirm-description", {
-					sets: selectedSetCount,
-					exercises: selectedExercises.length,
-				})}
-				onConfirm={() => {
-					props.onChange((draft) => removeWorkoutItems(draft, occurrences, sets));
-					if (selectedSetCount > 0) {
-						props.onDeletedSets();
-					}
-					setConfirming(false);
-					props.onClose();
-				}}
-			/>
+			{confirming ? (
+				<DestructiveConfirmation
+					actionDisabled={count === 0}
+					onClose={() => setConfirming(false)}
+					title={text("client.bulk.confirm-title")}
+					cancelLabel={text("common.action.cancel")}
+					actionLabel={text("client.bulk.delete-selected")}
+					detail={text("client.bulk.confirm-description", {
+						sets: selectedSetCount,
+						exercises: selectedExercises.length,
+					})}
+					onConfirm={() => {
+						props.onChange((draft) => removeWorkoutItems(draft, occurrences, sets));
+						if (selectedSetCount > 0) {
+							props.onDeletedSets();
+						}
+						setConfirming(false);
+						props.onClose();
+					}}
+				/>
+			) : null}
 		</EditorSheet>
 	);
 }
@@ -684,12 +686,12 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 				</section>
 			</div>
 			{deleting === undefined ? null : (
-				<ConfirmDialog
+				<DestructiveConfirmation
 					key="superset-delete-confirm"
 					onClose={() => setDeleting(undefined)}
 					cancelLabel={text("common.action.cancel")}
-					confirmLabel={text("client.supersets.delete")}
-					description={text("client.supersets.delete-description")}
+					actionLabel={text("client.supersets.delete")}
+					detail={text("client.supersets.delete-description")}
 					title={text("client.supersets.delete-title", {
 						name: groups.get(deleting) ?? text("client.superset.fallback"),
 					})}

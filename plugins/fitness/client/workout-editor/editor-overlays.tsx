@@ -1,5 +1,5 @@
 import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Dialog } from "@ryot-app/plugin-ui-sdk";
+import { Button, DestructiveConfirmation, Dialog } from "@ryot-app/plugin-ui-sdk";
 import { type RefObject, useState } from "react";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
@@ -28,12 +28,7 @@ import { UnitsAndDefaultsSheet } from "./preferences";
 import type { EditorExercise } from "./queries";
 import type { SavedEntityId, useEditorActions } from "./use-editor-actions";
 import type { useWorkoutEditor } from "./use-workout-editor";
-import {
-	ConfirmDialog,
-	FinishReview,
-	WorkoutDetailsSheet,
-	WorkoutPreferencesSheet,
-} from "./workout-sheets";
+import { FinishReview, WorkoutDetailsSheet, WorkoutPreferencesSheet } from "./workout-sheets";
 
 export type EditorOverlay =
 	OverlayKind | { readonly kind: OverlayKind; readonly occurrenceId: string };
@@ -319,15 +314,16 @@ export function EditorOverlays(props: {
 			{kind === "history" && currentOccurrence !== undefined && !pro ? (
 				<HistoryRequiresPro key="history-pro" onClose={onClose} exerciseName={exerciseName} />
 			) : null}
-			<ConfirmDialog
-				onClose={onClose}
-				open={kind === "reload"}
-				title={text("client.overlays.reload-title")}
-				cancelLabel={text("client.overlays.keep-draft")}
-				confirmLabel={text("client.overlays.reload-confirm")}
-				onConfirm={() => actions.reloadSaved(props.onReloaded)}
-				description={text("client.overlays.reload-description")}
-			/>
+			{kind === "reload" ? (
+				<DestructiveConfirmation
+					onClose={onClose}
+					title={text("client.overlays.reload-title")}
+					cancelLabel={text("client.overlays.keep-draft")}
+					detail={text("client.overlays.reload-description")}
+					actionLabel={text("client.overlays.reload-confirm")}
+					onConfirm={() => actions.reloadSaved(props.onReloaded)}
+				/>
+			) : null}
 			{sheet?.kind === "finish" ? (
 				<FinishReview
 					key="finish"
@@ -346,30 +342,31 @@ export function EditorOverlays(props: {
 					}
 				/>
 			) : null}
-			<ConfirmDialog
-				onClose={onClose}
-				open={kind === "discard"}
-				onConfirm={props.onDiscarded}
-				cancelLabel={text("client.overlays.keep-logging")}
-				description={text("client.overlays.discard-description")}
-				confirmLabel={
-					live ? text("client.overlays.discard-workout") : text("client.overlays.discard-changes")
-				}
-				title={
-					live
-						? text("client.overlays.discard-workout-title")
-						: text("client.overlays.discard-changes-title")
-				}
-			/>
+			{kind === "discard" ? (
+				<DestructiveConfirmation
+					onClose={onClose}
+					onConfirm={props.onDiscarded}
+					cancelLabel={text("client.overlays.keep-logging")}
+					detail={text("client.overlays.discard-description")}
+					actionLabel={
+						live ? text("client.overlays.discard-workout") : text("client.overlays.discard-changes")
+					}
+					title={
+						live
+							? text("client.overlays.discard-workout-title")
+							: text("client.overlays.discard-changes-title")
+					}
+				/>
+			) : null}
 			{kind === "delete-exercise" && currentOccurrence !== undefined ? (
-				<ConfirmDialog
+				<DestructiveConfirmation
 					onClose={onClose}
 					key="delete-exercise"
-					disabled={props.locked}
+					actionDisabled={props.locked}
 					cancelLabel={text("client.overlays.keep-exercise")}
 					title={text("client.overlays.delete-exercise-title")}
-					confirmLabel={text("client.overlays.delete-exercise")}
-					description={text("client.overlays.delete-exercise-description")}
+					actionLabel={text("client.overlays.delete-exercise")}
+					detail={text("client.overlays.delete-exercise-description")}
 					onConfirm={() => {
 						if (!props.locked) {
 							actions.change((current) =>

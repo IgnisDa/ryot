@@ -1,6 +1,5 @@
-import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
-import { formatClock } from "@ryot-app/plugin-ui-sdk";
-import clsx from "clsx";
+import { type Text, useFormatters } from "@ryot-app/plugin-client-sdk/react";
+import { formatClock, StatStrip } from "@ryot-app/plugin-ui-sdk";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { includedWorkoutOccurrences } from "../../shared/workout-editor-transformations";
@@ -58,7 +57,7 @@ export function EditorStats(props: {
 	const template = isTemplateDraft(draft);
 	const total = draft.occurrences.reduce((count, { sets }) => count + sets.length, 0);
 	const done = included.reduce((count, { sets }) => count + sets.length, 0);
-	const stats: { readonly label: string; readonly value: string }[] = template
+	const stats: { readonly label: Text; readonly value: string }[] = template
 		? [
 				{ label: text("property.exercises"), value: String(draft.occurrences.length) },
 				{ value: String(total), label: text("client.editor.stat.planned-sets") },
@@ -96,27 +95,9 @@ export function EditorStats(props: {
 					: []),
 			];
 	return (
-		<dl
-			className={props.compact ? "grid gap-2.5" : "flex flex-wrap gap-x-8 gap-y-3"}
-			style={
-				props.compact
-					? { gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }
-					: undefined
-			}
-		>
-			{stats.map(({ label, value }) => (
-				<div key={label} className="grid min-w-0 content-start gap-px">
-					<dt className="text-xs text-text-muted">{label}</dt>
-					<dd
-						className={clsx(
-							"font-semibold whitespace-nowrap tabular-nums",
-							props.compact ? "text-lg leading-6" : "text-metric",
-						)}
-					>
-						{value}
-					</dd>
-				</div>
-			))}
-		</dl>
+		<StatStrip
+			compact={props.compact}
+			stats={stats.map(({ label, value }) => ({ label, value, key: label }))}
+		/>
 	);
 }

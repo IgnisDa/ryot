@@ -288,7 +288,6 @@
 	"client.card.rest": "Descanso {time}",
 	"client.card.sets": "{count, plural, one {# série} other {# séries}}",
 	"client.delete.action": "{kind, select, template {Eliminar modelo} workout {Eliminar treino} other {Eliminar item}}",
-	"client.delete.cancel": "Cancelar eliminação",
 	"client.delete.description": "{kind, select, template {Eliminar “{name}” permanentemente? Esta ação não pode ser desfeita. Os treinos iniciados a partir deste modelo e seus exercícios serão mantidos.} workout {Eliminar “{name}” e suas séries permanentemente? Esta ação não pode ser desfeita. Exercícios, modelos, outros treinos e medições registadas separadamente serão mantidos.} other {Eliminar “{name}” permanentemente? Esta ação não pode ser desfeita.}}",
 	"client.delete.not-deleted": "Nada foi eliminado.",
 	"client.delete.retry": "Tentar eliminar novamente",

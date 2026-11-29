@@ -1,7 +1,7 @@
 import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
 import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
 import { AssetArtWell, type Text, useDisplayText } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Shelf } from "@ryot-app/plugin-ui-sdk";
+import { Button, Shelf, Skeleton } from "@ryot-app/plugin-ui-sdk";
 import { fieldSyncState } from "@ryot-app/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ReactNode } from "react";
@@ -41,10 +41,10 @@ export function MediaRailFrame(props: MediaSectionFrameProps) {
 			placeholder={
 				<Shelf label={props.title} compact={props.compact} icons={mediaShelfIcons}>
 					{Array.from({ length: PENDING_TILE_COUNT }, (_, index) => (
-						<div
+						<Skeleton
 							key={index}
 							className={clsx(
-								"animate-pulse rounded-lg bg-surface-2",
+								"rounded-lg",
 								mediaArtworkClass({ layout: "rail", aspect: "poster", compact: props.compact }),
 							)}
 						/>

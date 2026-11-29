@@ -71,6 +71,23 @@ const openConfirmation = () =>
 	fireEvent.click(screen.getByRole("button", { name: "Open confirmation" }));
 
 describe("DestructiveConfirmation", () => {
+	it("closes through a caller-labelled cancel action when used without a trigger", () => {
+		const events: Event[] = [];
+		render(
+			<DestructiveConfirmation
+				title={testText("Discard draft?")}
+				cancelLabel={testText("Keep draft")}
+				onClose={() => events.push("close")}
+				actionLabel={testText("Discard draft")}
+				onConfirm={() => events.push("confirm")}
+				detail={testText("Unsaved changes are lost.")}
+			/>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Keep draft" }));
+		fireEvent.click(screen.getByRole("button", { name: "Discard draft" }));
+		expect(events).toEqual(["close", "confirm"]);
+	});
+
 	it("requires an exact case-sensitive and whitespace-sensitive confirmation phrase", () => {
 		const events: Event[] = [];
 		const { adapter } = createBackAdapter();

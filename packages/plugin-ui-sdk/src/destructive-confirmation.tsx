@@ -10,17 +10,19 @@ import { TextField } from "./text-field";
 export function DestructiveConfirmation(props: {
 	readonly title: Text;
 	readonly detail: Text;
-	readonly pending: boolean;
+	readonly pending?: boolean;
 	readonly actionLabel: Text;
-	readonly pendingLabel: Text;
+	readonly cancelLabel?: Text;
+	readonly pendingLabel?: Text;
 	readonly onClose: () => void;
 	readonly onConfirm: () => void;
 	readonly actionDisabled?: boolean;
 	readonly confirmationPhrase?: string;
-	readonly errorMessage: Text | undefined;
-	readonly triggerRef: RefObject<null | HTMLButtonElement>;
+	readonly errorMessage?: Text | undefined;
+	readonly triggerRef?: RefObject<null | HTMLButtonElement>;
 }) {
 	const t = useT();
+	const pending = props.pending === true;
 	const confirmationId = useId();
 	const cancelRef = useRef<HTMLButtonElement>(null);
 	const confirmationRef = useRef<HTMLInputElement>(null);
@@ -33,23 +35,23 @@ export function DestructiveConfirmation(props: {
 			kind="alert"
 			closeIcon={null}
 			title={props.title}
+			dismissible={!pending}
 			onClose={props.onClose}
 			description={props.detail}
-			dismissible={!props.pending}
 			triggerRef={props.triggerRef}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			initialFocusRef={requiresConfirmation ? confirmationRef : cancelRef}
 			footer={
 				<>
-					<Button ref={cancelRef} variant="ghost" onClick={props.onClose} disabled={props.pending}>
-						{t(kernelMessage("common.action.cancel"))}
+					<Button ref={cancelRef} variant="ghost" disabled={pending} onClick={props.onClose}>
+						{props.cancelLabel ?? t(kernelMessage("common.action.cancel"))}
 					</Button>
 					<Button
 						variant="danger"
 						onClick={props.onConfirm}
-						disabled={props.pending || props.actionDisabled === true || !confirmationMatches}
+						disabled={pending || props.actionDisabled === true || !confirmationMatches}
 					>
-						{props.pending ? props.pendingLabel : props.actionLabel}
+						{pending ? (props.pendingLabel ?? props.actionLabel) : props.actionLabel}
 					</Button>
 				</>
 			}
@@ -68,10 +70,10 @@ export function DestructiveConfirmation(props: {
 							)}
 							<TextField
 								autoComplete="off"
+								disabled={pending}
 								id={confirmationId}
 								value={confirmation}
 								ref={confirmationRef}
-								disabled={props.pending}
 								className="w-full font-normal"
 								onChange={(event) => setConfirmation(event.currentTarget.value)}
 							/>

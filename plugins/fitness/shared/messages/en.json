@@ -344,7 +344,6 @@
 	},
 	"client.card.sets": "{count, plural, one {# set} other {# sets}}",
 	"client.delete.action": "{kind, select, template {Delete template} workout {Delete workout} other {Delete item}}",
-	"client.delete.cancel": "Cancel deletion",
 	"client.delete.description": {
 		"message": "{kind, select, template {Permanently delete “{name}”? This cannot be undone. Workouts started from this template and its exercises will stay.} workout {Permanently delete “{name}” and its sets? This cannot be undone. Exercises, templates, other workouts, and separately logged measurements will stay.} other {Permanently delete “{name}”? This cannot be undone.}}",
 		"description": "Confirmation text. {kind} is whether a template or a workout is deleted and {name} is its name."

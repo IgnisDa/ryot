@@ -2,13 +2,13 @@ import type { Text } from "@ryot-app/plugin-client-sdk/react";
 import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
 import {
 	Button,
-	Dialog,
 	Field,
 	formatClock,
 	Notice,
 	Row,
 	RowGroup,
 	SegmentedControl,
+	StatStrip,
 	Switch,
 	TextArea,
 	TextField,
@@ -26,40 +26,6 @@ import { changeWorkoutEnergyUnit } from "./actions";
 import { type DraftChange, isTemplateDraft } from "./draft-ops";
 import { EditorSheet } from "./editor-sheet";
 import { activeDurationSeconds } from "./timers";
-
-export function ConfirmDialog(props: {
-	readonly title: Text;
-	readonly open?: boolean;
-	readonly description: Text;
-	readonly cancelLabel: Text;
-	readonly disabled?: boolean;
-	readonly onClose: () => void;
-	readonly confirmLabel: string;
-	readonly onConfirm: () => void;
-}) {
-	return (
-		<Dialog
-			size="sm"
-			kind="alert"
-			closeIcon={null}
-			title={props.title}
-			onClose={props.onClose}
-			open={props.open ?? true}
-			closeLabel={props.cancelLabel}
-			description={props.description}
-			footer={
-				<>
-					<Button variant="secondary" onClick={props.onClose}>
-						{props.cancelLabel}
-					</Button>
-					<Button variant="danger" disabled={props.disabled} onClick={props.onConfirm}>
-						{props.confirmLabel}
-					</Button>
-				</>
-			}
-		/>
-	);
-}
 
 export function WorkoutPreferencesSheet(props: {
 	readonly pro: boolean;
@@ -300,36 +266,30 @@ export function FinishReview(props: {
 						})}
 					</p>
 				) : (
-					<dl className="grid grid-cols-3 gap-3">
-						<div className="grid gap-px">
-							<dt className="order-2 text-xs text-text-muted">
-								{historical ? text("client.wsheets.included") : text("client.wsheets.saved")}
-							</dt>
-							<dd className="text-lg font-semibold tabular-nums">{included}</dd>
-						</div>
-						<div className="grid gap-px">
-							<dt className="order-2 text-xs text-text-muted">
-								{historical
+					<StatStrip
+						compact={false}
+						stats={[
+							{
+								key: "included",
+								value: included,
+								label: historical ? text("client.wsheets.included") : text("client.wsheets.saved"),
+							},
+							{
+								key: "omitted",
+								value: omitted,
+								tone: omitted > 0 ? "warning" : undefined,
+								label: historical
 									? text("client.wsheets.excluded")
-									: text("client.wsheets.not-completed")}
-							</dt>
-							<dd
-								className={
-									omitted > 0 ? "text-lg font-semibold text-warning" : "text-lg font-semibold"
-								}
-							>
-								{omitted}
-							</dd>
-						</div>
-						<div className="grid gap-px">
-							<dt className="order-2 text-xs text-text-muted">
-								{text("client.wsheets.active-time")}
-							</dt>
-							<dd className="text-lg font-semibold tabular-nums">
-								{active === undefined ? text("client.editor.stat.unknown") : formatClock(active)}
-							</dd>
-						</div>
-					</dl>
+									: text("client.wsheets.not-completed"),
+							},
+							{
+								key: "active",
+								label: text("client.wsheets.active-time"),
+								value:
+									active === undefined ? text("client.editor.stat.unknown") : formatClock(active),
+							},
+						]}
+					/>
 				)}
 				{!template && omitted > 0 ? (
 					<Notice

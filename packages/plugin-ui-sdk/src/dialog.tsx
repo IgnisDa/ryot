@@ -38,8 +38,8 @@ export function Dialog(
 		readonly safeAreaBottom?: number;
 		readonly size?: keyof typeof sizeClasses;
 		readonly onClosed?: undefined | (() => void);
-		readonly triggerRef?: RefObject<null | HTMLElement>;
 		readonly initialFocusRef?: RefObject<null | HTMLElement>;
+		readonly triggerRef?: undefined | RefObject<null | HTMLElement>;
 	},
 ) {
 	const placement = props.placement ?? "center";

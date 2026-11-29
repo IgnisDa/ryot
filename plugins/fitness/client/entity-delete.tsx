@@ -8,7 +8,7 @@ import {
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
-import { Button, Dialog, Notice } from "@ryot-app/plugin-ui-sdk";
+import { DestructiveConfirmation } from "@ryot-app/plugin-ui-sdk";
 import { useEffect } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -65,43 +65,30 @@ export function DeleteFitnessEntity(
 			client.mutationCompleted.hint();
 		}
 	}, [client, deletion.data, kind.savedViewSlug]);
+	let errorMessage;
+	if (deletion.error) {
+		errorMessage =
+			deletion.status === "retained"
+				? text("client.delete.unconfirmed")
+				: formatError(t, deletion.error, text("client.delete.not-deleted"));
+	}
 	return (
-		<Dialog
-			kind="alert"
-			closeIcon={null}
+		<DestructiveConfirmation
 			onClose={props.onClose}
-			dismissible={!deletion.isPending}
-			closeLabel={text("client.delete.cancel")}
+			errorMessage={errorMessage}
+			pending={deletion.isPending}
 			title={text("client.delete.title", { kind: props.kind })}
-			footer={
-				<>
-					<Button variant="secondary" onClick={props.onClose} disabled={deletion.isPending}>
-						{text("common.action.cancel")}
-					</Button>
-					<Button
-						variant="danger"
-						loading={deletion.isPending}
-						onClick={
-							deletion.status === "retained"
-								? deletion.retry
-								: () => deletion.submit({ kind: props.kind, entityId: props.entityId })
-						}
-					>
-						{deletion.status === "retained"
-							? text("client.delete.retry")
-							: text("client.delete.action", { kind: props.kind })}
-					</Button>
-				</>
+			detail={text("client.delete.description", { kind: props.kind, name: props.name })}
+			actionLabel={
+				deletion.status === "retained"
+					? text("client.delete.retry")
+					: text("client.delete.action", { kind: props.kind })
 			}
-		>
-			<p>{text("client.delete.description", { kind: props.kind, name: props.name })}</p>
-			{deletion.error ? (
-				<Notice tone="danger">
-					{deletion.status === "retained"
-						? text("client.delete.unconfirmed")
-						: formatError(t, deletion.error, text("client.delete.not-deleted"))}
-				</Notice>
-			) : null}
-		</Dialog>
+			onConfirm={
+				deletion.status === "retained"
+					? deletion.retry
+					: () => deletion.submit({ kind: props.kind, entityId: props.entityId })
+			}
+		/>
 	);
 }

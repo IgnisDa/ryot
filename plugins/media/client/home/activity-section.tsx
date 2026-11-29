@@ -14,7 +14,7 @@ import {
 	useT,
 	useUserPreferences,
 } from "@ryot-app/plugin-client-sdk/react";
-import { countUnit, StatStrip, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import { countUnit, Skeleton, StatStrip, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { CalendarHeatmap, RankedBarList } from "@ryot-app/plugin-ui-sdk/charts";
 import clsx from "clsx";
 import { useEffect, useMemo } from "react";
@@ -213,14 +213,7 @@ export function ActivitySectionView(props: {
 }
 
 function ActivityPlaceholder(props: { readonly compact: boolean }) {
-	return (
-		<div
-			className={clsx(
-				"animate-pulse motion-reduce:animate-none rounded-lg bg-surface-2",
-				props.compact ? "h-56" : "h-64",
-			)}
-		/>
-	);
+	return <Skeleton className={clsx("rounded-lg", props.compact ? "h-56" : "h-64")} />;
 }
 
 function AnalyticsLink() {

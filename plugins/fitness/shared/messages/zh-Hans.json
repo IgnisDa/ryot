@@ -288,7 +288,6 @@
 	"client.card.rest": "休息 {time}",
 	"client.card.sets": "{count, plural, other {# 组}}",
 	"client.delete.action": "{kind, select, template {删除模板} workout {删除训练} other {删除条目}}",
-	"client.delete.cancel": "取消删除",
 	"client.delete.description": "{kind, select, template {永久删除“{name}”？此操作无法撤销。从此模板开始的训练及其动作会保留。} workout {永久删除“{name}”及其所有组？此操作无法撤销。动作、模板、其他训练及单独记录的测量会保留。} other {永久删除“{name}”？此操作无法撤销。}}",
 	"client.delete.not-deleted": "未删除任何内容。",
 	"client.delete.retry": "重试删除",

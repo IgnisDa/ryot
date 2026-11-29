@@ -2,6 +2,7 @@ import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
 import {
 	Button,
 	clockFormat,
+	DestructiveConfirmation,
 	Field,
 	formatClock,
 	RadioGroup,
@@ -23,7 +24,6 @@ import { useFitnessMessages } from "../messages";
 import { setLotLabel } from "../set-lots";
 import { EditorSheet } from "./editor-sheet";
 import { previousSummary } from "./set-grid";
-import { ConfirmDialog } from "./workout-sheets";
 
 const rpeValues = Array.from({ length: 11 }, (_, value) => value);
 
@@ -229,21 +229,22 @@ export function SetSheet(props: {
 					</Button>
 				)}
 			</fieldset>
-			<ConfirmDialog
-				disabled={confirmDeleteDisabled}
-				title={text("client.sheet.delete-title")}
-				cancelLabel={text("common.action.cancel")}
-				open={deleteConfirmationSetId !== undefined}
-				confirmLabel={text("client.sheet.delete-set")}
-				onClose={() => setDeleteConfirmationSetId(undefined)}
-				description={text("client.sheet.delete-description")}
-				onConfirm={() => {
-					if (!confirmDeleteDisabled) {
-						props.onDelete();
-					}
-					setDeleteConfirmationSetId(undefined);
-				}}
-			/>
+			{deleteConfirmationSetId !== undefined ? (
+				<DestructiveConfirmation
+					actionDisabled={confirmDeleteDisabled}
+					title={text("client.sheet.delete-title")}
+					cancelLabel={text("common.action.cancel")}
+					actionLabel={text("client.sheet.delete-set")}
+					detail={text("client.sheet.delete-description")}
+					onClose={() => setDeleteConfirmationSetId(undefined)}
+					onConfirm={() => {
+						if (!confirmDeleteDisabled) {
+							props.onDelete();
+						}
+						setDeleteConfirmationSetId(undefined);
+					}}
+				/>
+			) : null}
 		</EditorSheet>
 	);
 }

@@ -212,7 +212,6 @@
 	"client.card.rest": "Pause {time}",
 	"client.card.sets": "{count, plural, one {# Satz} other {# Sätze}}",
 	"client.delete.action": "{kind, select, template {Vorlage löschen} workout {Training löschen} other {Element löschen}}",
-	"client.delete.cancel": "Löschen abbrechen",
 	"client.delete.description": "{kind, select, template {„{name}“ endgültig löschen? Das lässt sich nicht rückgängig machen. Trainings, die mit dieser Vorlage gestartet wurden, und ihre Übungen bleiben erhalten.} workout {„{name}“ und seine Sätze endgültig löschen? Das lässt sich nicht rückgängig machen. Übungen, Vorlagen, andere Trainings und separat erfasste Messungen bleiben erhalten.} other {„{name}“ endgültig löschen? Das lässt sich nicht rückgängig machen.}}",
 	"client.delete.not-deleted": "Es wurde nichts gelöscht.",
 	"client.delete.retry": "Löschen erneut versuchen",
