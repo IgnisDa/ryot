@@ -1,7 +1,7 @@
 import type { InternalError } from "@ryot-app/contract/errors";
 import { PluginUserBootstrapEntity } from "@ryot-app/contract/modules/plugins/manifest";
 import { PluginId, SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { Context, Effect, Layer, Result, Schema } from "effect";
+import { Context, Effect, Layer, Result, Schedule, Schema } from "effect";
 
 import { asUnexpected, unexpected } from "#lib/domain/logged-rejection";
 import { FoldMarks } from "#modules/derived-values/marks";
@@ -10,6 +10,7 @@ import { ScriptPluginRevision } from "#modules/scripts/authorization/principal";
 import { runUserBootstrapScript } from "#modules/scripts/executions/bootstrap";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
+import { isSerializationFailure } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
 import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
@@ -46,6 +47,14 @@ export const PluginInstallationJob = makeJobKind("plugin-installation", {
 	maxAttempts: 3,
 	payload: PluginInstallationPayload,
 });
+
+const transientFailureRetry = Schedule.exponential("100 millis").pipe(Schedule.upTo({ times: 3 }));
+
+const asRetriedUnexpected = <A, E, R>(effect: Effect.Effect<A, E, R>, message: string) =>
+	asUnexpected(
+		effect.pipe(Effect.retry({ while: isSerializationFailure, schedule: transientFailureRetry })),
+		message,
+	);
 
 export const pluginInstallationBootstrapExecutionId = (
 	installationId: string,
@@ -114,7 +123,7 @@ export const PluginInstallationJobOperationsLive = Layer.effect(
 		const folds = yield* FoldMarks;
 
 		const begin = (installationId: string, activationId: string) =>
-			asUnexpected(
+			asRetriedUnexpected(
 				Effect.gen(function* () {
 					const located = yield* installations.findById(installationId);
 					if (!located) {
@@ -185,7 +194,7 @@ export const PluginInstallationJobOperationsLive = Layer.effect(
 			);
 
 		const fail = (installationId: string, activationId: string, healthReason: string) =>
-			asUnexpected(
+			asRetriedUnexpected(
 				Effect.gen(function* () {
 					const installation = yield* installations.findById(installationId);
 					if (installation) {
@@ -210,7 +219,7 @@ export const PluginInstallationJobOperationsLive = Layer.effect(
 			);
 
 		const complete = (installationId: string, activationId: string, userId: UserId) =>
-			asUnexpected(
+			asRetriedUnexpected(
 				database
 					.transaction(
 						Effect.gen(function* () {
@@ -271,7 +280,7 @@ export const PluginInstallationJobOperationsLive = Layer.effect(
 		const ensureBootstrapEntities = (
 			input: Parameters<PluginInstallationJobOperationsValue["ensureBootstrapEntities"]>[0],
 		) =>
-			asUnexpected(
+			asRetriedUnexpected(
 				Effect.gen(function* () {
 					const installation = yield* installations.findById(input.installationId);
 					if (!installation) {
@@ -302,7 +311,7 @@ export const PluginInstallationJobOperationsLive = Layer.effect(
 			runBootstrapEntry,
 			ensureBootstrapEntities,
 			releaseBootstrapEntry: (installationId, activationId, entrySlug) =>
-				asUnexpected(
+				asRetriedUnexpected(
 					workflowReferences.release(
 						pluginInstallationBootstrapExecutionId(installationId, activationId, entrySlug),
 					),
@@ -317,13 +326,11 @@ export const runPluginInstallationJob = Effect.fn("PluginInstallationJob")(
 		yield* Effect.annotateCurrentSpan({ jobId: job.id, installationId: payload.installationId });
 		const operations = yield* PluginInstallationJobOperations;
 		const markFailed = (healthReason: string) =>
-			operations
-				.fail(payload.installationId, payload.activationId, healthReason)
-				.pipe(Effect.retry({ times: 3 }));
+			operations.fail(payload.installationId, payload.activationId, healthReason);
 
 		const started = yield* operations
 			.begin(payload.installationId, payload.activationId)
-			.pipe(Effect.retry({ times: 3 }), Effect.result);
+			.pipe(Effect.result);
 		if (Result.isFailure(started)) {
 			yield* markFailed("Plugin installation could not be started");
 			return;
@@ -336,16 +343,14 @@ export const runPluginInstallationJob = Effect.fn("PluginInstallationJob")(
 		for (const [index, entry] of entries.entries()) {
 			const executed = yield* (
 				"entities" in entry
-					? operations
-							.ensureBootstrapEntities({
-								userId,
-								accountUserId,
-								entrySlug: entry.slug,
-								entities: entry.entities,
-								activationId: payload.activationId,
-								installationId: payload.installationId,
-							})
-							.pipe(Effect.retry({ times: 3 }))
+					? operations.ensureBootstrapEntities({
+							userId,
+							accountUserId,
+							entrySlug: entry.slug,
+							entities: entry.entities,
+							activationId: payload.activationId,
+							installationId: payload.installationId,
+						})
 					: operations.runBootstrapEntry({
 							userId,
 							accountUserId,
@@ -358,9 +363,11 @@ export const runPluginInstallationJob = Effect.fn("PluginInstallationJob")(
 			).pipe(Effect.result);
 			if (Result.isFailure(executed)) {
 				for (const skipped of entries.slice(index + 1).filter((next) => "scriptId" in next)) {
-					yield* operations
-						.releaseBootstrapEntry(payload.installationId, payload.activationId, skipped.slug)
-						.pipe(Effect.retry({ times: 3 }));
+					yield* operations.releaseBootstrapEntry(
+						payload.installationId,
+						payload.activationId,
+						skipped.slug,
+					);
 				}
 				yield* markFailed(`Plugin installation bootstrap failed: ${entry.slug}`);
 				return;
@@ -369,7 +376,7 @@ export const runPluginInstallationJob = Effect.fn("PluginInstallationJob")(
 
 		const completed = yield* operations
 			.complete(payload.installationId, payload.activationId, userId)
-			.pipe(Effect.retry({ times: 5 }), Effect.result);
+			.pipe(Effect.result);
 		if (Result.isFailure(completed)) {
 			yield* markFailed("Plugin installation could not be completed");
 		}

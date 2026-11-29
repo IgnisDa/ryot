@@ -1,4 +1,4 @@
-import { BadRequest, DbError } from "@ryot-app/contract/errors";
+import { BadRequest } from "@ryot-app/contract/errors";
 import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
 import {
 	BackupBadRequest,
@@ -19,6 +19,7 @@ import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { FoldRebuildJob } from "#modules/derived-values/marks";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
 import { AppConfig } from "#platform/config/service";
+import { retryOnSerializationFailure } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
 import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
@@ -300,11 +301,7 @@ export const RestoreBackupOperationsLive = Layer.effect(
 									return yield* Effect.void;
 								}),
 							),
-							Effect.retry({
-								times: 2,
-								while: (error) =>
-									error instanceof DbError && (error.code === "40001" || error.code === "40P01"),
-							}),
+							retryOnSerializationFailure,
 						);
 					});
 					yield* stageAndRestore().pipe(

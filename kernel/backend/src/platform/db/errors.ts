@@ -35,13 +35,24 @@ export function mapDatabaseErrors<A, E, R>(effect: Effect.Effect<A, E, R>) {
 	);
 }
 
+const hasDatabaseErrorCode =
+	(...codes: ReadonlyArray<string>) =>
+	(error: unknown): error is DbError =>
+		error instanceof DbError && error.code !== undefined && codes.includes(error.code);
+
+const isDeadlock = hasDatabaseErrorCode("40P01");
+
+export const isSerializationFailure = hasDatabaseErrorCode("40001", "40P01");
+
+export const isUniqueViolation = hasDatabaseErrorCode("23505");
+
+export const isForeignKeyViolation = hasDatabaseErrorCode("23001", "23503");
+
 export const retryOnDeadlock = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-	effect.pipe(
-		Effect.retry({
-			times: 2,
-			while: (error) => error instanceof DbError && error.code === "40P01",
-		}),
-	);
+	effect.pipe(Effect.retry({ times: 2, while: isDeadlock }));
+
+export const retryOnSerializationFailure = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+	effect.pipe(Effect.retry({ times: 2, while: isSerializationFailure }));
 
 export const isUniqueConstraintError = (constraint: string) => (error: unknown) =>
-	error instanceof DbError && error.code === "23505" && error.constraint === constraint;
+	isUniqueViolation(error) && error.constraint === constraint;

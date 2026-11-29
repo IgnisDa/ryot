@@ -1,9 +1,9 @@
-import { DbError } from "@ryot-app/contract/errors";
 import type { BackupRunId } from "@ryot-app/contract/schema/brands";
 import { and, eq, exists, inArray, lte, or, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { archiveError } from "#modules/backups/archive/error";
+import { isUniqueViolation } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/backups";
 
@@ -105,14 +105,12 @@ export class BackupStaging extends Context.Service<BackupStaging>()(
 								),
 						)
 						.pipe(
-							Effect.catchIf(
-								(error) => error instanceof DbError && error.code === "23505",
-								() =>
-									archiveError(
-										"duplicate_record_id",
-										`Duplicate record id in backup section '${section}'`,
-										section,
-									),
+							Effect.catchIf(isUniqueViolation, () =>
+								archiveError(
+									"duplicate_record_id",
+									`Duplicate record id in backup section '${section}'`,
+									section,
+								),
 							),
 						);
 				}

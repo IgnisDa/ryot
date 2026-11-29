@@ -8,6 +8,7 @@ import type { UserId } from "@ryot-app/contract/schema/brands";
 import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
+import { isForeignKeyViolation } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import { page } from "#schema/tables/pages";
 
@@ -154,7 +155,7 @@ export class PageAuthoringRepository extends Context.Service<PageAuthoringReposi
 					.run((db) => db.delete(page).where(owned(userId, pageId)))
 					.pipe(
 						Effect.mapError((error) =>
-							(error.code === "23001" || error.code === "23503") &&
+							isForeignKeyViolation(error) &&
 							(error.constraint === "publication_page_owner_fk" ||
 								(error.table === "saved_view" && error.constraint === "saved_view_page_owner_fk") ||
 								error.constraint === `${error.table}_page_id_user_id_fkey`)

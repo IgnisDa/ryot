@@ -1,4 +1,4 @@
-import { DbError, unknownToMessage } from "@ryot-app/contract/errors";
+import { unknownToMessage } from "@ryot-app/contract/errors";
 import type { AssetLocator } from "@ryot-app/contract/modules/assets/schemas";
 import { BackupBadRequest } from "@ryot-app/contract/modules/backups/schemas";
 import { INTEGRATION_LIMITS } from "@ryot-app/contract/modules/integrations/schemas";
@@ -71,6 +71,7 @@ import {
 	pluginUserSettingsTooLargeMessage,
 } from "#modules/plugins/preferences/user-settings-size";
 import { PUBLICATION_RESULT_BYTES } from "#modules/publications/model";
+import { isUniqueViolation } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 
 import type { ValidatedArchiveBinary } from "../archive/archive";
@@ -2550,7 +2551,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					.restoreEvents(batch)
 					.pipe(
 						Effect.mapError((error) =>
-							error instanceof DbError && error.code === "23505"
+							isUniqueViolation(error)
 								? archiveError(
 										"duplicate_record_id",
 										"Backup contains a duplicate event id",
