@@ -14,7 +14,7 @@ import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { type SchemaFormValues, useSchemaForm } from "@ryot-app/plugin-ui-sdk/schema-form";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { Cause, Effect, Option } from "effect";
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { AuthService } from "#/modules/auth/service";
 import { demoProtectionMessage } from "#/modules/demo-protection";
@@ -44,13 +44,12 @@ import {
 import { useIngestionCatalogRefresh } from "#/modules/plugins/catalog/provider";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { isTerminalRunStatus } from "#/modules/ui/run/run-status";
+import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
 import { StatusState } from "#/modules/ui/status-state";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 import { useLatestDefined } from "#/modules/ui/use-latest-defined";
 import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
-
-const RUN_LIST_POLL_MS = 10_000;
 
 export const Route = createFileRoute("/_authenticated/settings/integrations/$integrationId")({
 	component: IntegrationDetailRoute,
@@ -237,19 +236,7 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 	const nowMs = useNowMs(RELATIVE_TIME_REFRESH_MS);
 
 	const isPolling = (runs.data?.items ?? []).some((run) => !isTerminalRunStatus(run.status));
-	const refreshRuns = useEffectEvent(runs.refetch);
-
-	useEffect(() => {
-		if (!isPolling) {
-			return undefined;
-		}
-		const interval = setInterval(() => {
-			if (document.visibilityState === "visible") {
-				refreshRuns();
-			}
-		}, RUN_LIST_POLL_MS);
-		return () => clearInterval(interval);
-	}, [isPolling]);
+	useRunPolling({ enabled: isPolling, refresh: runs.refetch, intervalMs: RUN_LIST_POLL_MS });
 
 	const confirmDelete = () => {
 		setDeleteFailed(false);

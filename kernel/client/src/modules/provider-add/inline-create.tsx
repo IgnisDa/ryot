@@ -25,9 +25,9 @@ import {
 import { Effect } from "effect";
 import { useRef, useState } from "react";
 
-import { schemaFormIcons } from "#/modules/provider-add/panel";
 import type { ProviderAddLoadError } from "#/modules/provider-add/service";
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
+import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 
 type CreateStatus =

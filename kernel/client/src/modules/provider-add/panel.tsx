@@ -35,7 +35,6 @@ import {
 	type SchemaAssetUpload,
 	type SchemaFileUpload,
 	SchemaForm,
-	type SchemaFormIcons,
 	type SchemaFormValues,
 	toSchemaFormPayload,
 	useSchemaForm,
@@ -60,6 +59,7 @@ import {
 import { describeSearchFailure, transportFailure } from "#/modules/provider-add/search-failure";
 import type { ProviderAddLoadError, ProviderSearchSummary } from "#/modules/provider-add/service";
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
+import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 
 export const SEARCH_DEBOUNCE_MS = 350;
@@ -97,6 +97,18 @@ export type ImportProviderEntity = (input: {
 	readonly onProgress: (entry: ProviderEntityImportEntry) => void;
 }) => Effect.Effect<ProviderEntityImportEntry, ProviderAddLoadError>;
 
+type ProviderSearchSessionProps = ProviderSearchPanelProps & {
+	readonly query: string;
+	readonly provider: ProviderSearchSummary;
+	readonly onQueryChange: (query: string) => void;
+	readonly importState: ProviderEntityImportState;
+	readonly importItem: (
+		providerId: SandboxProviderId,
+		externalId: string,
+		entryEventSchemaSlug?: string,
+	) => void;
+};
+
 type ProviderSearchPanelProps = {
 	readonly onClose: () => void;
 	readonly relationshipSlug: string;
@@ -120,28 +132,6 @@ type ProviderSearchPanelProps = {
 	readonly search: (
 		payload: SearchProviderEntitiesBody,
 	) => Effect.Effect<SearchProviderEntitiesResponse, ProviderAddLoadError>;
-};
-
-export const schemaFormIcons: SchemaFormIcons = {
-	close: <AppIcon name="x" size={14} />,
-	check: <AppIcon size={14} name="check" />,
-	upload: <AppIcon size={15} name="upload" />,
-	search: <AppIcon size={15} name="search" />,
-	remove: <AppIcon size={14} name="trash-2" />,
-	file: <AppIcon size={15} name="file-text" />,
-	chevron: <AppIcon size={15} name="chevron-down" />,
-};
-
-type ProviderSearchSessionProps = ProviderSearchPanelProps & {
-	readonly query: string;
-	readonly provider: ProviderSearchSummary;
-	readonly onQueryChange: (query: string) => void;
-	readonly importState: ProviderEntityImportState;
-	readonly importItem: (
-		providerId: SandboxProviderId,
-		externalId: string,
-		entryEventSchemaSlug?: string,
-	) => void;
 };
 
 export function Spinner(props: { readonly label: string; readonly className?: string }) {
