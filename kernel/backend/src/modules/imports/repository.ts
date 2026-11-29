@@ -31,7 +31,7 @@ import {
 	type UserId,
 } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { Context, DateTime, Duration, Effect, Layer, Schema, Struct } from "effect";
 
@@ -736,12 +736,11 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					row.retiring ||
 					row.ordinal !== input.ordinal ||
 					row.stagingExecutionId !== (input.stagingExecutionId ?? null) ||
-					(input.ordinal === null &&
-						stableStringify(row.payload) !== stableStringify(input.payload)) ||
+					(input.ordinal === null && !jsonValueEquals(row.payload, input.payload)) ||
 					row.inputFingerprint !== input.inputFingerprint ||
 					row.captureState !== input.captureState ||
 					row.capturePhase !== input.capturePhase ||
-					stableStringify(row.checkpoint) !== stableStringify(input.checkpoint)
+					!jsonValueEquals(row.checkpoint, input.checkpoint)
 				) {
 					return yield* new DbError({ message: "Ingestion payload reservation identity changed" });
 				}
@@ -1066,7 +1065,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 						.limit(1),
 				);
 				if (existing?.published) {
-					if (stableStringify(yield* decodeCapture(existing)) !== stableStringify(data)) {
+					if (!jsonValueEquals(yield* decodeCapture(existing), data)) {
 						return yield* new DbError({ message: "Capture identity conflict" });
 					}
 					return false;
@@ -1132,7 +1131,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				if (existing) {
 					const stored = yield* decodeBatch(existing.data);
 					if (
-						stableStringify(existing.operationIds) !== stableStringify([...operationIds].sort()) ||
+						!jsonValueEquals(existing.operationIds, [...operationIds].sort()) ||
 						stored.inputFingerprint !== data.inputFingerprint ||
 						stored.captureId !== data.captureId ||
 						stored.ordinal !== data.ordinal
@@ -1213,7 +1212,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					return yield* new DbError({ message: "Batch identity conflict" });
 				}
 				if (existing.state === "applied") {
-					if (stableStringify(existing) !== stableStringify(data)) {
+					if (!jsonValueEquals(existing, data)) {
 						return yield* new DbError({ message: "Applied batch projection conflict" });
 					}
 					return false;
@@ -1328,7 +1327,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 						.limit(1),
 				);
 				if (existing) {
-					if (stableStringify(existing.data) !== stableStringify(data)) {
+					if (!jsonValueEquals(existing.data, data)) {
 						return yield* new DbError({ message: "Operation identity conflict" });
 					}
 					return false;
@@ -1356,7 +1355,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 						.limit(1),
 				);
 				if (existing) {
-					if (stableStringify(existing.data) !== stableStringify(data)) {
+					if (!jsonValueEquals(existing.data, data)) {
 						return yield* new DbError({ message: "Issue identity conflict" });
 					}
 					return false;
@@ -1877,7 +1876,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					pluginInstallationId: run.pluginInstallationId,
 					integrationId: run.integrationId === null ? null : IntegrationId.make(run.integrationId),
 				});
-				if (run.pins && stableStringify(run.pins) !== stableStringify(pins)) {
+				if (run.pins && !jsonValueEquals(run.pins, pins)) {
 					return yield* new DbError({ message: "Ingestion pin reservation changed" });
 				}
 				const prepared = preparedRelease
@@ -1886,7 +1885,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				const retained = run.preparedRelease
 					? yield* decryptPreparedRelease(scope, run.preparedRelease)
 					: null;
-				if (run.preparedRelease && stableStringify(retained) !== stableStringify(prepared)) {
+				if (run.preparedRelease && !jsonValueEquals(retained, prepared)) {
 					return yield* new DbError({ message: "Ingestion prepared release changed" });
 				}
 				if (

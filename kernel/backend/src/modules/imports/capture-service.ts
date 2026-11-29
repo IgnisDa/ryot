@@ -2,7 +2,7 @@ import type { IngestionRun, IngestionScope } from "@ryot-app/contract/modules/im
 import { isTerminalImportRunStatus } from "@ryot-app/contract/modules/imports/schemas";
 import { ImportRunId } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { Context, Effect, FileSystem, Layer } from "effect";
 
 import {
@@ -185,7 +185,7 @@ export class IngestionCaptures extends Context.Service<IngestionCaptures>()(
 					reservation.ordinal !== input.ordinal ||
 					reservation.captureState !== input.state ||
 					reservation.capturePhase !== input.phase ||
-					stableStringify(reservation.checkpoint) !== stableStringify(input.checkpoint)
+					!jsonValueEquals(reservation.checkpoint, input.checkpoint)
 				) {
 					return yield* new ImportRunError({
 						message: "Ingestion payload reservation identity changed",
@@ -256,7 +256,7 @@ export class IngestionCaptures extends Context.Service<IngestionCaptures>()(
 					reservation?.ordinal !== null ||
 					reservation.released ||
 					reservation.retiring ||
-					stableStringify(reservation.checkpoint) !== stableStringify({ ownerExecutionId })
+					!jsonValueEquals(reservation.checkpoint, { ownerExecutionId })
 				) {
 					return yield* new ImportRunError({ message: "Staged ingestion artifact is unavailable" });
 				}

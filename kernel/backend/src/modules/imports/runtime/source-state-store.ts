@@ -3,7 +3,7 @@ import {
 	IngestionPayload,
 	type IngestionScope,
 } from "@ryot-app/contract/modules/imports/ingestion";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { Context, Effect, FileSystem, Layer, Schema } from "effect";
 
 import { IngestionPayloads } from "#modules/assets/storage/ingestion-payloads";
@@ -88,7 +88,7 @@ export class ImportSourceStateStore extends Context.Service<ImportSourceStateSto
 				const durable = { ...state, files };
 				const previous = yield* repository.getCapture(input.scope, "admitted-source");
 				if (previous) {
-					if (stableStringify(yield* load(input.scope)) !== stableStringify(durable)) {
+					if (!jsonValueEquals(yield* load(input.scope), durable)) {
 						return yield* new ImportRunError({
 							message: "Ingestion admitted input identity changed",
 						});
