@@ -153,21 +153,7 @@ const trendingFetchedAt = (relationship: Table) =>
 export const trendingLatestMediaRecipe = (input: {
 	readonly reference: PluginIdentityReference;
 }) => {
-	const inputParameters = parameters({
-		fields: {
-			entitySchemaSlugs: {
-				type: "array",
-				validation: { required: true },
-				description: "entitySchemaSlugs for this selection",
-				label: catalogMessage("query-parameter.media-types"),
-				items: {
-					type: "string",
-					description: "Selected ID",
-					label: catalogMessage("query-parameter.id"),
-				},
-			},
-		},
-	});
+	const inputParameters = parameters({ fields: {} });
 	const relationship = table("relationship", "trending");
 	const target = table("entity", "trendingEntity");
 	const latest = table("relationship", "latestTrending");
@@ -207,7 +193,6 @@ export const trendingLatestMediaRecipe = (input: {
 				where: and(
 					relationshipSchemaPredicate(relationship, "media-trending", input.reference),
 					schemaOwnerPredicate(target, "entitySchemaPluginId", input.reference),
-					inArray(column(target, "entitySchemaSlug"), inputParameters.list("entitySchemaSlugs")),
 					eq(fetchedAt, latestBatch),
 					isNotNsfw(target),
 				),

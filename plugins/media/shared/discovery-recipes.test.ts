@@ -87,7 +87,6 @@ describe("trending latest media recipe", () => {
 		const recipe = bindRecipe(trendingLatestMediaRecipe({ reference: { kind: "self" } }), {
 			limit: 20,
 			after: "cursor",
-			entitySchemaSlugs: ["movie", "show"],
 		});
 		expect(validateRyotQLDocument(recipe.document, savedViewDataSourceAccess).error).toBeNull();
 	});
@@ -95,7 +94,6 @@ describe("trending latest media recipe", () => {
 	it("keys the latest batch on each row's schema and interleaves by rank", () => {
 		const query = bindRecipe(trendingLatestMediaRecipe({ reference: { kind: "self" } }), {
 			limit: 20,
-			entitySchemaSlugs: ["movie", "show"],
 		}).document.queries["trending"];
 		if (query?.output.type !== "rows" || query.where?.type !== "and") {
 			throw new Error("Expected the filtered trending rows query");

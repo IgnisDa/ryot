@@ -7,6 +7,7 @@ import {
 	entitySchemaPredicate,
 	eq,
 	exists,
+	inArray,
 	isNull,
 	join,
 	literal,
@@ -24,6 +25,7 @@ import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/sch
 import { property } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";
 import { exerciseTargetKindSchema, exerciseTargetRoleSchema } from "./taxonomy";
+import { WORKOUT_TAXONOMY_LIMIT } from "./workout-taxonomy";
 
 type Table = Parameters<typeof column>[0];
 export const effectiveTaxonomyLink = (relationship: Table) => {
@@ -80,7 +82,7 @@ export const exerciseTargetInclude = (exercise: Table) => {
 	const relationship = table("relationship", "exerciseTargetRelationship");
 	const target = table("entity", "exerciseTarget");
 	return selectedInclude(relationship, {
-		limit: 100,
+		limit: WORKOUT_TAXONOMY_LIMIT,
 		...exerciseLink(
 			"target",
 			relationship,
@@ -101,7 +103,7 @@ export const exerciseEquipmentInclude = (exercise: Table) => {
 	const relationship = table("relationship", "exerciseEquipmentRelationship");
 	const equipment = table("entity", "exerciseEquipment");
 	return selectedInclude(relationship, {
-		limit: 100,
+		limit: WORKOUT_TAXONOMY_LIMIT,
 		...exerciseLink(
 			"equipment",
 			relationship,
@@ -260,6 +262,48 @@ export const exerciseEquipmentRecipe = (input: { readonly reference: PluginIdent
 					relationshipId: selectedField(column(relationship, "id"), Schema.String),
 					userId: selectedField(column(relationship, "userId"), Schema.NullOr(Schema.String)),
 				},
+			}),
+		},
+	});
+};
+/** How many exercises one taxonomy read covers. */
+export const WORKOUT_TAXONOMY_BATCH = 100;
+
+export const workoutExerciseTaxonomyRecipe = (input: {
+	readonly reference: PluginIdentityReference;
+}) => {
+	const inputParameters = parameters({
+		fields: {
+			exerciseIds: {
+				type: "array",
+				validation: { required: true },
+				description: "exerciseIds for this selection",
+				label: catalogMessage("query-parameter.exercise"),
+				items: {
+					type: "string",
+					description: "Selected ID",
+					label: catalogMessage("query-parameter.id"),
+				},
+			},
+		},
+	});
+	const exercise = table("entity", "exercise");
+	return defineRecipe({
+		parameters: inputParameters.schema,
+		map: ({ exercises }) => Result.succeed(exercises.items),
+		queries: {
+			exercises: selectedRows(exercise, {
+				limit: WORKOUT_TAXONOMY_BATCH,
+				orderBy: [ascending(column(exercise, "id"))],
+				selection: { id: selectedField(column(exercise, "id"), EntityId) },
+				include: {
+					targets: exerciseTargetInclude(exercise),
+					equipment: exerciseEquipmentInclude(exercise),
+				},
+				where: and(
+					inArray(column(exercise, "id"), inputParameters.list("exerciseIds")),
+					entitySchemaPredicate(exercise, "exercise", input.reference),
+				),
 			}),
 		},
 	});

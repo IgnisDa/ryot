@@ -31,21 +31,21 @@ const type = (text: string, key = "Enter") => {
 
 describe("TagInput", () => {
 	it("adds trimmed text on Enter or comma and skips blanks and case-insensitive duplicates", () => {
-		render(<Tags initial={["Netflix"]} />);
-		type("  Plex  ");
-		type("Kindle", ",");
-		type("netflix");
+		render(<Tags initial={["Email"]} />);
+		type("  Phone  ");
+		type("Chat", ",");
+		type("email");
 		type("   ");
-		expect(screen.getByRole("status").textContent).toBe("Netflix|Plex|Kindle");
+		expect(screen.getByRole("status").textContent).toBe("Email|Phone|Chat");
 		expect(screen.getByPlaceholderText("Add a source")).toHaveProperty("value", "");
 	});
 
 	it("commits pending text on blur", () => {
 		render(<Tags />);
 		const input = screen.getByPlaceholderText("Add a source");
-		fireEvent.change(input, { target: { value: "Hulu" } });
+		fireEvent.change(input, { target: { value: "Web" } });
 		fireEvent.blur(input);
-		expect(screen.getByRole("status").textContent).toBe("Hulu");
+		expect(screen.getByRole("status").textContent).toBe("Web");
 	});
 
 	it("removes a tag by its button and the last tag with Backspace on empty text", () => {

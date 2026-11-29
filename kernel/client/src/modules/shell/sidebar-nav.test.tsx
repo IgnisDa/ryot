@@ -21,8 +21,8 @@ import type { SidebarSections } from "#/modules/shell/sidebar-sections";
 const wrapper = testI18nWrapper([testMessageCatalog("Fixture")]);
 
 const current: PluginClientCatalogEntry = {
-	icon: "film",
 	sortOrder: 0,
+	icon: "puzzle",
 	health: "ready",
 	isHidden: false,
 	scope: "system",

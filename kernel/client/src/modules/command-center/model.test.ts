@@ -178,7 +178,7 @@ const t = testTranslate([testCatalog("plugin-1", { "plugin.name": "Fixture" })])
 const catalog: PluginClientCatalog = [
 	{
 		sortOrder: 0,
-		icon: "film",
+		icon: "puzzle",
 		scope: "system",
 		health: "ready",
 		isHidden: false,
@@ -194,7 +194,7 @@ const catalog: PluginClientCatalog = [
 	},
 	{
 		sortOrder: 1,
-		icon: "film",
+		icon: "puzzle",
 		isHidden: true,
 		scope: "system",
 		health: "ready",
@@ -229,9 +229,9 @@ const views = (): readonly LibraryView[] => libraryViews([record("a"), record("b
 const adders = (): readonly LibraryView[] =>
 	libraryViews(
 		[
-			record("shows", { settings: { ...settings, addAction: providerAction } }),
-			record("books"),
-			record("movies", { settings: { ...settings, addAction: providerAction } }),
+			record("tasks", { settings: { ...settings, addAction: providerAction } }),
+			record("journals"),
+			record("items", { settings: { ...settings, addAction: providerAction } }),
 		],
 		t,
 	);
@@ -313,7 +313,7 @@ describe("command center library search", () => {
 						execute: libraryTransport(() =>
 							Effect.sync(() => {
 								queries += 1;
-								return searchResult(hit("Dune"));
+								return searchResult(hit("Dusk"));
 							}),
 						),
 					}),
@@ -455,24 +455,24 @@ describe("command center library search", () => {
 
 describe("command center results", () => {
 	it("ranks top results by match quality, then exact name, then view order", () => {
-		const [shows, books, movies] = adders();
+		const [tasks, journals, items] = adders();
 		const commit = commitOf("dark", [
-			[shows, searchResult(hit("His Dark Materials", 1), hit("Dark", 0))],
-			[books, searchResult(hit("Darkness", 0), hit("The Dark Prophecy", 1))],
-			[movies, searchResult(hit("Dark City", 0), hit("Donnie Darko", 2))],
+			[tasks, searchResult(hit("Fix dark theme", 1), hit("Dark", 0))],
+			[journals, searchResult(hit("Darkness", 0), hit("Notes after dark", 1))],
+			[items, searchResult(hit("Dark chocolate", 0), hit("Darkroom kit", 2))],
 		]);
 
 		expect(groupLabels(commit)).toEqual([
-			["Top results", ["Dark", "Darkness", "Dark City", "His Dark Materials", "The Dark Prophecy"]],
+			["Top results", ["Dark", "Darkness", "Dark chocolate", "Fix dark theme", "Notes after dark"]],
 			["Actions", ['Search providers for "dark"']],
 		]);
 	});
 
 	it("offers one filter per view with matches plus pages, falling back to all", () => {
-		const [shows, books] = adders();
+		const [tasks, journals] = adders();
 		const commit = commitOf("dark", [
-			[shows, searchResult(hit("Dark"))],
-			[books, searchResult()],
+			[tasks, searchResult(hit("Dark"))],
+			[journals, searchResult()],
 		]);
 		const destinations = destinationOptions({ t, catalog, navigation });
 		const results = commandResults({
@@ -486,7 +486,7 @@ describe("command center results", () => {
 		expect(results.filter).toBe(ALL_FILTER);
 		expect(results.filters.map(({ key, count }) => [key, count])).toEqual([
 			[ALL_FILTER, undefined],
-			["shows", 1],
+			["tasks", 1],
 			[PAGES_FILTER, 1],
 		]);
 		expect(
@@ -501,30 +501,30 @@ describe("command center results", () => {
 	});
 
 	it("scopes results and the provider action to the chosen view", () => {
-		const [shows, books] = adders();
+		const [tasks, journals] = adders();
 		const commit = commitOf("dark", [
-			[shows, searchResult(hit("Dark"), hit("Dark Matter"))],
-			[books, searchResult(hit("Darkness"))],
+			[tasks, searchResult(hit("Dark"), hit("Dark roast"))],
+			[journals, searchResult(hit("Darkness"))],
 		]);
 
-		expect(groupLabels(commit, "shows")).toEqual([
-			["View shows", ["Dark", "Dark Matter"]],
+		expect(groupLabels(commit, "tasks")).toEqual([
+			["View tasks", ["Dark", "Dark roast"]],
 			["Actions", ['Search providers for "dark"']],
 		]);
-		expect(groupLabels(commit, "books")).toEqual([["View books", ["Darkness"]]]);
+		expect(groupLabels(commit, "journals")).toEqual([["View journals", ["Darkness"]]]);
 	});
 
 	it("targets the provider action at the top hit's view and flags empty searches", () => {
-		const [shows, books, movies] = adders();
+		const [tasks, journals, items] = adders();
 		const withHit = commandResults({
 			t,
 			displayValue,
 			destinations: [],
 			filter: ALL_FILTER,
-			commit: commitOf("dune", [
-				[shows, searchResult()],
-				[books, searchResult()],
-				[movies, searchResult(hit("Dune", 0))],
+			commit: commitOf("dusk", [
+				[tasks, searchResult()],
+				[journals, searchResult()],
+				[items, searchResult(hit("Dusk", 0))],
 			]),
 		});
 		const nothing = commandResults({
@@ -533,16 +533,16 @@ describe("command center results", () => {
 			destinations: [],
 			filter: ALL_FILTER,
 			commit: commitOf("zzz", [
-				[shows, searchResult()],
-				[books, "failed"],
+				[tasks, searchResult()],
+				[journals, "failed"],
 			]),
 		});
 
-		expect(withHit.groups.at(-1)?.options[0]?.href).toBe("/v/c/movies?q=dune&add=true");
+		expect(withHit.groups.at(-1)?.options[0]?.href).toBe("/v/c/items?q=dusk&add=true");
 		expect(withHit.empty).toBe(false);
 		expect(nothing.empty).toBe(true);
-		expect(nothing.failed.map(({ id }) => id)).toEqual(["books"]);
-		expect(nothing.groups.map(({ options }) => options[0]?.description)).toEqual(["View shows"]);
+		expect(nothing.failed.map(({ id }) => id)).toEqual(["journals"]);
+		expect(nothing.groups.map(({ options }) => options[0]?.description)).toEqual(["View tasks"]);
 	});
 
 	it("describes hits with their subtitle and shows art only for views that declare an image", () => {

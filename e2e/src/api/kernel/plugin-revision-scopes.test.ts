@@ -1,25 +1,20 @@
-import { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { entitySchemaRecordSchema } from "@ryot-app/plugin-backend-sdk/core";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
 import { entityDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
 import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
 import { objectContaining } from "@ryot-app/testing/matchers";
-import { Deferred, Effect, Schema } from "effect";
+import { Deferred, Effect, Fiber } from "effect";
 
 import {
 	createAuthenticatedClient,
-	enqueueSandboxScript,
 	executeRyotQLRecipe,
 	getApiClient,
 	installNamespacePackage,
 	installTestSupportSystemPlugin,
 	invokeNamespaceOperation,
+	invokeRetainedWriter,
 	listAdminSandboxScripts,
 	namespaceBottlesRecipe,
 	namespaceInstallation,
 	pluginNamespacePackages,
-	pollSandboxResult,
-	requireCompletedSandboxValue,
 	updateNamespacePackage,
 	updateTestSupportSystemPlugin,
 } from "~/fixtures/kernel";
@@ -32,20 +27,12 @@ runFileOnIsolatedServer("Plugin Revision Scopes");
 
 describe("plugin revision scopes", () => {
 	it.live(
-		"lets an admitted old writer finish after an additive update with its exact script and definitions",
+		"lets an admitted old script finish after an additive update with its exact script and configuration",
 		() =>
 			Effect.gen(function* () {
-				const { client, userId } = yield* createAuthenticatedClient();
+				const { client } = yield* createAuthenticatedClient();
 				const packages = pluginNamespacePackages();
 				const a = yield* installNamespacePackage(client, packages.a, { writerMarker: "before" });
-				const bottle = requirePresent(
-					(yield* executeRyotQLRecipe(
-						client,
-						namespaceBottlesRecipe({ reference: { kind: "local", pluginId: a.pluginId } }),
-						{},
-					))[0],
-					"A bottle missing",
-				);
 				const entered = yield* Deferred.make<void>();
 				const release = yield* Deferred.make<void>();
 				const upstream = yield* startFakeHttpServerScoped(() =>
@@ -58,43 +45,30 @@ describe("plugin revision scopes", () => {
 				yield* Effect.addFinalizer(() => Deferred.succeed(release, undefined));
 				const script = requirePresent(
 					(yield* listAdminSandboxScripts(a.installation.activeRevisionId)).find(
-						({ slug }) => slug === "retained",
+						({ slug }) => slug === "retained-writer",
 					),
 					"Pinned retained writer missing",
 				);
 				const update = yield* compilePluginPackage(packages.a2);
-				const admitted = yield* enqueueSandboxScript(userId, {
-					lane: "interactive",
-					scriptId: script.id,
-					context: { entityId: bottle.id, gateUrl: upstream.url },
-				});
+				const admitted = yield* Effect.forkChild(
+					invokeRetainedWriter(client, a.installation.packageId, upstream.url),
+				);
 				yield* Deferred.await(entered);
 				yield* updateNamespacePackage(client, a, update, { writerMarker: "after" });
 				yield* Deferred.succeed(release, undefined);
-				const completed = requireCompletedSandboxValue(
-					yield* pollSandboxResult(userId, admitted.jobId),
-					"admitted namespace writer",
+				expect((yield* Fiber.join(admitted)).result).toEqual<unknown>({
+					label: "A1",
+					scriptId: script.id,
+					config: objectContaining({ writerMarker: "before" }),
+				});
+				const bottles = yield* executeRyotQLRecipe(
+					client,
+					namespaceBottlesRecipe({ reference: { kind: "local", pluginId: a.pluginId } }),
+					{},
 				);
-				expect(completed).toEqual<unknown>(
-					objectContaining({
-						label: "A1",
-						scriptId: script.id,
-						definitions: [objectContaining({ slug: "bottle" })],
-						config: objectContaining({ writerMarker: "before" }),
-					}),
-				);
-				const result = yield* Schema.decodeUnknownEffect(
-					Schema.Struct({
-						definitions: Schema.Array(entitySchemaRecordSchema),
-						config: Schema.Record(Schema.String, jsonValueSchema),
-					}),
-				)(completed);
-				const definition = requirePresent(
-					result.definitions.find(({ slug }) => slug === "bottle"),
-					"Retained bottle definition missing",
-				);
-				const properties = yield* Schema.decodeEffect(AppSchema)(definition.propertiesSchema);
-				expect(properties.fields.finish).toBeUndefined();
+				expect(bottles.filter(({ name }) => name === "A1 retained bottle")).toEqual<unknown>([
+					objectContaining({ properties: { strength: "forty" } }),
+				]);
 				expect((yield* invokeNamespaceOperation(client, a.installation.packageId)).result).toEqual({
 					label: "A2",
 				});

@@ -1674,7 +1674,7 @@ it("validates JSON array operators, element scope, and outer references", () => 
 				entities: rows(entity, {
 					orderBy: [ascending(nextStartsAt)],
 					where: and(
-						eq(column(entity, "entitySchemaSlug"), literal("series")),
+						eq(column(entity, "entitySchemaSlug"), literal("course")),
 						jsonArrayExists(schedule, upcoming),
 					),
 					fields: [

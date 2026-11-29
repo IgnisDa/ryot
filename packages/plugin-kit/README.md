@@ -8,7 +8,7 @@ letters and numbers separated by `.`, `_`, or `-`; `/` is reserved for path mapp
 ## Declared queries
 
 Optional `queries` maps names to `{ title, description, document }`. The title is a short
-capitalized phrase, such as "Read workout", that assistants and approval screens show to people. Build each static authored document
+capitalized phrase, such as "Read journal", that assistants and approval screens show to people. Build each static authored document
 from shared recipes; declare runtime inputs as parameters and send paging through request `pages`.
 Ingestion validates all authored branches and control targets against effective definitions.
 Runtime execution reads the persisted revision's query section and resolves parameter values and
@@ -194,7 +194,7 @@ kind selection.
 
 | Kind         | Helper                   | Use                                                                               |
 | ------------ | ------------------------ | --------------------------------------------------------------------------------- |
-| `script`     | `defineScript`           | Boot, cron, bootstrap, or internal execution                                      |
+| `script`     | `defineScript`           | Cron, bootstrap, or internal execution                                            |
 | `operation`  | `defineOperation`        | Public `plugins.invoke` entrypoint                                                |
 | `workflow`   | `defineWorkflow`         | Bounded orchestration with explicit saved checkpoints; no local host capabilities |
 | `automation` | `defineAutomation`       | After hook (`automationType: "automation"`)                                       |
@@ -270,7 +270,7 @@ entry can therefore leave otherwise unreachable shared files unchecked.
 
 Set `userWritePolicy: "source-owner"` on structural relationship schemas when user-scoped writes
 must require ownership of the source entity. The target may be global and visible. The rule covers
-creates, updates, and deletes through HTTP, editors, and sandbox writers; authorized global provider
+creates, updates, and deletes through HTTP, editors, and returned changes; authorized global provider
 writes retain their existing authority. Leave it omitted for personal annotations that may reference
 global sources. Enforcement uses both the pinned and active schema, so an older execution cannot
 bypass an active ownership restriction.
@@ -278,7 +278,7 @@ bypass an active ownership restriction.
 The kernel deletes unused provider entities. Set `retention` on a relationship schema to describe
 how its global links affect that:
 
-- `composition`: links an entity to its parts, such as seasons and episodes. All entities joined by
+- `composition`: links an entity to its parts, such as a course's modules and lessons. All entities joined by
   these links are kept or deleted together.
 - `root`: a link of this schema keeps both endpoints, such as a provider's trending marker.
 - Omitted: a reference. A kept entity keeps the directly linked entity, but not that entity's
@@ -288,7 +288,7 @@ how its global links affect that:
 User-scoped links, events, and `entity-id` properties in user-owned data always keep an entity.
 
 Set `projection: { propertiesSchema }` on a relationship schema to keep derived, per-user values next to
-each user-owned link, such as a library title's status. The output schema is strict, has at most 20
+each user-owned link, such as a library item's status. The output schema is strict, has at most 20
 fields and shares none with the relationship properties. The fold of the link's source entity returns
 them; see [folds](#folds). RyotQL reads the values through `relationship.projection` and
 `relationship.projectionStatus`.
@@ -369,14 +369,11 @@ retains the recorded read. System execution without a user cannot read user sett
 content language, and week start remain kernel preferences. Client code reads the same resolved
 settings with the client SDK's `usePluginUserSettings(pluginId)`.
 
-Direct user executions, such as operations, declare `updateUserSettings` and call
-`host.updateUserSettings(patch)` to change the execution user's settings for their own plugin. The
-kernel selects the installation from the executing plugin and user, never from the patch. Each
-top-level key replaces the stored value; keys must exist in the pinned manifest schema, and the merged
-document must validate against the active schema and stay within 64 KiB. The call returns
-`{ saved: true }`; re-read with `getUserSettings` when needed. Integration, import, bootstrap,
-automation, projection, and system executions cannot write settings, and one execution may make
-at most four calls.
+An operation changes the execution user's settings for its own plugin by returning a `settings`
+patch in its `changes`. The kernel selects the installation from the executing plugin and user, never
+from the patch. Each top-level key replaces the stored value; keys must exist in the pinned manifest
+schema, and the merged document must validate against the active schema and stay within 64 KiB.
+Integration, import, and bootstrap executions cannot write settings.
 
 There is no compare-and-set. Saves from the settings page replace the whole document, a durable run's
 recorded `getUserSettings` read may be stale, and at-least-once re-execution can reapply a patch over an
@@ -396,8 +393,8 @@ English. The client renders it per occurrence; a row whose bound value is not te
 has no caption:
 
 ```ts
-caption: catalogRowText("calendar-source.releases.caption", { kind: "kind" }),
-// en.json: "{kind, select, book {Book release} movie {Movie release} other {Release}}"
+caption: catalogRowText("calendar-source.deadlines.caption", { kind: "kind" }),
+// en.json: "{kind, select, task {Task due} course {Course due} other {Due}}"
 ```
 
 `precision` is `date` for calendar days or `instant` for timed values. A date-precision source can
@@ -416,6 +413,12 @@ slug, and included in account backups.
 `signalSchedules` is optional and emits one of the plugin's actor-audience signals when a dated row
 becomes due for a subscribed user. Each schedule has a local `slug`, the `signal`, a `subject`, and
 a RyotQL `query` body shaped like a Calendar source query; its `where` clause decides eligibility.
+The query reads only `entity`, `relationship` and `event` tables and never the clock (`now`,
+`currentDate`): the kernel owns the due window and evaluates a schedule again only when that data
+changes or a known row falls due. Bound every `entity` and `relationship` table by its schema slug
+(`entitySchemaSlug` or `relationshipSchemaSlug` compared with literals in `where`, an inner join
+condition or the table's own left join condition), or a change to any global row re-evaluates the
+schedule for every subscriber.
 `dueAt` names a projected date field with `date` or `instant` `precision`, `occurrence` a projected
 text key, and `properties` maps signal properties to projected fields (null values are omitted).
 An optional `instantAt` on a date-precision schedule supplies the due instant for timed rows, and a
@@ -438,6 +441,9 @@ cannot write global domain data or declare deployment-owned `httpRateLimits` or 
 A `userBootstrap` entry either names a direct script or lists `entities`, each with a name, one of
 the plugin's own entity schemas, and properties valid for it. The kernel ensures declared entities
 itself, one per schema and user, without running a script. Use a script only when setup needs logic.
+A bootstrap script receives `{ userId }`, the ID of the user being bootstrapped. It returns
+`{ changes? }` (`changesOutputSchema` from the SDK `core`) and writes ensures as
+`changes.entities.ensures`; the kernel commits them once per bootstrap execution and script content.
 
 A `memberships` rule links the plugin's member entities to a bootstrap-declared target through one of
 its relationship schemas, without a hook. `join` chooses what adds a member: creating one of the
@@ -452,8 +458,8 @@ closures, and forwarding methods. Executable dependencies do not merge authority
 own metadata and workflow replay has no local host capabilities.
 
 Ordinary scripts receive `ScriptHost`; policies receive `PolicyHost`. Narrowing a helper's host type
-does not grant authority. Runtime checks combine pinned metadata, script kind, subject, plugin scope,
-provider association, and bootstrap designation; domain services still enforce ownership. Filesystem
+does not grant authority. Runtime checks combine pinned metadata, script kind, subject, and plugin
+scope; domain services still enforce ownership. Filesystem
 use derives capability requirements, but trusted paths are separately kernel-supplied.
 
 Subject follows the dispatch path: cron uses system; user bootstrap uses the initialized user;
@@ -500,29 +506,53 @@ array order and multiplicity. `unordered-array` compares arrays as sets of canon
 ignoring order and duplicate multiplicity; non-arrays use JSON equality. Missing and present values,
 including `null`, remain distinct. Compared properties need not also be selected into snapshots.
 
-RyotQL reads current state, not omitted trigger-time evidence. Plugins write through kernel host
-functions, never direct persistence. Relationship writes must choose merge or replace; membership
-upserts use merge to preserve annotations. Event updates/deletes are atomic per host batch, not across
-calls. Exact patch shapes, limits, and replay identities are in
+RyotQL reads current state, not omitted trigger-time evidence. Host functions only read; an
+operation writes by returning changes, which the kernel commits atomically after the run.
+Relationship changes must choose merge or replace; membership upserts use merge to preserve
+annotations. See
 [Script Writes](../../kernel/backend/src/modules/scripts/README.md#script-writes).
 
 ### Folds
 
-Set `fold: { scriptSlug, eventSchemaSlugs }` on an entity schema to derive values from its subjects'
-events in the transaction that writes them. An event of a listed slug belongs to its session entity when
-the session's schema folds that slug, and otherwise to its own entity. Set
-`projection: { propertiesSchema }` on an event or relationship schema to receive a value per record.
+Set `fold: { scriptSlug, eventSchemaSlugs, entityProperties }` on an entity schema to derive values
+from its subjects' events after each write that changes them. An event of a listed slug belongs to its
+session when the session's schema folds that slug, and otherwise to its own entity.
+`entityProperties` lists every property of the plugin's entities the fold reads, as
+`{ entitySchemaSlug, properties }`: a change to one replays the subjects that read it, and other
+content changes fold nothing. Set `projection: { propertiesSchema }` on an event or relationship schema
+to receive a value per record.
 
-The fold is a read-only script of the same plugin using `FoldInput` and `FoldOutput` from
-`@ryot-app/plugin-backend-sdk/folds`. It receives `{ subjectEntityId, value, absorbed }` and returns its
-next `value`. `absorbed` lists the values of subjects merged or restored into this one, each with `ids`
-mapping the entity and event IDs it holds to their new ones; carry over whatever must survive. It also returns one `events` entry per subject event with a projection, one `relationships` entry per link from
-the subject with a projection, and `changes`, which the kernel applies before running it a second time.
-That second run must return no changes. Fold-owned events skip before-policies and after-hooks. A fold
-can defer to a job when the sandbox is busy, so it must compute the same result however late it runs.
-For changes that do not come from the subject's events, call `host.requestFolds({ entityIds })` from a
-user execution; the owning plugin may call `host.requestFoldsForAllUsers` when shared data changes. See
-[folds](../../kernel/backend/src/modules/events/README.md#folds).
+The fold is a read-only script of the same plugin. One run folds up to `FOLD_LIMITS.runSubjects`
+subjects: it receives `{ subjects }`, each `{ subjectEntityId, value, absorbed, changes }`, and returns
+exactly one result per subject. `run: foldSubjects({ value, replay, update })` from
+`@ryot-app/plugin-backend-sdk/folds` decodes each stored and absorbed value with `value` (failing the run
+on one that does not decode), calls `replay` when there is no value or `changes` is `null`, and
+`update` otherwise. `absorbed` holds the values of subjects merged or restored into this one, with
+`ids` mapping their old entity and event IDs to new ones.
+
+- `changes: null` is a full replay: read the subject's history and return every projected event and
+  link output; the kernel replaces all of the subject's outputs. New subjects, rebuilds, merges and
+  declared property changes replay.
+- Otherwise `changes` lists `{ before, after }` per changed event, `null` outside the subject. Return
+  only outputs that changed, reading only the history the change can affect; the kernel deletes the
+  outputs of events without an `after` and keeps the rest. An empty list means only links, a fold
+  request or a refresh changed. `foldChangeImages` splits it into retracted and added images.
+
+Incremental results must equal a full replay of the same history, so keep in `value` what an update
+needs to resume. Read history with `foldSubjectEventPredicate(event, { subject, eventSchemaSlugs, folds })`
+and `foldEventImageSelection(event, entity)` from `@ryot-app/plugin-kit/ryotql`, which route and shape
+events as the kernel does (ISO UTC timestamps), in a static recipe with bounds as parameters.
+
+A result whose outputs depend on the current time sets `refresh`: `{ date }` (`YYYY-MM-DD`, from the
+start of that day in the user's reporting time zone) or `{ instant }`. When it passes, the kernel folds
+the subject again with an empty change list.
+
+A result's `changes` are applied before the fold runs once more for the subjects they changed; asking
+again fails the subject. Fold-owned events skip before-policies and after-hooks. A fold runs right after
+an interactive write, outside its transaction, or later as a job, so it must give the same result
+however late it runs; a failing fold never undoes the write, and its subject reads as pending or failed
+until a fold succeeds. Changing the fold script or a folded event schema replays every subject. See
+[folds](../../kernel/backend/src/modules/derived-values/README.md).
 
 Exact host-function and filesystem limits are in the
 [sandbox runtime reference](../../kernel/backend/src/modules/scripts/README.md).
@@ -550,7 +580,6 @@ hooks: [
     name: "Ensure library membership",
     scriptSlug: "ensure-membership",
     stage: "after",
-    delivery: "required",
     targets: [
       { resource: "entity", operation: "create", entitySchemaSlug: "item" },
       { resource: "provider-entity-import", operation: "complete", entitySchemaSlug: "item" },
@@ -591,16 +620,18 @@ alone never select kernel ownership.
 Before hooks use `defineAutomationPolicy` and `automationType: "policy"`. They apply to submitted
 mutations, never to provider population, whose data the provider's `details` script shapes. They execute sequentially
 by `(position, pluginId, hookSlug)`; omitted `position` means 1000. The compiler and runtime allow
-only the policy-safe host surface: `executeRyotql`, schema/integration/config/preference reads, cache
+only the policy-safe host surface: `executeRyotql`, integration/config/preference reads, cache
 reads, and diagnostic `log`/`span`. Each run receives shared automation metadata and optional
 immutable references with per-item projected request snapshots:
 
 ```ts
 {
-  automation: { /* shared invocation metadata and references */ },
+  automation: { /* hookSlug, causation, occurredAt, executionUserId, hookMetadata?, references */ },
   items: [{ itemIdentity, payload }],
 }
 ```
+
+A policy call has no run or trigger, so its metadata carries no `runId` or `triggerId`.
 
 Return a decision for each item, matched by its identity:
 
@@ -630,16 +661,19 @@ share those scales with the property definitions instead of repeating literals.
 
 Only before-event hooks may set `batchFrequency: "item" | "once-per-subject"`; omission means `item`.
 For event-create batches, `once-per-subject` runs on the first eligible item for each deterministic
-subject key. Before hooks have no `delivery` or `retry` fields. Infrastructure failure returns
-`policy-execution-failed` with the run ID and creates no mutation. Resubmission is a new command;
+subject key. Before hooks have no `retry` field. A policy is called once per command with every item it
+targets and leaves no automation history. A policy that cannot run for want of capacity makes the
+write fail as unavailable (HTTP 503), and any other policy failure fails it with
+`policy-execution-failed` (HTTP 400); neither creates a mutation. Resubmission is a new command;
 delayed automatic and manual policy retry are not allowed.
 
-After hooks use `defineAutomation` and `automationType: "automation"`. They run concurrently and
-independently. Dependent steps belong in one script or plugin workflow. `delivery: "async"` does not
-delay the response. `delivery: "required"` waits for one immediate attempt with bounded waiting;
-failure does not roll back committed source data. Responses can carry `required-hook-failed` or
-`required-hook-pending` with `hookSlug` and `runId`, or `automation-limit-reached` with `triggerId`
-and at most 100 omitted `{ pluginId, hookSlug }` identities. Warnings never contain sandbox logs.
+After hooks use `defineAutomation` and `automationType: "automation"`. An after hook returns
+`{ changes? }`; the kernel commits the change set in the same transaction that records the attempt's
+success, under the hook's causation and root budget, so a retried attempt never commits twice.
+Signals and notifications are `changes.signals` and `changes.notifications`. They run concurrently and
+independently. Dependent steps belong in one script or plugin workflow. The write that triggers an after
+hook queues it as a job when it commits; the response never waits for it, and a failure does not roll
+back committed source data.
 
 An after hook may declare `executionScope: "user" | "global"`; omission matches both. The kernel
 compares it against the run's `executionUserId`, so a `user` hook is never planned for a global write
@@ -660,8 +694,8 @@ Exponential delays double from `initialDelayMs` (1–3,600,000) to `maxDelayMs` 
 must be at least the initial delay. Only kernel-classified infrastructure failures are retryable;
 schema failures, missing retained artifacts, and business failures are terminal. HTTP uncertain
 outcomes are terminal unless the hook declares `externalIdempotency: "run-id"`. Automatic retries
-require this declaration when the hook's reachable executable dependencies use `httpCall` or
-`sendNotification`, including delegated effects. Declare it only if the external operation supports
+require this declaration when the hook's reachable executable dependencies use `httpCall`,
+including delegated effects. Declare it only if the external operation supports
 deduplication and receives `automation.runId` as its idempotency key. All attempts share that logical
 run ID; external exactly-once delivery is not guaranteed.
 
@@ -681,7 +715,13 @@ returned rather than treated as missing. Missing required values fail with `miss
 in SDK error `data`; unavailable optional values are omitted. Unrequested keys are not available to
 the script. The compiler records key metadata, not generated files for the full configuration schema;
 scripts do not author per-script key lists. Configuration is never copied into automation input or
-history. `emitSignal` returns `{ triggerId, wasCreated }`.
+history. A stored configuration may be at most 64 KiB; larger saves and restores are rejected.
+
+`listIntegrations({ provider?, isDisabled?, cursor? })` returns one page of at most 20 of the
+execution user's integrations as `{ items, pageInfo }`, the page shape RyotQL rows use;
+`readAllPages((cursor) => host.listIntegrations({ ...options, cursor }))` from
+`@ryot-app/plugin-backend-sdk/core` reads every page. An integration's name, provider, and settings may be at most 16 KiB together; larger
+saves and restores are rejected.
 Notification subscriptions remain portable user configuration; triggers, runs, attempts, retry
 state, logs, idempotency keys, and encryption keys are not account-backup data.
 
@@ -693,8 +733,9 @@ executable SDK methods must be called directly; method aliases are unsupported.
 
 Long-running workflows declare a `checkpoint` schema. The kernel calls
 `run(input, step, checkpoint, execution)` with `null` on the first step and the last saved value on
-subsequent steps. Return the final output to finish, or `yield* step.save(nextState)` to commit the
-next checkpoint and end this step. Keep each step bounded; use cursors and artifact references rather
+subsequent steps. Return `{ output, changes? }` to finish, or `yield* step.save(nextState, changes?)`
+to commit the next checkpoint and end this step. A step's `changes` commit once at its boundary,
+before its checkpoint or output is recorded. Keep each step bounded; use cursors and artifact references rather
 than accumulating source records. A saved checkpoint survives process restarts without rerunning
 completed steps. Code, configuration, input, and start time stay pinned for the whole execution.
 
@@ -709,14 +750,19 @@ export default defineWorkflow({
       const nextPage = checkpoint?.nextPage ?? 0;
       const batch = yield* step.activity("read-page", readPage, { ...input, page: nextPage });
       yield* step.child("apply-page", applyPage, batch);
-      if (batch.done) return yield* step.child("summary", summary, input);
+      if (batch.done) return { output: yield* step.child("summary", summary, input) };
       return yield* step.save({ nextPage: nextPage + 1 });
     }),
 });
 ```
 
-`step.activity` and `step.child` invoke declared script and workflow references. Their names are local
-to the current checkpoint. The kernel retains call outcomes only for an unfinished step, so it can
+`step.activity` and `step.child` invoke declared script and workflow references. An activity script
+declares `activity: true` in its `kind: "script"` manifest and is defined with `defineActivity`,
+whose `run` returns `{ output, changes? }`, as an operation's does: `output` is what the reference's
+`output` schema describes, and the kernel commits `changes` once when the activity completes and
+hands the workflow only `output`. The backend compiler rejects an activity manifest defined with
+another helper, `defineActivity` without the flag, and a `step.activity` target that is not an
+activity; manifest validation rejects the last one too. Their names are local to the current checkpoint. The kernel retains call outcomes only for an unfinished step, so it can
 complete interrupted calls without guessing whether an external write succeeded. Calls within that
 step must remain deterministic. There is no public replay journal or durable sleep API. A bounded
 workflow that finishes in one step can omit `checkpoint`.
@@ -840,14 +886,15 @@ slug must be a unique relationship schema declared in the same manifest whose so
 schema. Omission means the schema has no editor. Adding, changing, or removing an editor is an
 allowed evolution.
 
-Crons target one script and use either `{ cron }` or `{ tier: "infrequent" }`. Boot entries target one
-script and run once per server start. Both run with system subject through durable execution; dispatch
-is skipped when `scheduler.disableDispatchers` is enabled. Boot scripts must be idempotent.
+Crons target one script or workflow and use either `{ cron }` or `{ tier: "infrequent" }`. They run
+with system subject through durable execution; dispatch is skipped when
+`scheduler.disableDispatchers` is enabled. The kernel does not commit changes a cron script returns,
+so a cron that writes targets a workflow, whose steps and activities commit theirs.
 
 Operations map a public slug and `user` or `integration` auth to an `operation`-kind script.
 Every operation declares a `title`, `input` and `output` JSON Schema documents, a description of its
 behavior, and `hints: { readOnly, destructive, idempotent }`. The title is a short imperative phrase,
-such as "Log measurement", that Ryo shows when a person approves the operation. Generate each document with
+such as "Log entry", that Ryo shows when a person approves the operation. Generate each document with
 `operationJsonSchema(sharedEffectSchema)` from `@ryot-app/plugin-kit/operations`, importing the same
 shared schemas that the script uses. The helper rejects opaque declarations and non-JSON types,
 retains referenced definitions, and describes the encoded wire values as draft 2020-12 JSON Schema.
@@ -862,8 +909,54 @@ non-destructive and idempotent. A writing operation may also be idempotent, incl
 write whose repetition has no additional effect. Descriptions should explain writes, deletes,
 conflicts, and per-item misses so people and tool clients can choose operations safely.
 
-Refuse a request that cannot succeed as submitted with `OperationRejectedError(message)`; the caller
-receives the message (HTTP 422) instead of a generic runtime failure (HTTP 502). Import
+An operation's `run` returns `{ output, changes? }`. `output` is what the caller receives and what the
+declared `output` schema describes. `changes` is a change set the kernel commits after the run ends;
+every operation returns its writes this way. The kernel commits them atomically, runs event policies
+over them, and answers `{ result, committed }`, where `committed` carries the root entity ID and each
+written event ID by item identity. A policy rejection of the changes reaches the caller as HTTP 422, a
+stale baseline as HTTP 409 `changes-conflict`, and any other invalid or unauthorized change set as
+HTTP 502. A client plugin's `client.operations.invoke` resolves the output, and
+`client.operations.invokeCommitted` resolves `{ output, committed }` (`CommittedChanges`). Both fail a
+stale baseline with `ChangesConflict` (`isChangesConflict`), carrying the commit's `conflict` code, and
+a refusal with `OperationRejected` (`isOperationRejected`).
+
+### Change sets
+
+`@ryot-app/plugin-backend-sdk/core` exports `ChangeSet` and `CHANGE_SET_LIMITS`; the references
+`rootEntity`, `existingEntity(id)` and `upsertedGlobalEntity(entitySchemaSlug, externalId)`; the
+baselines `entityUpdateTarget(entity)`, `expectedEventFields(event, editable?)` and
+`expectedRelationshipProperties(properties, checked)`; the builders `createEventChange`,
+`updateEventChange` and `deleteEventChange`; and the item types. Every part names the writing plugin's
+own schemas by slug, each declared by its revision.
+
+| Part                  | Writes                                                                                                                      | Writer                                                                     |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `entity`              | A root user entity create, or an update with its expected name, properties and `updatedAt`                                  | User executions                                                            |
+| `entities.deletes`    | User entities, cascading their events                                                                                       | User executions                                                            |
+| `entities.clears`     | An entity's user data: its events and relationships                                                                         | User executions                                                            |
+| `entities.merges`     | One entity's user data into another of the same plugin schema                                                               | User executions                                                            |
+| `entities.ensures`    | One user entity per schema, created only when absent                                                                        | The plugin's user bootstrap script                                         |
+| `relationships`       | `upserts` (`merge` or `replace` properties, optionally `expected`) and `deletes` between root or existing entities          | User executions and user automation runs                                   |
+| `events`              | One `changes` list of `create`, `update` and `delete` items, with `expected` session events and `baselines`                 | User executions and user automation runs                                   |
+| `settings`            | A patch of the plugin's settings for the execution user                                                                     | User executions, except integrations, imports and bootstraps               |
+| `signals`             | Signal emissions with a discriminator and optional subject entity                                                           | Automation runs; system ones need a system plugin automation               |
+| `notifications`       | Messages from the plugin catalog for the run's account                                                                      | User automation runs                                                       |
+| `globalEntities`      | Provider-owned global entities by external ID                                                                               | System executions of a system plugin's provider                            |
+| `globalRelationships` | Groups with a `self` selector (one entity schema's self relationships) or `anchored` one; existing or upserted endpoints    | System executions of a system plugin                                       |
+| `folds`               | Requests to fold entities again with no change, for the execution user (`user`) or every user who folded them (`all-users`) | User executions; `all-users` from a system execution needs a system plugin |
+
+A `{ kind: "root" }` reference requires `entity`. User entities never carry provenance, global scope,
+ownership or `populatedAt`. Global writes run no policies. Notifications are queued for delivery after
+the commit. A part the writer may not write fails the whole change set.
+
+Refuse a request that cannot succeed as submitted with `reject(message)` from
+`@ryot-app/plugin-backend-sdk/operation`: the caller receives the message (HTTP 422), and outputs are
+success-only. A changed baseline fails the commit as HTTP 409 `changes-conflict`; an operation that
+finds its baseline gone while reading fails with `StaleBaselineError({ conflict })`, which reaches the
+caller the same way. A signal notification automation passes `notifySignals(signals)` from
+`automation` as the `run` of `defineAutomation`: each signal schema slug names a properties schema and
+a `notify` formatter, the formatted message is returned as a change-set notification, and undecodable
+properties fail with `SignalNotificationError`. Import
 sources map strict input schemas to workflows. Uploads are top-level string fields with upload format;
 the kernel validates each file and exposes it by field name for `readNamedArtifact(key)`. Payload-only
 sources use ordinary fields.
@@ -895,11 +988,11 @@ User-facing text crosses every boundary as a message, never as a rendered string
 one catalog per locale in `shared/messages/<locale>.json`; `en.json` is the source locale and is
 required. The files use the [catalog source format](../i18n/README.md#catalog-compiler): ICU
 MessageFormat strings or `{ "message", "description" }` entries, with descriptions for translators
-whenever a message has arguments or ambiguous wording. Domain vocabulary (titles, workouts,
-episodes) belongs here, never in kernel catalogs.
+whenever a message has arguments or ambiguous wording. Domain vocabulary (entity kinds, statuses,
+units) belongs here, never in kernel catalogs.
 
 Keys are lowercase kebab-case segments joined by dots. Manifest text uses
-`<section>.<slug>.<field>`, such as `entity-schema.book.name`, `saved-view.all-books.name` or
+`<section>.<slug>.<field>`, such as `entity-schema.task.name`, `saved-view.all-tasks.name` or
 `plugin.description`; other text uses its area, such as `rejection.review.duplicate`. A browse field
 or table column label that shows a property's name reuses that property's `property.<slug>` key;
 it gets its own key only when its text differs, such as a column that adds a unit.
@@ -925,7 +1018,7 @@ catalogMessage("rejection.review.duplicate", { title });
 kernel stamps the plugin's namespace wherever it stores or serves the message, so a plugin can only
 reference its own catalog.
 
-A day without a time of day, such as a release date, uses a calendar-date style
+A day without a time of day, such as a due date, uses a calendar-date style
 (`{date, date, calendar-medium}`); the builder then takes a `YYYY-MM-DD` string (narrow one with
 `isCalendarDate` from `@ryot-app/plugin-kit/messages`), and it renders the same day in every time
 zone. Instants use `date` and `time` styles with a `Date`. An instant that belongs to a place, such
@@ -952,15 +1045,11 @@ names, stays English.
 Backend code rejects an operation with a message from its own catalog:
 
 ```ts
-return (
-  yield *
-  new OperationRejectedError({ reason: catalogMessage("rejection.review.duplicate", { title }) })
-);
+reject(catalogMessage("rejection.review.duplicate", { title }));
 ```
 
 The same applies to every other text a plugin's backend hands to the kernel: a before-stage policy
-rejects with `{ action: "reject", reason: catalogMessage("…") }`, and `host.sendNotification`
-takes a message, which the kernel renders in each recipient's interface locale. Enumerated values
+rejects with `{ action: "reject", reason: catalogMessage("…") }`. Enumerated values
 that shape the sentence, such as a status or a content kind, are `select` codes; names and
 provider-supplied values are string parameters. Operation outputs that the plugin's own client
 renders also carry `LocalMessage`s.
@@ -991,9 +1080,10 @@ for details. The archive carries the compiled catalogs and the generated `en-XA`
 installation re-checks their limits before the kernel serves them.
 
 Plugin tests compile the package's own English catalog with `compilePluginCatalog(packageRoot)`
-from `@ryot-app/plugin-kit/testing`. Backend tests render notification messages with
-`englishRenderer(catalog)` and capture them with `recordNotifications(manifest)`, both from
-`@ryot-app/plugin-backend-sdk/testing`; client tests use `testPluginText` from the client SDK.
+from `@ryot-app/plugin-kit/testing`. Backend tests render messages with `englishRenderer(catalog)`
+from `@ryot-app/plugin-backend-sdk/testing`, where `signalAutomationInput({ signalSchemaSlug,
+properties, ... })` builds the input a signal emission hands a notification automation; client tests
+use `testPluginText` from the client SDK.
 
 ## Languages
 

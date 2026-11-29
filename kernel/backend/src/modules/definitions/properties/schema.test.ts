@@ -10,7 +10,7 @@ import {
 
 import {
 	fixtureExamplePropertiesSchema,
-	fixturePersonPropertiesSchema,
+	fixtureMemberPropertiesSchema,
 } from "./fixture.test-support";
 
 const property = (validation?: {
@@ -23,16 +23,16 @@ const property = (validation?: {
 });
 
 describe("collectTranslatableProperties", () => {
-	it("marks description translatable while leaving genres and other properties canonical", () => {
+	it("marks description translatable while leaving tags and other properties canonical", () => {
 		const keys = collectTranslatableProperties(fixtureExamplePropertiesSchema);
 
 		expect(keys).toContain("description");
-		expect(keys).not.toContain("genres");
-		expect(keys).not.toContain("runtime");
+		expect(keys).not.toContain("tags");
+		expect(keys).not.toContain("size");
 	});
 
-	it("treats a person's images and biography (description) as the translatable properties", () => {
-		expect(collectTranslatableProperties(fixturePersonPropertiesSchema)).toEqual([
+	it("treats a member's images and description as the translatable properties", () => {
+		expect(collectTranslatableProperties(fixtureMemberPropertiesSchema)).toEqual([
 			"images",
 			"description",
 		]);
@@ -58,7 +58,7 @@ describe("collectSecretProperties", () => {
 	});
 
 	it("returns nothing for a schema without secret properties", () => {
-		expect(collectSecretProperties(fixturePersonPropertiesSchema)).toEqual([]);
+		expect(collectSecretProperties(fixtureMemberPropertiesSchema)).toEqual([]);
 	});
 });
 

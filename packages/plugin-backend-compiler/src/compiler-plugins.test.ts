@@ -213,7 +213,7 @@ export default defineWorkflow({
 	manifest,
 	input: Schema.Struct({}),
 	output: Schema.String,
-	run: () => Effect.succeed("unused"),
+	run: () => Effect.succeed({ output: "unused" }),
 });
 `;
 				const compiled = yield* compilePluginSandboxSourceEntries(
@@ -291,7 +291,7 @@ export default defineWorkflow({
 		void crypto.getRandomValues(new Uint8Array(1));
 		void performance.now();
 		nondeterministic();
-		return Effect.succeed(null);
+		return Effect.succeed({ output: null });
 	},
 });
 `;
@@ -340,9 +340,11 @@ export default defineWorkflow({
 		const text = "crypto.randomUUID()";
 		void text;
 		return Effect.succeed({
-			iso: new Date(input.timestamp).toISOString(),
-			parsed: Date.parse(input.timestamp),
-			utc: Date.UTC(2024, 0, 1),
+			output: {
+				iso: new Date(input.timestamp).toISOString(),
+				parsed: Date.parse(input.timestamp),
+				utc: Date.UTC(2024, 0, 1),
+			},
 		});
 	},
 });
@@ -375,7 +377,7 @@ export default defineWorkflow({
 	manifest,
 	input: Schema.Struct({}),
 	output: Schema.String,
-	run: () => Effect.succeed(nondeterministic),
+	run: () => Effect.succeed({ output: nondeterministic }),
 });
 `;
 				const shared = `
@@ -433,7 +435,7 @@ export default defineWorkflow({
 	manifest,
 	input: Schema.Struct({}),
 	output: Schema.String,
-	run: () => Effect.succeed(nondeterministic),
+	run: () => Effect.succeed({ output: nondeterministic }),
 });
 `;
 				const failure = yield* compilePluginSandboxSourceEntries(
@@ -767,8 +769,8 @@ export default defineOperation({ manifest, drivers: { main } });
 			Effect.gen(function* () {
 				const shared = `
 export const TYPE_CHOICES = [
-	{ value: "bug", label: { key: "test.bug" } },
-	{ value: "dark", label: { key: "test.dark" } },
+	{ value: "red", label: { key: "test.red" } },
+	{ value: "blue", label: { key: "test.blue" } },
 ] as const;
 `;
 				const source = `
@@ -780,15 +782,15 @@ import { TYPE_CHOICES } from "./shared";
 
 export const manifest = defineManifest({
 	kind: "provider",
-	name: "Move search",
-	slug: "move.search",
+	name: "Record search",
+	slug: "record.search",
 	searchOptionsSchema: {
 		unknownKeys: "strict",
 		fields: {
 			typeNames: {
 				label: { key: "test.types" },
 				type: "enum-array",
-				description: "Only include moves that have every selected type",
+				description: "Only include records that have every selected type",
 				choices: { kind: "static", values: TYPE_CHOICES },
 			},
 		},
@@ -802,14 +804,14 @@ export default defineProvider({
 });
 `;
 				const failure = yield* compilePluginSandboxSourceEntries(
-					{ "shared.ts": shared, "move-search.sandbox.ts": source },
-					[{ kind: "provider", providerOperation: "search", entry: "move-search.sandbox.ts" }],
+					{ "shared.ts": shared, "record-search.sandbox.ts": source },
+					[{ kind: "provider", providerOperation: "search", entry: "record-search.sandbox.ts" }],
 				).pipe(Effect.flip);
 
 				expect(failure.diagnostics).toEqual<unknown>([
 					objectContaining({
 						code: "RYOT_MANIFEST",
-						file: "move-search.sandbox.ts",
+						file: "record-search.sandbox.ts",
 						message: "Manifest values must be JSON-safe literals",
 					}),
 				]);
@@ -835,7 +837,7 @@ export default defineOperation({
 	manifest,
 	output: Schema.String,
 	input: Schema.Struct({}),
-	run: () => Effect.succeed(rowSlug),
+	run: () => Effect.succeed({ output: rowSlug }),
 });
 `;
 
@@ -899,7 +901,7 @@ export default defineOperation({
 	manifest,
 	input: Schema.Struct({}),
 	output: Schema.Boolean,
-	run: () => Effect.succeed(compressionAvailable),
+	run: () => Effect.succeed({ output: compressionAvailable }),
 });
 `,
 					},
@@ -919,13 +921,13 @@ export default defineOperation({
 			Effect.gen(function* () {
 				const compiled = yield* compilePluginSandboxSourceEntries(
 					{
-						"shared/measure-kinds.ts": 'export type MeasureKind = "reps";',
-						"shared/record-logs.ts": `
+						"shared/value-kinds.ts": 'export type ValueKind = "count";',
+						"shared/record-values.ts": `
 import { roundHalfUp } from "@ryot-app/plugin-kit/schema";
-import type { MeasureKind } from "./measure-kinds";
+import type { ValueKind } from "./value-kinds";
 
-export const normalizeRecordMeasurement = (kind: MeasureKind, value: number) =>
-	kind === "reps" ? roundHalfUp(value, 2) : value;
+export const normalizeRecordValue = (kind: ValueKind, value: number) =>
+	kind === "count" ? roundHalfUp(value, 2) : value;
 `,
 						"backend/operation.sandbox.ts": `
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
@@ -933,7 +935,7 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Schema } from "@ryot-app/plugin-kit/effect";
 
-import { normalizeRecordMeasurement } from "../shared/record-logs";
+import { normalizeRecordValue } from "../shared/record-values";
 
 export const manifest = defineManifest({
 	name: "Operation",
@@ -945,7 +947,7 @@ export default defineOperation({
 	manifest,
 	input: Schema.Struct({}),
 	output: Schema.Number,
-	run: () => Effect.succeed(normalizeRecordMeasurement("reps", 1.23456)),
+	run: () => Effect.succeed({ output: normalizeRecordValue("count", 1.23456) }),
 });
 `,
 					},
@@ -954,8 +956,8 @@ export default defineOperation({
 
 				const javascript = compiled[0]?.compiled.javascript ?? "";
 				expect(javascript).toContain("Number.EPSILON");
-				expect(javascript).not.toContain('from "../shared/record-logs"');
-				expect(javascript).not.toContain('from "./measure-kinds"');
+				expect(javascript).not.toContain('from "../shared/record-values"');
+				expect(javascript).not.toContain('from "./value-kinds"');
 			}),
 		testTimeout,
 	);
@@ -1097,6 +1099,91 @@ it.layer(pluginBackendCompilerPlatformLayer)("generated plugin message builder",
 							objectContaining({
 								code: "RYOT_PLUGIN_SOURCE",
 								file: "shared/messages.generated.ts",
+							}),
+						],
+					}),
+				);
+			}),
+		testTimeout,
+	);
+});
+
+const activityWorkflow = `
+import { defineManifest, defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+
+export const manifest = defineManifest({ kind: "workflow", name: "Parent", slug: "workflow.parent" });
+const child = defineScriptReference({ scriptSlug: "child", input: Schema.Struct({}), output: Schema.Unknown });
+export default defineWorkflow({
+  manifest,
+  input: Schema.Struct({}),
+  output: Schema.Unknown,
+  run: (_input, step) =>
+    Effect.gen(function* () {
+      return { output: yield* step.activity("child", child, {}) };
+    }),
+});
+`;
+
+const activityChild = `
+import { defineActivity, defineManifest, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+
+export const manifest = defineManifest({ kind: "script", activity: true, name: "Child", slug: "child" });
+export default defineActivity({
+  manifest,
+  input: Schema.Struct({}),
+  output: Schema.Unknown,
+  run: () => Effect.succeed({ output: null }),
+});
+`;
+
+it.layer(pluginBackendCompilerPlatformLayer)("workflow activity targets", (test) => {
+	test.effect(
+		"accepts activity scripts and rejects step.activity targets defined without defineActivity",
+		() =>
+			Effect.gen(function* () {
+				const compiled = yield* derivePluginSandboxScripts(
+					{ "child.sandbox.ts": activityChild, "parent.sandbox.ts": activityWorkflow },
+					messageCatalog,
+				);
+				expect(compiled.map((output) => output.script.slug)).toEqual(["child", "workflow.parent"]);
+				expect(compiled[0]?.script).toMatchObject({ kind: "script", activity: true });
+
+				const failure = yield* derivePluginSandboxScripts(
+					{
+						"parent.sandbox.ts": activityWorkflow,
+						"child.sandbox.ts": script("child", "", "Effect.succeed(null)"),
+					},
+					messageCatalog,
+				).pipe(Effect.flip);
+				expect(failure).toEqual<unknown>(
+					objectContaining({
+						diagnostics: [
+							objectContaining({
+								code: "RYOT_DEPENDENCY",
+								file: "parent.sandbox.ts",
+								message: stringContaining('"child" must be defined with defineActivity'),
+							}),
+						],
+					}),
+				);
+
+				const mismatch = yield* derivePluginSandboxScripts(
+					{
+						"child.sandbox.ts": activityChild
+							.replace(
+								'import { defineActivity, defineManifest, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";',
+								'import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";\nimport { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";',
+							)
+							.replace("export default defineActivity", "export default defineScript"),
+					},
+					messageCatalog,
+				).pipe(Effect.flip);
+				expect(mismatch).toEqual<unknown>(
+					objectContaining({
+						diagnostics: [
+							objectContaining({
+								code: "RYOT_DEFINITION",
+								message: "An activity manifest must use defineActivity",
 							}),
 						],
 					}),

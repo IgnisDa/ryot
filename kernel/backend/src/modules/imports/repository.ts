@@ -37,6 +37,7 @@ import type { PluginIngestionRetirementPolicy } from "#modules/plugins/packages/
 import { samePluginPin } from "#modules/scripts/authorization/principal";
 import { isUniqueConstraintError } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
+import type { WriteTransaction } from "#platform/db/write-transaction";
 import * as schema from "#schema/tables/combined";
 
 import {
@@ -247,6 +248,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 			const insertRun = Effect.fn("ImportsRepository.insertRun")(function* (input: {
 				userId: UserId;
 				source: ImportRunSource;
+				admissionKey: null | string;
 				pluginInstallationId: null | string;
 				integrationId: null | IntegrationId;
 				inputSummary: Record<string, unknown>;
@@ -259,6 +261,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 						.values({
 							userId: input.userId,
 							source: input.source,
+							admissionKey: input.admissionKey,
 							inputSummary: input.inputSummary,
 							integrationId: input.integrationId,
 							integrationLot: input.integrationLot,
@@ -275,11 +278,33 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 			const createManualRun = Effect.fn("ImportsRepository.createManualRun")(function* (input: {
 				userId: UserId;
 				source: ImportRunSource;
+				admissionKey: null | string;
 				pluginInstallationId: null | string;
 				inputSummary: Record<string, unknown>;
 			}) {
 				return yield* insertRun({ ...input, integrationId: null, integrationLot: null });
 			});
+
+			const findRunByAdmissionKey = Effect.fn("ImportsRepository.findRunByAdmissionKey")(
+				function* (input: { userId: UserId; admissionKey: string; source: ImportRunSource }) {
+					const [run] = yield* database.run((db) =>
+						db
+							.select({
+								id: schema.importRun.id,
+								admitted: sql<boolean>`${schema.importRun.plan} is not null`,
+							})
+							.from(schema.importRun)
+							.where(
+								and(
+									eq(schema.importRun.userId, input.userId),
+									eq(schema.importRun.source, input.source),
+									eq(schema.importRun.admissionKey, input.admissionKey),
+								),
+							),
+					);
+					return run === undefined ? null : { ...run, id: ImportRunId.make(run.id) };
+				},
+			);
 
 			const createIntegrationRun = Effect.fn("ImportsRepository.createIntegrationRun")(
 				function* (input: {
@@ -290,7 +315,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					pluginInstallationId: null | string;
 					inputSummary: Record<string, unknown>;
 				}) {
-					return yield* insertRun(input);
+					return yield* insertRun({ ...input, admissionKey: null });
 				},
 			);
 
@@ -566,6 +591,17 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					return yield* new DbError({ message: "Ingestion owner is not active" });
 				}
 				return run;
+			});
+			/**
+			 * Takes the user's ingestion fence and the locks recording outcomes needs, before a commit's
+			 * catalog lock, so a commit that records outcomes takes the user-write lock first.
+			 */
+			const lockOutcomes = Effect.fn("ImportsRepository.lockOutcomes")(function* (
+				scope: IngestionScope,
+				transaction: WriteTransaction,
+			) {
+				yield* lockPluginIngestionShared(database, [scope.userId], transaction);
+				yield* lockProjection(scope, ["running", "cancelling"]);
 			});
 			const checkCaptureOwner = Effect.fn("ImportsRepository.checkCaptureOwner")(function* (
 				scope: IngestionScope,
@@ -2020,6 +2056,28 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				);
 				return row ? yield* decodeItem(IngestionOutcome)(row.data) : null;
 			});
+			const recordedOutcomeIds = Effect.fn("ImportsRepository.recordedOutcomeIds")(function* (
+				scope: IngestionScope,
+				operationIds: ReadonlyArray<string>,
+			) {
+				if (operationIds.length === 0) {
+					return new Set<string>();
+				}
+				const rows = yield* database.run((db) =>
+					db
+						.select({ id: schema.importItem.id })
+						.from(schema.importItem)
+						.innerJoin(schema.importRun, eq(schema.importRun.id, schema.importItem.runId))
+						.where(
+							and(
+								owned(scope),
+								itemsOf("outcome", scope.runId),
+								inArray(schema.importItem.id, [...operationIds]),
+							),
+						),
+				);
+				return new Set(rows.map(({ id }) => id));
+			});
 			const releaseCapture = Effect.fn("ImportsRepository.releaseCapture")(function* (
 				scope: IngestionScope,
 				captureId: string,
@@ -2092,6 +2150,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				listCaptures,
 				pageCaptures,
 				projectBatch,
+				lockOutcomes,
 				recordOutcome,
 				registerBatch,
 				expireBlocked,
@@ -2118,6 +2177,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				storeBatchResult,
 				startPayloadWrite,
 				stopPayloadWrites,
+				recordedOutcomeIds,
 				getPreparedRelease,
 				isIngestionApplied,
 				updateInputSummary,
@@ -2130,6 +2190,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				releaseIngestionPins,
 				createIntegrationRun,
 				getRunControlForUser,
+				findRunByAdmissionKey,
 				putSettlementActivity,
 				deleteIngestionReport,
 				getPayloadReservation,

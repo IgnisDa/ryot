@@ -1,6 +1,8 @@
+import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
 import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 
-import { ryotqlDocumentNodes } from "../../ryotql-test-utils";
+import { holdsLiteral, readsTableAlias, rowsPagination } from "../../ryotql-test-utils";
 import { episodicEpisode } from "../episodic/episodes-fixture";
 import { rowsResult } from "../query-result-fixture";
 
@@ -80,9 +82,8 @@ export type ActivityLogFake = {
 	readonly seasons?: Readonly<Record<number, Pages>>;
 };
 
-const pagedRows = (pages: Pages, documentText: string) => {
-	const after = /"after":"page-(\d+)"/.exec(documentText)?.[1];
-	const index = after === undefined ? 0 : Number(after);
+const pagedRows = (pages: Pages, after: string | undefined) => {
+	const index = after === undefined ? 0 : Number(after.replace("page-", ""));
 	const hasMore = index < pages.length - 1;
 	return rowsResult(pages[index] ?? [], {
 		hasMore,
@@ -91,23 +92,13 @@ const pagedRows = (pages: Pages, documentText: string) => {
 	});
 };
 
-/** Answers the log-activity queries by recognising their document aliases. */
 export const activityLogQuery =
 	(fake: ActivityLogFake, requests: string[] = []) =>
-	(document: unknown) => {
-		const text = JSON.stringify(document);
-		const nodes = ryotqlDocumentNodes(document);
-		const literal = (value: unknown) =>
-			nodes.some(
-				(node) =>
-					typeof node === "object" &&
-					node !== null &&
-					"type" in node &&
-					node.type === "literal" &&
-					"value" in node &&
-					node.value === value,
-			);
-		if (text.includes('"logEntity"')) {
+	(request: PluginExecutionRequest) => {
+		const document = bindTestRequest(request);
+		const reads = (alias: string) => readsTableAlias(document, alias);
+		const literal = (value: unknown) => holdsLiteral(document, value);
+		if (reads("logEntity")) {
 			requests.push("context");
 			return Effect.succeed({
 				data: {
@@ -121,7 +112,7 @@ export const activityLogQuery =
 				},
 			});
 		}
-		if (text.includes('"seasonProbeEpisode"')) {
+		if (reads("seasonProbeEpisode")) {
 			requests.push("episodeSeason");
 			return Effect.succeed({
 				data: {
@@ -132,7 +123,7 @@ export const activityLogQuery =
 				},
 			});
 		}
-		if (text.includes('"logSeasonChoice"')) {
+		if (reads("logSeasonChoice")) {
 			requests.push("seasonChoices");
 			const targetSeasons = fake.target?.seasons;
 			const items =
@@ -144,27 +135,48 @@ export const activityLogQuery =
 							(row): row is Row => typeof row === "object" && row !== null && !Array.isArray(row),
 						)
 					: [];
-			return Effect.succeed({ data: { seasons: pagedRows(fake.seasonChoices ?? [items], text) } });
+			return Effect.succeed({
+				data: {
+					seasons: pagedRows(
+						fake.seasonChoices ?? [items],
+						rowsPagination(document, "seasons")?.after,
+					),
+				},
+			});
 		}
-		if (text.includes('"choiceEpisode"')) {
+		if (reads("choiceEpisode")) {
 			requests.push("choices");
 			const season = Object.keys(fake.seasons ?? {})
 				.map(Number)
 				.find(literal);
 			return Effect.succeed({
-				data: { episodes: pagedRows(fake.seasons?.[season ?? -1] ?? [], text) },
+				data: {
+					episodes: pagedRows(
+						fake.seasons?.[season ?? -1] ?? [],
+						rowsPagination(document, "episodes")?.after,
+					),
+				},
 			});
 		}
-		if (text.includes('"earlierEpisode"')) {
+		if (reads("earlierEpisode")) {
 			requests.push("earlier");
 			const anchor = Object.keys(fake.earlier ?? {}).find((id) => literal(id));
 			return Effect.succeed({
-				data: { episodes: pagedRows(fake.earlier?.[anchor ?? ""] ?? [], text) },
+				data: {
+					episodes: pagedRows(
+						fake.earlier?.[anchor ?? ""] ?? [],
+						rowsPagination(document, "episodes")?.after,
+					),
+				},
 			});
 		}
-		if (text.includes('"podcastEpisodeEpisode"')) {
+		if (reads("podcastEpisodeEpisode")) {
 			requests.push("podcast");
-			return Effect.succeed({ data: { episodes: pagedRows(fake.podcast ?? [], text) } });
+			return Effect.succeed({
+				data: {
+					episodes: pagedRows(fake.podcast ?? [], rowsPagination(document, "episodes")?.after),
+				},
+			});
 		}
 		return Effect.succeed({});
 	};

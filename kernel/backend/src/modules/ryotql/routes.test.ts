@@ -322,7 +322,7 @@ layer(routesLayer([]).pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						kind: "plugin" as const,
 						scope: "system" as const,
 						query: "recommendations",
-						packageId: PluginPackageId.make("test/media"),
+						packageId: PluginPackageId.make("test/example"),
 					},
 				};
 				for (const failure of [

@@ -7,27 +7,27 @@ import { describeProviderSearchResultItem } from "#/modules/provider-add/result-
 type Item = SearchProviderEntitiesResponse["items"][number];
 
 const item = (overrides: Partial<Item>): Item => ({
-	externalId: "tt0111161",
-	title: "The Shawshank Redemption",
+	title: "Example item",
+	externalId: "external-1",
 	...overrides,
 });
 
 describe("provider search result display", () => {
 	it("returns the direct image url and title", () => {
 		const display = describeProviderSearchResultItem(
-			item({ imageUrl: "https://images.test/poster.jpg" }),
+			item({ imageUrl: "https://images.test/item.jpg" }),
 		);
 
-		expect(display.imageUrl).toBe("https://images.test/poster.jpg");
-		expect(display.title).toBe("The Shawshank Redemption");
+		expect(display.imageUrl).toBe("https://images.test/item.jpg");
+		expect(display.title).toBe("Example item");
 	});
 
 	it("formats ordered mixed metadata", () => {
 		const display = describeProviderSearchResultItem(
-			item({ metadata: ["Frank Darabont", 1994, "Drama"] }),
+			item({ metadata: ["Alex Doe", 2024, "Featured"] }),
 		);
 
-		expect(display.metaText).toBe("Frank Darabont · 1994 · Drama");
+		expect(display.metaText).toBe("Alex Doe · 2024 · Featured");
 	});
 
 	it("has no meta text when metadata is omitted", () => {

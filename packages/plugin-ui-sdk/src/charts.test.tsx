@@ -178,7 +178,7 @@ describe("RankedBarList", () => {
 				rows={[
 					{ value: 5, key: "unit", label: testText("Units") },
 					{ value: 20, key: "record", label: testText("Records") },
-					{ value: 10, key: "show", label: testText("Shows") },
+					{ value: 10, key: "task", label: testText("Tasks") },
 				]}
 			/>,
 		);
@@ -186,7 +186,7 @@ describe("RankedBarList", () => {
 		const items = within(screen.getByRole("list")).getAllByRole("listitem");
 		expect(items.map((item) => item.textContent)).toEqual([
 			"Records20 events",
-			"Shows10 events",
+			"Tasks10 events",
 			"Units5 events",
 		]);
 		expect(
@@ -205,10 +205,14 @@ const seriesOf = (days: ReadonlyArray<number>, value: number): ReadonlyArray<Tim
 describe("Sparkline", () => {
 	it("draws no line with fewer than two points but keeps the accessible name", () => {
 		const { container } = render(
-			<Sparkline tone="accent" points={seriesOf([2], 80)} ariaLabel={testText("Weight trend")} />,
+			<Sparkline
+				tone="accent"
+				points={seriesOf([2], 80)}
+				ariaLabel={testText("Temperature trend")}
+			/>,
 		);
 
-		expect(screen.getByRole("img", { name: "Weight trend" })).toBeDefined();
+		expect(screen.getByRole("img", { name: "Temperature trend" })).toBeDefined();
 		expect(container.querySelector("path")).toBeNull();
 	});
 
@@ -217,7 +221,7 @@ describe("Sparkline", () => {
 			<Sparkline
 				tone="muted"
 				points={seriesOf([3, 1, 2], 80)}
-				ariaLabel={testText("Weight trend")}
+				ariaLabel={testText("Temperature trend")}
 			/>,
 		);
 
@@ -231,7 +235,7 @@ describe("Sparkline", () => {
 		const { container } = render(
 			<Sparkline
 				tone="accent"
-				ariaLabel={testText("Weight trend")}
+				ariaLabel={testText("Temperature trend")}
 				points={[
 					{ value: 70, at: septemberOn(2) },
 					{ value: null, at: septemberOn(3) },
@@ -249,7 +253,7 @@ describe("Sparkline", () => {
 		const zeros = render(
 			<Sparkline
 				tone="accent"
-				ariaLabel={testText("Weight trend")}
+				ariaLabel={testText("Temperature trend")}
 				points={[
 					{ value: 0, at: septemberOn(2) },
 					{ value: 0, at: septemberOn(3) },
@@ -275,9 +279,9 @@ describe("Sparkline", () => {
 			],
 		]) {
 			const placeholder = render(
-				<Sparkline tone="accent" points={points} ariaLabel={testText("Weight trend")} />,
+				<Sparkline tone="accent" points={points} ariaLabel={testText("Temperature trend")} />,
 			);
-			expect(screen.getByRole("img", { name: "Weight trend" })).toBeDefined();
+			expect(screen.getByRole("img", { name: "Temperature trend" })).toBeDefined();
 			expect(placeholder.container.querySelector("svg")).toBeNull();
 			expect(placeholder.container.innerHTML).not.toMatch(/NaN|Infinity/);
 			placeholder.unmount();
@@ -290,20 +294,20 @@ const renderTimeSeries = (overrides: Partial<TimeSeriesChartProps> = {}) =>
 		<TimeSeriesChart
 			compact={false}
 			gapMs={3 * DAY_MS}
-			ariaLabel={testText("Weight over time")}
+			ariaLabel={testText("Temperature over time")}
 			range={{ endAt: septemberOn(30), startAt: septemberOn(1) }}
 			primary={{
-				label: testText("Weight"),
+				label: testText("Temperature"),
 				trend: seriesOf([2, 3, 4, 5], 80),
 				readings: seriesOf([2, 3, 4, 5], 80),
-				formatValue: (value) => `${value} kg`,
+				formatValue: (value) => `${value} °F`,
 			}}
 			{...overrides}
 		/>,
 	);
 
-const bodyFat = (readingDays: ReadonlyArray<number>): TimeSeriesChartSeries => ({
-	label: testText("Body fat"),
+const humidity = (readingDays: ReadonlyArray<number>): TimeSeriesChartSeries => ({
+	label: testText("Humidity"),
 	trend: seriesOf(readingDays, 20),
 	formatValue: (value) => `${value}%`,
 	readings: seriesOf(readingDays, 20),
@@ -319,9 +323,9 @@ describe("TimeSeriesChart", () => {
 	it("breaks the trend path between consecutive points further apart than the gap", () => {
 		const { container } = renderTimeSeries({
 			primary: {
-				label: testText("Weight"),
+				label: testText("Temperature"),
 				trend: seriesOf([2, 3, 20, 21], 80),
-				formatValue: (value) => `${value} kg`,
+				formatValue: (value) => `${value} °F`,
 				readings: seriesOf([2, 3, 20, 21], 80),
 			},
 		});
@@ -333,30 +337,30 @@ describe("TimeSeriesChart", () => {
 		const withoutCompare = renderTimeSeries();
 		const axisLabelsWithout = screen.queryAllByText(/%$/);
 		withoutCompare.unmount();
-		renderTimeSeries({ compare: bodyFat([2, 3]) });
+		renderTimeSeries({ compare: humidity([2, 3]) });
 
 		expect(axisLabelsWithout).toHaveLength(0);
 		expect(screen.queryAllByText(/%$/).length).toBeGreaterThan(0);
 	});
 
 	it("shows the reading, its trend and the compare reading logged within two days", () => {
-		renderTimeSeries({ compare: bodyFat([3]) });
+		renderTimeSeries({ compare: humidity([3]) });
 
-		fireEvent.focus(screen.getByRole("img", { name: "Weight over time" }));
+		fireEvent.focus(screen.getByRole("img", { name: "Temperature over time" }));
 
 		const tooltip = screen.getByRole("status", { hidden: true });
-		expect(tooltip.textContent).toContain("Weight80 kg");
-		expect(tooltip.textContent).toContain("Trend80 kg");
-		expect(tooltip.textContent).toContain("Body fat20%");
+		expect(tooltip.textContent).toContain("Temperature80 °F");
+		expect(tooltip.textContent).toContain("Trend80 °F");
+		expect(tooltip.textContent).toContain("Humidity20%");
 	});
 
 	it("reports the compare series as not logged when its reading is more than two days away", () => {
-		renderTimeSeries({ compare: bodyFat([10]) });
+		renderTimeSeries({ compare: humidity([10]) });
 
-		fireEvent.focus(screen.getByRole("img", { name: "Weight over time" }));
+		fireEvent.focus(screen.getByRole("img", { name: "Temperature over time" }));
 
 		expect(screen.getByRole("status", { hidden: true }).textContent).toContain(
-			"Body fatnot logged",
+			"Humiditynot logged",
 		);
 	});
 
@@ -365,7 +369,7 @@ describe("TimeSeriesChart", () => {
 		const compareFormatted: number[] = [];
 		const { container } = renderTimeSeries({
 			compare: {
-				label: testText("Body fat"),
+				label: testText("Humidity"),
 				trend: [{ value: null, at: septemberOn(2) }],
 				formatValue: (value) => {
 					compareFormatted.push(value);
@@ -378,10 +382,10 @@ describe("TimeSeriesChart", () => {
 				],
 			},
 			primary: {
-				label: testText("Weight"),
+				label: testText("Temperature"),
 				formatValue: (value) => {
 					primaryFormatted.push(value);
-					return `${value} kg`;
+					return `${value} °F`;
 				},
 				readings: [
 					{ value: 0, at: septemberOn(2) },
@@ -404,14 +408,14 @@ describe("TimeSeriesChart", () => {
 			new Set(dots.map((dot) => `${dot.getAttribute("cx")}:${dot.getAttribute("cy")}`)).size,
 		).toBe(2);
 
-		fireEvent.focus(screen.getByRole("img", { name: "Weight over time" }));
+		fireEvent.focus(screen.getByRole("img", { name: "Temperature over time" }));
 		const tooltip = screen.getByRole("status", { hidden: true });
-		expect(tooltip.textContent).toContain("Weight0 kg");
-		expect(tooltip.textContent).toContain("Body fatnot logged");
-		expect(tooltip.textContent).not.toContain("Body fat0%");
+		expect(tooltip.textContent).toContain("Temperature0 °F");
+		expect(tooltip.textContent).toContain("Humiditynot logged");
+		expect(tooltip.textContent).not.toContain("Humidity0%");
 		fireEvent.keyDown(screen.getByRole("img"), { key: "ArrowRight" });
-		expect(tooltip.textContent).toContain("Weight74 kg");
-		expect(tooltip.textContent).toContain("Body fatnot logged");
+		expect(tooltip.textContent).toContain("Temperature74 °F");
+		expect(tooltip.textContent).toContain("Humiditynot logged");
 		expect(primaryFormatted.every(Number.isFinite)).toBe(true);
 		expect(compareFormatted.every(Number.isFinite)).toBe(true);
 	});
@@ -520,7 +524,7 @@ describe("PeriodTrendChart", () => {
 				compact={false}
 				current={current}
 				timeZone={losAngeles}
-				unit={plural("set", "sets")}
+				unit={plural("task", "tasks")}
 				label={testText("Current period")}
 				ariaLabel={testText("Recorded activity")}
 				previous={{ points: previous, label: testText("Previous period") }}

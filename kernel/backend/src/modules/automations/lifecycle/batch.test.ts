@@ -27,16 +27,16 @@ const command = rootLifecycleCommand({
 
 const population = Schema.decodeEffect(AutomationPopulationContext)({
 	rootPreviouslyPopulated: true,
-	scopeEntity: { id: "show-1", name: "Show", entitySchemaSlug: "show", entitySchemaPluginId: null },
+	scopeEntity: { id: "item-1", name: "Item", entitySchemaSlug: "item", entitySchemaPluginId: null },
 	parentEntity: {
-		name: "Show",
-		entitySchemaSlug: "show",
+		name: "Item",
+		entitySchemaSlug: "item",
 		entitySchemaPluginId: null,
 		properties: { images: "x".repeat(40_000) },
 	},
 });
 
-const creditChange = Effect.fnUntraced(function* (index: number, withPopulation = false) {
+const relationshipChange = Effect.fnUntraced(function* (index: number, withPopulation = false) {
 	const payload = yield* Schema.decodeEffect(AutomationRelationshipChangePayload)({
 		category: "change",
 		operation: "create",
@@ -45,11 +45,11 @@ const creditChange = Effect.fnUntraced(function* (index: number, withPopulation 
 			targetEntityId: "record-1",
 			id: `relationship-${index}`,
 			relationshipSchemaPluginId: null,
-			sourceEntityId: `person-${index}`,
+			sourceEntityId: `source-${index}`,
 			createdAt: "2026-09-15T00:00:00.000Z",
 			updatedAt: "2026-09-15T00:00:00.000Z",
-			relationshipSchemaSlug: "person-to-record",
-			properties: { biography: "x".repeat(1_000) },
+			properties: { notes: "x".repeat(1_000) },
+			relationshipSchemaSlug: "source-to-record",
 		},
 		...(withPopulation ? { population: yield* population } : {}),
 	});
@@ -63,9 +63,9 @@ describe("lifecycle batch triggers", () => {
 			Effect.gen(function* () {
 				const changes = yield* Effect.forEach(
 					Array.from({ length: 200 }, (_, index) => index),
-					(index) => creditChange(index),
+					(index) => relationshipChange(index),
 				);
-				const input = { command, identity: ["credits"], resource: "relationship" } as const;
+				const input = { command, identity: ["links"], resource: "relationship" } as const;
 				const triggers = yield* lifecycleBatchTriggers(input, 200, changes);
 				const items = triggers.flatMap(({ payload }): ReadonlyArray<unknown> =>
 					payload?.operation === "batch" ? payload.items : [],
@@ -91,7 +91,7 @@ describe("lifecycle batch triggers", () => {
 		"keeps a single-item batch the size of its item trigger when the write carries population",
 		() =>
 			Effect.gen(function* () {
-				const change = yield* creditChange(0, true);
+				const change = yield* relationshipChange(0, true);
 				const [trigger] = yield* lifecycleBatchTriggers(
 					{
 						identity: ["parts"],

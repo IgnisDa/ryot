@@ -13,8 +13,8 @@ import {
 
 const catalog: PluginClientCatalog = [
 	{
-		icon: "film",
 		sortOrder: 0,
+		icon: "puzzle",
 		scope: "system",
 		health: "ready",
 		isHidden: false,

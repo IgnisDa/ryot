@@ -18,8 +18,8 @@ from its recipe. User pages may deliberately
 select owner data. The kernel page instead builds `items`, `count`, `item` and `linked` from the
 canonical encoded `sourceEntity` reference and plugin-declared `entity` presentation sources.
 The shared RyotQL executor resolves complete sources; declarations that read private columns or
-related rows in entity scope fail plugin validation. Public cards omit owner progress, ratings,
-and measurements. Both relationship endpoints remain inside the bound selection. Unset item
+related rows in entity scope fail plugin validation. Public cards omit the owner's events and
+other user data. Both relationship endpoints remain inside the bound selection. Unset item
 IDs produce empty item and linked results. No anonymous endpoint accepts query documents.
 
 ## Snapshots

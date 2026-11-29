@@ -1,23 +1,24 @@
+import {
+	createEventChange,
+	deleteEventChange,
+	type EventChange,
+	existingEntity,
+	updateEventChange,
+} from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
-import { jsonValueEquals } from "@ryot-app/plugin-kit/schema";
+import { EntityId, EventId, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
 
 import { mergeConsumedOn } from "../../shared/consumed-on";
 import { ConsumptionBasis, progressReachesTotal } from "../../shared/consumption";
 import { isPositional } from "../../shared/media-schema-slugs";
-
-export type FoldEvent = {
-	readonly id: string;
-	readonly revision: number;
-	readonly entityId: string;
-	readonly orderKey: string;
-	readonly occurredAt: string;
-	readonly orderCreatedAt: string;
-	readonly eventSchemaSlug: string;
-	readonly entitySchemaSlug: string;
-	readonly sessionEntityId: null | string;
-	readonly properties: Readonly<Record<string, JsonValue>>;
-};
+import {
+	completionKeyOf,
+	type FoldEvent,
+	isExplicitCompletion,
+	type ProgressCompletion,
+	sourceRunOf,
+} from "./events";
 
 const WrittenOutput = Schema.Struct({
 	entityId: Schema.String,
@@ -29,29 +30,51 @@ const WrittenOutput = Schema.Struct({
 });
 type WrittenOutput = typeof WrittenOutput.Type;
 
+/**
+ * A coverage occurrence keeps what it last wrote, so a replay tells a writer's edit or deletion of its
+ * completion. A progress occurrence is kept only while a writer has deleted (`suppressed`) or edited
+ * (`overridden`) its completion; what the fold wrote from a progress source lives in that source's
+ * projection instead, so the value does not grow with the progress a title completes.
+ */
 export const Occurrence = Schema.Struct({
 	key: Schema.String,
 	silent: Schema.Boolean,
 	sourceEventId: Schema.String,
 	written: Schema.NullOr(WrittenOutput),
-	total: Schema.optionalKey(Schema.Finite),
+	covered: Schema.optionalKey(Schema.Int),
 	rule: Schema.Literals(["progress", "coverage"]),
-	sources: Schema.optionalKey(Schema.Array(Schema.String)),
-	inventory: Schema.optionalKey(Schema.Array(Schema.String)),
 	status: Schema.Literals(["active", "inactive", "suppressed", "overridden"]),
 });
 export type Occurrence = typeof Occurrence.Type;
 
+const HistoryPosition = Schema.Struct({
+	id: Schema.String,
+	orderKey: Schema.String,
+	occurredAt: Schema.String,
+	orderCreatedAt: Schema.String,
+});
+type HistoryPosition = typeof HistoryPosition.Type;
+
+/**
+ * An episodic subject also keeps whether it was terminal, `counted`, the latest episode completion
+ * source its coverage has counted, and `waiting` while a coverage occurrence that did not restore
+ * still has its closing source in the open cycle.
+ */
 export const MediaFoldValue = Schema.Struct({
 	occurrences: Schema.Array(Occurrence),
 	terminal: Schema.optionalKey(Schema.Boolean),
-	coverageSources: Schema.optionalKey(Schema.Array(Schema.String)),
+	counted: Schema.optionalKey(HistoryPosition),
+	waiting: Schema.optionalKey(Schema.Literal(true)),
 });
 export type MediaFoldValue = typeof MediaFoldValue.Type;
 
+const renamedKey = (key: string, renameId: (id: string) => string) =>
+	key.split(":").map(renameId).join(":");
+
 /**
  * Takes on the occurrences of subjects merged or restored into this one, so what a user suppressed and the
- * inventories frozen there carry over. Their outputs are compared afresh, because their IDs changed.
+ * completions covered there carry over. Their outputs are compared afresh, because their IDs changed;
+ * `renameId` gives an ID they hold what it now is.
  */
 export const absorbFoldValues = (
 	previous: MediaFoldValue,
@@ -61,68 +84,38 @@ export const absorbFoldValues = (
 	}>,
 ) => {
 	const occurrences = new Map(previous.occurrences.map((value) => [value.key, value]));
-	const coverageSources = new Set(previous.coverageSources ?? []);
-	const renamedKeys = new Map<string, string>();
-	for (const { ids, value } of absorbed) {
-		const id = (token: string) => ids[token] ?? token;
-		const list = (tokens: ReadonlyArray<string>) => tokens.map(id);
+	let counted = previous.counted;
+	const renamed = new Map(absorbed.flatMap(({ ids }) => Object.entries(ids)));
+	const id = (token: string) => renamed.get(token) ?? token;
+	for (const { value } of absorbed) {
 		for (const occurrence of value.occurrences) {
-			const key = occurrence.key.split(":").map(id).join(":");
-			renamedKeys.set(occurrence.key, key);
+			const key = renamedKey(occurrence.key, id);
 			if (!occurrences.has(key)) {
 				occurrences.set(key, {
 					...occurrence,
 					key,
 					written: null,
 					sourceEventId: id(occurrence.sourceEventId),
-					...(occurrence.sources ? { sources: list(occurrence.sources) } : {}),
-					...(occurrence.inventory ? { inventory: list(occurrence.inventory) } : {}),
 				});
 			}
 		}
-		for (const source of value.coverageSources ?? []) {
-			coverageSources.add(id(source));
+		if (value.counted) {
+			counted = latestPosition(counted, {
+				...value.counted,
+				id: id(value.counted.id),
+				orderKey: id(value.counted.orderKey),
+			});
 		}
 	}
 	return {
-		renamedKeys,
+		renameId: id,
 		value: {
 			...previous,
 			occurrences: [...occurrences.values()],
-			...(coverageSources.size > 0 ? { coverageSources: [...coverageSources].sort() } : {}),
+			...(counted ? { counted } : {}),
 		} satisfies MediaFoldValue,
 	};
 };
-
-export type HistoryChange =
-	| { readonly kind: "delete"; readonly eventId: string; readonly itemIdentity: string }
-	| {
-			readonly kind: "create";
-			readonly itemIdentity: string;
-			readonly item: {
-				readonly entityId: string;
-				readonly occurredAt: string;
-				readonly sessionEntityId?: string;
-				readonly eventSchemaSlug: "complete";
-				readonly properties: Readonly<Record<string, JsonValue>>;
-				readonly orderAfter: { readonly suffix: string; readonly eventId: string };
-			};
-	  }
-	| {
-			readonly kind: "update";
-			readonly itemIdentity: string;
-			readonly item: {
-				readonly eventId: string;
-				readonly patch: {
-					readonly occurredAt?: string;
-					readonly orderAfter: null | { readonly suffix: string; readonly eventId: string };
-					readonly properties: {
-						readonly remove: ReadonlyArray<string>;
-						readonly set: Readonly<Record<string, JsonValue>>;
-					};
-				};
-			};
-	  };
 
 type HistorySubject = {
 	readonly id: string;
@@ -146,28 +139,43 @@ export const compareText = (left: string, right: string) => {
 	return left < right ? -1 : 1;
 };
 
+export const sortedOccurrences = (values: ReadonlyArray<Occurrence>) =>
+	[...values].sort((left, right) => compareText(left.key, right.key));
+
 const statusOf = (prior: undefined | Occurrence): Occurrence["status"] =>
 	prior === undefined || prior.status === "inactive" ? "active" : prior.status;
 
 /** History order: occurrence time, source creation time, then source order key and ID. */
-export const compareHistory = (left: FoldEvent, right: FoldEvent) =>
+export const compareHistory = (left: HistoryPosition, right: HistoryPosition) =>
 	time(left.occurredAt) - time(right.occurredAt) ||
 	time(left.orderCreatedAt) - time(right.orderCreatedAt) ||
 	compareText(left.orderKey, right.orderKey) ||
 	compareText(left.id, right.id);
 
-const completionKeyOf = (event: FoldEvent) => {
-	const key = event.properties["completionKey"];
-	return event.eventSchemaSlug === "complete" && typeof key === "string" ? key : undefined;
+const positionOf = ({ id, orderKey, occurredAt, orderCreatedAt }: HistoryPosition) => ({
+	id,
+	orderKey,
+	occurredAt,
+	orderCreatedAt,
+});
+
+export const latestPosition = (
+	left: undefined | HistoryPosition,
+	right: undefined | HistoryPosition,
+): undefined | HistoryPosition => {
+	if (left === undefined || right === undefined) {
+		return left ?? right;
+	}
+	return compareHistory(right, left) > 0 ? right : left;
 };
 
 const written = (event: FoldEvent): WrittenOutput => ({
 	entityId: event.entityId,
 	orderKey: event.orderKey,
 	properties: event.properties,
+	occurredAt: event.occurredAt,
+	orderCreatedAt: event.orderCreatedAt,
 	sessionEntityId: event.sessionEntityId,
-	occurredAt: new Date(time(event.occurredAt)).toISOString(),
-	orderCreatedAt: new Date(time(event.orderCreatedAt)).toISOString(),
 });
 
 const optional = (key: string, value: JsonValue | undefined, keep: boolean) =>
@@ -180,60 +188,160 @@ const consumedOnOf = (event: FoldEvent) => {
 		: [];
 };
 
-const sourceRunOf = (event: FoldEvent) => {
-	const run = event.properties["sourceRun"];
-	return typeof run === "string" ? run : null;
+const progressKeyPrefix = "progress:";
+
+const progressSourceOf = (key: string) =>
+	key.startsWith(progressKeyPrefix) ? key.slice(progressKeyPrefix.length) : undefined;
+
+const completionOutput = (input: {
+	readonly key: string;
+	readonly silent: boolean;
+	readonly anchor: FoldEvent;
+	readonly closing: FoldEvent;
+	readonly suffix: Desired["suffix"];
+	readonly properties: Readonly<Record<string, JsonValue>>;
+	readonly target: { readonly entityId: string; readonly sessionEntityId: null | string };
+}): WrittenOutput => ({
+	...input.target,
+	orderKey: `${input.anchor.orderKey}~${input.suffix}`,
+	occurredAt: new Date(time(input.closing.occurredAt)).toISOString(),
+	orderCreatedAt: new Date(time(input.anchor.orderCreatedAt)).toISOString(),
+	properties: { completionKey: input.key, completionSilent: input.silent, ...input.properties },
+});
+
+const progressCompletion = (source: FoldEvent, key: string, silent: boolean) =>
+	completionOutput({
+		key,
+		silent,
+		anchor: source,
+		closing: source,
+		suffix: "complete",
+		target: { entityId: source.entityId, sessionEntityId: source.sessionEntityId },
+		properties: {
+			...optional("sourceRun", source.properties["sourceRun"], sourceRunOf(source) !== null),
+			...optional(
+				"consumptionBasis",
+				source.properties["consumptionBasis"],
+				Schema.is(ConsumptionBasis)(source.properties["consumptionBasis"]),
+			),
+			...optional(
+				"calendarDate",
+				source.properties["calendarDate"],
+				typeof source.properties["calendarDate"] === "string",
+			),
+			...optional(
+				"timeSpent",
+				source.properties["timeSpent"],
+				typeof source.properties["timeSpent"] === "number",
+			),
+			...optional("consumedOn", consumedOnOf(source), consumedOnOf(source).length > 0),
+			...optional("dateUnknown", true, source.properties["dateUnknown"] === true),
+		},
+	});
+
+const silentOf = (completion: undefined | FoldEvent) => {
+	const silent = completion?.properties["completionSilent"];
+	return typeof silent === "boolean" ? silent : undefined;
 };
 
 /**
  * Derives a subject's automatic completions from its history and its previous fold value. Progress
  * that reaches its total completes its item; complete coverage of an episodic subject's required
- * episodes completes the subject. A deleted automatic completion stays suppressed and an edited one
- * becomes explicit. Coverage completions keep the episode inventory they were frozen with. A new one
- * needs a completion this fold has not seen or a subject that just became terminal: an inventory change
- * alone completes nothing.
+ * episodes completes the subject. The completion a progress source's projection records tells what
+ * became of the one the fold wrote from it: a deleted completion stays suppressed, one edited while
+ * its source is unchanged becomes explicit, keeping its order, and a changed source writes its
+ * completion again. A stored coverage completion is restored at the first episode completion of a
+ * cycle that holds its closing source and has completed as many episodes as it required, so a replay
+ * of the fold's own output changes nothing. A new one needs a closing completion later than every
+ * one the previous fold counted, or a subject that just became terminal: an inventory change alone
+ * completes nothing.
  */
 export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: {
 	readonly subject: HistorySubject;
 	readonly previous: MediaFoldValue;
+	/** Limits progress occurrences to those sourced by these events; the value then holds only them. */
+	readonly scope?: ReadonlySet<string>;
+	/**
+	 * Judges no coverage, only recording the episode completions `fresh` events source, for a caller
+	 * that has ruled out a coverage completion.
+	 */
+	readonly fresh?: ReadonlySet<string>;
 	readonly events: ReadonlyArray<FoldEvent>;
-	/** Completions restored under a key whose source has since changed ID still answer to that occurrence. */
-	readonly renamedKeys?: ReadonlyMap<string, string>;
+	/**
+	 * Gives an ID that merged or restored values hold what it now is, so a completion restored under its
+	 * source's old ID answers to that source's key.
+	 */
+	readonly renameId?: (id: string) => string;
+	readonly recorded: ReadonlyMap<string, ProgressCompletion>;
 	readonly inventory: Effect.Effect<ReadonlyArray<string>, E, R>;
 }) {
-	const changes: Array<HistoryChange> = [];
+	const renameId = input.renameId ?? ((id: string) => id);
+	/** What a source's projection records the fold wrote for this subject, or a subject merged into it. */
+	const recordOf = (source: FoldEvent) => {
+		const record = input.recorded.get(source.id);
+		return record !== undefined && renameId(record.subject) === input.subject.id
+			? record
+			: undefined;
+	};
+	const inScope = (value: undefined | Occurrence) =>
+		value !== undefined &&
+		(input.scope === undefined ||
+			(value.rule === "progress" && input.scope.has(value.sourceEventId)));
+	const changes: Array<EventChange> = [];
 	const sorted = [...input.events].sort(compareHistory);
 	const previous = new Map(input.previous.occurrences.map((value) => [value.key, value]));
 	const outputs = new Map<string, FoldEvent>();
 	for (const event of sorted) {
 		const key = completionKeyOf(event);
 		if (key !== undefined) {
-			outputs.set(input.renamedKeys?.get(key) ?? key, event);
+			outputs.set(renamedKey(key, renameId), event);
 		}
 	}
 	const overridden = new Set<string>();
+	const override = (occurrence: Occurrence, actual: FoldEvent) => {
+		overridden.add(actual.id);
+		outputs.delete(occurrence.key);
+		previous.set(occurrence.key, { ...occurrence, written: null, status: "overridden" });
+		changes.push(
+			updateEventChange(EventId.make(actual.id), {
+				properties: { set: {}, remove: ["completionKey", "completionSilent"] },
+			}),
+		);
+	};
 	for (const value of input.previous.occurrences) {
-		if (value.status !== "active" || value.written === null) {
+		if (!inScope(value) || value.status !== "active" || value.written === null) {
 			continue;
 		}
 		const actual = outputs.get(value.key);
 		if (actual === undefined) {
 			previous.set(value.key, { ...value, written: null, status: "suppressed" });
 		} else if (!jsonValueEquals(written(actual), value.written)) {
-			overridden.add(actual.id);
-			outputs.delete(value.key);
-			previous.set(value.key, { ...value, written: null, status: "overridden" });
-			changes.push({
-				kind: "update",
-				itemIdentity: `override:${actual.id}`,
-				item: {
-					eventId: actual.id,
-					patch: {
-						orderAfter: null,
-						properties: { set: {}, remove: ["completionKey", "completionSilent"] },
-					},
+			override(value, actual);
+		}
+	}
+	// A progress completion that differs from what its unchanged source writes was edited by a writer.
+	for (const source of sorted) {
+		const key = `${progressKeyPrefix}${source.id}`;
+		const record = recordOf(source);
+		const actual = outputs.get(key);
+		if (
+			source.eventSchemaSlug === "progress" &&
+			record?.revision === source.revision &&
+			actual !== undefined &&
+			!previous.has(key) &&
+			!jsonValueEquals(written(actual), progressCompletion(source, key, record.silent))
+		) {
+			override(
+				{
+					key,
+					written: null,
+					rule: "progress",
+					status: "overridden",
+					silent: record.silent,
+					sourceEventId: source.id,
 				},
-			});
+				actual,
+			);
 		}
 	}
 	const history = sorted.map((event) => {
@@ -243,51 +351,26 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 		const { completionKey: _key, completionSilent: _silent, ...properties } = event.properties;
 		return Object.assign({}, event, { properties });
 	});
-	const explicitCompletions = history.filter(
-		(event) => event.eventSchemaSlug === "complete" && completionKeyOf(event) === undefined,
-	);
+	const explicitCompletions = history.filter(isExplicitCompletion);
 
 	const desired: Array<Desired> = [];
-	const output = (
-		occurrence: Occurrence,
-		anchor: FoldEvent,
-		closing: FoldEvent,
-		suffix: Desired["suffix"],
-		target: { readonly entityId: string; readonly sessionEntityId: null | string },
-		properties: Readonly<Record<string, JsonValue>>,
-	) => {
-		const value: WrittenOutput = {
-			...target,
-			orderKey: `${anchor.orderKey}~${suffix}`,
-			occurredAt: new Date(time(closing.occurredAt)).toISOString(),
-			orderCreatedAt: new Date(time(anchor.orderCreatedAt)).toISOString(),
-			properties: {
-				completionKey: occurrence.key,
-				completionSilent: occurrence.silent,
-				...properties,
-			},
-		};
-		const settled = { ...occurrence, written: occurrence.status === "active" ? value : null };
-		if (occurrence.status === "active") {
-			desired.push({ anchor, suffix, output: value, occurrence: settled });
-		}
-		return settled;
-	};
 
 	const occurrences: Array<Occurrence> = [];
+	const progressOccurrences: Array<Occurrence> = [];
 	const progressFull: Array<FoldEvent> = [];
 	const progressSources = new Map<string, FoldEvent>();
 	for (const source of history) {
 		if (source.eventSchemaSlug !== "progress") {
 			continue;
 		}
-		const key = `progress:${source.id}`;
+		const key = `${progressKeyPrefix}${source.id}`;
 		const prior = previous.get(key);
+		const actual = outputs.get(key);
 		const positional = isPositional(source.entitySchemaSlug);
 		const basis = Schema.decodeUnknownOption(ConsumptionBasis)(
 			source.properties["consumptionBasis"],
 		);
-		const total = prior?.total ?? (basis._tag === "Some" ? (basis.value.total ?? 0) : 0);
+		const total = basis._tag === "Some" ? (basis.value.total ?? 0) : 0;
 		const sourceRun = sourceRunOf(source);
 		const blocked = explicitCompletions.some(
 			(explicit) =>
@@ -299,6 +382,7 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 		const sameTime =
 			positional &&
 			prior === undefined &&
+			actual === undefined &&
 			progressFull.some(
 				(other) =>
 					other.entityId === source.entityId &&
@@ -318,43 +402,26 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 		}
 		progressFull.push(source);
 		progressSources.set(key, source);
-		occurrences.push(
-			output(
-				{
-					key,
-					total,
-					written: null,
-					rule: "progress",
-					status: statusOf(prior),
-					sourceEventId: source.id,
-					silent: prior?.silent ?? source.revision !== 0,
-				},
-				source,
-				source,
-				"complete",
-				{ entityId: source.entityId, sessionEntityId: source.sessionEntityId },
-				{
-					...optional("sourceRun", source.properties["sourceRun"], sourceRun !== null),
-					...optional(
-						"consumptionBasis",
-						source.properties["consumptionBasis"],
-						basis._tag === "Some",
-					),
-					...optional(
-						"calendarDate",
-						source.properties["calendarDate"],
-						typeof source.properties["calendarDate"] === "string",
-					),
-					...optional(
-						"timeSpent",
-						source.properties["timeSpent"],
-						typeof source.properties["timeSpent"] === "number",
-					),
-					...optional("consumedOn", consumedOnOf(source), consumedOnOf(source).length > 0),
-					...optional("dateUnknown", true, source.properties["dateUnknown"] === true),
-				},
-			),
-		);
+		const status = statusOf(prior);
+		const record = recordOf(source);
+		const occurrence: Occurrence = {
+			key,
+			written: null,
+			rule: "progress",
+			sourceEventId: source.id,
+			silent: prior?.silent ?? record?.silent ?? silentOf(actual) ?? source.revision !== 0,
+			status:
+				status === "active" && actual === undefined && record !== undefined ? "suppressed" : status,
+		};
+		progressOccurrences.push(occurrence);
+		if (occurrence.status === "active") {
+			desired.push({
+				occurrence,
+				anchor: source,
+				suffix: "complete",
+				output: progressCompletion(source, key, occurrence.silent),
+			});
+		}
 	}
 
 	const progressOutputs = new Map(
@@ -374,25 +441,41 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 		),
 	].sort(compareHistory);
 
-	const coverageSources = new Set<string>();
-	if (input.subject.episodic) {
+	const sourceOf = (event: FoldEvent) => {
+		const key = completionKeyOf(event);
+		return key === undefined ? event : progressSources.get(key);
+	};
+	const isEpisodeCompletion = (event: FoldEvent) =>
+		event.eventSchemaSlug === "complete" && event.entityId !== input.subject.id;
+	let counted: undefined | HistoryPosition;
+	let waiting = false;
+	if (input.subject.episodic && input.fresh !== undefined) {
+		for (const event of effective) {
+			const source = sourceOf(event);
+			if (isEpisodeCompletion(event) && source !== undefined && input.fresh.has(source.id)) {
+				counted = latestPosition(counted, positionOf(source));
+			}
+		}
+	} else if (input.subject.episodic) {
 		let live: undefined | ReadonlyArray<string>;
 		const used = new Set<string>();
 		const frozen = input.previous.occurrences.filter(
-			(value) => value.rule === "coverage" && value.inventory !== undefined,
+			(value) => value.rule === "coverage" && value.covered !== undefined,
 		);
-		let coverage = new Map<string, { source: string; event: FoldEvent }>();
-		let basis: undefined | Occurrence;
-		const seenSources = new Set(input.previous.coverageSources);
+		let coverage = new Map<
+			string,
+			{ readonly source: string; readonly dateUnknown: boolean; readonly consumedOn: string[] }
+		>();
+		const inCycle = (source: string) =>
+			[...coverage.values()].some((value) => value.source === source);
 		const becameTerminal = input.subject.terminal && input.previous.terminal !== true;
 		for (const event of effective) {
 			if (event.eventSchemaSlug !== "progress" && event.eventSchemaSlug !== "complete") {
 				continue;
 			}
 			if (event.entityId === input.subject.id) {
-				if (event.eventSchemaSlug === "complete" && completionKeyOf(event) === undefined) {
+				if (isExplicitCompletion(event)) {
 					coverage = new Map();
-					basis = undefined;
 				}
 				continue;
 			}
@@ -403,152 +486,173 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 			const progressKey = completionKeyOf(event);
 			const progressSource =
 				progressKey === undefined ? undefined : progressSources.get(progressKey);
-			const source = progressSource?.id ?? event.id;
-			const unseen = !seenSources.has(source);
-			coverageSources.add(source);
-			coverage.set(event.entityId, { event, source });
-			basis ??= frozen.find(
-				(value) => !used.has(value.key) && value.sources?.includes(source) === true,
-			);
-			const supported = (value: Occurrence) =>
-				(value.inventory ?? []).some((episodeId) => {
-					const covered = coverage.get(episodeId);
-					return covered !== undefined && value.sources?.includes(covered.source) === true;
-				});
-			if (basis !== undefined && !supported(basis)) {
-				basis = undefined;
-			}
-			const required = basis?.inventory ?? (live ??= [...(yield* input.inventory)].sort());
-			const covered = required.flatMap((episodeId) => {
-				const value = coverage.get(episodeId);
-				return value === undefined ? [] : [value];
-			});
-			if (
-				required.length === 0 ||
-				covered.length !== required.length ||
-				(!input.subject.terminal && basis === undefined)
-			) {
-				continue;
-			}
-			const key = basis?.key ?? `coverage:${source}`;
-			const prior = previous.get(key);
-			if (basis === undefined && prior === undefined && !unseen && !becameTerminal) {
-				continue;
-			}
-			used.add(key);
-			const consumedOn = mergeConsumedOn(...covered.map(({ event: item }) => consumedOnOf(item)));
-			const dateUnknown = covered.every(
-				({ event: item }) => item.properties["dateUnknown"] === true,
-			);
 			const anchor = progressSource ?? event;
-			occurrences.push(
-				output(
-					{
-						key,
-						written: null,
-						rule: "coverage",
-						sourceEventId: source,
-						status: statusOf(prior),
-						inventory: [...required],
-						sources: covered.map((value) => value.source),
-						silent: prior?.silent ?? anchor.revision !== 0,
-					},
-					anchor,
-					event,
-					"parent",
-					{ entityId: input.subject.id, sessionEntityId: input.subject.id },
-					{
-						consumptionBasis: { unit: "episodes" },
-						...optional("consumedOn", consumedOn, consumedOn.length > 0),
-						...optional("dateUnknown", true, dateUnknown),
-						...optional(
-							"calendarDate",
-							event.properties["calendarDate"],
-							!dateUnknown && typeof event.properties["calendarDate"] === "string",
-						),
-					},
-				),
+			const unseen =
+				input.previous.counted === undefined || compareHistory(anchor, input.previous.counted) > 0;
+			counted = latestPosition(counted, positionOf(anchor));
+			coverage.set(event.entityId, {
+				source: anchor.id,
+				consumedOn: consumedOnOf(event),
+				dateUnknown: event.properties["dateUnknown"] === true,
+			});
+			const restored = frozen.find(
+				({ key, covered = 0, sourceEventId }) =>
+					!used.has(key) && coverage.size >= covered && inCycle(sourceEventId),
 			);
+			const key = restored?.key ?? `coverage:${anchor.id}`;
+			if (restored === undefined) {
+				const required = (live ??= yield* input.inventory);
+				if (
+					required.length === 0 ||
+					!required.every((episodeId) => coverage.has(episodeId)) ||
+					!input.subject.terminal ||
+					used.has(key) ||
+					(!unseen && !becameTerminal)
+				) {
+					continue;
+				}
+			}
+			const prior = previous.get(key);
+			used.add(key);
+			const entries = [...coverage].sort(([left], [right]) => compareText(left, right));
+			const consumedOn = mergeConsumedOn(...entries.map(([, item]) => item.consumedOn));
+			const dateUnknown = entries.every(([, item]) => item.dateUnknown);
+			const status = statusOf(prior);
+			const silent = prior?.silent ?? anchor.revision !== 0;
+			const completion = completionOutput({
+				key,
+				anchor,
+				silent,
+				closing: event,
+				suffix: "parent",
+				target: { entityId: input.subject.id, sessionEntityId: input.subject.id },
+				properties: {
+					consumptionBasis: { unit: "episodes" },
+					...optional("consumedOn", consumedOn, consumedOn.length > 0),
+					...optional("dateUnknown", true, dateUnknown),
+					...optional(
+						"calendarDate",
+						event.properties["calendarDate"],
+						!dateUnknown && typeof event.properties["calendarDate"] === "string",
+					),
+				},
+			});
+			const occurrence: Occurrence = {
+				key,
+				silent,
+				status,
+				rule: "coverage",
+				sourceEventId: anchor.id,
+				covered: restored?.covered ?? live?.length ?? 0,
+				written: status === "active" ? completion : null,
+			};
+			occurrences.push(occurrence);
+			if (status === "active") {
+				desired.push({ anchor, occurrence, suffix: "parent", output: completion });
+			}
 			coverage = new Map();
-			basis = undefined;
 		}
+		waiting = frozen.some(({ key, sourceEventId }) => !used.has(key) && inCycle(sourceEventId));
 	}
 
 	const wanted = new Map(desired.map((value) => [value.occurrence.key, value]));
 	for (const [key, actual] of outputs) {
-		// A completion merged in from another title was never this fold's to remove.
-		if (!wanted.has(key) && previous.has(key)) {
-			changes.push({ kind: "delete", eventId: actual.id, itemIdentity: `remove:${actual.id}` });
+		const source = progressSourceOf(key);
+		// A coverage completion merged in from another title was never this fold's to remove.
+		const owned =
+			source === undefined
+				? inScope(previous.get(key))
+				: input.scope === undefined || input.scope.has(source);
+		if (!wanted.has(key) && owned) {
+			changes.push(deleteEventChange(EventId.make(actual.id)));
 		}
 	}
 	for (const value of desired) {
 		const actual = outputs.get(value.occurrence.key);
-		const orderAfter = { suffix: value.suffix, eventId: value.anchor.id };
+		const orderAfter = { suffix: value.suffix, eventId: EventId.make(value.anchor.id) };
+		const { sessionEntityId } = value.output;
+		const session = sessionEntityId === null ? null : EntityId.make(sessionEntityId);
 		if (actual === undefined) {
-			changes.push({
-				kind: "create",
-				itemIdentity: `complete:${value.occurrence.key}`,
-				item: {
+			changes.push(
+				createEventChange(`complete:${value.occurrence.key}`, {
 					orderAfter,
 					eventSchemaSlug: "complete",
-					entityId: value.output.entityId,
 					occurredAt: value.output.occurredAt,
 					properties: value.output.properties,
-					...(value.output.sessionEntityId === null
-						? {}
-						: { sessionEntityId: value.output.sessionEntityId }),
-				},
-			});
+					entity: existingEntity(EntityId.make(value.output.entityId)),
+					...(session === null ? {} : { session: existingEntity(session) }),
+				}),
+			);
 		} else if (!jsonValueEquals(written(actual), value.output)) {
-			changes.push({
-				kind: "update",
-				itemIdentity: `repair:${actual.id}`,
-				item: {
-					eventId: actual.id,
-					patch: {
-						orderAfter,
-						occurredAt: value.output.occurredAt,
-						properties: {
-							set: value.output.properties,
-							remove: Object.keys(actual.properties).filter(
-								(key) => !Object.hasOwn(value.output.properties, key),
-							),
-						},
+			changes.push(
+				updateEventChange(EventId.make(actual.id), {
+					orderAfter,
+					occurredAt: value.output.occurredAt,
+					...(actual.entityId === value.output.entityId
+						? {}
+						: { entityId: EntityId.make(value.output.entityId) }),
+					...(actual.sessionEntityId === sessionEntityId ? {} : { sessionEntityId: session }),
+					properties: {
+						set: value.output.properties,
+						remove: Object.keys(actual.properties).filter(
+							(key) => !Object.hasOwn(value.output.properties, key),
+						),
 					},
-				},
-			});
+				}),
+			);
 		}
 	}
 	const present = new Set(history.map(({ id }) => id));
+	const exceptions = progressOccurrences.filter(({ status }) => status !== "active");
+	const derived = [...occurrences, ...progressOccurrences];
 	const kept = [...previous.values()].flatMap((value): ReadonlyArray<Occurrence> => {
-		const sources = value.rule === "progress" ? [value.sourceEventId] : (value.sources ?? []);
-		return occurrences.some(({ key }) => key === value.key) ||
-			!sources.some((id) => present.has(id))
-			? []
-			: [
-					{
-						...value,
-						written: null,
-						status: value.status === "active" ? "inactive" : value.status,
-					},
-				];
+		if (
+			!inScope(value) ||
+			derived.some(({ key }) => key === value.key) ||
+			!present.has(value.sourceEventId) ||
+			(value.rule === "progress" && value.status !== "suppressed" && value.status !== "overridden")
+		) {
+			return [];
+		}
+		return [
+			{ ...value, written: null, status: value.status === "active" ? "inactive" : value.status },
+		];
 	});
 	return {
 		changes,
+		counted,
 		history,
 		boundaries: new Set(
-			occurrences.flatMap((value) =>
-				value.rule === "progress" && (value.status === "active" || value.status === "suppressed")
-					? [value.sourceEventId]
-					: [],
+			progressOccurrences.flatMap((value) =>
+				value.status === "active" || value.status === "suppressed" ? [value.sourceEventId] : [],
 			),
 		),
 		value: {
-			occurrences: [...occurrences, ...kept],
+			occurrences: sortedOccurrences([...occurrences, ...exceptions, ...kept]),
 			...(input.subject.episodic
-				? { terminal: input.subject.terminal, coverageSources: [...coverageSources].sort() }
+				? {
+						terminal: input.subject.terminal,
+						...(waiting ? { waiting } : {}),
+						...(counted ? { counted } : {}),
+					}
 				: {}),
 		} satisfies MediaFoldValue,
+		records: new Map(
+			desired.flatMap(({ anchor, occurrence }) =>
+				occurrence.rule === "progress"
+					? [
+							[
+								anchor.id,
+								{
+									revision: anchor.revision,
+									silent: occurrence.silent,
+									subject: input.subject.id,
+								} satisfies ProgressCompletion,
+							] as const,
+						]
+					: [],
+			),
+		),
 		automatic: new Map(
 			desired.flatMap((value) => {
 				const actual = outputs.get(value.occurrence.key);

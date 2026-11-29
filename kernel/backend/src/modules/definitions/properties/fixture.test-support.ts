@@ -1,7 +1,7 @@
 import { managedAssetItemSchema } from "@ryot-app/contract/schema/core";
 import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
 
-const imagePurposes = ["cover", "backdrop", "profile", "still"] as const;
+const imagePurposes = ["primary", "banner", "avatar", "detail"] as const;
 
 const images = {
 	type: "array",
@@ -26,23 +26,23 @@ const images = {
 export const fixtureExamplePropertiesSchema: AppSchema = {
 	fields: {
 		images,
-		runtime: { type: "integer", label: "Runtime", description: "Runtime" },
+		size: { label: "Size", type: "integer", description: "Size" },
 		description: {
 			type: "string",
 			translatable: true,
 			label: "Description",
 			description: "Description",
 		},
-		genres: {
+		tags: {
 			type: "array",
-			label: "Genres",
-			description: "Genres",
-			items: { type: "string", label: "Genre", description: "Genre" },
+			label: "Tags",
+			description: "Tags",
+			items: { label: "Tag", type: "string", description: "Tag" },
 		},
 	},
 };
 
-export const fixturePersonPropertiesSchema: AppSchema = {
+export const fixtureMemberPropertiesSchema: AppSchema = {
 	fields: {
 		images,
 		name: { label: "Name", type: "string", description: "Name" },

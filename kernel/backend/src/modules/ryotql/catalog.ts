@@ -27,12 +27,23 @@ import { ingestionActivitiesSql, ingestionSummarySql } from "./ingestion-project
 /** An authority scope resolved for execution with the owner's preferences. */
 export type RyotQLExecutionScope = RyotQLAuthorityScope & { readonly weekStart: WeekDay };
 
+/**
+ * A table's source. Its `join` follows the table wherever the table enters a `FROM`, under
+ * `sourceJoinAlias(alias)`, and supplies the fields that name one of its columns as `joined`.
+ */
 export type CatalogSource = (context: {
+	readonly alias: string;
 	readonly source: SqlFragment;
 	readonly userId: null | string;
 	readonly fields: ReadonlySet<string>;
 	readonly relation: (name: string) => SqlFragment;
-}) => { readonly from: SqlFragment; readonly ctes: Readonly<Record<string, SqlFragment>> };
+}) => {
+	readonly from: SqlFragment;
+	readonly join?: SqlFragment;
+	readonly ctes: Readonly<Record<string, SqlFragment>>;
+};
+
+export const sourceJoinAlias = (alias: string) => `${alias}_joined`;
 
 /** The authority a query runs under, as callers supply it. */
 export type RyotQLAuthorityScope = (
@@ -50,15 +61,17 @@ type SqlFragment = ReturnType<typeof sql>;
 
 type PhysicalCatalogField = CatalogField & FieldBinding;
 
-type FieldBinding = {
-	readonly column?: string;
-	readonly resolve: (context: CatalogFieldContext) => SqlFragment;
-};
-
 type CatalogFieldContext = {
 	readonly sqlAlias: string;
 	readonly userId?: null | string;
 	readonly language: null | string;
+};
+
+type FieldBinding = {
+	readonly column?: string;
+	/** The column of the table source's `join` that supplies the field once that join follows it. */
+	readonly joined?: string;
+	readonly resolve: (context: CatalogFieldContext) => SqlFragment;
 };
 
 const noCtes: Readonly<Record<string, SqlFragment>> = {};
@@ -423,8 +436,25 @@ const eventScope: TableBinding<"eventScope"> = {
 	},
 };
 
+const relationshipSource: CatalogSource = (context) => {
+	if (!context.fields.has("projection")) {
+		return { ctes: noCtes, from: context.source };
+	}
+	const projection = sql.raw(sourceJoinAlias(context.alias));
+	const relationship = sql.raw(context.alias);
+	return {
+		ctes: noCtes,
+		from: context.source,
+		join: sql`left join derived_value ${projection} on ${projection}.user_id = ${relationship}.user_id
+			and ${projection}.kind = 'relationship' and ${projection}.target_id = ${relationship}.id${
+				context.userId === null ? sql`` : sql` and ${projection}.user_id = ${context.userId}`
+			}`,
+	};
+};
+
 const relationship: TableBinding<"relationship"> = {
 	relation: "relationship",
+	source: relationshipSource,
 	policies: {
 		admin: { type: "all" },
 		user: { type: "owned", column: "user_id", includeGlobal: true },
@@ -447,6 +477,7 @@ const relationship: TableBinding<"relationship"> = {
 		relationshipSchemaSlug: column("relationship_schema_slug"),
 		relationshipSchemaPluginId: column("relationship_schema_plugin_id"),
 		projection: {
+			joined: "value",
 			resolve: ({ sqlAlias }) =>
 				sql`(select p.value from derived_value p where p.user_id = ${sql.raw(sqlAlias)}.user_id
 				and p.kind = 'relationship' and p.target_id = ${sql.raw(sqlAlias)}.id)`,

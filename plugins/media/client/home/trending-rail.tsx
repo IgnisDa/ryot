@@ -13,7 +13,7 @@ const trendingQuery = createHomeSectionQuery(
 		client.data
 			.query(
 				trendingLatestMediaRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
-				{ entitySchemaSlugs: ["movie", "show"] },
+				{},
 				{ pages: { trending: { limit: 20 } } },
 			)
 			.pipe(Effect.map((trending) => ({ trending }))),

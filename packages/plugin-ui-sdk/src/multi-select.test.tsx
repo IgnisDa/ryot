@@ -12,24 +12,24 @@ import { render } from "./i18n.test-support";
 import { MultiSelect } from "./select";
 
 const choices = [
-	{ value: "action", label: testText("Action") },
-	{ value: "comedy", label: testText("Comedy") },
+	{ value: "work", label: testText("Work") },
+	{ value: "home", label: testText("Home") },
 ];
 
 function DefaultIconSelect() {
-	const [selected, setSelected] = useState<ReadonlyArray<"action" | "comedy">>([]);
+	const [selected, setSelected] = useState<ReadonlyArray<"work" | "home">>([]);
 	return (
 		<MultiSelect
 			selected={selected}
 			onChange={setSelected}
-			label={testText("Genres")}
-			choices={[{ value: "action" }, { value: "comedy" }]}
+			label={testText("Categories")}
+			choices={[{ value: "work" }, { value: "home" }]}
 		/>
 	);
 }
 
-function GenreSelect(props: { readonly variant?: "chip" | "field" }) {
-	const [selected, setSelected] = useState<ReadonlyArray<string>>(["action"]);
+function CategorySelect(props: { readonly variant?: "chip" | "field" }) {
+	const [selected, setSelected] = useState<ReadonlyArray<string>>(["work"]);
 	return (
 		<MultiSelect
 			checkIcon={null}
@@ -40,51 +40,51 @@ function GenreSelect(props: { readonly variant?: "chip" | "field" }) {
 			selected={selected}
 			onChange={setSelected}
 			variant={props.variant}
-			label={testText("Genres")}
+			label={testText("Categories")}
 		/>
 	);
 }
 
-const openOptions = () => fireEvent.click(screen.getByRole("combobox", { name: "Genres" }));
+const openOptions = () => fireEvent.click(screen.getByRole("combobox", { name: "Categories" }));
 
 describe("MultiSelect", () => {
 	it("names the trigger clear and the picker clear distinctly", () => {
-		render(<GenreSelect />);
+		render(<CategorySelect />);
 		openOptions();
 
-		expect(screen.getByRole("button", { name: "Clear Genres" })).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Clear selections in Genres" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Clear Categories" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Clear selections in Categories" })).toBeTruthy();
 	});
 
 	it("counts selections on a chip trigger that opens the same options", () => {
-		render(<GenreSelect variant="chip" />);
-		const chip = screen.getByRole("combobox", { name: "Genres" });
-		expect(chip.textContent).toBe("Genres · 1");
-		expect(screen.queryByRole("button", { name: "Clear Genres" })).toBeNull();
+		render(<CategorySelect variant="chip" />);
+		const chip = screen.getByRole("combobox", { name: "Categories" });
+		expect(chip.textContent).toBe("Categories · 1");
+		expect(screen.queryByRole("button", { name: "Clear Categories" })).toBeNull();
 
 		openOptions();
-		fireEvent.click(screen.getByRole("option", { name: "Comedy" }));
+		fireEvent.click(screen.getByRole("option", { name: "Home" }));
 
-		expect(chip.textContent).toBe("Genres · 2");
+		expect(chip.textContent).toBe("Categories · 2");
 	});
 
 	it("clears the selection from inside the picker", () => {
-		render(<GenreSelect />);
+		render(<CategorySelect />);
 		openOptions();
 
-		fireEvent.click(screen.getByRole("button", { name: "Clear selections in Genres" }));
+		fireEvent.click(screen.getByRole("button", { name: "Clear selections in Categories" }));
 
-		expect(screen.getByRole("option", { name: "Action" }).getAttribute("aria-selected")).toBe(
+		expect(screen.getByRole("option", { name: "Work" }).getAttribute("aria-selected")).toBe(
 			"false",
 		);
-		expect(screen.queryByRole("button", { name: "Clear selections in Genres" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Clear selections in Categories" })).toBeNull();
 	});
 
 	it.live(
 		"passes an axe pass with its options open",
 		() =>
 			Effect.gen(function* () {
-				render(<GenreSelect />);
+				render(<CategorySelect />);
 				openOptions();
 
 				const results = yield* Effect.promise(() =>
@@ -103,10 +103,8 @@ describe("MultiSelect", () => {
 		expect(container.querySelector("svg")).not.toBeNull();
 
 		openOptions();
-		fireEvent.click(screen.getByRole("option", { name: "action" }));
+		fireEvent.click(screen.getByRole("option", { name: "work" }));
 
-		expect(screen.getByRole("option", { name: "action" }).getAttribute("aria-selected")).toBe(
-			"true",
-		);
+		expect(screen.getByRole("option", { name: "work" }).getAttribute("aria-selected")).toBe("true");
 	});
 });

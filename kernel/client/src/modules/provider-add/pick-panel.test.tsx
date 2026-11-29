@@ -37,8 +37,8 @@ const searchResponse: SearchProviderEntitiesResponse = {
 	providerName: testMessage("Catalog"),
 	details: { totalItems: 2, nextPage: null },
 	items: [
-		{ title: "Biceps", externalId: "biceps" },
-		{ title: "Triceps", externalId: "triceps" },
+		{ title: "Teapot", externalId: "teapot" },
+		{ title: "Teacup", externalId: "teacup" },
 	],
 };
 
@@ -48,7 +48,7 @@ const renderPanel = ({
 }: { readonly selected: EntityId[] } & Partial<Parameters<typeof EntityPickPanel>[0]>) =>
 	render(
 		<EntityPickPanel
-			initialQuery="ceps"
+			initialQuery="tea"
 			onClose={() => undefined}
 			selectedProviderId={undefined}
 			onSelectProvider={() => undefined}
@@ -77,17 +77,17 @@ describe("entity pick panel", () => {
 						queries.push(input.query);
 						return Effect.succeed({
 							...emptyPage,
-							items: [{ name: "Biceps", id: EntityId.make("entity-biceps") }],
+							items: [{ name: "Teapot", id: EntityId.make("entity-teapot") }],
 						});
 					},
 				});
 
 				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Biceps" })),
+					yield* Effect.promise(() => screen.findByRole("button", { name: "Teapot" })),
 				);
 
-				expect(queries).toEqual(["ceps"]);
-				expect(selected).toEqual([EntityId.make("entity-biceps")]);
+				expect(queries).toEqual(["tea"]);
+				expect(selected).toEqual([EntityId.make("entity-teapot")]);
 				expect(screen.queryByRole("button", { name: /^Create/ })).toBeNull();
 			}),
 		testTimeout,
@@ -107,15 +107,15 @@ describe("entity pick panel", () => {
 					},
 					loadMaterialized: (input) => {
 						lookups.push(input);
-						return Effect.succeed(new Set(["biceps"]));
+						return Effect.succeed(new Set(["teapot"]));
 					},
 				});
 
-				yield* Effect.promise(() => screen.findByRole("button", { name: "Add Triceps" }));
+				yield* Effect.promise(() => screen.findByRole("button", { name: "Add Teacup" }));
 
-				expect(screen.queryByText("Biceps")).toBeNull();
-				expect(searches).toMatchObject([{ page: 1, providerId, query: "ceps" }]);
-				expect(lookups).toContainEqual({ providerId, externalIds: ["biceps", "triceps"] });
+				expect(screen.queryByText("Teapot")).toBeNull();
+				expect(searches).toMatchObject([{ page: 1, providerId, query: "tea" }]);
+				expect(lookups).toContainEqual({ providerId, externalIds: ["teapot", "teacup"] });
 			}),
 		testTimeout,
 	);
@@ -130,21 +130,18 @@ describe("entity pick panel", () => {
 					selected,
 					importEntity: (input) => {
 						imports.push(input.externalId);
-						return Effect.succeed({
-							status: "imported",
-							entityId: EntityId.make("entity-triceps"),
-						});
+						return Effect.succeed({ status: "imported", entityId: EntityId.make("entity-teacup") });
 					},
 				});
 
 				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Add Triceps" })),
+					yield* Effect.promise(() => screen.findByRole("button", { name: "Add Teacup" })),
 				);
 
 				yield* Effect.promise(() =>
-					waitFor(() => expect(selected).toEqual([EntityId.make("entity-triceps")])),
+					waitFor(() => expect(selected).toEqual([EntityId.make("entity-teacup")])),
 				);
-				expect(imports).toEqual(["triceps"]);
+				expect(imports).toEqual(["teacup"]);
 			}),
 		testTimeout,
 	);
@@ -156,17 +153,15 @@ describe("entity pick panel", () => {
 				const created: string[] = [];
 				renderPanel({
 					selected: [],
-					initialQuery: "  Rotator Cuff ",
+					initialQuery: "  Tea Tray ",
 					onCreate: (query) => created.push(query),
 				});
 
 				fireEvent.click(
-					yield* Effect.promise(() =>
-						screen.findByRole("button", { name: 'Create "Rotator Cuff"' }),
-					),
+					yield* Effect.promise(() => screen.findByRole("button", { name: 'Create "Tea Tray"' })),
 				);
 
-				expect(created).toEqual(["Rotator Cuff"]);
+				expect(created).toEqual(["Tea Tray"]);
 			}),
 		testTimeout,
 	);

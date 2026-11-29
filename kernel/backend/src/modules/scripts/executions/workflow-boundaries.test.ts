@@ -24,7 +24,7 @@ const integrationWorkflowModules = [
 
 layer(BunServices.layer)((test) => {
 	test.effect(
-		"keeps provider population independent of media hierarchy literals",
+		"keeps provider population free of a kernel child schema table",
 		() =>
 			Effect.gen(function* () {
 				const source = yield* readModules([
@@ -33,8 +33,6 @@ layer(BunServices.layer)((test) => {
 				]);
 
 				expect(source).not.toContain("CHILD_ENTITY_SCHEMA_SLUGS");
-				expect(source).not.toContain('"show-season"');
-				expect(source).not.toContain('"podcast"');
 			}),
 		testTimeout,
 	);
@@ -61,7 +59,8 @@ layer(BunServices.layer)((test) => {
 					/dispatchAdmittedWorkflow\(\s*engine,\s*ScriptExecutionWorkflow,/,
 				);
 				expect(durableQueues).toMatch(/jobs\s*\.enqueue\(\s*payload\.lane === "interactive"/);
-				expect(automationRunJob).toContain("ScriptExecutionService");
+				expect(automationRunJob).toContain("yield* ScriptCalls");
+				expect(automationRunJob).not.toContain("ScriptExecutionService");
 				expect(sandboxScriptWorkflow).toMatch(
 					/processSandboxExecutionQueue\(\s*\{\s*\.\.\.payload,\s*recoveryAttempt: attempt,?\s*\}\s*\)/,
 				);
@@ -89,19 +88,13 @@ layer(BunServices.layer)((test) => {
 	);
 
 	test.effect(
-		"keeps event create and repository primitives behind EventsService",
+		"keeps event repository primitives behind ChangeSets",
 		() =>
 			Effect.gen(function* () {
-				const sources = yield* Effect.all([
-					readModule("../../collections/service.ts"),
-					readModule("../../events/script-host.ts"),
-				]);
+				const source = yield* readModule("../../collections/service.ts");
 
-				for (const source of sources) {
-					expect(source).not.toContain("#modules/events/event-create");
-					expect(source).not.toContain("#modules/events/repository");
-					expect(source).not.toContain("EventsRepository");
-				}
+				expect(source).not.toContain("#modules/events/repository");
+				expect(source).not.toContain("EventsRepository");
 			}),
 		testTimeout,
 	);

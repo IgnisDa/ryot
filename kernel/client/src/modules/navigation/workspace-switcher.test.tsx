@@ -42,8 +42,8 @@ function WorkspaceSwitcher(props: WorkspaceSwitcherProps) {
 const workspace = (
 	overrides: Partial<PluginClientCatalogEntry> = {},
 ): PluginClientCatalogEntry => ({
-	icon: "film",
 	sortOrder: 0,
+	icon: "puzzle",
 	health: "ready",
 	isHidden: false,
 	clientApiVersion: 1,

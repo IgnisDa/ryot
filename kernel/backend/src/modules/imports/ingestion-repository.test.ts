@@ -22,6 +22,7 @@ import { DateTime, Effect, Layer, type Tracer } from "effect";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { isUniqueConstraintError } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
@@ -106,8 +107,8 @@ const batch: IngestionBatch = {
 };
 const summary = [
 	{
-		unit: "plays",
-		recordKind: "listening-event",
+		unit: "entries",
+		recordKind: "logged-entry",
 		counts: { created: 2, updated: 0, skipped: 3, unchanged: 1, unsuccessful: 1 },
 	},
 ];
@@ -595,6 +596,7 @@ layer(
 					userId,
 					inputSummary: {},
 					source: "fixture",
+					admissionKey: null,
 					pluginInstallationId: "retiring-installation",
 				});
 				const [admission] = yield* Effect.all(
@@ -795,8 +797,8 @@ layer(
 				expect(report?.activities).toHaveLength(25);
 				expect(report?.summary).toEqual([
 					{
-						unit: "plays",
-						recordKind: "listening-event",
+						unit: "entries",
+						recordKind: "logged-entry",
 						counts: { updated: 0, created: 50, skipped: 75, unchanged: 25, unsuccessful: 25 },
 					},
 				]);
@@ -866,11 +868,11 @@ layer(
 					failures: [
 						{
 							itemIndex: 1,
-							unit: "plays",
-							recordKind: "play",
+							unit: "entries",
 							message: "invalid",
+							recordKind: "entry",
 							sourceLabel: "Record",
-							operationId: "failed-play",
+							operationId: "failed-entry",
 							sourceIdentifier: "record-1",
 						},
 					],
@@ -903,7 +905,7 @@ layer(
 						.where(eq(tables.importItem.id, batch.id))
 						.limit(1),
 				);
-				expect(stored?.operationIds).toEqual(["failed-play", "support-entity"]);
+				expect(stored?.operationIds).toEqual(["failed-entry", "support-entity"]);
 				const failure = yield* Effect.flip(
 					session.transaction(
 						repository.registerBatch(scope, { ...batch, ordinal: 1, id: "batch-1" }, [
@@ -1097,7 +1099,7 @@ layer(
 				}
 				expect(
 					(yield* Effect.exit(
-						session.transaction(repository.putActivity(scope, { ...activity, unit: "plays" })),
+						session.transaction(repository.putActivity(scope, { ...activity, unit: "entries" })),
 					))._tag,
 				).toBe("Failure");
 				expect(
@@ -1159,16 +1161,12 @@ layer(
 				const session = yield* DatabaseSession;
 				const outcome = {
 					reason: null,
-					unit: "plays",
+					unit: "entries",
 					recordKind: "event",
 					result: "created" as const,
 					operationId: "record-7:event-0",
 					inputFingerprint: "operation-input",
-					attribution: {
-						recordId: "record-7",
-						sourceLabel: "Track",
-						sourceIdentifier: "source-id",
-					},
+					attribution: { sourceLabel: "Item", recordId: "record-7", sourceIdentifier: "source-id" },
 				};
 				expect(yield* session.transaction(repository.recordOutcome(scope, outcome))).toBe(true);
 				expect(yield* session.transaction(repository.recordOutcome(scope, outcome))).toBe(false);
@@ -1237,6 +1235,7 @@ layer(
 						userId,
 						inputSummary: {},
 						source: "fixture",
+						admissionKey: null,
 						pluginInstallationId: null,
 					}),
 				);
@@ -1387,6 +1386,51 @@ layer(
 					(yield* Effect.exit(session.transaction(repository.reservePayload(scope, reservation))))
 						._tag,
 				).toBe("Failure");
+			}),
+		testTimeout,
+	);
+	test.effect(
+		"finds the run an admission key started, admitted once its plan is pinned, and keeps one per user, source and key",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* ImportsRepository;
+				const session = yield* DatabaseSession;
+				const start = (source: string, admissionKey: null | string) =>
+					session.transaction(
+						repository.createManualRun({
+							userId,
+							source,
+							admissionKey,
+							inputSummary: {},
+							pluginInstallationId: null,
+						}),
+					);
+				const find = repository.findRunByAdmissionKey({
+					userId,
+					source: "fixture",
+					admissionKey: "part",
+				});
+				const run = yield* start("fixture", "part");
+				expect(yield* find).toEqual({ id: run.id, admitted: false });
+				expect(
+					yield* repository.pinIngestion({ plan, pins, scope: { userId, runId: run.id } }),
+				).toBe(true);
+				expect(yield* find).toEqual({ id: run.id, admitted: true });
+				expect(
+					isUniqueConstraintError("import_run_admission_key_unique")(
+						yield* Effect.flip(start("fixture", "part")),
+					),
+				).toBe(true);
+				yield* start("other", "part");
+				yield* start("fixture", null);
+				yield* start("fixture", null);
+				expect(
+					yield* repository.findRunByAdmissionKey({
+						userId,
+						source: "fixture",
+						admissionKey: "other-part",
+					}),
+				).toBeNull();
 			}),
 		testTimeout,
 	);

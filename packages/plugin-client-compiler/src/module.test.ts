@@ -393,7 +393,7 @@ it.layer(pluginClientCompilerPlatformLayer)("compiled audio assets", (test) => {
 		() =>
 			Effect.gen(function* () {
 				const sounds = [
-					{ name: "add-set", contents: new Uint8Array([0xff, 0x00, 0x49, 0x44, 0x33]) },
+					{ name: "add-entry", contents: new Uint8Array([0xff, 0x00, 0x49, 0x44, 0x33]) },
 					{ name: "check", contents: new Uint8Array([0x00, 0x01, 0xfe, 0x7f]) },
 					{ name: "timer-started", contents: new Uint8Array([0x49, 0x44, 0x33, 0x00, 0xff]) },
 					{ name: "timer-completed", contents: new Uint8Array([0x80, 0x00, 0xfe, 0x49]) },
@@ -598,18 +598,20 @@ it.layer(emittedLayer("export default {};"))("authored client import forms", (te
 		{
 			declared: true,
 			path: "shared/value.ts",
-			source: 'import card from "@ryot-app/plugins/media/card"; export { card };',
+			source: 'import card from "@ryot-app/plugins/sample/card"; export { card };',
 			message:
-				'Import "@ryot-app/plugins/media/card" is not allowed; plugin shared sources may only import Ryot plugin kit entry points',
+				'Import "@ryot-app/plugins/sample/card" is not allowed; plugin shared sources may only import Ryot plugin kit entry points',
 		},
-		...["@ryot-app/plugins/media", "@ryot-app/plugins/media/a/b", "@ryot-app/plugins/Media/x"].map(
-			(specifier) => ({
-				declared: true,
-				path: "client/value.ts",
-				source: `import card from "${specifier}"; export { card };`,
-				message: `Public plugin import "${specifier}" is not present in the authorized export map`,
-			}),
-		),
+		...[
+			"@ryot-app/plugins/sample",
+			"@ryot-app/plugins/sample/a/b",
+			"@ryot-app/plugins/Sample/x",
+		].map((specifier) => ({
+			declared: true,
+			path: "client/value.ts",
+			source: `import card from "${specifier}"; export { card };`,
+			message: `Public plugin import "${specifier}" is not present in the authorized export map`,
+		})),
 		{
 			declared: false,
 			path: "client/value.ts",
@@ -634,7 +636,7 @@ it.layer(emittedLayer("export default {};"))("authored client import forms", (te
 					...(declared
 						? {
 								pluginDependencies: {
-									media: { scope: "user" as const, packageId: dependencyPackageId },
+									sample: { scope: "user" as const, packageId: dependencyPackageId },
 								},
 							}
 						: {}),
@@ -772,7 +774,7 @@ it.layer(pluginClientCompilerPlatformLayer)("compileClientPluginModule", (test) 
 					...pluginIdentity,
 					apiVersion: CLIENT_API_VERSION,
 					pluginDependencies: {
-						media: { scope: "system" as const, packageId: dependencyPackageId },
+						sample: { scope: "system" as const, packageId: dependencyPackageId },
 					},
 					publicExports: {
 						zulu: { entry: "client/zulu.tsx", kind: "component" as const },
@@ -790,7 +792,7 @@ it.layer(pluginClientCompilerPlatformLayer)("compileClientPluginModule", (test) 
 import "./plugin.css";
 import { useState } from "react";
 import { MarkdownContent } from "@ryot-app/plugin-ui-sdk/markdown";
-import Card from "@ryot-app/plugins/media/show-card";
+import Card from "@ryot-app/plugins/sample/item-card";
 import "@ryot-app/plugin-client-sdk/plugin";
 import { label } from "../shared/label";
 
@@ -831,13 +833,13 @@ export default function Alpha() {
 						"react/jsx-runtime",
 						"@ryot-app/plugin-client-sdk/plugin",
 						"@ryot-app/plugin-ui-sdk/markdown",
-						`@ryot-app/plugins/system/${dependencyPackageId}/show-card`,
+						`@ryot-app/plugins/system/${dependencyPackageId}/item-card`,
 					]),
 				);
 				expect(imports).toContain("@ryot-app/plugin-kit/effect");
 				expect(imports).not.toContain("effect");
 				expect(javascript).toMatch(/export\{[^}]+as alpha,[^}]+as zulu\}/);
-				expect(javascript).toMatch(/import\{["']?show-card["']? ?as \w+\}from/);
+				expect(javascript).toMatch(/import\{["']?item-card["']? ?as \w+\}from/);
 				expect(javascript).not.toContain("function Alpha");
 				expect(artifact.apiVersion).toBe(CLIENT_API_VERSION);
 				expect(artifact.bridgeVersion).toBe(CLIENT_BRIDGE_PROTOCOL_VERSION);

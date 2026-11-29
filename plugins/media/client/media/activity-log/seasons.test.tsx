@@ -1,5 +1,6 @@
 import { afterEach, describe, expect } from "bun:test";
 
+import type { Pagination } from "@ryot-app/contract/modules/ryotql/language";
 import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
@@ -13,6 +14,7 @@ import {
 	flushRyotClient,
 	mountRyotClient,
 } from "../../../tests/client/test-support";
+import { rowsPagination } from "../../../tests/ryotql-test-utils";
 import { ActivitySeasonSelector } from "../episode-picker";
 
 afterEach(() => {
@@ -24,14 +26,14 @@ describe("activity season choices", () => {
 		"pages beyond one hundred seasons and makes the final season selectable",
 		() =>
 			Effect.gen(function* () {
-				const documents: string[] = [];
+				const pages: Array<undefined | Pagination> = [];
 				const selected: number[] = [];
 				const view = mountRyotClient(
 					{
-						query: (document) => {
-							const serialized = JSON.stringify(bindTestRequest(document));
-							documents.push(serialized);
-							const index = Number(/"after":"seasons-(\d+)"/.exec(serialized)?.[1] ?? 0);
+						query: (request) => {
+							const page = rowsPagination(bindTestRequest(request), "seasons");
+							pages.push(page);
+							const index = Number(page?.after?.replace("seasons-", "") ?? 0);
 							return Effect.succeed({
 								data: {
 									seasons: rowsResult(
@@ -60,7 +62,7 @@ describe("activity season choices", () => {
 				for (const count of [2, 3, 4]) {
 					clickRyotElement(getByRole(view.container, "button", { name: "Load more seasons" }));
 					yield* Effect.promise(() => flushRyotClient());
-					yield* Effect.promise(() => waitFor(() => expect(documents).toHaveLength(count)));
+					yield* Effect.promise(() => waitFor(() => expect(pages).toHaveLength(count)));
 				}
 				expect(queryByRole(view.container, "button", { name: "Load more seasons" })).toBeNull();
 				clickRyotElement(getByRole(view.container, "combobox", { name: /^Season:/ }));
@@ -72,7 +74,7 @@ describe("activity season choices", () => {
 				clickRyotElement(option);
 				yield* Effect.promise(() => flushRyotClient());
 				expect(selected).toEqual([125]);
-				expect(documents.every((document) => document.includes('"limit":40'))).toBe(true);
+				expect(pages.map((page) => page?.limit)).toEqual([40, 40, 40, 40]);
 				view.unmount();
 			}),
 		testTimeout,

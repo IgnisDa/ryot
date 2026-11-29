@@ -51,22 +51,22 @@ const empty = () => Effect.succeed({ data: {} });
 const catalog: PluginClientCatalog = [
 	{
 		sortOrder: 0,
+		icon: "puzzle",
 		isHidden: false,
 		health: "ready",
 		scope: "system",
-		icon: "dumbbell",
 		homeSavedView: null,
 		clientApiVersion: 1,
 		contentHash: "hash",
 		clientEntities: null,
 		installationId: "installation",
-		pluginId: PluginId.make("fitness"),
-		packageId: PluginPackageId.make("ryot/fitness"),
-		name: { key: "plugin.name", namespace: "fitness" },
-		assistantStarters: [{ namespace: "fitness", key: "starter.workouts" }],
+		pluginId: PluginId.make("journal"),
+		packageId: PluginPackageId.make("test/journal"),
+		name: { key: "plugin.name", namespace: "journal" },
+		assistantStarters: [{ namespace: "journal", key: "starter.entries" }],
 	},
 	{
-		icon: "film",
+		icon: "box",
 		sortOrder: 1,
 		isHidden: true,
 		health: "ready",
@@ -76,18 +76,18 @@ const catalog: PluginClientCatalog = [
 		contentHash: "hash",
 		clientEntities: null,
 		installationId: "hidden",
-		pluginId: PluginId.make("media"),
-		packageId: PluginPackageId.make("ryot/media"),
-		name: { namespace: "media", key: "plugin.name" },
-		assistantStarters: [{ namespace: "media", key: "starter.hidden" }],
+		pluginId: PluginId.make("tasks"),
+		packageId: PluginPackageId.make("test/tasks"),
+		name: { namespace: "tasks", key: "plugin.name" },
+		assistantStarters: [{ namespace: "tasks", key: "starter.hidden" }],
 	},
 ];
 const catalogs = [
-	testCatalog("fitness", {
-		"plugin.name": "Fitness",
-		"starter.workouts": "Summarize my workouts this week",
+	testCatalog("journal", {
+		"plugin.name": "Journal",
+		"starter.entries": "Summarize my entries this week",
 	}),
-	testCatalog("media", { "plugin.name": "Media", "starter.hidden": "Hidden starter" }),
+	testCatalog("tasks", { "plugin.name": "Tasks", "starter.hidden": "Hidden starter" }),
 ];
 const write: AssistantToolCall = {
 	hostCallIndex: 0,
@@ -95,13 +95,13 @@ const write: AssistantToolCall = {
 	requiresApproval: true,
 	parentId: AssistantToolCallId.make("execute"),
 	id: AssistantToolCallId.make("execute:write:0"),
-	arguments: { occurredAt: "2026-11-13T08:10:00Z", values: [{ value: 78.4, metricId: "weight" }] },
+	arguments: { occurredAt: "2026-11-13T08:10:00Z", values: [{ value: 78.4, metricId: "score" }] },
 	capability: {
-		title: "Log measurement",
+		title: "Log entry",
 		output: { type: "object" },
-		description: "Record measurement values at a supplied time.",
+		description: "Record entry values at a supplied time.",
+		id: CapabilityId.make("test/journal:operations/entry-log"),
 		hints: { readOnly: false, idempotent: false, destructive: false },
-		id: CapabilityId.make("ryot/fitness:operations/measurement-reading-log"),
 		input: {
 			type: "object",
 			properties: {
@@ -114,9 +114,9 @@ const write: AssistantToolCall = {
 			contentHash: "hash",
 			revisionId: "revision",
 			configRevisionId: "config",
+			operationSlug: "entry-log",
 			installationId: "installation",
-			operationSlug: "measurement-reading-log",
-			packageId: PluginPackageId.make("ryot/fitness"),
+			packageId: PluginPackageId.make("test/journal"),
 		},
 	},
 };
@@ -157,9 +157,9 @@ for (const decision of ["approve", "decline"] as const) {
 				);
 				try {
 					const card = yield* Effect.promise(() =>
-						screen.findByRole("region", { name: "Approve Log measurement" }),
+						screen.findByRole("region", { name: "Approve Log entry" }),
 					);
-					expect(within(card).getByText(/^Fitness · /)).toBeDefined();
+					expect(within(card).getByText(/^Journal · /)).toBeDefined();
 					expect(within(card).getByText("Taken")).toBeDefined();
 					expect(within(card).getByText("2026-11-13T08:10:00Z")).toBeDefined();
 					expect(within(card).queryByLabelText("Raw input")).toBeNull();
@@ -232,8 +232,8 @@ it.live(
 				failure: null,
 				partial: false,
 				status: "completed",
-				prompt: "How is my bench press?",
 				createdAt: "2026-11-13T10:00:00.000Z",
+				prompt: "How are my entries trending?",
 				completedAt: "2026-11-13T10:00:12.000Z",
 				entries: [
 					{
@@ -245,9 +245,9 @@ it.live(
 								kind: "tool",
 								tool: "search",
 								status: "done",
-								arguments: { namespace: "ryot/fitness" },
+								arguments: { namespace: "test/journal" },
 							},
-							{ id: "think", kind: "reasoning", text: "Compare monthly bests" },
+							{ id: "think", kind: "reasoning", text: "Compare monthly totals" },
 						],
 					},
 					{ id: "reply", kind: "reply", text: "## Progress\n\nUp **7%** since August." },
@@ -264,7 +264,7 @@ it.live(
 			);
 			try {
 				expect(
-					yield* Effect.promise(() => screen.findByText("How is my bench press?")),
+					yield* Effect.promise(() => screen.findByText("How are my entries trending?")),
 				).toBeDefined();
 				expect(screen.getByRole("heading", { name: "Progress" })).toBeDefined();
 				expect(screen.getByText("7%").tagName).toBe("STRONG");
@@ -275,7 +275,7 @@ it.live(
 				expect(
 					yield* Effect.promise(() => screen.findByText("Searched capabilities")),
 				).toBeDefined();
-				expect(screen.getByText("Compare monthly bests")).toBeDefined();
+				expect(screen.getByText("Compare monthly totals")).toBeDefined();
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}
@@ -400,7 +400,7 @@ it.live(
 					turnId={turnId}
 					disabled={false}
 					identity={identity}
-					name="Training volume"
+					name="Weekly entries"
 					conversationId={conversationId}
 					onNavigate={(href) => navigations.push(href)}
 				/>,
@@ -422,7 +422,7 @@ it.live(
 				const address = yield* Effect.promise(() =>
 					screen.findByRole("textbox", { name: "Page address" }),
 				);
-				expect(address).toHaveProperty("value", "training-volume");
+				expect(address).toHaveProperty("value", "weekly-entries");
 				fireEvent.click(screen.getByRole("button", { name: "Save page" }));
 				yield* Effect.promise(() =>
 					screen.findByText("Ryo could not complete this request. Try again."),
@@ -441,8 +441,8 @@ it.live(
 					...identity,
 					turnId,
 					conversationId,
-					name: "Training volume",
-					slug: "training-volume",
+					name: "Weekly entries",
+					slug: "weekly-entries",
 				});
 			} finally {
 				yield* Effect.promise(view.dispose);
@@ -527,7 +527,7 @@ it.live(
 it.live("offers starters from visible plugins and labels search steps by their target", () =>
 	Effect.sync(() => {
 		expect(assistantStarters(catalog, testTranslate(catalogs))).toEqual([
-			{ source: "Fitness", text: "Summarize my workouts this week" },
+			{ source: "Journal", text: "Summarize my entries this week" },
 			{ source: "Pages", text: "Build a page that summarizes my recent activity" },
 		]);
 		expect(
@@ -536,9 +536,9 @@ it.live("offers starters from visible plugins and labels search steps by their t
 				kind: "tool",
 				tool: "search",
 				status: "done",
-				arguments: { query: "", namespace: "ryot/media" },
+				arguments: { query: "", namespace: "test/tasks" },
 			}),
-		).toBe("ryot/media");
+		).toBe("test/tasks");
 	}),
 );
 
@@ -566,7 +566,7 @@ it.live(
 						kind: "question",
 						call: { ...record, call: asked, id: asked.id },
 						questions: [
-							{ multiple: true, question: "Which charts?", options: ["Weight", "Steps"] },
+							{ multiple: true, question: "Which charts?", options: ["Entries", "Tasks"] },
 							{ question: "What title?" },
 						],
 					}}
@@ -586,14 +586,14 @@ it.live(
 				const send = yield* Effect.promise(() =>
 					screen.findByRole("button", { name: "Send answers" }),
 				);
-				fireEvent.click(screen.getByLabelText("Weight"));
-				fireEvent.click(screen.getByLabelText("Steps"));
+				fireEvent.click(screen.getByLabelText("Entries"));
+				fireEvent.click(screen.getByLabelText("Tasks"));
 				fireEvent.change(screen.getByRole("textbox", { name: "Which charts?" }), {
-					target: { value: "and sleep" },
+					target: { value: "and notes" },
 				});
 				expect(send.hasAttribute("disabled")).toBe(true);
 				fireEvent.change(screen.getByRole("textbox", { name: "What title?" }), {
-					target: { value: "Health" },
+					target: { value: "Activity" },
 				});
 				fireEvent.click(send);
 				yield* Effect.promise(() =>
@@ -603,7 +603,7 @@ it.live(
 								turnId,
 								conversationId,
 								toolCallId: asked.id,
-								answers: ["Weight, Steps, and sleep", "Health"],
+								answers: ["Entries, Tasks, and notes", "Activity"],
 							},
 						]),
 					),

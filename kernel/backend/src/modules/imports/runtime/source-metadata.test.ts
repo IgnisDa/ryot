@@ -316,12 +316,12 @@ it.effect(
 
 it("summarizes only source and claimed original file names", () => {
 	expect(
-		buildImportInputSummary("movary", {
+		buildImportInputSummary("beta", {
 			historyUploadToken: "history.csv",
 			ratingsUploadToken: "ratings.csv",
 		}),
 	).toEqual({
-		source: "movary",
+		source: "beta",
 		fileNames: { historyUploadToken: "history.csv", ratingsUploadToken: "ratings.csv" },
 	});
 	expect(buildImportInputSummary("gamma", {})).toEqual({ source: "gamma" });

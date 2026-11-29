@@ -620,7 +620,7 @@ describe("entity browser", () => {
 				yield* Effect.promise(() => clock.advance(1));
 				const request = yield* browserRequest(page, 1);
 				expect(yield* encodeJson(request.request)).toContain("pir");
-				replyBrowser(page, request.requestId, [browserRow("item-2", "Pirate Cinema")]);
+				replyBrowser(page, request.requestId, [browserRow("item-2", "Pir sample")]);
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(page.clientMessages()).toContainEqual({
@@ -649,7 +649,7 @@ describe("entity browser", () => {
 				fireEvent.change(search, { target: { value: "the" } });
 				yield* Effect.promise(() => clock.advance(300));
 				const request = yield* browserRequest(page, 1);
-				fireEvent.change(search, { target: { value: "the office" } });
+				fireEvent.change(search, { target: { value: "the journal" } });
 				replyBrowser(page, request.requestId, []);
 				yield* Effect.promise(() =>
 					waitFor(() =>
@@ -661,11 +661,11 @@ describe("entity browser", () => {
 					),
 				);
 				page.navigate(routeLocation("/v/all-items", "search=the"));
-				yield* Effect.promise(() => waitFor(() => expect(search.value).toBe("the office")));
+				yield* Effect.promise(() => waitFor(() => expect(search.value).toBe("the journal")));
 				expect(document.activeElement).toBe(search);
 				yield* Effect.promise(() => clock.advance(300));
 				const next = yield* browserRequest(page, 2);
-				expect(yield* encodeJson(next.request)).toContain("the office");
+				expect(yield* encodeJson(next.request)).toContain("the journal");
 			}),
 		testTimeout,
 	);
@@ -694,7 +694,7 @@ describe("entity browser", () => {
 						}),
 					),
 				);
-				fireEvent.change(search, { target: { value: "the office" } });
+				fireEvent.change(search, { target: { value: "the journal" } });
 				yield* Effect.promise(() => clock.advance(300));
 				const second = yield* browserRequest(page, 2);
 				page.navigate(routeLocation("/v/all-items", "search=the"));
@@ -704,12 +704,12 @@ describe("entity browser", () => {
 						expect(page.clientMessages()).toContainEqual({
 							mode: "replace",
 							type: "page-search",
-							update: { sort: null, filters: null, search: "the office" },
+							update: { sort: null, filters: null, search: "the journal" },
 						}),
 					),
 				);
-				expect(search.value).toBe("the office");
-				page.navigate(routeLocation("/v/all-items", "search=the+office"));
+				expect(search.value).toBe("the journal");
+				page.navigate(routeLocation("/v/all-items", "search=the+journal"));
 				page.navigate(routeLocation("/v/all-items", "search=the"));
 				yield* Effect.promise(() => waitFor(() => expect(search.value).toBe("the")));
 			}),
@@ -769,9 +769,9 @@ describe("entity browser", () => {
 				yield* Effect.promise(() => clock.advance(300));
 				const request = yield* browserRequest(page, 1);
 				expect(document.activeElement).toBe(search);
-				replyBrowser(page, request.requestId, [browserRow("item-2", "Pirate Cinema")]);
+				replyBrowser(page, request.requestId, [browserRow("item-2", "Pir sample")]);
 				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("Pirate Cinema")),
+					waitFor(() => expect(page.container?.textContent).toContain("Pir sample")),
 				);
 				expect(document.activeElement).toBe(search);
 			}),
@@ -970,7 +970,7 @@ describe("entity browser", () => {
 	);
 });
 
-const statusRule = { field: "status", values: ["read"], operator: "anyOf" } as const;
+const statusRule = { field: "status", operator: "anyOf", values: ["archived"] } as const;
 const yearRule = { min: 1990, max: 2000, field: "year", operator: "between" } as const;
 
 const filtersParam = (filter: unknown) =>
@@ -1111,7 +1111,7 @@ describe("entity browser sorting", () => {
 					yield* Effect.promise(() => screen.findByRole("button", { name: "Load more results" })),
 				);
 				const second = yield* browserRequest(page, 1);
-				replyBrowser(page, second.requestId, [browserRow("two", "Sample sequel")]);
+				replyBrowser(page, second.requestId, [browserRow("two", "Sample second")]);
 				yield* Effect.promise(() => screen.findByText("2 results"));
 				yield* openFilters();
 				expect(
@@ -1125,8 +1125,8 @@ describe("entity browser sorting", () => {
 					within(dialog)
 						.getAllByRole("option")
 						.map((option) => option.textContent),
-				).toEqual(["Default order", "Name", "Release year"]);
-				yield* chooseOption("Release year");
+				).toEqual(["Default order", "Name", "Start year"]);
+				yield* chooseOption("Start year");
 				const descending = yield* browserRequest(page, 2);
 				expect(descending.request).toMatchObject({
 					sort: "year-desc",
@@ -1134,7 +1134,7 @@ describe("entity browser sorting", () => {
 				});
 				const encoded = yield* encodeJson(descending.request);
 				expect(encoded).toContain("sample");
-				expect(encoded).toContain('"read"');
+				expect(encoded).toContain('"archived"');
 				expect(encoded).not.toContain("old-page");
 				replyBrowser(page, descending.requestId, [browserRow("three", "Sample latest")]);
 				yield* Effect.promise(() =>
@@ -1154,7 +1154,7 @@ describe("entity browser sorting", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(pageSearchUpdates(page).at(-1)?.update["sort"]).toBe("year-asc")),
 				);
-				yield* selectBrowserSort("Release year");
+				yield* selectBrowserSort("Start year");
 				expect(screen.getByRole("button", { name: "Sort direction: Oldest first" })).toBeTruthy();
 				expect(
 					screen
@@ -1166,7 +1166,7 @@ describe("entity browser sorting", () => {
 				const named = yield* browserRequest(page, 4);
 				expect(named.request.sort).toBe("name-asc");
 				replyBrowser(page, named.requestId, [browserRow("five", "Sample A")]);
-				yield* selectBrowserSort("Release year");
+				yield* selectBrowserSort("Start year");
 				yield* Effect.promise(() =>
 					screen.findByRole("button", { name: "Sort direction: Newest first" }),
 				);
@@ -1183,7 +1183,7 @@ describe("entity browser sorting", () => {
 				const first = yield* browserRequest(page, 0);
 				replyBrowser(page, first.requestId, [browserRow("one", "One")]);
 				yield* openFilters("View options");
-				expect(screen.getByRole("combobox", { name: "Sort by: Release year" })).toBeTruthy();
+				expect(screen.getByRole("combobox", { name: "Sort by: Start year" })).toBeTruthy();
 				fireEvent.click(screen.getByRole("button", { name: "Sort direction: Oldest first" }));
 				const next = yield* browserRequest(page, 1);
 				replyBrowser(page, next.requestId, [browserRow("two", "Two")]);
@@ -1261,11 +1261,11 @@ describe("entity browser filters", () => {
 				yield* openFilters();
 				yield* addFilter("Status");
 				fireEvent.click(screen.getByRole("combobox", { name: "Status values" }));
-				yield* chooseOption("Read");
+				yield* chooseOption("Archived");
 
 				const filtered = yield* browserRequest(page, 1);
 				const document = yield* encodeJson(filtered.request);
-				expect(document).toContain('"read"');
+				expect(document).toContain('"archived"');
 				expect(document).toContain("status");
 				replyBrowser(page, filtered.requestId, [browserRow("item-2", "Two")]);
 				yield* Effect.promise(() =>
@@ -1280,7 +1280,7 @@ describe("entity browser filters", () => {
 					screen.findByRole("button", { name: "Filters, 1 active filter" }),
 				);
 				expect(screen.getByRole("group", { name: "Active filters" }).textContent).toContain(
-					"Status is any of Read",
+					"Status is any of Archived",
 				);
 			}),
 		testTimeout,
@@ -1407,7 +1407,7 @@ describe("entity browser filters", () => {
 				);
 				const count = page.queryRequests("count")[0];
 				const document = yield* encodeJson(count?.request);
-				expect(document).toContain('"read"');
+				expect(document).toContain('"archived"');
 				expect(document).toContain("status");
 			}),
 		testTimeout,

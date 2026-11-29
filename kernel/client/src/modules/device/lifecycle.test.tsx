@@ -72,10 +72,10 @@ it.live(
 					.outcome(scope, contributors, "frame", true, {
 						pluginId,
 						body: "",
-						key: "rest",
+						key: "timer",
 						audible: true,
 						action: "schedule",
-						title: "Rest complete",
+						title: "Timer complete",
 						deadline: "2030-01-01T00:00:00.000Z",
 						target: { packageId, search: "", path: "/editor", kind: "plugin-route" },
 					});
@@ -156,13 +156,11 @@ it.live(
 					onNavigate={(to) => navigations.push(to)}
 				/>,
 				{
-					wrapper: testI18nWrapper([
-						testCatalog(pluginId, { "shortcut.resume": "Resume session" }),
-					]),
+					wrapper: testI18nWrapper([testCatalog(pluginId, { "shortcut.resume": "Resume timer" })]),
 				},
 			);
 			try {
-				expect(view.queryByRole("button", { name: "Resume session" })).toBeNull();
+				expect(view.queryByRole("button", { name: "Resume timer" })).toBeNull();
 				view.rerender(
 					<ReturnShortcutBar
 						scope={scope}
@@ -172,7 +170,7 @@ it.live(
 						isCurrent={(current) => current.kind === "plugin-route" && current.path === "/editor"}
 					/>,
 				);
-				expect(view.queryByRole("button", { name: "Resume session" })).toBeNull();
+				expect(view.queryByRole("button", { name: "Resume timer" })).toBeNull();
 				view.rerender(
 					<ReturnShortcutBar
 						scope={scope}
@@ -183,7 +181,7 @@ it.live(
 					/>,
 				);
 				yield* Effect.promise(() =>
-					userEvent.setup().click(view.getByRole("button", { name: "Resume session" })),
+					userEvent.setup().click(view.getByRole("button", { name: "Resume timer" })),
 				);
 				expect(navigations).toEqual([target]);
 				view.unmount();

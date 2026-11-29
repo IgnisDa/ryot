@@ -703,7 +703,9 @@ layer(services)((test) => {
 					});
 					return (yield* (yield* DeliveryEvidence).texts).at(-1);
 				});
-				const disabled = kernelMessage("notification.integration-disabled", { provider: "kodi" });
+				const disabled = kernelMessage("notification.integration-disabled", {
+					provider: "example",
+				});
 				const { render: pseudo } = yield* messages.renderer("en-XA", []);
 				expect(
 					yield* deliver(
@@ -722,7 +724,7 @@ layer(services)((test) => {
 					},
 				});
 				expect(pseudo(disabled)).not.toBe(
-					"Integration kodi has been disabled due to too many errors",
+					"Integration example has been disabled due to too many errors",
 				);
 				const reminder = yield* deliver(
 					{
@@ -730,9 +732,9 @@ layer(services)((test) => {
 						request: {
 							kind: "message",
 							message: kernelMessage("notification.reminder-due", {
-								message: "Read",
 								timeZone: "UTC",
-								entityTitle: "Dune",
+								message: "Review",
+								entityTitle: "Sample item",
 								dueAt: {
 									timeZone: "UTC",
 									date: DateTime.toDateUtc(DateTime.makeUnsafe("2026-11-15T12:00:00.000Z")),

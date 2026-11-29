@@ -13,7 +13,9 @@ async function currentPreviewRevision(github, context, input) {
 		pull.base.repo?.id !== repository.id ||
 		pull.base.ref !== repository.default_branch
 	) {
-		throw new Error("Preview publication requires an open, same-repository PR targeting the default branch");
+		throw new Error(
+			"Preview publication requires an open, same-repository PR targeting the default branch",
+		);
 	}
 	if (!pull.mergeable || !isCommit(pull.merge_commit_sha) || !isCommit(pull.head.sha)) {
 		throw new Error("GitHub has no validated merge revision for this PR");
@@ -53,10 +55,11 @@ async function findPreviewSource(github, context, input) {
 				per_page: 100,
 			});
 			const images = ["amd64", "arm64"].map((arch) =>
-				artifacts.find((artifact) =>
-					artifact.name === `ryot-image-${source.revision}-${arch}.tar` &&
-					!artifact.expired &&
-					/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? ""),
+				artifacts.find(
+					(artifact) =>
+						artifact.name === `ryot-image-${source.revision}-${arch}.tar` &&
+						!artifact.expired &&
+						/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? ""),
 				),
 			);
 			if (images.every(Boolean)) {

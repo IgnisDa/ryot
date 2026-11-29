@@ -430,16 +430,11 @@
 	"client.background-submissions.reload-may-have-saved": "It may have been saved. Reload to see the latest version.",
 	"client.background-submissions.reload-not-saved": "It was not saved. Reload, then try again.",
 	"client.background-submissions.retry-may-have-saved": "It may have been saved. Retrying won't save it twice.",
-	"client.background-submissions.retry-to-finish": "Retry to finish.",
-	"client.background-submissions.saved-so-far": {
-		"message": "{count, number} saved so far. Retry to finish.",
-		"description": "{count} is how many items were saved before the submission stopped."
-	},
 	"client.background-submissions.status.app-updated": "Ryot was updated",
+	"client.background-submissions.status.changed": "Changed elsewhere, not saved",
 	"client.background-submissions.status.malformed-result": "Unexpected server response",
 	"client.background-submissions.status.not-saved": "Not saved",
 	"client.background-submissions.status.page-write-access-required": "Page write access is required",
-	"client.background-submissions.status.partly-saved": "Partly saved",
 	"client.background-submissions.status.saved": "Saved",
 	"client.background-submissions.status.transport": "Couldn't confirm it was saved",
 	"client.background-submissions.tray-label": "Background activity",
@@ -1133,6 +1128,10 @@
 	"client.integrations.save.failed": "This integration could not be saved. Try again.",
 	"client.integrations.save.progress-bounds": "Progress values must be between 0 and 100.",
 	"client.integrations.save.progress-range": "The lowest progress must not be higher than the highest progress.",
+	"client.integrations.save.settings-too-large": {
+		"message": "These integration settings are larger than the limit of {maxBytes, number} bytes.",
+		"description": "Shown when saving an integration. {maxBytes} is the maximum size in bytes."
+	},
 	"client.integrations.state": {
 		"message": "{state, select, paused {Paused} active {Active} other {Active}}",
 		"description": "{state} is paused or active."
@@ -1442,6 +1441,7 @@
 	"client.plugins.error.already-installed": "This package is already installed.",
 	"client.plugins.error.archive-too-large": "This archive is larger than this server allows.",
 	"client.plugins.error.asset-forbidden": "A file in these settings is not available to you.",
+	"client.plugins.error.changes-conflict": "Your data changed while this was saving. Refresh and try again.",
 	"client.plugins.error.command-failed": "The plugin command failed.",
 	"client.plugins.error.compilation-failed": "The plugin archive failed to compile.",
 	"client.plugins.error.definition-referenced": "Your data still uses definitions this plugin would remove.",
@@ -2084,7 +2084,7 @@
 	"client.route.settings.integration.loading": "Loading this integration…",
 	"client.route.settings.integration.meta": {
 		"message": "{lot} · {state, select, paused {Paused} active {Active} other {Active}}",
-		"description": "{lot} is the kind of media the integration tracks. {state} is whether the integration is paused or active."
+		"description": "{lot} is how the integration exchanges data, such as Scheduled or Webhook. {state} is whether the integration is paused or active."
 	},
 	"client.route.settings.integration.not-found-detail": "This integration may have been deleted from another device.",
 	"client.route.settings.integration.not-found-title": "Integration not found",
@@ -2507,6 +2507,11 @@
 		"message": "A save can include at most {limit, number} linked items.",
 		"description": "{limit} is the maximum number of linked items in one save."
 	},
+	"error.entity-user-data.identity-mismatch": "These items do not match. Choose a destination with the same identity.",
+	"error.entity-user-data.operation-denied": "Your data cannot be changed for this item.",
+	"error.entity-user-data.required-field": "Required item details are missing.",
+	"error.entity-user-data.same-entity-merge": "Choose a different item to merge into.",
+	"error.entity-user-data.schema-mismatch": "Choose two items of the same kind.",
 	"error.integrations.identifier-required": "An integration ID or webhook token is required.",
 	"error.integrations.not-found": "This integration was not found.",
 	"error.internal.unexpected": {
@@ -2522,6 +2527,7 @@
 		"description": "Shown when saving a plugin's user settings. {maxBytes} is the maximum size in bytes."
 	},
 	"error.sandbox.asset-forbidden": "A file in this request is not available to you.",
+	"error.sandbox.changes-conflict": "Your data changed while this was saving. Refresh and try again.",
 	"error.sandbox.entitlement-required": {
 		"message": "{entitlement, select, pro {This requires Ryot Pro.} other {This requires a subscription.}}",
 		"description": "{entitlement} is the code of the missing subscription."
@@ -2579,7 +2585,7 @@
 	},
 	"notification.integration-disabled": {
 		"message": "Integration {provider} has been disabled due to too many errors",
-		"description": "Notification body. {provider} is the name of the integration provider, such as Plex."
+		"description": "Notification body. {provider} is the name of the integration provider."
 	},
 	"notification.reminder-due": {
 		"message": "{entityTitle}: {message}\nScheduled for {dueAt, date, zoned-medium} at {dueAt, time, zoned-short} ({timeZone})",
@@ -2670,7 +2676,7 @@
 	"recipe.parameter.search": "Search",
 	"recipe.parameter.session": {
 		"message": "Session",
-		"description": "Query parameter label. The workout or activity session an event belongs to."
+		"description": "Query parameter label. The session an event belongs to."
 	},
 	"recipe.parameter.slug": {
 		"message": "Slug",
@@ -2729,7 +2735,7 @@
 	},
 	"renderer.analytics.report-title": {
 		"message": "{section} Analytics",
-		"description": "Title of an exported analytics image. {section} is the section's name, such as Media."
+		"description": "Title of an exported analytics image. {section} is the section's name, such as Journal."
 	},
 	"renderer.analytics.sections": "Analytics sections",
 	"renderer.analytics.start-date": "Start date",
@@ -2879,7 +2885,7 @@
 	"sdk.browser.reload-collection": "Reload collection",
 	"sdk.browser.result-count": {
 		"message": "{state, select, partial {{loaded} of {total} {noun}} more {{loaded}+ {noun}} complete {{loaded} {noun}} other {{loaded} {noun}}}",
-		"description": "Result count line. {loaded} and {total} are formatted numbers; {noun} names the results, such as results or workouts."
+		"description": "Result count line. {loaded} and {total} are formatted numbers; {noun} names the results, such as results or entries."
 	},
 	"sdk.browser.result-noun": {
 		"message": "{count, plural, one {result} other {results}}",
@@ -2931,7 +2937,7 @@
 	"sdk.entity-editor.stale": "This changed elsewhere. Reload and try again.",
 	"sdk.entity-editor.title": {
 		"message": "{mode, select, edit {Edit {name}} create {New {name}} other {{name}}}",
-		"description": "Editor title. {name} is the item type's name, such as Book."
+		"description": "Editor title. {name} is the item type's name, such as Task."
 	},
 	"sdk.entity-editor.unavailable": "This item is unavailable.",
 	"sdk.entity-editor.uploads-unsupported": "File uploads are not supported here.",
@@ -3272,7 +3278,7 @@
 	},
 	"ui.field-value": {
 		"message": "{label}: {value}",
-		"description": "A field label with its current value, such as an accessible button name or a labelled figure like Workouts: 12."
+		"description": "A field label with its current value, such as an accessible button name or a labelled figure like Entries: 12."
 	},
 	"ui.field.optional-suffix": {
 		"message": " (optional)",
@@ -3333,7 +3339,7 @@
 	},
 	"ui.metric.change-comparison": {
 		"message": "{change} {comparison}",
-		"description": "{change} is a formatted difference, such as +3 workouts; {comparison} names the comparison period, such as vs previous period."
+		"description": "{change} is a formatted difference, such as +3 entries; {comparison} names the comparison period, such as vs previous period."
 	},
 	"ui.metric.new": {
 		"message": "New",
@@ -3360,7 +3366,7 @@
 	"ui.metric.unknown": "Unknown",
 	"ui.metric.value-with-unit": {
 		"message": "{value} {unit}",
-		"description": "A formatted figure followed by its unit, such as 12 workouts or 80 kg."
+		"description": "A formatted figure followed by its unit, such as 12 entries or 3.5 hours."
 	},
 	"ui.multi-select.chip-count": {
 		"message": "{label} · {count, number}",

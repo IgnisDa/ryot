@@ -39,31 +39,24 @@ function github(pr, runs, artifacts) {
 				listWorkflowRunArtifacts: ({ run_id }) => artifacts[run_id] ?? [],
 			},
 		},
-		paginate: Object.assign(
-			async (list, options) => list(options),
-			{
-				iterator: async function* (list, options) {
-					assert.equal(options.workflow_id, "pr-ci.yml");
-					assert.equal(options.event, "pull_request");
-					assert.equal(options.head_sha, head);
-					yield { data: list(options) };
-				},
+		paginate: Object.assign(async (list, options) => list(options), {
+			iterator: async function* (list, options) {
+				assert.equal(options.workflow_id, "pr-ci.yml");
+				assert.equal(options.event, "pull_request");
+				assert.equal(options.head_sha, head);
+				yield { data: list(options) };
 			},
-		),
+		}),
 	};
 }
 
 test("selects both current merge images by artifact ID from one successful PR run", async () => {
 	const result = await findPreviewSource(
-		github(
-			pull,
-			[{ ...run, id: 7, event: "workflow_dispatch" }, { ...run, id: 8 }, run],
-			{
-				3: [image("amd64", revision, 4), image("arm64", revision, 5)],
-				7: [image("amd64", revision, 9), image("arm64", revision, 10)],
-				8: [image("amd64", head, 11), image("arm64", head, 12)],
-			},
-		),
+		github(pull, [{ ...run, id: 7, event: "workflow_dispatch" }, { ...run, id: 8 }, run], {
+			3: [image("amd64", revision, 4), image("arm64", revision, 5)],
+			7: [image("amd64", revision, 9), image("arm64", revision, 10)],
+			8: [image("amd64", head, 11), image("arm64", head, 12)],
+		}),
 		context,
 		"27",
 	);

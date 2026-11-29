@@ -28,7 +28,7 @@ describe("JsonSchemaValues", () => {
 					comment: null,
 					tags: ["a", "b"],
 					occurredAt: "2026-11-13T08:10:00Z",
-					values: [{ value: 78.4, metricId: "body-weight" }],
+					values: [{ value: 78.4, metricId: "room-temperature" }],
 				}}
 			/>,
 		);
@@ -38,7 +38,7 @@ describe("JsonSchemaValues", () => {
 			),
 		).toEqual(["pinned", "Taken", "tags", "comment", "values · 1 item", "extra"]);
 		expect(screen.getByText("metricId")).toBeTruthy();
-		expect(screen.getByText("body-weight")).toBeTruthy();
+		expect(screen.getByText("room-temperature")).toBeTruthy();
 		expect(screen.getByText("a, b")).toBeTruthy();
 		expect(screen.getByText("No")).toBeTruthy();
 		expect(screen.getByText("None")).toBeTruthy();
@@ -48,26 +48,26 @@ describe("JsonSchemaValues", () => {
 		render(
 			<JsonSchemaValues
 				schema={{ type: "object" }}
-				value={{ workout: { exercises: [{ name: "Squat", sets: [{ reps: 5 }, { reps: 3 }] }] } }}
+				value={{ project: { tasks: [{ name: "Draft", steps: [{ minutes: 5 }, { minutes: 3 }] }] } }}
 			/>,
 		);
-		const workout = screen.getByRole("button", { name: "workout · 1 field" });
-		const exercises = screen.getByRole("button", { name: "exercises · 1 item" });
+		const project = screen.getByRole("button", { name: "project · 1 field" });
+		const tasks = screen.getByRole("button", { name: "tasks · 1 item" });
 		const item = screen.getByRole("button", { name: "Item 1 · 2 fields" });
-		expect([workout, exercises].map((group) => group.getAttribute("aria-expanded"))).toEqual([
+		expect([project, tasks].map((group) => group.getAttribute("aria-expanded"))).toEqual([
 			"true",
 			"true",
 		]);
 		expect(item.getAttribute("aria-expanded")).toBe("false");
-		expect(screen.queryByText("Squat")).toBeNull();
+		expect(screen.queryByText("Draft")).toBeNull();
 
 		fireEvent.click(item);
-		expect(screen.getByText("Squat")).toBeTruthy();
+		expect(screen.getByText("Draft")).toBeTruthy();
 		expect(
-			screen.getByRole("button", { name: "sets · 2 items" }).getAttribute("aria-expanded"),
+			screen.getByRole("button", { name: "steps · 2 items" }).getAttribute("aria-expanded"),
 		).toBe("false");
 
-		fireEvent.click(workout);
-		expect(screen.queryByRole("button", { name: "exercises · 1 item" })).toBeNull();
+		fireEvent.click(project);
+		expect(screen.queryByRole("button", { name: "tasks · 1 item" })).toBeNull();
 	});
 });

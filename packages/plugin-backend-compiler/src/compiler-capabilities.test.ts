@@ -146,33 +146,6 @@ export default () => [directInitialization, helperInitialization];
 	);
 
 	test.effect(
-		"infers user entity writes through the canonical host declarations",
-		() =>
-			Effect.gen(function* () {
-				const entries = ["write.sandbox.ts"];
-				const results = yield* withProject(
-					{
-						"write.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-export default (host: ScriptHost) => {
-  const create = host.createUserEntity;
-  create({ name: "Record", entitySchemaSlug: "record", properties: {} }, { idempotencyKey: "create", submittedAt: "2026-10-15T00:00:00Z" });
-  return host.updateUserEntity({ entityId: "record", name: "Changed", properties: {}, expected: { name: "Record", updatedAt: "2026-10-15T00:00:00Z", properties: {} } });
-};
-`,
-					},
-					entries,
-					(project) => analyzeEntries(project, entries),
-				);
-				expect(results.map(({ metadata }) => metadata.capabilities)).toEqual([
-					["createUserEntity", "updateUserEntity"],
-				]);
-				expect(results.map(({ diagnostics }) => diagnostics)).toEqual([[]]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"maps aliased intrinsic imports to their declared capabilities only",
 		() =>
 			Effect.gen(function* () {
@@ -181,7 +154,7 @@ export default (host: ScriptHost) => {
 					"artifact-range.sandbox.ts",
 					"named-artifact.sandbox.ts",
 					"scratch.sandbox.ts",
-					"music.sandbox.ts",
+					"youtubei.sandbox.ts",
 					"history.sandbox.ts",
 					"utility.sandbox.ts",
 					"type-only.sandbox.ts",
@@ -235,11 +208,11 @@ export default () => {
   createYoutubeMusicClient();
 };
 `,
-						"music.sandbox.ts": `
+						"youtubei.sandbox.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { createYoutubeMusicClient as makeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";
+import { createYoutubeMusicClient as makeYoutubeiClient } from "@ryot-app/plugin-backend-sdk/youtubei";
 
-export default (host: Pick<ScriptHost, "httpCall">) => makeMusicClient(host);
+export default (host: Pick<ScriptHost, "httpCall">) => makeYoutubeiClient(host);
 `,
 						"history.sandbox.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";

@@ -38,18 +38,18 @@ const rejection = { namespace: "fixture", key: "operation.rejected" };
 
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
 
-const media: BackgroundSubmissionTarget = {
-	contentHash: "hash-media-1",
-	installationId: "installation-media",
-	pluginId: PluginId.make("plugin-media"),
-	packageId: PluginPackageId.make("ryot/media"),
-	pluginName: { key: "plugin.name", namespace: "plugin-media" },
+const journal: BackgroundSubmissionTarget = {
+	contentHash: "hash-journal-1",
+	installationId: "installation-journal",
+	pluginId: PluginId.make("plugin-journal"),
+	packageId: PluginPackageId.make("test/journal"),
+	pluginName: { key: "plugin.name", namespace: "plugin-journal" },
 };
 
 const catalogEntry = (target: BackgroundSubmissionTarget) =>
 	({
-		icon: "film",
 		sortOrder: 0,
+		icon: "puzzle",
 		scope: "system",
 		isHidden: false,
 		health: "ready",
@@ -64,21 +64,21 @@ const catalogEntry = (target: BackgroundSubmissionTarget) =>
 		name: { key: "plugin.name", namespace: target.pluginId },
 	}) satisfies PluginClientCatalog[number];
 
-const catalog: PluginClientCatalog = [catalogEntry(media)];
+const catalog: PluginClientCatalog = [catalogEntry(journal)];
 
 const t = testTranslate([
 	{
 		locale: "en",
-		namespace: "plugin-media",
+		namespace: "plugin-journal",
 		catalog: {
-			"plugin.name": [{ type: 0, value: "Media" }],
+			"plugin.name": [{ type: 0, value: "Journal" }],
 			"activity.logged": [
 				{ type: 0, value: "Logged " },
 				{ type: 1, value: "entry" },
 			],
 		},
 	},
-	testCatalog("plugin-fitness", { "plugin.name": "Fitness" }),
+	testCatalog("plugin-tasks", { "plugin.name": "Tasks" }),
 	testCatalog("fixture", { "operation.rejected": "Rejected by the plugin" }),
 ]);
 
@@ -87,11 +87,11 @@ const sessionToken = (jti: string) =>
 
 const request = (key: string): PluginBackgroundOperationRequest => ({
 	idempotencyKey: key,
-	operationSlug: "media-activity-log",
+	operationSlug: "entry-log",
 	submittedAt: "2026-10-25T08:00:00.000Z",
-	packageId: PluginPackageId.make("ryot/media"),
+	packageId: PluginPackageId.make("test/journal"),
+	input: { key, values: [1, 2, 3], entityId: "entity-1" },
 	label: { key: "activity.logged", params: { entry: key } },
-	input: { key, episodes: [1, 2, 3], entityId: "entity-1" },
 });
 
 type Invocation = Parameters<PluginOperationsService["Service"]["invoke"]>[0];
@@ -165,32 +165,32 @@ const binding = (settled: BackgroundSubmissionOutcome[] = []): BackgroundSubmiss
 });
 
 describe("background submission targets", () => {
-	const fitness: BackgroundSubmissionTarget = {
-		contentHash: "hash-fitness-1",
-		installationId: "installation-fitness",
-		pluginId: PluginId.make("plugin-fitness"),
-		packageId: PluginPackageId.make("ryot/fitness"),
-		pluginName: { key: "plugin.name", namespace: "plugin-fitness" },
+	const tasks: BackgroundSubmissionTarget = {
+		contentHash: "hash-tasks-1",
+		installationId: "installation-tasks",
+		pluginId: PluginId.make("plugin-tasks"),
+		packageId: PluginPackageId.make("test/tasks"),
+		pluginName: { key: "plugin.name", namespace: "plugin-tasks" },
 	};
 	const identity = {
-		operationTargets: [media, fitness].map(({ pluginName: _name, ...target }) => target),
+		operationTargets: [journal, tasks].map(({ pluginName: _name, ...target }) => target),
 		contributors: [
 			{
 				kind: "plugin" as const,
 				revisionId: "revision-1",
-				pluginId: media.pluginId,
-				packageId: media.packageId,
-				contentHash: media.contentHash,
-				installationId: media.installationId,
+				pluginId: journal.pluginId,
+				packageId: journal.packageId,
+				contentHash: journal.contentHash,
+				installationId: journal.installationId,
 			},
 		],
 	};
-	const both = [catalogEntry(media), catalogEntry(fitness)];
+	const both = [catalogEntry(journal), catalogEntry(tasks)];
 
 	it("binds a document only to plugin packages that contribute to it", () => {
-		expect(resolveBackgroundSubmissionTarget(identity, both, "ryot/media")).toEqual(media);
-		expect(resolveBackgroundSubmissionTarget(identity, both, "ryot/fitness")).toBeUndefined();
-		expect(resolveBackgroundSubmissionTarget(identity, both, "ryot/unknown")).toBeUndefined();
+		expect(resolveBackgroundSubmissionTarget(identity, both, "test/journal")).toEqual(journal);
+		expect(resolveBackgroundSubmissionTarget(identity, both, "test/tasks")).toBeUndefined();
+		expect(resolveBackgroundSubmissionTarget(identity, both, "test/unknown")).toBeUndefined();
 	});
 
 	it("rejects a contributor whose installation differs from the operation target", () => {
@@ -201,9 +201,9 @@ describe("background submission targets", () => {
 				installationId: "installation-other",
 			})),
 		};
-		expect(resolveBackgroundSubmissionTarget(moved, both, "ryot/media")).toBeUndefined();
+		expect(resolveBackgroundSubmissionTarget(moved, both, "test/journal")).toBeUndefined();
 		expect(
-			resolveBackgroundSubmissionTarget(identity, [catalogEntry(fitness)], "ryot/media"),
+			resolveBackgroundSubmissionTarget(identity, [catalogEntry(tasks)], "test/journal"),
 		).toBeUndefined();
 	});
 });
@@ -217,7 +217,7 @@ describe("background submission tray", () => {
 				const hints: string[] = [];
 				const tray = yield* openTray(test, hints);
 				const reservation = tray.reserve({
-					target: media,
+					target: journal,
 					request: request("k1"),
 					binding: {
 						session: {},
@@ -234,10 +234,13 @@ describe("background submission tray", () => {
 				reservation?.start();
 				yield* drain;
 				expect(test.calls).toHaveLength(1);
-				expect(test.calls[0].invocation.contentHash).toBe("hash-media-1");
+				expect(test.calls[0].invocation.contentHash).toBe("hash-journal-1");
 				expect(tray.getSnapshot().entries.map(({ state }) => state.status)).toEqual(["pending"]);
 
-				yield* reply(test, 0)({ outcome: "success", value: { count: 3 } });
+				yield* reply(
+					test,
+					0,
+				)({ outcome: "success", value: { count: 3 }, committed: { events: [] } });
 				expect(tray.getSnapshot().entries.map(({ state }) => state.status)).toEqual(["succeeded"]);
 				expect(hints).toEqual(["hint"]);
 
@@ -257,7 +260,7 @@ describe("background submission tray", () => {
 				const test = harness();
 				const tray = yield* openTray(test);
 				const reservation = tray.reserve({
-					target: media,
+					target: journal,
 					binding: binding(),
 					request: request("k1"),
 				});
@@ -281,7 +284,7 @@ describe("background submission tray", () => {
 				const original = request("k1");
 				const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 				const encoded = yield* encode(original.input);
-				tray.reserve({ target: media, request: original, binding: binding(settled) })?.start();
+				tray.reserve({ target: journal, request: original, binding: binding(settled) })?.start();
 				yield* drain;
 				yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
 				expect(hints).toEqual([]);
@@ -295,7 +298,7 @@ describe("background submission tray", () => {
 				const [first, second] = test.calls.map(({ invocation }) => invocation);
 				expect(yield* encode(second.request.input)).toBe(encoded);
 				expect(second.request.idempotencyKey).toBe("k1");
-				expect(second.contentHash).toBe("hash-media-1");
+				expect(second.contentHash).toBe("hash-journal-1");
 				expect(second.request).toEqual(first.request);
 				expect(second.request).toEqual({
 					idempotencyKey: "k1",
@@ -305,7 +308,7 @@ describe("background submission tray", () => {
 					operationSlug: original.operationSlug,
 				});
 
-				yield* reply(test, 1)({ value: null, outcome: "success" });
+				yield* reply(test, 1)({ value: null, outcome: "success", committed: { events: [] } });
 				expect(settled.at(-1)).toEqual({ status: "succeeded" });
 				expect(hints).toEqual(["hint"]);
 			}),
@@ -313,26 +316,23 @@ describe("background submission tray", () => {
 	);
 
 	it.effect(
-		"shows incomplete with a count and retries with the same input and key",
+		"offers Retry for an unconfirmed submission and resends the same input and key",
 		() =>
 			Effect.gen(function* () {
 				const test = harness();
-				const settled: BackgroundSubmissionOutcome[] = [];
 				const tray = yield* openTray(test);
-				tray.reserve({ target: media, request: request("k1"), binding: binding(settled) })?.start();
+				tray.reserve({ target: journal, binding: binding(), request: request("k1") })?.start();
 				yield* drain;
-				yield* reply(test, 0)({ outcome: "success", value: { count: 100, status: "incomplete" } });
+				yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
 				const [entry] = tray.getSnapshot().entries;
-				expect(entry.state).toEqual({ count: 100, status: "incomplete" });
-				expect(settled).toEqual([{ status: "incomplete" }]);
 				const presented = present(tray, entry);
 				expect(presented).toMatchObject({
-					source: "Media",
-					tone: "warning",
+					tone: "error",
+					source: "Journal",
 					title: "Logged k1",
-					status: "Partly saved",
 					action: { label: "Retry" },
-					detail: "100 saved so far. Retry to finish.",
+					status: "Couldn't confirm it was saved",
+					detail: "It may have been saved. Retrying won't save it twice.",
 				});
 
 				presented.action?.onClick();
@@ -349,8 +349,12 @@ describe("background submission tray", () => {
 				const test = harness();
 				const settled: BackgroundSubmissionOutcome[] = [];
 				const tray = yield* openTray(test);
-				tray.reserve({ target: media, request: request("k1"), binding: binding(settled) })?.start();
-				tray.reserve({ target: media, request: request("k2"), binding: binding(settled) })?.start();
+				tray
+					.reserve({ target: journal, request: request("k1"), binding: binding(settled) })
+					?.start();
+				tray
+					.reserve({ target: journal, request: request("k2"), binding: binding(settled) })
+					?.start();
 				yield* drain;
 				yield* reply(
 					test,
@@ -376,14 +380,43 @@ describe("background submission tray", () => {
 	);
 
 	it.effect(
+		"settles a changes conflict as a final conflict with its code",
+		() =>
+			Effect.gen(function* () {
+				const test = harness();
+				const settled: BackgroundSubmissionOutcome[] = [];
+				const tray = yield* openTray(test);
+				tray
+					.reserve({ target: journal, request: request("k1"), binding: binding(settled) })
+					?.start();
+				yield* drain;
+				yield* reply(
+					test,
+					0,
+				)({ outcome: "failure", conflict: "entity-stale", reason: "changes-conflict" });
+				const [conflicted] = tray.getSnapshot().entries;
+				expect(settled).toEqual([
+					{ status: "failed", conflict: "entity-stale", reason: "changes-conflict" },
+				]);
+				expect(tray.retry(conflicted.id, catalog)).toBe(false);
+				expect(present(tray, conflicted)).toMatchObject({
+					action: undefined,
+					status: "Changed elsewhere, not saved",
+				});
+				expect(test.calls).toHaveLength(1);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
 		"makes app-updated final and says it may have been saved after a transport",
 		() =>
 			Effect.gen(function* () {
 				const test = harness();
 				const tray = yield* openTray(test);
 				const reloads: string[] = [];
-				tray.reserve({ target: media, binding: binding(), request: request("k1") })?.start();
-				tray.reserve({ target: media, binding: binding(), request: request("k2") })?.start();
+				tray.reserve({ target: journal, binding: binding(), request: request("k1") })?.start();
+				tray.reserve({ target: journal, binding: binding(), request: request("k2") })?.start();
 				yield* drain;
 				yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
 				yield* reply(test, 1)({ outcome: "stale-session" });
@@ -420,11 +453,13 @@ describe("background submission tray", () => {
 			Effect.gen(function* () {
 				const test = harness();
 				const tray = yield* openTray(test);
-				tray.reserve({ target: media, binding: binding(), request: request("k1") })?.start();
+				tray.reserve({ target: journal, binding: binding(), request: request("k1") })?.start();
 				yield* drain;
 				yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
 				const [entry] = tray.getSnapshot().entries;
-				const reinstalled = [{ ...catalogEntry(media), installationId: "installation-media-2" }];
+				const reinstalled = [
+					{ ...catalogEntry(journal), installationId: "installation-journal-2" },
+				];
 
 				expect(tray.retry(entry.id, reinstalled)).toBe(false);
 				expect(tray.retry(entry.id, [])).toBe(false);
@@ -445,12 +480,12 @@ describe("background submission tray", () => {
 				const accepted = Array.from(
 					{ length: BACKGROUND_SUBMISSION_LIMITS.inFlightPerSession },
 					(_, index) =>
-						tray.reserve({ target: media, binding: session, request: request(`s${index}`) }),
+						tray.reserve({ target: journal, binding: session, request: request(`s${index}`) }),
 				);
 				expect(accepted.every((reservation) => reservation !== undefined)).toBe(true);
-				expect(tray.reserve({ target: media, binding: session, request: request("s-over") })).toBe(
-					undefined,
-				);
+				expect(
+					tray.reserve({ target: journal, binding: session, request: request("s-over") }),
+				).toBe(undefined);
 				for (const reservation of accepted) {
 					reservation?.start();
 				}
@@ -461,14 +496,14 @@ describe("background submission tray", () => {
 				for (let index = 0; index < remaining; index += 1) {
 					const sessionBinding = index % 2 === 0 ? other : binding();
 					tray
-						.reserve({ target: media, binding: sessionBinding, request: request(`o${index}`) })
+						.reserve({ target: journal, binding: sessionBinding, request: request(`o${index}`) })
 						?.start();
 				}
 				yield* drain;
 				expect(test.calls).toHaveLength(BACKGROUND_SUBMISSION_LIMITS.inFlightPerService);
-				expect(tray.reserve({ target: media, binding: binding(), request: request("over") })).toBe(
-					undefined,
-				);
+				expect(
+					tray.reserve({ target: journal, binding: binding(), request: request("over") }),
+				).toBe(undefined);
 				yield* drain;
 				expect(test.calls).toHaveLength(BACKGROUND_SUBMISSION_LIMITS.inFlightPerService);
 				expect(test.calls.map(({ invocation }) => invocation.request.idempotencyKey)).not.toContain(
@@ -489,7 +524,7 @@ describe("background submission tray", () => {
 						for (let index = 0; index < count; index += 1) {
 							tray
 								.reserve({
-									target: media,
+									target: journal,
 									binding: binding(),
 									request: request(`${prefix}${index}`),
 								})
@@ -499,7 +534,7 @@ describe("background submission tray", () => {
 							if (call !== undefined) {
 								yield* settle(call.reply)(
 									prefix === "ok"
-										? { value: null, outcome: "success" }
+										? { value: null, outcome: "success", committed: { events: [] } }
 										: { outcome: "failure", reason: "operation-failed" },
 								);
 							}
@@ -507,26 +542,30 @@ describe("background submission tray", () => {
 					});
 				yield* fill("ok", 2);
 				yield* fill("bad", BACKGROUND_SUBMISSION_LIMITS.entries - 4);
-				tray.reserve({ target: media, binding: binding(), request: request("pending-1") })?.start();
-				tray.reserve({ target: media, binding: binding(), request: request("pending-2") })?.start();
+				tray
+					.reserve({ target: journal, binding: binding(), request: request("pending-1") })
+					?.start();
+				tray
+					.reserve({ target: journal, binding: binding(), request: request("pending-2") })
+					?.start();
 				yield* drain;
 				expect(tray.getSnapshot().entries).toHaveLength(BACKGROUND_SUBMISSION_LIMITS.entries);
 
 				const keys = (): readonly string[] =>
 					tray.getSnapshot().entries.map(({ label }) => t(label));
-				tray.reserve({ target: media, binding: binding(), request: request("next-1") })?.start();
+				tray.reserve({ target: journal, binding: binding(), request: request("next-1") })?.start();
 				yield* drain;
 				expect(keys()).not.toContain("Logged ok0");
 				expect(keys()).toContain("Logged ok1");
-				tray.reserve({ target: media, binding: binding(), request: request("next-2") })?.start();
+				tray.reserve({ target: journal, binding: binding(), request: request("next-2") })?.start();
 				yield* drain;
 				expect(keys()).not.toContain("Logged ok1");
 				expect(keys()).toEqual<unknown>(arrayContaining(["Logged pending-1", "Logged pending-2"]));
 
 				const callsBefore = test.calls.length;
-				expect(tray.reserve({ target: media, binding: binding(), request: request("full") })).toBe(
-					undefined,
-				);
+				expect(
+					tray.reserve({ target: journal, binding: binding(), request: request("full") }),
+				).toBe(undefined);
 				yield* drain;
 				expect(test.calls).toHaveLength(callsBefore);
 				expect(keys()).toHaveLength(BACKGROUND_SUBMISSION_LIMITS.entries);
@@ -543,8 +582,12 @@ describe("background submission tray", () => {
 				const server = test.authorization.forServer(scope.serverUrl);
 				server.replace(makeStoredTokenSet({ accessToken: "first" }));
 				const tray = yield* openTray(test);
-				tray.reserve({ target: media, request: request("k1"), binding: binding(settled) })?.start();
-				tray.reserve({ target: media, request: request("k2"), binding: binding(settled) })?.start();
+				tray
+					.reserve({ target: journal, request: request("k1"), binding: binding(settled) })
+					?.start();
+				tray
+					.reserve({ target: journal, request: request("k2"), binding: binding(settled) })
+					?.start();
 				yield* drain;
 				yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
 				expect(tray.getSnapshot().entries).toHaveLength(2);
@@ -556,7 +599,7 @@ describe("background submission tray", () => {
 				expect(test.interrupted).toEqual(["k2"]);
 				expect(settled).toEqual([{ status: "failed", reason: "transport" }]);
 
-				tray.reserve({ target: media, binding: binding(), request: request("k3") })?.start();
+				tray.reserve({ target: journal, binding: binding(), request: request("k3") })?.start();
 				yield* drain;
 				expect<readonly string[]>(tray.getSnapshot().entries.map(({ label }) => t(label))).toEqual([
 					"Logged k3",
@@ -574,7 +617,9 @@ describe("background submission tray", () => {
 				const server = test.authorization.forServer(scope.serverUrl);
 				server.replace(makeStoredTokenSet({ accessToken: sessionToken("access-1") }));
 				const tray = yield* openTray(test);
-				tray.reserve({ target: media, request: request("k1"), binding: binding(settled) })?.start();
+				tray
+					.reserve({ target: journal, request: request("k1"), binding: binding(settled) })
+					?.start();
 				yield* drain;
 
 				server.observe(makeStoredTokenSet({ accessToken: sessionToken("access-2") }));
@@ -584,9 +629,9 @@ describe("background submission tray", () => {
 					"Logged k1",
 				]);
 
-				yield* reply(test, 0)({ value: null, outcome: "success" });
+				yield* reply(test, 0)({ value: null, outcome: "success", committed: { events: [] } });
 				expect(settled).toEqual([{ status: "succeeded" }]);
-				tray.reserve({ target: media, binding: binding(), request: request("k2") })?.start();
+				tray.reserve({ target: journal, binding: binding(), request: request("k2") })?.start();
 				yield* drain;
 				expect<readonly string[]>(
 					tray.getSnapshot().entries.map(({ label }) => t(label)),
@@ -601,13 +646,13 @@ describe("background submission tray", () => {
 			Effect.gen(function* () {
 				const test = harness();
 				const tray = yield* openTray(test);
-				tray.reserve({ target: media, binding: binding(), request: request("k1") })?.start();
+				tray.reserve({ target: journal, binding: binding(), request: request("k1") })?.start();
 				yield* drain;
 				tray.dispose();
 				yield* drain;
 				expect(test.interrupted).toEqual(["k1"]);
 				expect(tray.getSnapshot().entries).toEqual([]);
-				expect(tray.reserve({ target: media, binding: binding(), request: request("k2") })).toBe(
+				expect(tray.reserve({ target: journal, binding: binding(), request: request("k2") })).toBe(
 					undefined,
 				);
 			}),
@@ -620,25 +665,29 @@ describe("background submission tray", () => {
 			Effect.gen(function* () {
 				const test = harness();
 				const tray = yield* openTray(test);
-				tray.reserve({ target: media, binding: binding(), request: request("a") })?.start();
-				expect(announcement(tray)).toBe("Media: Logged a. Saving….");
+				tray.reserve({ target: journal, binding: binding(), request: request("a") })?.start();
+				expect(announcement(tray)).toBe("Journal: Logged a. Saving….");
 				for (const key of ["b", "c", "d"]) {
-					tray.reserve({ target: media, binding: binding(), request: request(key) })?.start();
+					tray.reserve({ target: journal, binding: binding(), request: request(key) })?.start();
 				}
 				yield* drain;
-				expect(announcement(tray)).toBe("Media: Logged a. Saving….");
+				expect(announcement(tray)).toBe("Journal: Logged a. Saving….");
 
 				yield* TestClock.adjust(ANNOUNCEMENT_INTERVAL_MS - 1);
-				expect(announcement(tray)).toBe("Media: Logged a. Saving….");
+				expect(announcement(tray)).toBe("Journal: Logged a. Saving….");
 				yield* TestClock.adjust(1);
 				yield* drain;
-				expect(announcement(tray)).toBe("3 background updates. Latest: Media: Logged d. Saving….");
+				expect(announcement(tray)).toBe(
+					"3 background updates. Latest: Journal: Logged d. Saving….",
+				);
 
-				yield* reply(test, 0)({ value: null, outcome: "success" });
-				expect(announcement(tray)).toBe("3 background updates. Latest: Media: Logged d. Saving….");
+				yield* reply(test, 0)({ value: null, outcome: "success", committed: { events: [] } });
+				expect(announcement(tray)).toBe(
+					"3 background updates. Latest: Journal: Logged d. Saving….",
+				);
 				yield* TestClock.adjust(ANNOUNCEMENT_INTERVAL_MS);
 				yield* drain;
-				expect(announcement(tray)).toBe("Media: Logged a. Saved.");
+				expect(announcement(tray)).toBe("Journal: Logged a. Saved.");
 			}),
 		testTimeout,
 	);
@@ -660,7 +709,7 @@ it.effect(
 			const reservation = tray.reserve({
 				binding: binding(settled),
 				request: request("page-write"),
-				target: { ...media, pageAuthority },
+				target: { ...journal, pageAuthority },
 			});
 			expect(reservation).toBeDefined();
 			reservation?.start();

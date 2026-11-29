@@ -19,6 +19,7 @@ import {
 import type { EpisodicFixtureEpisode } from "../../tests/client/episodic/recipes";
 import { flushRyotClient, mountRyotClient } from "../../tests/client/test-support";
 import { testMediaText } from "../../tests/client/test-text";
+import { rowsPagination } from "../../tests/ryotql-test-utils";
 import { mediaCursorPageError } from "./cursor-page-state";
 import { MediaEpisodePages, type MediaEpisodePagesCopy } from "./episodes";
 
@@ -67,10 +68,11 @@ const loadMore = (container: HTMLElement) =>
 const pagingAdapter = () => {
 	const documents: unknown[] = [];
 	const adapter: Partial<RyotClientAdapter> = {
-		query: (document) => {
-			documents.push(bindTestRequest(document));
+		query: (request) => {
+			const document = bindTestRequest(request);
+			documents.push(document);
 			return Effect.succeed(
-				JSON.stringify(bindTestRequest(document)).includes("cursor-1")
+				rowsPagination(document, "episodes")?.after === "cursor-1"
 					? episodicEpisodePageData({ episodes: SECOND_PAGE })
 					: episodicEpisodePageData({ episodes: FIRST_PAGE, nextCursor: "cursor-1" }),
 			);

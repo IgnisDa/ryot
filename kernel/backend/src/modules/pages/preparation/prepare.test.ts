@@ -271,7 +271,7 @@ it.effect(
 						Effect.succeed({
 							entityId,
 							entitySchemaPluginId: null,
-							entitySchemaSlug: EntitySchemaSlug.make("media-library"),
+							entitySchemaSlug: EntitySchemaSlug.make("item-library"),
 						}),
 				}),
 			);

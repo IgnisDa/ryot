@@ -32,11 +32,11 @@ const uploadNothing: SchemaFileUpload = () =>
 const schema = {
 	fields: {
 		title: { type: "string", label: "Title", description: "Title", validation: { required: true } },
-		adult: {
-			label: "Adult",
+		archived: {
 			type: "boolean",
+			label: "Archived",
 			defaultValue: false,
-			description: "Include adult results",
+			description: "Include archived results",
 		},
 		region: {
 			type: "enum",
@@ -100,7 +100,7 @@ const immutableSchema = {
 			label: "Kind",
 			immutable: true,
 			description: "Kind",
-			choices: { kind: "static", values: [{ value: "reps" }, { value: "duration" }] },
+			choices: { kind: "static", values: [{ value: "count" }, { value: "duration" }] },
 		},
 	},
 } satisfies AppSchema;
@@ -148,13 +148,13 @@ const listSchema = {
 
 const chipsSchema = {
 	fields: {
-		genre: {
+		category: {
 			type: "enum",
-			label: "Genre",
-			description: "Genre",
+			label: "Category",
+			description: "Category",
 			choices: {
 				kind: "static",
-				values: [{ value: "action" }, { value: "comedy" }, { value: "drama" }, { value: "horror" }],
+				values: [{ value: "work" }, { value: "home" }, { value: "travel" }, { value: "health" }],
 			},
 		},
 	},
@@ -446,7 +446,7 @@ describe("SchemaForm", () => {
 	it("renders a boolean as a switch, a string as text and a small enum as segmented", () => {
 		render(<SchemaFormHarness onSubmit={() => undefined} />);
 
-		expect(screen.getByRole("switch", { name: "Adult" })).toBeTruthy();
+		expect(screen.getByRole("switch", { name: "Archived" })).toBeTruthy();
 		expect(screen.getByLabelText("Title")).toBeTruthy();
 		expect(screen.getByRole("radiogroup", { name: "Region" })).toBeTruthy();
 		expect(screen.getByRole("radio", { name: "us" }).getAttribute("aria-checked")).toBe("true");
@@ -482,13 +482,13 @@ describe("SchemaForm", () => {
 				onSubmit={() => undefined}
 				schema={{
 					fields: {
-						level: {
+						priority: {
 							type: "enum",
-							label: "Level",
-							description: "Part difficulty",
+							label: "Priority",
+							description: "Task priority",
 							choices: {
 								kind: "static",
-								values: [{ value: "beginner" }, { value: "intermediate" }, { value: "expert" }],
+								values: [{ value: "low" }, { value: "normal" }, { value: "urgent" }],
 							},
 						},
 					},
@@ -496,7 +496,7 @@ describe("SchemaForm", () => {
 			/>,
 		);
 
-		const group = screen.getByRole("radiogroup", { name: "Level" });
+		const group = screen.getByRole("radiogroup", { name: "Priority" });
 		expect(group.classList.contains("overflow-x-auto")).toBe(true);
 		for (const radio of within(group).getAllByRole("radio")) {
 			expect(radio.classList.contains("shrink-0")).toBe(true);
@@ -530,7 +530,7 @@ describe("SchemaForm", () => {
 				fireEvent.click(screen.getByRole("button", { name: "Search" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(submitted).toEqual([{ adult: false, region: "us", title: "Sample" }]),
+						expect(submitted).toEqual([{ region: "us", archived: false, title: "Sample" }]),
 					),
 				);
 			}),
@@ -549,7 +549,7 @@ describe("SchemaForm", () => {
 
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(submitted).toEqual([{ adult: false, region: "us", title: "Sample" }]),
+						expect(submitted).toEqual([{ region: "us", archived: false, title: "Sample" }]),
 					),
 				);
 			}),
@@ -684,14 +684,14 @@ describe("SchemaForm", () => {
 	it("renders a larger static enum as chips and reports the clicked choice", () => {
 		render(<SchemaFormHarness schema={chipsSchema} onSubmit={() => undefined} />);
 
-		const group = screen.getByRole("radiogroup", { name: "Genre" });
-		const comedy = screen.getByRole("radio", { name: "comedy" });
-		expect(group.contains(comedy)).toBe(true);
-		expect(comedy.getAttribute("aria-checked")).toBe("false");
+		const group = screen.getByRole("radiogroup", { name: "Category" });
+		const home = screen.getByRole("radio", { name: "home" });
+		expect(group.contains(home)).toBe(true);
+		expect(home.getAttribute("aria-checked")).toBe("false");
 
-		fireEvent.click(comedy);
+		fireEvent.click(home);
 
-		expect(comedy.getAttribute("aria-checked")).toBe("true");
+		expect(home.getAttribute("aria-checked")).toBe("true");
 	});
 
 	it.live(
@@ -950,14 +950,14 @@ describe("SchemaForm", () => {
 			<SchemaFormHarness mode="edit" schema={immutableSchema} onSubmit={() => undefined} />,
 		);
 
-		expect(screen.getByRole("radio", { name: "reps" }).closest("fieldset")?.disabled).toBe(true);
+		expect(screen.getByRole("radio", { name: "count" }).closest("fieldset")?.disabled).toBe(true);
 		expect(screen.getByLabelText("Name").closest("fieldset")?.disabled).toBe(false);
 		expect(screen.getByText("Can't be changed after creation")).toBeTruthy();
 		unmount();
 
 		render(<SchemaFormHarness schema={immutableSchema} onSubmit={() => undefined} />);
 
-		expect(screen.getByRole("radio", { name: "reps" }).closest("fieldset")?.disabled).toBe(false);
+		expect(screen.getByRole("radio", { name: "count" }).closest("fieldset")?.disabled).toBe(false);
 		expect(screen.queryByText("Can't be changed after creation")).toBeNull();
 	});
 });

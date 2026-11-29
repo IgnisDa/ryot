@@ -14,12 +14,12 @@ function Batch() {
 			<TimelineGroup compact={false} label={testText("Oct 25, 2026")}>
 				<TimelineEntry
 					marker={{ tone: "success" }}
-					title={testText("Watched 37 episodes")}
+					title={testText("Logged 37 entries")}
 					expand={{
 						expanded,
-						content: <p>S3·E1 · Gay Witch Hunt</p>,
+						content: <p>Entry 1 · Morning notes</p>,
 						onToggle: () => setExpanded((value) => !value),
-						label: testText(expanded ? "Hide episodes" : "Show episodes"),
+						label: testText(expanded ? "Hide entries" : "Show entries"),
 					}}
 				/>
 			</TimelineGroup>
@@ -31,14 +31,14 @@ describe("Timeline", () => {
 	it("groups entries under a dated heading and toggles collapsed batches", () => {
 		render(<Batch />);
 		expect(screen.getByRole("heading", { name: "Oct 25, 2026" })).toBeTruthy();
-		const toggle = screen.getByRole("button", { name: "Show episodes" });
+		const toggle = screen.getByRole("button", { name: "Show entries" });
 		expect(toggle.getAttribute("aria-expanded")).toBe("false");
 
 		fireEvent.click(toggle);
 
-		expect(
-			screen.getByRole("button", { name: "Hide episodes" }).getAttribute("aria-expanded"),
-		).toBe("true");
-		expect(screen.getByText("S3·E1 · Gay Witch Hunt")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Hide entries" }).getAttribute("aria-expanded")).toBe(
+			"true",
+		);
+		expect(screen.getByText("Entry 1 · Morning notes")).toBeTruthy();
 	});
 });

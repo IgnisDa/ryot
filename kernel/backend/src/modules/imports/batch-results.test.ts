@@ -42,27 +42,27 @@ const chunk: GenericImportChunk = {
 			relationships: [],
 			sourceLabel: "Group",
 			sourceIdentifier: "group",
-			subjectEntityAlias: "track",
+			subjectEntityAlias: "item",
 			entities: [
 				{
-					name: "Track",
-					alias: "track",
+					name: "Item",
+					alias: "item",
 					properties: {},
 					operationId: "support",
-					entitySchemaSlug: "track",
+					entitySchemaSlug: "item",
 				},
 			],
 			events: ["committed", "skipped", "failed", "unapplied"].map((operationId) => ({
 				operationId,
 				properties: {},
-				entityAlias: "track",
-				eventSchemaSlug: "play",
+				entityAlias: "item",
+				eventSchemaSlug: "entry",
 				occurredAt: ingestionTestNow,
-				outcome: { unit: "plays", recordKind: "play" },
+				outcome: { unit: "entries", recordKind: "entry" },
 				attribution: {
 					recordId: operationId,
 					sourceLabel: "History",
-					sourceIdentifier: `track/${operationId}`,
+					sourceIdentifier: `item/${operationId}`,
 				},
 			})),
 		},
@@ -71,14 +71,14 @@ const chunk: GenericImportChunk = {
 const recorded = (operationId: string, result: "skipped" | "unsuccessful"): IngestionOutcome => ({
 	result,
 	operationId,
-	unit: "plays",
-	recordKind: "play",
+	unit: "entries",
+	recordKind: "entry",
 	inputFingerprint: "fingerprint",
 	reason: { key: null, code: result },
 	attribution: {
 		recordId: operationId,
 		sourceLabel: "History",
-		sourceIdentifier: `track/${operationId}`,
+		sourceIdentifier: `item/${operationId}`,
 	},
 });
 
@@ -121,8 +121,8 @@ it.effect(
 				const summary = yield* reconcileGenericIngestionBatch(ingestionTestScope, batch);
 				expect(summary).toEqual([
 					{
-						unit: "plays",
-						recordKind: "play",
+						unit: "entries",
+						recordKind: "entry",
 						counts: { created: 1, updated: 0, skipped: 1, unchanged: 0, unsuccessful: 1 },
 					},
 				]);
@@ -140,7 +140,7 @@ it.effect(
 						attribution: {
 							recordId: "committed",
 							sourceLabel: "History",
-							sourceIdentifier: "track/committed",
+							sourceIdentifier: "item/committed",
 						},
 					},
 					{
@@ -150,7 +150,7 @@ it.effect(
 						attribution: {
 							recordId: "skipped",
 							sourceLabel: "History",
-							sourceIdentifier: "track/skipped",
+							sourceIdentifier: "item/skipped",
 						},
 					},
 				]);
@@ -166,11 +166,11 @@ it("derives failure operations from their own operation identity", () => {
 			failures: ["first", "second"].map((operationId) => ({
 				operationId,
 				itemIndex: 3,
-				unit: "plays",
-				recordKind: "play",
+				unit: "entries",
 				message: "invalid",
+				recordKind: "entry",
 				sourceLabel: "History",
-				sourceIdentifier: "track",
+				sourceIdentifier: "item",
 			})),
 		},
 		ingestionTestScope.runId,

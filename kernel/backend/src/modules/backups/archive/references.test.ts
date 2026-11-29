@@ -84,8 +84,8 @@ it.effect(
 					schema: { slug: "bottle", owner: { kind: "plugin", pluginId: "source-owner" } },
 					library: {
 						entryEvent: null,
-						librarySchemaSlug: "media-library",
-						relationshipSlug: "in-media-library",
+						librarySchemaSlug: "bottle-library",
+						relationshipSlug: "in-bottle-library",
 					},
 				},
 			};
@@ -100,8 +100,8 @@ it.effect(
 				schema: { pluginKey: key, slug: "bottle" },
 				library: {
 					entryEvent: null,
-					librarySchemaSlug: "media-library",
-					relationshipSlug: "in-media-library",
+					librarySchemaSlug: "bottle-library",
+					relationshipSlug: "in-bottle-library",
 				},
 			});
 			expect(exported["subject"]).toEqual({
@@ -132,8 +132,8 @@ it.effect(
 				schema: { slug: "bottle", owner: { kind: "plugin", pluginId: "destination-owner" } },
 				library: {
 					entryEvent: null,
-					librarySchemaSlug: "media-library",
-					relationshipSlug: "in-media-library",
+					librarySchemaSlug: "bottle-library",
+					relationshipSlug: "in-bottle-library",
 				},
 			});
 			const opaque = { ownerPluginId: "source-owner", addAction: settings.addAction };

@@ -109,7 +109,7 @@ import { RyotQLService } from "./service";
 
 const occurredAt = new Date(0);
 const futureExpiry = new Date("2100-01-01T00:00:00Z");
-const systemPluginName = "media-hub";
+const systemPluginName = "fixture-hub";
 const systemPackageId = PluginPackageId.make("ryot/fixture-hub");
 
 const manifest = (

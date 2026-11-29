@@ -1,17 +1,14 @@
 import { describe, expect } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { FoldResult } from "@ryot-app/plugin-backend-sdk/folds";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import {
-	absorbFoldValues,
-	deriveHistory,
-	type FoldEvent,
-	type HistoryChange,
-	type MediaFoldValue,
-} from "./history";
+import type { FoldEvent, ProgressCompletion } from "./events";
+import { absorbFoldValues, deriveHistory, type MediaFoldValue } from "./history";
+import { applyHistoryChanges } from "./history.test-support";
 
 const basis = { total: 120, unit: "minutes", property: "runtime" };
 
@@ -31,87 +28,66 @@ const event = (
 	...overrides,
 });
 
-const apply = (events: ReadonlyArray<FoldEvent>, changes: ReadonlyArray<HistoryChange>) => {
-	let next = [...events];
-	const byId = (id: string) => {
-		const found = next.find((value) => value.id === id);
-		assert(found);
-		return found;
-	};
-	for (const change of changes) {
-		if (change.kind === "delete") {
-			next = next.filter(({ id }) => id !== change.eventId);
-		} else if (change.kind === "create") {
-			const anchor = byId(change.item.orderAfter.eventId);
-			next.push({
-				revision: 0,
-				eventSchemaSlug: "complete",
-				id: `derived-${next.length}`,
-				entityId: change.item.entityId,
-				occurredAt: change.item.occurredAt,
-				properties: change.item.properties,
-				orderCreatedAt: anchor.orderCreatedAt,
-				sessionEntityId: change.item.sessionEntityId ?? null,
-				orderKey: `${anchor.orderKey}~${change.item.orderAfter.suffix}`,
-				entitySchemaSlug:
-					change.item.entityId === anchor.entityId ? anchor.entitySchemaSlug : "show",
-			});
-		} else {
-			const current = byId(change.item.eventId);
-			const { patch } = change.item;
-			const anchor = patch.orderAfter === null ? null : byId(patch.orderAfter.eventId);
-			const properties = Object.fromEntries(
-				Object.entries({ ...current.properties, ...patch.properties.set }).filter(
-					([key]) => !patch.properties.remove.includes(key),
-				),
-			);
-			next = next.map((value) =>
-				value.id === current.id
-					? {
-							...current,
-							properties,
-							revision: current.revision + 1,
-							occurredAt: patch.occurredAt ?? current.occurredAt,
-							orderCreatedAt: anchor?.orderCreatedAt ?? current.orderCreatedAt,
-							orderKey:
-								anchor === null ? current.id : `${anchor.orderKey}~${patch.orderAfter?.suffix}`,
-						}
-					: value,
-			);
-		}
-	}
-	return next;
+type Subject = {
+	readonly id: string;
+	readonly terminal: boolean;
+	readonly episodic: boolean;
+	readonly entitySchemaSlug: string;
 };
 
-type Subject = { readonly id: string; readonly terminal: boolean; readonly episodic: boolean };
+const movie: Subject = { id: "movie", terminal: false, episodic: false, entitySchemaSlug: "movie" };
 
-const movie: Subject = { id: "movie", terminal: false, episodic: false };
+type Folded = {
+	readonly value: MediaFoldValue;
+	readonly recorded: ReadonlyMap<string, ProgressCompletion>;
+};
 
+/**
+ * Folds `events` after `prior`, with the completions its progress projections recorded, then folds
+ * the changes that run wrote, which must change nothing.
+ */
 const fold = (
 	events: ReadonlyArray<FoldEvent>,
-	previous: MediaFoldValue = { occurrences: [] },
+	prior: Folded = { recorded: new Map(), value: { occurrences: [] } },
 	subject: Subject = movie,
 	inventory: ReadonlyArray<string> = [],
-	renamedKeys?: ReadonlyMap<string, string>,
+	renameId?: (id: string) => string,
 ) =>
 	Effect.gen(function* () {
 		const input = { subject, inventory: Effect.succeed(inventory) };
 		const first = yield* deriveHistory({
 			...input,
 			events,
-			previous,
-			...(renamedKeys ? { renamedKeys } : {}),
+			previous: prior.value,
+			recorded: prior.recorded,
+			...(renameId ? { renameId } : {}),
 		});
-		const settled = apply(events, first.changes);
-		const second = yield* deriveHistory({ ...input, events: settled, previous: first.value });
+		yield* Schema.decodeEffect(FoldResult)({
+			events: [],
+			value: null,
+			relationships: [],
+			changes: first.changes,
+		});
+		const settled = applyHistoryChanges(events, first.changes, subject.entitySchemaSlug);
+		const second = yield* deriveHistory({
+			...input,
+			events: settled,
+			previous: first.value,
+			recorded: first.records,
+		});
 		expect(second.changes).toEqual([]);
-		return { events: settled, value: second.value, changes: first.changes };
+		return {
+			events: settled,
+			value: second.value,
+			changes: first.changes,
+			recorded: second.records,
+		};
 	});
 
 const completions = (events: ReadonlyArray<FoldEvent>) =>
 	events.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete");
 
-const show: Subject = { id: "show", terminal: true, episodic: true };
+const show: Subject = { id: "show", terminal: true, episodic: true, entitySchemaSlug: "show" };
 const episode = (
 	id: string,
 	slug: "complete" | "progress",
@@ -137,7 +113,7 @@ describe("media history fold", () => {
 		"completes a manga when a volume position reaches its volume total, never by chapters",
 		() =>
 			Effect.gen(function* () {
-				const manga = { id: "manga", terminal: false, episodic: false };
+				const manga = { id: "manga", terminal: false, episodic: false, entitySchemaSlug: "manga" };
 				const progress = (id: string, unit: "volumes" | "chapters", position: number) =>
 					event(id, {
 						entityId: "manga",
@@ -204,7 +180,7 @@ describe("media history fold", () => {
 						? { ...value, revision: 1, occurredAt: "2026-01-02T12:00:00.000Z" }
 						: value,
 				);
-				const second = yield* fold(moved, first.value);
+				const second = yield* fold(moved, first);
 				expect(second.changes.map(({ kind }) => kind)).toEqual(["update"]);
 				expect(completions(second.events)).toMatchObject([
 					{ occurredAt: "2026-01-02T12:00:00.000Z" },
@@ -227,14 +203,14 @@ describe("media history fold", () => {
 
 				const deleted = yield* fold(
 					completed.events.filter(({ id }) => id !== derived.id),
-					completed.value,
+					completed,
 				);
 				expect(deleted.changes).toEqual([]);
 				const moved = yield* fold(
 					deleted.events.map((value) =>
 						value.id === progress.id ? { ...value, occurredAt: "2026-01-03T12:00:00.000Z" } : value,
 					),
-					deleted.value,
+					deleted,
 				);
 				expect(completions(moved.events)).toEqual([]);
 
@@ -244,7 +220,7 @@ describe("media history fold", () => {
 							? { ...value, properties: { ...value.properties, timeSpent: 123 } }
 							: value,
 					),
-					completed.value,
+					completed,
 				);
 				expect(edited.changes).toMatchObject([
 					{
@@ -261,7 +237,7 @@ describe("media history fold", () => {
 							? { ...value, properties: { progressPercent: 50, consumptionBasis: basis } }
 							: value,
 					),
-					edited.value,
+					edited,
 				);
 				expect(completions(reopened.events)).toMatchObject([
 					{ id: derived.id, properties: { timeSpent: 123 } },
@@ -288,7 +264,7 @@ describe("media history fold", () => {
 	);
 
 	it.effect(
-		"completes an ended show once its aired episodes are covered and keeps the frozen inventory",
+		"completes an ended show once its aired episodes are covered and keeps it as its inventory changes",
 		() =>
 			Effect.gen(function* () {
 				const covered = yield* fold(
@@ -312,7 +288,7 @@ describe("media history fold", () => {
 					},
 				]);
 
-				const grown = yield* fold(covered.events, covered.value, show, [
+				const grown = yield* fold(covered.events, covered, show, [
 					"episode-1",
 					"episode-2",
 					"episode-3",
@@ -325,7 +301,7 @@ describe("media history fold", () => {
 							? { ...value, occurredAt: "2026-01-03T12:00:00.000Z" }
 							: value,
 					),
-					covered.value,
+					covered,
 					show,
 					["episode-1", "episode-2", "episode-3"],
 				);
@@ -335,7 +311,7 @@ describe("media history fold", () => {
 
 				const removed = yield* fold(
 					moved.events.filter(({ id }) => id !== "complete-episode-1"),
-					moved.value,
+					moved,
 					show,
 					["episode-1", "episode-2", "episode-3"],
 				);
@@ -400,11 +376,11 @@ describe("media history fold", () => {
 				const partial = yield* fold([first], undefined, show, ["episode-1", "episode-2"]);
 				expect(partial.changes).toEqual([]);
 
-				const shrunk = yield* fold(partial.events, partial.value, show, ["episode-1"]);
+				const shrunk = yield* fold(partial.events, partial, show, ["episode-1"]);
 				expect(shrunk.changes).toEqual([]);
 
 				const next = episode("episode-3", "complete", "2026-01-02T12:00:00.000Z");
-				const logged = yield* fold([...shrunk.events, next], shrunk.value, show, [
+				const logged = yield* fold([...shrunk.events, next], shrunk, show, [
 					"episode-1",
 					"episode-3",
 				]);
@@ -413,8 +389,190 @@ describe("media history fold", () => {
 				const airing = { ...show, terminal: false };
 				const caughtUp = yield* fold([first], undefined, airing, ["episode-1"]);
 				expect(caughtUp.changes).toEqual([]);
-				const ended = yield* fold(caughtUp.events, caughtUp.value, show, ["episode-1"]);
+				const ended = yield* fold(caughtUp.events, caughtUp, show, ["episode-1"]);
 				expect(completions(ended.events).map(({ entityId }) => entityId)).toContain("show");
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"completes a show again when its deleted closing episode is logged again before the deleted time",
+		() =>
+			Effect.gen(function* () {
+				const inventory = ["episode-1", "episode-2"];
+				const covered = yield* fold(
+					[
+						episode("episode-1", "complete", "2026-01-01T12:00:00.000Z"),
+						episode("episode-2", "complete", "2026-01-05T12:00:00.000Z"),
+					],
+					undefined,
+					show,
+					inventory,
+				);
+				const deleted = yield* fold(
+					covered.events.filter(({ id }) => id !== "complete-episode-2"),
+					covered,
+					show,
+					inventory,
+				);
+				expect(completions(deleted.events).map(({ entityId }) => entityId)).toEqual(["episode-1"]);
+				const relogged = yield* fold(
+					[
+						...deleted.events,
+						{
+							...episode("episode-2", "complete", "2026-01-03T12:00:00.000Z"),
+							id: "relog-episode-2",
+							orderKey: "relog-episode-2",
+						},
+					],
+					deleted,
+					show,
+					inventory,
+				);
+				expect(
+					completions(relogged.events).find(({ entityId }) => entityId === "show"),
+				).toMatchObject({
+					orderKey: "relog-episode-2~parent",
+					occurredAt: "2026-01-03T12:00:00.000Z",
+				});
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"moves an automatic completion to the episode its progress moves to",
+		() =>
+			Effect.gen(function* () {
+				const airing = { ...show, terminal: false };
+				const inventory = ["episode-1", "episode-2"];
+				const watched = yield* fold(
+					[episode("episode-1", "progress", "2026-01-01T12:00:00.000Z")],
+					undefined,
+					airing,
+					inventory,
+				);
+				const moved = yield* fold(
+					watched.events.map((value) =>
+						value.id === "progress-episode-1"
+							? { ...value, revision: 1, entityId: "episode-2" }
+							: value,
+					),
+					watched,
+					airing,
+					inventory,
+				);
+				expect(moved.changes).toMatchObject([
+					{ kind: "update", item: { patch: { entityId: "episode-2" } } },
+				]);
+				expect(completions(moved.events).map(({ entityId }) => entityId)).toEqual(["episode-2"]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"keeps a show completion at its new episode when counted episodes covered the cycle earlier",
+		() =>
+			Effect.gen(function* () {
+				const inventory = ["episode-1", "episode-2", "episode-3"];
+				const counted = yield* fold(
+					[
+						episode("episode-1", "complete", "2026-01-01T12:00:00.000Z"),
+						episode("episode-2", "complete", "2026-01-02T12:00:00.000Z"),
+						episode("episode-3", "complete", "2026-01-03T12:00:00.000Z"),
+					],
+					undefined,
+					show,
+					[...inventory, "episode-4"],
+				);
+				expect(counted.changes).toEqual([]);
+				const rewatch = {
+					...episode("episode-1", "complete", "2026-01-04T12:00:00.000Z"),
+					id: "rewatch-episode-1",
+					orderKey: "rewatch-episode-1",
+				};
+				const completed = yield* fold([...counted.events, rewatch], counted, show, inventory);
+				expect(
+					completions(completed.events).find(({ entityId }) => entityId === "show"),
+				).toMatchObject({
+					orderKey: "rewatch-episode-1~parent",
+					occurredAt: "2026-01-04T12:00:00.000Z",
+				});
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"keeps a show completion at its closing episode when a duplicate watch in its cycle is deleted",
+		() =>
+			Effect.gen(function* () {
+				const inventory = ["episode-1", "episode-2", "episode-3"];
+				const covered = yield* fold(
+					[
+						episode("episode-1", "complete", "2026-01-01T12:00:00.000Z"),
+						episode("episode-2", "complete", "2026-01-02T12:00:00.000Z"),
+						{
+							...episode("episode-2", "complete", "2026-01-03T12:00:00.000Z"),
+							id: "rewatch-episode-2",
+							orderKey: "rewatch-episode-2",
+						},
+						episode("episode-3", "complete", "2026-01-04T12:00:00.000Z"),
+					],
+					undefined,
+					show,
+					inventory,
+				);
+				const parent = completions(covered.events).find(({ entityId }) => entityId === "show");
+				assert(parent);
+				const deduplicated = yield* fold(
+					covered.events.filter(({ id }) => id !== "rewatch-episode-2"),
+					covered,
+					show,
+					inventory,
+				);
+				expect(deduplicated.changes).toEqual([]);
+				expect(
+					deduplicated.value.occurrences.find(({ rule }) => rule === "coverage"),
+				).toMatchObject({
+					covered: 3,
+					sourceEventId: "complete-episode-3",
+					key: parent.properties["completionKey"],
+				});
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"keeps an edited automatic completion in its source order when it closes a show's coverage",
+		() =>
+			Effect.gen(function* () {
+				const inventory = ["episode-1", "episode-2"];
+				const airing = yield* fold(
+					[
+						episode("episode-1", "complete", "2026-01-01T12:00:00.000Z"),
+						episode("episode-2", "progress", "2026-01-02T12:00:00.000Z"),
+					],
+					undefined,
+					{ ...show, terminal: false },
+					inventory,
+				);
+				const ended = yield* fold(
+					airing.events.map((value) =>
+						value.entityId === "episode-2" && value.eventSchemaSlug === "complete"
+							? { ...value, revision: 1, properties: { ...value.properties, timeSpent: 30 } }
+							: value,
+					),
+					airing,
+					show,
+					inventory,
+				);
+				expect(
+					completions(ended.events).flatMap(({ entityId, orderKey }) =>
+						entityId === "episode-1" ? [] : [{ entityId, orderKey }],
+					),
+				).toEqual([
+					{ entityId: "episode-2", orderKey: "progress-episode-2~complete" },
+					{ entityId: "show", orderKey: "progress-episode-2~complete~parent" },
+				]);
 			}),
 		testTimeout,
 	);
@@ -435,12 +593,23 @@ describe("media history fold", () => {
 	);
 });
 
+const moved = (events: ReadonlyArray<FoldEvent>) =>
+	events.map((value) =>
+		Object.assign({}, value, { entityId: "movie", revision: value.revision + 1 }),
+	);
+
+const merge = (from: Folded) =>
+	absorbFoldValues({ occurrences: [] }, [{ value: from.value, ids: { merged: "movie" } }]);
+
 describe("absorbFoldValues", () => {
+	const position = {
+		occurredAt: "2026-01-01T12:00:00.000Z",
+		orderCreatedAt: "2026-01-01T12:00:00.000Z",
+	};
 	const suppressed: MediaFoldValue = {
-		coverageSources: ["old-event"],
+		counted: { ...position, id: "old-event", orderKey: "old-event" },
 		occurrences: [
 			{
-				total: 120,
 				written: null,
 				silent: false,
 				rule: "progress",
@@ -449,28 +618,26 @@ describe("absorbFoldValues", () => {
 				sourceEventId: "old-event",
 			},
 			{
+				covered: 2,
 				written: null,
 				silent: false,
 				status: "active",
 				rule: "coverage",
 				key: "coverage:old-event",
 				sourceEventId: "old-event",
-				sources: ["old-event", "kept-event"],
-				inventory: ["old-episode", "kept-episode"],
 			},
 		],
 	};
-	const ids = { "old-event": "new-event", "old-episode": "new-episode" };
+	const ids = { "old-event": "new-event" };
 
 	it("rewrites the IDs an absorbed value holds and clears what it wrote", () => {
-		const { renamedKeys, value: absorbed } = absorbFoldValues({ occurrences: [] }, [
+		const { renameId, value: absorbed } = absorbFoldValues({ occurrences: [] }, [
 			{ ids, value: suppressed },
 		]);
-		expect(renamedKeys.get("progress:old-event")).toBe("progress:new-event");
-		expect(absorbed.coverageSources).toEqual(["new-event"]);
+		expect(renameId("old-event")).toBe("new-event");
+		expect(absorbed.counted).toEqual({ ...position, id: "new-event", orderKey: "new-event" });
 		expect(absorbed.occurrences).toEqual([
 			{
-				total: 120,
 				written: null,
 				silent: false,
 				rule: "progress",
@@ -479,14 +646,13 @@ describe("absorbFoldValues", () => {
 				sourceEventId: "new-event",
 			},
 			{
+				covered: 2,
 				written: null,
 				silent: false,
 				status: "active",
 				rule: "coverage",
 				key: "coverage:new-event",
 				sourceEventId: "new-event",
-				sources: ["new-event", "kept-event"],
-				inventory: ["new-episode", "kept-episode"],
 			},
 		]);
 	});
@@ -498,7 +664,7 @@ describe("absorbFoldValues", () => {
 					silent: true,
 					written: null,
 					rule: "progress",
-					status: "inactive",
+					status: "overridden",
 					key: "progress:new-event",
 					sourceEventId: "new-event",
 				},
@@ -506,7 +672,7 @@ describe("absorbFoldValues", () => {
 		};
 		const { value: absorbed } = absorbFoldValues(own, [{ ids, value: suppressed }]);
 		expect(absorbed.occurrences.find(({ key }) => key === "progress:new-event")?.status).toBe(
-			"inactive",
+			"overridden",
 		);
 	});
 
@@ -516,10 +682,10 @@ describe("absorbFoldValues", () => {
 				eventSchemaSlug: "progress",
 				properties: { progressPercent: 100, consumptionBasis: basis },
 			});
-			const { events, changes } = yield* fold(
-				[restored],
-				absorbFoldValues({ occurrences: [] }, [{ ids, value: suppressed }]).value,
-			);
+			const { events, changes } = yield* fold([restored], {
+				recorded: new Map(),
+				value: absorbFoldValues({ occurrences: [] }, [{ ids, value: suppressed }]).value,
+			});
 			expect(changes).toEqual([]);
 			expect(completions(events)).toEqual([]);
 		}),
@@ -535,26 +701,98 @@ describe("absorbFoldValues", () => {
 				eventSchemaSlug: "complete",
 				properties: { consumptionBasis: basis, completionKey: "progress:old-event" },
 			});
-			const active: MediaFoldValue = {
-				occurrences: [
-					{
-						total: 120,
-						silent: false,
-						written: null,
-						rule: "progress",
-						status: "active",
-						key: "progress:old-event",
-						sourceEventId: "old-event",
-					},
-				],
-			};
-			const { value, renamedKeys } = absorbFoldValues({ occurrences: [] }, [
-				{ ids, value: active },
+			const { value, renameId } = absorbFoldValues({ occurrences: [] }, [
+				{ ids, value: { occurrences: [] } },
 			]);
-			const { events } = yield* fold([restored, completion], value, movie, [], renamedKeys);
+			const { events } = yield* fold(
+				[restored, completion],
+				{ value, recorded: new Map() },
+				movie,
+				[],
+				renameId,
+			);
 			expect(
 				completions(events).map(({ id, properties }) => [id, properties["completionKey"]]),
 			).toEqual([["completion", "progress:new-event"]]);
 		}),
 	);
+
+	describe("a merge that moves a title's progress into another", () => {
+		const merged = { ...movie, id: "merged" };
+		const source = event("merged-progress", {
+			entityId: "merged",
+			entitySchemaSlug: "movie",
+			eventSchemaSlug: "progress",
+			properties: { progressPercent: 100, consumptionBasis: basis },
+		});
+		it.effect("keeps a completion its title suppressed deleted", () =>
+			Effect.gen(function* () {
+				const completed = yield* fold([source], undefined, merged);
+				const deleted = yield* fold(
+					completed.events.filter(({ eventSchemaSlug }) => eventSchemaSlug !== "complete"),
+					completed,
+					merged,
+				);
+				const { value, renameId } = merge(deleted);
+				const into = yield* fold(
+					moved(deleted.events),
+					{ value, recorded: deleted.recorded },
+					movie,
+					[],
+					renameId,
+				);
+				expect(completions(into.events)).toEqual([]);
+				expect(into.value.occurrences).toMatchObject([
+					{ status: "suppressed", sourceEventId: source.id },
+				]);
+			}),
+		);
+
+		it.effect("keeps a completion deleted before its title folded the deletion", () =>
+			Effect.gen(function* () {
+				const completed = yield* fold([source], undefined, merged);
+				const { value, renameId } = merge(completed);
+				const into = yield* fold(
+					moved(completed.events.filter(({ eventSchemaSlug }) => eventSchemaSlug !== "complete")),
+					{ value, recorded: completed.recorded },
+					movie,
+					[],
+					renameId,
+				);
+				expect(completions(into.events)).toEqual([]);
+			}),
+		);
+
+		it.effect("moves an automatic completion with its progress instead of making it explicit", () =>
+			Effect.gen(function* () {
+				const completed = yield* fold([source], undefined, merged);
+				const { value, renameId } = merge(completed);
+				const into = yield* fold(
+					moved(completed.events),
+					{ value, recorded: completed.recorded },
+					movie,
+					[],
+					renameId,
+				);
+				expect(into.changes).toEqual([]);
+				expect(completions(into.events)).toMatchObject([
+					{ entityId: "movie", properties: { completionKey: `progress:${source.id}` } },
+				]);
+			}),
+		);
+
+		it.effect("completes progress moved alone, leaving its completion on the other title", () =>
+			Effect.gen(function* () {
+				const completed = yield* fold([source], undefined, merged);
+				const arrived = yield* fold(
+					moved([source]),
+					{ value: { occurrences: [] }, recorded: completed.recorded },
+					movie,
+				);
+				expect(completions(arrived.events)).toMatchObject([
+					{ entityId: "movie", properties: { completionKey: `progress:${source.id}` } },
+				]);
+			}),
+		);
+	});
 });

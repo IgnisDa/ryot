@@ -19,10 +19,10 @@ describe("MetricGrid", () => {
 				metrics={[
 					{
 						value: 1771,
-						key: "titles",
+						key: "items",
 						label: testText("Completed"),
+						unit: plural("item", "items"),
 						delta: metricDelta(1771, 2040),
-						unit: plural("title", "titles"),
 					},
 					{
 						key: "time",
@@ -30,35 +30,35 @@ describe("MetricGrid", () => {
 						atLeast: true,
 						unit: durationUnit("seconds"),
 						label: testText("Active time"),
-						hint: "16 of 20 workouts timed",
+						hint: "16 of 20 sessions timed",
 						delta: metricDelta(89239, 89239),
 					},
 					{
 						value: 2,
 						key: "new",
 						delta: metricDelta(2, 0),
-						label: testText("Awards"),
-						unit: plural("award", "awards"),
+						label: testText("Milestones"),
+						unit: plural("milestone", "milestones"),
 					},
-					{ value: 1, key: "plain", label: testText("Sets"), unit: plural("set", "sets") },
+					{ value: 1, key: "plain", label: testText("Tasks"), unit: plural("task", "tasks") },
 				]}
 			/>,
 		);
 		expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual([
 			"Completed",
 			"Active time",
-			"Awards",
-			"Sets",
+			"Milestones",
+			"Tasks",
 		]);
 		expect(screen.getAllByRole("definition").map((value) => value.textContent)).toEqual([
-			"1,771titles",
-			"↓ 13%-269 titles vs previous period",
+			"1,771items",
+			"↓ 13%-269 items vs previous period",
 			"≥24h 47m",
 			"No change0s vs previous period",
-			"16 of 20 workouts timed",
-			"2awards",
-			"New+2 awards vs previous period",
-			"1set",
+			"16 of 20 sessions timed",
+			"2milestones",
+			"New+2 milestones vs previous period",
+			"1task",
 		]);
 	});
 });

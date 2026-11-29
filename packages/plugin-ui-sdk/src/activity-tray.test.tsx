@@ -15,12 +15,12 @@ describe("ActivityTray", () => {
 				dismissIcon="×"
 				safeAreaBottom={0}
 				label={testText("Background activity")}
-				announcement="Media: Logged episode 3 saved"
+				announcement="Journal: Logged entry 3 saved"
 				entries={[
 					{
 						id: "a",
 						tone: "error",
-						source: "Media",
+						source: "Journal",
 						onDismiss: () => calls.push("dismiss"),
 						status: "Couldn't confirm this was saved.",
 						title: testText("<img src=x onerror=alert(1)>"),
@@ -29,9 +29,9 @@ describe("ActivityTray", () => {
 					{
 						id: "b",
 						tone: "pending",
-						source: "Fitness",
+						source: "Tasks",
 						status: "Saving…",
-						title: testText("Weight"),
+						title: testText("Inbox"),
 					},
 				]}
 			/>,
@@ -40,23 +40,23 @@ describe("ActivityTray", () => {
 		const tray = screen.getByRole("region", { name: "Background activity" });
 		expect(tray.querySelector("img")).toBeNull();
 		const entry = within(tray).getByRole("article", {
-			name: "Media: <img src=x onerror=alert(1)>",
+			name: "Journal: <img src=x onerror=alert(1)>",
 		});
 		expect(within(entry).getByText("<img src=x onerror=alert(1)>")).toBeDefined();
-		expect(within(entry).getByText("Media")).toBeDefined();
+		expect(within(entry).getByText("Journal")).toBeDefined();
 		fireEvent.click(within(entry).getByRole("button", { name: "Retry" }));
 		fireEvent.click(
 			within(entry).getByRole("button", { name: "Dismiss <img src=x onerror=alert(1)>" }),
 		);
 		expect(calls).toEqual(["retry", "dismiss"]);
 
-		const pending = within(tray).getByRole("article", { name: "Fitness: Weight" });
+		const pending = within(tray).getByRole("article", { name: "Tasks: Inbox" });
 		expect(within(pending).queryAllByRole("button")).toEqual([]);
 
 		const live = tray.querySelectorAll("[aria-live]");
 		expect(live).toHaveLength(1);
 		expect(live[0]?.getAttribute("aria-live")).toBe("polite");
-		expect(live[0]?.textContent).toBe("Media: Logged episode 3 saved");
+		expect(live[0]?.textContent).toBe("Journal: Logged entry 3 saved");
 	});
 
 	it("anchors a compact tray above the bottom safe area", () => {

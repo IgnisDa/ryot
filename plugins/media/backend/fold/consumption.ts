@@ -1,4 +1,6 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import type { FoldResult } from "@ryot-app/plugin-backend-sdk/folds";
+import { EventId } from "@ryot-app/plugin-kit/schema";
 
 import {
 	allocateConsumptionObservation,
@@ -13,16 +15,14 @@ import {
 import {
 	ConsumptionContribution,
 	consumptionContribution,
-	consumptionEventSlugs,
 } from "../../shared/consumption-projection";
 import { MediaSandboxError } from "../lib/failures";
-import { compareHistory, compareText, type FoldEvent } from "./history";
-
-const isConsumption = (slug: string) => consumptionEventSlugs.some((value) => value === slug);
+import { type FoldEvent, isConsumption, type ProgressCompletion, sourceRunOf } from "./events";
+import { compareHistory, compareText } from "./history";
 
 const groupOf = (event: FoldEvent) => {
-	const run = event.properties["sourceRun"];
-	if (typeof run === "string") {
+	const run = sourceRunOf(event);
+	if (run !== null) {
 		return `source:${run}`;
 	}
 	return event.eventSchemaSlug === "item-complete" ? `item:${event.id}` : "";
@@ -34,10 +34,14 @@ const allocationFailure = (cause: unknown) =>
 /**
  * Allocates each consumption event's contribution, title by title, in source-run groups and then
  * history order. Retained boundaries close their progress runs, and automatic completions join them.
+ * A run holding a `context` event is only partly known, so it contributes nothing. A progress event's
+ * projection also records the completion the fold wrote from it.
  */
 export const consumptionContributions = Effect.fn("consumptionContributions")(function* (input: {
+	readonly context?: ReadonlySet<string>;
 	readonly boundaries: ReadonlySet<string>;
 	readonly history: ReadonlyArray<FoldEvent>;
+	readonly records: ReadonlyMap<string, ProgressCompletion>;
 	readonly automatic: ReadonlyMap<
 		string,
 		{ readonly sourceEventId: string; readonly rule: "progress" | "coverage" }
@@ -45,20 +49,24 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 }) {
 	const byEntity = new Map<string, Array<{ group: string; event: FoldEvent }>>();
 	for (const event of input.history) {
-		if (!isConsumption(event.eventSchemaSlug)) {
+		if (!isConsumption(event)) {
 			continue;
 		}
 		const rows = byEntity.get(event.entityId) ?? [];
 		rows.push({ event, group: groupOf(event) });
 		byEntity.set(event.entityId, rows);
 	}
-	const contributions: Array<{ eventId: string; properties: { contribution: unknown } }> = [];
+	const contributions: Array<FoldResult["events"][number]> = [];
 	for (const rows of byEntity.values()) {
 		rows.sort(
 			(left, right) =>
 				compareText(left.group, right.group) || compareHistory(left.event, right.event),
 		);
-		const runs: Array<{ runKey: string; observations: Array<ConsumptionObservation> }> = [];
+		const runs: Array<{
+			runKey: string;
+			events: Array<FoldEvent>;
+			observations: Array<ConsumptionObservation>;
+		}> = [];
 		let cursor: ConsumptionRunCursor = { unit: null, runKey: null, closedBy: null };
 		for (const { event } of rows) {
 			const automatic = input.automatic.get(event.id);
@@ -80,11 +88,15 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 			const last = runs.at(-1);
 			if (last?.runKey === next.runKey) {
 				last.observations.push(observation);
+				last.events.push(event);
 			} else {
-				runs.push({ runKey: next.runKey, observations: [observation] });
+				runs.push({ events: [event], runKey: next.runKey, observations: [observation] });
 			}
 		}
 		for (const run of runs) {
+			if (run.events.some(({ id }) => input.context?.has(id) === true)) {
+				continue;
+			}
 			const plan = run.observations.reduce(planConsumptionObservation, emptyConsumptionRunPlan());
 			let state: ConsumptionAllocationState = emptyConsumptionAllocationState();
 			for (const observation of run.observations) {
@@ -93,12 +105,14 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 					try: () => allocateConsumptionObservation(plan, state, observation),
 				});
 				state = next.state;
+				const completion = input.records.get(observation.id);
 				contributions.push({
-					eventId: observation.id,
+					eventId: EventId.make(observation.id),
 					properties: {
 						contribution: yield* Schema.encodeEffect(Schema.toCodecJson(ConsumptionContribution))(
 							consumptionContribution(next.allocation),
 						),
+						...(completion === undefined ? {} : { completion }),
 					},
 				});
 			}

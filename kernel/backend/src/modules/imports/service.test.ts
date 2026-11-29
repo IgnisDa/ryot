@@ -2,12 +2,13 @@ import { expect } from "bun:test";
 
 import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
 import { SandboxRunError } from "@ryot-app/contract/errors";
-import { PluginId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
+import { dataJsonSourceReference } from "@ryot-app/contract/modules/imports/data-json";
+import { ImportRunId, PluginId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
 import { UTC } from "@ryot-app/contract/schema/time-zone";
 import { fixtureManifest } from "@ryot-app/contract/testing";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer } from "effect";
+import { Effect, Exit, Layer } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
@@ -103,12 +104,24 @@ const script = {
 const serviceCase = (
 	mode: "success" | "not-ready" | "pin-failed" | "store-failed" | "dispatch-failed",
 	userSettings: Record<string, string> = {},
+	admission?: {
+		readonly admissionKey: string;
+		readonly existing: null | { readonly id: ImportRunId; readonly admitted: boolean };
+	},
+	reference = source.reference,
+	invoke: (service: ImportsService["Service"]) => Effect.Effect<unknown, unknown> = (service) =>
+		service.startImportRun(
+			user,
+			{ apiKey: "secret", source: reference },
+			admission === undefined ? undefined : { admissionKey: admission.admissionKey },
+		),
 ) =>
 	Effect.gen(function* () {
 		const events: string[] = [];
 		const dispatched: unknown[] = [];
 		const states: ImportSourceState[] = [];
 		const summaries: unknown[] = [];
+		const admissionKeys: Array<null | string> = [];
 		const listed = {
 			startedAt: null,
 			finishedAt: null,
@@ -129,17 +142,23 @@ const serviceCase = (
 			Layer.mock(ImportsRepository)({
 				getIngestionRunControl: () =>
 					Effect.succeed(ingestionTestRun({ plan: null, pins: null, status: "pending" })),
-				createManualRun: (input) =>
+				findRunByAdmissionKey: () =>
 					Effect.sync(() => {
-						events.push("create");
-						summaries.push(input.inputSummary);
-						return listed;
+						events.push("find");
+						return admission?.existing ?? null;
 					}),
 				pinIngestion: (input) =>
 					Effect.sync(() => {
 						events.push("pin-plan");
 						expect(input.pins.executionId).toBe("run-1-import");
 						return true;
+					}),
+				createManualRun: (input) =>
+					Effect.sync(() => {
+						events.push("create");
+						summaries.push(input.inputSummary);
+						admissionKeys.push(input.admissionKey);
+						return listed;
 					}),
 			}),
 			Layer.mock(ImportSourceCatalog)({ resolveForUser: () => Effect.succeed({ source, script }) }),
@@ -229,15 +248,13 @@ const serviceCase = (
 				}),
 			),
 		);
-		const exit = yield* Effect.flatMap(ImportsService, (service) =>
-			service.startImportRun(user, { apiKey: "secret", source: source.reference }),
-		).pipe(
+		const exit = yield* Effect.flatMap(ImportsService, invoke).pipe(
 			Effect.exit,
 			Effect.provideContext(
 				yield* Layer.build(ImportsService.layer.pipe(Layer.provide(dependencies))),
 			),
 		);
-		return { exit, events, states, summaries, dispatched };
+		return { exit, events, states, summaries, dispatched, admissionKeys };
 	});
 it.effect(
 	"stores admitted credentials before pinning the plan and dispatching opaque root input",
@@ -297,6 +314,76 @@ it.effect(
 		Effect.gen(function* () {
 			const result = yield* serviceCase("not-ready");
 			expect(result.exit._tag).toBe("Failure");
+			expect(result.events).toEqual([]);
+		}),
+	testTimeout,
+);
+it.effect(
+	"returns the run its admission key admitted, whether or not the source is still ready",
+	() =>
+		Effect.gen(function* () {
+			const id = ImportRunId.make("admitted-run");
+			const result = yield* serviceCase(
+				"not-ready",
+				{},
+				{ admissionKey: "part", existing: { id, admitted: true } },
+			);
+			expect(result.exit).toEqual(Exit.succeed({ id }));
+			expect(result.events).toEqual(["find"]);
+		}),
+	testTimeout,
+);
+const admittedRunLookup = (
+	existing: null | { readonly id: ImportRunId; readonly admitted: boolean },
+) =>
+	serviceCase("success", {}, { existing, admissionKey: "part" }, source.reference, (service) =>
+		service.admittedRun(user, { source: "fixture", admissionKey: "part" }),
+	);
+it.effect(
+	"names the run an admission key admitted and nothing for a key whose run never finished admission",
+	() =>
+		Effect.gen(function* () {
+			const id = ImportRunId.make("admitted-run");
+			expect((yield* admittedRunLookup({ id, admitted: true })).exit).toEqual(Exit.succeed(id));
+			expect((yield* admittedRunLookup({ id, admitted: false })).exit).toEqual(Exit.succeed(null));
+			expect((yield* admittedRunLookup(null)).exit).toEqual(Exit.succeed(null));
+		}),
+	testTimeout,
+);
+it.effect(
+	"aborts the run its admission key started that never finished admission and admits the source again under that key",
+	() =>
+		Effect.gen(function* () {
+			const result = yield* serviceCase(
+				"success",
+				{},
+				{ admissionKey: "part", existing: { admitted: false, id: ImportRunId.make("abandoned") } },
+			);
+			expect(result.exit._tag).toBe("Success");
+			expect(result.events).toEqual([
+				"find",
+				"abort",
+				"create",
+				"register",
+				"store",
+				"pin-plan",
+				"dispatch",
+			]);
+			expect(result.admissionKeys).toEqual(["part"]);
+		}),
+	testTimeout,
+);
+it.effect(
+	"refuses an admission key for a data-json submission, which its submission key identifies",
+	() =>
+		Effect.gen(function* () {
+			const result = yield* serviceCase(
+				"success",
+				{},
+				{ existing: null, admissionKey: "part" },
+				dataJsonSourceReference,
+			);
+			expect(Exit.hasDies(result.exit)).toBe(true);
 			expect(result.events).toEqual([]);
 		}),
 	testTimeout,

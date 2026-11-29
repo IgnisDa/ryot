@@ -16,7 +16,7 @@ import { column, eq } from "@ryot-app/plugin-kit/ryotql";
 export default (input) =>
     Effect.runPromise(
         Effect.succeed(Schema.decodeUnknownSync(Schema.Number)(input.n)).pipe(
-            Effect.map((n) => ({ doubled: n * 2, sameEffect: Effect === SdkEffect, filter: typeof eq(column("title"), "dune") })),
+            Effect.map((n) => ({ doubled: n * 2, sameEffect: Effect === SdkEffect, filter: typeof eq(column("title"), "sample") })),
         ),
     );
 "#;
@@ -30,8 +30,8 @@ import { normalizeMarkdown } from "@ryot-app/plugin-backend-sdk/markdown";
 
 export default (input) => ({
     gzip: strFromU8(gunzipSync(gzipSync(new TextEncoder().encode(input.text)))),
-    csv: parse("title,year\nDune,1965", { header: true }).data,
-    xml: new XMLParser().parse("<item><title>Dune</title></item>"),
+    csv: parse("title,year\nSample,2024", { header: true }).data,
+    xml: new XMLParser().parse("<item><title>Sample</title></item>"),
     html: load("<ul><li>a</li><li>b</li></ul>")("li").map((_, element) => load(element).text()).get(),
     markdown: normalizeMarkdown('<h2>Title</h2><p><b>Bold</b> &amp; <a href="/item">item</a></p>\n\n:spoiler[secret]', { baseUrl: "https://example.com/base" }),
     markdownStable: normalizeMarkdown(normalizeMarkdown(':spoiler[outer :spoiler[inner]]')) === ':spoiler[outer :spoiler[inner]]',
@@ -70,8 +70,8 @@ fn each_tier_runs_its_fixture_module() {
         data.value(),
         json!({
             "gzip": "hello ünïcode",
-            "csv": [{ "title": "Dune", "year": "1965" }],
-            "xml": { "item": { "title": "Dune" } },
+            "csv": [{ "title": "Sample", "year": "2024" }],
+            "xml": { "item": { "title": "Sample" } },
             "html": ["a", "b"],
             "markdown": "**Title**\n\n**Bold** & [item](https://example.com/item)\n\n:spoiler[secret]",
             "markdownStable": true,
@@ -642,50 +642,50 @@ fn plugin_archive_modules_evaluate_on_their_covering_tier() {
             )
         })
         .collect();
-    let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins");
+    let file = std::fs::File::open(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../plugins/fixture/dist/example/fixture.zip"),
+    )
+    .expect("built plugin archive");
+    let mut archive = zip::ZipArchive::new(file).expect("zip");
+    let manifest: Value =
+        serde_json::from_reader(archive.by_name("manifest.json").expect("manifest"))
+            .expect("manifest JSON");
+    let metadata: Value = serde_json::from_reader(
+        archive
+            .by_name("compiled-backend/metadata.json")
+            .expect("backend metadata"),
+    )
+    .expect("backend metadata JSON");
     let mut sidecars: std::collections::HashMap<Tier, support::Sidecar> =
         std::collections::HashMap::new();
     let mut evaluated = 0;
-    for plugin in ["media", "fitness"] {
-        let file = std::fs::File::open(plugins.join(format!("{plugin}/dist/ryot/{plugin}.zip")))
-            .expect("built plugin archive");
-        let mut archive = zip::ZipArchive::new(file).expect("zip");
-        let manifest: Value =
-            serde_json::from_reader(archive.by_name("manifest.json").expect("manifest"))
-                .expect("manifest JSON");
-        let metadata: Value = serde_json::from_reader(
-            archive
-                .by_name("compiled-backend/metadata.json")
-                .expect("backend metadata"),
-        )
-        .expect("backend metadata JSON");
-        let definitions = manifest["scripts"].as_array().expect("script definitions");
-        for script in metadata["scripts"].as_array().expect("compiled scripts") {
-            let definition = definitions
-                .iter()
-                .find(|definition| definition["entry"] == script["entry"])
-                .expect("compiled script definition");
-            let specifiers: Vec<&str> = definition["runtimeImports"]
-                .as_array()
-                .expect("runtime imports")
-                .iter()
-                .map(|specifier| specifier.as_str().expect("runtime import"))
-                .collect();
-            let hash = script["hash"].as_str().expect("compiled hash");
-            let name = format!("compiled-backend/files/{hash}.js");
-            let mut entry = archive.by_name(&name).expect("compiled module");
-            let mut source = String::new();
-            entry.read_to_string(&mut source).expect("utf-8 module");
-            let tier = covering_tier(&snapshots, &specifiers);
-            let sidecar = sidecars
-                .entry(tier)
-                .or_insert_with(|| support::spawn(tier, &[]));
-            let done = sidecar.execute(tier, &source, Value::Null);
-            assert_eq!(done.value(), Value::Null, "{plugin} {name} on {tier:?}");
-            evaluated += 1;
-        }
+    let definitions = manifest["scripts"].as_array().expect("script definitions");
+    for script in metadata["scripts"].as_array().expect("compiled scripts") {
+        let definition = definitions
+            .iter()
+            .find(|definition| definition["entry"] == script["entry"])
+            .expect("compiled script definition");
+        let specifiers: Vec<&str> = definition["runtimeImports"]
+            .as_array()
+            .expect("runtime imports")
+            .iter()
+            .map(|specifier| specifier.as_str().expect("runtime import"))
+            .collect();
+        let hash = script["hash"].as_str().expect("compiled hash");
+        let name = format!("compiled-backend/files/{hash}.js");
+        let mut entry = archive.by_name(&name).expect("compiled module");
+        let mut source = String::new();
+        entry.read_to_string(&mut source).expect("utf-8 module");
+        let tier = covering_tier(&snapshots, &specifiers);
+        let sidecar = sidecars
+            .entry(tier)
+            .or_insert_with(|| support::spawn(tier, &[]));
+        let done = sidecar.execute(tier, &source, Value::Null);
+        assert_eq!(done.value(), Value::Null, "{name} on {tier:?}");
+        evaluated += 1;
     }
-    assert!(evaluated > 200, "evaluated only {evaluated} modules");
+    assert_eq!(evaluated, definitions.len());
 }
 
 #[test]

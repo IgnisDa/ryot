@@ -1,14 +1,12 @@
 import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
-import { mediaPlugin } from "@ryot-app/media-plugin";
-import { MediaEventSnapshot } from "@ryot-app/media-plugin/shared/media-activity-operations";
 import {
-	MediaReviewCreateInput,
-	MediaReviewDeleteInput,
-	MediaReviewOutput,
-	MediaReviewUpdateInput,
-} from "@ryot-app/media-plugin/shared/media-review-operations";
+	mediaReviewCreateRecipe,
+	mediaReviewDeleteRecipe,
+	mediaReviewUpdateRecipe,
+} from "@ryot-app/media-plugin/contracts/operation-recipes";
+import { MediaEventSnapshot } from "@ryot-app/media-plugin/shared/media-activity-operations";
+import type { MediaReviewUpdateInput } from "@ryot-app/media-plugin/shared/media-review-operations";
 import { movieRecipes } from "@ryot-app/media-plugin/shared/movie-recipes";
-import { defineOperationRecipe } from "@ryot-app/plugin-kit/operations";
 import { randomUuid } from "@ryot-app/testing/random";
 import { Effect, Schema } from "effect";
 
@@ -27,27 +25,6 @@ import {
 import { assertTaggedError, requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { nowIso } from "~/support/time";
-
-const createReview = defineOperationRecipe({
-	output: MediaReviewOutput,
-	input: MediaReviewCreateInput,
-	operationSlug: "media-review-create",
-	packageId: mediaPlugin.metadata.packageId,
-});
-
-const updateReview = defineOperationRecipe({
-	output: MediaReviewOutput,
-	input: MediaReviewUpdateInput,
-	operationSlug: "media-review-update",
-	packageId: mediaPlugin.metadata.packageId,
-});
-
-const deleteReview = defineOperationRecipe({
-	output: MediaReviewOutput,
-	input: MediaReviewDeleteInput,
-	operationSlug: "media-review-delete",
-	packageId: mediaPlugin.metadata.packageId,
-});
 
 const readReview = (client: Parameters<typeof listEventsForEntity>[0], entityId: string) =>
 	listEventsForEntity(client, entityId, undefined, 100, { eventSchemaSlug: "review" }).pipe(
@@ -109,7 +86,7 @@ describe("Media review occurrence links", () => {
 			const backlog = yield* occurrenceOf(client, entityId, "backlog");
 			const foreign = yield* occurrenceOf(client, other.entityId, "complete");
 			const content = { rating: 80, text: null, isSpoiler: false };
-			yield* invokeOperation(client, createReview, {
+			yield* invokeOperation(client, mediaReviewCreateRecipe, {
 				...content,
 				entityId,
 				consumptionEventId: completion.id,
@@ -121,7 +98,7 @@ describe("Media review occurrence links", () => {
 			const update = (consumptionEventId?: null | string) =>
 				Effect.gen(function* () {
 					const original = yield* readReview(client, entityId);
-					return yield* invokeOperation(client, updateReview, {
+					return yield* invokeOperation(client, mediaReviewUpdateRecipe, {
 						...content,
 						eventId: original.id,
 						submittedAt: nowIso(),
@@ -144,7 +121,7 @@ describe("Media review occurrence links", () => {
 				assertTaggedError(yield* Effect.flip(update(rejected)), "PluginOperationRejected");
 				assertTaggedError(
 					yield* Effect.flip(
-						invokeOperation(client, createReview, {
+						invokeOperation(client, mediaReviewCreateRecipe, {
 							...content,
 							entityId,
 							consumptionEventId: rejected,
@@ -170,7 +147,7 @@ describe("Media review occurrence links", () => {
 			});
 			const completion = yield* occurrenceOf(client, explicit.entityId, "complete");
 			const content = { rating: 60, text: null, isSpoiler: false };
-			yield* invokeOperation(client, createReview, {
+			yield* invokeOperation(client, mediaReviewCreateRecipe, {
 				...content,
 				entityId: explicit.entityId,
 				consumptionEventId: completion.id,
@@ -188,7 +165,7 @@ describe("Media review occurrence links", () => {
 			});
 			const derived = yield* occurrenceOf(client, automatic.entityId, "complete");
 			expect(derived.properties["completionKey"]).toBeDefined();
-			yield* invokeOperation(client, createReview, {
+			yield* invokeOperation(client, mediaReviewCreateRecipe, {
 				...content,
 				entityId: automatic.entityId,
 				consumptionEventId: derived.id,
@@ -217,8 +194,8 @@ describe("Media rating-only reviews", () => {
 			expect(
 				yield* Effect.all(
 					[
-						invokeOperation(client, createReview, input, { idempotencyKey }),
-						invokeOperation(client, createReview, input, { idempotencyKey }),
+						invokeOperation(client, mediaReviewCreateRecipe, input, { idempotencyKey }),
+						invokeOperation(client, mediaReviewCreateRecipe, input, { idempotencyKey }),
 					],
 					{ concurrency: "unbounded" },
 				),
@@ -249,18 +226,21 @@ describe("Media rating-only reviews", () => {
 			};
 			for (let attempt = 0; attempt < 2; attempt++) {
 				expect(
-					yield* invokeOperation(client, updateReview, edit, { idempotencyKey: submissionId }),
+					yield* invokeOperation(client, mediaReviewUpdateRecipe, edit, {
+						idempotencyKey: submissionId,
+					}),
 				).toEqual({ count: 1 });
 			}
 			expect((yield* readReview(client, entityId)).properties).toEqual({ rating: 100 });
 			const stale = yield* Effect.flip(
-				invokeOperation(client, updateReview, {
+				invokeOperation(client, mediaReviewUpdateRecipe, {
 					...edit,
 					rating: 50,
 					submissionId: yield* randomUuid,
 				}),
 			);
-			assertTaggedError(stale, "PluginOperationRejected");
+			assertTaggedError(stale, "PluginConflictError");
+			expect(stale.reason).toMatchObject({ code: "changes-conflict" });
 			const deletion = {
 				eventId: original.id,
 				submittedAt: nowIso(),
@@ -268,7 +248,7 @@ describe("Media rating-only reviews", () => {
 			};
 			for (let attempt = 0; attempt < 2; attempt++) {
 				expect(
-					yield* invokeOperation(client, deleteReview, deletion, {
+					yield* invokeOperation(client, mediaReviewDeleteRecipe, deletion, {
 						idempotencyKey: deletion.submissionId,
 					}),
 				).toEqual({ count: 1 });
@@ -301,7 +281,7 @@ describe("Media rating-only reviews", () => {
 					{ rating: 0, text: "  ", isSpoiler: true },
 				]) {
 					const original = yield* readReview(client, entityId);
-					yield* invokeEncodedOperation(client, updateReview, {
+					yield* invokeEncodedOperation(client, mediaReviewUpdateRecipe, {
 						...content,
 						eventId: original.id,
 						submittedAt: nowIso(),
@@ -332,12 +312,12 @@ describe("Media rating-only reviews", () => {
 				entitySchemaSlug: "movie",
 			});
 			const content = { rating: 70, text: null, isSpoiler: false };
-			yield* invokeOperation(client, createReview, {
+			yield* invokeOperation(client, mediaReviewCreateRecipe, {
 				...content,
 				entityId: anime.entityId,
 				position: { position: 5, unit: "episodes" },
 			});
-			yield* invokeOperation(client, createReview, {
+			yield* invokeOperation(client, mediaReviewCreateRecipe, {
 				...content,
 				entityId: manga.entityId,
 				position: { volume: 3, position: 12.5, unit: "chapters" },
@@ -356,7 +336,7 @@ describe("Media rating-only reviews", () => {
 				position: MediaReviewUpdateInput["position"],
 			) =>
 				Effect.gen(function* () {
-					return yield* invokeOperation(client, updateReview, {
+					return yield* invokeOperation(client, mediaReviewUpdateRecipe, {
 						...content,
 						eventId: original.id,
 						submittedAt: nowIso(),
@@ -388,11 +368,11 @@ describe("Media rating-only reviews", () => {
 				},
 			]) {
 				const failure = yield* Effect.flip(
-					invokeOperation(client, createReview, { ...content, ...rejected }),
+					invokeOperation(client, mediaReviewCreateRecipe, { ...content, ...rejected }),
 				);
 				assertTaggedError(failure, "PluginOperationRejected");
 			}
-			yield* invokeOperation(client, createReview, {
+			yield* invokeOperation(client, mediaReviewCreateRecipe, {
 				...content,
 				position: null,
 				entityId: movie.entityId,
@@ -408,7 +388,7 @@ describe("Media rating-only reviews", () => {
 			const { entityId } = yield* createBuiltinMediaLifecycleFixture(client, {
 				entitySchemaSlug: "movie",
 			});
-			yield* invokeOperation(client, createReview, {
+			yield* invokeOperation(client, mediaReviewCreateRecipe, {
 				entityId,
 				rating: 70,
 				text: null,
@@ -421,7 +401,11 @@ describe("Media rating-only reviews", () => {
 				{ rating: 101, text: "Valid text" },
 			]) {
 				const failure = yield* Effect.flip(
-					invokeEncodedOperation(client, createReview, { ...content, entityId, isSpoiler: false }),
+					invokeEncodedOperation(client, mediaReviewCreateRecipe, {
+						...content,
+						entityId,
+						isSpoiler: false,
+					}),
 				);
 				assertTaggedError(failure, "PluginInvocationError");
 			}
@@ -435,12 +419,16 @@ describe("Media rating-only reviews", () => {
 				expected: yield* snapshot(entityId, original),
 			};
 			const emptyEdit = yield* Effect.flip(
-				invokeEncodedOperation(client, updateReview, { ...edit, text: "   ", rating: null }),
+				invokeEncodedOperation(client, mediaReviewUpdateRecipe, {
+					...edit,
+					text: "   ",
+					rating: null,
+				}),
 			);
 			assertTaggedError(emptyEdit, "PluginInvocationError");
-			const foreignEdit = yield* Effect.flip(invokeOperation(other, updateReview, edit));
+			const foreignEdit = yield* Effect.flip(invokeOperation(other, mediaReviewUpdateRecipe, edit));
 			assertTaggedError(foreignEdit, "PluginOperationRejected");
-			yield* invokeOperation(other, deleteReview, {
+			yield* invokeOperation(other, mediaReviewDeleteRecipe, {
 				eventId: original.id,
 				submittedAt: nowIso(),
 				submissionId: yield* randomUuid,

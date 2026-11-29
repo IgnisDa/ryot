@@ -18,9 +18,9 @@ fn read_archive_entry(archive: &mut zip::ZipArchive<std::fs::File>, path: &str) 
     source
 }
 
-fn compiled_plugin_script(plugin: &str, slug: &str) -> (String, Value) {
+fn compiled_fixture_script(slug: &str) -> (String, Value) {
     let archive_path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join(format!("../../../plugins/{plugin}/dist/ryot/{plugin}.zip"));
+        .join("../../../plugins/fixture/dist/example/fixture.zip");
     let file = std::fs::File::open(&archive_path)
         .unwrap_or_else(|error| panic!("{}: {error}", archive_path.display()));
     let mut archive = zip::ZipArchive::new(file).expect("plugin archive");
@@ -119,7 +119,7 @@ fn large_limits() -> Limits {
 
 #[test]
 fn definitions_preserve_validation_manifests_and_failure_phases() {
-    let (source, metadata) = compiled_plugin_script("media", "operation.media-monitoring-status");
+    let (source, metadata) = compiled_fixture_script("move.pokeapi.details");
     let mut sidecar = support::spawn(Tier::Core, &[]);
     sidecar.send(&support::run_frame(
         "definition-success",
@@ -127,50 +127,47 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
         &source,
         definition_invocation(
             metadata.clone(),
-            json!({ "entityIds": ["entity-a", "missing", "entity-a"] }),
+            json!({ "externalId": "1" }),
             "native-definition-success",
         ),
         support::limits(),
     ));
     let mut host_calls = Vec::new();
     let completed = sidecar.finish("definition-success", |name, args| {
-        assert_eq!(name, "executeRyotql");
-        assert_eq!(args.as_array().map(Vec::len), Some(1), "host args: {args}");
-        host_calls.push((name.to_owned(), args));
+        assert_eq!(name, "httpCall");
+        host_calls.push(args);
         json!({
             "success": true,
             "data": {
-                "data": {
-                    "targets": {
-                        "type": "rows",
-                        "items": [{
-                            "entityId": "entity-a",
-                            "externalId": "external-a",
-                            "providerId": "provider-a",
-                            "entitySchemaSlug": "movie",
-                            "monitoringLibraries": {
-                                "items": [{ "libraryEntityId": "library-a" }],
-                                "pageInfo": { "limit": 1, "hasMore": false }
-                            }
-                        }],
-                        "pageInfo": { "limit": 3, "hasMore": false, "nextCursor": null }
-                    }
-                }
+                "status": 200,
+                "headers": { "content-type": "application/json" },
+                "body": "{\"name\":\"pound\"}"
             }
         })
     });
     let completed = completed.value();
-    assert_eq!(host_calls.len(), 1);
+    assert_eq!(
+        host_calls,
+        vec![json!(["GET", "https://pokeapi.co/api/v2/move/1"])]
+    );
     assert_eq!(completed["success"], true, "response: {completed}");
     assert_eq!(completed["logs"], json!([]));
     assert_eq!(
         completed["value"],
         json!({
-            "results": [
-                { "status": "found", "entityId": "entity-a", "isMediaMonitored": true },
-                { "status": "notFound", "entityId": "missing" },
-                { "status": "found", "entityId": "entity-a", "isMediaMonitored": true }
-            ]
+            "name": "Pound",
+            "properties": {
+                "effect": null,
+                "pp": null,
+                "power": null,
+                "accuracy": null,
+                "priority": null,
+                "sourceUrl": "https://pokeapi.co/api/v2/move/pound",
+                "target": null,
+                "type": null,
+                "generation": null,
+                "damageClass": null
+            }
         })
     );
     assert_eq!(completed.as_object().expect("success response").len(), 4);
@@ -182,7 +179,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
         &source,
         definition_invocation(
             metadata.clone(),
-            json!({ "entityIds": [] }),
+            json!({ "externalId": "" }),
             "invalid-input",
         ),
         support::limits(),
@@ -207,7 +204,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
         &source,
         definition_invocation(
             mismatched_metadata,
-            json!({ "entityIds": ["entity-a"] }),
+            json!({ "externalId": "1" }),
             "manifest-mismatch",
         ),
     );
@@ -225,15 +222,11 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
         "definition-host-failure",
         Tier::Core,
         &source,
-        definition_invocation(
-            metadata,
-            json!({ "entityIds": ["entity-a"] }),
-            "host-failure",
-        ),
+        definition_invocation(metadata, json!({ "externalId": "1" }), "host-failure"),
         support::limits(),
     ));
     let failed = sidecar.finish("definition-host-failure", |name, _| {
-        assert_eq!(name, "executeRyotql");
+        assert_eq!(name, "httpCall");
         json!({ "success": false, "error": "recorded host failure" })
     });
     let failed = failed.value();
@@ -252,20 +245,28 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
 fn definition_envelopes_use_done_limit_while_values_keep_the_four_mib_limit() {
     const RESULT_VALUE_BYTES: usize = 4 * 1024 * 1024;
 
-    let (source, metadata) = compiled_plugin_script("media", "operation.metadata-lookup");
+    let (source, metadata) = compiled_fixture_script("move.pokeapi.details");
     let mut expected_value = json!({
-        "results": [{
-            "status": "found",
-            "title": "",
-            "data": { "source": "tmdb", "lot": "movie", "identifier": "1" }
-        }]
+        "name": "Oversize",
+        "properties": {
+            "effect": "",
+            "pp": null,
+            "power": null,
+            "accuracy": null,
+            "priority": null,
+            "sourceUrl": "https://pokeapi.co/api/v2/move/oversize",
+            "target": null,
+            "type": null,
+            "generation": null,
+            "damageClass": null
+        }
     });
     let prefix_bytes = serde_json::to_string(&expected_value)
         .expect("empty expected definition output")
         .len();
-    let title_bytes = RESULT_VALUE_BYTES - prefix_bytes;
-    let title = format!("oversize{}", "!".repeat(title_bytes - "oversize".len()));
-    expected_value["results"][0]["title"] = json!(title.clone());
+    let effect_bytes = RESULT_VALUE_BYTES - prefix_bytes;
+    let effect = format!("oversize{}", "!".repeat(effect_bytes - "oversize".len()));
+    expected_value["properties"]["effect"] = json!(effect.clone());
     assert_eq!(
         serde_json::to_string(&expected_value)
             .expect("large expected definition output")
@@ -273,76 +274,41 @@ fn definition_envelopes_use_done_limit_while_values_keep_the_four_mib_limit() {
         RESULT_VALUE_BYTES
     );
 
-    let movie_body = serde_json::to_string(&json!({
-        "results": [{ "id": 1, "title": title, "poster_path": null, "release_date": "2025-01-01" }],
-        "total_results": 1,
-        "total_pages": 1,
+    let move_body = serde_json::to_string(&json!({
+        "name": "oversize",
+        "effect_entries": [{ "language": { "name": "en" }, "short_effect": effect }],
     }))
-    .expect("TMDB response body");
-    let mut sidecar = support::spawn(Tier::Data, &[]);
+    .expect("move response body");
+    let mut sidecar = support::spawn(Tier::Core, &[]);
     let limits = Limits {
         heap_bytes: 256 * MIB,
         ..support::limits()
     };
     sidecar.send(&support::run_frame(
         "definition-large-envelope",
-        Tier::Data,
+        Tier::Core,
         &source,
         definition_invocation(
             metadata,
-            json!({ "webhookToken": "hook", "titles": ["oversize"] }),
+            json!({ "externalId": "1" }),
             "large-definition-output",
         ),
         limits,
     ));
-    let integration = json!({
-        "id": "integration",
-        "userId": "user",
-        "createdAt": "2025-01-01T00:00:00.000Z",
-        "updatedAt": "2025-01-01T00:00:00.000Z",
-        "lot": "sink",
-        "isDisabled": false,
-        "minimumProgress": 0,
-        "maximumProgress": 100,
-        "name": null,
-        "provider": "ryot_browser_extension",
-        "lastFinishedAt": null,
-        "providerSpecifics": {},
-        "extraSettings": { "disableOnContinuousErrors": false },
-    });
     let mut http_urls = Vec::new();
-    let response = sidecar.finish("definition-large-envelope", |name, args| match name {
-        "getCurrentIntegration" => json!({ "success": true, "data": integration.clone() }),
-        "getPluginConfig" => json!({
+    let response = sidecar.finish("definition-large-envelope", |name, args| {
+        assert_eq!(name, "httpCall");
+        http_urls.push(args[1].as_str().expect("move request URL").to_owned());
+        json!({
             "success": true,
-            "data": { "tmdbAccessToken": "token" }
-        }),
-        "getUserSettings" => json!({
-            "success": true,
-            "data": { "allowNsfw": false }
-        }),
-        "httpCall" => {
-            let url = args[1].as_str().expect("TMDB request URL").to_owned();
-            http_urls.push(url.clone());
-            json!({
-                "success": true,
-                "data": {
-                    "status": 200,
-                    "headers": { "content-type": "application/json" },
-                    "body": if url.contains("/search/movie?") {
-                        movie_body.clone()
-                    } else {
-                        "{\"results\":[],\"total_results\":0,\"total_pages\":1}".to_owned()
-                    }
-                }
-            })
-        }
-        other => panic!("unexpected host function {other}"),
+            "data": {
+                "status": 200,
+                "headers": { "content-type": "application/json" },
+                "body": move_body.clone()
+            }
+        })
     });
-    assert!(
-        http_urls.iter().any(|url| url.contains("/search/movie?")),
-        "TMDB requests: {http_urls:?}"
-    );
+    assert_eq!(http_urls, ["https://pokeapi.co/api/v2/move/1"]);
     let response = response.value();
     assert_eq!(response["success"], true, "response: {response}");
     assert_eq!(response["value"], expected_value);
@@ -355,7 +321,7 @@ fn definition_envelopes_use_done_limit_while_values_keep_the_four_mib_limit() {
 
 #[test]
 fn workflow_guard_and_dependency_wrapper_preserve_determinism() {
-    let (compiled, metadata) = compiled_plugin_script("media", "workflow.media-import-application");
+    let (compiled, metadata) = compiled_fixture_script("workflow.greet");
     let mut source = String::from(
         r#"
 import { configureApprovedDependencyRuntime as runnerConfigureDependencyRuntime, withApprovedDependencyRuntime as runnerDependencyRuntime } from "@ryot-app/plugin-backend-sdk/dependency-runtime";
@@ -374,8 +340,8 @@ throw new Error("native workflow guard and dependency wrapper passed");
 "#,
     );
     source.push_str(&compiled);
-    let done = support::spawn(Tier::Data, &[]).execute(
-        Tier::Data,
+    let done = support::spawn(Tier::Core, &[]).execute(
+        Tier::Core,
         &source,
         definition_invocation(metadata, Value::Null, "native-runner-determinism"),
     );

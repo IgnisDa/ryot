@@ -25,7 +25,7 @@ describe("filter schemas", () => {
 						{
 							type: "or",
 							filters: [
-								{ type: "not", filter: { field: "name", value: "squat", operator: "contains" } },
+								{ type: "not", filter: { field: "name", value: "note", operator: "contains" } },
 								{ days: 7, field: "added", operator: "withinLastDays" },
 							],
 						},
@@ -40,8 +40,8 @@ describe("filter schemas", () => {
 		for (const rule of [
 			{ values: [], field: "level", operator: "anyOf" },
 			{ field: "level", operator: "anyOf", value: "beginner" },
-			{ value: "3", field: "reps", operator: "gte" },
-			{ min: 1, field: "reps", operator: "between" },
+			{ value: "3", field: "count", operator: "gte" },
+			{ min: 1, field: "count", operator: "between" },
 			{ field: "added", operator: "before", value: "not-a-date" },
 			{ days: 0, field: "added", operator: "withinLastDays" },
 			{ value: "x", field: "name", operator: "unknown" },

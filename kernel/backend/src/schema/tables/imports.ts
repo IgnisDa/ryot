@@ -125,6 +125,7 @@ export const integrationEventStream = snakeCase.table(
 export const importRun = snakeCase.table(
 	"import_run",
 	{
+		admissionKey: text(),
 		startedAt: timestamptz(),
 		finishedAt: timestamptz(),
 		blockDeadline: timestamptz(),
@@ -184,6 +185,11 @@ export const importRun = snakeCase.table(
 			.where(
 				sql`${table.integrationLot} = 'yank' and ${table.status} in ('pending', 'blocked', 'running', 'cancelling')`,
 			),
+		uniqueIndex("import_run_admission_key_unique").on(
+			table.userId,
+			table.source,
+			table.admissionKey,
+		),
 		check(
 			"import_run_status_check",
 			sql`${table.status} in ('pending', 'blocked', 'expired', 'running', 'cancelling', 'completed', 'failed', 'cancelled')`,

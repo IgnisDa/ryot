@@ -647,7 +647,7 @@ describe("PluginRouter", () => {
 				});
 				const container = renderRouter(channel);
 
-				act(() => channel.sendEntity("show-1", "fixture-show"));
+				act(() => channel.sendEntity("task-1", "fixture-task"));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(container.textContent).toContain("Entity renderer unavailable")),
 				);

@@ -130,8 +130,8 @@ describe("collection request binding", () => {
 
 it("stamps collection page labels with the declaring plugin's namespace", () => {
 	const page = {
-		icon: "film",
-		entitySchemaSlugs: ["movie"],
+		icon: "folder",
+		entitySchemaSlugs: ["item"],
 		route: "/collections/$collectionId/related",
 		label: { key: "collection-page.related.label" },
 	};
@@ -139,7 +139,7 @@ it("stamps collection page labels with the declaring plugin's namespace", () => 
 		bindRecipe(collectionPluginPagesRecipe, { pluginIds: ["plugin-1"] }).decode(
 			rowsResponse(
 				"plugins",
-				[{ pluginId: "plugin-1", packageId: "ryot/media", pages: { related: page } }],
+				[{ pluginId: "plugin-1", pages: { related: page }, packageId: "ryot/fixture" }],
 				{ limit: 100, hasMore: false, nextCursor: null },
 			),
 		),

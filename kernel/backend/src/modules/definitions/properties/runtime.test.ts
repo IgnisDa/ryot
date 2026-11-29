@@ -209,9 +209,9 @@ describe("parseAppSchemaPropertiesSafe - example images", () => {
 	it("accepts remote, local, and S3 image locators with purposes", () => {
 		const result = parseItem({
 			images: [
-				{ type: "remote", purpose: "cover", url: "https://example.com/cover.jpg" },
-				{ type: "local", purpose: "backdrop", key: "permanent/backdrop.jpg" },
-				{ type: "s3", purpose: "still", key: "permanent/still.jpg" },
+				{ type: "remote", purpose: "primary", url: "https://example.com/primary.jpg" },
+				{ type: "local", purpose: "banner", key: "permanent/banner.jpg" },
+				{ type: "s3", purpose: "detail", key: "permanent/detail.jpg" },
 			],
 		});
 

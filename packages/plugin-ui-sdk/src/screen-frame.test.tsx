@@ -92,7 +92,7 @@ function Harness(props: {
 				meta={<p>12 results</p>}
 				hideTitle={props.hideTitle}
 				searchRow={props.searchRow}
-				title={testText("All Shows")}
+				title={testText("All Items")}
 				scrollRootRef={scrollRootRef}
 				safeAreaTop={props.safeAreaTop ?? 0}
 				leading={<button type="button">Open navigation</button>}
@@ -110,17 +110,17 @@ describe("ScreenFrame", () => {
 	it("names the screen exactly once, whatever the breakpoint or bar contents", () => {
 		const compact = render(<Harness compact />);
 
-		expect(screen.getAllByRole("heading", { name: "All Shows" })).toHaveLength(1);
+		expect(screen.getAllByRole("heading", { name: "All Items" })).toHaveLength(1);
 		compact.unmount();
 
-		const searching = render(<Harness compact searchRow={<input aria-label="Search shows" />} />);
+		const searching = render(<Harness compact searchRow={<input aria-label="Search items" />} />);
 
-		expect(screen.getAllByRole("heading", { name: "All Shows" })).toHaveLength(1);
+		expect(screen.getAllByRole("heading", { name: "All Items" })).toHaveLength(1);
 		searching.unmount();
 
 		render(<Harness compact={false} />);
 
-		expect(screen.getAllByRole("heading", { name: "All Shows" })).toHaveLength(1);
+		expect(screen.getAllByRole("heading", { name: "All Items" })).toHaveLength(1);
 	});
 
 	it("draws no bar and observes nothing above the compact breakpoint", () => {
@@ -147,9 +147,9 @@ describe("ScreenFrame", () => {
 	});
 
 	it("replaces the bar row and the title block while a search row is supplied", () => {
-		render(<Harness compact searchRow={<input aria-label="Search shows" />} />);
+		render(<Harness compact searchRow={<input aria-label="Search items" />} />);
 
-		expect(screen.getByLabelText("Search shows")).not.toBeNull();
+		expect(screen.getByLabelText("Search items")).not.toBeNull();
 		expect(screen.queryByText("12 results")).toBeNull();
 		expect(screen.queryByRole("button", { name: "Open navigation" })).toBeNull();
 		expect(bar().hasAttribute("data-solid")).toBe(true);
@@ -157,7 +157,7 @@ describe("ScreenFrame", () => {
 	});
 
 	it("observes the sentinel again once the search row leaves", () => {
-		const searchRow = <input aria-label="Search shows" />;
+		const searchRow = <input aria-label="Search items" />;
 		const { rerender } = render(<Harness compact />);
 
 		act(() => observations[0]?.emit(false));
@@ -176,13 +176,13 @@ describe("ScreenFrame", () => {
 	it("leaves the name to the screen that asks to draw it itself", () => {
 		const compact = render(<Harness compact hideTitle hero={<img alt="Cover" src="art.png" />} />);
 
-		expect(screen.queryByRole("heading", { name: "All Shows" })).toBeNull();
+		expect(screen.queryByRole("heading", { name: "All Items" })).toBeNull();
 		expect(screen.queryByText("12 results")).toBeNull();
 		compact.unmount();
 
 		render(<Harness hideTitle compact={false} />);
 
-		expect(screen.queryByRole("heading", { name: "All Shows" })).toBeNull();
+		expect(screen.queryByRole("heading", { name: "All Items" })).toBeNull();
 	});
 
 	it("holds the bar clear until a hero screen has scrolled its art away", () => {

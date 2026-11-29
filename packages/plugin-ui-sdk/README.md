@@ -23,7 +23,7 @@ Heavy or optional surfaces remain on subpaths:
 | --------------- | ----------------------------------------------------------------- |
 | `./schema-form` | `AppSchema` form and its contract/form dependencies               |
 | `./table`       | Generic data table and column contract                            |
-| `./charts`      | Heatmap, ranked bars, sparkline, measurement and reporting charts |
+| `./charts`      | Heatmap, ranked bars, sparkline, time-series and reporting charts |
 | `./icon`        | The complete registered product icon set                          |
 | `./sync`        | Entity population and translation marks                           |
 | `./tint`        | Best-effort image tint extraction                                 |
@@ -53,7 +53,7 @@ optional confirmed deletion. Callers supply the rating `scale`, `onSave`, option
 submission state, error copy, and an optional `subject` node rendered above the rating for callers
 that let the review target something narrower than the whole entity, and `canSave` to block saving
 while that subject is incomplete; the component does not invoke client capabilities. Collection and
-Media review editors use it with the shared review content model. Drafts remain intact on submission
+plugin review editors use it with the shared review content model. Drafts remain intact on submission
 failure.
 
 ## Visual Foundations
@@ -73,7 +73,7 @@ reserved for things that float: menus, tooltips, and dialogs.
 | Status     | `success`, `danger`, `warning`, `info`, each with a `-soft` background       |
 
 Both themes use warm neutrals; dark cards rely on tone instead of edges. Contrast tests require
-4.5:1 text and 3:1 boundaries. Geist is the UI font; Lora is reserved for page/media titles. Theme
+4.5:1 text and 3:1 boundaries. Geist is the UI font; Lora is reserved for page/entity titles. Theme
 tokens own exact type, radius, and motion values; use roles, not pixel sizes:
 
 | Role                  | Size  | Use                                            |

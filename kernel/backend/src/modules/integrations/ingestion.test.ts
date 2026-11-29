@@ -205,7 +205,7 @@ const runCase = (
 										? [{ key: "token", code: "configuration-required" as const }]
 										: [],
 								plan: {
-									operation: "workflow.media-integration",
+									operation: "workflow.example-integration",
 									selection: { "integration-adapter": options.adapter ?? "integration.fixture" },
 								},
 							},
@@ -215,14 +215,14 @@ const runCase = (
 								contentHash: "hash",
 								pluginId: "plugin-1",
 								pluginRevisionId: "revision-1",
-								slug: "workflow.media-integration",
+								slug: "workflow.example-integration",
 								id: SandboxScriptId.make("script-1"),
 								metadata: {
 									name: "Fixture",
 									capabilities: [],
 									runtimeImports: [],
 									kind: "workflow" as const,
-									slug: "workflow.media-integration",
+									slug: "workflow.example-integration",
 								},
 							},
 							provider: {
@@ -233,7 +233,7 @@ const runCase = (
 								pluginScope: "system" as const,
 								settingsSchema: { fields: {} },
 								installationId: "installation-1",
-								scriptSlug: "workflow.media-integration",
+								scriptSlug: "workflow.example-integration",
 								packageId: ingestionTestRevision.packageId,
 								name: { key: "test.fixture", namespace: "example-plugin" },
 								description: { key: "test.fixture", namespace: "example-plugin" },
@@ -386,7 +386,7 @@ it.effect(
 				"release",
 			]);
 			expect(test.getRun().plan).toEqual({
-				operation: "workflow.media-integration",
+				operation: "workflow.example-integration",
 				selection: { "integration-adapter": "integration.fixture" },
 			});
 		}),
@@ -481,7 +481,7 @@ it.effect(
 				},
 			});
 			expect(test.getRun().plan).toEqual({
-				operation: "workflow.media-integration",
+				operation: "workflow.example-integration",
 				selection: { "integration-adapter": "integration.fixture" },
 			});
 		}),

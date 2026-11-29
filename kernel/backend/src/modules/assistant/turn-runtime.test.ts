@@ -562,7 +562,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("adds installed plugins' instructions to the system prompt", () =>
 		Effect.gen(function* () {
-			const instructions = [{ packageId: "ryot/fitness", instructions: "Weights are kilograms." }];
+			const instructions = [{ packageId: "example/journal", instructions: "Dates are local." }];
 			for (const plugins of [[], instructions]) {
 				const setup = yield* harness({ callRounds: 0, readOnly: true, instructions: plugins });
 				yield* AssistantTurnWorkflow.execute(yield* admit()).pipe(
@@ -571,7 +571,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const prompt = stableStringify(setup.requests[0]?.prompt);
 				expect(prompt).toContain("# Approvals");
 				expect(prompt.includes("# Installed plugins")).toBe(plugins.length > 0);
-				expect(prompt.includes("## ryot/fitness\\n\\nWeights are kilograms.")).toBe(
+				expect(prompt.includes("## example/journal\\n\\nDates are local.")).toBe(
 					plugins.length > 0,
 				);
 			}

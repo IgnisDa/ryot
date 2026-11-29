@@ -1,4 +1,5 @@
 import type {
+	AutomationEntitySnapshot,
 	AutomationEventDraft,
 	AutomationEventSnapshot,
 } from "@ryot-app/contract/modules/automations/lifecycle";
@@ -8,23 +9,19 @@ import {
 	automationInputSchema,
 	automationPolicyInputSchema,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import type {
-	EntityRecord,
-	EntitySchemaRecord,
-	EventRecord,
-	IntegrationRecord,
-} from "@ryot-app/plugin-backend-sdk/core";
+import type { ChangeSet, IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { inMemoryRyotql } from "@ryot-app/ryotql-recipes/test-utils";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 
 const timestamp = "2026-01-01T00:00:00.000Z";
 
+const mediaOwner = "media-owner";
+
 export const execution = { metadata: {}, startedAt: timestamp, sandboxScriptId: "script-test" };
 
-const invocation = {
-	runId: "run-1",
+const policyInvocation = {
 	occurredAt: timestamp,
-	triggerId: "trigger-1",
 	hookSlug: "media.test",
 	executionUserId: "user-1",
 	causation: {
@@ -38,6 +35,8 @@ const invocation = {
 		initiator: { kind: "user", id: "user-1" },
 	},
 };
+
+const invocation = { ...policyInvocation, runId: "run-1", triggerId: "trigger-1" };
 
 export const automationContext = (payload: unknown, overrides: Record<string, unknown> = {}) =>
 	Schema.decodeUnknownEffect(automationInputSchema)({
@@ -62,8 +61,8 @@ export const eventAutomationContext = (
 				occurredAt: timestamp,
 				entitySchemaSlug: "movie",
 				eventSchemaSlug: "event-schema-1",
-				eventSchemaPluginId: PluginId.make("media-owner"),
-				entitySchemaPluginId: PluginId.make("media-owner"),
+				eventSchemaPluginId: PluginId.make(mediaOwner),
+				entitySchemaPluginId: PluginId.make(mediaOwner),
 				...overrides,
 				sessionEntityId: overrides.sessionEntityId ?? null,
 			},
@@ -103,13 +102,16 @@ const policyEventDraft = {
 	sessionEntityId: null,
 	entitySchemaSlug: "movie",
 	eventSchemaSlug: "event-schema-1",
-	eventSchemaPluginId: PluginId.make("media-owner"),
-	entitySchemaPluginId: PluginId.make("media-owner"),
+	eventSchemaPluginId: PluginId.make(mediaOwner),
+	entitySchemaPluginId: PluginId.make(mediaOwner),
 };
 
 const policyInput = (payload: Record<string, unknown>) =>
 	Schema.decodeUnknownEffect(automationPolicyInputSchema)({
-		automation: { ...invocation, payload: { resource: "event", category: "request", ...payload } },
+		automation: {
+			...policyInvocation,
+			payload: { resource: "event", category: "request", ...payload },
+		},
 	}).pipe(Effect.orDie);
 
 export const policyAutomationContext = (
@@ -135,7 +137,9 @@ export const updatePolicyAutomationContext = (
 	});
 };
 
-export const entityRecord = (overrides: Partial<EntityRecord> = {}): EntityRecord => ({
+export const entityRecord = (
+	overrides: Partial<typeof AutomationEntitySnapshot.Encoded> = {},
+): typeof AutomationEntitySnapshot.Encoded => ({
 	id: "entity-1",
 	properties: {},
 	name: "Entity",
@@ -145,43 +149,24 @@ export const entityRecord = (overrides: Partial<EntityRecord> = {}): EntityRecor
 	createdAt: timestamp,
 	updatedAt: timestamp,
 	entitySchemaSlug: "entity-schema-1",
-	entitySchemaPluginId: PluginId.make("media-owner"),
+	entitySchemaPluginId: PluginId.make(mediaOwner),
 	...overrides,
 });
 
-export const entitySchemaRecord = (
-	overrides: Partial<EntitySchemaRecord> = {},
-): EntitySchemaRecord => ({
-	providers: [],
-	icon: "circle",
-	slug: "entity",
-	isBuiltin: true,
-	propertiesSchema: {},
-	id: "entity-schema-1",
-	pluginId: PluginId.make("media-owner"),
-	name: { namespace: "media", key: "test.entity-schema" },
-	...overrides,
-});
-
-export const entitySchemaProvider = (
-	slug: string,
-	providerId: string,
-): EntitySchemaRecord["providers"][number] => ({
-	slug,
-	providerId,
-	name: { namespace: "media", key: "test.provider" },
-});
-
-export const eventRecord = (overrides: Partial<EventRecord> = {}): EventRecord => ({
+export const eventRecord = (
+	overrides: Partial<typeof AutomationEventSnapshot.Encoded> = {},
+): typeof AutomationEventSnapshot.Encoded => ({
 	id: "event-1",
 	properties: {},
 	entityId: "entity-1",
 	createdAt: timestamp,
 	updatedAt: timestamp,
 	occurredAt: timestamp,
-	eventSchemaName: "Progress",
+	sessionEntityId: null,
 	eventSchemaSlug: "event-schema-1",
-	eventSchemaPluginId: PluginId.make("media-owner"),
+	entitySchemaSlug: "entity-schema-1",
+	eventSchemaPluginId: PluginId.make(mediaOwner),
+	entitySchemaPluginId: PluginId.make(mediaOwner),
 	...overrides,
 });
 
@@ -204,6 +189,9 @@ export const integrationRecord = (
 	extraSettings: { disableOnContinuousErrors: false },
 	...overrides,
 });
+
+export const returnedChanges = (result: { readonly changes?: ChangeSet }): ChangeSet =>
+	result.changes ?? {};
 
 export const hostSuccess = <Data>(data: Data) => Effect.succeed(data);
 
@@ -253,16 +241,28 @@ export const httpFailure = (message = "request failed") => Effect.fail({ message
 export const toRecord = (value: unknown): Record<string, unknown> =>
 	isObjectRecord(value) ? value : {};
 
-export const containmentRyotql =
-	(containers: Readonly<Record<string, string>> = {}) =>
-	(document: unknown) => {
-		const requested = JSON.stringify(document);
-		return Effect.succeed(
-			ryotqlRows(
-				"containers",
-				Object.entries(containers)
-					.filter(([childId]) => requested.includes(`"${childId}"`))
-					.map(([childId, containerId]) => ({ childId, containerId })),
-			),
-		);
-	};
+/** Answers the containment reads from `containers`, keyed by child ID, as season and episode links. */
+export const containmentRyotql = (containers: Readonly<Record<string, string>> = {}) =>
+	inMemoryRyotql({
+		pluginId: mediaOwner,
+		tables: {
+			relationship: Object.entries(containers).map(([childId, containerId]) => ({
+				targetEntityId: childId,
+				sourceEntityId: containerId,
+				id: `containment-${childId}`,
+				relationshipSchemaSlug: "show-season-to-show-episode",
+			})),
+		},
+	});
+
+export const integrationPushRyotql = (
+	entity: null | undefined | typeof AutomationEntitySnapshot.Encoded,
+	providerSlugs: Readonly<Record<string, string>>,
+) =>
+	inMemoryRyotql({
+		pluginId: mediaOwner,
+		tables: {
+			entity: entity ? [entity] : [],
+			sandboxProvider: Object.entries(providerSlugs).map(([id, slug]) => ({ id, slug })),
+		},
+	});

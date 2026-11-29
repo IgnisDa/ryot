@@ -134,7 +134,7 @@ describe("filter entitlements", () => {
 		"limits free accounts to one rule without date operators",
 		() =>
 			Effect.gen(function* () {
-				const filter: ViewFilter = { value: "dune", field: "name", operator: "contains" };
+				const filter: ViewFilter = { field: "name", value: "sample", operator: "contains" };
 				mountPluginPage(
 					() => (
 						<FilterRules

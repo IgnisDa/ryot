@@ -452,7 +452,7 @@ describe("plugin client bridge contract", () => {
 					target: {
 						kind: "entity",
 						entityId: "entity-1",
-						entitySchemaSlug: "show",
+						entitySchemaSlug: "task",
 						entitySchemaPluginId: "plugin-1",
 					},
 				}),
@@ -599,7 +599,7 @@ describe("plugin client bridge contract", () => {
 		const entity = {
 			kind: "entity",
 			entityId: "entity-1",
-			entitySchemaSlug: "show",
+			entitySchemaSlug: "task",
 			search: "dialog=details",
 		};
 
@@ -626,7 +626,7 @@ describe("plugin client bridge contract", () => {
 		expect(Result.isFailure(decodeTarget({ path: route.path, search: route.search }))).toBe(true);
 		expect(Result.isFailure(decodeTarget({ ...pluginRoute, extra: true }))).toBe(true);
 		expect(Result.isFailure(decodeTarget({ ...pluginRoute, packageId: undefined }))).toBe(true);
-		expect(Result.isFailure(decodeTarget({ ...targetEntity, entitySchemaSlug: "show" }))).toBe(
+		expect(Result.isFailure(decodeTarget({ ...targetEntity, entitySchemaSlug: "task" }))).toBe(
 			true,
 		);
 		expect(
@@ -674,7 +674,7 @@ describe("plugin client bridge contract", () => {
 				decodeClient({
 					mode: "push",
 					type: "navigate",
-					target: { ...targetEntity, entitySchemaSlug: "show" },
+					target: { ...targetEntity, entitySchemaSlug: "task" },
 				}),
 			),
 		).toBe(true);
@@ -1026,7 +1026,6 @@ describe("plugin client bridge contract", () => {
 					type: "collection-result",
 					requestId: "collection-1",
 					response: {
-						warnings: [],
 						memberOf: {
 							properties: {},
 							id: "relationship-1",

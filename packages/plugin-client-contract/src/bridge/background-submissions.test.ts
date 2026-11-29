@@ -21,7 +21,7 @@ const request = {
 	input: { entityId: "entity-1" },
 	type: "background-operation-request",
 	submittedAt: "2026-10-19T00:00:00.000Z",
-	label: { key: "activity.logged", params: { episode: 3 } },
+	label: { params: { entry: 3 }, key: "activity.logged" },
 };
 
 describe("background submission bridge contract", () => {
@@ -62,7 +62,7 @@ describe("background submission bridge contract", () => {
 	});
 
 	it("accepts only a local message as the label", () => {
-		for (const label of ["Logged episode 3", { key: "Not a key" }]) {
+		for (const label of ["Logged entry 3", { key: "Not a key" }]) {
 			expect(Result.isFailure(decodeClient({ ...request, label }))).toBe(true);
 		}
 	});
@@ -85,7 +85,6 @@ describe("background submission bridge contract", () => {
 		const settled = { submissionId: "s-1", type: "background-operation-settled" };
 		for (const outcome of [
 			{ status: "succeeded" },
-			{ status: "incomplete" },
 			{ status: "failed", reason: "transport" },
 			{ status: "failed", reason: "operation-failed" },
 			{ status: "failed", reason: "malformed-result" },

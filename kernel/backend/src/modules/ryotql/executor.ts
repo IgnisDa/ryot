@@ -43,12 +43,14 @@ import {
 	type PhysicalCatalogTable,
 	physicalJsonElementsTable,
 	type RyotQLExecutionScope,
+	sourceJoinAlias,
 } from "./catalog";
 import {
 	type AliasScope,
 	childScope,
 	conjuncts,
 	correlatedAliasScope,
+	firstGroupKey,
 	hasClosedRootOccursAtRange,
 	jsonKeyColumn,
 	kindResolver,
@@ -58,6 +60,7 @@ import {
 	planQuery,
 	planScopes,
 	type QuerySet,
+	readsRow,
 	referencedGroups,
 } from "./planner";
 
@@ -72,6 +75,8 @@ type Context = {
 	readonly scope: PlannedScope;
 	readonly elementDepth: number;
 	readonly element: string | undefined;
+	/** SQL aliases whose table source's join does not follow them yet. */
+	readonly unjoined?: ReadonlySet<string>;
 };
 type CursorValue =
 	| { readonly value: null; readonly kind: "null" }
@@ -117,6 +122,12 @@ const ownerScope = (scope: PlannedScope, alias: string): PlannedScope => {
 
 const resolveField = (scope: AliasScope, alias: string, field: string) =>
 	resolveCatalogField(lookupTable(scope, alias).table, field, scope.execution);
+
+const joinedColumn = (
+	field: { readonly joined?: string },
+	table: { readonly sqlAlias: string },
+	ctx: Context,
+) => (ctx.unjoined?.has(table.sqlAlias) === true ? undefined : field.joined);
 
 const expressionKind = (expr: ScalarExpression, scope: AliasScope): ScalarKind => {
 	const kind = scalarExpressionKind(expr, scope, kindResolver);
@@ -166,15 +177,32 @@ const safeInputValid = (value: SqlFragment, target: CastTarget) => {
 	return valid;
 };
 
-const inlineCastOperand = (expr: ScalarExpression, scope: AliasScope): boolean => {
+// Dates and `toISOString` instants of years 1-9999 always parse, so their literal casts need no check.
+const isCanonicalTimestamp = (value: string) => {
+	const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+	const instant = new Date(dateOnly ? `${value}T00:00:00.000Z` : value);
+	if (!Number.isFinite(instant.getTime()) || instant.getUTCFullYear() < 1) {
+		return false;
+	}
+	const canonical = instant.toISOString();
+	return dateOnly ? canonical.startsWith(`${value}T`) : canonical === value;
+};
+
+const inlineCastOperand = (expr: ScalarExpression, ctx: Context): boolean => {
 	if (expr.type === "literal" || expr.type === "jsonElement") {
 		return true;
 	}
 	if (expr.type === "jsonPath") {
-		return inlineCastOperand(expr.expr, scope);
+		return inlineCastOperand(expr.expr, ctx);
 	}
+	if (expr.type !== "column") {
+		return false;
+	}
+	const field = resolveField(ctx.scope, expr.tableAlias, expr.field);
 	return (
-		expr.type === "column" && resolveField(scope, expr.tableAlias, expr.field)?.column !== undefined
+		field?.column !== undefined ||
+		(field !== undefined &&
+			joinedColumn(field, lookupTable(ctx.scope, expr.tableAlias), ctx) !== undefined)
 	);
 };
 
@@ -184,7 +212,7 @@ const bindCastOperand = (
 	operand: SqlFragment,
 	cast: (value: SqlFragment) => SqlFragment,
 ) =>
-	inlineCastOperand(expr, ctx.scope)
+	inlineCastOperand(expr, ctx)
 		? cast(operand)
 		: // Subquery operands stay bound; scalar columns must remain visible to join planning.
 			sql`(SELECT ${cast(sql.raw("cast_operand.value"))} FROM (SELECT ${operand} AS value OFFSET 0) cast_operand)`;
@@ -262,6 +290,20 @@ const compileCast = (
 	}
 	if (sourceKind === expr.target) {
 		return compileExpression(expr.expr, ctx);
+	}
+	// A local date renders as a valid date or null, so its cast needs no check.
+	if (expr.target === "date" && expr.expr.type === "localDate") {
+		const date = sql`(${compileExpression(expr.expr, ctx)})::timestamp with time zone`;
+		// A filter would otherwise format a date that reads no row again for every row.
+		return readsRow(expr.expr) ? date : sql`(SELECT ${date})`;
+	}
+	if (
+		expr.target === "date" &&
+		expr.expr.type === "literal" &&
+		typeof expr.expr.value === "string" &&
+		isCanonicalTimestamp(expr.expr.value)
+	) {
+		return sql`${expr.expr.value}::timestamp with time zone`;
 	}
 	if (sourceKind === "json") {
 		if (expr.target === "text") {
@@ -382,6 +424,18 @@ const fusedAggregate = (
 	return group && measure ? qualifiedIdentifier(group.alias, measure.alias) : undefined;
 };
 
+const fusedFirst = (
+	expr: Extract<ScalarExpression, { type: "first" }>,
+	ctx: Context,
+): undefined | SqlFragment => {
+	if (!ctx.fused) {
+		return undefined;
+	}
+	const group = ctx.scope.firsts.get(firstGroupKey(expr));
+	const value = group?.values.get(stableStringify(expr.select));
+	return group && value ? qualifiedIdentifier(group.alias, value.alias) : undefined;
+};
+
 const hoistedKey = (expr: ScalarExpression, ctx: Context): undefined | SqlFragment => {
 	const column = ctx.hoisted ? jsonKeyColumn(expr) : undefined;
 	if (!column) {
@@ -465,7 +519,10 @@ const compileExpression = (expr: ScalarExpression, ctx: Context): SqlFragment =>
 		return fusedAggregate(expr, ctx) ?? compileAggregate(expr, ctx);
 	}
 	if (expr.type === "first") {
-		return compileFirst(expr, ctx, (childCtx) => compileExpression(expr.select, childCtx));
+		return (
+			fusedFirst(expr, ctx) ??
+			compileFirst(expr, ctx, (childCtx) => compileExpression(expr.select, childCtx))
+		);
 	}
 	if (expr.type === "jsonPath") {
 		return sql`NULLIF(jsonb_extract_path(${compileJsonValue(expr.expr, ctx)}, ${sql.join(
@@ -501,6 +558,10 @@ const compileExpression = (expr: ScalarExpression, ctx: Context): SqlFragment =>
 	const field = resolveCatalogField(table.table, expr.field, ctx.scope.execution);
 	if (!field) {
 		throw new Error(`RyotQL compiler received unknown field '${expr.field}'`);
+	}
+	const joined = joinedColumn(field, table, ctx);
+	if (joined !== undefined) {
+		return sql`${sql.raw(sourceJoinAlias(table.sqlAlias))}.${sql.identifier(joined)}`;
 	}
 	const execution = ctx.scope.execution;
 	return field.resolve({
@@ -869,6 +930,7 @@ const catalogSource = (table: PlannedTable, execution: RyotQLExecutionScope) => 
 			source,
 			relation,
 			fields: table.fields,
+			alias: table.sqlAlias,
 			userId: execution.type === "user" ? execution.userId : null,
 		}) ?? { ctes: {}, from: source }
 	);
@@ -878,6 +940,9 @@ const tableSource = (scope: PlannedScope, alias: string, table: PlannedTable) =>
 	const hoisted = scope.hoisted.get(alias);
 	return hoisted ? identifier(hoisted.name) : catalogSource(table, scope.execution).from;
 };
+
+const sourceJoin = (scope: PlannedScope, table: PlannedTable) =>
+	catalogSource(table, scope.execution).join ?? sql``;
 
 const statementCtes = (root: PlannedScope) => {
 	const ctes = new Map<string, SqlFragment>();
@@ -893,9 +958,14 @@ const statementCtes = (root: PlannedScope) => {
 		}
 	}
 	for (const scope of scopes) {
-		const ctx: Context = { ...rootContext(scope), fused: false, hoisted: false };
 		for (const [alias, hoisted] of scope.hoisted) {
 			const table = lookupTable(scope, alias);
+			const ctx: Context = {
+				...rootContext(scope),
+				fused: false,
+				hoisted: false,
+				unjoined: new Set([table.sqlAlias]),
+			};
 			const columns = [
 				sql.raw(`${table.sqlAlias}.*`),
 				...[...hoisted.keys.values()].map(
@@ -975,27 +1045,54 @@ const querySetSql = (
 		}
 		const joined = lookupTable(scope, join.table.alias);
 		const joinType = join.type === "inner" ? sql`INNER JOIN` : sql`LEFT JOIN`;
-		return sql`${joinType} ${tableSource(scope, join.table.alias, joined)} ${sql.raw(joined.sqlAlias)} ON ${condition(join.on, joinCtx)}`;
+		const onCtx: Context = {
+			...joinCtx,
+			unjoined: new Set([...(ctx.unjoined ?? []), joined.sqlAlias]),
+		};
+		return sql`${joinType} ${tableSource(scope, join.table.alias, joined)} ${sql.raw(joined.sqlAlias)} ON ${condition(join.on, onCtx)} ${sourceJoin(scope, joined)}`;
 	});
-	const groups = [...scope.groups].flatMap(([key, group]) =>
-		page?.groups === undefined || page.groups.has(key) ? [group] : [],
-	);
-	const aggregates = groups.map((group) => {
+	const included = <Group>(groups: ReadonlyMap<string, Group>) =>
+		[...groups].flatMap(([key, group]) =>
+			page?.groups === undefined || page.groups.has(key) ? [group] : [],
+		);
+	// A guard reads unguarded laterals only, so guarded ones follow them and skip rows it rejects.
+	const guardCondition = (guard: undefined | Predicate) =>
+		guard ? [compilePredicate(guard, { ...ctx, fused: true })] : [];
+	const aggregates = included(scope.groups).map((group) => {
 		const groupCtx: Context = { ...ctx, scope: group.scope };
 		const measures = [...group.measures.values()].map(
 			({ alias, aggregation }) =>
 				sql`${compileAggregation(aggregation, groupCtx)} AS ${identifier(alias)}`,
 		);
-		return sql`CROSS JOIN LATERAL (SELECT ${sql.join(measures, sql`, `)} ${querySetSql(group.query, groupCtx)}) ${identifier(group.alias)}`;
+		return {
+			guard: group.guard,
+			join: sql`CROSS JOIN LATERAL (SELECT ${sql.join(measures, sql`, `)} ${querySetSql(group.query, groupCtx, guardCondition(group.guard))}) ${identifier(group.alias)}`,
+		};
 	});
+	const firsts = included(scope.firsts).map((group) => {
+		const groupCtx: Context = { ...ctx, fused: true, scope: group.scope };
+		const values = [...group.values.values()].map(
+			({ alias, select }) => sql`${compileExpression(select, groupCtx)} AS ${identifier(alias)}`,
+		);
+		const orders = appendPrimaryKeyOrders(group.query, group.scope, group.orderBy);
+		return {
+			guard: group.guard,
+			join: sql`LEFT JOIN LATERAL (SELECT ${sql.join(values, sql`, `)} ${querySetSql(group.query, groupCtx, guardCondition(group.guard))} ORDER BY ${expressionOrderSql(orders, groupCtx)} LIMIT 1) ${identifier(group.alias)} ON true`,
+		};
+	});
+	const laterals = [...aggregates, ...firsts];
+	const ordered = [
+		...laterals.filter((lateral) => lateral.guard === undefined),
+		...laterals.filter((lateral) => lateral.guard !== undefined),
+	].map((lateral) => lateral.join);
 	const conditions = [
 		...(query.where ? [condition(query.where, ctx)] : []),
 		...additionalConditions,
 	];
 	return sql`
-		FROM ${rootSource} ${sql.raw(root.sqlAlias)}
+		FROM ${rootSource} ${sql.raw(root.sqlAlias)} ${sourceJoin(scope, root)}
 		${sql.join(joins, sql` `)}
-		${sql.join(aggregates, sql` `)}
+		${sql.join(ordered, sql` `)}
 		${conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``}
 	`;
 };
@@ -1397,7 +1494,7 @@ const pagedRoot = (
 		plan,
 	);
 	const root = lookupTable(plan, query.from.alias);
-	if (groups.size === plan.groups.size || root.table.primaryKey.length === 0) {
+	if (groups.size === plan.groups.size + plan.firsts.size || root.table.primaryKey.length === 0) {
 		return undefined;
 	}
 	const keys = root.table.primaryKey.map((field) =>

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect } from "bun:test";
 
+import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
 import { RyotClientError } from "@ryot-app/plugin-client-sdk";
 import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
 import { createTestBackgroundSubmissions } from "@ryot-app/plugin-client-sdk/testing";
-import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { getByRole, getByText, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
@@ -44,7 +44,9 @@ function Probe() {
 const named = (name: string) => activityLogQuery({ target: contextTarget({ name }) });
 
 const mountProbe = (
-	answers: readonly ((document: unknown) => Effect.Effect<unknown, RyotClientError>)[],
+	answers: readonly ((
+		request: PluginExecutionRequest,
+	) => Effect.Effect<unknown, RyotClientError>)[],
 ) => {
 	const background = createTestBackgroundSubmissions();
 	let contexts = 0;
@@ -52,12 +54,10 @@ const mountProbe = (
 		{
 			...background.adapter,
 			watchEntities: () => ({ update: () => undefined, dispose: () => undefined }),
-			query: (document) => {
+			query: (request) => {
 				const answer = answers[contexts] ?? answers[answers.length - 1];
 				contexts += 1;
-				return answer === undefined
-					? named("Heat")(bindTestRequest(document))
-					: answer(bindTestRequest(document));
+				return answer === undefined ? named("Heat")(request) : answer(request);
 			},
 		},
 		<Probe />,
@@ -86,9 +86,9 @@ describe("useQuickLog", () => {
 				const stale = yield* Deferred.make<void>();
 				const fresh = yield* Deferred.make<void>();
 				const mounted = mountProbe([
-					(document) => named("Heat")(document),
-					(document) => Deferred.await(stale).pipe(Effect.andThen(named("Stale")(document))),
-					(document) => Deferred.await(fresh).pipe(Effect.andThen(named("Fresh")(document))),
+					(request) => named("Heat")(request),
+					(request) => Deferred.await(stale).pipe(Effect.andThen(named("Stale")(request))),
+					(request) => Deferred.await(fresh).pipe(Effect.andThen(named("Fresh")(request))),
 				]);
 				unmount = mounted.view.unmount;
 				yield* Effect.promise(() =>
@@ -117,12 +117,13 @@ describe("useQuickLog", () => {
 	for (const [label, refresh, shown] of [
 		[
 			"a successful refresh shows the refreshed context",
-			(document: unknown) => named("Fresh")(document),
+			(request: PluginExecutionRequest) => named("Fresh")(request),
 			"Fresh",
 		],
 		[
 			"a failed refresh keeps the previous context",
-			(_document: unknown) => Effect.fail(new RyotClientError({ reason: "operation-failed" })),
+			(_request: PluginExecutionRequest) =>
+				Effect.fail(new RyotClientError({ reason: "operation-failed" })),
 			"Heat",
 		],
 	] as const) {
@@ -132,8 +133,8 @@ describe("useQuickLog", () => {
 				Effect.gen(function* () {
 					const release = yield* Deferred.make<void>();
 					const mounted = mountProbe([
-						(document) => named("Heat")(document),
-						(document) => Deferred.await(release).pipe(Effect.andThen(refresh(document))),
+						(request) => named("Heat")(request),
+						(request) => Deferred.await(release).pipe(Effect.andThen(refresh(request))),
 					]);
 					unmount = mounted.view.unmount;
 					yield* Effect.promise(() =>

@@ -9,12 +9,12 @@ import { SelectableItem, SelectionBar } from "./selection";
 describe("SelectableItem", () => {
 	it("renders its content untouched outside selection mode", () => {
 		render(
-			<SelectableItem id="item-1" selection={undefined} label={testText("Dune")}>
-				<a href="/dune">Dune</a>
+			<SelectableItem id="item-1" selection={undefined} label={testText("Weekly plan")}>
+				<a href="/weekly-plan">Weekly plan</a>
 			</SelectableItem>,
 		);
 
-		expect(screen.getByRole("link", { name: "Dune" }).closest("[inert]")).toBeNull();
+		expect(screen.getByRole("link", { name: "Weekly plan" }).closest("[inert]")).toBeNull();
 		expect(screen.queryByRole("checkbox")).toBeNull();
 	});
 
@@ -23,16 +23,16 @@ describe("SelectableItem", () => {
 		render(
 			<SelectableItem
 				id="item-1"
-				label={testText("Dune")}
+				label={testText("Weekly plan")}
 				selection={{ toggle: (id) => toggled.push(id), isSelected: (id) => id === "item-1" }}
 			>
-				<a href="/dune">Dune</a>
+				<a href="/weekly-plan">Weekly plan</a>
 			</SelectableItem>,
 		);
 
-		const toggle = screen.getByRole("checkbox", { name: "Select Dune" });
+		const toggle = screen.getByRole("checkbox", { name: "Select Weekly plan" });
 		expect(toggle.getAttribute("aria-checked")).toBe("true");
-		expect(screen.getByRole("link", { name: "Dune" }).closest("[inert]")).not.toBeNull();
+		expect(screen.getByRole("link", { name: "Weekly plan" }).closest("[inert]")).not.toBeNull();
 		fireEvent.click(toggle);
 		expect(toggled).toEqual(["item-1"]);
 	});

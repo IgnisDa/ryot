@@ -60,6 +60,7 @@ export type DeleteImportRunInput = { userId: UserId; runId: ImportRunId };
 export type CreateManualImportRunInput = {
 	userId: UserId;
 	source: ImportRunSource;
+	admissionKey: null | string;
 	pluginInstallationId: null | string;
 	inputSummary: Record<string, unknown>;
 };
@@ -251,12 +252,14 @@ export class ImportsService extends Context.Service<ImportsService>()(
 				workflowScriptId: SandboxScriptId,
 				plan: IngestionPlan,
 				pins: Omit<IngestionPins, "executionId">,
+				admissionKey: null | string,
 			): Effect.fn.Return<CreateImportRunResult, CreateImportRunError> {
 				const fileNames: Record<string, string> = {};
 				const claimedUploadIntentIds: string[] = [];
 				const namedArtifactPaths: Record<string, string> = {};
 				const sourcePayload = buildImportSourcePayload(properties, registered) ?? {};
 				const created = yield* createManualRun({
+					admissionKey,
 					userId: user.id,
 					source: body.source.slug,
 					pluginInstallationId: registered.installationId,
@@ -338,11 +341,13 @@ export class ImportsService extends Context.Service<ImportsService>()(
 					workflowScriptId: SandboxScriptId,
 					plan: IngestionPlan,
 					pins: Omit<IngestionPins, "executionId">,
+					admissionKey: null | string,
 				): Effect.fn.Return<CreateImportRunResult, CreateImportRunError> {
 					const inputSummary = buildImportInputSummary(body.source.slug, {});
 					const sourcePayload = buildImportSourcePayload(properties, registered) ?? {};
 					const run = yield* createManualRun({
 						inputSummary,
+						admissionKey,
 						userId: user.id,
 						source: body.source.slug,
 						pluginInstallationId: registered.installationId,
@@ -362,12 +367,47 @@ export class ImportsService extends Context.Service<ImportsService>()(
 				},
 			);
 
+			const admittedRun = Effect.fn("ImportsService.admittedRun")(function* (
+				user: CurrentUserValue,
+				input: { readonly source: string; readonly admissionKey: string },
+			) {
+				const existing = yield* repository.findRunByAdmissionKey({ ...input, userId: user.id });
+				return existing?.admitted === true ? existing.id : null;
+			});
+
+			/**
+			 * Starts a run of the user's source. A start with `admissionKey` returns the run of the same
+			 * source that key admitted; a run that never finished admission is aborted, as recovery would,
+			 * and the source is admitted again.
+			 */
 			const startImportRun = Effect.fn("ImportsService.startImportRun")(function* (
 				user: CurrentUserValue,
 				body: CreateImportRunBody,
+				options?: { readonly admissionKey: string },
 			): Effect.fn.Return<CreateImportRunResult, CreateImportRunError> {
 				if (body.source.owner.kind === "kernel" && body.source.slug === dataJsonSource) {
+					if (options !== undefined) {
+						return yield* Effect.die(
+							new Error("A data-json import is identified by its submission key"),
+						);
+					}
 					return yield* dataAdmission.startUpload(user, body);
+				}
+				const admissionKey = options?.admissionKey ?? null;
+				if (admissionKey !== null) {
+					const existing = yield* repository.findRunByAdmissionKey({
+						admissionKey,
+						userId: user.id,
+						source: body.source.slug,
+					});
+					if (existing?.admitted === true) {
+						return { id: existing.id };
+					}
+					if (existing !== null) {
+						yield* execution
+							.abortAdmission({ userId: user.id, runId: existing.id })
+							.pipe(Effect.orDie);
+					}
 				}
 				const resolution = yield* importSources.resolveForUser(user.id, body.source);
 				if (!resolution) {
@@ -422,6 +462,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 							evaluated.pins.scriptId,
 							plan,
 							evaluated.pins,
+							admissionKey,
 						)
 					: yield* startSourcePayloadImportRun(
 							user,
@@ -431,6 +472,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 							evaluated.pins.scriptId,
 							plan,
 							evaluated.pins,
+							admissionKey,
 						);
 			});
 
@@ -570,6 +612,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 
 			return {
 				recoverRuns,
+				admittedRun,
 				startImportRun,
 				createManualRun,
 				removeImportRun,
