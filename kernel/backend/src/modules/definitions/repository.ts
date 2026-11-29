@@ -14,6 +14,7 @@ import {
 	definitionRecord,
 	type DefinitionSnapshot,
 	type DefinitionSource,
+	definitionSourceFromSnapshot,
 	type EntityRelationshipDefinitions,
 	type EntitySchemaSnapshot,
 	type EventSchemaDefinition,
@@ -227,16 +228,6 @@ const toEntityRelationshipDefinitions = Effect.fn(function* (rows: {
 		),
 	};
 	return definitions;
-});
-
-const toSource = (snapshot: DefinitionSnapshot): DefinitionSource => ({
-	savedViews: Object.values(snapshot.savedViews),
-	signalSchemas: Object.values(snapshot.signalSchemas),
-	calendarSources: Object.values(snapshot.calendarSources),
-	relationshipSchemas: Object.values(snapshot.relationshipSchemas),
-	entitySchemas: Object.values(snapshot.entitySchemas).map(({ eventSchemas, ...entitySchema }) =>
-		Object.assign({}, entitySchema, { eventSchemas: Object.values(eventSchemas) }),
-	),
 });
 
 const placed = <Row extends { readonly isEffective: boolean }>(
@@ -802,7 +793,7 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 			const readKernelRows = Effect.fn("DefinitionRepository.readKernelRows")(function* () {
 				const kernel = yield* catalog.kernel;
 				const owner = { pluginId: null, packageId: null };
-				return toSource(
+				return definitionSourceFromSnapshot(
 					yield* toSnapshot({
 						calendarSources: [],
 						eventSchemas: kernel.eventSchemas,
