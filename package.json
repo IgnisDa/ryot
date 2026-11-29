@@ -14,13 +14,14 @@
 		"prepare": "effect-tsgo patch --no-typescript --oxlint",
 		"docker:up": "docker compose -f ci/dev/docker-compose.yml up",
 		"docker:down": "docker compose -f ci/dev/docker-compose.yml down",
-		"check:tooling": "node --test ci/oxlint/ryot-plugin.test.mjs ci/oxlint/import-boundaries.test.mjs ci/images/preview-source.test.cjs && bun ci/workspace-coverage.ts",
+		"check:tooling": "node --test ci/oxlint/ryot-plugin.test.mjs ci/oxlint/import-boundaries.test.mjs ci/images/preview-source.test.cjs && bun ci/workspace-coverage.ts && bun ci/duplicate-functions.ts",
 		"check": "bun run check:tooling && turbo check check:references && bun --check"
 	},
 	"devDependencies": {
 		"@effect/tsgo": "0.67.1",
 		"bun-types": "1.4.4",
 		"eslint-plugin-perfectionist": "5.13.0",
+		"oxc-parser": "0.120.0",
 		"oxlint": "1.91.0",
 		"oxlint-tsgolint": "7.0.2005",
 		"tsconfig-moon": "1.4.2",
