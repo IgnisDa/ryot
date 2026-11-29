@@ -31,6 +31,7 @@ import { integrationTitle } from "#/modules/integrations/presentation";
 import { integrationProviderNames } from "#/modules/integrations/provider-selection";
 import { integrationDetailQuery, integrationProvidersQuery } from "#/modules/integrations/service";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
+import { LoadErrorState } from "#/modules/ui/load-error-state";
 import {
 	isTerminalRunStatus,
 	runDurationLabel,
@@ -97,6 +98,17 @@ function ImportRunPending() {
 	);
 }
 
+function ImportRunLoadErrorBody(props: { readonly onRetry: () => void }) {
+	const t = useT();
+	return (
+		<LoadErrorState
+			onRetry={props.onRetry}
+			title={t(kernelMessage("client.imports.run-load-error.title"))}
+			detail={t(kernelMessage("client.imports.run-load-error.detail"))}
+		/>
+	);
+}
+
 function ImportRunFrame(props: RunFrameProps) {
 	if (props.integrationId !== undefined) {
 		return <IntegrationRunFrame {...props} integrationId={props.integrationId} />;
@@ -124,27 +136,6 @@ function ImportRunNotFound() {
 				detail={t(kernelMessage("client.route.settings.import-run.not-found-detail"))}
 			/>
 		</ImportRunFrame>
-	);
-}
-
-function ImportRunLoadErrorBody(props: { readonly onRetry: () => void }) {
-	const t = useT();
-	return (
-		<StatusState
-			detailTone="danger"
-			className="rounded-xl border border-border bg-surface p-6"
-			title={t(kernelMessage("client.imports.run-load-error.title"))}
-			detail={t(kernelMessage("client.imports.run-load-error.detail"))}
-			action={
-				<button
-					type="button"
-					onClick={props.onRetry}
-					className="min-h-11 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-text"
-				>
-					{t(kernelMessage("common.action.try-again"))}
-				</button>
-			}
-		/>
 	);
 }
 

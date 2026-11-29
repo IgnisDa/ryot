@@ -34,7 +34,7 @@ export function NotificationTestOutcome(props: { readonly id: string }) {
 				: outcomeLabels[result.outcome];
 	}
 	return (
-		<p role="status" className="mt-3 text-sm text-muted-foreground">
+		<p role="status" className="mt-3 text-sm text-text-muted">
 			{t(detail)}
 		</p>
 	);

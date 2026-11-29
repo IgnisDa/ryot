@@ -5,7 +5,7 @@ import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import type { ImportRunSummary } from "@ryot-app/ryotql-recipes/import-runs";
 
 import { importRunProvenanceLabel } from "#/modules/imports/run-presentation";
-import { StatusState } from "#/modules/ui/status-state";
+import { LoadErrorState } from "#/modules/ui/load-error-state";
 
 import { IngestionIssues, useIngestionIssues } from "./ingestion-issues";
 import { IngestionRunReport, IngestionRunTechnicalDetails } from "./ingestion-run-report";
@@ -25,16 +25,10 @@ export function ImportRunView(props: ImportRunViewProps) {
 	const t = useT();
 	if (props.state.status === "failed") {
 		return (
-			<StatusState
-				detailTone="danger"
-				className="rounded-xl border border-border bg-surface p-6"
+			<LoadErrorState
+				onRetry={props.onRetry}
 				title={t(kernelMessage("client.imports.run-load-error.title"))}
 				detail={t(kernelMessage("client.imports.run-load-error.detail"))}
-				action={
-					<Button type="button" variant="secondary" onClick={props.onRetry}>
-						{t(kernelMessage("common.action.try-again"))}
-					</Button>
-				}
 			/>
 		);
 	}

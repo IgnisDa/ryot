@@ -9,7 +9,7 @@ import {
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
-import { Button, DestructiveConfirmation, Menu, type MenuItem } from "@ryot-app/plugin-ui-sdk";
+import { DestructiveConfirmation, Menu, type MenuItem } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { type SchemaFormValues, useSchemaForm } from "@ryot-app/plugin-ui-sdk/schema-form";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
@@ -43,6 +43,7 @@ import {
 } from "#/modules/integrations/service";
 import { useIngestionCatalogRefresh } from "#/modules/plugins/catalog/provider";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
+import { LoadErrorState } from "#/modules/ui/load-error-state";
 import { isTerminalRunStatus } from "#/modules/ui/run/run-status";
 import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
@@ -129,6 +130,20 @@ function DemoIntegrationDetail() {
 	);
 }
 
+function IntegrationLoadError() {
+	const t = useT();
+	const router = useRouter();
+	return (
+		<IntegrationFrame title={t(kernelMessage("client.route.settings.integration.title"))}>
+			<LoadErrorState
+				onRetry={() => void router.load()}
+				title={t(kernelMessage("client.route.settings.integration.load-failed-title"))}
+				detail={t(kernelMessage("client.route.settings.integration.load-failed-detail"))}
+			/>
+		</IntegrationFrame>
+	);
+}
+
 function IntegrationNotFound() {
 	const t = useT();
 	return (
@@ -138,26 +153,6 @@ function IntegrationNotFound() {
 				icon={<AppIcon size={36} name="search-x" className="text-text-subtle" />}
 				title={t(kernelMessage("client.route.settings.integration.not-found-title"))}
 				detail={t(kernelMessage("client.route.settings.integration.not-found-detail"))}
-			/>
-		</IntegrationFrame>
-	);
-}
-
-function IntegrationLoadError() {
-	const t = useT();
-	const router = useRouter();
-	return (
-		<IntegrationFrame title={t(kernelMessage("client.route.settings.integration.title"))}>
-			<StatusState
-				detailTone="danger"
-				className="rounded-xl border border-border bg-surface p-6"
-				title={t(kernelMessage("client.route.settings.integration.load-failed-title"))}
-				detail={t(kernelMessage("client.route.settings.integration.load-failed-detail"))}
-				action={
-					<Button type="button" variant="secondary" onClick={() => void router.load()}>
-						{t(kernelMessage("common.action.try-again"))}
-					</Button>
-				}
 			/>
 		</IntegrationFrame>
 	);
