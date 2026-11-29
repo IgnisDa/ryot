@@ -6,6 +6,7 @@ import type {
 	TableReference,
 } from "@ryot-app/contract/modules/ryotql/authored";
 import { SignalSchemaSlug } from "@ryot-app/contract/schema/brands";
+import { propertyDate } from "@ryot-app/plugin-kit/ryotql";
 import {
 	and,
 	castDate,
@@ -18,7 +19,6 @@ import {
 	field,
 	gt,
 	inArray,
-	jsonPath,
 	literal,
 	not,
 	schemaOwnerPredicate,
@@ -120,11 +120,7 @@ const episodeReleases = (
 		joins: source.parentJoins,
 		instantAt: source.time.instant,
 		...(config.kind === "show"
-			? {
-					confirmedAt: castDate(
-						jsonPath(column(source.episode, "properties"), "airingConfirmedAt"),
-					),
-				}
+			? { confirmedAt: propertyDate(source.episode, "airingConfirmedAt") }
 			: {}),
 		slug: `${config.kind}-episode-releases`,
 		occurrence: column(source.episode, "id"),

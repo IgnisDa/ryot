@@ -9,6 +9,9 @@ import {
 	IsoDateString,
 	literal,
 	parameters,
+	propertyBoolean,
+	propertyJson,
+	propertyText,
 	type Recipe,
 	schemaOwnerPredicate,
 	selectedField,
@@ -19,7 +22,7 @@ import {
 import { EventId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import { MediaPosition } from "./consumption";
-import { propertyBoolean, propertyJson, propertyText, type Table } from "./entity-selections";
+import type { Table } from "./entity-selections";
 import { eventSchemaIsOneOf, mediaReviewEventSelection } from "./media-recipes";
 import { mediaReviewConsumptionSlugs } from "./media-review-operations";
 import { catalogMessage } from "./messages.generated";

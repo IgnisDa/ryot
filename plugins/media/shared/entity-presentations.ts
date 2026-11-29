@@ -13,19 +13,16 @@ import {
 	jsonElement,
 	jsonPath,
 	literal,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	selectedField,
 	type SelectedRowsSource,
 	selectedRowsSource,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
 
-import {
-	entityIdentitySelection,
-	propertyJson,
-	propertyNumber,
-	propertyText,
-	type Table,
-} from "./entity-selections";
+import { syncedEntityIdentitySelection, type Table } from "./entity-selections";
 import { type MediaImage, MediaImageAssetSchema, MediaImageSchema } from "./media-image";
 import { averageUserRating } from "./user-rating";
 
@@ -131,7 +128,7 @@ const secondaryExpression = (media: Table, slug: string) => {
 };
 
 const mediaEntitySelection = (media: Table, slug: string) => ({
-	...entityIdentitySelection(media),
+	...syncedEntityIdentitySelection(media),
 	...mediaPresentationImageSelection(media, mediaArtworkPurpose(slug)),
 	primary: selectedField(primaryExpression(media, slug), Schema.NullOr(Schema.String)),
 	secondary: selectedField(secondaryExpression(media, slug), Schema.NullOr(Schema.String)),

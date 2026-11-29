@@ -8,6 +8,7 @@ export { JsonValue } from "@ryot-app/contract/schema/json";
 export { IsoDateString } from "@ryot-app/ryotql-recipes/codecs";
 export { withinPeriod } from "@ryot-app/ryotql-recipes/periods";
 export { librarySearchQuery } from "@ryot-app/ryotql-recipes/library-search";
+export { entityIdentitySelection } from "@ryot-app/ryotql-recipes/entity-identity";
 export { entityEventScopeRevisionRecipe } from "@ryot-app/ryotql-recipes/event-scope";
 export type { PluginRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
 export type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
@@ -38,6 +39,14 @@ export {
 	eventOrderAscending,
 	eventOrderDescending,
 } from "@ryot-app/ryotql-recipes/event-expressions";
+export {
+	property,
+	propertyDate,
+	propertyJson,
+	propertyText,
+	propertyNumber,
+	propertyBoolean,
+} from "@ryot-app/ryotql-recipes/properties";
 export {
 	ProjectionProcessing,
 	projectionProcessing,

@@ -1,11 +1,9 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
 import {
 	and,
-	castBoolean,
-	castJson,
-	castNumber,
 	castText,
 	column,
+	entityIdentitySelection,
 	eq,
 	exists,
 	join,
@@ -15,7 +13,7 @@ import {
 	type SelectedRow,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import { EnrichmentState, EntityId, EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
+import { EnrichmentState } from "@ryot-app/plugin-kit/schema";
 
 import { entitySchemaIs, sameSchemaOwner } from "./lifecycle-expressions";
 
@@ -35,27 +33,16 @@ export const entitySyncSelection = (entity: Table) => ({
 
 export type EntitySyncFields = SelectedRow<ReturnType<typeof entitySyncSelection>>;
 
-export const entityIdentitySelection = (entity: Table) => ({
-	id: selectedField(column(entity, "id"), EntityId),
-	name: selectedField(column(entity, "name"), Schema.String),
-	schemaSlug: selectedField(column(entity, "entitySchemaSlug"), EntitySchemaSlug),
+export const syncedEntityIdentitySelection = (entity: Table) => ({
+	...entityIdentitySelection(entity),
 	...entitySyncSelection(entity),
 });
 
 type PropertyPath =
 	Parameters<typeof jsonPath> extends readonly [unknown, ...infer Path] ? Path : never;
 
-export const propertyJson = (entity: Table, ...path: PropertyPath) =>
-	castJson(jsonPath(column(entity, "properties"), ...path));
-
 export const propertyText = (entity: Table, ...path: PropertyPath) =>
 	castText(jsonPath(column(entity, "properties"), ...path));
-
-export const propertyNumber = (entity: Table, ...path: PropertyPath) =>
-	castNumber(jsonPath(column(entity, "properties"), ...path));
-
-export const propertyBoolean = (entity: Table, ...path: PropertyPath) =>
-	castBoolean(jsonPath(column(entity, "properties"), ...path));
 
 export type LibraryLinkSlug = "in-media-library" | "media-monitoring";
 

@@ -1,7 +1,6 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
-import { selectedField } from "@ryot-app/plugin-kit/ryotql";
+import { propertyBoolean, selectedField } from "@ryot-app/plugin-kit/ryotql";
 
-import { propertyBoolean } from "./entity-selections";
 import {
 	mediaFlatRecipes,
 	mediaNumberField,

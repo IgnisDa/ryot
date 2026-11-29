@@ -8,6 +8,7 @@ export { JsonValue } from "@ryot-app/contract/schema/json";
 export { IsoDateString } from "@ryot-app/ryotql-recipes/codecs";
 export { withinPeriod } from "@ryot-app/ryotql-recipes/periods";
 export { librarySearchQuery } from "@ryot-app/ryotql-recipes/library-search";
+export { entityIdentitySelection } from "@ryot-app/ryotql-recipes/entity-identity";
 export {
 	now,
 	sort,
@@ -17,18 +18,26 @@ export {
 	aggregateSort,
 	reportingTimeZone,
 } from "@ryot-app/ryotql/authoring";
-
 export {
 	type FoldDeclarations,
 	foldEventImageSelection,
 	foldSubjectEventPredicate,
 } from "@ryot-app/ryotql-recipes/fold-events";
+
 export {
 	eventIsAfter,
 	latestEventField,
 	eventOrderAscending,
 	eventOrderDescending,
 } from "@ryot-app/ryotql-recipes/event-expressions";
+export {
+	property,
+	propertyDate,
+	propertyJson,
+	propertyText,
+	propertyNumber,
+	propertyBoolean,
+} from "@ryot-app/ryotql-recipes/properties";
 export {
 	ProjectionProcessing,
 	projectionProcessing,

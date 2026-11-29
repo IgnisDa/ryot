@@ -1,7 +1,6 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
-import { type Recipe, selectedField } from "@ryot-app/plugin-kit/ryotql";
+import { propertyNumber, type Recipe, selectedField } from "@ryot-app/plugin-kit/ryotql";
 
-import { propertyNumber } from "../../../shared/entity-selections";
 import {
 	mediaFlatRecipes,
 	mediaUnlinkedCreatorsOverviewQueries,

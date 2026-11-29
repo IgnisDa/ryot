@@ -28,6 +28,10 @@ import {
 	parameters,
 	projectionProcessingState,
 	projectionStatusMeasures,
+	propertyDate,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	reportingGroupingExpression,
 	reportingParameterFields,
 	reportingParameters,
@@ -43,7 +47,6 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import { type PluginIdentityReference, REPORTING_BUCKET_LIMIT } from "@ryot-app/plugin-kit/schema";
 
-import { property, propertyDate, propertyJson, propertyNumber } from "./entity-selections";
 import { personalBestAwardCount, workoutSetMetric, workoutSetVolume } from "./fitness-metrics";
 import { catalogMessage } from "./messages.generated";
 import {
@@ -587,7 +590,7 @@ export const fitnessMeasurementTrendRecipe = (structural: {
 					),
 				},
 				groupBy: {
-					unit: selectedField(property(metric, "unit"), Schema.NullOr(Schema.String)),
+					unit: selectedField(propertyText(metric, "unit"), Schema.NullOr(Schema.String)),
 					at: selectedField(
 						reportingGroupingExpression((bucket) =>
 							dateBucket(column(reading, "occurredAt"), {
@@ -665,8 +668,8 @@ export const fitnessMeasurementReadingsRecipe = (structural: {
 					id: selectedField(column(reading, "id"), Schema.String),
 					value: selectedField(propertyNumber(reading, "value"), Schema.Finite),
 					occurredAt: selectedField(column(reading, "occurredAt"), Schema.String),
-					unit: selectedField(property(metric, "unit"), Schema.NullOr(Schema.String)),
-					comment: selectedField(property(entry, "comment"), Schema.NullOr(Schema.String)),
+					unit: selectedField(propertyText(metric, "unit"), Schema.NullOr(Schema.String)),
+					comment: selectedField(propertyText(entry, "comment"), Schema.NullOr(Schema.String)),
 					entryId: selectedField(column(reading, "sessionEntityId"), Schema.NullOr(Schema.String)),
 				},
 			}),

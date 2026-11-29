@@ -4,6 +4,7 @@ import {
 	ascending,
 	column,
 	defineRecipe,
+	propertyJson,
 	schemaOwnerPredicate,
 	selectedField,
 	selectedOptionalRow,
@@ -11,7 +12,7 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import { entityId, propertyJson } from "./entity-selections";
+import { entityId } from "./entity-selections";
 import { MediaImageListSchema } from "./media-image";
 import { mediaEntityParameters } from "./query-parameters";
 

@@ -12,6 +12,7 @@ import {
 	join,
 	literal,
 	parameters,
+	propertyText,
 	type Recipe,
 	schemaOwnerPredicate,
 	selectedField,
@@ -21,7 +22,7 @@ import {
 import { EventId } from "@ryot-app/plugin-kit/schema";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import { propertyText, type Table } from "./entity-selections";
+import type { Table } from "./entity-selections";
 import { ListStatePropertiesSchema } from "./list-state";
 import { catalogMessage } from "./messages.generated";
 

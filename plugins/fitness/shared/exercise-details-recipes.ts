@@ -23,6 +23,10 @@ import {
 	measureDescending,
 	NullableNumber,
 	parameters,
+	propertyDate,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	type Recipe,
 	reportingTimeZone,
 	schemaOwnerPredicate,
@@ -36,15 +40,7 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import {
-	projectionNumber,
-	projectionProperty,
-	property,
-	propertyDate,
-	propertyJson,
-	propertyNumber,
-	workoutDatesSelection,
-} from "./entity-selections";
+import { projectionNumber, projectionProperty, workoutDatesSelection } from "./entity-selections";
 import {
 	exerciseForceSchema,
 	exerciseKindSchema,
@@ -92,7 +88,7 @@ const bestWeightAtLeast = (set: Table, reps: number) =>
 		"maximum",
 		conditional(
 			and(
-				eq(property(set, "exerciseKind"), literal("reps_and_weight")),
+				eq(propertyText(set, "exerciseKind"), literal("reps_and_weight")),
 				gte(workoutSetMetric(set, "reps"), literal(reps)),
 			),
 			propertyNumber(set, "weight"),
@@ -120,8 +116,8 @@ const totalsQuery = (reference: PluginIdentityReference, exerciseId: Parameters<
 			reps: numberMeasure("sum", workoutSetMetric(set, "reps")),
 			duration: numberMeasure("sum", workoutSetMetric(set, "duration")),
 			distance: numberMeasure("sum", workoutSetMetric(set, "distance")),
-			warmUpSets: countIf(eq(property(set, "setLot"), literal("warm_up"))),
-			failureSets: countIf(eq(property(set, "setLot"), literal("failure"))),
+			warmUpSets: countIf(eq(propertyText(set, "setLot"), literal("warm_up"))),
+			failureSets: countIf(eq(propertyText(set, "setLot"), literal("failure"))),
 			lastAt: selectedMeasure(
 				{ function: "maximum", expr: propertyDate(workout, "startedAt") },
 				nullableString,
@@ -228,7 +224,7 @@ const personalBestsQuery = (
 			weight: selectedField(propertyNumber(set, "weight"), NullableNumber),
 			duration: selectedField(workoutSetMetric(set, "duration"), NullableNumber),
 			distance: selectedField(workoutSetMetric(set, "distance"), NullableNumber),
-			exerciseKind: selectedField(property(set, "exerciseKind"), exerciseKindSchema),
+			exerciseKind: selectedField(propertyText(set, "exerciseKind"), exerciseKindSchema),
 			personalBests: selectedField(
 				projectionProperty(set, "personalBests"),
 				Schema.Array(PersonalBestSchema),
@@ -288,8 +284,8 @@ const sessionsQuery = (
 					duration: selectedField(propertyNumber(set, "duration"), NullableNumber),
 					distance: selectedField(propertyNumber(set, "distance"), NullableNumber),
 					setOrder: selectedField(propertyNumber(set, "setOrder"), NullableNumber),
-					exerciseKind: selectedField(property(set, "exerciseKind"), exerciseKindSchema),
-					setLot: selectedField(property(set, "setLot"), Schema.NullOr(WorkoutSetLotSchema)),
+					exerciseKind: selectedField(propertyText(set, "exerciseKind"), exerciseKindSchema),
+					setLot: selectedField(propertyText(set, "setLot"), Schema.NullOr(WorkoutSetLotSchema)),
 				},
 			}),
 		},
@@ -312,12 +308,12 @@ const setNotesQuery = (
 		where: and(
 			exerciseSets(reference, set, exerciseId),
 			entitySchemaPredicate(workout, "workout", reference),
-			isNotNull(property(set, "note")),
+			isNotNull(propertyText(set, "note")),
 		),
 		selection: {
 			...workoutOf(workout),
 			id: selectedField(column(set, "id"), Schema.String),
-			note: selectedField(property(set, "note"), Schema.String),
+			note: selectedField(propertyText(set, "note"), Schema.String),
 			setOrder: selectedField(propertyNumber(set, "setOrder"), NullableNumber),
 		},
 	});
@@ -371,7 +367,7 @@ const notesQuery = (reference: PluginIdentityReference, exerciseId: Parameters<t
 		),
 		selection: {
 			id: selectedField(column(note, "id"), Schema.String),
-			text: selectedField(property(note, "text"), nullableString),
+			text: selectedField(propertyText(note, "text"), nullableString),
 			updatedAt: selectedField(column(note, "updatedAt"), Schema.String),
 			occurredAt: selectedField(column(note, "occurredAt"), Schema.String),
 			rating: selectedField(propertyNumber(note, "rating"), NullableNumber),
@@ -397,12 +393,12 @@ const exerciseQuery = (
 			id: selectedField(column(exercise, "id"), Schema.String),
 			name: selectedField(column(exercise, "name"), Schema.String),
 			userId: selectedField(column(exercise, "userId"), nullableString),
-			kind: selectedField(property(exercise, "kind"), Schema.NullOr(exerciseKindSchema)),
-			force: selectedField(property(exercise, "force"), Schema.NullOr(exerciseForceSchema)),
-			level: selectedField(property(exercise, "level"), Schema.NullOr(exerciseLevelSchema)),
+			kind: selectedField(propertyText(exercise, "kind"), Schema.NullOr(exerciseKindSchema)),
+			force: selectedField(propertyText(exercise, "force"), Schema.NullOr(exerciseForceSchema)),
+			level: selectedField(propertyText(exercise, "level"), Schema.NullOr(exerciseLevelSchema)),
 			images: selectedField(propertyJson(exercise, "images"), Schema.NullOr(ImageLocatorsSchema)),
 			mechanic: selectedField(
-				property(exercise, "mechanic"),
+				propertyText(exercise, "mechanic"),
 				Schema.NullOr(exerciseMechanicSchema),
 			),
 			instructions: selectedField(

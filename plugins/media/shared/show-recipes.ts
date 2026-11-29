@@ -12,6 +12,9 @@ import {
 	literal,
 	maximum,
 	parameters,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	relationshipSchemaPredicate,
 	selectedField,
 	selectedOptionalRow,
@@ -21,14 +24,7 @@ import {
 import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import { mediaPresentationImageSelection } from "./entity-presentations";
-import {
-	entityId,
-	entityIdentitySelection,
-	propertyJson,
-	propertyNumber,
-	propertyText,
-	type Table,
-} from "./entity-selections";
+import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";
 import {
 	episodicCoverageSelection,
 	episodicEpisodeMembership,
@@ -199,7 +195,7 @@ const showSeasonRows = (input: {
 			),
 		],
 		selection: {
-			...entityIdentitySelection(season),
+			...syncedEntityIdentitySelection(season),
 			seasonNumber: selectedField(seasonNumber, Schema.Finite),
 			...mediaPresentationImageSelection(season),
 			releaseDate: selectedField(propertyText(season, "releaseDate"), Schema.NullOr(Schema.String)),
@@ -245,7 +241,7 @@ export const showSeasonsRecipe = (structural: { readonly reference: PluginIdenti
 					entityId(entity, input.entityId),
 				),
 				selection: {
-					...entityIdentitySelection(entity),
+					...syncedEntityIdentitySelection(entity),
 					...showSeasonMetadata(entity),
 					episodeOrders: selectedField(
 						propertyJson(entity, "episodeOrders"),

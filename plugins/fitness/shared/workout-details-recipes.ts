@@ -16,6 +16,10 @@ import {
 	NullableNumber,
 	parameters,
 	ProjectionProcessing,
+	propertyDate,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	type Recipe,
 	schemaOwnerPredicate,
 	selectedField,
@@ -27,14 +31,7 @@ import {
 import { LocalAssetLocator, RemoteAssetLocator, S3AssetLocator } from "@ryot-app/plugin-kit/schema";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import {
-	projectionNumber,
-	projectionProperty,
-	property,
-	propertyDate,
-	propertyJson,
-	propertyNumber,
-} from "./entity-selections";
+import { projectionNumber, projectionProperty } from "./entity-selections";
 import { exerciseKindSchema } from "./exercise-kinds";
 import { workoutSetMetric, workoutSetVolume } from "./fitness-metrics";
 import { catalogMessage } from "./messages.generated";
@@ -193,7 +190,7 @@ export const workoutDetailsExercisesRecipe = (input: {
 					defaultDurationUnit: selectedField(
 						first(membership, {
 							orderBy: [ascending(column(membership, "id"))],
-							select: property(membership, "defaultDurationUnit"),
+							select: propertyText(membership, "defaultDurationUnit"),
 							where: and(
 								schemaOwnerPredicate(membership, "relationshipSchemaPluginId", input.reference),
 								eq(column(membership, "relationshipSchemaSlug"), literal("in-fitness-library")),
@@ -249,16 +246,16 @@ export const workoutDetailsSetsRecipe = (input: {
 				selection: {
 					...setMeasurementsSelection(set),
 					id: selectedField(column(set, "id"), Schema.String),
-					note: selectedField(property(set, "note"), nullableString),
+					note: selectedField(propertyText(set, "note"), nullableString),
 					rpe: selectedField(propertyNumber(set, "rpe"), NullableNumber),
 					exerciseId: selectedField(column(set, "entityId"), Schema.String),
 					oneRm: selectedField(projectionNumber(set, "oneRm"), NullableNumber),
 					restTime: selectedField(propertyNumber(set, "restTime"), NullableNumber),
 					setOrder: selectedField(propertyNumber(set, "setOrder"), NullableNumber),
 					confirmedAt: selectedField(propertyDate(set, "confirmedAt"), nullableString),
-					exerciseKind: selectedField(property(set, "exerciseKind"), exerciseKindSchema),
-					setLot: selectedField(property(set, "setLot"), Schema.NullOr(WorkoutSetLotSchema)),
+					exerciseKind: selectedField(propertyText(set, "exerciseKind"), exerciseKindSchema),
 					recordStatus: selectedField(column(set, "projectionStatus"), ProjectionProcessing),
+					setLot: selectedField(propertyText(set, "setLot"), Schema.NullOr(WorkoutSetLotSchema)),
 					personalBests: selectedField(
 						projectionProperty(set, "personalBests"),
 						Schema.NullOr(Schema.Array(PersonalBestSchema)),

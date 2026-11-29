@@ -5,14 +5,18 @@ import {
 	column,
 	defineRecipe,
 	descending,
+	entityIdentitySelection,
 	entitySchemaPredicate,
 	eq,
 	isNotNull,
 	join,
-	jsonPath,
 	JsonValue,
 	literal,
 	parameters,
+	property,
+	propertyDate,
+	propertyNumber,
+	propertyText,
 	type Recipe,
 	reportingParameterFields,
 	reportingPeriodPredicate,
@@ -24,13 +28,7 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import {
-	entityIdentitySelection,
-	property,
-	propertyDate,
-	propertyNumber,
-	workoutDatesSelection,
-} from "./entity-selections";
+import { workoutDatesSelection } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";
 import { exerciseEquipmentInclude } from "./taxonomy-recipes";
 
@@ -38,7 +36,7 @@ type Table = Parameters<typeof column>[0];
 export const workoutSelection = (entity: Table) => ({
 	...entityIdentitySelection(entity),
 	...workoutDatesSelection(entity),
-	comment: selectedField(property(entity, "comment"), Schema.NullOr(Schema.String)),
+	comment: selectedField(propertyText(entity, "comment"), Schema.NullOr(Schema.String)),
 	caloriesBurnt: selectedField(
 		propertyNumber(entity, "caloriesBurnt"),
 		Schema.NullOr(Schema.Finite),
@@ -48,7 +46,7 @@ export const workoutSelection = (entity: Table) => ({
 const workoutTemplateSelection = (entity: Table) => ({
 	...entityIdentitySelection(entity),
 	createdAt: selectedField(column(entity, "createdAt"), Schema.String),
-	comment: selectedField(property(entity, "comment"), Schema.NullOr(Schema.String)),
+	comment: selectedField(propertyText(entity, "comment"), Schema.NullOr(Schema.String)),
 });
 
 export const workoutTemplateInclude = (parent: Table, limit: number) => {
@@ -127,6 +125,12 @@ export const exerciseListRecipe = (input: { readonly reference: PluginIdentityRe
 				limit: 100,
 				orderBy: [ascending(column(entity, "name"))],
 				include: { equipment: exerciseEquipmentInclude(entity) },
+				selection: {
+					...entityIdentitySelection(entity),
+					image: selectedField(property(entity, "images", 0), Schema.NullOr(JsonValue)),
+					kind: selectedField(propertyText(entity, "kind"), Schema.NullOr(Schema.String)),
+					level: selectedField(propertyText(entity, "level"), Schema.NullOr(Schema.String)),
+				},
 				where: and(
 					entitySchemaPredicate(entity, "exercise", input.reference),
 					inputParameters.whenSet(
@@ -138,15 +142,6 @@ export const exerciseListRecipe = (input: { readonly reference: PluginIdentityRe
 						eq(column(entity, "name"), inputParameters.value("name")),
 					),
 				),
-				selection: {
-					...entityIdentitySelection(entity),
-					kind: selectedField(property(entity, "kind"), Schema.NullOr(Schema.String)),
-					level: selectedField(property(entity, "level"), Schema.NullOr(Schema.String)),
-					image: selectedField(
-						jsonPath(column(entity, "properties"), "images", 0),
-						Schema.NullOr(JsonValue),
-					),
-				},
 			}),
 		},
 	});
@@ -171,7 +166,7 @@ export const measurementEntryListRecipe = (input: {
 				selection: {
 					id: selectedField(column(entry, "id"), Schema.String),
 					occurredAt: selectedField(propertyDate(entry, "occurredAt"), Schema.String),
-					comment: selectedField(property(entry, "comment"), Schema.NullOr(Schema.String)),
+					comment: selectedField(propertyText(entry, "comment"), Schema.NullOr(Schema.String)),
 				},
 			}),
 		},

@@ -1,24 +1,25 @@
 import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
 import type {
-	AuthoredSavedViewTableColumn,
+	AuthoredSavedViewExpressionColumn,
 	EntityBrowserSummary,
 } from "@ryot-app/contract/modules/saved-views/schemas";
-import { column, jsonPath, table } from "@ryot-app/ryotql";
+import { property } from "@ryot-app/plugin-kit/ryotql";
+import { column, table } from "@ryot-app/ryotql";
 
 import { mediaArtworkPurpose, preferredMediaImageExpression } from "../shared/entity-presentations";
 import { catalogMessage } from "../shared/messages.generated";
 import { averageUserRating } from "../shared/user-rating";
 
-type ViewColumn = AuthoredSavedViewTableColumn & { readonly expression: ScalarExpression };
-
 type ViewExpressions = {
 	readonly summary: EntityBrowserSummary;
-	readonly table: { readonly image: ScalarExpression; readonly columns: readonly ViewColumn[] };
+	readonly table: {
+		readonly image: ScalarExpression;
+		readonly columns: readonly AuthoredSavedViewExpressionColumn[];
+	};
 };
 
 const entity = table("entity", "entity");
 const entityColumn = (name: string) => column(entity, name);
-const entityProperty = (property: string) => jsonPath(column(entity, "properties"), property);
 const entityImage = (slug: string) =>
 	preferredMediaImageExpression(entity, mediaArtworkPurpose(slug));
 const text = (expression: ScalarExpression) => ({ expression, displayKind: "text" as const });
@@ -34,7 +35,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 	const year = {
 		field: "publishYear",
 		label: catalogMessage("table-column.year"),
-		...yearValue(entityProperty("publishYear")),
+		...yearValue(property(entity, "publishYear")),
 	};
 	if (slug === "person") {
 		return [
@@ -42,7 +43,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "birthPlace",
 				label: catalogMessage("property.birth-place"),
-				...text(entityProperty("birthPlace")),
+				...text(property(entity, "birthPlace")),
 			},
 		];
 	}
@@ -52,7 +53,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "foundedYear",
 				label: catalogMessage("property.founded-year"),
-				...yearValue(entityProperty("foundedYear")),
+				...yearValue(property(entity, "foundedYear")),
 			},
 		];
 	}
@@ -62,7 +63,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "parts",
 				label: catalogMessage("property.parts"),
-				...number(entityProperty("parts")),
+				...number(property(entity, "parts")),
 			},
 		];
 	}
@@ -73,7 +74,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "pages",
 				label: catalogMessage("property.pages"),
-				...number(entityProperty("pages")),
+				...number(property(entity, "pages")),
 			},
 		];
 	}
@@ -84,7 +85,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "productionStatus",
 				label: catalogMessage("table-column.production-status"),
-				...text(entityProperty("productionStatus")),
+				...text(property(entity, "productionStatus")),
 			},
 		];
 	}
@@ -95,7 +96,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "runtime",
 				label: catalogMessage("property.runtime"),
-				...number(entityProperty("runtime")),
+				...number(property(entity, "runtime")),
 			},
 		];
 	}
@@ -106,7 +107,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "episodes",
 				label: catalogMessage("property.episodes"),
-				...number(entityProperty("episodes")),
+				...number(property(entity, "episodes")),
 			},
 		];
 	}
@@ -117,7 +118,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "chapters",
 				label: catalogMessage("property.chapters"),
-				...number(entityProperty("chapters")),
+				...number(property(entity, "chapters")),
 			},
 		];
 	}
@@ -128,7 +129,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "totalEpisodes",
 				label: catalogMessage("property.episodes"),
-				...number(entityProperty("totalEpisodes")),
+				...number(property(entity, "totalEpisodes")),
 			},
 		];
 	}
@@ -139,7 +140,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "lengthMinutes",
 				label: catalogMessage("fact.length"),
-				...number(entityProperty("lengthMinutes")),
+				...number(property(entity, "lengthMinutes")),
 			},
 		];
 	}
@@ -149,7 +150,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 const isTitle = (slug: string) =>
 	slug !== "person" && slug !== "company" && !slug.endsWith("-group");
 
-const userRating = (): ViewColumn => ({
+const userRating = (): AuthoredSavedViewExpressionColumn => ({
 	field: "userRating",
 	displayKind: "rating",
 	label: catalogMessage("table-column.user-rating"),
@@ -165,7 +166,9 @@ const tableColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 	return isTitle(slug) ? [...columns, userRating()] : columns;
 };
 
-const summarySubtitle = (columns: readonly ViewColumn[]): EntityBrowserSummary["subtitle"] => {
+const summarySubtitle = (
+	columns: readonly AuthoredSavedViewExpressionColumn[],
+): EntityBrowserSummary["subtitle"] => {
 	const detail = columns[1];
 	return detail !== undefined && (detail.displayKind === "year" || detail.displayKind === "text")
 		? { field: detail.field, displayKind: detail.displayKind }

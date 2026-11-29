@@ -16,6 +16,8 @@ import {
 	jsonPath,
 	literal,
 	parameters,
+	propertyDate,
+	propertyText,
 	type Recipe,
 	selectedField,
 	selectedRows,
@@ -114,8 +116,6 @@ const SummaryRowSchema = {
 	nextUpEpisodeId: Schema.NullOr(Schema.String),
 };
 
-const property = (entity: Table, name: string) => jsonPath(column(entity, "properties"), name);
-
 export type LibrarySummaryKind = "flat" | "other" | EpisodicKindConfig;
 
 const flatSlugs = new Set<string>(flatMediaSchemaSlugs);
@@ -153,8 +153,8 @@ const computedSummary = (
 	newCycle?: Predicate,
 ): Summary => {
 	const releaseDate = coalesce(
-		castDate(property(entity, "publishDate")),
-		castDate(concat(castText(property(entity, "publishYear")), literal("-01-01T00:00:00.000Z"))),
+		propertyDate(entity, "publishDate"),
+		castDate(concat(propertyText(entity, "publishYear"), literal("-01-01T00:00:00.000Z"))),
 	);
 	if (kind === "other") {
 		return {

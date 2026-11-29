@@ -37,6 +37,9 @@ import {
 	type Predicate,
 	ProjectionProcessing,
 	projectionProcessing,
+	propertyDate,
+	propertyNumber,
+	propertyText,
 	type Recipe,
 	relationshipSchemaPredicate,
 	reportingParameterFields,
@@ -56,13 +59,7 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import {
-	projectionNumber,
-	projectionProperty,
-	property,
-	propertyDate,
-	propertyNumber,
-} from "./entity-selections";
+import { projectionNumber, projectionProperty } from "./entity-selections";
 import { exerciseKindSchema } from "./exercise-kinds";
 import { personalBestAwardCount, workoutSetVolume } from "./fitness-metrics";
 import { catalogMessage } from "./messages.generated";
@@ -186,7 +183,7 @@ const workoutSetsInclude = (workout: Table) => {
 			setOrder: selectedField(propertyNumber(set, "setOrder"), NullableNumber),
 			duration: selectedField(propertyNumber(set, "duration"), NullableNumber),
 			distance: selectedField(propertyNumber(set, "distance"), NullableNumber),
-			exerciseKind: selectedField(property(set, "exerciseKind"), exerciseKindSchema),
+			exerciseKind: selectedField(propertyText(set, "exerciseKind"), exerciseKindSchema),
 			exerciseOrder: selectedField(propertyNumber(set, "exerciseOrder"), NullableNumber),
 			personalBests: selectedField(
 				projectionProperty(set, "personalBests"),
@@ -652,7 +649,7 @@ const latestRecordQuery = (reference: Reference, range: Range) => {
 			weight: selectedField(propertyNumber(sources.set, "weight"), NullableNumber),
 			distance: selectedField(propertyNumber(sources.set, "distance"), NullableNumber),
 			duration: selectedField(propertyNumber(sources.set, "duration"), NullableNumber),
-			exerciseKind: selectedField(property(sources.set, "exerciseKind"), exerciseKindSchema),
+			exerciseKind: selectedField(propertyText(sources.set, "exerciseKind"), exerciseKindSchema),
 		},
 	});
 };

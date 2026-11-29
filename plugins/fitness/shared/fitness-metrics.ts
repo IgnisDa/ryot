@@ -7,18 +7,15 @@ import {
 	jsonArrayCount,
 	literal,
 	projectionStatusMeasures,
+	propertyNumber,
+	propertyText,
 	schemaOwnerPredicate,
 	selectedAggregate,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import {
-	projectionNumber,
-	projectionProperty,
-	property,
-	propertyNumber,
-} from "./entity-selections";
+import { projectionNumber, projectionProperty } from "./entity-selections";
 import { exerciseKinds } from "./exercise-kinds";
 import type { WorkoutDetails } from "./workout-details-recipes";
 import { requiredWorkoutMeasurementsByKind } from "./workout-set";
@@ -57,7 +54,7 @@ export const fitnessMetricDefinitions = {
 export const workoutSetMetric = (set: Table, metric: "reps" | "distance" | "duration") =>
 	conditional(
 		inArray(
-			property(set, "exerciseKind"),
+			propertyText(set, "exerciseKind"),
 			exerciseKinds
 				.filter((kind) => requiredWorkoutMeasurementsByKind[kind].includes(metric))
 				.map(literal),
@@ -68,7 +65,7 @@ export const workoutSetMetric = (set: Table, metric: "reps" | "distance" | "dura
 
 export const workoutSetVolume = (set: Table) =>
 	conditional(
-		eq(property(set, "exerciseKind"), literal("reps_and_weight")),
+		eq(propertyText(set, "exerciseKind"), literal("reps_and_weight")),
 		projectionNumber(set, "volume"),
 		literal(null),
 	);

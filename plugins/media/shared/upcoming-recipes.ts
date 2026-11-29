@@ -29,6 +29,9 @@ import {
 	neq,
 	or,
 	parameters,
+	property,
+	propertyNumber,
+	propertyText,
 	reportingTimeZone,
 	schemaOwnerPredicate,
 	selectedAggregate,
@@ -46,11 +49,9 @@ import {
 	mediaPresentationImageSelection,
 } from "./entity-presentations";
 import {
-	entityIdentitySelection,
 	libraryLinkExists,
 	libraryLinkJoin,
-	propertyNumber,
-	propertyText,
+	syncedEntityIdentitySelection,
 	type Table,
 } from "./entity-selections";
 import { joinedLibraryLink, librarySummary, type LibrarySummaryKind } from "./library-summary";
@@ -97,7 +98,7 @@ type UpcomingInput = { readonly reference: PluginIdentityReference };
 const TITLE_LIMIT = 20;
 const lastDay = dateAdd(reportingToday, upcomingParameters.value("daysAhead"), "day");
 const upcomingEntitySelection = (entity: Table) => ({
-	...entityIdentitySelection(entity),
+	...syncedEntityIdentitySelection(entity),
 	...mediaPresentationImageSelection(entity),
 	backdrop: selectedField(
 		mediaImageOfPurpose(entity, "backdrop"),
@@ -250,7 +251,7 @@ const titlesFromEpisodes = (
 		});
 };
 
-const airingSchedule = (entity: Table) => jsonPath(column(entity, "properties"), "airingSchedule");
+const airingSchedule = (entity: Table) => property(entity, "airingSchedule");
 
 /**
  * Scheduled episodes airing in the instant window after the latest watched episode. An entry at

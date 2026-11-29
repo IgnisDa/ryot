@@ -3,7 +3,6 @@ import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 import {
 	and,
 	ascending,
-	castText,
 	column,
 	defineRecipe,
 	descending,
@@ -13,11 +12,11 @@ import {
 	isNotNull,
 	isNull,
 	join,
-	jsonPath,
 	literal,
 	neq,
 	or,
 	parameters,
+	propertyText,
 	relationshipSchemaPredicate,
 	selectedField,
 	selectedRows,
@@ -153,33 +152,24 @@ export const mediaCopiesRecipe = (reference: PluginIdentityReference) => {
 					args.whenSet("copyKey", eq(column(copy, "key"), args.value("copyKey"))),
 					args.whenSet(
 						"integrationSourceKey",
-						eq(
-							castText(jsonPath(column(copy, "properties"), "integrationSourceKey")),
-							args.value("integrationSourceKey"),
-						),
+						eq(propertyText(copy, "integrationSourceKey"), args.value("integrationSourceKey")),
 					),
 					args.whenSet(
 						"notSeenInRun",
 						or(
-							isNull(castText(jsonPath(column(copy, "properties"), "seenInRun"))),
-							neq(
-								castText(jsonPath(column(copy, "properties"), "seenInRun")),
-								args.value("notSeenInRun"),
-							),
+							isNull(propertyText(copy, "seenInRun")),
+							neq(propertyText(copy, "seenInRun"), args.value("notSeenInRun")),
 						),
 					),
 					...[...mediaCopyEnumFilters, "is3d" as const].map((field) =>
 						or(
 							eq(args.value(field), literal("all")),
-							eq(castText(jsonPath(column(copy, "properties"), field)), args.value(field)),
+							eq(propertyText(copy, field), args.value(field)),
 						),
 					),
 					or(
 						eq(args.value("audioChannels"), literal("")),
-						eq(
-							castText(jsonPath(column(copy, "properties"), "audioChannels")),
-							args.value("audioChannels"),
-						),
+						eq(propertyText(copy, "audioChannels"), args.value("audioChannels")),
 					),
 				),
 			}),

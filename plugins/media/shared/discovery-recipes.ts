@@ -2,7 +2,6 @@ import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 import {
 	and,
 	ascending,
-	castDate,
 	column,
 	contains,
 	count,
@@ -18,12 +17,14 @@ import {
 	isNull,
 	IsoDateString,
 	join,
-	jsonPath,
 	literal,
 	maximum,
 	not,
 	or,
 	parameters,
+	propertyBoolean,
+	propertyDate,
+	propertyNumber,
 	type Recipe,
 	relationshipSchemaPredicate,
 	schemaOwnerPredicate,
@@ -37,18 +38,16 @@ import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/sch
 
 import { mediaPresentationImageSelection } from "./entity-presentations";
 import {
-	entityIdentitySelection,
 	libraryLinkExists,
 	mediaLibrarySelection,
-	propertyBoolean,
-	propertyNumber,
+	syncedEntityIdentitySelection,
 	type Table,
 } from "./entity-selections";
 import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 
 const discoveredMediaSelection = (entity: Table) => ({
-	...entityIdentitySelection(entity),
+	...syncedEntityIdentitySelection(entity),
 	...mediaPresentationImageSelection(entity),
 });
 
@@ -142,8 +141,7 @@ export type LatestCompletionSuggestionsResult = Recipe.Success<
 	ReturnType<typeof latestCompletionSuggestionsRecipe>
 >;
 
-const trendingFetchedAt = (relationship: Table) =>
-	castDate(jsonPath(column(relationship, "properties"), "fetchedAt"));
+const trendingFetchedAt = (relationship: Table) => propertyDate(relationship, "fetchedAt");
 
 /**
  * Every schema's latest trending batch - a correlated `maximum()` keyed on the row's schema, so a

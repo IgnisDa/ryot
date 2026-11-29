@@ -11,6 +11,7 @@ import {
 	JsonValue,
 	literal,
 	parameters,
+	propertyJson,
 	type Recipe,
 	relationshipSchemaPredicate,
 	schemaOwnerPredicate,
@@ -21,7 +22,6 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import { EntityId, EventId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import { propertyJson } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";
 import { decodeWorkoutEditorJson, encodeWorkoutEditorJson } from "./workout-editor-codec";
 import { WorkoutEditorMediaSchema, workoutSetEditableFields } from "./workout-set";

@@ -1,7 +1,6 @@
-import { selectedField } from "@ryot-app/plugin-kit/ryotql";
+import { propertyJson, selectedField } from "@ryot-app/plugin-kit/ryotql";
 
 import { AiringScheduleListSchema } from "./anime";
-import { propertyJson } from "./entity-selections";
 import { listStateActivityPropertiesField } from "./list-state-recipes";
 import { mediaFlatRecipes, mediaNumberField } from "./media-recipes";
 

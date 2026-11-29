@@ -19,6 +19,10 @@ import {
 	literal,
 	neq,
 	or,
+	propertyBoolean,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	type Recipe,
 	relationshipSchemaPredicate,
 	reportingTimeZone,
@@ -54,14 +58,10 @@ import {
 } from "./entity-presentations";
 import {
 	entityId,
-	entityIdentitySelection,
 	entitySyncSelection,
 	libraryLinkExists,
 	mediaLibrarySelection,
-	propertyBoolean,
-	propertyJson,
-	propertyNumber,
-	propertyText,
+	syncedEntityIdentitySelection,
 	type Table,
 } from "./entity-selections";
 import { historyCategory, mediaEventHistoryRecipe } from "./history-recipes";
@@ -146,7 +146,7 @@ export const mediaEntitySummarySelection = (
 		column(entity, "providerCheckedAt"),
 		Schema.NullOr(Schema.String),
 	),
-	...entityIdentitySelection(entity),
+	...syncedEntityIdentitySelection(entity),
 	providerName: selectedField(column(provider, "name"), Schema.NullOr(Message)),
 	description: selectedField(propertyText(entity, "description"), Schema.NullOr(Schema.String)),
 	...mediaDetailArtworkSelection(entity, purpose),
@@ -596,7 +596,7 @@ const mediaFlatPresentationSelection = <Duration extends SelectedSelection>(
 	lifecycle: { readonly state: ScalarExpression; readonly progressPercent: ScalarExpression },
 	duration: Duration,
 ) => ({
-	...entityIdentitySelection(entity),
+	...syncedEntityIdentitySelection(entity),
 	state: selectedField(lifecycle.state, MediaLifecycleStateSchema),
 	...mediaPresentationImageSelection(entity),
 	...duration,

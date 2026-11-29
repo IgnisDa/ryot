@@ -1,6 +1,7 @@
 import type { PluginCalendarSource } from "@ryot-app/contract/modules/plugins/manifest";
 import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
 import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
+import { property } from "@ryot-app/plugin-kit/ryotql";
 import {
 	and,
 	castDate,
@@ -146,11 +147,7 @@ const podcastEpisodes = () => {
 
 export const animeAiringSource = () => {
 	const anime = table("entity", "anime");
-	const element = jsonElementsJoin(
-		"inner",
-		"element",
-		jsonPath(column(anime, "properties"), "airingSchedule"),
-	);
+	const element = jsonElementsJoin("inner", "element", property(anime, "airingSchedule"));
 	const airingAt = castDate(jsonPath(column(element, "value"), "airingAt"));
 	const releaseDate = publishDate(anime);
 	return {

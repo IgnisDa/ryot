@@ -1,6 +1,14 @@
-import { and, average, column, eq, literal, table } from "@ryot-app/plugin-kit/ryotql";
+import {
+	and,
+	average,
+	column,
+	eq,
+	literal,
+	propertyNumber,
+	table,
+} from "@ryot-app/plugin-kit/ryotql";
 
-import { propertyNumber, type Table } from "./entity-selections";
+import type { Table } from "./entity-selections";
 
 type Column = ReturnType<typeof column>;
 

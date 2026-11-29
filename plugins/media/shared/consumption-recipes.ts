@@ -24,6 +24,8 @@ import {
 	parameters,
 	ProjectionProcessing,
 	projectionProcessing,
+	propertyBoolean,
+	propertyText,
 	schemaOwnerPredicate,
 	selectedField,
 	sum,
@@ -35,7 +37,6 @@ import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 import { CALENDAR_DATE_TOLERANCE_DAYS } from "./consumption";
 import type { ConsumptionMeasureUnit } from "./consumption-allocation";
 import { consumptionEventSlugs } from "./consumption-projection";
-import { propertyBoolean, propertyText } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";
 
 type Table = Parameters<typeof column>[0];

@@ -16,7 +16,11 @@ import {
 	EntitySchemaReference,
 	SavedViewReference,
 } from "../plugins/references";
-import { PluginRyotQLDocument, RyotQLDocument as AuthoredRyotQLDocument } from "../ryotql/authored";
+import {
+	PluginRyotQLDocument,
+	RyotQLDocument as AuthoredRyotQLDocument,
+	type ScalarExpression,
+} from "../ryotql/authored";
 import { OutputFieldKey } from "../ryotql/language";
 
 const SavedViewBadRequestReason = Schema.Union([
@@ -96,6 +100,9 @@ export type SavedViewTableColumn = typeof SavedViewTableColumn.Type;
 /** Plugin-authored column labels are manifest text from the plugin's catalog. */
 export const AuthoredSavedViewTableColumn = savedViewTableColumn(ManifestText);
 export type AuthoredSavedViewTableColumn = typeof AuthoredSavedViewTableColumn.Type;
+export type AuthoredSavedViewExpressionColumn = AuthoredSavedViewTableColumn & {
+	readonly expression: ScalarExpression;
+};
 
 export const KernelSavedViewRendererName = Schema.Literals([
 	"analytics",

@@ -16,6 +16,9 @@ import {
 	jsonPath,
 	literal,
 	parameters,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	type Recipe,
 	schemaOwnerPredicate,
 	selectedField,
@@ -25,7 +28,6 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import { EntityId, EventId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import { property, propertyJson, propertyNumber } from "./entity-selections";
 import { muscleSetWeight } from "./fitness-metrics";
 import { catalogMessage } from "./messages.generated";
 import { exerciseTargetRoleSchema } from "./taxonomy";
@@ -70,7 +72,7 @@ export const occurrenceSets = (set: Table, occurrence: Table) =>
 		eq(column(set, "entityId"), column(occurrence, "entityId")),
 		eq(column(set, "sessionEntityId"), column(occurrence, "sessionEntityId")),
 		eq(propertyNumber(set, "exerciseOrder"), propertyNumber(occurrence, "exerciseOrder")),
-		eq(property(set, "exerciseKind"), property(occurrence, "exerciseKind")),
+		eq(propertyText(set, "exerciseKind"), propertyText(occurrence, "exerciseKind")),
 	);
 export const workoutOccurrencesRecipe = (input: {
 	readonly reference: PluginIdentityReference;

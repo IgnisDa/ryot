@@ -24,6 +24,8 @@ import {
 	minimum,
 	now,
 	parameters,
+	propertyNumber,
+	propertyText,
 	type Recipe,
 	relationshipSchemaPredicate,
 	reportingGroupingExpression,
@@ -40,7 +42,6 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import { type PluginIdentityReference, REPORTING_BUCKET_LIMIT } from "@ryot-app/plugin-kit/schema";
 
-import { property, propertyNumber } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";
 
 const MEASUREMENT_SERIES_RESULT_LIMIT = 1000;
@@ -73,8 +74,8 @@ export const measurementSummaryRecipe = (input: {
 				selection: {
 					id: selectedField(column(metric, "id"), Schema.String),
 					name: selectedField(column(metric, "name"), Schema.String),
-					key: selectedField(property(metric, "key"), nullableString),
-					unit: selectedField(property(metric, "unit"), nullableString),
+					key: selectedField(propertyText(metric, "key"), nullableString),
+					unit: selectedField(propertyText(metric, "unit"), nullableString),
 					firstAt: selectedField(
 						minimum(reading, column(reading, "occurredAt"), { where: metricReadings }),
 						nullableString,

@@ -12,6 +12,8 @@ import {
 	first,
 	join,
 	literal,
+	propertyNumber,
+	propertyText,
 	relationshipSchemaPredicate,
 	reportingTimeZone,
 	selectedField,
@@ -27,10 +29,8 @@ import {
 	preferredMediaImageExpression,
 } from "./entity-presentations";
 import {
-	entityIdentitySelection,
 	mediaLibrarySelection,
-	propertyNumber,
-	propertyText,
+	syncedEntityIdentitySelection,
 	type Table,
 } from "./entity-selections";
 import { type MediaImage, MediaImageAssetSchema, MediaImageSchema } from "./media-image";
@@ -225,7 +225,7 @@ export const mediaGroupRecipes = <
 	const presentationEntity = table("entity", "entity");
 	const presentationSource = selectedRowsSource(presentationEntity, {
 		selection: {
-			...entityIdentitySelection(presentationEntity),
+			...syncedEntityIdentitySelection(presentationEntity),
 			image: selectedField(
 				coalesce(
 					preferredMediaImageExpression(presentationEntity),

@@ -10,6 +10,7 @@ import {
 	countAll,
 	defineRecipe,
 	descending,
+	entityIdentitySelection,
 	entitySchemaPredicate,
 	eq,
 	first,
@@ -22,6 +23,11 @@ import {
 	literal,
 	NullableNumber,
 	parameters,
+	property,
+	propertyDate,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	type Recipe,
 	relationshipSchemaPredicate,
 	reportingParameterFields,
@@ -36,14 +42,7 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import {
-	entityIdentitySelection,
-	projectionProperty,
-	property,
-	propertyDate,
-	propertyJson,
-	propertyNumber,
-} from "./entity-selections";
+import { projectionProperty } from "./entity-selections";
 import { exerciseKindSchema } from "./exercise-kinds";
 import { PersonalBestSchema } from "./workout-records";
 import { muscleRoleSetWeight, occurrenceSets } from "./workout-taxonomy-recipes";
@@ -139,7 +138,7 @@ const recentPersonalBestSelection = (
 	weight: selectedField(propertyNumber(set, "weight"), NullableNumber),
 	duration: selectedField(propertyNumber(set, "duration"), NullableNumber),
 	distance: selectedField(propertyNumber(set, "distance"), NullableNumber),
-	exerciseKind: selectedField(property(set, "exerciseKind"), exerciseKindSchema),
+	exerciseKind: selectedField(propertyText(set, "exerciseKind"), exerciseKindSchema),
 	personalBests: selectedField(
 		projectionProperty(set, "personalBests"),
 		Schema.Array(PersonalBestSchema),
@@ -211,13 +210,13 @@ export const homeTemplatesRecipe = (input: { readonly reference: Reference }) =>
 				where: entitySchemaPredicate(template, "workout-template", input.reference),
 				selection: {
 					...entityIdentitySelection(template),
+					exerciseCount: selectedField(
+						jsonArrayCount(property(template, "exercises")),
+						Schema.Finite,
+					),
 					exercises: selectedField(
 						propertyJson(template, "exercises"),
 						Schema.NullOr(TemplateExercisesSchema),
-					),
-					exerciseCount: selectedField(
-						jsonArrayCount(jsonPath(column(template, "properties"), "exercises")),
-						Schema.Finite,
 					),
 				},
 				orderBy: [

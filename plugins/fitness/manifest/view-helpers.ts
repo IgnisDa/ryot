@@ -1,26 +1,27 @@
 import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
 import type {
-	AuthoredSavedViewTableColumn,
+	AuthoredSavedViewExpressionColumn,
 	EntityBrowserSummary,
 } from "@ryot-app/contract/modules/saved-views/schemas";
-import { castJson, column, jsonPath, table, titleCase } from "@ryot-app/ryotql";
+import { property, propertyJson } from "@ryot-app/plugin-kit/ryotql";
+import { column, table, titleCase } from "@ryot-app/ryotql";
 
 import { catalogMessage } from "../shared/messages.generated";
-
-type ViewColumn = AuthoredSavedViewTableColumn & { readonly expression: ScalarExpression };
 
 type ViewExpressions = {
 	readonly summary: EntityBrowserSummary;
 	readonly table: {
 		readonly image: null | ScalarExpression;
-		readonly columns: readonly [ViewColumn, ...ViewColumn[]];
+		readonly columns: readonly [
+			AuthoredSavedViewExpressionColumn,
+			...AuthoredSavedViewExpressionColumn[],
+		];
 	};
 };
 
 const entity = table("entity", "entity");
 const entityColumn = (name: string) => column(entity, name);
-const entityProperty = (property: string) => jsonPath(column(entity, "properties"), property);
-const entityImage = () => castJson(jsonPath(column(entity, "properties"), "images", 0));
+const entityImage = () => propertyJson(entity, "images", 0);
 const text = (expression: ScalarExpression) => ({ expression, displayKind: "text" as const });
 const date = (expression: ScalarExpression) => ({ expression, displayKind: "date" as const });
 
@@ -36,7 +37,7 @@ const tableColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "level",
 				label: catalogMessage("property.level"),
-				...text(titleCase(entityProperty("level"))),
+				...text(titleCase(property(entity, "level"))),
 			},
 		];
 	}
@@ -50,7 +51,7 @@ const tableColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 		{
 			field: "comment",
 			label: catalogMessage("property.comment"),
-			...text(entityProperty("comment")),
+			...text(property(entity, "comment")),
 		},
 	];
 };

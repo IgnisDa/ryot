@@ -18,6 +18,8 @@ import {
 	JsonValue,
 	literal,
 	parameters,
+	propertyJson,
+	propertyText,
 	type Recipe,
 	relationshipSchemaPredicate,
 	schemaOwnerPredicate,
@@ -27,7 +29,6 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import { property, propertyJson } from "./entity-selections";
 import {
 	exerciseForces,
 	exerciseForceSchema,
@@ -168,19 +169,19 @@ const exercisePickerWhere = (reference: PluginIdentityReference, exercise: Table
 		),
 		pickerParameters.whenSet(
 			"kinds",
-			inArray(property(exercise, "kind"), pickerParameters.list("kinds")),
+			inArray(propertyText(exercise, "kind"), pickerParameters.list("kinds")),
 		),
 		pickerParameters.whenSet(
 			"forces",
-			inArray(property(exercise, "force"), pickerParameters.list("forces")),
+			inArray(propertyText(exercise, "force"), pickerParameters.list("forces")),
 		),
 		pickerParameters.whenSet(
 			"levels",
-			inArray(property(exercise, "level"), pickerParameters.list("levels")),
+			inArray(propertyText(exercise, "level"), pickerParameters.list("levels")),
 		),
 		pickerParameters.whenSet(
 			"mechanics",
-			inArray(property(exercise, "mechanic"), pickerParameters.list("mechanics")),
+			inArray(propertyText(exercise, "mechanic"), pickerParameters.list("mechanics")),
 		),
 		pickerParameters.whenSet(
 			"targetIds",
@@ -277,7 +278,7 @@ export const workoutExercisePickerRecipe = (input: {
 				selection: {
 					id: selectedField(column(exercise, "id"), EntityId),
 					name: selectedField(column(exercise, "name"), Schema.String),
-					kind: selectedField(property(exercise, "kind"), Schema.NullOr(exerciseKindSchema)),
+					kind: selectedField(propertyText(exercise, "kind"), Schema.NullOr(exerciseKindSchema)),
 					images: selectedField(
 						propertyJson(exercise, "images"),
 						Schema.NullOr(WorkoutEditorMediaSchema),

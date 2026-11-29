@@ -10,6 +10,8 @@ import {
 	join,
 	literal,
 	parameters,
+	propertyJson,
+	propertyNumber,
 	type Recipe,
 	reportingTimeZone,
 	selectedField,
@@ -23,7 +25,7 @@ import {
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import { mediaArtworkPurpose } from "./entity-presentations";
-import { entityId, propertyJson, propertyNumber, type Table } from "./entity-selections";
+import { entityId, type Table } from "./entity-selections";
 import {
 	type creditCharacterSelection,
 	creditSelection,

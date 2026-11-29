@@ -4,9 +4,9 @@ import {
 	canonicalLanguagePattern,
 	languageName,
 } from "@ryot-app/plugin-kit/languages";
-import { selectedField } from "@ryot-app/plugin-kit/ryotql";
+import { propertyText, selectedField } from "@ryot-app/plugin-kit/ryotql";
 
-import { propertyText, type Table } from "./entity-selections";
+import type { Table } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";
 
 const OriginalLanguage = Schema.String.check(

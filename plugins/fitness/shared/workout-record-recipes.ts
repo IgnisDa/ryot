@@ -18,6 +18,9 @@ import {
 	or,
 	parameters,
 	type Predicate,
+	propertyDate,
+	propertyNumber,
+	propertyText,
 	type Recipe,
 	type ScalarExpression,
 	schemaOwnerPredicate,
@@ -27,7 +30,7 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import { EventId } from "@ryot-app/plugin-kit/schema";
 
-import { projectionNumber, property, propertyDate, propertyNumber } from "./entity-selections";
+import { projectionNumber } from "./entity-selections";
 import { type ExerciseKind, exerciseKindSchema } from "./exercise-kinds";
 import { catalogMessage } from "./messages.generated";
 import {
@@ -116,8 +119,8 @@ const recordRows = (exerciseId: ScalarExpression, range?: Predicate) =>
 			id: selectedField(column(event, "id"), EventId),
 			occurredAt: selectedField(column(event, "occurredAt"), IsoDateString),
 			sessionEntityId: selectedField(column(event, "sessionEntityId"), Schema.String),
-			exerciseKind: selectedField(property(event, "exerciseKind"), exerciseKindSchema),
 			reps: selectedField(propertyNumber(event, "reps"), Schema.NullOr(Schema.Finite)),
+			exerciseKind: selectedField(propertyText(event, "exerciseKind"), exerciseKindSchema),
 			weight: selectedField(propertyNumber(event, "weight"), Schema.NullOr(Schema.Finite)),
 			setOrder: selectedField(propertyNumber(event, "setOrder"), Schema.NullOr(Schema.Finite)),
 			duration: selectedField(propertyNumber(event, "duration"), Schema.NullOr(Schema.Finite)),

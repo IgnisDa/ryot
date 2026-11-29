@@ -9,17 +9,8 @@ import {
 	EventSchemaSlug,
 	RelationshipSchemaSlug,
 } from "@ryot-app/contract/schema/brands";
-import {
-	and,
-	castText,
-	column,
-	countDistinct,
-	eq,
-	jsonPath,
-	literal,
-	maximum,
-	table,
-} from "@ryot-app/ryotql";
+import { propertyText } from "@ryot-app/plugin-kit/ryotql";
+import { and, column, countDistinct, eq, literal, maximum, table } from "@ryot-app/ryotql";
 import { Array as Arr } from "effect";
 
 import {
@@ -66,7 +57,7 @@ const exercisePropertyField = <Value extends string>(
 	label,
 	type: "enum",
 	kind: "value",
-	expression: castText(jsonPath(column(subject, "properties"), key)),
+	expression: propertyText(subject, key),
 	choices: Arr.map(values, (value) => ({ value, label: labels[value] })),
 });
 

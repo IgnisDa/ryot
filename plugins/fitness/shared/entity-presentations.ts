@@ -3,21 +3,20 @@ import { Schema } from "@ryot-app/plugin-kit/effect";
 import {
 	and,
 	castDate,
-	castText,
 	column,
 	eq,
-	jsonPath,
 	latestEventField,
 	literal,
 	NullableNumber,
+	property,
+	propertyNumber,
+	propertyText,
 	selectedField,
 	selectedRowsSource,
 	table,
 	titleCase,
 } from "@ryot-app/plugin-kit/ryotql";
 import { LocalAssetLocator, RemoteAssetLocator, S3AssetLocator } from "@ryot-app/plugin-kit/schema";
-
-import { propertyNumber } from "./entity-selections";
 
 type Table = Parameters<typeof column>[0];
 
@@ -40,17 +39,16 @@ const latestMetricReading = (
 
 const presentationPrimary = (slug: string, entity: Table) => {
 	if (slug === "exercise") {
-		return titleCase(jsonPath(column(entity, "properties"), "kind"));
+		return titleCase(property(entity, "kind"));
 	}
 	if (slug === "measurement-metric") {
-		return castText(jsonPath(column(entity, "properties"), "unit"));
+		return propertyText(entity, "unit");
 	}
 	return castDate(column(entity, "createdAt"));
 };
 
 const fitnessSelection = (slug: string) => {
 	const entity = table("entity", "entity");
-	const property = (key: string) => jsonPath(column(entity, "properties"), key);
 	const isExercise = slug === "exercise";
 	const isMetric = slug === "measurement-metric";
 	const primary = presentationPrimary(slug, entity);
@@ -58,17 +56,17 @@ const fitnessSelection = (slug: string) => {
 		presentationId: selectedField(column(entity, "id"), Schema.String),
 		presentationName: selectedField(column(entity, "name"), Schema.String),
 		presentationPrimary: selectedField(primary, Schema.NullOr(Schema.String)),
+		presentationImage: selectedField(
+			isExercise ? property(entity, "images", 0) : literal(null),
+			Schema.NullOr(AssetLocator),
+		),
 		presentationCallout: selectedField(
-			isExercise ? titleCase(property("level")) : literal(null),
+			isExercise ? titleCase(property(entity, "level")) : literal(null),
 			Schema.NullOr(Schema.String),
 		),
 		presentationSecondary: selectedField(
-			isExercise || isMetric ? literal(null) : castText(property("comment")),
+			isExercise || isMetric ? literal(null) : propertyText(entity, "comment"),
 			Schema.NullOr(Schema.String),
-		),
-		presentationImage: selectedField(
-			isExercise ? jsonPath(column(entity, "properties"), "images", 0) : literal(null),
-			Schema.NullOr(AssetLocator),
 		),
 		presentationLatestValue: selectedField(
 			isMetric

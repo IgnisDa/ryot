@@ -5,12 +5,11 @@ import type {
 } from "@ryot-app/contract/modules/plugins/manifest-text";
 import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
 import { RelationshipSchemaSlug } from "@ryot-app/contract/schema/brands";
+import { propertyBoolean, propertyDate, propertyNumber } from "@ryot-app/plugin-kit/ryotql";
 import {
 	and,
 	ascending,
-	castBoolean,
 	castDate,
-	castNumber,
 	castText,
 	coalesce,
 	column,
@@ -22,7 +21,6 @@ import {
 	gt,
 	inArray,
 	isNull,
-	jsonPath,
 	literal,
 	maximum,
 	not,
@@ -46,8 +44,6 @@ import { averageUserRating } from "../shared/user-rating";
 import { mediaProviders } from "./providers";
 
 const subject = table("entity", "subject");
-
-const property = (name: string) => jsonPath(column(subject, "properties"), name);
 
 const summary = librarySummary(ownLibraryLink(subject));
 
@@ -169,7 +165,7 @@ const propertyFields = (propertiesSchema: AuthoredAppSchema): readonly AuthoredB
 						type: "number",
 						key: "publishYear",
 						label: catalogMessage("property.publish-year"),
-						expression: castNumber(property("publishYear")),
+						expression: propertyNumber(subject, "publishYear"),
 					} as const,
 				]
 			: []),
@@ -180,7 +176,7 @@ const propertyFields = (propertiesSchema: AuthoredAppSchema): readonly AuthoredB
 						type: "number",
 						key: "providerRating",
 						label: catalogMessage("property.provider-rating"),
-						expression: castNumber(property("providerRating")),
+						expression: propertyNumber(subject, "providerRating"),
 						sort: {
 							defaultDirection: "desc",
 							label: catalogMessage("property.provider-rating"),
@@ -196,7 +192,7 @@ const propertyFields = (propertiesSchema: AuthoredAppSchema): readonly AuthoredB
 						kind: "value",
 						type: "boolean",
 						key: "adultContent",
-						expression: castBoolean(property("isNsfw")),
+						expression: propertyBoolean(subject, "isNsfw"),
 						label: catalogMessage("property.adult-content"),
 					} as const,
 				]
@@ -329,8 +325,8 @@ const creatorFields = (slug: "person" | "company"): readonly AuthoredBrowseField
 				type: "date",
 				kind: "value",
 				key: "birthDate",
-				expression: castDate(property("birthDate")),
 				label: catalogMessage("property.birth-date"),
+				expression: propertyDate(subject, "birthDate"),
 				sort: {
 					defaultDirection: "desc",
 					label: catalogMessage("property.birth-date"),
@@ -343,7 +339,7 @@ const creatorFields = (slug: "person" | "company"): readonly AuthoredBrowseField
 				type: "number",
 				key: "foundedYear",
 				label: catalogMessage("property.founded-year"),
-				expression: castNumber(property("foundedYear")),
+				expression: propertyNumber(subject, "foundedYear"),
 				sort: {
 					defaultDirection: "desc",
 					label: catalogMessage("property.founded-year"),
@@ -364,8 +360,7 @@ const creatorFields = (slug: "person" | "company"): readonly AuthoredBrowseField
 	},
 ];
 
-export const groupParts = (entity: Table) =>
-	castNumber(jsonPath(column(entity, "properties"), "parts"));
+export const groupParts = (entity: Table) => propertyNumber(entity, "parts");
 
 const groupFields = (slug: string): readonly AuthoredBrowseField[] => [
 	sourceField(slug),

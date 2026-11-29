@@ -24,6 +24,10 @@ import {
 	literal,
 	localDate,
 	or,
+	propertyBoolean,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	relationshipSchemaPredicate,
 	reportingTimeZone,
 	schemaOwnerPredicate,
@@ -52,15 +56,7 @@ import {
 	consumptionValue,
 } from "./consumption-recipes";
 import { mediaPresentationImageSelection } from "./entity-presentations";
-import {
-	entityId,
-	entityIdentitySelection,
-	propertyBoolean,
-	propertyJson,
-	propertyNumber,
-	propertyText,
-	type Table,
-} from "./entity-selections";
+import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";
 import { historyCategory, mediaEventHistoryRecipe } from "./history-recipes";
 import { librarySummary, ownLibraryLink } from "./library-summary";
 import {
@@ -142,7 +138,7 @@ export const episodicEpisodeSelection = (
 	alias: string,
 	kind: EpisodicKindConfig["kind"],
 ) => ({
-	...entityIdentitySelection(episode),
+	...syncedEntityIdentitySelection(episode),
 	...mediaPresentationImageSelection(episode, kind === "show" ? "still" : "cover"),
 	episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
 	runtime: selectedField(propertyNumber(episode, "runtime"), Schema.NullOr(Schema.Finite)),
@@ -1094,7 +1090,7 @@ export const mediaEpisodicRecipes = <
 	});
 	const presentationSource = selectedRowsSource(presentationEntity, {
 		selection: {
-			...entityIdentitySelection(presentationEntity),
+			...syncedEntityIdentitySelection(presentationEntity),
 			state: selectedField(presentationSummary.lifecycleState, EpisodicLifecycleStateSchema),
 			...mediaPresentationImageSelection(presentationEntity),
 			publishDate: selectedField(

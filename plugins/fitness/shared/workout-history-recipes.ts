@@ -15,6 +15,9 @@ import {
 	neq,
 	NullableNumber,
 	parameters,
+	propertyDate,
+	propertyNumber,
+	propertyText,
 	type Recipe,
 	schemaOwnerPredicate,
 	selectedField,
@@ -23,7 +26,7 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import { EntityId, EventId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import { projectionNumber, property, propertyDate, propertyNumber } from "./entity-selections";
+import { projectionNumber } from "./entity-selections";
 import { exerciseKindSchema } from "./exercise-kinds";
 import { catalogMessage } from "./messages.generated";
 import { WorkoutSetLotSchema } from "./workout-set";
@@ -41,8 +44,8 @@ const workoutSetWhere = (event: Table, reference: PluginIdentityReference) =>
 
 const workoutSetSelection = (event: Table) => ({
 	id: selectedField(column(event, "id"), EventId),
-	note: selectedField(property(event, "note"), nullableString),
 	exerciseId: selectedField(column(event, "entityId"), EntityId),
+	note: selectedField(propertyText(event, "note"), nullableString),
 	rpe: selectedField(propertyNumber(event, "rpe"), NullableNumber),
 	reps: selectedField(propertyNumber(event, "reps"), NullableNumber),
 	pace: selectedField(projectionNumber(event, "pace"), NullableNumber),
@@ -54,9 +57,9 @@ const workoutSetSelection = (event: Table) => ({
 	setOrder: selectedField(propertyNumber(event, "setOrder"), NullableNumber),
 	duration: selectedField(propertyNumber(event, "duration"), NullableNumber),
 	distance: selectedField(propertyNumber(event, "distance"), NullableNumber),
-	recordedKind: selectedField(property(event, "exerciseKind"), nullableExerciseKind),
-	setLot: selectedField(property(event, "setLot"), Schema.NullOr(WorkoutSetLotSchema)),
 	exerciseOrder: selectedField(propertyNumber(event, "exerciseOrder"), NullableNumber),
+	recordedKind: selectedField(propertyText(event, "exerciseKind"), nullableExerciseKind),
+	setLot: selectedField(propertyText(event, "setLot"), Schema.NullOr(WorkoutSetLotSchema)),
 });
 export const workoutHistoryRecipe = (input: { readonly reference: PluginIdentityReference }) => {
 	const inputParameters = parameters({
@@ -93,7 +96,7 @@ export const workoutHistoryRecipe = (input: { readonly reference: PluginIdentity
 					id: selectedField(column(workout, "id"), EntityId),
 					startedAt: selectedField(startedAt, IsoDateString),
 					name: selectedField(column(workout, "name"), Schema.String),
-					comment: selectedField(property(workout, "comment"), nullableString),
+					comment: selectedField(propertyText(workout, "comment"), nullableString),
 				},
 				where: and(
 					entitySchemaPredicate(workout, "workout", input.reference),
@@ -233,7 +236,7 @@ export const workoutExercisePreviousValuesRecipe = (input: {
 					workoutSetWhere(event, input.reference),
 					entitySchemaPredicate(workout, "workout", input.reference),
 					eq(column(event, "entityId"), inputParameters.value("exerciseId")),
-					eq(property(event, "exerciseKind"), inputParameters.value("recordedKind")),
+					eq(propertyText(event, "exerciseKind"), inputParameters.value("recordedKind")),
 					lt(startedAt, inputParameters.value("beforeStartedAt")),
 					neq(column(event, "sessionEntityId"), inputParameters.value("excludeWorkoutId")),
 				),

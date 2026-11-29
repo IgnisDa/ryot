@@ -14,6 +14,8 @@ import {
 	latestEventField,
 	literal,
 	parameters,
+	propertyJson,
+	propertyNumber,
 	type Recipe,
 	schemaOwnerPredicate,
 	selectedAggregate,
@@ -27,11 +29,9 @@ import type { AuthoredAppSchema, PluginIdentityReference } from "@ryot-app/plugi
 import { MediaPosition } from "./consumption";
 import { mediaPresentationImageSelection } from "./entity-presentations";
 import {
-	entityIdentitySelection,
 	libraryLinkExists,
 	libraryLinkJoin,
-	propertyJson,
-	propertyNumber,
+	syncedEntityIdentitySelection,
 	type Table,
 } from "./entity-selections";
 import { episodicEpisodeSelection } from "./episodic-recipes";
@@ -50,7 +50,7 @@ import { builtinMediaEntitySchemaSlugs, flatMediaSchemaSlugs } from "./media-sch
 import { catalogMessage } from "./messages.generated";
 
 const listedMediaSelection = (entity: Table) => ({
-	...entityIdentitySelection(entity),
+	...syncedEntityIdentitySelection(entity),
 	...mediaPresentationImageSelection(entity),
 });
 

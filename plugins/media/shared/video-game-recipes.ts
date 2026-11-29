@@ -5,6 +5,9 @@ import {
 	conditional,
 	eq,
 	literal,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	selectedField,
 	selectedRows,
 	table,
@@ -12,14 +15,7 @@ import {
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
 import { mediaPresentationImageSelection } from "./entity-presentations";
-import {
-	entitySyncSelection,
-	mediaLibrarySelection,
-	propertyJson,
-	propertyNumber,
-	propertyText,
-	type Table,
-} from "./entity-selections";
+import { entitySyncSelection, mediaLibrarySelection, type Table } from "./entity-selections";
 import type { ScalarExpression } from "./lifecycle-expressions";
 import { type MediaFlatOverviewInput, mediaFlatRecipes, relatedRows } from "./media-recipes";
 import {

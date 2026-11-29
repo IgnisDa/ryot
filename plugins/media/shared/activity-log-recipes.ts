@@ -17,6 +17,9 @@ import {
 	neq,
 	or,
 	parameters,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	type Recipe,
 	relationshipSchemaPredicate,
 	schemaOwnerPredicate,
@@ -31,14 +34,7 @@ import {
 import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import { MediaPosition } from "./consumption";
-import {
-	entityId,
-	entityIdentitySelection,
-	propertyJson,
-	propertyNumber,
-	propertyText,
-	type Table,
-} from "./entity-selections";
+import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";
 import {
 	entitySchemaIs,
 	episodeDisplayStateExpression,
@@ -201,7 +197,7 @@ export const mediaActivityLogContextRecipe = (structural: {
 					),
 				),
 				selection: {
-					...entityIdentitySelection(entity),
+					...syncedEntityIdentitySelection(entity),
 					pages: mediaNumberField(entity, "pages"),
 					runtime: mediaNumberField(entity, "runtime"),
 					volumes: mediaNumberField(entity, "volumes"),

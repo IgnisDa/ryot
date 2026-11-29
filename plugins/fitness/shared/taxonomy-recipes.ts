@@ -15,6 +15,7 @@ import {
 	or,
 	parameters,
 	pluginId,
+	propertyText,
 	selectedField,
 	selectedInclude,
 	selectedRows,
@@ -22,7 +23,6 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import { property } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";
 import { exerciseTargetKindSchema, exerciseTargetRoleSchema } from "./taxonomy";
 import { WORKOUT_TAXONOMY_LIMIT } from "./workout-taxonomy";
@@ -94,7 +94,10 @@ export const exerciseTargetInclude = (exercise: Table) => {
 		selection: {
 			id: selectedField(column(target, "id"), Schema.String),
 			name: selectedField(column(target, "name"), Schema.String),
-			role: selectedField(property(relationship, "role"), Schema.NullOr(exerciseTargetRoleSchema)),
+			role: selectedField(
+				propertyText(relationship, "role"),
+				Schema.NullOr(exerciseTargetRoleSchema),
+			),
 		},
 	});
 };
@@ -146,7 +149,7 @@ export const targetListRecipe = (input: { readonly reference: PluginIdentityRefe
 				selection: {
 					id: selectedField(column(target, "id"), EntityId),
 					name: selectedField(column(target, "name"), Schema.String),
-					kind: selectedField(property(target, "kind"), exerciseTargetKindSchema),
+					kind: selectedField(propertyText(target, "kind"), exerciseTargetKindSchema),
 					userId: selectedField(column(target, "userId"), Schema.NullOr(Schema.String)),
 				},
 			}),
@@ -217,11 +220,11 @@ export const exerciseTargetsRecipe = (input: { readonly reference: PluginIdentit
 				selection: {
 					id: selectedField(column(target, "id"), EntityId),
 					name: selectedField(column(target, "name"), Schema.String),
-					kind: selectedField(property(target, "kind"), exerciseTargetKindSchema),
 					relationshipId: selectedField(column(relationship, "id"), Schema.String),
+					kind: selectedField(propertyText(target, "kind"), exerciseTargetKindSchema),
 					userId: selectedField(column(relationship, "userId"), Schema.NullOr(Schema.String)),
 					role: selectedField(
-						property(relationship, "role"),
+						propertyText(relationship, "role"),
 						Schema.NullOr(exerciseTargetRoleSchema),
 					),
 				},

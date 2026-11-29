@@ -3,9 +3,6 @@ import {
 	and,
 	ascending,
 	castDate,
-	castJson,
-	castNumber,
-	castText,
 	coalesce,
 	column,
 	conditional,
@@ -22,7 +19,6 @@ import {
 	isNotNull,
 	isNull,
 	join,
-	jsonPath,
 	literal,
 	localDate,
 	lt,
@@ -32,6 +28,10 @@ import {
 	neq,
 	now,
 	or,
+	propertyDate,
+	propertyJson,
+	propertyNumber,
+	propertyText,
 	reportingTimeZone,
 	round,
 	selectedInclude,
@@ -310,7 +310,7 @@ export const mediaLifecycleExpressions = (entity: TableReference, alias = "media
 		eventSchemaSlug: latestField(signalEvent, "eventSchemaSlug", signalWhere),
 		listState: latestLifecycleField(signalEvent, {
 			where: signalWhere,
-			select: castText(jsonPath(column(signalEvent, "properties"), "state")),
+			select: propertyText(signalEvent, "state"),
 		}),
 	};
 	const progressAlias = `${alias}Progress`;
@@ -321,19 +321,14 @@ export const mediaLifecycleExpressions = (entity: TableReference, alias = "media
 		eq(column(progressEvent, "eventSchemaSlug"), literal("progress")),
 	);
 	const latestProgress = latestEventOrderExpressions(progressWhere, progressAlias);
-	const progressProperty = (name: string) =>
-		castNumber(jsonPath(column(progressEvent, "properties"), name));
-	const entityProperty = (name: string) => castNumber(jsonPath(column(entity, "properties"), name));
-	const progressPosition = castNumber(
-		jsonPath(column(progressEvent, "properties"), "position", "position"),
-	);
-	const progressPositionUnit = castText(
-		jsonPath(column(progressEvent, "properties"), "position", "unit"),
-	);
+	const progressProperty = (name: string) => propertyNumber(progressEvent, name);
+	const entityProperty = (name: string) => propertyNumber(entity, name);
+	const progressPosition = propertyNumber(progressEvent, "position", "position");
+	const progressPositionUnit = propertyText(progressEvent, "position", "unit");
 	const positionWhere = and(progressWhere, isNotNull(progressPosition));
 	const latestPosition = latestLifecycleField(progressEvent, {
 		where: positionWhere,
-		select: castJson(jsonPath(column(progressEvent, "properties"), "position")),
+		select: propertyJson(progressEvent, "position"),
 	});
 	const latestPositionFraction = latestLifecycleField(progressEvent, {
 		where: positionWhere,
@@ -378,7 +373,7 @@ export const mediaLifecycleExpressions = (entity: TableReference, alias = "media
 				where: signalWhere,
 				select: mediaStateFromLatestSignal(
 					column(signalEvent, "eventSchemaSlug"),
-					castText(jsonPath(column(signalEvent, "properties"), "state")),
+					propertyText(signalEvent, "state"),
 				),
 			}),
 		),
@@ -446,8 +441,7 @@ const latestEpisodeEventExpressions = (episode: TableReference, alias: string) =
 	};
 };
 
-export const publishDate = (episode: TableReference) =>
-	castDate(jsonPath(column(episode, "properties"), "publishDate"));
+export const publishDate = (episode: TableReference) => propertyDate(episode, "publishDate");
 
 /**
  * The indexed release column: an episode's `airingAt` instant when it has one, otherwise its
@@ -458,7 +452,7 @@ export const occursAt = (entity: TableReference) => column(entity, "occursAt");
 /** An episode's release: its known `airingAt` instant, otherwise its `occursAt` date. */
 export const episodeReleaseTime = (episode: TableReference) => ({
 	date: occursAt(episode),
-	instant: castDate(jsonPath(column(episode, "properties"), "airingAt")),
+	instant: propertyDate(episode, "airingAt"),
 });
 
 export const reportingToday = castDate(localDate(now(), { timeZone: reportingTimeZone }));
@@ -526,11 +520,9 @@ export const episodeIsUpcoming = (episode: TableReference) => {
 
 type EpisodeAiring = "any" | "aired" | "upcoming";
 
-const episodeNumberOf = (episode: TableReference) =>
-	castNumber(jsonPath(column(episode, "properties"), "episodeNumber"));
+const episodeNumberOf = (episode: TableReference) => propertyNumber(episode, "episodeNumber");
 
-const seasonNumberOf = (season: TableReference) =>
-	castNumber(jsonPath(column(season, "properties"), "seasonNumber"));
+const seasonNumberOf = (season: TableReference) => propertyNumber(season, "seasonNumber");
 
 const airingFilters = {
 	any: () => undefined,

@@ -10,6 +10,7 @@ import {
 	isNotNull,
 	literal,
 	parameters,
+	propertyText,
 	schemaOwnerPredicate,
 	selectedField,
 	selectedRows,
@@ -17,7 +18,6 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import { property } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";
 import { WORKOUT_EDITOR_PAGE_SIZE, WorkoutEditorPropertiesSchema } from "./workout-editor-recipes";
 
@@ -55,7 +55,7 @@ export const exerciseMergeSubjectsRecipe = (input: {
 				orderBy: [ascending(column(exercise, "id"))],
 				selection: {
 					id: selectedField(column(exercise, "id"), EntityId),
-					kind: selectedField(property(exercise, "kind"), Schema.NullOr(Schema.String)),
+					kind: selectedField(propertyText(exercise, "kind"), Schema.NullOr(Schema.String)),
 				},
 				where: and(
 					entitySchemaPredicate(exercise, "exercise", input.reference),
