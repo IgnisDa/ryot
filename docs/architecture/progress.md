@@ -44,3 +44,26 @@ An AST comparison matched each replaced function body to its canonical implement
 source scan verified the removed feature edges and found no undeclared workspace imports.
 Checked workflow structure, local documentation links, and diff whitespace. Cleanup removed
 temporary audit files. Independent reviewer sign-off and hosted CI are pending.
+
+## Follow-up pass
+
+The deployment decision keeps one active backend process per database.
+
+- Restored four missing workspace project references and added a coverage check. The client build
+  reproduced the missing WXT config error before the change and passed without WXT output with
+  its explicit TypeScript config.
+- Declared the docs-to-server tooling dependency. Both production and docs Turbo prune checks
+  passed with the expected shipped-plugin inputs. The earlier relative import and the tooling export
+  produced byte-identical generated configuration references.
+- Shared hosted OAuth status components and plugin catalog invalidation transactions.
+- Moved plugin bootstrap commit wiring to changes. Moved page provider and host composition to
+  the authenticated route and added a shell import boundary fixture.
+
+The root check passed across all 36 TypeScript projects, and the workspace guard rejected the old
+32-project inventory. The client suite passed 649 tests, the backend suite passed 2,992, and the
+server suite passed six. Four targeted end-to-end cases passed across hosted two-factor, plugin
+preferences, plugin scroll and focus, and account bootstrap identity.
+The remaining dependency components still span 23 backend and 20 client features.
+Cleanup removed the docs TypeScript root directory override that let the relative import reach
+server source. The import fixture, current dependency scan, and generated-output comparison
+verified the narrowed boundaries. Hosted CI and independent reviewer sign-off remain pending.

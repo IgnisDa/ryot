@@ -96,3 +96,45 @@ year boundary, and the creator search test covers the existing birth-year projec
 
 **Alternatives considered.** Reusing the generic publication-year parser would change an input
 case. Keeping provider-local copies would let the same Metron date produce different metadata.
+
+## ADR 008. Keep one active backend per database
+
+The backend holds a PostgreSQL advisory lock for ownership. Migration, job dispatch, and lifecycle
+recovery all use that deployment contract. Keep it for this effort. Revisit the deployment model
+when there is a measured capacity limit or a recovery target that single-process restart cannot
+meet. Evaluate active/passive failover for recovery and scope active/active support separately.
+
+## ADR 009. Make build ownership explicit
+
+The root TypeScript solution is a coverage gate for every workspace, including workspaces that
+delegate typechecking to the root. The workspace check compares project references with manifests.
+Vite uses the client package's TypeScript config so building the client on its own does not require
+browser-extension type generation. CI builds the client before the source validation job finishes.
+
+Server tooling owns shipped plugin IDs and resolves their artifacts. Docs declares the server as a
+development dependency and uses an explicit tooling export. Production image pruning still follows
+the server and client dependencies. Pruning docs includes the server tooling and inventory.
+
+A root build prerequisite would make client builds depend on extension tooling. Removing root
+references would weaken coverage. Keeping a relative import from docs into server tooling would
+continue to hide the dependency from workspace tooling.
+
+## ADR 010. Share OAuth statuses and catalog invalidation transactions
+
+Hosted OAuth loading and unavailable screens share message IDs and retry behavior. Their route
+frames, page titles, and authentication flows stay route-owned.
+
+Installation and user-settings saves share the same transaction and publish user catalog
+invalidation inside it. User-settings patches invoked by change sets still use the caller's
+transaction. A transaction-wide wrapper for all writes would conceal these different boundaries.
+
+## ADR 011. Compose bootstrap commits and page hosting at their entry points
+
+The plugin bootstrap adapter implements the plugin port through the existing `ChangeSets` service.
+Its wiring lives with change-set entry points. This reduces the entity module's composition
+responsibilities. Other entity callers still use `ChangeSets`.
+
+The authenticated route mounts the page document provider, host, and route outlet inside the shell
+using its children. The shell continues to supply its context and content layout. Moving page
+presentation context into a new shared module would widen the change and leave the shell starting
+the page host.

@@ -13,7 +13,7 @@ without producing a JavaScript import cycle.
   - Runtime → packages/contract, plugins/media, packages/plugin-kit, packages/ts-utils
 - `apps/docs`
   - Development or peer → packages/config, packages/contract, plugins/fitness, packages/i18n,
-    kernel/backend, packages/kernel-messages, plugins/media, packages/plugin-archive
+    kernel/backend, packages/kernel-messages, plugins/media, packages/plugin-archive, apps/server
 - `apps/server`
   - Runtime → packages/contract, packages/definitions, plugins/fitness, kernel/backend,
     packages/languages, plugins/media, packages/plugin-backend-compiler, packages/plugin-backend-
@@ -146,7 +146,7 @@ without producing a JavaScript import cycle.
     packages/plugin-client-sdk, packages/plugin-ui-sdk, packages/testing
 
 The direct source import scan found no undeclared package imports and no workspace import
-cycles. The docs generator imports the server shipped-plugin reader by relative path.
+cycles. The docs generator uses a declared development dependency on the server tooling export.
 Media also declares Fitness and the fixture plugin for test scenarios. Package manifests also
 declare CLI and compiler dependencies reached via task commands and compilation inputs.
 The Kodi adapter and native sandbox are outside the Bun workspace graph.
@@ -299,7 +299,7 @@ the relevant kernel source directory. Only groups with outgoing edges are listed
   modules/navigation, modules/plugins, modules/shell, modules/theme
 - `modules/shell` → modules/assistant, modules/auth, modules/background-submissions,
   modules/collections, modules/command-center, modules/demo-protection, modules/device,
-  modules/ios-live-activities, modules/navigation, modules/pages, modules/plugins, modules/ui
+  modules/ios-live-activities, modules/navigation, modules/plugins, modules/ui
 - `modules/ui` → modules/device
 
 The platform HTTP composition group supplies validated configuration to egress transport.
