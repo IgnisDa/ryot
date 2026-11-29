@@ -3,6 +3,8 @@ import {
 	genericImportSealReference,
 	genericImportWorkflowInputSchema,
 	genericImportWorkflowResultSchema,
+	importActivityOperation,
+	importSortedRunSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
 	defineManifest,
@@ -13,7 +15,6 @@ import {
 	selectExecutable,
 } from "@ryot-app/plugin-backend-sdk/workflow";
 
-import { MediaSortedRun } from "./collection-schemas";
 import {
 	MediaApplicationInput,
 	MediaApplicationOutput,
@@ -55,12 +56,12 @@ const checkpointSchema = Schema.Struct({
 	normalizedItems: Schema.Int,
 	directoryDone: Schema.Boolean,
 	files: Schema.Array(Schema.Int),
-	raw: Schema.NullOr(MediaSortedRun),
 	after: Schema.NullOr(Schema.Finite),
 	carry: Schema.NullOr(Schema.String),
+	raw: Schema.NullOr(importSortedRunSchema),
 	entries: MediaControlOutput.fields.entries,
 	settings: MediaControlOutput.fields.settings,
-	runs: Schema.Array(Schema.NullOr(MediaSortedRun)),
+	runs: Schema.Array(Schema.NullOr(importSortedRunSchema)),
 	phase: Schema.Literals(["collection", "normalization", "application"]),
 });
 export default defineWorkflow({
@@ -145,21 +146,14 @@ export default defineWorkflow({
 			) =>
 				step.child(`activity:${id}:${state.serial++}`, genericImportActivityReference, {
 					...attribution,
-					operation: {
-						action: "activity",
-						activity: {
-							id,
-							kind,
-							completed,
-							wait: null,
-							state: status,
-							batchId: null,
-							parentId: null,
-							unit: "records",
-							exactTotal: null,
-							lastAdvancedAt: state.advancedAt,
-						},
-					},
+					operation: importActivityOperation({
+						id,
+						kind,
+						completed,
+						state: status,
+						unit: "records",
+						lastAdvancedAt: state.advancedAt,
+					}),
 				});
 			if (state.phase === "collection") {
 				const archive =

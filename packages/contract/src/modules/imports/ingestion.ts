@@ -8,6 +8,8 @@ import { ImportRunFailureReason, ImportRunStatus, ingestionBlockReasonFields } f
 
 const Count = Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0)));
 
+export const INGESTION_CAPTURE_MAX_BYTES = 4 * 1024 * 1024;
+
 export const IngestionScope = Schema.Struct({ userId: UserId, runId: ImportRunId });
 export type IngestionScope = typeof IngestionScope.Type;
 

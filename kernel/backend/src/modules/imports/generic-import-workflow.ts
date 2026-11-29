@@ -4,6 +4,7 @@ import {
 	type EventCreateFailureReason,
 } from "@ryot-app/contract/modules/events/schemas";
 import {
+	INGESTION_CAPTURE_MAX_BYTES,
 	type IngestionReason,
 	type IngestionScope,
 	IngestionSummary,
@@ -732,7 +733,9 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 			});
 		}
 		const chunk = yield* Schema.decodeEffect(Schema.fromJsonString(genericImportChunkSchema))(
-			new TextDecoder().decode(yield* captures.read(scope, payload.captureId, 4 * 1024 * 1024)),
+			new TextDecoder().decode(
+				yield* captures.read(scope, payload.captureId, INGESTION_CAPTURE_MAX_BYTES),
+			),
 		).pipe(Effect.mapError(toWorkflowError));
 		if (previous?.state === "applied") {
 			return yield* genericIngestionBatchResult(scope, previous, chunk);

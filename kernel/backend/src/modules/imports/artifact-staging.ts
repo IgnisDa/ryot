@@ -1,4 +1,5 @@
 import { SandboxRunError, unknownToMessage } from "@ryot-app/contract/errors";
+import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-app/contract/modules/imports/ingestion";
 import { sandboxSubjectUserId } from "@ryot-app/contract/modules/scripts/schemas";
 import { ImportRunId } from "@ryot-app/contract/schema/brands";
 import { ExecutionFileStaging } from "@ryot-app/sandbox/host/execution-file-staging";
@@ -53,7 +54,7 @@ export const IngestionArtifactStagingLive = Layer.effect(
 					) {
 						return yield* Effect.forEach(outputs, (bytes, outputIndex) =>
 							Effect.gen(function* () {
-								if (bytes.byteLength > 4 * 1024 * 1024) {
+								if (bytes.byteLength > INGESTION_CAPTURE_MAX_BYTES) {
 									return yield* new SandboxRunError({
 										kind: "invalid-input",
 										message: "Staged artifact exceeds its byte limit",

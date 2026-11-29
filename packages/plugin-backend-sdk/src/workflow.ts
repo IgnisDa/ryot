@@ -22,6 +22,9 @@ import type { WorkflowReference, WorkflowScriptReference } from "./workflow/refe
 
 const pending = Symbol("workflow-durable-call-pending");
 
+export type WorkflowStepFailure =
+	typeof pending | SandboxHostError | Schema.SchemaError | WorkflowJournalMismatchError;
+
 export type WorkflowDefinition<
 	Manifest extends WorkflowManifest,
 	Input extends Schema.Codec<unknown, unknown>,
@@ -55,9 +58,6 @@ export type WorkflowStep = {
 		input: Input["Type"],
 	) => RuntimeEffect.Effect<Output["Type"], WorkflowStepFailure>;
 };
-
-type WorkflowStepFailure =
-	typeof pending | SandboxHostError | Schema.SchemaError | WorkflowJournalMismatchError;
 
 type WorkflowExecution<
 	Manifest extends WorkflowManifest,

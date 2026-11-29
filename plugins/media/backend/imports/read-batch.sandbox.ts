@@ -1,8 +1,9 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { importRecordReader, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
-import { mediaNormalizedRecordReader, writeMediaCapture } from "./collection";
-import { MediaSourceRecord } from "./collection-schemas";
+import { WINDOW_BYTES } from "./collection";
+import { MediaNormalizedSourceRecord, MediaSourceRecord } from "./collection-schemas";
 import { importEntityRefIdentifier, importEntityRefKey } from "./groups";
 import { MediaReadBatchInput, MediaReadBatchOutput } from "./process";
 import {
@@ -23,7 +24,7 @@ export default defineActivity({
 	output: MediaReadBatchOutput,
 	run: (input) =>
 		Effect.gen(function* () {
-			const read = mediaNormalizedRecordReader();
+			const read = importRecordReader(MediaNormalizedSourceRecord, WINDOW_BYTES);
 			let offset = input.offset;
 			let itemIndex = input.itemIndex;
 			let dedupKey = input.dedupKey;
@@ -111,7 +112,7 @@ export default defineActivity({
 				}
 			}
 			const batch = { failures, entityGroups, totalItems: entityGroups.length + failures.length };
-			const result = yield* writeMediaCapture([
+			const result = yield* writeImportCapture([
 				{
 					name: "batch.json",
 					contents: yield* Schema.encodeEffect(Schema.fromJsonString(MediaImportAdapterBatch))(

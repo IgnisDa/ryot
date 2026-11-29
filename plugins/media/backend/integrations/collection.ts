@@ -1,6 +1,7 @@
 import {
 	genericImportActivityReference,
 	genericImportCaptureReference,
+	importActivityOperation,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { Schema, selectExecutable, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
 
@@ -75,21 +76,15 @@ export function* collectMediaIntegrationWindows(
 		if (collected.advancedAt) {
 			yield* step.child(`progress:${page}`, genericImportActivityReference, {
 				...attribution,
-				operation: {
-					action: "activity",
-					activity: {
-						wait: null,
-						batchId: null,
-						parentId: null,
-						kind: "reading",
-						unit: "windows",
-						completed: page,
-						id: "collection",
-						exactTotal: carry ? null : page,
-						lastAdvancedAt: collected.advancedAt,
-						state: carry ? "running" : "completed",
-					},
-				},
+				operation: importActivityOperation({
+					kind: "reading",
+					unit: "windows",
+					completed: page,
+					id: "collection",
+					exactTotal: carry ? null : page,
+					lastAdvancedAt: collected.advancedAt,
+					state: carry ? "running" : "completed",
+				}),
 			});
 		}
 		if (!carry || sourceFailure) {

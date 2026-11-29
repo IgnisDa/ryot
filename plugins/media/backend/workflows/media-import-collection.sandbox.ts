@@ -1,6 +1,7 @@
 import {
 	genericImportActivityReference,
 	genericImportCaptureReference,
+	importActivityOperation,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
 	defineManifest,
@@ -106,21 +107,14 @@ export default defineWorkflow({
 				advancedAt = result.advancedAt;
 				yield* calls.child(`progress:${step}`, genericImportActivityReference, {
 					...attribution,
-					operation: {
-						action: "activity",
-						activity: {
-							wait: null,
-							batchId: null,
-							parentId: null,
-							unit: "records",
-							state: "running",
-							exactTotal: null,
-							completed: itemIndex,
-							lastAdvancedAt: advancedAt,
-							kind: input.action === "normalize" ? "preparing" : "reading",
-							id: input.action === "normalize" ? "normalization" : "collection",
-						},
-					},
+					operation: importActivityOperation({
+						unit: "records",
+						state: "running",
+						completed: itemIndex,
+						lastAdvancedAt: advancedAt,
+						kind: input.action === "normalize" ? "preparing" : "reading",
+						id: input.action === "normalize" ? "normalization" : "collection",
+					}),
 				});
 				if (done) {
 					break;

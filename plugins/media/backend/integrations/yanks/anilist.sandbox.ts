@@ -1,12 +1,12 @@
 import type { ExecutionMetadata, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
 import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { type ListStateProperties, ListStatePropertiesSchema } from "../../../shared/list-state";
 import { listStateSnapshotsRecipe } from "../../../shared/list-state-recipes";
-import { readMediaCapture } from "../../imports/collection";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
 import { captureIntegrationWindow } from "../artifacts";
@@ -192,7 +192,7 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 	let cursor: typeof AniListCarry.Type;
 	let accessToken: string;
 	if (input.ingestionArtifacts) {
-		const carry = yield* readMediaCapture("carry");
+		const carry = yield* readImportCapture("carry");
 		cursor = yield* Schema.decodeEffect(Schema.fromJsonString(AniListCarry))(
 			new TextDecoder().decode(carry),
 		).pipe(

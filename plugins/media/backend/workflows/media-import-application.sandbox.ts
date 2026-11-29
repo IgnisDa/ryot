@@ -1,4 +1,7 @@
-import { genericImportActivityReference } from "@ryot-app/plugin-backend-sdk/imports";
+import {
+	genericImportActivityReference,
+	importActivityOperation,
+} from "@ryot-app/plugin-backend-sdk/imports";
 import { defineManifest, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { applyMediaSegment } from "../imports/application-segment";
@@ -30,21 +33,14 @@ export default defineWorkflow({
 			yield* step.child("progress", genericImportActivityReference, {
 				runId: input.runId,
 				command: input.command,
-				operation: {
-					action: "activity",
-					activity: {
-						wait: null,
-						batchId: null,
-						parentId: null,
-						kind: "writing",
-						unit: "batches",
-						exactTotal: null,
-						id: "application",
-						completed: result.batch,
-						lastAdvancedAt: input.command.occurredAt,
-						state: result.done ? "completed" : "running",
-					},
-				},
+				operation: importActivityOperation({
+					kind: "writing",
+					unit: "batches",
+					id: "application",
+					completed: result.batch,
+					lastAdvancedAt: input.command.occurredAt,
+					state: result.done ? "completed" : "running",
+				}),
 			});
 			return next.done ? { output: next } : yield* step.save(next);
 		}),

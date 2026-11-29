@@ -1,5 +1,8 @@
 import type { SandboxBoundaryReason } from "@ryot-app/contract/modules/scripts/boundary-reason";
-import { SANDBOX_HOST_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
+import {
+	SANDBOX_HOST_CAPABILITIES,
+	SANDBOX_SCRATCH_MAX_BYTES,
+} from "@ryot-app/contract/modules/scripts/wire";
 import { SANDBOX_COMPILER_LIMITS, utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
 import { jsonByteLength } from "@ryot-app/ts-utils/json";
 
@@ -19,9 +22,9 @@ export const SANDBOX_LIMITS = {
 	logs: { entryCount: 500, entryBytes: 8 * KiB, totalBytes: 256 * KiB },
 	journalReads: { count: 2_048, sliceBytes: MiB, totalBytes: 200 * MiB },
 	isolate: { cpuMs: 30_000, heapBytes: 64 * MiB, externalBytes: 16 * MiB },
-	scratch: { maxEntries: 4_096, totalBytes: 5 * MiB, chunkBytes: 256 * KiB },
 	cache: { keyBytes: 256, valueBytes: 256 * KiB, ttlSeconds: 30 * 24 * 60 * 60 },
 	observability: { entryCount: 500, entryBytes: 8 * KiB, totalBytes: 256 * KiB },
+	scratch: { maxEntries: 4_096, chunkBytes: 256 * KiB, totalBytes: SANDBOX_SCRATCH_MAX_BYTES },
 	http: {
 		timeoutMs: 8_000,
 		requestBytes: MiB,

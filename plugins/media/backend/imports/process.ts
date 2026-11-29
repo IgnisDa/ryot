@@ -1,11 +1,13 @@
 import {
 	genericImportWorkflowResultSchema,
+	importSortedRunSchema,
 	ingestionArtifactsSchema,
 	LifecycleCommand,
+	sortedRunMergeInputFields,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { Schema } from "@ryot-app/plugin-backend-sdk/workflow";
 
-import { MediaSortedRun, MediaSourceInput } from "./collection-schemas";
+import { MediaSourceInput } from "./collection-schemas";
 import { MediaImportAdapterBatch, MediaIntegrationAdapterResult } from "./schemas";
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
@@ -49,32 +51,11 @@ export const MediaIntegrationCollectionOutput = Schema.Struct({
 	page: count,
 	ordinal: count,
 	done: Schema.Boolean,
-	run: Schema.NullOr(MediaSortedRun),
 	carry: Schema.NullOr(Schema.String),
+	run: Schema.NullOr(importSortedRunSchema),
 	sourceFailure: MediaIntegrationAdapterResult.fields.sourceFailure,
 });
-export const MediaMergeInput = Schema.Struct({
-	page: count,
-	ordinal: count,
-	leftPage: count,
-	rightPage: count,
-	leftOffset: count,
-	rightOffset: count,
-	left: MediaSortedRun,
-	runId: Schema.String,
-	right: MediaSortedRun,
-	prefix: Schema.String,
-	command: LifecycleCommand,
-});
-export const MediaMergeOutput = Schema.Struct({
-	page: count,
-	ordinal: count,
-	leftPage: count,
-	rightPage: count,
-	leftOffset: count,
-	rightOffset: count,
-	done: Schema.Boolean,
-});
+export const MediaMergeInput = Schema.Struct(sortedRunMergeInputFields);
 export const MediaApplicationInput = Schema.Struct({
 	page: count,
 	batch: count,
@@ -82,9 +63,9 @@ export const MediaApplicationInput = Schema.Struct({
 	ordinal: count,
 	itemIndex: count,
 	issueLimit: count,
-	run: MediaSortedRun,
 	runId: Schema.String,
 	command: LifecycleCommand,
+	run: importSortedRunSchema,
 	integrationContext: Schema.Unknown,
 	dedupKey: Schema.NullOr(Schema.String),
 	integrationScriptSlug: Schema.NullOr(Schema.String),
@@ -119,6 +100,6 @@ export const MediaCollectionOutput = Schema.Struct({
 	done: Schema.Boolean,
 	header: Schema.String,
 	advancedAt: Schema.String,
-	run: Schema.NullOr(MediaSortedRun),
 	carry: Schema.NullOr(Schema.String),
+	run: Schema.NullOr(importSortedRunSchema),
 });

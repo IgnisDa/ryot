@@ -4,6 +4,11 @@ import {
 	genericImportSealReference,
 	genericImportWorkflowInputSchema,
 	genericImportWorkflowResultSchema,
+	importActivityOperation,
+	type ImportSortedRun,
+	importSortedRunSchema,
+	sortedImportRuns,
+	sortedRunMergeOutputSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
 	defineManifest,
@@ -20,8 +25,6 @@ import {
 	FitnessApplicationInput,
 	FitnessApplicationOutput,
 	FitnessMergeInput,
-	FitnessMergeOutput,
-	FitnessSortedRun,
 	type FitnessStageInput,
 	type FitnessStageResult,
 } from "./schemas";
@@ -45,8 +48,8 @@ const applicationReference = defineWorkflowReference({
 });
 const mergeReference = defineWorkflowReference({
 	input: FitnessMergeInput,
-	output: FitnessMergeOutput,
 	workflowSlug: "import-merge",
+	output: sortedRunMergeOutputSchema,
 });
 const settingsReference = defineScriptReference({
 	input: FitnessSettingsInput,
@@ -68,8 +71,8 @@ const checkpointSchema = Schema.Struct({
 	carry: Schema.NullOr(Schema.String),
 	sourceSize: Schema.NullOr(Schema.Finite),
 	sourceCarry: Schema.NullOr(Schema.String),
-	sourceRun: Schema.NullOr(FitnessSortedRun),
-	runs: Schema.Array(Schema.NullOr(FitnessSortedRun)),
+	sourceRun: Schema.NullOr(importSortedRunSchema),
+	runs: Schema.Array(Schema.NullOr(importSortedRunSchema)),
 	phase: Schema.Literals(["collection", "normalization", "application"]),
 });
 export default defineWorkflow({
@@ -139,21 +142,14 @@ export default defineWorkflow({
 				Effect.gen(function* () {
 					yield* step.child(`activity:${id}:${advancement}`, genericImportActivityReference, {
 						...attribution,
-						operation: {
-							action: "activity",
-							activity: {
-								id,
-								kind,
-								unit,
-								state,
-								completed,
-								wait: null,
-								batchId: null,
-								parentId: null,
-								exactTotal: null,
-								lastAdvancedAt: advancedAt,
-							},
-						},
+						operation: importActivityOperation({
+							id,
+							kind,
+							unit,
+							state,
+							completed,
+							lastAdvancedAt: advancedAt,
+						}),
 					});
 				});
 			const stage = (id: string, stageInput: typeof FitnessStageInput.Type) =>
@@ -165,66 +161,27 @@ export default defineWorkflow({
 			let offset = checkpoint?.offset ?? 0;
 			let itemIndex = checkpoint?.itemIndex ?? 0;
 			let header = checkpoint?.header ?? "";
-			let runs: Array<null | FitnessSortedRun> = [...(checkpoint?.runs ?? [])];
-			const sort = (initial: FitnessSortedRun[], prefix: string) =>
+			const runs: Array<null | ImportSortedRun> = [...(checkpoint?.runs ?? [])];
+			const sortedRuns = sortedImportRuns(runs, (left, right, prefix) =>
 				Effect.gen(function* () {
-					let current = initial;
-					for (let pass = 0; current.length > 1; pass++) {
-						const next: FitnessSortedRun[] = [];
-						for (let pair = 0; pair < current.length; pair += 2) {
-							const left = current[pair];
-							const right = current[pair + 1];
-							if (!left) {
-								continue;
-							}
-							if (!right) {
-								next.push(left);
-								continue;
-							}
-							const mergedPrefix = `${prefix}-${pass}-${pair}`;
-							const result = yield* step.child(`merge:${mergedPrefix}`, mergeReference, {
-								...attribution,
-								left,
-								right,
-								ordinal,
-								page: 0,
-								leftPage: 0,
-								rightPage: 0,
-								leftOffset: 0,
-								rightOffset: 0,
-								prefix: mergedPrefix,
-								parser: parser.scriptSlug,
-							});
-							const pages = result.page;
-							ordinal = result.ordinal;
-							advancedAt = result.advancedAt;
-							next.push({ pages, prefix: mergedPrefix });
-						}
-						current = next;
-					}
-					return current[0] ?? null;
-				});
-			const addRun = (run: FitnessSortedRun, prefix: string) =>
-				Effect.gen(function* () {
-					let incoming = run;
-					for (let level = 0; ; level++) {
-						const prior = runs[level];
-						if (!prior) {
-							runs[level] = incoming;
-							break;
-						}
-						const merged = yield* sort([prior, incoming], `${prefix}-${level}`);
-						if (!merged) {
-							return yield* Effect.fail(
-								new FitnessWorkflowError({ message: "Fitness merge produced no run" }),
-							);
-						}
-						incoming = merged;
-						runs[level] = null;
-					}
-					return undefined;
-				});
-			const pendingRuns = () => runs.flatMap((run) => (run ? [run] : []));
+					const result = yield* step.child(`merge:${prefix}`, mergeReference, {
+						...attribution,
+						left,
+						right,
+						prefix,
+						ordinal,
+						page: 0,
+						leftPage: 0,
+						rightPage: 0,
+						leftOffset: 0,
+						rightOffset: 0,
+						parser: parser.scriptSlug,
+					});
+					ordinal = result.ordinal;
+					advancedAt = result.advancedAt;
+					return { prefix, pages: result.page };
+				}),
+			);
 			let sourceCarry = checkpoint?.sourceCarry ?? null;
 			let sourceSize = checkpoint?.sourceSize ?? null;
 			let sourceRun = checkpoint?.sourceRun ?? null;
@@ -307,10 +264,9 @@ export default defineWorkflow({
 					"bytes",
 					`page-${page}`,
 				);
-				yield* addRun({ prefix, pages: 1 }, `group-${page}`);
+				yield* sortedRuns.add({ prefix, pages: 1 }, `group-${page}`);
 				if (collected.done) {
-					sourceRun = yield* sort(pendingRuns(), "group-final");
-					runs = [];
+					sourceRun = yield* sortedRuns.finish("group-final");
 					offset = 0;
 					yield* activity("normalization", "preparing", 0, "running", "records");
 					return yield* save("normalization", page + 1, 0, 0);
@@ -359,7 +315,7 @@ export default defineWorkflow({
 							offset: result.offset,
 						});
 					}
-					yield* addRun({ prefix, pages: 1 }, `order-${page}-${part}`);
+					yield* sortedRuns.add({ prefix, pages: 1 }, `order-${page}-${part}`);
 					offset = result.offset;
 					normalizedRows += result.itemIndex;
 					yield* activity(
@@ -378,7 +334,7 @@ export default defineWorkflow({
 				}
 				return yield* save("application", checkpoint.page, checkpoint.normalizePage, 0);
 			}
-			const writes = yield* sort(pendingRuns(), "order-final");
+			const writes = yield* sortedRuns.finish("order-final");
 			yield* activity("normalization", "preparing", itemIndex, "completed", "records");
 			const unit = input.source === "open_scale" ? "measurements" : "workouts";
 			yield* activity("application", "writing", 0, "running", unit);

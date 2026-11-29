@@ -1,6 +1,7 @@
 import { afterEach, expect } from "bun:test";
 
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -11,7 +12,6 @@ import {
 	mergeMediaRecords,
 	normalizeMediaRecords,
 	serializeMediaRecords,
-	writeMediaCapture,
 } from "./collection";
 import type { MediaSourceRecord } from "./collection-schemas";
 import { mediaEventOperationId } from "./identity";
@@ -292,12 +292,12 @@ it.live(
 		Effect.gen(function* () {
 			const fs = mediaFilesystem({});
 			expect(
-				(yield* writeMediaCapture([
+				(yield* writeImportCapture([
 					{ name: "large", contents: new Uint8Array(4 * 1024 * 1024 + 1) },
 				]).pipe(Effect.exit))._tag,
 			).toBe("Failure");
 			expect(
-				(yield* writeMediaCapture([
+				(yield* writeImportCapture([
 					{ name: "left", contents: new Uint8Array(3 * 1024 * 1024) },
 					{ name: "right", contents: new Uint8Array(3 * 1024 * 1024) },
 				]).pipe(Effect.exit))._tag,

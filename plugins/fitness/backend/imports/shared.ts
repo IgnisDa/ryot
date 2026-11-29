@@ -1,11 +1,17 @@
-import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
+import { csvRecordEnds, parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 import { DateTime, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { readArtifactRange, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
 import {
 	genericImportChunkSchema,
 	type genericImportFailureSchema,
 	genericImportItemIntents,
 	genericImportWriteItemSchema,
+	IMPORT_RECORD_MAX_BYTES,
+	importRecordReader,
+	importRecordSerializer,
+	mergeImportRecords,
+	readImportCapture,
+	writeImportCapture,
 } from "@ryot-app/plugin-backend-sdk/imports";
 
 import { adaptHevyRows, hevyWorkoutKey } from "./hevy";
@@ -18,7 +24,6 @@ import { adaptStrongAppRows, strongAppWorkoutKey } from "./strong-app";
 import { toWorkoutWriteItem } from "./workout";
 
 const PAGE_BYTES = 512 * 1024;
-const RECORD_BYTES = 3 * 1024 * 1024;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -49,65 +54,11 @@ const compare = (left: FitnessRecord, right: FitnessRecord) => {
 	}
 	return left.itemIndex - right.itemIndex;
 };
-const recordJson = Schema.fromJsonString(FitnessRecord);
 const groupJson = Schema.fromJsonString(Schema.Array(FitnessRecord));
-const chunkJson = Schema.fromJsonString(genericImportChunkSchema);
-const encodeRecord = Schema.encodeEffect(recordJson);
 const encodeGroup = Schema.encodeEffect(groupJson);
 const encodeItem = Schema.encodeEffect(Schema.fromJsonString(genericImportWriteItemSchema));
-const encodeChunk = Schema.encodeEffect(chunkJson);
-const serialize = (records: ReadonlyArray<FitnessRecord>) =>
-	Effect.forEach(records, (record) => encodeRecord(record)).pipe(
-		Effect.map((lines) => lines.join("\n") + (records.length ? "\n" : "")),
-	);
-
-const writeFitnessCapture = Effect.fn(function* (
-	chunks: ReadonlyArray<{ name: string; contents: string | Uint8Array }>,
-) {
-	let bytes = 0;
-	for (const chunk of chunks) {
-		const size =
-			typeof chunk.contents === "string"
-				? encoder.encode(chunk.contents).length
-				: chunk.contents.length;
-		if (size > 4 * 1024 * 1024) {
-			throw new Error("Fitness capture exceeds 4 MiB");
-		}
-		bytes += size;
-	}
-	if (bytes > 5 * 1024 * 1024) {
-		throw new Error("Fitness activity scratch exceeds 5 MiB");
-	}
-	return yield* writeScratchChunks(chunks);
-});
-
-export const csvRecordEnds = (bytes: Uint8Array, eof: boolean) => {
-	const ends: number[] = [];
-	let quoted = false;
-	for (let index = 0; index < bytes.length; index++) {
-		const byte = bytes[index];
-		if (byte === 34) {
-			quoted = !quoted;
-		}
-		if (!quoted && (byte === 10 || byte === 13)) {
-			if (byte === 13 && bytes[index + 1] === 10) {
-				index++;
-			} else if (byte === 13 && index + 1 === bytes.length && !eof) {
-				break;
-			}
-			ends.push(index + 1);
-		}
-	}
-	if (eof) {
-		if (quoted) {
-			throw new Error("CSV ends inside a quoted field");
-		}
-		if (ends.at(-1) !== bytes.length) {
-			ends.push(bytes.length);
-		}
-	}
-	return ends;
-};
+const encodeChunk = Schema.encodeEffect(Schema.fromJsonString(genericImportChunkSchema));
+const serialize = importRecordSerializer(FitnessRecord);
 
 const readCsvPage = Effect.fn(function* (
 	offset: number,
@@ -128,12 +79,12 @@ const readCsvPage = Effect.fn(function* (
 			end = boundary;
 		}
 		if (end !== undefined) {
-			if (end > RECORD_BYTES) {
+			if (end > IMPORT_RECORD_MAX_BYTES) {
 				throw new Error("Fitness CSV record exceeds 3 MiB");
 			}
 			return { size, next, bytes, ends: ends.filter((value) => value <= end) };
 		}
-		if (bytes.length > RECORD_BYTES) {
+		if (bytes.length > IMPORT_RECORD_MAX_BYTES) {
 			throw new Error("Fitness CSV record exceeds 3 MiB");
 		}
 		const range = yield* readArtifactRange(next, PAGE_BYTES, "uploadToken");
@@ -150,14 +101,8 @@ const collect = Effect.fn(function* (
 	source: string,
 	input: Extract<typeof FitnessStageInput.Type, { action: "collect" }>,
 ) {
-	let buffered = new Uint8Array();
-	if (input.carry !== null) {
-		const range = yield* readArtifactRange(0, 1024 * 1024, "sourceCarry");
-		if (range.size > range.bytes.length) {
-			throw new Error("Fitness source carry exceeds 1 MiB");
-		}
-		buffered = new Uint8Array(range.bytes);
-	}
+	const buffered =
+		input.carry === null ? new Uint8Array() : yield* readImportCapture("sourceCarry");
 	const page = yield* readCsvPage(input.offset, buffered, input.size);
 	let header = input.header;
 	const ends = page.ends;
@@ -191,8 +136,8 @@ const collect = Effect.fn(function* (
 			key = strongAppWorkoutKey(row);
 		}
 		const record = { key, row, itemIndex, failures: [] };
-		const bytes = encoder.encode(yield* encodeRecord(record)).length + 1;
-		if (bytes > RECORD_BYTES) {
+		const bytes = encoder.encode(yield* serialize([record])).length;
+		if (bytes > IMPORT_RECORD_MAX_BYTES) {
 			throw new Error("Fitness CSV record exceeds 3 MiB when captured");
 		}
 		records.push(record);
@@ -210,7 +155,7 @@ const collect = Effect.fn(function* (
 	if (carryFile) {
 		chunks.push({ contents: tail, name: carryFile });
 	}
-	const manifest = yield* writeFitnessCapture(chunks);
+	const manifest = yield* writeImportCapture(chunks);
 	return yield* output({
 		...manifest,
 		header,
@@ -222,84 +167,21 @@ const collect = Effect.fn(function* (
 	});
 });
 
-const recordReader = () => {
-	const windows = new Map<string, { size: number; offset: number; bytes: Uint8Array }>();
-	return Effect.fn(function* (key: string, offset: number) {
-		let bytes = new Uint8Array();
-		for (;;) {
-			const position = offset + bytes.length;
-			let window = windows.get(key);
-			if (!window || position < window.offset || position >= window.offset + window.bytes.length) {
-				const range = yield* readArtifactRange(position, PAGE_BYTES, key);
-				window = { ...range, offset: position };
-				windows.set(key, window);
-			}
-			const range = { size: window.size, bytes: window.bytes.subarray(position - window.offset) };
-			const newline = range.bytes.indexOf(10);
-			const segment = newline < 0 ? range.bytes : range.bytes.subarray(0, newline);
-			const joined = new Uint8Array(bytes.length + segment.length);
-			joined.set(bytes);
-			joined.set(segment, bytes.length);
-			bytes = joined;
-			if (!bytes.length && offset === range.size) {
-				return null;
-			}
-			if (bytes.length > RECORD_BYTES) {
-				throw new Error("Fitness capture record exceeds 3 MiB");
-			}
-			if (newline >= 0 || offset + bytes.length === range.size) {
-				return {
-					size: range.size,
-					next: offset + bytes.length + (newline >= 0 ? 1 : 0),
-					record: yield* Schema.decodeEffect(recordJson)(decoder.decode(bytes)),
-				};
-			}
-		}
-	});
-};
-
 const merge = Effect.fn(function* (
 	input: Extract<typeof FitnessStageInput.Type, { action: "merge" }>,
 ) {
-	const readRecord = recordReader();
-	let leftOffset = input.leftOffset;
-	let rightOffset = input.rightOffset;
-	let left = yield* readRecord("left", leftOffset);
-	let right = yield* readRecord("right", rightOffset);
-	const records: FitnessRecord[] = [];
-	let length = 0;
-	while (left || right) {
-		if ((!left && !input.leftFinal) || (!right && !input.rightFinal)) {
-			break;
-		}
-		const useLeft = left && (!right || compare(left.record, right.record) <= 0);
-		const selected = useLeft ? left : right;
-		if (!selected) {
-			break;
-		}
-		const size = encoder.encode(yield* encodeRecord(selected.record)).length + 1;
-		if (records.length && length + size > PAGE_BYTES) {
-			break;
-		}
-		records.push(selected.record);
-		length += size;
-		if (useLeft) {
-			leftOffset = selected.next;
-			left = yield* readRecord("left", leftOffset);
-		} else {
-			rightOffset = selected.next;
-			right = yield* readRecord("right", rightOffset);
-		}
-	}
-	const manifest = yield* writeFitnessCapture([
-		{ name: "records.jsonl", contents: yield* serialize(records) },
-	]);
+	const { contents, ...merged } = yield* mergeImportRecords({
+		compare,
+		pageBytes: PAGE_BYTES,
+		record: FitnessRecord,
+		leftFinal: input.leftFinal,
+		leftOffset: input.leftOffset,
+		rightFinal: input.rightFinal,
+		rightOffset: input.rightOffset,
+	});
 	return yield* output({
-		...manifest,
-		leftOffset,
-		rightOffset,
-		leftDone: left === null,
-		rightDone: right === null,
+		...(yield* writeImportCapture([{ contents, name: "records.jsonl" }])),
+		...merged,
 	});
 });
 
@@ -307,24 +189,12 @@ const normalize = Effect.fn(function* (
 	source: string,
 	input: Extract<typeof FitnessStageInput.Type, { action: "normalize" }>,
 ) {
-	const readRecord = recordReader();
+	const readRecord = importRecordReader(FitnessRecord, PAGE_BYTES);
 	let offset = input.offset;
 	let group: FitnessRecord[] = [];
 	let groupBytes = 2;
 	if (input.carry !== null) {
-		const range = yield* readArtifactRange(0, 1024 * 1024, "carry");
-		let bytes = range.bytes;
-		while (bytes.length < range.size) {
-			const next = yield* readArtifactRange(
-				bytes.length,
-				Math.min(1024 * 1024, range.size - bytes.length),
-				"carry",
-			);
-			const joined = new Uint8Array(bytes.length + next.bytes.length);
-			joined.set(bytes);
-			joined.set(next.bytes, bytes.length);
-			bytes = joined;
-		}
+		const bytes = yield* readImportCapture("carry");
 		group = (yield* Schema.decodeEffect(groupJson)(decoder.decode(bytes))).slice();
 		groupBytes = bytes.length;
 	}
@@ -380,7 +250,7 @@ const normalize = Effect.fn(function* (
 		if (item !== undefined && writeItem !== undefined) {
 			if (
 				genericImportItemIntents(writeItem).length > 1000 ||
-				encoder.encode(yield* encodeItem(writeItem)).length > RECORD_BYTES
+				encoder.encode(yield* encodeItem(writeItem)).length > IMPORT_RECORD_MAX_BYTES
 			) {
 				records.push({
 					itemIndex: item.itemIndex,
@@ -426,7 +296,7 @@ const normalize = Effect.fn(function* (
 		}
 		groupBytes += next.next - offset - (group.length ? 0 : 1);
 		group.push(next.record);
-		if (groupBytes > RECORD_BYTES) {
+		if (groupBytes > IMPORT_RECORD_MAX_BYTES) {
 			throw new Error("Fitness workout exceeds 3 MiB");
 		}
 		readBytes += next.next - offset;
@@ -438,14 +308,14 @@ const normalize = Effect.fn(function* (
 	if (carryFile) {
 		chunks.push({ name: carryFile, contents: yield* encodeGroup(group) });
 	}
-	const manifest = yield* writeFitnessCapture(chunks);
+	const manifest = yield* writeImportCapture(chunks);
 	return yield* output({ ...manifest, done, offset, carryFile, itemIndex: normalizedRows });
 });
 
 const application = Effect.fn(function* (
 	input: Extract<typeof FitnessStageInput.Type, { action: "application" }>,
 ) {
-	const readRecord = recordReader();
+	const readRecord = importRecordReader(FitnessRecord, PAGE_BYTES);
 	let offset = input.offset;
 	const items: Array<typeof genericImportWriteItemSchema.Type> = [];
 	const failures: Array<typeof genericImportFailureSchema.Type> = [];
@@ -468,7 +338,7 @@ const application = Effect.fn(function* (
 			(items.length >= 50 ||
 				failures.length + next.record.failures.length > 100 ||
 				operations + count > 1000 ||
-				bytes + next.next - offset > RECORD_BYTES)
+				bytes + next.next - offset > IMPORT_RECORD_MAX_BYTES)
 		) {
 			break;
 		}
@@ -481,7 +351,7 @@ const application = Effect.fn(function* (
 		offset = next.next;
 	}
 	const chunk = yield* Schema.decodeEffect(genericImportChunkSchema)({ items, failures });
-	const manifest = yield* writeFitnessCapture([
+	const manifest = yield* writeImportCapture([
 		{ name: "application.json", contents: yield* encodeChunk(chunk) },
 	]);
 	return yield* output({ ...manifest, done, offset });

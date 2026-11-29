@@ -1,3 +1,4 @@
+import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-app/contract/modules/imports/ingestion";
 import type {
 	IngestionActivity,
 	IngestionBatch,
@@ -105,7 +106,9 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					return yield* Effect.void;
 				}
 				const chunk = yield* Schema.decodeEffect(Schema.fromJsonString(genericImportChunkSchema))(
-					new TextDecoder().decode(yield* captures.read(scope, batch.captureId, 4 * 1024 * 1024)),
+					new TextDecoder().decode(
+						yield* captures.read(scope, batch.captureId, INGESTION_CAPTURE_MAX_BYTES),
+					),
 				);
 				const result = yield* genericIngestionBatchResult(scope, batch, chunk).pipe(
 					Effect.provideService(ImportsRepository, repository),

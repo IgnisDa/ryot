@@ -1,3 +1,4 @@
+import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-app/contract/modules/imports/ingestion";
 import type { IngestionRun, IngestionScope } from "@ryot-app/contract/modules/imports/ingestion";
 import { isTerminalImportRunStatus } from "@ryot-app/contract/modules/imports/schemas";
 import { ImportRunId } from "@ryot-app/contract/schema/brands";
@@ -144,7 +145,7 @@ export class IngestionCaptures extends Context.Service<IngestionCaptures>()(
 							checkpoint: input.checkpoint,
 							inputFingerprint: input.inputFingerprint ?? ingestionPayloadDigest(input.bytes),
 							recoveryBytes:
-								input.bytes.byteLength <= 4 * 1024 * 1024
+								input.bytes.byteLength <= INGESTION_CAPTURE_MAX_BYTES
 									? Buffer.from(input.bytes).toString("base64")
 									: null,
 						});
@@ -215,7 +216,7 @@ export class IngestionCaptures extends Context.Service<IngestionCaptures>()(
 				if (!run || !["pending", "blocked", "running"].includes(run.status)) {
 					return yield* inactiveCaptureOwner(run);
 				}
-				if (input.bytes.byteLength > 4 * 1024 * 1024) {
+				if (input.bytes.byteLength > INGESTION_CAPTURE_MAX_BYTES) {
 					return yield* new ImportRunError({ message: "Staged artifact exceeds its byte limit" });
 				}
 				const id = `staged-${ingestionPayloadDigest(
@@ -265,7 +266,7 @@ export class IngestionCaptures extends Context.Service<IngestionCaptures>()(
 				}
 				const bytes = Buffer.from(reservation.recoveryBytes, "base64");
 				if (
-					bytes.byteLength > 4 * 1024 * 1024 ||
+					bytes.byteLength > INGESTION_CAPTURE_MAX_BYTES ||
 					bytes.byteLength !== reservation.payload.byteSize ||
 					ingestionPayloadDigest(bytes) !== reservation.payload.checksum
 				) {
@@ -345,7 +346,7 @@ export class IngestionCaptures extends Context.Service<IngestionCaptures>()(
 						reservation.ordinal !== null &&
 						reservation.recoveryBytes !== null
 					) {
-						yield* write(scope, reservation.id, 4 * 1024 * 1024, null);
+						yield* write(scope, reservation.id, INGESTION_CAPTURE_MAX_BYTES, null);
 					}
 				}
 				return yield* Effect.void;

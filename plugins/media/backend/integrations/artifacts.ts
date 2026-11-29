@@ -1,11 +1,8 @@
 import { DateTime, Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import type { SandboxScratchManifest } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 
-import {
-	normalizeMediaRecords,
-	serializeMediaRecords,
-	writeMediaCapture,
-} from "../imports/collection";
+import { normalizeMediaRecords, serializeMediaRecords } from "../imports/collection";
 import type { MediaIntegrationAdapterResult } from "../imports/schemas";
 
 export const captureIntegrationRecords = Effect.fn(function* (
@@ -21,7 +18,7 @@ export const captureIntegrationRecords = Effect.fn(function* (
 	}
 	return {
 		...(result.sourceFailure ? { sourceFailure: result.sourceFailure } : {}),
-		...(yield* writeMediaCapture([
+		...(yield* writeImportCapture([
 			{ name: "records.jsonl", contents: yield* serializeMediaRecords(records) },
 		])),
 		advancedAt: DateTime.formatIso(yield* DateTime.now),
@@ -45,7 +42,7 @@ export const captureIntegrationWindow = Effect.fn(function* (
 		chunks.push({ contents: carry, name: "carry.json" });
 	}
 	return {
-		...(yield* writeMediaCapture(chunks)),
+		...(yield* writeImportCapture(chunks)),
 		carryFile: carry === null ? null : "carry.json",
 		advancedAt: DateTime.formatIso(yield* DateTime.now),
 	};

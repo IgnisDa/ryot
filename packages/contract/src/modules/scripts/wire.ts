@@ -27,6 +27,7 @@ export type DomainSandboxHostCapability = (typeof DOMAIN_SANDBOX_HOST_CAPABILITI
 export const FILESYSTEM_GRANT_SANDBOX_CAPABILITIES = ["scratch", "artifact-read"] as const;
 export type FilesystemGrantSandboxCapability =
 	(typeof FILESYSTEM_GRANT_SANDBOX_CAPABILITIES)[number];
+export const SANDBOX_SCRATCH_MAX_BYTES = 5 * 1024 * 1024;
 
 export const SANDBOX_HOST_CAPABILITIES = [
 	...CORE_SANDBOX_HOST_CAPABILITIES,

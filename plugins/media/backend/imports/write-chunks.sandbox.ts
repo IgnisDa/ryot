@@ -1,13 +1,16 @@
 import { Array, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { sandboxScratchManifestSchema } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { genericImportChunkSchema } from "@ryot-app/plugin-backend-sdk/imports";
+import {
+	genericImportChunkSchema,
+	readImportCapture,
+	writeImportCapture,
+} from "@ryot-app/plugin-backend-sdk/imports";
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { mediaImportedCopyKey } from "../../shared/media-copy";
 import { mediaCopiesRecipe, mediaCopyBatchSize } from "../../shared/media-copy-recipes";
 import { createMediaImportChunk } from "./chunks";
-import { readMediaCapture, writeMediaCapture } from "./collection";
 import { admitIntegrationProgress } from "./integration-progress";
 import { MediaImportAdapterBatch, MediaImportWriteChunkActivityInput } from "./schemas";
 
@@ -26,7 +29,7 @@ export default defineActivity({
 		Effect.gen(function* () {
 			const original = input.ingestionArtifacts
 				? yield* Schema.decodeEffect(Schema.fromJsonString(MediaImportAdapterBatch))(
-						new TextDecoder().decode(yield* readMediaCapture("batch")),
+						new TextDecoder().decode(yield* readImportCapture("batch")),
 					)
 				: null;
 			const events = new Map(
@@ -94,6 +97,6 @@ export default defineActivity({
 			const contents = yield* Schema.encodeEffect(Schema.fromJsonString(genericImportChunkSchema))(
 				chunk,
 			);
-			return yield* writeMediaCapture([{ contents, name: "writes.json" }]);
+			return yield* writeImportCapture([{ contents, name: "writes.json" }]);
 		}).pipe(Effect.map((output) => ({ output }))),
 });

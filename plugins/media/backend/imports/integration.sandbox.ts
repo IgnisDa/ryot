@@ -3,6 +3,8 @@ import {
 	genericImportSealReference,
 	genericImportWorkflowInputSchema,
 	genericImportWorkflowResultSchema,
+	importActivityOperation,
+	importSortedRunSchema,
 	integrationConfirmationWorkflowInputSchema,
 	integrationConfirmationWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
@@ -21,7 +23,6 @@ import {
 	inventoryReconcileInput,
 	inventoryReconcileOutput,
 } from "../integrations/inventory/reconciliation";
-import { MediaSortedRun } from "./collection-schemas";
 import {
 	MediaApplicationInput,
 	MediaApplicationOutput,
@@ -57,13 +58,13 @@ const checkpointSchema = Schema.Struct({
 	ordinal: Schema.Int,
 	segment: Schema.Int,
 	collectionPage: Schema.Int,
-	run: Schema.NullOr(MediaSortedRun),
 	integrationContext: Schema.Unknown,
 	carry: Schema.NullOr(Schema.String),
 	integrationScriptSlug: Schema.String,
-	runs: Schema.Array(Schema.NullOr(MediaSortedRun)),
+	run: Schema.NullOr(importSortedRunSchema),
 	application: Schema.NullOr(MediaApplicationOutput),
 	issues: genericImportWorkflowResultSchema.fields.issues,
+	runs: Schema.Array(Schema.NullOr(importSortedRunSchema)),
 	phase: Schema.Literals(["collection", "application", "seal"]),
 });
 export default defineWorkflow({
@@ -186,21 +187,14 @@ export default defineWorkflow({
 				state.application = { ...result, issues: [] };
 				yield* step.child(`progress:${state.segment}`, genericImportActivityReference, {
 					...attribution,
-					operation: {
-						action: "activity",
-						activity: {
-							wait: null,
-							batchId: null,
-							parentId: null,
-							kind: "writing",
-							unit: "batches",
-							exactTotal: null,
-							id: "application",
-							completed: result.batch,
-							lastAdvancedAt: input.command.occurredAt,
-							state: result.done ? "completed" : "running",
-						},
-					},
+					operation: importActivityOperation({
+						kind: "writing",
+						unit: "batches",
+						id: "application",
+						completed: result.batch,
+						lastAdvancedAt: input.command.occurredAt,
+						state: result.done ? "completed" : "running",
+					}),
 				});
 				state.segment++;
 				if (result.done) {

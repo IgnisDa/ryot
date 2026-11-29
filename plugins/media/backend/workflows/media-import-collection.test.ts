@@ -103,6 +103,7 @@ it.live(
 						rightPage: 0,
 						leftOffset: merge.leftOffset + 17,
 						rightOffset: merge.rightOffset + 23,
+						advancedAt: input.command.occurredAt,
 						page: merge.prefix === "source-8-merge-0" ? 2 : 1,
 						ordinal: merge.ordinal + (merge.prefix === "source-8-merge-0" ? 2 : 1),
 					};
@@ -281,7 +282,13 @@ it.live(
 					}
 					const merge = yield* Schema.decodeUnknownEffect(MediaMergeInput)(request.args.input);
 					merges++;
-					return { ...merge, page: 1, done: true, ordinal: merge.ordinal + 1 };
+					return {
+						...merge,
+						page: 1,
+						done: true,
+						ordinal: merge.ordinal + 1,
+						advancedAt: input.command.occurredAt,
+					};
 				}),
 			);
 			assert(envelope.state === "completed");

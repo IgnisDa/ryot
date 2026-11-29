@@ -40,6 +40,27 @@ export `Effect`; import the sandbox Effect surface in backend-only sources.
 normalizes line endings, skips empty lines, and trims cell values. Omitting the delimiter uses
 Papa Parse's detection. Source-specific header aliases and field validation belong in the plugin.
 The compiler bundles the helper and uses the existing Papa Parse runtime import.
+`csvRecordEnds(bytes, eof)` frames complete records in a byte window, honoring quoted newlines,
+so a source activity can parse a bounded window and carry the remainder.
+
+## Sorted-run imports
+
+`@ryot-app/plugin-backend-sdk/imports` holds the generic pieces of a sorted-run import pipeline.
+Activities write captures with `writeImportCapture`, which rejects a chunk over the kernel's
+ingestion capture limit or chunks over the sandbox scratch quota before writing, and read whole
+granted captures with `readImportCapture`. `importRecordSerializer(schema)` writes JSON-line
+records, `importRecordReader(schema, windowBytes)` reads them back through one reused window per
+capture key, and `mergeImportRecords` merges one page of the `left` and `right` captures with the
+plugin's comparator. Records are bounded by `IMPORT_RECORD_MAX_BYTES`; pipeline bound failures are
+`ImportPipelineError`. These helpers grant their filesystem capabilities through
+`SANDBOX_SDK_INTRINSICS`.
+
+Workflows keep sorted runs (`importSortedRunSchema`) as a binary counter with
+`sortedImportRuns(runs, merge)`. A merge workflow declares `sortedRunMergeInputFields` and
+`sortedRunMergeOutputSchema` and runs `mergeSortedImportRunPages(input, { merge, capture })`; the
+plugin supplies both calls so the compiler records the merge activity and the kernel capture
+workflow as executable dependencies. `importActivityOperation` builds a progress activity
+operation.
 
 ## Markdown Conversion
 

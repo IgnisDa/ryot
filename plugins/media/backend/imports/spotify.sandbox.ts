@@ -1,17 +1,21 @@
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { importRecordReader, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import {
 	collectMediaJson,
 	compareMediaRecords,
-	mediaNormalizedRecordReader,
 	normalizeMediaRecords,
 	serializeMediaRecords,
 	sourceOutput,
 	WINDOW_BYTES,
-	writeMediaCapture,
 } from "./collection";
-import { MediaSourceInput, MediaSourceOutput, type MediaSourceRecord } from "./collection-schemas";
+import {
+	MediaNormalizedSourceRecord,
+	MediaSourceInput,
+	MediaSourceOutput,
+	type MediaSourceRecord,
+} from "./collection-schemas";
 import { adaptSpotifyStreamingHistory } from "./spotify";
 
 export const manifest = defineManifest({
@@ -40,7 +44,7 @@ export default defineActivity({
 					},
 				);
 			}
-			const read = mediaNormalizedRecordReader();
+			const read = importRecordReader(MediaNormalizedSourceRecord, WINDOW_BYTES);
 			let offset = input.offset;
 			let itemIndex = input.itemIndex;
 			let done = false;
@@ -62,7 +66,7 @@ export default defineActivity({
 				}
 			}
 			return yield* sourceOutput({
-				...(yield* writeMediaCapture([
+				...(yield* writeImportCapture([
 					{
 						name: "records.jsonl",
 						contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),

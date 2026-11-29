@@ -1,4 +1,5 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { readImportCapture, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { mediaFailureMessage } from "../lib/error-message";
@@ -6,10 +7,8 @@ import { MediaSandboxError } from "../lib/failures";
 import {
 	compareMediaRecords,
 	normalizeMediaRecords,
-	readMediaCapture,
 	serializeMediaRecords,
 	sourceOutput,
-	writeMediaCapture,
 } from "./collection";
 import type { MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
 import { type HttpHost, requestSourceResponse } from "./source-api";
@@ -34,7 +33,7 @@ export const loadMediaApiState = Effect.fn(function* (
 ) {
 	return input.ingestionArtifacts?.captures["carry"]
 		? yield* Schema.decodeEffect(Schema.fromJsonString(MediaApiState))(
-				new TextDecoder().decode(yield* readMediaCapture("carry")),
+				new TextDecoder().decode(yield* readImportCapture("carry")),
 			)
 		: { tasks, credentials: {} };
 });
@@ -44,7 +43,7 @@ export const writeMediaApiState = Effect.fn(function* (
 	itemIndex: number,
 ) {
 	return yield* sourceOutput({
-		...(yield* writeMediaCapture([
+		...(yield* writeImportCapture([
 			{
 				name: "records.jsonl",
 				contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),

@@ -1,4 +1,5 @@
 import {
+	INGESTION_CAPTURE_MAX_BYTES,
 	IngestionAttribution,
 	type IngestionBatch,
 	type IngestionIssue,
@@ -126,7 +127,9 @@ export const reconcileGenericIngestionBatch = Effect.fn("imports.reconcileGeneri
 	function* (scope: IngestionScope, batch: IngestionBatch) {
 		const captures = yield* IngestionCaptures;
 		const chunk = yield* Schema.decodeEffect(Schema.fromJsonString(genericImportChunkSchema))(
-			new TextDecoder().decode(yield* captures.read(scope, batch.captureId, 4 * 1024 * 1024)),
+			new TextDecoder().decode(
+				yield* captures.read(scope, batch.captureId, INGESTION_CAPTURE_MAX_BYTES),
+			),
 		);
 		const operations = genericIngestionOperations(chunk, scope.runId);
 		return yield* reconcileIngestionBatch(scope, batch, operations);

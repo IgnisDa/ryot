@@ -1,10 +1,10 @@
 import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
-import { readMediaCapture } from "../../imports/collection";
 import { importEntityRefIdentifier } from "../../imports/groups";
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
@@ -242,7 +242,7 @@ export default defineActivity({
 			const entityGroups: Array<MediaIntegrationAdapterResult["entityGroups"][number]> = [];
 			const cursor = input.ingestionArtifacts
 				? yield* Schema.decodeEffect(cursorJson)(
-						new TextDecoder().decode(yield* readMediaCapture("carry")),
+						new TextDecoder().decode(yield* readImportCapture("carry")),
 					)
 				: { page: 0, itemIndex: 0, ownership: false, occurredAt: startedAt };
 			const occurredAt = cursor.occurredAt;

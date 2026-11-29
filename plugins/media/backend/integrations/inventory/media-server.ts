@@ -1,7 +1,7 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 
-import { readMediaCapture } from "../../imports/collection";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { movieOrShowImportRef, sourceFetchFailure } from "../../imports/source-helpers";
 import { captureIntegrationWindow } from "../artifacts";
@@ -71,7 +71,9 @@ export const scanMediaServer = Effect.fn(function* (
 			? { Accept: "application/json", Authorization: `MediaBrowser Token="${apiKey}"` }
 			: { "X-Emby-Token": apiKey, Accept: "application/json" };
 	const cursor = input.ingestionArtifacts
-		? yield* Schema.decodeEffect(Cursor)(new TextDecoder().decode(yield* readMediaCapture("carry")))
+		? yield* Schema.decodeEffect(Cursor)(
+				new TextDecoder().decode(yield* readImportCapture("carry")),
+			)
 		: null;
 	const offset = cursor?.offset ?? 0;
 	const query = new URLSearchParams({

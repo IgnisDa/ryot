@@ -1,8 +1,8 @@
 import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
-import { readMediaCapture } from "../../imports/collection";
 import { ImportEntityRef, type MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { movieOrShowImportRef, sourceFetchFailure } from "../../imports/source-helpers";
 import { captureIntegrationWindow } from "../artifacts";
@@ -126,7 +126,7 @@ export default defineActivity({
 			const headers = { "X-Plex-Token": token, Accept: "application/json" };
 			const cursor: typeof Cursor.Type = input.ingestionArtifacts
 				? yield* Schema.decodeEffect(cursorJson)(
-						new TextDecoder().decode(yield* readMediaCapture("carry")),
+						new TextDecoder().decode(yield* readImportCapture("carry")),
 					)
 				: {
 						itemIndex: 0,

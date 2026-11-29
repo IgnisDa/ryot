@@ -1,16 +1,23 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import {
+	importRecordReader,
+	readImportCapture,
+	writeImportCapture,
+} from "@ryot-app/plugin-backend-sdk/imports";
 
 import { loadMediaApiState, type MediaApiTask, writeMediaApiState } from "./api-collection";
 import {
 	compareMediaRecords,
-	mediaRawRecordReader,
 	normalizeMediaRecords,
-	readMediaCapture,
 	serializeMediaRecords,
 	sourceOutput,
-	writeMediaCapture,
+	WINDOW_BYTES,
 } from "./collection";
-import type { MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
+import {
+	MediaRawSourceRecord,
+	type MediaSourceInput,
+	type MediaSourceRecord,
+} from "./collection-schemas";
 import { consumptionDatePrecision, parseDateInput } from "./dates";
 import { createCompleteEvent, createReviewEvent, normalizeLifecycleStatus } from "./helpers";
 import { mediaEventOperationId } from "./identity";
@@ -51,14 +58,14 @@ export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput,
 			...(query ? { query } : {}),
 		});
 	if (input.action === "normalize") {
-		const read = mediaRawRecordReader();
+		const read = importRecordReader(MediaRawSourceRecord, WINDOW_BYTES);
 		const next = yield* read("records", input.offset);
 		if (!next) {
 			return yield* sourceOutput({
-				...(yield* writeMediaCapture([
+				...(yield* writeImportCapture([
 					{ contents: "", name: "records.jsonl" },
 					...(input.ingestionArtifacts?.captures["carry"]
-						? [{ name: "details.json", contents: yield* readMediaCapture("carry") }]
+						? [{ name: "details.json", contents: yield* readImportCapture("carry") }]
 						: []),
 				])),
 				done: true,
@@ -70,7 +77,7 @@ export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput,
 		const descriptor = yield* Schema.decodeUnknownEffect(Descriptor)(next.record.raw);
 		const prior = input.ingestionArtifacts?.captures["carry"]
 			? yield* Schema.decodeEffect(Schema.fromJsonString(DetailState))(
-					new TextDecoder().decode(yield* readMediaCapture("carry")),
+					new TextDecoder().decode(yield* readImportCapture("carry")),
 				)
 			: null;
 		const fetched =
@@ -87,7 +94,7 @@ export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput,
 		const details = fetched.details;
 		if (!details) {
 			return yield* sourceOutput({
-				...(yield* writeMediaCapture([
+				...(yield* writeImportCapture([
 					{
 						name: "records.jsonl",
 						contents: yield* serializeMediaRecords(
@@ -222,7 +229,7 @@ export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput,
 			nextSeenOffset = 0;
 		}
 		return yield* sourceOutput({
-			...(yield* writeMediaCapture([
+			...(yield* writeImportCapture([
 				{
 					name: "records.jsonl",
 					contents: yield* serializeMediaRecords(

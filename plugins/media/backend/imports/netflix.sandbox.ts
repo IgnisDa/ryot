@@ -1,17 +1,16 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { importRecordReader, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import {
 	collectMediaCsv,
 	compareMediaRecords,
-	mediaRecordReader,
 	normalizeMediaRecords,
 	serializeMediaRecords,
 	sourceOutput,
 	WINDOW_BYTES,
-	writeMediaCapture,
 } from "./collection";
-import { MediaSourceInput, MediaSourceOutput, type MediaSourceRecord } from "./collection-schemas";
+import { MediaSourceInput, MediaSourceOutput, MediaSourceRecord } from "./collection-schemas";
 import { adaptNetflixCsv, netflixViewingContext } from "./netflix";
 
 export const manifest = defineManifest({
@@ -66,7 +65,7 @@ export default defineActivity({
 					},
 				);
 			}
-			const read = mediaRecordReader();
+			const read = importRecordReader(MediaSourceRecord, WINDOW_BYTES);
 			let offset = input.offset;
 			let itemIndex = input.itemIndex;
 			let done = false;
@@ -114,7 +113,7 @@ export default defineActivity({
 				}
 			}
 			return yield* sourceOutput({
-				...(yield* writeMediaCapture([
+				...(yield* writeImportCapture([
 					{
 						name: "records.jsonl",
 						contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),

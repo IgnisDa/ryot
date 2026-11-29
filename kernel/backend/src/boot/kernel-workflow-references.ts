@@ -3,6 +3,7 @@ import type {
 	ExecutionLane,
 	LifecycleCommand,
 } from "@ryot-app/contract/modules/automations/lifecycle";
+import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-app/contract/modules/imports/ingestion";
 import {
 	KERNEL_ENTITY_IMPORT_WORKFLOW,
 	KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW,
@@ -415,7 +416,11 @@ export const KernelWorkflowReferencesLive = Layer.effect(
 										ownerExecutionId: artifactOwner,
 										activityExecutionId: executionId,
 										workflowExecutionId: _parentExecutionId,
-										bytes: yield* captures.read(scope, operation.captureId, 4 * 1024 * 1024),
+										bytes: yield* captures.read(
+											scope,
+											operation.captureId,
+											INGESTION_CAPTURE_MAX_BYTES,
+										),
 									});
 									return { handle };
 								}
@@ -424,9 +429,9 @@ export const KernelWorkflowReferencesLive = Layer.effect(
 									phase: operation.phase,
 									id: operation.captureId,
 									state: "sealed" as const,
-									maxBytes: 4 * 1024 * 1024,
 									ordinal: operation.ordinal + 64,
 									checkpoint: operation.checkpoint,
+									maxBytes: INGESTION_CAPTURE_MAX_BYTES,
 								};
 								let capture = yield* captures.resume(publication);
 								capture ??= yield* captures.publish({

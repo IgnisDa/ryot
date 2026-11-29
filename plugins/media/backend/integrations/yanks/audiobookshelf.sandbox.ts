@@ -1,8 +1,8 @@
 import { Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
-import { readMediaCapture } from "../../imports/collection";
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { sourceFetchFailure } from "../../imports/source-helpers";
 import { isValidIsbn, normalizeIsbn } from "../../lib/isbn";
@@ -131,7 +131,7 @@ export default defineActivity({
 			let cursor: typeof Cursor.Type;
 			if (input.ingestionArtifacts) {
 				cursor = yield* Schema.decodeEffect(cursorJson)(
-					new TextDecoder().decode(yield* readMediaCapture("carry")),
+					new TextDecoder().decode(yield* readImportCapture("carry")),
 				);
 			} else {
 				const me = yield* fetch("me").pipe(Effect.flatMap(Schema.decodeUnknownEffect(MeResponse)));

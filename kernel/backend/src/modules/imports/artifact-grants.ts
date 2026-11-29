@@ -1,4 +1,5 @@
 import { SandboxRunError } from "@ryot-app/contract/errors";
+import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-app/contract/modules/imports/ingestion";
 import {
 	type SandboxExecutionGrants,
 	type SandboxExecutionSubject,
@@ -135,7 +136,7 @@ export const ingestionArtifactGrants = Effect.fn("imports.ingestionArtifactGrant
 	const captures = yield* IngestionCaptures;
 	const namedArtifactPaths: Record<string, string> = {};
 	for (const [key, captureId] of entries) {
-		const artifactPath = yield* captures.materialize(scope, captureId, 4 * 1024 * 1024);
+		const artifactPath = yield* captures.materialize(scope, captureId, INGESTION_CAPTURE_MAX_BYTES);
 		if (single !== undefined) {
 			return { ...grants, artifactPath };
 		}

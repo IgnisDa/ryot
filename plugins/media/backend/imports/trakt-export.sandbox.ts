@@ -1,17 +1,25 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import {
+	importRecordReader,
+	readImportCapture,
+	writeImportCapture,
+} from "@ryot-app/plugin-backend-sdk/imports";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import {
 	collectMediaJson,
 	compareMediaRecords,
-	mediaRawRecordReader,
 	normalizeMediaRecords,
-	readMediaCapture,
 	serializeMediaRecords,
 	sourceOutput,
-	writeMediaCapture,
+	WINDOW_BYTES,
 } from "./collection";
-import { MediaSourceInput, MediaSourceOutput, type MediaSourceRecord } from "./collection-schemas";
+import {
+	MediaRawSourceRecord,
+	MediaSourceInput,
+	MediaSourceOutput,
+	type MediaSourceRecord,
+} from "./collection-schemas";
 import { normalizeTraktRecord, type TraktRecordContext } from "./trakt";
 import { classifyTraktExportName } from "./trakt-files";
 
@@ -51,14 +59,14 @@ export default defineActivity({
 					],
 				);
 			}
-			const read = mediaRawRecordReader();
+			const read = importRecordReader(MediaRawSourceRecord, WINDOW_BYTES);
 			let offset = input.offset;
 			let done = false;
 			let itemIndex = input.itemIndex;
 			const metadata: unknown[] = input.ingestionArtifacts?.captures["carry"]
 				? [
 						...(yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Array(Schema.Unknown)))(
-							new TextDecoder().decode(yield* readMediaCapture("carry")),
+							new TextDecoder().decode(yield* readImportCapture("carry")),
 						)),
 					]
 				: [];
@@ -122,7 +130,7 @@ export default defineActivity({
 				metadata,
 			);
 			return yield* sourceOutput({
-				...(yield* writeMediaCapture([
+				...(yield* writeImportCapture([
 					{
 						name: "records.jsonl",
 						contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),

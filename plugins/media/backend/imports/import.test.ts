@@ -114,6 +114,7 @@ it.live(
 							rightPage: 0,
 							leftOffset: 1,
 							rightOffset: 1,
+							advancedAt: input.command.occurredAt,
 						});
 					} else if (request.args.workflowSlug === "media-import-application") {
 						record(request, {

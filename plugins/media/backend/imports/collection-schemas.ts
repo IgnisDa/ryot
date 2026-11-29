@@ -45,8 +45,6 @@ export const MediaSourceResult = Schema.Struct({
 	chunkHandles: Schema.Array(Schema.String),
 	...sourceOutputFields,
 });
-export const MediaSortedRun = Schema.Struct({ pages: count, prefix: Schema.String });
-export type MediaSortedRun = typeof MediaSortedRun.Type;
 const mediaSourceRecordFields = {
 	itemIndex: count,
 	eventIndex: count,

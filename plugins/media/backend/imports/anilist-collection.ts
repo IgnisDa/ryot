@@ -1,26 +1,32 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import {
+	importRecordReader,
+	readImportCapture,
+	writeImportCapture,
+} from "@ryot-app/plugin-backend-sdk/imports";
 
 import { adaptAnilistExport } from "./anilist";
 import {
 	compareMediaRecords,
 	jsonArrayFrames,
-	mediaRawRecordReader,
 	normalizeMediaRecords,
-	readMediaCapture,
 	readMediaSourceRange,
 	serializeMediaRecords,
 	sourceOutput,
 	WINDOW_BYTES,
-	writeMediaCapture,
 } from "./collection";
-import type { MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
+import {
+	MediaRawSourceRecord,
+	type MediaSourceInput,
+	type MediaSourceRecord,
+} from "./collection-schemas";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const NormalizationState = Schema.Struct({ user: Schema.optional(Schema.Unknown) });
 export const collectAnilist = Effect.fn(function* (input: MediaSourceInput) {
 	let bytes: Uint8Array = input.ingestionArtifacts?.captures["carry"]
-		? yield* readMediaCapture("carry")
+		? yield* readImportCapture("carry")
 		: new Uint8Array();
 	let offset = input.offset;
 	let itemIndex = input.itemIndex;
@@ -136,7 +142,7 @@ export const collectAnilist = Effect.fn(function* (input: MediaSourceInput) {
 		chunks.push({ contents: bytes, name: "carry.bin" });
 	}
 	return yield* sourceOutput({
-		...(yield* writeMediaCapture(chunks)),
+		...(yield* writeImportCapture(chunks)),
 		done,
 		offset,
 		itemIndex,
@@ -146,7 +152,7 @@ export const collectAnilist = Effect.fn(function* (input: MediaSourceInput) {
 });
 
 export const normalizeAnilist = Effect.fn(function* (input: MediaSourceInput) {
-	const read = mediaRawRecordReader();
+	const read = importRecordReader(MediaRawSourceRecord, WINDOW_BYTES);
 	let offset = input.offset;
 	let header = input.header;
 	let done = false;
@@ -192,7 +198,7 @@ export const normalizeAnilist = Effect.fn(function* (input: MediaSourceInput) {
 		throw new Error("AniList custom list metadata exceeds 8 KiB");
 	}
 	return yield* sourceOutput({
-		...(yield* writeMediaCapture([
+		...(yield* writeImportCapture([
 			{
 				name: "records.jsonl",
 				contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),

@@ -1,5 +1,6 @@
 import { LifecycleCommand } from "@ryot-app/contract/modules/automations/lifecycle";
 import {
+	INGESTION_CAPTURE_MAX_BYTES,
 	IngestionActivity,
 	IngestionAttribution,
 	IngestionIssue,
@@ -9,9 +10,15 @@ import {
 	IngestionSummary,
 } from "@ryot-app/contract/modules/imports/ingestion";
 import { KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW } from "@ryot-app/contract/modules/plugins/execution";
+import { SANDBOX_SCRATCH_MAX_BYTES } from "@ryot-app/contract/modules/scripts/wire";
 import { RelationshipKey } from "@ryot-app/contract/schema/brands";
 import { LocalMessage } from "@ryot-app/i18n/message";
-import { Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import {
+	readArtifactRange,
+	type SandboxScratchChunk,
+	writeScratchChunks,
+} from "@ryot-app/plugin-backend-sdk/filesystem";
 
 import {
 	PLUGIN_KIT_COMPRESSION_IMPORT,
@@ -425,3 +432,337 @@ export const genericImportSealReference = defineWorkflowReference({
 });
 export type GenericImportFailure = Schema.Schema.Type<typeof genericImportFailureSchema>;
 export type GenericImportWriteItem = Schema.Schema.Type<typeof genericImportWriteItemSchema>;
+
+export const IMPORT_RECORD_MAX_BYTES = 3 * 1024 * 1024;
+
+export class ImportPipelineError extends Schema.TaggedError<
+	ImportPipelineError,
+	{ readonly brand: unique symbol }
+>()("ImportPipelineError", { message: Schema.String }) {}
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", { fatal: true });
+
+const joinBytes = (left: Uint8Array, right: Uint8Array) => {
+	const joined = new Uint8Array(left.length + right.length);
+	joined.set(left);
+	joined.set(right, left.length);
+	return joined;
+};
+
+/** Writes scratch chunks that each fit one ingestion capture and together fit the scratch quota. */
+export const writeImportCapture = Effect.fnUntraced(function* (
+	chunks: ReadonlyArray<SandboxScratchChunk>,
+) {
+	let total = 0;
+	for (const chunk of chunks) {
+		const size =
+			typeof chunk.contents === "string"
+				? encoder.encode(chunk.contents).length
+				: chunk.contents.length;
+		if (size > INGESTION_CAPTURE_MAX_BYTES) {
+			return yield* new ImportPipelineError({ message: "Import capture exceeds its byte limit" });
+		}
+		total += size;
+	}
+	if (total > SANDBOX_SCRATCH_MAX_BYTES) {
+		return yield* new ImportPipelineError({ message: "Import captures exceed the scratch quota" });
+	}
+	return yield* writeScratchChunks(chunks);
+});
+
+/** Reads a whole granted capture artifact. */
+export const readImportCapture = Effect.fnUntraced(function* (key: string) {
+	let bytes = new Uint8Array();
+	for (let offset = 0; ;) {
+		const range = yield* readArtifactRange(offset, 256 * 1024, key);
+		if (range.size > INGESTION_CAPTURE_MAX_BYTES) {
+			return yield* new ImportPipelineError({ message: "Import capture exceeds its byte limit" });
+		}
+		bytes = joinBytes(bytes, range.bytes);
+		offset += range.bytes.length;
+		if (offset === range.size) {
+			return bytes;
+		}
+		if (!range.bytes.length) {
+			return yield* new ImportPipelineError({ message: "Import capture is truncated" });
+		}
+	}
+});
+
+/** Encodes records as newline-terminated JSON lines. */
+export const importRecordSerializer = <Type, Encoded>(record: Schema.Codec<Type, Encoded>) => {
+	const encode = Schema.encodeEffect(Schema.fromJsonString(record));
+	return (records: ReadonlyArray<Type>) =>
+		Effect.forEach(records, (value) => encode(value)).pipe(
+			Effect.map((lines) => lines.join("\n") + (lines.length ? "\n" : "")),
+		);
+};
+
+/**
+ * Reads JSON-line records from granted captures through one reused window per key. A read answers
+ * the record at `offset` and the offset after it, or null at the end of the capture.
+ */
+export const importRecordReader = <Type, Encoded>(
+	record: Schema.Codec<Type, Encoded>,
+	windowBytes: number,
+) => {
+	const decode = Schema.decodeEffect(Schema.fromJsonString(record));
+	const windows = new Map<string, { size: number; offset: number; bytes: Uint8Array }>();
+	return Effect.fnUntraced(function* (key: string, offset: number) {
+		let bytes = new Uint8Array();
+		for (;;) {
+			const position = offset + bytes.length;
+			let window = windows.get(key);
+			if (!window || position < window.offset || position >= window.offset + window.bytes.length) {
+				window = { ...(yield* readArtifactRange(position, windowBytes, key)), offset: position };
+				windows.set(key, window);
+			}
+			const range = window.bytes.subarray(position - window.offset);
+			const newline = range.indexOf(10);
+			bytes = joinBytes(bytes, newline < 0 ? range : range.subarray(0, newline));
+			if (!bytes.length && position === window.size) {
+				return null;
+			}
+			if (bytes.length > IMPORT_RECORD_MAX_BYTES) {
+				return yield* new ImportPipelineError({
+					message: "Import capture record exceeds its byte limit",
+				});
+			}
+			if (newline >= 0 || offset + bytes.length === window.size) {
+				return {
+					record: yield* decode(decoder.decode(bytes)),
+					next: offset + bytes.length + (newline >= 0 ? 1 : 0),
+				};
+			}
+		}
+	});
+};
+
+/**
+ * Merges one page of the sorted `left` and `right` record captures. A side that is not `final`
+ * continues on a later page, so the merge stops when that side runs out.
+ */
+export const mergeImportRecords = Effect.fnUntraced(function* <Type, Encoded>(input: {
+	readonly pageBytes: number;
+	readonly leftOffset: number;
+	readonly leftFinal: boolean;
+	readonly rightOffset: number;
+	readonly rightFinal: boolean;
+	readonly record: Schema.Codec<Type, Encoded>;
+	readonly compare: (left: Type, right: Type) => number;
+}) {
+	const read = importRecordReader(input.record, input.pageBytes);
+	const serialize = importRecordSerializer(input.record);
+	let { leftOffset, rightOffset } = input;
+	let left = yield* read("left", leftOffset);
+	let right = yield* read("right", rightOffset);
+	const records: Type[] = [];
+	let length = 0;
+	while (left || right) {
+		if ((!left && !input.leftFinal) || (!right && !input.rightFinal)) {
+			break;
+		}
+		const useLeft = left && (!right || input.compare(left.record, right.record) <= 0);
+		const selected = useLeft ? left : right;
+		if (!selected) {
+			break;
+		}
+		const size = encoder.encode(yield* serialize([selected.record])).length;
+		if (records.length && length + size > input.pageBytes) {
+			break;
+		}
+		records.push(selected.record);
+		length += size;
+		if (useLeft) {
+			leftOffset = selected.next;
+			left = yield* read("left", leftOffset);
+		} else {
+			rightOffset = selected.next;
+			right = yield* read("right", rightOffset);
+		}
+	}
+	return {
+		leftOffset,
+		rightOffset,
+		leftDone: left === null,
+		rightDone: right === null,
+		contents: yield* serialize(records),
+	};
+});
+
+/** An import progress activity without a wait, batch, parent, or, unless given, an exact total. */
+export const importActivityOperation = (
+	activity: Partial<Pick<IngestionActivity, "exactTotal">> &
+		Omit<IngestionActivity, "wait" | "batchId" | "parentId" | "exactTotal">,
+) => ({
+	action: "activity" as const,
+	activity: { wait: null, batchId: null, parentId: null, exactTotal: null, ...activity },
+});
+
+const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+export const importSortedRunSchema = Schema.Struct({ pages: count, prefix: Schema.String });
+export type ImportSortedRun = typeof importSortedRunSchema.Type;
+
+/**
+ * Accumulates sorted runs like a binary counter over `runs`: `add` merges equal levels upward, and
+ * `finish` merges the remaining levels into one run and empties `runs`.
+ */
+export const sortedImportRuns = <Failure, Requirements>(
+	runs: Array<null | ImportSortedRun>,
+	merge: (
+		left: ImportSortedRun,
+		right: ImportSortedRun,
+		prefix: string,
+	) => Effect.Effect<ImportSortedRun, Failure, Requirements>,
+) => ({
+	finish: (prefix: string) =>
+		Effect.gen(function* () {
+			let result: null | ImportSortedRun = null;
+			for (const [level, run] of runs.entries()) {
+				if (run) {
+					result = result ? yield* merge(result, run, `${prefix}-${level}`) : run;
+				}
+			}
+			runs.length = 0;
+			return result;
+		}),
+	add: (initial: ImportSortedRun, prefix: string) =>
+		Effect.gen(function* () {
+			let incoming = initial;
+			for (let level = 0; ; level++) {
+				const prior = runs[level];
+				if (!prior) {
+					runs[level] = incoming;
+					return;
+				}
+				incoming = yield* merge(prior, incoming, `${prefix}-${level}`);
+				runs[level] = null;
+			}
+		}),
+});
+
+const sortedRunMergeProgressFields = {
+	page: count,
+	ordinal: count,
+	leftPage: count,
+	rightPage: count,
+	leftOffset: count,
+	rightOffset: count,
+};
+export const sortedRunMergeInputFields = {
+	...sortedRunMergeProgressFields,
+	runId: Schema.String,
+	prefix: Schema.String,
+	command: LifecycleCommand,
+	left: importSortedRunSchema,
+	right: importSortedRunSchema,
+};
+export const sortedRunMergeOutputSchema = Schema.Struct({
+	...sortedRunMergeProgressFields,
+	done: Schema.Boolean,
+	advancedAt: Schema.String,
+});
+
+type SortedRunMergeInput = Schema.Struct.Type<typeof sortedRunMergeInputFields>;
+
+/**
+ * Merges the pages of two sorted runs into `prefix` captures, at most 32 pages per workflow step.
+ * `merge` runs the plugin's merge activity for one output page and `capture` publishes it through
+ * the kernel capture workflow; both stay plugin calls so the compiler records their targets.
+ */
+export const mergeSortedImportRunPages = Effect.fnUntraced(function* <
+	MergeFailure,
+	MergeRequirements,
+	CaptureFailure,
+	CaptureRequirements,
+>(
+	input: SortedRunMergeInput,
+	calls: {
+		readonly capture: (
+			name: string,
+			operation: typeof captureOperation.Type,
+		) => Effect.Effect<unknown, CaptureFailure, CaptureRequirements>;
+		readonly merge: (
+			name: string,
+			request: {
+				readonly leftOffset: number;
+				readonly leftFinal: boolean;
+				readonly rightOffset: number;
+				readonly rightFinal: boolean;
+				readonly ingestionArtifacts: typeof ingestionArtifactsSchema.Type;
+			},
+		) => Effect.Effect<
+			{
+				readonly leftDone: boolean;
+				readonly rightDone: boolean;
+				readonly advancedAt: string;
+				readonly leftOffset: number;
+				readonly rightOffset: number;
+				readonly chunkHandles: ReadonlyArray<string>;
+			},
+			MergeFailure,
+			MergeRequirements
+		>;
+	},
+) {
+	let { page, ordinal, leftPage, rightPage, leftOffset, rightOffset } = input;
+	let advancedAt = input.command.occurredAt;
+	const leftLast = input.left.pages - 1;
+	const rightLast = input.right.pages - 1;
+	for (let iteration = 0; iteration < 32; iteration++) {
+		const captureId = `${input.prefix}-${page}`;
+		const result = yield* calls.merge(`merge:${captureId}`, {
+			leftOffset,
+			rightOffset,
+			leftFinal: leftPage === leftLast,
+			rightFinal: rightPage === rightLast,
+			ingestionArtifacts: {
+				runId: input.runId,
+				captures: {
+					left: `${input.left.prefix}-${leftPage}`,
+					right: `${input.right.prefix}-${rightPage}`,
+				},
+			},
+		});
+		const handle = result.chunkHandles[0];
+		if (!handle) {
+			return yield* new ImportPipelineError({
+				message: "Sorted run merge did not return a capture",
+			});
+		}
+		yield* calls.capture(`capture:${captureId}`, {
+			handle,
+			captureId,
+			action: "capture",
+			ordinal: ordinal++,
+			phase: "collection",
+			checkpoint: {
+				page,
+				leftPage,
+				rightPage,
+				stage: "merge",
+				leftOffset: result.leftOffset,
+				rightOffset: result.rightOffset,
+			},
+		});
+		page++;
+		advancedAt = result.advancedAt;
+		leftOffset = result.leftOffset;
+		rightOffset = result.rightOffset;
+		const done =
+			result.leftDone && result.rightDone && leftPage === leftLast && rightPage === rightLast;
+		if (result.leftDone && leftPage < leftLast) {
+			leftPage++;
+			leftOffset = 0;
+		}
+		if (result.rightDone && rightPage < rightLast) {
+			rightPage++;
+			rightOffset = 0;
+		}
+		if (done) {
+			return { page, done, ordinal, leftPage, rightPage, leftOffset, advancedAt, rightOffset };
+		}
+	}
+	return { page, ordinal, leftPage, rightPage, leftOffset, advancedAt, rightOffset, done: false };
+});

@@ -2,6 +2,7 @@ import {
 	genericImportActivityReference,
 	genericImportApplyReference,
 	genericImportCaptureReference,
+	importActivityOperation,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
 	defineManifest,
@@ -90,21 +91,14 @@ export default defineWorkflow({
 				advancedAt = prepared.advancedAt;
 				yield* step.child(`activity:application:${batch}`, genericImportActivityReference, {
 					...attribution,
-					operation: {
-						action: "activity",
-						activity: {
-							completed,
-							wait: null,
-							batchId: null,
-							parentId: null,
-							kind: "writing",
-							unit: input.unit,
-							state: "running",
-							exactTotal: null,
-							id: "application",
-							lastAdvancedAt: advancedAt,
-						},
-					},
+					operation: importActivityOperation({
+						completed,
+						kind: "writing",
+						unit: input.unit,
+						state: "running",
+						id: "application",
+						lastAdvancedAt: advancedAt,
+					}),
 				});
 				ordinal++;
 				batch++;

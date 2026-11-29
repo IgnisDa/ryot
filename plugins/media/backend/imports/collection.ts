@@ -1,3 +1,4 @@
+import { csvRecordEnds } from "@ryot-app/plugin-backend-sdk/csv";
 import { DateTime, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import type { zipEntrySchema } from "@ryot-app/plugin-backend-sdk/fflate";
 import {
@@ -5,12 +6,18 @@ import {
 	readGzipRange,
 	readZipEntryRange,
 } from "@ryot-app/plugin-backend-sdk/fflate";
-import { readArtifactRange, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
+import {
+	IMPORT_RECORD_MAX_BYTES,
+	importRecordSerializer,
+	mergeImportRecords,
+	readImportCapture,
+	writeImportCapture,
+} from "@ryot-app/plugin-backend-sdk/imports";
 
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
+import { compareText } from "../fold/history";
 import {
-	MediaNormalizedSourceRecord,
-	MediaRawSourceRecord,
 	type MediaSourceInput,
 	type MediaSourceOutput,
 	MediaSourceRecord,
@@ -27,12 +34,8 @@ import {
 import type { MediaIntegrationAdapterResult } from "./schemas";
 
 export const WINDOW_BYTES = 256 * 1024;
-const RECORD_BYTES = 3 * 1024 * 1024;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
-const recordJson = Schema.fromJsonString(MediaSourceRecord);
-const encodeRecord = (record: MediaSourceRecord) =>
-	Schema.encodeEffect(recordJson)(record).pipe(Effect.orDie);
 export const sourceOutput = Effect.fn(function* (fields: Partial<typeof MediaSourceOutput.Type>) {
 	return {
 		offset: 0,
@@ -51,34 +54,6 @@ export const sourceOutput = Effect.fn(function* (fields: Partial<typeof MediaSou
 		...fields,
 	};
 });
-export const writeMediaCapture = Effect.fn(function* (
-	chunks: ReadonlyArray<{ name: string; contents: string | Uint8Array }>,
-) {
-	let total = 0;
-	for (const chunk of chunks) {
-		const size =
-			typeof chunk.contents === "string"
-				? encoder.encode(chunk.contents).length
-				: chunk.contents.length;
-		if (size > 4 * 1024 * 1024) {
-			throw new Error("Media capture exceeds 4 MiB");
-		}
-		total += size;
-	}
-	if (total > 5 * 1024 * 1024) {
-		throw new Error("Media activity scratch exceeds 5 MiB");
-	}
-	return yield* writeScratchChunks(chunks);
-});
-const compareText = (left: string, right: string) => {
-	if (left < right) {
-		return -1;
-	}
-	if (left > right) {
-		return 1;
-	}
-	return 0;
-};
 export const compareMediaRecords = (left: MediaSourceRecord, right: MediaSourceRecord) => {
 	const leftMembership = left.group && !left.group.events.length ? (left.dedupKey ?? "") : "";
 	const rightMembership = right.group && !right.group.events.length ? (right.dedupKey ?? "") : "";
@@ -91,10 +66,7 @@ export const compareMediaRecords = (left: MediaSourceRecord, right: MediaSourceR
 		left.eventIndex - right.eventIndex
 	);
 };
-export const serializeMediaRecords = (records: ReadonlyArray<MediaSourceRecord>) =>
-	Effect.forEach(records, encodeRecord).pipe(
-		Effect.map((lines) => lines.join("\n") + (lines.length ? "\n" : "")),
-	);
+export const serializeMediaRecords = importRecordSerializer(MediaSourceRecord);
 
 export const normalizeMediaRecords = (
 	result: MediaIntegrationAdapterResult,
@@ -209,56 +181,12 @@ export const normalizeMediaRecords = (
 	return records.sort(compareMediaRecords);
 };
 
-export const csvRecordEnds = (bytes: Uint8Array, eof: boolean) => {
-	const ends: number[] = [];
-	let quoted = false;
-	for (let index = 0; index < bytes.length; index++) {
-		if (bytes[index] === 34) {
-			quoted = !quoted;
-		}
-		if (!quoted && (bytes[index] === 10 || bytes[index] === 13)) {
-			if (bytes[index] === 13 && bytes[index + 1] === 10) {
-				index++;
-			} else if (bytes[index] === 13 && index + 1 === bytes.length && !eof) {
-				break;
-			}
-			ends.push(index + 1);
-		}
-	}
-	if (eof) {
-		if (quoted) {
-			throw new Error("CSV ends inside a quoted field");
-		}
-		if (ends.at(-1) !== bytes.length) {
-			ends.push(bytes.length);
-		}
-	}
-	return ends;
-};
-
 const joinBytes = (left: Uint8Array, right: Uint8Array) => {
 	const joined = new Uint8Array(left.length + right.length);
 	joined.set(left);
 	joined.set(right, left.length);
 	return joined;
 };
-export const readMediaCapture = Effect.fn(function* (key: string) {
-	let bytes = new Uint8Array();
-	for (let offset = 0; ;) {
-		const range = yield* readArtifactRange(offset, WINDOW_BYTES, key);
-		if (range.size > 4 * 1024 * 1024) {
-			throw new Error("Media capture exceeds 4 MiB");
-		}
-		bytes = joinBytes(bytes, range.bytes);
-		offset += range.bytes.length;
-		if (offset === range.size) {
-			return bytes;
-		}
-		if (!range.bytes.length) {
-			throw new Error("Media capture is truncated");
-		}
-	}
-});
 
 export const collectMediaCsv = Effect.fn(function* (
 	source: string,
@@ -272,7 +200,7 @@ export const collectMediaCsv = Effect.fn(function* (
 ) {
 	const key = artifactKey ?? "uploadToken";
 	let bytes: Uint8Array = input.ingestionArtifacts?.captures["carry"]
-		? yield* readMediaCapture("carry")
+		? yield* readImportCapture("carry")
 		: new Uint8Array();
 	let offset = input.offset;
 	let eof = false;
@@ -284,7 +212,7 @@ export const collectMediaCsv = Effect.fn(function* (
 		offset += range.bytes.length;
 		eof = "next" in range ? range.next === null : offset === range.size;
 		bytes = joinBytes(bytes, range.bytes);
-		if (bytes.length > RECORD_BYTES) {
+		if (bytes.length > IMPORT_RECORD_MAX_BYTES) {
 			throw new Error("Media source record exceeds 3 MiB");
 		}
 		ends = csvRecordEnds(bytes, eof);
@@ -317,7 +245,7 @@ export const collectMediaCsv = Effect.fn(function* (
 			? mapRecord(`${header}\n${text}`, itemIndex)
 			: normalizeMediaRecords(value, itemIndex, source, eventOffset);
 		const size = encoder.encode(yield* serializeMediaRecords(adapted)).length;
-		if (size > RECORD_BYTES) {
+		if (size > IMPORT_RECORD_MAX_BYTES) {
 			throw new Error("Normalized media record exceeds 3 MiB");
 		}
 		if (records.length && length + size > WINDOW_BYTES) {
@@ -346,7 +274,7 @@ export const collectMediaCsv = Effect.fn(function* (
 		chunks.push({ contents: tail, name: "carry.bin" });
 	}
 	return yield* sourceOutput({
-		...(yield* writeMediaCapture(chunks)),
+		...(yield* writeImportCapture(chunks)),
 		offset,
 		header,
 		itemIndex,
@@ -357,80 +285,19 @@ export const collectMediaCsv = Effect.fn(function* (
 	});
 });
 
-const makeMediaRecordReader = <S extends Schema.Decoder<unknown>>(record: S) => {
-	const decodeRecord = Schema.decodeEffect(Schema.fromJsonString(record));
-	const windows = new Map<string, { size: number; offset: number; bytes: Uint8Array }>();
-	return Effect.fn(function* (key: string, offset: number) {
-		let bytes = new Uint8Array();
-		for (;;) {
-			const position = offset + bytes.length;
-			let window = windows.get(key);
-			if (!window || position < window.offset || position >= window.offset + window.bytes.length) {
-				window = { ...(yield* readArtifactRange(position, WINDOW_BYTES, key)), offset: position };
-				windows.set(key, window);
-			}
-			const range = window.bytes.subarray(position - window.offset);
-			const newline = range.indexOf(10);
-			bytes = joinBytes(bytes, newline < 0 ? range : range.subarray(0, newline));
-			if (!bytes.length && position === window.size) {
-				return null;
-			}
-			if (bytes.length > RECORD_BYTES) {
-				throw new Error("Media capture record exceeds 3 MiB");
-			}
-			if (newline >= 0 || offset + bytes.length === window.size) {
-				return {
-					record: yield* decodeRecord(decoder.decode(bytes)),
-					next: offset + bytes.length + (newline >= 0 ? 1 : 0),
-				};
-			}
-		}
-	});
-};
-
-export const mediaRecordReader = () => makeMediaRecordReader(MediaSourceRecord);
-export const mediaRawRecordReader = () => makeMediaRecordReader(MediaRawSourceRecord);
-export const mediaNormalizedRecordReader = () => makeMediaRecordReader(MediaNormalizedSourceRecord);
-
 export const mergeMediaRecords = Effect.fn(function* (input: MediaSourceInput) {
-	const read = mediaRecordReader();
-	let leftOffset = input.leftOffset ?? 0;
-	let rightOffset = input.rightOffset ?? 0;
-	let left = yield* read("left", leftOffset);
-	let right = yield* read("right", rightOffset);
-	const records: MediaSourceRecord[] = [];
-	let length = 0;
-	while (left || right) {
-		if ((!left && !input.leftFinal) || (!right && !input.rightFinal)) {
-			break;
-		}
-		const useLeft = left && (!right || compareMediaRecords(left.record, right.record) <= 0);
-		const selected = useLeft ? left : right;
-		if (!selected) {
-			break;
-		}
-		const size = encoder.encode(yield* encodeRecord(selected.record)).length + 1;
-		if (records.length && length + size > WINDOW_BYTES) {
-			break;
-		}
-		records.push(selected.record);
-		length += size;
-		if (useLeft) {
-			leftOffset = selected.next;
-			left = yield* read("left", leftOffset);
-		} else {
-			rightOffset = selected.next;
-			right = yield* read("right", rightOffset);
-		}
-	}
+	const { contents, ...merged } = yield* mergeImportRecords({
+		pageBytes: WINDOW_BYTES,
+		record: MediaSourceRecord,
+		compare: compareMediaRecords,
+		leftOffset: input.leftOffset ?? 0,
+		rightOffset: input.rightOffset ?? 0,
+		leftFinal: input.leftFinal ?? false,
+		rightFinal: input.rightFinal ?? false,
+	});
 	return yield* sourceOutput({
-		...(yield* writeMediaCapture([
-			{ name: "records.jsonl", contents: yield* serializeMediaRecords(records) },
-		])),
-		leftOffset,
-		rightOffset,
-		leftDone: left === null,
-		rightDone: right === null,
+		...(yield* writeImportCapture([{ contents, name: "records.jsonl" }])),
+		...merged,
 	});
 });
 
@@ -597,7 +464,7 @@ export const collectMediaJson = Effect.fn(function* (
 			throw new Error("Unexpected data after source JSON array");
 		}
 		return yield* sourceOutput({
-			...(yield* writeMediaCapture([{ contents: "", name: "records.jsonl" }])),
+			...(yield* writeImportCapture([{ contents: "", name: "records.jsonl" }])),
 			header: "closed",
 			done: range.next === null,
 			itemIndex: input.itemIndex,
@@ -606,7 +473,7 @@ export const collectMediaJson = Effect.fn(function* (
 		});
 	}
 	let bytes: Uint8Array = input.ingestionArtifacts?.captures["carry"]
-		? yield* readMediaCapture("carry")
+		? yield* readImportCapture("carry")
 		: new Uint8Array();
 	let offset = input.offset;
 	let eof = false;
@@ -638,7 +505,7 @@ export const collectMediaJson = Effect.fn(function* (
 		offset += range.bytes.length;
 		eof = range.next === null;
 		bytes = joinBytes(bytes, range.bytes);
-		if (bytes.length > RECORD_BYTES) {
+		if (bytes.length > IMPORT_RECORD_MAX_BYTES) {
 			throw new Error("Media JSON record exceeds 3 MiB");
 		}
 	}
@@ -656,7 +523,7 @@ export const collectMediaJson = Effect.fn(function* (
 			? mapRecord(row, itemIndex)
 			: normalizeMediaRecords(value, itemIndex, source, eventOffset);
 		const size = encoder.encode(yield* serializeMediaRecords(normalized)).length;
-		if (size > RECORD_BYTES) {
+		if (size > IMPORT_RECORD_MAX_BYTES) {
 			throw new Error("Normalized media JSON record exceeds 3 MiB");
 		}
 		if (records.length && length + size > WINDOW_BYTES) {
@@ -690,7 +557,7 @@ export const collectMediaJson = Effect.fn(function* (
 		chunks.push({ contents: tail, name: "carry.bin" });
 	}
 	return yield* sourceOutput({
-		...(yield* writeMediaCapture(chunks)),
+		...(yield* writeImportCapture(chunks)),
 		offset,
 		itemIndex,
 		eventOffset,
@@ -795,7 +662,7 @@ export const collectMediaXml = Effect.fn(function* (
 	const signature = yield* readArtifactRange(0, 2, key);
 	const gzip = signature.bytes[0] === 31 && signature.bytes[1] === 139;
 	let bytes: Uint8Array = input.ingestionArtifacts?.captures["carry"]
-		? yield* readMediaCapture("carry")
+		? yield* readImportCapture("carry")
 		: new Uint8Array();
 	let offset = input.offset;
 	let eof = false;
@@ -809,7 +676,7 @@ export const collectMediaXml = Effect.fn(function* (
 		offset += range.bytes.length;
 		eof = range.next === null;
 		bytes = joinBytes(bytes, range.bytes);
-		if (bytes.length > RECORD_BYTES) {
+		if (bytes.length > IMPORT_RECORD_MAX_BYTES) {
 			throw new Error("MyAnimeList XML record exceeds 3 MiB");
 		}
 	}
@@ -823,7 +690,7 @@ export const collectMediaXml = Effect.fn(function* (
 		);
 		const normalized = normalizeMediaRecords(adapted, itemIndex, "myanimelist");
 		const size = encoder.encode(yield* serializeMediaRecords(normalized)).length;
-		if (size > RECORD_BYTES) {
+		if (size > IMPORT_RECORD_MAX_BYTES) {
 			throw new Error("Normalized MyAnimeList record exceeds 3 MiB");
 		}
 		if (records.length && length + size > WINDOW_BYTES) {
@@ -855,7 +722,7 @@ export const collectMediaXml = Effect.fn(function* (
 		chunks.push({ contents: tail, name: "carry.bin" });
 	}
 	return yield* sourceOutput({
-		...(yield* writeMediaCapture(chunks)),
+		...(yield* writeImportCapture(chunks)),
 		offset,
 		itemIndex,
 		header: "",

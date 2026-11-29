@@ -3,15 +3,14 @@ import {
 	genericImportFailureSchema,
 	genericImportWorkflowResultSchema,
 	genericImportWriteItemSchema,
+	importSortedRunSchema,
 	ingestionArtifactsSchema,
 	LifecycleCommand,
+	sortedRunMergeInputFields,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { Schema } from "@ryot-app/plugin-backend-sdk/workflow";
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
-
-export const FitnessSortedRun = Schema.Struct({ pages: count, prefix: Schema.String });
-export type FitnessSortedRun = typeof FitnessSortedRun.Type;
 
 export const FitnessRecord = Schema.Struct({
 	itemIndex: count,
@@ -84,8 +83,8 @@ export const FitnessApplicationInput = Schema.Struct({
 	completed: count,
 	issueLimit: count,
 	runId: Schema.String,
-	run: FitnessSortedRun,
 	command: LifecycleCommand,
+	run: importSortedRunSchema,
 	unit: Schema.Literals(["workouts", "measurements"]),
 	parser: Schema.Literals(["import.hevy", "import.open-scale", "import.strong-app"]),
 });
@@ -102,27 +101,6 @@ export const FitnessApplicationOutput = Schema.Struct({
 });
 
 export const FitnessMergeInput = Schema.Struct({
-	page: count,
-	ordinal: count,
-	leftPage: count,
-	rightPage: count,
-	leftOffset: count,
-	rightOffset: count,
-	prefix: Schema.String,
-	left: FitnessSortedRun,
-	right: FitnessSortedRun,
-	runId: FitnessApplicationInput.fields.runId,
+	...sortedRunMergeInputFields,
 	parser: FitnessApplicationInput.fields.parser,
-	command: FitnessApplicationInput.fields.command,
-});
-
-export const FitnessMergeOutput = Schema.Struct({
-	page: count,
-	ordinal: count,
-	leftPage: count,
-	rightPage: count,
-	leftOffset: count,
-	rightOffset: count,
-	done: Schema.Boolean,
-	advancedAt: Schema.String,
 });
