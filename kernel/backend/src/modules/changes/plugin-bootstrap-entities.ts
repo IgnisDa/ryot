@@ -4,11 +4,12 @@ import { DateTime, Effect, Layer } from "effect";
 
 import { unexpected } from "#lib/domain/logged-rejection";
 import { lifecycleActor, rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { ChangeSets } from "#modules/changes/service";
 import {
 	PluginBootstrapEntities,
 	type PluginBootstrapEntitiesInput,
 } from "#modules/plugins/installations/bootstrap-entities";
+
+import { ChangeSets } from "./service";
 
 export const PluginBootstrapEntitiesLive = Layer.effect(
 	PluginBootstrapEntities,
