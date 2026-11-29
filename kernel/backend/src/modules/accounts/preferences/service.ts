@@ -46,11 +46,9 @@ export class UserSettingsService extends Context.Service<UserSettingsService>()(
 				if (reportingTimeZone === undefined) {
 					return yield* Object.keys(patch).length === 0 ? Effect.void : update;
 				}
-				return yield* session
-					.transaction(
-						update.pipe(Effect.andThen(folds.resolveRefreshes(user.id, reportingTimeZone))),
-					)
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+				return yield* session.transaction(
+					update.pipe(Effect.andThen(folds.resolveRefreshes(user.id, reportingTimeZone))),
+				);
 			});
 			const initializeInterfaceLocale = (user: CurrentUserValue, locale: string) =>
 				auth.initializeInterfaceLocale(user.id, locale);

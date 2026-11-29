@@ -16,7 +16,7 @@ export const PageAuthoringRoutesLive = HttpApiBuilder.group(
 					const user = yield* CurrentUser;
 					return yield* (yield* PageAuthoringService)
 						.create({ kind: "user", userId: user.id }, payload)
-						.pipe(dieOnDbError, Effect.catchTag("DatabaseSessionStateError", Effect.die));
+						.pipe(dieOnDbError);
 				}),
 			)
 			.handle("replaceDraft", ({ payload }) =>
@@ -24,7 +24,7 @@ export const PageAuthoringRoutesLive = HttpApiBuilder.group(
 					const user = yield* CurrentUser;
 					return yield* (yield* PageAuthoringService)
 						.replaceDraft({ kind: "user", userId: user.id }, payload)
-						.pipe(dieOnDbError, Effect.catchTag("DatabaseSessionStateError", Effect.die));
+						.pipe(dieOnDbError);
 				}),
 			)
 			.handle("compile", ({ payload }) =>
@@ -48,7 +48,7 @@ export const PageAuthoringRoutesLive = HttpApiBuilder.group(
 					const user = yield* CurrentUser;
 					return yield* (yield* PageAuthoringService)
 						.setWriteAccess(user.id, payload.pageId, payload.writeAccess)
-						.pipe(dieOnDbError, Effect.catchTag("DatabaseSessionStateError", Effect.die));
+						.pipe(dieOnDbError);
 				}),
 			)
 			.handle("delete", ({ payload }) =>
@@ -56,7 +56,7 @@ export const PageAuthoringRoutesLive = HttpApiBuilder.group(
 					const user = yield* CurrentUser;
 					return yield* (yield* PageAuthoringService)
 						.remove(user.id, payload.pageId)
-						.pipe(dieOnDbError, Effect.catchTag("DatabaseSessionStateError", Effect.die));
+						.pipe(dieOnDbError);
 				}),
 			),
 );

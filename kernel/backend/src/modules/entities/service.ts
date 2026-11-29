@@ -400,10 +400,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 			const admittedTransaction = <A, E, R>(
 				work: Effect.Effect<A, E, R>,
 				userIds: ReadonlyArray<UserId>,
-			) =>
-				runRootTransaction(session, admitted(work, userIds, [])).pipe(
-					Effect.catchTag("DatabaseSessionStateError", () => Effect.fail(enclosingTransaction())),
-				);
+			) => runRootTransaction(session, admitted(work, userIds, []));
 
 			const entitySchema = Effect.fnUntraced(function* (
 				scopeUserId: null | UserId,

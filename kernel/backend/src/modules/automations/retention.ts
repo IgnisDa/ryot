@@ -35,27 +35,17 @@ export class AutomationRetention extends Context.Service<AutomationRetention>()(
 						Duration.days(config.automations.historyRetentionDays),
 					),
 				);
-				const prunedTriggers = yield* session
-					.transaction(
-						Effect.gen(function* () {
-							const pruned = yield* triggers.prunePayloads({
-								limit,
-								prunedAt: now,
-								before: historyBefore,
-							});
-							yield* runs.clearHistoryPayloads(pruned.map(({ id }) => id));
-							return pruned;
-						}),
-					)
-					.pipe(
-						Effect.catchTag(
-							"DatabaseSessionStateError",
-							(error) =>
-								new DbError({
-									message: `Automation retention requires a root transaction: ${error.reason}`,
-								}),
-						),
-					);
+				const prunedTriggers = yield* session.transaction(
+					Effect.gen(function* () {
+						const pruned = yield* triggers.prunePayloads({
+							limit,
+							prunedAt: now,
+							before: historyBefore,
+						});
+						yield* runs.clearHistoryPayloads(pruned.map(({ id }) => id));
+						return pruned;
+					}),
+				);
 				const prunedAttempts = yield* attempts.pruneArtifacts({
 					limit,
 					prunedAt: now,

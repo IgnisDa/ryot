@@ -33,9 +33,6 @@ const dispatchStateOf = (
 
 const runUnavailable = () => new DbError({ message: "Automation run is unavailable" });
 
-const rootTransactionRequired = () =>
-	new DbError({ message: "Automation admission requires a root transaction" });
-
 export class AutomationExecutionOperations extends Context.Service<
 	AutomationExecutionOperations,
 	{
@@ -85,13 +82,7 @@ export const AutomationExecutionOperationsLive = Layer.effect(
 							});
 						}),
 					)
-					.pipe(
-						Effect.asVoid,
-						Effect.catchTags({
-							SchemaError: Effect.die,
-							DatabaseSessionStateError: rootTransactionRequired,
-						}),
-					),
+					.pipe(Effect.asVoid, Effect.catchTag("SchemaError", Effect.die)),
 		});
 	}),
 );

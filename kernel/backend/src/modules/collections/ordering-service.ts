@@ -30,56 +30,47 @@ export class CollectionOrderingService extends Context.Service<CollectionOrderin
 				input: ReorderMembershipBody,
 			) {
 				yield* entitlements.require("pro");
-				return yield* session
-					.transaction(
-						Effect.gen(function* () {
-							yield* admission.admitAccount(user.id);
-							yield* entities.lockEntityReferencesByIds([
-								input.collectionId,
-								input.entityId,
-								...("entityId" in input.destination ? [input.destination.entityId] : []),
-							]);
-							yield* relationships.lockCollectionOrders([
-								{
-									scope: "user",
-									userId: user.id,
-									sourceEntityId: input.entityId,
-									relationshipSchemaPluginId: null,
-									targetEntityId: input.collectionId,
-									relationshipSchemaSlug: RelationshipSchemaSlug.make("member-of"),
-								},
-							]);
-							const collection = yield* collections.getOrderRevision(input.collectionId, user.id);
-							if (collection === null) {
-								return yield* new CollectionNotFound({
-									reason: { code: "collection-not-found", collectionId: input.collectionId },
-								});
+				return yield* session.transaction(
+					Effect.gen(function* () {
+						yield* admission.admitAccount(user.id);
+						yield* entities.lockEntityReferencesByIds([
+							input.collectionId,
+							input.entityId,
+							...("entityId" in input.destination ? [input.destination.entityId] : []),
+						]);
+						yield* relationships.lockCollectionOrders([
+							{
+								scope: "user",
+								userId: user.id,
+								sourceEntityId: input.entityId,
+								relationshipSchemaPluginId: null,
+								targetEntityId: input.collectionId,
+								relationshipSchemaSlug: RelationshipSchemaSlug.make("member-of"),
+							},
+						]);
+						const collection = yield* collections.getOrderRevision(input.collectionId, user.id);
+						if (collection === null) {
+							return yield* new CollectionNotFound({
+								reason: { code: "collection-not-found", collectionId: input.collectionId },
+							});
+						}
+						const scope = { userId: user.id, collectionId: input.collectionId };
+						if (collection !== input.expectedRevision) {
+							if (
+								yield* relationships.isCollectionMemberAt(scope, input.entityId, input.destination)
+							) {
+								return { orderRevision: collection, collectionId: input.collectionId };
 							}
-							const scope = { userId: user.id, collectionId: input.collectionId };
-							if (collection !== input.expectedRevision) {
-								if (
-									yield* relationships.isCollectionMemberAt(
-										scope,
-										input.entityId,
-										input.destination,
-									)
-								) {
-									return { orderRevision: collection, collectionId: input.collectionId };
-								}
-								return yield* new CollectionConflict({ reason: { code: "order-stale" } });
-							}
-							yield* relationships.moveCollectionMember(scope, input.entityId, input.destination);
-							const orderRevision = yield* collections.getOrderRevision(
-								input.collectionId,
-								user.id,
-							);
-							if (orderRevision === null) {
-								return yield* Effect.die("Locked collection disappeared");
-							}
-							return { orderRevision, collectionId: input.collectionId };
-						}),
-					)
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+							return yield* new CollectionConflict({ reason: { code: "order-stale" } });
+						}
+						yield* relationships.moveCollectionMember(scope, input.entityId, input.destination);
+						const orderRevision = yield* collections.getOrderRevision(input.collectionId, user.id);
+						if (orderRevision === null) {
+							return yield* Effect.die("Locked collection disappeared");
+						}
+						return { orderRevision, collectionId: input.collectionId };
+					}),
+				);
 			});
 			return { reorder };
 		}),

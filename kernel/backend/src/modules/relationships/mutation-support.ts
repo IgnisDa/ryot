@@ -44,7 +44,6 @@ import {
 	type PluginRuntimeResolver,
 } from "#modules/plugins/catalog/runtime-resolver";
 import type { DatabaseSession } from "#platform/db/session";
-import { runRootTransaction } from "#platform/db/transaction";
 
 import {
 	RelationshipIdentityInput,
@@ -234,19 +233,6 @@ export const mergeProperties = (existing: unknown, incoming: unknown) => {
 	}
 	return merged;
 };
-
-export const rootTransaction =
-	(session: DatabaseSession["Service"]) =>
-	<A, E, R>(work: Effect.Effect<A, E, R>) =>
-		runRootTransaction(session, work).pipe(
-			Effect.catchTag("DatabaseSessionStateError", () =>
-				Effect.fail(
-					new DbError({
-						message: "Relationship lifecycle mutations require a root transaction boundary",
-					}),
-				),
-			),
-		);
 
 export const rootTransactionGuard = (session: DatabaseSession["Service"]) =>
 	session.requireRoot.pipe(

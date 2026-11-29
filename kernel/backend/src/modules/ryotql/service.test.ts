@@ -79,6 +79,7 @@ import { Context, Effect, Layer, Ref, Result, Schema } from "effect";
 
 import { DefinitionCatalog, type UserCatalog } from "#modules/definitions/catalog";
 import { mapDatabaseErrors } from "#platform/db/errors";
+import { dieOnSessionState } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { HmacSigner } from "#platform/storage/hmac-signer";
 import { fakeDatabaseSession, makeAppConfigLayer } from "#testing/effect";
@@ -180,7 +181,9 @@ const makeServiceLayer = (
 						},
 					};
 					return Layer.merge(
-						fakeDatabaseSession(db, { transaction: (work) => mapDatabaseErrors(work) }),
+						fakeDatabaseSession(db, {
+							transaction: (work) => mapDatabaseErrors(dieOnSessionState(work)),
+						}),
 						Layer.succeed(RecordedStatements, { statements: Ref.get(recorded) }),
 					);
 				}),

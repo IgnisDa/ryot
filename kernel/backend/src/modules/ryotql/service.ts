@@ -162,10 +162,6 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					}),
 				);
 				return yield* (joined ? discardedSavepoint(read) : session.transaction(read)).pipe(
-					Effect.catchTag(
-						"DatabaseSessionStateError",
-						() => new RyotQLInternalError({ reason: { code: "execution-failed" } }),
-					),
 					Effect.catchIf(
 						(error): error is DbError => error instanceof DbError,
 						(error) =>

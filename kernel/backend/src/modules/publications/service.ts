@@ -45,17 +45,15 @@ export class PublicationsService extends Context.Service<PublicationsService>()(
 			const requireWritable = requireEnabled.pipe(Effect.andThen(entitlements.require("pro")));
 
 			const write = <A, E, R>(user: OwnerUser, work: Effect.Effect<A, E, R>) =>
-				session
-					.transaction(
-						Effect.gen(function* () {
-							yield* session.run((db) =>
-								db.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`),
-							);
-							yield* session.acquireUserWriteLock(user.id);
-							return yield* work;
-						}),
-					)
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+				session.transaction(
+					Effect.gen(function* () {
+						yield* session.run((db) =>
+							db.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`),
+						);
+						yield* session.acquireUserWriteLock(user.id);
+						return yield* work;
+					}),
+				);
 
 			const prepareDetails = Effect.fn("Publications.prepareDetails")(function* (
 				user: OwnerUser,

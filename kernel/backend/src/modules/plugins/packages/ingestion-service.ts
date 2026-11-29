@@ -1,4 +1,3 @@
-import { DbError } from "@ryot-app/contract/errors";
 import {
 	PluginConflictError,
 	PluginNotFoundError,
@@ -104,10 +103,6 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 			const inTransaction = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 				Effect.uninterruptible(
 					database.transaction(repository.lockIngestion().pipe(Effect.andThen(effect))),
-				).pipe(
-					Effect.catchTag("DatabaseSessionStateError", () =>
-						Effect.fail(new DbError({ message: "Plugin ingestion requires a root transaction" })),
-					),
 				);
 			// The worker is leased before the ingestion lock, so a lock holder never waits for it.
 			const withValidationWorker = <A, E, R>(

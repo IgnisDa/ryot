@@ -85,32 +85,30 @@ const persistPackage = Effect.fn(function* (
 	const session = yield* DatabaseSession;
 	const plugins = yield* PluginRepository;
 	const installations = yield* PluginInstallationRepository;
-	return yield* session
-		.transaction(
-			Effect.gen(function* () {
-				yield* plugins.lockIngestion();
-				const persistedId = yield* plugins.persist(bootstrapPackage(slug, version, packageId), {
-					...(pluginId === undefined ? {} : { pluginId }),
-					...(scope === "user"
-						? { scope: "user", ownerId: userId }
-						: { ownerId: null, scope: "system" }),
-				});
-				if (scope === "system") {
-					yield* plugins.resolveEnvironmentConfigs();
-				}
-				const installation = yield* installations.upsertState({
-					userId,
-					config: {},
-					sortOrder: 0,
-					health: "ready",
-					isHidden: false,
-					pluginId: persistedId,
-				});
-				assert(installation);
-				return { pluginId: persistedId, installationId: installation.id };
-			}),
-		)
-		.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+	return yield* session.transaction(
+		Effect.gen(function* () {
+			yield* plugins.lockIngestion();
+			const persistedId = yield* plugins.persist(bootstrapPackage(slug, version, packageId), {
+				...(pluginId === undefined ? {} : { pluginId }),
+				...(scope === "user"
+					? { scope: "user", ownerId: userId }
+					: { ownerId: null, scope: "system" }),
+			});
+			if (scope === "system") {
+				yield* plugins.resolveEnvironmentConfigs();
+			}
+			const installation = yield* installations.upsertState({
+				userId,
+				config: {},
+				sortOrder: 0,
+				health: "ready",
+				isHidden: false,
+				pluginId: persistedId,
+			});
+			assert(installation);
+			return { pluginId: persistedId, installationId: installation.id };
+		}),
+	);
 });
 
 const createWorld = Effect.fn(function* (scope: Scope) {

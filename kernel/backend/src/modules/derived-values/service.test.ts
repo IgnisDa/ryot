@@ -261,15 +261,13 @@ const writer = (apply: ApplyFoldChanges) =>
 		return {
 			apply,
 			commit: (work) =>
-				session
-					.transaction(
-						Effect.gen(function* () {
-							const transaction = new WriteTransaction();
-							const value = yield* work(transaction);
-							return { value, queued: yield* folds.queue(transaction, true) };
-						}),
-					)
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die)),
+				session.transaction(
+					Effect.gen(function* () {
+						const transaction = new WriteTransaction();
+						const value = yield* work(transaction);
+						return { value, queued: yield* folds.queue(transaction, true) };
+					}),
+				),
 		} satisfies FoldWriter;
 	});
 
@@ -661,11 +659,9 @@ layer(testLayer)((test) => {
 								foldedPackage(packageId, version, scriptHash),
 								userId,
 							);
-							yield* session
-								.transaction(
-									marks.queueRevisionReplay({ userId, pluginId: PluginId.make(next.pluginId) }),
-								)
-								.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+							yield* session.transaction(
+								marks.queueRevisionReplay({ userId, pluginId: PluginId.make(next.pluginId) }),
+							);
 							return next;
 						});
 					const same = yield* reinstall("v2", "fold");

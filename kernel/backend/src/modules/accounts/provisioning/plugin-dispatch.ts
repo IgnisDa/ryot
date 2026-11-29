@@ -27,9 +27,7 @@ export const makePluginUserBootstrapDispatcher = (
 		const completeInitialization = Effect.fn(
 			"PluginUserBootstrapDispatcher.completeInitialization",
 		)((input: Parameters<typeof installations.completeSystemInitialization>[0]) =>
-			database
-				.transaction(installations.completeSystemInitialization(input))
-				.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die)),
+			database.transaction(installations.completeSystemInitialization(input)),
 		);
 
 		const dispatchAll = Effect.fn("PluginUserBootstrapDispatcher.dispatchAll")(function* (
@@ -49,11 +47,9 @@ export const makePluginUserBootstrapDispatcher = (
 				.filter(({ entries }) => entries.length === 0)
 				.map(({ activationId, installationId }) => ({ activationId, installationId }));
 			if (noEntries.length > 0) {
-				yield* database
-					.transaction(
-						installations.completeNoEntryInitializations({ userId, installations: noEntries }),
-					)
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+				yield* database.transaction(
+					installations.completeNoEntryInitializations({ userId, installations: noEntries }),
+				);
 			}
 			const entries = (yield* runtime.listSystemUserBootstraps()).filter(({ pluginId }) =>
 				initialization.has(pluginId),

@@ -79,9 +79,7 @@ export class BackupsService extends Context.Service<BackupsService>()(
 								return run;
 							}),
 						)
-						.pipe(
-							Effect.catchTags({ SchemaError: Effect.die, DatabaseSessionStateError: Effect.die }),
-						),
+						.pipe(Effect.catchTag("SchemaError", Effect.die)),
 				);
 
 			const createExport = Effect.fn("BackupsService.createExport")(function* (

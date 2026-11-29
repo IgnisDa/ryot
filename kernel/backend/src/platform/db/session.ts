@@ -19,6 +19,16 @@ export class DatabaseSessionStateError extends Schema.TaggedError<
 	reason: Schema.Literals(["transaction-required", "transaction-already-active"]),
 }) {}
 
+// Inside a transaction body a session-state failure can only be a misplaced guard, so it is a defect.
+export function dieOnSessionState<A, E, R>(
+	work: Effect.Effect<A, E, R>,
+): Effect.Effect<A, Exclude<E, DatabaseSessionStateError>, R>;
+export function dieOnSessionState<A, E, R>(work: Effect.Effect<A, E, R>) {
+	return work.pipe(
+		Effect.catchIf((error) => error instanceof DatabaseSessionStateError, Effect.die),
+	);
+}
+
 export const userWriteLockStatement = (userId: UserId) => (db: PgDrizzle.EffectPgDatabase) =>
 	db.execute(sql`select pg_advisory_xact_lock(hashtext(${`user-write:${userId}`}))`);
 
@@ -90,11 +100,11 @@ export class DatabaseSession extends Context.Service<DatabaseSession>()(
 			);
 			const transaction = <A, E, R>(work: Effect.Effect<A, E, R>) =>
 				Effect.gen(function* () {
-					yield* requireRoot;
+					yield* Effect.orDie(requireRoot);
 					return yield* mapDatabaseErrors(
 						withExecutor((db) =>
 							db.transaction((executor) =>
-								work.pipe(Effect.provideService(transactionExecutor, executor)),
+								dieOnSessionState(work).pipe(Effect.provideService(transactionExecutor, executor)),
 							),
 						),
 					);
@@ -103,11 +113,13 @@ export class DatabaseSession extends Context.Service<DatabaseSession>()(
 				Effect.gen(function* () {
 					const current = yield* transactionExecutor;
 					if (current === null) {
-						return yield* new DatabaseSessionStateError({ reason: "transaction-required" });
+						return yield* Effect.die(
+							new DatabaseSessionStateError({ reason: "transaction-required" }),
+						);
 					}
 					return yield* mapDatabaseErrors(
 						current.transaction((executor) =>
-							work.pipe(Effect.provideService(transactionExecutor, executor)),
+							dieOnSessionState(work).pipe(Effect.provideService(transactionExecutor, executor)),
 						),
 					);
 				});

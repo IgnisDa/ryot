@@ -147,8 +147,6 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 							() => new IntegrationRequestError({ reason: { code: "asset-forbidden" } }),
 						),
 					);
-			const transaction = <A, E, R>(work: Effect.Effect<A, E, R>) =>
-				database.transaction(work).pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
 			const entitlements = yield* EntitlementService;
 			const jobs = yield* JobQueue;
 			const engine = yield* WorkflowEngine;
@@ -230,7 +228,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 						name: body.name ?? null,
 						provider: dataJsonSource,
 					});
-					return yield* transaction(
+					return yield* database.transaction(
 						repository.createForUser({
 							lot: "sink",
 							userId: user.id,
@@ -267,7 +265,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					return yield* new IntegrationRequestError({ reason: thresholdError });
 				}
 
-				const created = yield* transaction(
+				const created = yield* database.transaction(
 					Effect.gen(function* () {
 						yield* lockSettingsAssetReferences({
 							ownerUserId: user.id,
@@ -364,7 +362,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				}
 
 				const settingsPatch = body.providerSpecifics;
-				const updated = yield* transaction(
+				const updated = yield* database.transaction(
 					Effect.gen(function* () {
 						if (providerSpecifics !== undefined) {
 							const propertiesSchema =
@@ -421,7 +419,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				integrationId: IntegrationId,
 				importRunId: ImportRunId,
 			) {
-				return yield* transaction(
+				return yield* database.transaction(
 					Effect.gen(function* () {
 						if (yield* repository.hasAutoDisableClaim(importRunId)) {
 							return true;
@@ -441,7 +439,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				integrationId: IntegrationId,
 			) {
 				yield* requireIntegration(user.id, integrationId);
-				yield* transaction(repository.beginRetirement({ integrationId, userId: user.id }));
+				yield* database.transaction(repository.beginRetirement({ integrationId, userId: user.id }));
 				yield* retirement
 					.retire({ integrationId, userId: user.id, policy: { kind: "removal" } })
 					.pipe(Effect.orDie);

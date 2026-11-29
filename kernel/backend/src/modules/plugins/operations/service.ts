@@ -556,11 +556,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 							resolved,
 						);
 					});
-				const authorized = yield* mapDatabaseErrors(
-					database
-						.transaction(resolveAuthorized())
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die)),
-				);
+				const authorized = yield* mapDatabaseErrors(database.transaction(resolveAuthorized()));
 				const { resultIdentity } = authorized;
 				if (resultIdentity) {
 					const completed = yield* keys

@@ -99,17 +99,7 @@ export class AccountAdmission extends Context.Service<AccountAdmission>()(
 				}
 				const admit = admitAccount(userId);
 				yield* Effect.flatMap(session.isTransactionActive, (active) =>
-					active
-						? admit
-						: session
-								.transaction(admit)
-								.pipe(
-									Effect.catchTag("DatabaseSessionStateError", () =>
-										Effect.fail(
-											new DbError({ message: "Mutation admission transaction could not start" }),
-										),
-									),
-								),
+					active ? admit : session.transaction(admit),
 				);
 				return userId;
 			});

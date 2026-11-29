@@ -118,15 +118,7 @@ export class UserLifecycleService extends Context.Service<UserLifecycleService>(
 								),
 							),
 						)
-						.pipe(
-							Effect.catchTags({
-								SchemaError: Effect.die,
-								DatabaseSessionStateError: () =>
-									new InstanceAdminInternalFailure({
-										reason: { code: "lifecycle-state-conflict" },
-									}),
-							}),
-						),
+						.pipe(Effect.catchTag("SchemaError", Effect.die)),
 				);
 				return { operationId: requested.operation.id };
 			});

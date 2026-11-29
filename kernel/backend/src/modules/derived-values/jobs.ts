@@ -30,7 +30,7 @@ const FoldJobLive = registerJobHandler(FoldJob, ({ userId, entityIds }, job) =>
 									marks.enqueue(resolved, { size: 1 }),
 								),
 							)
-							.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die), Effect.as(true)),
+							.pipe(Effect.as(true)),
 					),
 				)
 			: fold.pipe(

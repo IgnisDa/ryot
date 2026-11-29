@@ -252,17 +252,15 @@ const clear = (entityId: EntityId, lifecycle: DomainLifecycleCommand = command) 
 			lifecycle,
 			new Set(),
 		);
-		const written = yield* (yield* DatabaseSession)
-			.transaction(
-				Effect.suspend(() => {
-					const transaction = new WriteTransaction();
-					return Effect.andThen(
-						prepared.lock(transaction),
-						prepared.write(transaction, Effect.succeed),
-					);
-				}),
-			)
-			.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+		const written = yield* (yield* DatabaseSession).transaction(
+			Effect.suspend(() => {
+				const transaction = new WriteTransaction();
+				return Effect.andThen(
+					prepared.lock(transaction),
+					prepared.write(transaction, Effect.succeed),
+				);
+			}),
+		);
 		return { ...written, events: prepared.events };
 	});
 
@@ -279,17 +277,15 @@ const merge = (
 			lifecycle,
 			new Set(),
 		);
-		const written = yield* (yield* DatabaseSession)
-			.transaction(
-				Effect.suspend(() => {
-					const transaction = new WriteTransaction();
-					return Effect.andThen(
-						prepared.lock(transaction),
-						prepared.write(transaction, Effect.succeed),
-					);
-				}),
-			)
-			.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+		const written = yield* (yield* DatabaseSession).transaction(
+			Effect.suspend(() => {
+				const transaction = new WriteTransaction();
+				return Effect.andThen(
+					prepared.lock(transaction),
+					prepared.write(transaction, Effect.succeed),
+				);
+			}),
+		);
 		return { ...written, events: prepared.events };
 	});
 

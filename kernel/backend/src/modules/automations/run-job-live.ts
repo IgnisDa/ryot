@@ -1,4 +1,4 @@
-import { DbError, type SandboxFailureKind } from "@ryot-app/contract/errors";
+import type { DbError, SandboxFailureKind } from "@ryot-app/contract/errors";
 import {
 	AutomationAfterPayload,
 	type AutomationFailureKind,
@@ -256,127 +256,120 @@ export const AutomationRunOperationsLive = Layer.effect(
 						);
 				}),
 			prepare: (payload) =>
-				session
-					.transaction(
-						Effect.gen(function* () {
-							const initial = yield* runs.findById(payload.runId);
-							if (!initial) {
-								return yield* missing();
-							}
-							const accountUserId =
-								initial.executionUserId === null
-									? null
-									: yield* admission.currentAccount(initial.executionUserId);
-							const run = yield* runs.findById(payload.runId);
-							if (!run?.sandboxScriptId) {
-								return yield* missing();
-							}
-							const trigger = yield* triggers.findById(run.triggerId);
-							if (!trigger?.payload) {
-								return yield* new AutomationPreparationError({
-									kind: "missing-artifact",
-									message: "Retained automation trigger payload is unavailable",
-								});
-							}
-							const subject = automationRunSubject(
-								{ trigger, accountUserId, runId: run.id, executionUserId: run.executionUserId },
+				session.transaction(
+					Effect.gen(function* () {
+						const initial = yield* runs.findById(payload.runId);
+						if (!initial) {
+							return yield* missing();
+						}
+						const accountUserId =
+							initial.executionUserId === null
+								? null
+								: yield* admission.currentAccount(initial.executionUserId);
+						const run = yield* runs.findById(payload.runId);
+						if (!run?.sandboxScriptId) {
+							return yield* missing();
+						}
+						const trigger = yield* triggers.findById(run.triggerId);
+						if (!trigger?.payload) {
+							return yield* new AutomationPreparationError({
+								kind: "missing-artifact",
+								message: "Retained automation trigger payload is unavailable",
+							});
+						}
+						const subject = automationRunSubject(
+							{ trigger, accountUserId, runId: run.id, executionUserId: run.executionUserId },
+							run.pluginId === null
+								? { pluginId: null, pluginRevisionId: null, pluginConfigRevisionId: null }
+								: {
+										pluginId: run.pluginId,
+										pluginRevisionId: run.pluginRevisionId,
+										pluginConfigRevisionId: run.pluginConfigRevisionId,
+									},
+						);
+						const pin = yield* scripts
+							.pinnedPrincipal(
+								run.sandboxScriptId,
+								subject,
 								run.pluginId === null
-									? { pluginId: null, pluginRevisionId: null, pluginConfigRevisionId: null }
+									? {}
 									: {
-											pluginId: run.pluginId,
-											pluginRevisionId: run.pluginRevisionId,
-											pluginConfigRevisionId: run.pluginConfigRevisionId,
-										},
-							);
-							const pin = yield* scripts
-								.pinnedPrincipal(
-									run.sandboxScriptId,
-									subject,
-									run.pluginId === null
-										? {}
-										: {
-												expectedRevision: {
-													id: run.pluginId,
-													revisionId: run.pluginRevisionId,
-													configRevisionId: run.pluginConfigRevisionId,
-												},
+											expectedRevision: {
+												id: run.pluginId,
+												revisionId: run.pluginRevisionId,
+												configRevisionId: run.pluginConfigRevisionId,
 											},
-								)
-								.pipe(
-									Effect.catchTag(
-										"SandboxRunError",
-										(error) =>
-											new AutomationPreparationError({
-												message: error.message,
-												kind: error.data ? "business-failure" : "missing-artifact",
-												...(error.data === undefined ? {} : { data: error.data }),
-											}),
-									),
-								);
-							if (
-								!pin ||
-								pin.contentHash !== run.scriptContentHash ||
-								pin.scriptSlug !== run.scriptSlug ||
-								pin.metadata.kind !== "automation" ||
-								(run.pluginId === null && pin.pluginRevision !== null)
-							) {
+										},
+							)
+							.pipe(
+								Effect.catchTag(
+									"SandboxRunError",
+									(error) =>
+										new AutomationPreparationError({
+											message: error.message,
+											kind: error.data ? "business-failure" : "missing-artifact",
+											...(error.data === undefined ? {} : { data: error.data }),
+										}),
+								),
+							);
+						if (
+							!pin ||
+							pin.contentHash !== run.scriptContentHash ||
+							pin.scriptSlug !== run.scriptSlug ||
+							pin.metadata.kind !== "automation" ||
+							(run.pluginId === null && pin.pluginRevision !== null)
+						) {
+							return yield* missing();
+						}
+						const script = yield* Schema.decodeUnknownEffect(SandboxScriptManifest)(
+							pin.metadata,
+						).pipe(
+							Effect.mapError(() => projectionError(run, "has an invalid script declaration")),
+						);
+						if (script.kind !== "automation") {
+							return yield* projectionError(run, "has a non-automation script declaration");
+						}
+						let hookMetadata: JsonValue | undefined;
+						let hookTargets: PluginHook["targets"] = [];
+						if (run.pluginId !== null) {
+							const [revision] = yield* session.run((database) =>
+								database
+									.select({ hooks: pluginRevision.hooks, scripts: pluginRevision.scripts })
+									.from(pluginRevision)
+									.where(eq(pluginRevision.id, run.pluginRevisionId)),
+							);
+							const hook = revision?.hooks.find((candidate) => candidate.slug === run.hookSlug);
+							const declaration = revision?.scripts.find(
+								(candidate) => candidate.slug === run.scriptSlug,
+							);
+							if (!hook || hook.scriptSlug !== run.scriptSlug || hook.stage !== "after") {
 								return yield* missing();
 							}
-							const script = yield* Schema.decodeUnknownEffect(SandboxScriptManifest)(
-								pin.metadata,
-							).pipe(
-								Effect.mapError(() => projectionError(run, "has an invalid script declaration")),
-							);
-							if (script.kind !== "automation") {
-								return yield* projectionError(run, "has a non-automation script declaration");
+							if (!declaration) {
+								return yield* missing();
 							}
-							let hookMetadata: JsonValue | undefined;
-							let hookTargets: PluginHook["targets"] = [];
-							if (run.pluginId !== null) {
-								const [revision] = yield* session.run((database) =>
-									database
-										.select({ hooks: pluginRevision.hooks, scripts: pluginRevision.scripts })
-										.from(pluginRevision)
-										.where(eq(pluginRevision.id, run.pluginRevisionId)),
+							const { entry: _entry, ...declaredMetadata } = declaration;
+							if (stableStringify(declaredMetadata) !== stableStringify(pin.metadata)) {
+								return yield* projectionError(
+									run,
+									"does not match the exact pinned script declaration",
 								);
-								const hook = revision?.hooks.find((candidate) => candidate.slug === run.hookSlug);
-								const declaration = revision?.scripts.find(
-									(candidate) => candidate.slug === run.scriptSlug,
-								);
-								if (!hook || hook.scriptSlug !== run.scriptSlug || hook.stage !== "after") {
-									return yield* missing();
-								}
-								if (!declaration) {
-									return yield* missing();
-								}
-								const { entry: _entry, ...declaredMetadata } = declaration;
-								if (stableStringify(declaredMetadata) !== stableStringify(pin.metadata)) {
-									return yield* projectionError(
-										run,
-										"does not match the exact pinned script declaration",
-									);
-								}
-								hookMetadata = hook.metadata;
-								hookTargets = hook.targets;
 							}
-							const prepared = yield* prepareAutomationInvocation(
-								run,
-								trigger,
-								payload,
-								script,
-								accountUserId,
-								hookMetadata,
-								hookTargets,
-							);
-							return { ...prepared, principal: pin };
-						}),
-					)
-					.pipe(
-						Effect.catchTag(
-							"DatabaseSessionStateError",
-							() => new DbError({ message: "Automation preparation requires a root transaction" }),
-						),
-					),
+							hookMetadata = hook.metadata;
+							hookTargets = hook.targets;
+						}
+						const prepared = yield* prepareAutomationInvocation(
+							run,
+							trigger,
+							payload,
+							script,
+							accountUserId,
+							hookMetadata,
+							hookTargets,
+						);
+						return { ...prepared, principal: pin };
+					}),
+				),
 		});
 	}),
 );

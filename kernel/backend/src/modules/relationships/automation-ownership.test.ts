@@ -47,13 +47,11 @@ const reconcileGlobal = (
 ) =>
 	Effect.gen(function* () {
 		const service = yield* RelationshipsService;
-		const committed = yield* (yield* DatabaseSession)
-			.transaction(
-				service.persistPlannedReconciliation(new WriteTransaction(), groups, lifecycle, {
-					scope: "global",
-				}),
-			)
-			.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+		const committed = yield* (yield* DatabaseSession).transaction(
+			service.persistPlannedReconciliation(new WriteTransaction(), groups, lifecycle, {
+				scope: "global",
+			}),
+		);
 		return committed.result;
 	});
 

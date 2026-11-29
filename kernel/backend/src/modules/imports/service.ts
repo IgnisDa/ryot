@@ -106,14 +106,12 @@ export class ImportsService extends Context.Service<ImportsService>()(
 			const createManualRun = Effect.fn("ImportsService.createManualRun")(function* (
 				input: CreateManualImportRunInput,
 			) {
-				return yield* database
-					.transaction(
-						Effect.gen(function* () {
-							yield* admission.admitAccount(input.userId);
-							return yield* repository.createManualRun(input);
-						}),
-					)
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+				return yield* database.transaction(
+					Effect.gen(function* () {
+						yield* admission.admitAccount(input.userId);
+						return yield* repository.createManualRun(input);
+					}),
+				);
 			});
 
 			const updateInputSummary = repository.updateInputSummary;
@@ -559,10 +557,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 				integrationLot: IntegrationLot;
 				pluginInstallationId: null | string;
 				inputSummary: Record<string, unknown>;
-			}) =>
-				database
-					.transaction(repository.createIntegrationRun(input))
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+			}) => database.transaction(repository.createIntegrationRun(input));
 
 			const createIntegrationRunIfIdle = (input: {
 				userId: UserId;
@@ -570,10 +565,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 				integrationId: IntegrationId;
 				pluginInstallationId: string;
 				inputSummary: Record<string, unknown>;
-			}) =>
-				database
-					.transaction(repository.createIntegrationRunIfIdle(input))
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+			}) => database.transaction(repository.createIntegrationRunIfIdle(input));
 
 			const recoverRuns = Effect.fn("ImportsService.recoverRuns")(function* () {
 				for (const run of yield* repository.listRecoveryRuns(100)) {

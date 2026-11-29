@@ -1946,18 +1946,16 @@ const recordedScriptChanges = Layer.effectContext(
 		const commit = Effect.fnUntraced(function* <A>(
 			input: ScriptChangesInput & { readonly receipt: CommitReceipt<CommittedChanges, A> },
 		) {
-			return yield* session
-				.transaction(
-					Effect.gen(function* () {
-						const stored = yield* input.receipt.load;
-						if (stored !== null) {
-							return stored;
-						}
-						yield* Ref.update(commits, (all) => [...all, input]);
-						return yield* input.receipt.record({ events: [] });
-					}),
-				)
-				.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+			return yield* session.transaction(
+				Effect.gen(function* () {
+					const stored = yield* input.receipt.load;
+					if (stored !== null) {
+						return stored;
+					}
+					yield* Ref.update(commits, (all) => [...all, input]);
+					return yield* input.receipt.record({ events: [] });
+				}),
+			);
 		});
 		return Context.make(
 			ScriptChanges,

@@ -291,28 +291,26 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				userId: UserId,
 				consentId: ConnectedAppId,
 			) {
-				yield* database
-					.transaction(
-						Effect.gen(function* () {
-							const [consent] = yield* database.run((db) =>
-								db
-									.delete(schema.oauthConsent)
-									.where(
-										and(
-											eq(schema.oauthConsent.id, consentId),
-											eq(schema.oauthConsent.userId, userId),
-										),
-									)
-									.returning({ clientId: schema.oauthConsent.clientId }),
+				yield* database.transaction(
+					Effect.gen(function* () {
+						const [consent] = yield* database.run((db) =>
+							db
+								.delete(schema.oauthConsent)
+								.where(
+									and(
+										eq(schema.oauthConsent.id, consentId),
+										eq(schema.oauthConsent.userId, userId),
+									),
+								)
+								.returning({ clientId: schema.oauthConsent.clientId }),
+						);
+						if (consent) {
+							yield* revokeOAuthTokens((token) =>
+								and(eq(token.userId, userId), eq(token.clientId, consent.clientId)),
 							);
-							if (consent) {
-								yield* revokeOAuthTokens((token) =>
-									and(eq(token.userId, userId), eq(token.clientId, consent.clientId)),
-								);
-							}
-						}),
-					)
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+						}
+					}),
+				);
 			});
 
 			const listUserApiKeys = Effect.fn("AuthRepository.listUserApiKeys")(function* (

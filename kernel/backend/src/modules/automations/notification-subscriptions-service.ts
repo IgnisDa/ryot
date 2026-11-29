@@ -61,33 +61,31 @@ export class NotificationSubscriptionsService extends Context.Service<Notificati
 
 			const installRule = Effect.fn("NotificationSubscriptionsService.installRule")(
 				function* (input: { userId: UserId; signalSchema: SignalSchemaReference }) {
-					return yield* session
-						.transaction(
-							Effect.gen(function* () {
-								const signalSchema = yield* definitions.findUserSignalSchema(
-									input.userId,
-									input.signalSchema,
-								);
-								if (signalSchema?.catalogState !== "active") {
-									return yield* new AutomationNotFoundError({
-										reason: { code: "signal-schema-not-found", signalSchema: input.signalSchema },
-									});
-								}
-								const state = yield* repository.insertNotificationSubscription({
-									metadata: null,
-									isActive: true,
-									userId: input.userId,
-									signalSchemaSlug: input.signalSchema.slug,
-									signalSchemaPluginId: signalSchema.pluginId,
+					return yield* session.transaction(
+						Effect.gen(function* () {
+							const signalSchema = yield* definitions.findUserSignalSchema(
+								input.userId,
+								input.signalSchema,
+							);
+							if (signalSchema?.catalogState !== "active") {
+								return yield* new AutomationNotFoundError({
+									reason: { code: "signal-schema-not-found", signalSchema: input.signalSchema },
 								});
-								return state
-									? { id: state.id }
-									: yield* new AutomationConflictError({
-											reason: { code: "rule-already-installed", signalSchema: input.signalSchema },
-										});
-							}),
-						)
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+							}
+							const state = yield* repository.insertNotificationSubscription({
+								metadata: null,
+								isActive: true,
+								userId: input.userId,
+								signalSchemaSlug: input.signalSchema.slug,
+								signalSchemaPluginId: signalSchema.pluginId,
+							});
+							return state
+								? { id: state.id }
+								: yield* new AutomationConflictError({
+										reason: { code: "rule-already-installed", signalSchema: input.signalSchema },
+									});
+						}),
+					);
 				},
 			);
 
@@ -112,28 +110,26 @@ export class NotificationSubscriptionsService extends Context.Service<Notificati
 					isActive: boolean;
 					ruleId: NotificationSubscriptionId;
 				}) {
-					return yield* session
-						.transaction(
-							Effect.gen(function* () {
-								yield* loadRule(input);
-								const state = yield* repository.setNotificationSubscriptionActive(input);
-								if (!state) {
-									return yield* new AutomationNotFoundError({
-										reason: { ruleId: input.ruleId, code: "rule-not-found" },
-									});
-								}
-								return { id: state.id };
-							}),
-						)
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+					return yield* session.transaction(
+						Effect.gen(function* () {
+							yield* loadRule(input);
+							const state = yield* repository.setNotificationSubscriptionActive(input);
+							if (!state) {
+								return yield* new AutomationNotFoundError({
+									reason: { ruleId: input.ruleId, code: "rule-not-found" },
+								});
+							}
+							return { id: state.id };
+						}),
+					);
 				},
 			);
 
 			const deleteRule = Effect.fn("NotificationSubscriptionsService.deleteRule")(
 				function* (input: { userId: UserId; ruleId: NotificationSubscriptionId }) {
-					const deleted = yield* session
-						.transaction(repository.deleteNotificationSubscription(input))
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+					const deleted = yield* session.transaction(
+						repository.deleteNotificationSubscription(input),
+					);
 					return (
 						deleted ??
 						(yield* new AutomationNotFoundError({

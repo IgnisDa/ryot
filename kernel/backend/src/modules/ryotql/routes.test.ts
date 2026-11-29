@@ -19,6 +19,7 @@ import { HttpApiMiddleware, HttpApiTest } from "effect/http-api";
 import { makeAuthMiddleware } from "#modules/accounts/auth/service";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { mapDatabaseErrors } from "#platform/db/errors";
+import { dieOnSessionState } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { HmacSigner } from "#platform/storage/hmac-signer";
 import { fakeDatabaseSession, makeAppConfigLayer } from "#testing/effect";
@@ -83,7 +84,9 @@ const routesLayer = (entitlements: Entitlements) =>
 				execute: () => Effect.succeed([]),
 				select: () => ({ from: () => ({ where: () => emptySelection }) }),
 			};
-			const database = fakeDatabaseSession(db, { transaction: (work) => mapDatabaseErrors(work) });
+			const database = fakeDatabaseSession(db, {
+				transaction: (work) => mapDatabaseErrors(dieOnSessionState(work)),
+			});
 			const auth = makeAuthMiddleware(
 				{
 					apiKeyUser: (key) =>

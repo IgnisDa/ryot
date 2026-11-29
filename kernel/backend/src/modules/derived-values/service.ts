@@ -920,15 +920,13 @@ export class Folds extends Context.Service<Folds>()(
 					.map((schema) => schema.slug);
 				let after: null | string = null;
 				do {
-					const page = yield* session
-						.transaction(
-							Effect.gen(function* () {
-								const found = yield* subjectsOfPlugin({ ...input, after, projectedRelationships });
-								yield* queueResolved(found.resolved);
-								return found.after;
-							}),
-						)
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+					const page = yield* session.transaction(
+						Effect.gen(function* () {
+							const found = yield* subjectsOfPlugin({ ...input, after, projectedRelationships });
+							yield* queueResolved(found.resolved);
+							return found.after;
+						}),
+					);
 					after = page;
 				} while (after !== null);
 			});

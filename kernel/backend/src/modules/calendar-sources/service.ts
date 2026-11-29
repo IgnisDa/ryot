@@ -21,27 +21,25 @@ export class CalendarSourcesService extends Context.Service<CalendarSourcesServi
 				payload: SetCalendarSourceVisibilityBody,
 			) {
 				yield* mapDatabaseErrors(
-					session
-						.transaction(
-							Effect.gen(function* () {
-								yield* session.acquireUserWriteLock(user.id);
-								const source = yield* repository.findEffective(
-									user.id,
-									payload.pluginId,
-									payload.slug,
-								);
-								if (!source) {
-									return yield* new CalendarSourceNotFound({
-										reason: { code: "calendar-source-not-found" },
-									});
-								}
-								return yield* repository.setHidden(
-									{ userId: user.id, slug: source.slug, pluginId: source.pluginId },
-									payload.isHidden,
-								);
-							}),
-						)
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die)),
+					session.transaction(
+						Effect.gen(function* () {
+							yield* session.acquireUserWriteLock(user.id);
+							const source = yield* repository.findEffective(
+								user.id,
+								payload.pluginId,
+								payload.slug,
+							);
+							if (!source) {
+								return yield* new CalendarSourceNotFound({
+									reason: { code: "calendar-source-not-found" },
+								});
+							}
+							return yield* repository.setHidden(
+								{ userId: user.id, slug: source.slug, pluginId: source.pluginId },
+								payload.isHidden,
+							);
+						}),
+					),
 				);
 				return payload;
 			});

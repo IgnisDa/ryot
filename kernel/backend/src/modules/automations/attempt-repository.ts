@@ -170,15 +170,6 @@ const userDisabled: AutomationRunSkipReason = { code: "user-disabled" };
 const validateTime = (now: Date) =>
 	Number.isFinite(now.getTime()) ? Effect.void : Effect.fail(conflict("Invalid attempt time"));
 
-const atomic = <A, E, R>(session: DatabaseSession["Service"], effect: Effect.Effect<A, E, R>) =>
-	session
-		.transaction(effect)
-		.pipe(
-			Effect.catchTag("DatabaseSessionStateError", () =>
-				Effect.fail(conflict("Automation attempt transaction already active")),
-			),
-		);
-
 const lockRun = Effect.fn(function* (session: DatabaseSession["Service"], runId: AutomationRunId) {
 	return yield* session.run((db) =>
 		Effect.gen(function* () {
@@ -214,8 +205,7 @@ export class AutomationAttemptRepository extends Context.Service<AutomationAttem
 				attemptNumber: number;
 				runId: AutomationRunId;
 			}) =>
-				atomic(
-					session,
+				session.transaction(
 					session.run((db) =>
 						Effect.gen(function* () {
 							yield* validateTime(input.now);
@@ -394,7 +384,7 @@ export class AutomationAttemptRepository extends Context.Service<AutomationAttem
 					}),
 				);
 			const finalizeAttempt = (input: FinalizeAutomationAttempt, now: Date) =>
-				atomic(session, finalizeAttemptWithin(input, now));
+				session.transaction(finalizeAttemptWithin(input, now));
 			const pruneArtifacts = Effect.fn(function* (input: {
 				before: Date;
 				limit: number;

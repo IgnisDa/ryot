@@ -82,30 +82,28 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				userId: UserId,
 				disabled: boolean,
 			) {
-				yield* session
-					.transaction(
-						Effect.gen(function* () {
-							const user = yield* repository.findUserDisabledState(userId);
+				yield* session.transaction(
+					Effect.gen(function* () {
+						const user = yield* repository.findUserDisabledState(userId);
 
-							if (!user) {
-								return yield* new InstanceAdminNotFound({
-									reason: { userId, code: "user-not-found" },
-								});
-							}
+						if (!user) {
+							return yield* new InstanceAdminNotFound({
+								reason: { userId, code: "user-not-found" },
+							});
+						}
 
-							const updatedAt = yield* DateTime.nowAsDate;
-							const disabledAt = disabled ? (user.disabledAt ?? updatedAt) : null;
+						const updatedAt = yield* DateTime.nowAsDate;
+						const disabledAt = disabled ? (user.disabledAt ?? updatedAt) : null;
 
-							yield* updateAuthUserDisabled(userId, { updatedAt, disabledAt });
-							if (!disabled && user.disabledAt !== null) {
-								yield* folds
-									.queueUserRebuilds(userId)
-									.pipe(Effect.catchTag("SchemaError", Effect.die));
-							}
-							return yield* Effect.void;
-						}),
-					)
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+						yield* updateAuthUserDisabled(userId, { updatedAt, disabledAt });
+						if (!disabled && user.disabledAt !== null) {
+							yield* folds
+								.queueUserRebuilds(userId)
+								.pipe(Effect.catchTag("SchemaError", Effect.die));
+						}
+						return yield* Effect.void;
+					}),
+				);
 
 				if (disabled) {
 					yield* deleteUserSessions(userId);

@@ -9,7 +9,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Ref } from "effect";
 
 import { mapDatabaseErrors } from "#platform/db/errors";
-import { DatabaseSession } from "#platform/db/session";
+import { DatabaseSession, dieOnSessionState } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { fakeDatabaseSession } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
@@ -85,7 +85,7 @@ const makeRepositoryLayer = (conflict: DbError) =>
 							{
 								savepoint: (work) => {
 									savepointCalls += 1;
-									return mapDatabaseErrors(work);
+									return mapDatabaseErrors(dieOnSessionState(work));
 								},
 							},
 						);

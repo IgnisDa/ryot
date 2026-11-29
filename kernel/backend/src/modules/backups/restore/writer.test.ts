@@ -1072,7 +1072,7 @@ const restoreArchivedEvents = (
 					},
 				},
 			},
-		).pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+		);
 	});
 
 const restoreWriterLayer = (options: { readonly eventInsertFails?: boolean } = {}) =>

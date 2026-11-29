@@ -558,8 +558,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			const policyContext = yield* Effect.context<
 				DatabaseSession | LifecyclePolicies | EntitiesRepository
 			>();
-			const inTransaction = <A, E>(effect: Effect.Effect<A, E>) =>
-				session.transaction(effect).pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
 			const rejectForeignReferences = Effect.fnUntraced(function* (
 				input: ChangeSet,
 				userId: UserId,
@@ -1835,12 +1833,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							}
 							return { planned, kind: "policies" as const };
 						}),
-					).pipe(
-						Effect.catchTags({
-							DatabaseSessionStateError: Effect.die,
-							LifecyclePersistenceError: Effect.die,
-						}),
-					);
+					).pipe(Effect.catchTags({ LifecyclePersistenceError: Effect.die }));
 					if (started.kind === "committed") {
 						return started.committed;
 					}
@@ -1854,12 +1847,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							}
 							return yield* writeAll(writes, validated);
 						}),
-					).pipe(
-						Effect.catchTags({
-							DatabaseSessionStateError: Effect.die,
-							LifecyclePersistenceError: Effect.die,
-						}),
-					);
+					).pipe(Effect.catchTags({ LifecyclePersistenceError: Effect.die }));
 				});
 				const committed = yield* commitInTransactions.pipe(
 					Effect.catchTag("EventBadRequest", (error) =>
@@ -1874,7 +1862,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					Effect.catchTags({
 						WrittenRefusal: (error) => Effect.succeed({ refused: error.refused }),
 						EventCreateRejected: (rejection) =>
-							inTransaction(
+							session.transaction(
 								Effect.gen(function* () {
 									const stored = yield* receipt.load;
 									return settled(
@@ -1974,7 +1962,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const settled =
 					options.precondition === undefined && receipt.peek
 						? Effect.map(receipt.peek, (value) => (value === null ? null : { value }))
-						: inTransaction(
+						: session.transaction(
 								Effect.suspend(() => {
 									const writes = new WriteTransaction();
 									return Effect.andThen(
@@ -2027,13 +2015,13 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				receipt: CommitReceipt<CommittedChanges, A>,
 			) {
 				if (input === undefined || isEmptyChangeSet(input)) {
-					return yield* inTransaction(
+					return yield* session.transaction(
 						Effect.gen(function* () {
 							return (yield* receipt.load) ?? (yield* receipt.record(emptyCommitResult.committed));
 						}),
 					);
 				}
-				const stored = yield* receipt.peek ?? inTransaction(receipt.load);
+				const stored = yield* receipt.peek ?? session.transaction(receipt.load);
 				if (stored !== null) {
 					return stored;
 				}

@@ -33,9 +33,7 @@ export class PluginCatalogInvalidator extends Context.Service<
 export const userCatalogTransaction =
 	(database: DatabaseSession["Service"], invalidator: PluginCatalogInvalidator["Service"]) =>
 	<A, E, R>(userId: UserId, work: Effect.Effect<A, E, R>) =>
-		database
-			.transaction(work.pipe(Effect.tap(() => invalidator.user(userId))))
-			.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+		database.transaction(work.pipe(Effect.tap(() => invalidator.user(userId))));
 
 export class PluginCatalogHub extends Context.Service<PluginCatalogHub>()(
 	"@ryot-app/kernel-backend/modules/plugins/catalog/events/PluginCatalogHub",

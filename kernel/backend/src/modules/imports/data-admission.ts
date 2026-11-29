@@ -76,23 +76,21 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 					const scope = { userId: input.userId, runId: ImportRunId.make(yield* random.uuidV4()) };
 					const bytes = new TextEncoder().encode(stableStringify(document));
 					const payload = yield* payloads.describe({ scope, bytes, id: "admitted-data" });
-					const admitted = yield* database
-						.transaction(
-							Effect.gen(function* () {
-								yield* admission.admitAccount(input.userId);
-								return yield* repository.admitDataSubmission({
-									digest,
-									payload,
-									runId: scope.runId,
-									userId: input.userId,
-									submissionKey: input.submissionKey,
-									integrationId: input.integrationId,
-									inputSummary: { source: dataJsonSource },
-									uploadTokenHash: input.uploadTokenHash ?? null,
-								});
-							}),
-						)
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+					const admitted = yield* database.transaction(
+						Effect.gen(function* () {
+							yield* admission.admitAccount(input.userId);
+							return yield* repository.admitDataSubmission({
+								digest,
+								payload,
+								runId: scope.runId,
+								userId: input.userId,
+								submissionKey: input.submissionKey,
+								integrationId: input.integrationId,
+								inputSummary: { source: dataJsonSource },
+								uploadTokenHash: input.uploadTokenHash ?? null,
+							});
+						}),
+					);
 					if (admitted.digest !== digest) {
 						return yield* new ImportConflictError({
 							reason: { runId: admitted.runId, code: "submission-key-conflict" },

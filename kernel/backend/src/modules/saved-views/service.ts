@@ -77,18 +77,16 @@ export class SavedViewsService extends Context.Service<SavedViewsService>()(
 			const admission = yield* AccountAdmission.make;
 			const assetReferences = yield* ManagedAssetReferenceLocker.make;
 			const transact = <A, E, R>(userId: UserId, work: Effect.Effect<A, E, R>) =>
-				session
-					.transaction(
-						Effect.gen(function* () {
-							yield* pluginRepository.lockIngestionShared([userId]);
-							yield* session.acquireUserWriteLock(userId);
-							yield* admission.admitAccount(userId);
-							const result = yield* work;
-							yield* invalidator.user(userId);
-							return result;
-						}),
-					)
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+				session.transaction(
+					Effect.gen(function* () {
+						yield* pluginRepository.lockIngestionShared([userId]);
+						yield* session.acquireUserWriteLock(userId);
+						yield* admission.admitAccount(userId);
+						const result = yield* work;
+						yield* invalidator.user(userId);
+						return result;
+					}),
+				);
 			const requireInstallation = Effect.fn(function* (userId: UserId, installationId: string) {
 				const available = yield* pluginRuntime.listPluginsAvailableToUser(userId, true);
 				if (!available.some((plugin) => plugin.installationId === installationId)) {

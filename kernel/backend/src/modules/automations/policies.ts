@@ -227,9 +227,7 @@ export const LifecyclePoliciesLive = Layer.effect(
 		) {
 			const { request } = input;
 			return yield* Effect.gen(function* () {
-				const { fail, principal, invocation } = yield* session
-					.transaction(prepare(input))
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+				const { fail, principal, invocation } = yield* session.transaction(prepare(input));
 				if (invocation.items.length === 0) {
 					return { items: [] };
 				}

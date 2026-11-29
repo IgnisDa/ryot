@@ -47,8 +47,6 @@ export class RemindersService extends Context.Service<RemindersService>()(
 			const notifications = yield* NotificationDeliveryRepository;
 			const triggers = yield* AutomationTriggerRepository;
 			const runs = yield* AutomationRunRepository;
-			const transaction = <A, E, R>(work: Effect.Effect<A, E, R>) =>
-				session.transaction(work).pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
 			const validateSchedule = Effect.fnUntraced(function* (input: {
 				dueAt: string;
 				message: string;
@@ -167,7 +165,7 @@ export class RemindersService extends Context.Service<RemindersService>()(
 					key: idempotencyKey,
 					kind: "reminder:create",
 				});
-				return yield* transaction(
+				return yield* session.transaction(
 					keys
 						.once(
 							identity,
@@ -248,7 +246,7 @@ export class RemindersService extends Context.Service<RemindersService>()(
 				body: EditReminderBody,
 			) {
 				const input = { ...body, message: body.message.trim() };
-				return yield* transaction(
+				return yield* session.transaction(
 					Effect.gen(function* () {
 						yield* admission.admitAccount(user.id);
 						yield* plugins.lockIngestionShared([user.id]);
@@ -285,7 +283,7 @@ export class RemindersService extends Context.Service<RemindersService>()(
 				body: ChangeReminderBody,
 				remove: boolean,
 			) {
-				return yield* transaction(
+				return yield* session.transaction(
 					Effect.gen(function* () {
 						yield* admission.admitAccount(user.id);
 						yield* plugins.lockIngestionShared([user.id]);

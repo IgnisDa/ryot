@@ -282,8 +282,9 @@ layer(sessionLayer)((test) => {
 
 				yield* session.transaction(
 					Effect.gen(function* () {
-						const nested = yield* Effect.flip(session.transaction(Effect.void));
-						expect(nested).toEqual(
+						const nested = yield* Effect.exit(session.transaction(Effect.void));
+						assert(Exit.isFailure(nested));
+						expect(Cause.squash(nested.cause)).toEqual(
 							new DatabaseSessionStateError({ reason: "transaction-already-active" }),
 						);
 						const wrongOwner = yield* Effect.flip(session.requireRoot);

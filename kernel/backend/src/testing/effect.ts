@@ -14,6 +14,7 @@ import { mapDatabaseErrors } from "#platform/db/errors";
 import {
 	DatabaseSession,
 	DatabaseSessionStateError,
+	dieOnSessionState,
 	userWriteLockStatement,
 } from "#platform/db/session";
 import { WorkflowAccounts } from "#platform/workflow/account";
@@ -61,12 +62,17 @@ export const fakeDatabaseSession = (
 		detached: (work) => work,
 		isTransactionActive: active,
 		acquireUserWriteLock: (userId) => Effect.asVoid(run(userWriteLockStatement(userId))),
-		savepoint: (work) => requireTransaction.pipe(Effect.andThen(mapDatabaseErrors(work))),
+		savepoint: (work) =>
+			Effect.orDie(requireTransaction).pipe(
+				Effect.andThen(mapDatabaseErrors(dieOnSessionState(work))),
+			),
 		transaction: (work) =>
-			requireRoot.pipe(
+			Effect.orDie(requireRoot).pipe(
 				Effect.andThen(
 					mapDatabaseErrors(
-						work.pipe(Effect.provideService(transactionExecutor, derivedFake(executor, {}))),
+						dieOnSessionState(work).pipe(
+							Effect.provideService(transactionExecutor, derivedFake(executor, {})),
+						),
 					),
 				),
 			),

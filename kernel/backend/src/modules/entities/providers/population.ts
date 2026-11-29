@@ -73,18 +73,12 @@ const commitOwned = Effect.fnUntraced(function* (
 			return yield* new PopulationSuperseded();
 		}
 		return true;
-	}).pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+	});
 	return yield* changeSets
 		.commit(input.changes, input.command, {
 			queueFolds: true,
 			entities: { verbatimIdentities: true },
-			precondition: {
-				check: () => check,
-				written: () =>
-					(input.written ?? Effect.void).pipe(
-						Effect.catchTag("DatabaseSessionStateError", Effect.die),
-					),
-			},
+			precondition: { check: () => check, written: () => input.written ?? Effect.void },
 		})
 		.pipe(
 			Effect.catchTag(

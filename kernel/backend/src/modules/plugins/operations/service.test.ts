@@ -438,9 +438,7 @@ const makeLayer = (input: {
 							ChangeSets,
 							Effect.map(DatabaseSession, (database) => {
 								const inTransaction = <A, E>(effect: Effect.Effect<A, E>) =>
-									database
-										.transaction(effect)
-										.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+									database.transaction(effect);
 								const commitScript = <A>(
 									changes: undefined | ChangeSet,
 									command: ScriptLifecycleCommand,

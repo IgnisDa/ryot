@@ -13,6 +13,7 @@ import { ByteSize, Clock, Context, DateTime, Effect, Layer, Option, Ref, Stream 
 
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
 import { mapDatabaseErrors } from "#platform/db/errors";
+import { dieOnSessionState } from "#platform/db/session";
 import { missingObject, writeFailed } from "#platform/storage/errors";
 import { LocalStorageService } from "#platform/storage/local-storage";
 import { S3Service } from "#platform/storage/s3";
@@ -144,7 +145,9 @@ const makeLifecycleDatabaseLayer = (initiallyActive: boolean) =>
 				Layer.provideMerge(
 					Layer.merge(
 						Layer.succeed(FakeLifecycleOperation, { activate: Ref.set(active, true) }),
-						fakeDatabaseSession(transaction, { transaction: (work) => mapDatabaseErrors(work) }),
+						fakeDatabaseSession(transaction, {
+							transaction: (work) => mapDatabaseErrors(dieOnSessionState(work)),
+						}),
 					),
 				),
 			);

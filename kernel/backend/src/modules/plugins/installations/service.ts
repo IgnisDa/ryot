@@ -441,20 +441,11 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			const provisionSystemInstallations = Effect.fn(
 				"PluginInstallationService.provisionSystemInstallations",
 			)((accountUserId: UserId) =>
-				database
-					.transaction(
-						admission
-							.admitAccount(accountUserId)
-							.pipe(
-								Effect.andThen(installations.provisionSystemInstallationsForUser(accountUserId)),
-							),
-					)
-					.pipe(
-						Effect.catchTag(
-							"DatabaseSessionStateError",
-							() => new DbError({ message: "Plugin provisioning requires a root transaction" }),
-						),
-					),
+				database.transaction(
+					admission
+						.admitAccount(accountUserId)
+						.pipe(Effect.andThen(installations.provisionSystemInstallationsForUser(accountUserId))),
+				),
 			);
 
 			const reconcilePrivateConflicts = Effect.fn(
@@ -1025,58 +1016,50 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				activationId: string,
 			) {
 				const removed = yield* Effect.uninterruptible(
-					database
-						.transaction(
-							Effect.gen(function* () {
-								yield* repository.lockIngestionForUser(userId);
-								const receipt = yield* repository.findUninstalledActivation(activationId);
-								yield* database.acquireUserWriteLock(userId);
-								if (receipt?.ownerId === userId && receipt.installationId === installationId) {
-									return {
-										replayed: true,
-										result: {
-											id: receipt.installationId,
-											pluginId: PluginId.make(receipt.pluginId),
-										},
-									};
-								}
-								const { plugin, installation } = yield* findOwnedInstallation(
-									userId,
-									installationId,
-								);
-								if (plugin.scope === "system") {
-									return yield* new PluginConflictError({
-										reason: { code: "system-plugin", pluginId: PluginId.make(plugin.id) },
-									});
-								}
-								if (plugin.activationId !== activationId) {
-									return yield* new PluginNotFoundError({
-										reason: { code: "plugin-not-found", pluginId: PluginId.make(plugin.id) },
-									});
-								}
-								const current = yield* repository.findPrivateByIdForUser(plugin.id, userId);
-								const currentInstallation = yield* installations.findByUserAndPlugin(
-									userId,
-									plugin.id,
-								);
-								if (
-									!current ||
-									current.activationId !== activationId ||
-									currentInstallation?.id !== installation.id
-								) {
-									return yield* new PluginNotFoundError({
-										reason: { code: "plugin-not-found", pluginId: PluginId.make(plugin.id) },
-									});
-								}
-								yield* assertUnreferenced(current, currentInstallation, PluginId.make(current.id));
-								yield* installations.beginIngestionRetirement(userId, currentInstallation.id);
+					database.transaction(
+						Effect.gen(function* () {
+							yield* repository.lockIngestionForUser(userId);
+							const receipt = yield* repository.findUninstalledActivation(activationId);
+							yield* database.acquireUserWriteLock(userId);
+							if (receipt?.ownerId === userId && receipt.installationId === installationId) {
 								return {
-									replayed: false,
-									result: { id: installation.id, pluginId: PluginId.make(plugin.id) },
+									replayed: true,
+									result: { id: receipt.installationId, pluginId: PluginId.make(receipt.pluginId) },
 								};
-							}),
-						)
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die)),
+							}
+							const { plugin, installation } = yield* findOwnedInstallation(userId, installationId);
+							if (plugin.scope === "system") {
+								return yield* new PluginConflictError({
+									reason: { code: "system-plugin", pluginId: PluginId.make(plugin.id) },
+								});
+							}
+							if (plugin.activationId !== activationId) {
+								return yield* new PluginNotFoundError({
+									reason: { code: "plugin-not-found", pluginId: PluginId.make(plugin.id) },
+								});
+							}
+							const current = yield* repository.findPrivateByIdForUser(plugin.id, userId);
+							const currentInstallation = yield* installations.findByUserAndPlugin(
+								userId,
+								plugin.id,
+							);
+							if (
+								!current ||
+								current.activationId !== activationId ||
+								currentInstallation?.id !== installation.id
+							) {
+								return yield* new PluginNotFoundError({
+									reason: { code: "plugin-not-found", pluginId: PluginId.make(plugin.id) },
+								});
+							}
+							yield* assertUnreferenced(current, currentInstallation, PluginId.make(current.id));
+							yield* installations.beginIngestionRetirement(userId, currentInstallation.id);
+							return {
+								replayed: false,
+								result: { id: installation.id, pluginId: PluginId.make(plugin.id) },
+							};
+						}),
+					),
 				);
 				if (!removed.replayed) {
 					yield* ingestionRetirement.retire({
@@ -1084,35 +1067,33 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 						policy: { kind: "removal" },
 						pluginInstallationId: removed.result.id,
 					});
-					yield* database
-						.transaction(
-							Effect.gen(function* () {
-								yield* repository.lockIngestionForUser(userId);
-								yield* database.acquireUserWriteLock(userId);
-								const current = yield* repository.findPrivateByIdForUser(
-									removed.result.pluginId,
-									userId,
-								);
-								const receipt = yield* repository.findUninstalledActivation(activationId);
-								if (
-									receipt?.ownerId === userId &&
-									receipt.installationId === removed.result.id &&
-									receipt.pluginId === removed.result.pluginId
-								) {
-									return yield* Effect.void;
-								}
-								if (!current || current.activationId !== activationId) {
-									return yield* new PluginNotFoundError({
-										reason: { code: "plugin-not-found", pluginId: removed.result.pluginId },
-									});
-								}
-								yield* installations.remove(removed.result.id);
-								yield* repository.deactivate(current.id);
-								yield* invalidator.user(userId);
+					yield* database.transaction(
+						Effect.gen(function* () {
+							yield* repository.lockIngestionForUser(userId);
+							yield* database.acquireUserWriteLock(userId);
+							const current = yield* repository.findPrivateByIdForUser(
+								removed.result.pluginId,
+								userId,
+							);
+							const receipt = yield* repository.findUninstalledActivation(activationId);
+							if (
+								receipt?.ownerId === userId &&
+								receipt.installationId === removed.result.id &&
+								receipt.pluginId === removed.result.pluginId
+							) {
 								return yield* Effect.void;
-							}),
-						)
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+							}
+							if (!current || current.activationId !== activationId) {
+								return yield* new PluginNotFoundError({
+									reason: { code: "plugin-not-found", pluginId: removed.result.pluginId },
+								});
+							}
+							yield* installations.remove(removed.result.id);
+							yield* repository.deactivate(current.id);
+							yield* invalidator.user(userId);
+							return yield* Effect.void;
+						}),
+					);
 				}
 				return removed.result;
 			});

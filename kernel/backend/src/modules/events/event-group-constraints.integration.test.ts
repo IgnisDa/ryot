@@ -125,7 +125,7 @@ const transaction = <A, E, R>(
 				yield* groups.validateCaptured(writes);
 				return result;
 			}),
-		).pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+		);
 	});
 const count = Effect.fnUntraced(function* (input: Fixture) {
 	const database = yield* DatabaseSession;

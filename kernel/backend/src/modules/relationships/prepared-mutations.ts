@@ -28,6 +28,7 @@ import {
 } from "#modules/entities/prepared-entity-create";
 import { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { catalogDefinitionFingerprint } from "#modules/plugins/catalog/runtime-resolver";
+import { runRootTransaction } from "#platform/db/transaction";
 import type { WritePreparation, WriteTransaction } from "#platform/db/write-transaction";
 
 import {
@@ -44,7 +45,6 @@ import {
 	relationshipSchemaReference,
 	relationshipWriteFailure,
 	type RelationshipWriteResult,
-	rootTransaction,
 	rootTransactionGuard,
 	snapshot,
 	type UserRelationshipInput,
@@ -192,7 +192,6 @@ export const makePreparedRelationshipMutations = (
 ) => {
 	const { keys, writes, session, planner, repository, definitions } = dependencies;
 	const primitives = makeRelationshipMutationPrimitives(dependencies);
-	const inRootTransaction = rootTransaction(session);
 	const assertRootTransaction = rootTransactionGuard(session);
 	const assertActiveTransaction = activeTransactionGuard(session);
 	/**
@@ -284,7 +283,8 @@ export const makePreparedRelationshipMutations = (
 				};
 			}),
 		);
-		return yield* inRootTransaction(
+		return yield* runRootTransaction(
+			session,
 			Effect.gen(function* () {
 				const all = mutations.map(({ mutation }) => mutation);
 				yield* primitives.lockMutations(all);

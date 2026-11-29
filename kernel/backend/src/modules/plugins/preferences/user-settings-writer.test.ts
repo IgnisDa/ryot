@@ -118,24 +118,22 @@ const installForRecipient = Effect.fn(function* (pluginId: string) {
 	const session = yield* DatabaseSession;
 	const plugins = yield* PluginRepository;
 	const installations = yield* PluginInstallationRepository;
-	const installation = yield* session
-		.transaction(
-			plugins
-				.lockIngestion()
-				.pipe(
-					Effect.andThen(
-						installations.upsertState({
-							pluginId,
-							config: {},
-							sortOrder: 0,
-							health: "ready",
-							isHidden: false,
-							userId: recipient,
-						}),
-					),
+	const installation = yield* session.transaction(
+		plugins
+			.lockIngestion()
+			.pipe(
+				Effect.andThen(
+					installations.upsertState({
+						pluginId,
+						config: {},
+						sortOrder: 0,
+						health: "ready",
+						isHidden: false,
+						userId: recipient,
+					}),
 				),
-		)
-		.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+			),
+	);
 	assert(installation);
 	return installation;
 });
@@ -161,23 +159,21 @@ const patch = (input: {
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
 		const writer = yield* PluginUserSettingsWriter;
-		return yield* session
-			.transaction(
-				writer
-					.lockForPatch(input.userId, new WriteTransaction())
-					.pipe(
-						Effect.andThen(
-							writer.patchWithin({
-								values: input.values,
-								userId: input.userId,
-								pluginId: input.pluginId,
-								pluginRevisionId: input.revisionId,
-								accountUserId: input.accountUserId ?? input.userId,
-							}),
-						),
+		return yield* session.transaction(
+			writer
+				.lockForPatch(input.userId, new WriteTransaction())
+				.pipe(
+					Effect.andThen(
+						writer.patchWithin({
+							values: input.values,
+							userId: input.userId,
+							pluginId: input.pluginId,
+							pluginRevisionId: input.revisionId,
+							accountUserId: input.accountUserId ?? input.userId,
+						}),
 					),
-			)
-			.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+				),
+		);
 	});
 
 const rejected = (message: string) => new PluginUserSettingsPatchError({ message });
@@ -291,13 +287,11 @@ describe("PluginUserSettingsWriter.patchWithin", () => {
 						"v2",
 						pinned.manifest.metadata.packageId,
 					);
-					yield* session
-						.transaction(
-							plugins
-								.lockIngestion()
-								.pipe(Effect.andThen(plugins.persist(active, { ownerId: null, scope: "system" }))),
-						)
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+					yield* session.transaction(
+						plugins
+							.lockIngestion()
+							.pipe(Effect.andThen(plugins.persist(active, { ownerId: null, scope: "system" }))),
+					);
 					const [activePlugin] = yield* session.run((db) =>
 						db
 							.select({ activeRevisionId: tables.plugin.activeRevisionId })
@@ -403,20 +397,18 @@ describe("PluginUserSettingsWriter.patchWithin", () => {
 					const uninstalled = yield* installSettingsPlugin("settings-uninstalled");
 					const inactive = yield* installSettingsPlugin("settings-inactive");
 					const incompatible = yield* installSettingsPlugin("settings-incompatible");
-					yield* session
-						.transaction(
-							Effect.all([
-								installations.remove(uninstalled.installation.id),
-								plugins.deactivate(inactive.pluginId),
-								installations.updateHealth({
-									healthReason: null,
-									health: "incompatible",
-									id: incompatible.installation.id,
-									incompatibilityReason: "package-identity-conflict",
-								}),
-							]),
-						)
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+					yield* session.transaction(
+						Effect.all([
+							installations.remove(uninstalled.installation.id),
+							plugins.deactivate(inactive.pluginId),
+							installations.updateHealth({
+								healthReason: null,
+								health: "incompatible",
+								id: incompatible.installation.id,
+								incompatibilityReason: "package-identity-conflict",
+							}),
+						]),
+					);
 					const write = (plugin: typeof uninstalled) =>
 						Effect.exit(
 							patch({

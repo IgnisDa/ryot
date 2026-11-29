@@ -47,8 +47,6 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 			const notifications = yield* NotificationDeliveryRepository;
 			const runs = yield* AutomationRunRepository;
 			const config = yield* AppConfig;
-			const transaction = <A, E, R>(work: Effect.Effect<A, E, R>) =>
-				session.transaction(work).pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
 			const lockCandidate = Effect.fnUntraced(function* (
 				captured: ReminderRecord,
 				writes?: WriteTransaction,
@@ -155,7 +153,7 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 				captured: ReminderRecord,
 				now: Date,
 			) {
-				return yield* transaction(
+				return yield* session.transaction(
 					Effect.gen(function* () {
 						const row = yield* lockCandidate(captured);
 						if (row?.state !== "processing" || row.formatterRunId === null) {
@@ -222,20 +220,22 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 				);
 			});
 			const defer = (row: ReminderRecord, now: Date) =>
-				transaction(
-					Effect.gen(function* () {
-						const current = yield* lockCandidate(row);
-						if (current && (current.state === "scheduled" || current.state === "processing")) {
-							yield* repository.update(row.id, {
-								reconcileAt: DateTime.toDate(
-									DateTime.addDuration(DateTime.makeUnsafe(now), RECONCILE_DELAY_MS),
-								),
-							});
-						}
-					}),
-				).pipe(
-					Effect.catchCause((failure) => Effect.logWarning("Reminder deferral failed", failure)),
-				);
+				session
+					.transaction(
+						Effect.gen(function* () {
+							const current = yield* lockCandidate(row);
+							if (current && (current.state === "scheduled" || current.state === "processing")) {
+								yield* repository.update(row.id, {
+									reconcileAt: DateTime.toDate(
+										DateTime.addDuration(DateTime.makeUnsafe(now), RECONCILE_DELAY_MS),
+									),
+								});
+							}
+						}),
+					)
+					.pipe(
+						Effect.catchCause((failure) => Effect.logWarning("Reminder deferral failed", failure)),
+					);
 			const run = Effect.fn("ReminderWorker.run")(function* () {
 				if (config.scheduler.disableDispatchers) {
 					return;

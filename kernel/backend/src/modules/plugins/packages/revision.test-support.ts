@@ -229,34 +229,32 @@ export const installRevisionPackage = Effect.fn(function* (
 	const session = yield* DatabaseSession;
 	const plugins = yield* PluginRepository;
 	const installations = yield* PluginInstallationRepository;
-	return yield* session
-		.transaction(
-			Effect.gen(function* () {
-				yield* plugins.lockIngestion();
-				const pluginId = yield* plugins.persist(
-					packageValue,
-					owner ? { scope: "user", ownerId: owner } : { ownerId: null, scope: "system" },
-				);
-				const installation = yield* installations.upsertState({
-					pluginId,
-					config: {},
-					sortOrder: 0,
-					health: "ready",
-					isHidden: false,
-					userId: owner ?? UserId.make("owner"),
-				});
-				assert(installation);
-				const [plugin] = yield* (yield* DatabaseSession).run((db) =>
-					db.select().from(tables.plugin).where(eq(tables.plugin.id, pluginId)),
-				);
-				assert(plugin?.activeRevisionId);
-				if (!owner) {
-					yield* plugins.resolveEnvironmentConfigs();
-				}
-				return { pluginId, installation, revisionId: plugin.activeRevisionId };
-			}),
-		)
-		.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+	return yield* session.transaction(
+		Effect.gen(function* () {
+			yield* plugins.lockIngestion();
+			const pluginId = yield* plugins.persist(
+				packageValue,
+				owner ? { scope: "user", ownerId: owner } : { ownerId: null, scope: "system" },
+			);
+			const installation = yield* installations.upsertState({
+				pluginId,
+				config: {},
+				sortOrder: 0,
+				health: "ready",
+				isHidden: false,
+				userId: owner ?? UserId.make("owner"),
+			});
+			assert(installation);
+			const [plugin] = yield* (yield* DatabaseSession).run((db) =>
+				db.select().from(tables.plugin).where(eq(tables.plugin.id, pluginId)),
+			);
+			assert(plugin?.activeRevisionId);
+			if (!owner) {
+				yield* plugins.resolveEnvironmentConfigs();
+			}
+			return { pluginId, installation, revisionId: plugin.activeRevisionId };
+		}),
+	);
 });
 
 const oauthConnectionField = (key: string) => ({

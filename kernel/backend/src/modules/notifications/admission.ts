@@ -73,9 +73,7 @@ export class NotificationAdmissions extends Context.Service<NotificationAdmissio
 			const admit = Effect.fn("NotificationAdmissions.admit")(function* (
 				input: NotificationAdmission,
 			) {
-				return yield* session
-					.transaction(admitWithin(input))
-					.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die));
+				return yield* session.transaction(admitWithin(input));
 			});
 			const pruneDiagnostics = Effect.fn("NotificationAdmissions.pruneDiagnostics")(function* () {
 				yield* repository.pruneDiagnostics(yield* DateTime.nowAsDate);
