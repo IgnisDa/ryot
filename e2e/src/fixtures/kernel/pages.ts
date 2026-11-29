@@ -22,7 +22,7 @@ import {
 	table,
 } from "@ryot-app/ryotql";
 import { filter, parameters } from "@ryot-app/ryotql/authoring";
-import { normalizeSlug } from "@ryot-app/ts-utils/slug";
+import { slugify } from "@ryot-app/ts-utils/slug";
 import { Effect } from "effect";
 
 import type { Client } from "./auth";
@@ -93,7 +93,7 @@ export const createPluginSavedView = (
 		.pipe(
 			Effect.map((result) => ({
 				...result,
-				slug: normalizeSlug(payload.name),
+				slug: slugify(payload.name),
 				reference: { savedViewId: result.id, kind: "custom" as const },
 			})),
 		);
@@ -182,7 +182,7 @@ export const createEntityBrowserSavedView = (
 		const result = yield* client.call((contract) => contract.savedViews.create({ payload }));
 		return {
 			...result,
-			slug: normalizeSlug(payload.name),
+			slug: slugify(payload.name),
 			reference: { savedViewId: result.id, kind: "custom" as const },
 		};
 	});

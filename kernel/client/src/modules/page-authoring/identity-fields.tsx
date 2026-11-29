@@ -1,7 +1,7 @@
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { Field, TextField } from "@ryot-app/plugin-ui-sdk";
-import { normalizeSlug } from "@ryot-app/ts-utils/slug";
+import { slugify } from "@ryot-app/ts-utils/slug";
 import { useState } from "react";
 
 export const usePageIdentity = (initialName = "") => {
@@ -11,8 +11,8 @@ export const usePageIdentity = (initialName = "") => {
 		name,
 		setSlug,
 		setName,
-		slug: slug ?? normalizeSlug(name),
-		complete: name.trim() !== "" && (slug ?? normalizeSlug(name)).trim() !== "",
+		slug: slug ?? slugify(name),
+		complete: name.trim() !== "" && (slug ?? slugify(name)).trim() !== "",
 	};
 };
 

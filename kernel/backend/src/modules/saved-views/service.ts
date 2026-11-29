@@ -17,6 +17,7 @@ import { deriveSavedViewQueries } from "@ryot-app/definitions/saved-view-queries
 import { validateSavedViewDefinition } from "@ryot-app/definitions/saved-views";
 import { type DisplayText, KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { slugify } from "@ryot-app/ts-utils/slug";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
@@ -32,7 +33,6 @@ import { bindRyotQLDocument } from "#modules/ryotql/binding";
 import { RyotQLService } from "#modules/ryotql/service";
 import { mapDatabaseErrors } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
-import { slugify } from "#platform/slug";
 import { trimToNull } from "#platform/validation";
 
 import { buildSavedViewReorderPlan } from "./reorder";

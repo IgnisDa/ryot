@@ -1,5 +1,9 @@
-import slugify from "slugify";
-
-export const normalizeSlug = (value: string) => {
-	return slugify(value.replaceAll("_", "-"), { trim: true, lower: true, strict: true });
-};
+export const slugify = (value: string) =>
+	value
+		.replaceAll("_", "-")
+		.trim()
+		.toLowerCase()
+		.replaceAll(/\s+/g, "-")
+		.replaceAll(/[^a-z0-9-]/g, "")
+		.replaceAll(/-+/g, "-")
+		.replaceAll(/^-+|-+$/g, "");

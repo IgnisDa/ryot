@@ -15,6 +15,7 @@ import {
 import type { UserId } from "@ryot-app/contract/schema/brands";
 import type { Message } from "@ryot-app/i18n/message";
 import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
+import { slugify } from "@ryot-app/ts-utils/slug";
 import type { Result } from "effect";
 import { Context, Effect, Layer } from "effect";
 
@@ -117,6 +118,10 @@ export class PageAuthoringService extends Context.Service<PageAuthoringService>(
 				idempotencyKey?: string,
 			) {
 				yield* requirePro;
+				const slug = slugify(input.slug);
+				if (slug === "") {
+					return yield* definitionInvalid("Page slug must contain a letter or digit");
+				}
 				const prepared = yield* preparePageDefinition(input.definition);
 				return yield* session
 					.transaction(
@@ -125,6 +130,7 @@ export class PageAuthoringService extends Context.Service<PageAuthoringService>(
 							yield* checkDependencies(actor.userId, prepared.definition);
 							const write = repository.create(actor.userId, {
 								...input,
+								slug,
 								...prepared,
 								origin: actor.kind,
 							});

@@ -10,6 +10,7 @@ import {
 	UserId,
 } from "@ryot-app/contract/schema/brands";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { slugify } from "@ryot-app/ts-utils/slug";
 import { and, asc, count, eq, gt, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
@@ -24,7 +25,7 @@ import {
 import { pluginIdWhere } from "#platform/db/definition-owner";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteScope, WriteTransaction } from "#platform/db/write-transaction";
-import { slugify, slugSql } from "#platform/slug";
+import { slugSql } from "#platform/slug";
 import * as schema from "#schema/tables/combined";
 
 import {

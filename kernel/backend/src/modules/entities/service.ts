@@ -25,6 +25,7 @@ import {
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { slugify } from "@ryot-app/ts-utils/slug";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
@@ -53,7 +54,6 @@ import {
 	type WriteScope,
 	WriteTransaction,
 } from "#platform/db/write-transaction";
-import { slugify } from "#platform/slug";
 import { trimToNull } from "#platform/validation";
 
 import type { EntitySnapshotResult } from "./mutation-outcomes";
