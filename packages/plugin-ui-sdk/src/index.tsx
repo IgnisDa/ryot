@@ -5,6 +5,7 @@ export { Dialog } from "./dialog";
 export { Switch } from "./switch";
 export { Tooltip } from "./tooltip";
 export { Eyebrow } from "./eyebrow";
+export { Spinner } from "./spinner";
 export { Tabs, tabId } from "./tabs";
 export type { MenuItem } from "./menu";
 export { TagInput } from "./tag-input";

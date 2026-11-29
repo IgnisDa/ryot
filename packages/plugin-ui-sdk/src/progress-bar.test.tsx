@@ -41,4 +41,20 @@ describe("ProgressBar", () => {
 		expect(fill?.className).toContain("bg-success");
 		expect(fill?.className).toContain("duration-1000");
 	});
+
+	it("announces an indeterminate bar by its value text without a numeric value", () => {
+		render(
+			<ProgressBar
+				indeterminate
+				tone="accent"
+				label={testText("Export")}
+				valueText={testText("Preparing")}
+			/>,
+		);
+
+		const bar = screen.getByRole("progressbar", { name: "Export" });
+		expect(bar.getAttribute("aria-valuetext")).toBe("Preparing");
+		expect(bar.hasAttribute("aria-valuenow")).toBe(false);
+		expect(bar.hasAttribute("aria-valuemax")).toBe(false);
+	});
 });

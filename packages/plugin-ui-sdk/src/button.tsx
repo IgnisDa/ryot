@@ -3,6 +3,7 @@ import type { HotkeyChord } from "@tanstack/react-hotkeys";
 import clsx from "clsx";
 import type { ComponentProps } from "react";
 
+import { Spinner } from "./spinner";
 import { Tooltip } from "./tooltip";
 
 const variantClasses = {
@@ -69,10 +70,7 @@ export function Button({
 			{loading === true ? (
 				<>
 					<span className="inline-flex items-center gap-2 opacity-0">{children}</span>
-					<span
-						aria-hidden="true"
-						className="absolute size-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-[spin_1.6s_linear_infinite]"
-					/>
+					<Spinner className="absolute" />
 				</>
 			) : (
 				children
