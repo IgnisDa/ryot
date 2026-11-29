@@ -4,12 +4,12 @@ import { BunFileSystem, BunPath } from "@effect/platform-bun";
 import type { ClientRuntimeArtifact } from "@ryot-app/plugin-client-contract";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { ViteBuildService } from "@ryot-app/vite-compiler";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
 import { CLIENT_DEPENDENCY_SPECIFIERS } from "./dependencies";
 import { CLIENT_PLUGIN_COMPILER_LIMITS } from "./limits";
-import { pluginClientCompilerPlatformLayer } from "./platform";
 import { buildClientRuntime } from "./runtime";
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
@@ -233,7 +233,7 @@ it.layer(emittedRuntime("export default 1;", '@import url("./missing.css");'))(
 	},
 );
 
-it.layer(pluginClientCompilerPlatformLayer)("buildClientRuntime", (test) => {
+it.layer(compilerPlatformLayer)("buildClientRuntime", (test) => {
 	test.effect(
 		"builds deterministic registry entries with shared React and SDK chunks",
 		() =>

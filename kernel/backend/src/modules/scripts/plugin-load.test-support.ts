@@ -1,6 +1,5 @@
 import { BunServices } from "@effect/platform-bun";
 import { SandboxRunError, unknownToMessage } from "@ryot-app/contract/errors";
-import { pluginBackendCompilerPlatformLayer } from "@ryot-app/plugin-backend-compiler/platform";
 import { hostFailure } from "@ryot-app/plugin-backend-sdk/wire";
 import { SandboxSidecarClient } from "@ryot-app/sandbox/host/client";
 import { selectSnapshotTier } from "@ryot-app/sandbox/host/snapshot-tier";
@@ -13,6 +12,7 @@ import {
 	type SidecarTier,
 } from "@ryot-app/sandbox/protocol/messages";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Context, Effect, Exit, Layer, Result, Schema, Semaphore } from "effect";
 
 import { loadPluginSandboxScripts } from "#modules/plugins/source.test-support";
@@ -49,7 +49,7 @@ const pluginLoadFailure = (script: string, reason: string) =>
 export const pluginLoadLayer = Layer.mergeAll(
 	SandboxSidecarClient.layer.pipe(
 		Layer.provideMerge(
-			Layer.mergeAll(BunServices.layer, pluginBackendCompilerPlatformLayer, makeAppConfigLayer()),
+			Layer.mergeAll(BunServices.layer, compilerPlatformLayer, makeAppConfigLayer()),
 		),
 	),
 	Layer.effect(PluginLoadVerificationSlots, Semaphore.make(2)),

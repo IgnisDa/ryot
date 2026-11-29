@@ -3,10 +3,10 @@ import { expect } from "bun:test";
 import { BunServices } from "@effect/platform-bun";
 import { SANDBOX_RUNTIME_REGISTRY } from "@ryot-app/plugin-backend-sdk/runtime-registry";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { pluginBackendCompilerPlatformLayer } from "../compiler-platform";
 import { compilePluginSandboxSourceEntries } from "../compiler-plugins";
 import { resolveSandboxRuntimeRegistry } from "./registry";
 
@@ -49,7 +49,7 @@ it.layer(BunServices.layer)("resolveSandboxRuntimeRegistry", (test) => {
 	);
 });
 
-it.layer(pluginBackendCompilerPlatformLayer)("SDK runtime imports", (test) => {
+it.layer(compilerPlatformLayer)("SDK runtime imports", (test) => {
 	test.effect(
 		"bundles SDK helpers and keeps their trusted runtime imports",
 		() =>

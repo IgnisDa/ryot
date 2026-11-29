@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { pluginClientCompilerPlatformLayer } from "@ryot-app/plugin-client-compiler";
 import { generateClientSdkReference } from "@ryot-app/plugin-client-compiler/sdk-reference";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
@@ -20,5 +20,5 @@ const program = Effect.gen(function* () {
 });
 
 BunRuntime.runMain(
-	program.pipe(Effect.provide(Layer.merge(BunServices.layer, pluginClientCompilerPlatformLayer))),
+	program.pipe(Effect.provide(Layer.merge(BunServices.layer, compilerPlatformLayer))),
 );

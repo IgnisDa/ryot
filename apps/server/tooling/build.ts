@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { pluginBackendCompilerPlatformLayer } from "@ryot-app/plugin-backend-compiler/platform";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Effect, Layer, Schema } from "effect";
 
 import { buildSandboxSmokeFixtures } from "./build-sandbox-smoke-fixtures";
@@ -50,5 +50,5 @@ const build = Effect.gen(function* () {
 });
 
 BunRuntime.runMain(
-	build.pipe(Effect.provide(Layer.merge(BunServices.layer, pluginBackendCompilerPlatformLayer))),
+	build.pipe(Effect.provide(Layer.merge(BunServices.layer, compilerPlatformLayer))),
 );

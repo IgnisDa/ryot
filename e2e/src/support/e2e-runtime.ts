@@ -1,6 +1,5 @@
 import { BunCrypto, BunPath } from "@effect/platform-bun";
-import { pluginBackendCompilerPlatformLayer } from "@ryot-app/plugin-backend-compiler/platform";
-import { pluginClientCompilerPlatformLayer } from "@ryot-app/plugin-client-compiler";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Effect, Layer } from "effect";
 import { chromium, Playwright, PlaywrightSpawner } from "effect-playwright";
 import { FetchHttpClient } from "effect/http";
@@ -10,8 +9,7 @@ const e2eLayer = Layer.mergeAll(
 	BunCrypto.layerSecureRandom,
 	FetchHttpClient.layer,
 	PlaywrightSpawner.layer(chromium),
-	pluginBackendCompilerPlatformLayer,
-	pluginClientCompilerPlatformLayer,
+	compilerPlatformLayer,
 );
 
 export type E2eServices = Layer.Success<typeof e2eLayer>;

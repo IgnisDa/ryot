@@ -39,10 +39,6 @@
 			"types": "./src/compiler-warm-up.ts",
 			"default": "./src/compiler-warm-up.ts"
 		},
-		"./platform": {
-			"types": "./src/compiler-platform.ts",
-			"default": "./src/compiler-platform.ts"
-		},
 		"./plugins": {
 			"types": "./src/compiler-plugins.ts",
 			"default": "./src/compiler-plugins.ts"

@@ -3,9 +3,9 @@ import { expect } from "bun:test";
 import { BunServices } from "@effect/platform-bun";
 import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
 import { fixtureManifest } from "@ryot-app/contract/testing";
-import { pluginBackendCompilerPlatformLayer } from "@ryot-app/plugin-backend-compiler/platform";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Effect, Exit, Layer } from "effect";
 
@@ -52,10 +52,7 @@ const ingestionLayer = (timeoutMs: number) =>
 		),
 		Layer.provideMerge(Layer.merge(PluginRepository.layer, PluginInstallationRepository.layer)),
 		Layer.provideMerge(
-			Layer.merge(
-				isolatedDatabaseLayer("plugin_ingestion_validation"),
-				pluginBackendCompilerPlatformLayer,
-			),
+			Layer.merge(isolatedDatabaseLayer("plugin_ingestion_validation"), compilerPlatformLayer),
 		),
 	);
 

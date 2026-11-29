@@ -72,6 +72,7 @@
         "@ryot-app/plugin-backend-sdk": "workspace:*",
         "@ryot-app/plugin-client-compiler": "workspace:*",
         "@ryot-app/plugin-kit": "workspace:*",
+        "@ryot-app/vite-compiler": "workspace:*",
         "drizzle-orm": "1.0.0-rc.5",
         "effect": "4.1.2",
       },
@@ -184,6 +185,7 @@
         "@ryot-app/server": "workspace:*",
         "@ryot-app/testing": "workspace:*",
         "@ryot-app/ts-utils": "workspace:*",
+        "@ryot-app/vite-compiler": "workspace:*",
         "@ryot-app/website": "workspace:*",
         "@testcontainers/postgresql": "12.2.1",
         "@voila.dev/effect-bun-test": "4.0.4",
@@ -350,6 +352,7 @@
         "@ryot-app/plugin-client-compiler": "workspace:*",
         "@ryot-app/plugin-client-contract": "workspace:*",
         "@ryot-app/plugin-kit": "workspace:*",
+        "@ryot-app/vite-compiler": "workspace:*",
         "effect": "4.1.2",
       },
       "devDependencies": {
@@ -786,13 +789,13 @@
     "packages/vite-compiler": {
       "name": "@ryot-app/vite-compiler",
       "dependencies": {
+        "@effect/platform-bun": "4.1.2",
         "@ryot-app/ts-utils": "workspace:*",
         "@ryot-app/typescript-compiler": "workspace:*",
         "effect": "4.1.2",
         "vite": "8.3.5",
       },
       "devDependencies": {
-        "@effect/platform-bun": "4.1.2",
         "@ryot-app/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
         "bun-types": "1.4.4",

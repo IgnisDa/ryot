@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import { compileSandboxSource } from "./compiler-core";
-import { pluginBackendCompilerPlatformLayer } from "./compiler-platform";
 import { compilePluginSandboxSourceEntries } from "./compiler-plugins";
 
 const ENTRY = "backend/entry.sandbox.ts";
@@ -88,7 +88,7 @@ const effectModule =
 	'import { Effect } from "@ryot-app/plugin-backend-sdk/effect";\nexport const label = typeof Effect.void;';
 const dateModule = "export const label = () => Date.now();";
 
-it.layer(pluginBackendCompilerPlatformLayer)("sandbox source import policy", (test) => {
+it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 	test.effect.each([
 		{
 			label: "path",

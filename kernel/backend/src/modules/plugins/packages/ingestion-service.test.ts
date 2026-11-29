@@ -10,12 +10,12 @@ import {
 	testPluginPackageId,
 } from "@ryot-app/contract/testing";
 import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { pluginBackendCompilerPlatformLayer } from "@ryot-app/plugin-backend-compiler/platform";
 import { CLIENT_API_VERSION } from "@ryot-app/plugin-client-contract";
 import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer, Option, Ref } from "effect";
 
@@ -478,7 +478,7 @@ const makeLayer = (input?: {
 		Layer.provide(PluginValidationWorker.layer),
 		Layer.provideMerge(fakesLayer),
 		Layer.provideMerge(stateLayer),
-		Layer.provideMerge(Layer.merge(databaseLayer, pluginBackendCompilerPlatformLayer)),
+		Layer.provideMerge(Layer.merge(databaseLayer, compilerPlatformLayer)),
 	);
 };
 

@@ -1,12 +1,9 @@
 import { runCompilerWorker } from "@ryot-app/compiler-worker/host";
+import { compilerEnvironmentLayer, compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Effect, Schema } from "effect";
 
 import { compileSandboxSource } from "./compiler-core";
 import { pluginBackendCompilerDiagnostic, sandboxCompilationFailure } from "./compiler-diagnostics";
-import {
-	pluginBackendCompilerEnvironmentLayer,
-	pluginBackendCompilerPlatformLayer,
-} from "./compiler-platform";
 import {
 	compilerWorkerFailure,
 	CompilerWorkerRequest,
@@ -41,9 +38,7 @@ export const runBackendCompilerWorker = () =>
 		handle,
 		warmUp: compileSandboxSource(SANDBOX_COMPILER_WARM_UP_SOURCE),
 		layer: ({ verifyEnvironment }) =>
-			verifyEnvironment
-				? pluginBackendCompilerEnvironmentLayer
-				: pluginBackendCompilerPlatformLayer,
+			verifyEnvironment ? compilerEnvironmentLayer : compilerPlatformLayer,
 	});
 
 if (import.meta.main) {

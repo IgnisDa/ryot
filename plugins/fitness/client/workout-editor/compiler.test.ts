@@ -1,20 +1,18 @@
 import { expect } from "bun:test";
 
 import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import {
-	compileClientPluginModule,
-	pluginClientCompilerPlatformLayer,
-} from "@ryot-app/plugin-client-compiler";
+import { compileClientPluginModule } from "@ryot-app/plugin-client-compiler";
 import { CLIENT_API_VERSION, clientDeclarationHash } from "@ryot-app/plugin-client-contract";
 import { CATALOG_MESSAGES_MODULE } from "@ryot-app/plugin-kit/messages-module";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem } from "effect";
 
 import { fitnessPlugin } from "../../manifest/plugin";
 import { englishCatalog } from "../../tests/english-catalog";
 
-layer(pluginClientCompilerPlatformLayer)((test) => {
+layer(compilerPlatformLayer)((test) => {
 	test.effect(
 		"packages the shared editor and its audio through the real client compiler",
 		() =>

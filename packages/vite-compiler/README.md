@@ -5,6 +5,9 @@ owns scoped `source/`, `generated/`, and `output/` filesystem workspaces, saniti
 environments, protected programmatic Vite 8 invocation, normalized diagnostics, deterministic
 in-memory collection of every emitted file, and Ryot's shared Sandbox ESM build profile.
 
+`./platform` exports `compilerPlatformLayer` and `compilerEnvironmentLayer`, the Bun filesystem,
+Vite build service, and TypeScript session both compilers' callers provide at their entrypoints.
+
 Every build receives its target compiler's self-contained TypeScript project options. Vite and
 Rolldown use the runtime-relevant transform options without discovering `tsconfig.json` files from
 resolved package sources; normal Vite filesystem and package resolution remains enabled.

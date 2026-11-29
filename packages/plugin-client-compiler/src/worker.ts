@@ -1,12 +1,9 @@
 import { runCompilerWorker } from "@ryot-app/compiler-worker/host";
+import { compilerEnvironmentLayer, compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Effect } from "effect";
 
 import { clientPluginCompilationFailure, clientPluginCompilerDiagnostic } from "./diagnostics";
 import { compileClientPluginModule } from "./module";
-import {
-	pluginClientCompilerEnvironmentLayer,
-	pluginClientCompilerPlatformLayer,
-} from "./platform";
 import {
 	type ClientCompilerResponse,
 	decodeClientCompilerWorkerRequest,
@@ -41,7 +38,7 @@ export const runClientCompilerWorker = () =>
 		handle,
 		warmUp: compileClientPluginModule(CLIENT_COMPILER_WARM_UP_INPUT),
 		layer: ({ verifyEnvironment }) =>
-			verifyEnvironment ? pluginClientCompilerEnvironmentLayer : pluginClientCompilerPlatformLayer,
+			verifyEnvironment ? compilerEnvironmentLayer : compilerPlatformLayer,
 	});
 
 if (import.meta.main) {

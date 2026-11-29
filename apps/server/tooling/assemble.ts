@@ -16,16 +16,13 @@ import {
 	kernelResultsTableRenderer,
 } from "@ryot-app/kernel-renderers";
 import { readPluginArchive } from "@ryot-app/plugin-archive";
-import {
-	buildClientRuntime,
-	compileClientPluginModule,
-	pluginClientCompilerPlatformLayer,
-} from "@ryot-app/plugin-client-compiler";
+import { buildClientRuntime, compileClientPluginModule } from "@ryot-app/plugin-client-compiler";
 import {
 	CLIENT_API_VERSION,
 	clientArtifactMetadata,
 	type PluginClientArtifact,
 } from "@ryot-app/plugin-client-contract";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 
 import { readShippedPlugins } from "./shipped-plugins";
@@ -126,8 +123,6 @@ export const assemble = Effect.gen(function* () {
 
 if (import.meta.main) {
 	BunRuntime.runMain(
-		assemble.pipe(
-			Effect.provide(Layer.merge(BunServices.layer, pluginClientCompilerPlatformLayer)),
-		),
+		assemble.pipe(Effect.provide(Layer.merge(BunServices.layer, compilerPlatformLayer))),
 	);
 }

@@ -15,12 +15,12 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { TypeScriptSession } from "@ryot-app/typescript-compiler";
 import { ViteBuildService } from "@ryot-app/vite-compiler";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Result } from "effect";
 
 import { CLIENT_PLUGIN_COMPILER_LIMITS } from "./limits";
 import { compileClientPluginModule } from "./module";
-import { pluginClientCompilerPlatformLayer } from "./platform";
 
 const bytes = (contents: string) => new TextEncoder().encode(contents);
 const packageId = PluginPackageId.make("test/primary");
@@ -387,7 +387,7 @@ it.layer(emittedLayer("export default 1;", '@import "./missing.css";'))(
 	},
 );
 
-it.layer(pluginClientCompilerPlatformLayer)("compiled audio assets", (test) => {
+it.layer(compilerPlatformLayer)("compiled audio assets", (test) => {
 	test.effect(
 		"emits exact binary audio/mpeg bytes for static asset URLs",
 		() =>
@@ -426,7 +426,7 @@ it.layer(pluginClientCompilerPlatformLayer)("compiled audio assets", (test) => {
 	);
 });
 
-it.layer(pluginClientCompilerPlatformLayer)("nested source region names", (test) => {
+it.layer(compilerPlatformLayer)("nested source region names", (test) => {
 	test.effect(
 		"compiles client and shared imports using their canonical top-level region",
 		() =>
@@ -689,7 +689,7 @@ it.layer(emittedLayer("export default {};"))("authored client import forms", (te
 	);
 });
 
-it.layer(pluginClientCompilerPlatformLayer)("authored AST syntax", (test) => {
+it.layer(compilerPlatformLayer)("authored AST syntax", (test) => {
 	test.effect(
 		"accepts multiline approved imports and inert import text with stable artifacts",
 		() =>
@@ -765,7 +765,7 @@ it.layer(emittedLayer("\ufeff  export default 1;\n", '/* url("./missing.png") */
 	},
 );
 
-it.layer(pluginClientCompilerPlatformLayer)("compileClientPluginModule", (test) => {
+it.layer(compilerPlatformLayer)("compileClientPluginModule", (test) => {
 	test.effect(
 		"builds a reusable module with ordered exports, a separate stylesheet, and external dependencies",
 		() =>

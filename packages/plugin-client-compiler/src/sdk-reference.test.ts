@@ -1,15 +1,15 @@
 import { expect } from "bun:test";
 
 import { CLIENT_API_VERSION, pageDeclarationHash } from "@ryot-app/plugin-client-contract";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem } from "effect";
 
 import { resolveClientPluginCompilerDependencies } from "./dependencies";
 import { compileClientPluginModule } from "./module";
-import { pluginClientCompilerPlatformLayer } from "./platform";
 import { generateClientSdkReference } from "./sdk-reference";
 
-it.layer(pluginClientCompilerPlatformLayer)("SDK authoring reference", (test) => {
+it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 	test.effect(
 		"generates deterministic public exports, type-only exports and props without internal paths",
 		() =>

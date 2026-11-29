@@ -6,22 +6,21 @@ uses `@ryot-app/vite-compiler` for the complete Sandbox ESM build profile and sc
 
 ## Public Entrypoints And Callers
 
-| Entrypoint                                | Public surface                                                                                      | Main callers                                                    |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `./worker`                                | Long-lived compiler worker that warms up and then serves one JSON request per line                  | The supervisor, as the source or packaged worker path           |
-| `./supervisor`                            | `makeSandboxCompilerSupervisor`                                                                     | The kernel `SandboxCompiler` and the packaged-worker smoke test |
-| `./warm-up`                               | `SANDBOX_COMPILER_WARM_UP_SOURCE`, the script each worker compiles before accepting jobs            | The worker and the packaged-worker smoke test                   |
-| `./builtins`                              | `compileBuiltInSandboxEntry` and `compileSandboxPackageEntries`                                     | Built-in compiler tests and backend tooling                     |
-| `./platform`                              | Platform Layers with the Bun file system, Vite build, and TypeScript session services compiles need | Entrypoints and test harnesses that run compiles                |
-| `./plugins`                               | `compilePluginSandboxEntries`, `compilePluginSandboxSourceEntries`, and entry-path helpers          | Kernel source-zero generation and sandbox runner tests          |
-| `./plugin-manifest`                       | `derivePluginSandboxScripts` and `compilePluginManifestScripts`                                     | Local `ryot plugin build` and compiler tests                    |
-| `./script-metadata`                       | `declaredScriptMetadata`, the compile-free metadata view of a declared plugin script                | Kernel plugin ingestion                                         |
-| `./protocol`, `./diagnostics`, `./limits` | Worker wire types, diagnostics, and shared limits                                                   | Kernel supervisors, runtime services, and CLI code              |
-| `./runtime-build/*`                       | Trusted dependency registry, payload, source walking, and process capture                           | Kernel build and server runtime-image verification              |
+| Entrypoint                                | Public surface                                                                             | Main callers                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `./worker`                                | Long-lived compiler worker that warms up and then serves one JSON request per line         | The supervisor, as the source or packaged worker path           |
+| `./supervisor`                            | `makeSandboxCompilerSupervisor`                                                            | The kernel `SandboxCompiler` and the packaged-worker smoke test |
+| `./warm-up`                               | `SANDBOX_COMPILER_WARM_UP_SOURCE`, the script each worker compiles before accepting jobs   | The worker and the packaged-worker smoke test                   |
+| `./builtins`                              | `compileBuiltInSandboxEntry` and `compileSandboxPackageEntries`                            | Built-in compiler tests and backend tooling                     |
+| `./plugins`                               | `compilePluginSandboxEntries`, `compilePluginSandboxSourceEntries`, and entry-path helpers | Kernel source-zero generation and sandbox runner tests          |
+| `./plugin-manifest`                       | `derivePluginSandboxScripts` and `compilePluginManifestScripts`                            | Local `ryot plugin build` and compiler tests                    |
+| `./script-metadata`                       | `declaredScriptMetadata`, the compile-free metadata view of a declared plugin script       | Kernel plugin ingestion                                         |
+| `./protocol`, `./diagnostics`, `./limits` | Worker wire types, diagnostics, and shared limits                                          | Kernel supervisors, runtime services, and CLI code              |
+| `./runtime-build/*`                       | Trusted dependency registry, payload, source walking, and process capture                  | Kernel build and server runtime-image verification              |
 
 Compile functions require `FileSystem`, `ViteBuildService`, and `TypeScriptSession`; callers provide
-`pluginBackendCompilerPlatformLayer` at their entrypoint, so every compile in that scope shares one
-TypeScript server. `pluginBackendCompilerEnvironmentLayer` also type-checks the SDK and other
+`compilerPlatformLayer` from `@ryot-app/vite-compiler/platform` at their entrypoint, so every compile in that scope shares one
+TypeScript server. `compilerEnvironmentLayer` also type-checks the SDK and other
 resolved dependencies to verify the compiler environment. Standalone user scripts enter through `./worker`. Built-ins and plugin manifest scripts use the same
 semantic and Vite Sandbox ESM build stages, but retain their separate public APIs and metadata checks.
 

@@ -3,7 +3,6 @@ import { expect } from "bun:test";
 import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import { fixtureManifest } from "@ryot-app/contract/testing";
 import { readPluginArchive, writePluginArchive } from "@ryot-app/plugin-archive";
-import { pluginBackendCompilerPlatformLayer } from "@ryot-app/plugin-backend-compiler/platform";
 import {
 	clientArtifactFile,
 	clientArtifactMetadata,
@@ -11,6 +10,7 @@ import {
 } from "@ryot-app/plugin-client-contract";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
@@ -33,7 +33,7 @@ const manifest = () => ({
 	},
 });
 
-layer(pluginBackendCompilerPlatformLayer)((test) => {
+layer(compilerPlatformLayer)((test) => {
 	test.effect(
 		"ingests generic analytics registrations and rejects exports outside their owner",
 		() =>

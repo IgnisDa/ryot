@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { compileBuiltInSandboxEntry } from "@ryot-app/plugin-backend-compiler/builtins";
-import { pluginBackendCompilerPlatformLayer } from "@ryot-app/plugin-backend-compiler/platform";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
@@ -24,7 +24,7 @@ export default defineProvider({
 });
 `;
 
-it.layer(pluginBackendCompilerPlatformLayer)("compileBuiltInSandboxEntry", (test) => {
+it.layer(compilerPlatformLayer)("compileBuiltInSandboxEntry", (test) => {
 	test.effect("compiles a trusted provider with a relative helper into one ESM module", () =>
 		Effect.gen(function* () {
 			const result = yield* compileBuiltInSandboxEntry({

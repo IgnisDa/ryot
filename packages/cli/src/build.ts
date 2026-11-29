@@ -20,15 +20,11 @@ import {
 	writePluginArchive,
 } from "@ryot-app/plugin-archive";
 import type { PluginBackendCompilerDiagnostic } from "@ryot-app/plugin-backend-compiler/diagnostics";
-import { pluginBackendCompilerPlatformLayer } from "@ryot-app/plugin-backend-compiler/platform";
 import {
 	derivePluginSandboxScripts,
 	pluginScriptCompileMismatchIssue,
 } from "@ryot-app/plugin-backend-compiler/plugin-manifest";
-import {
-	compileClientPluginModule,
-	pluginClientCompilerPlatformLayer,
-} from "@ryot-app/plugin-client-compiler";
+import { compileClientPluginModule } from "@ryot-app/plugin-client-compiler";
 import {
 	clientDeclarationHash,
 	isPluginSourceFile,
@@ -39,6 +35,7 @@ import {
 	CATALOG_MESSAGES_DIRECTORY,
 	CATALOG_MESSAGES_MODULE,
 } from "@ryot-app/plugin-kit/messages-module";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import {
 	Clock,
 	Effect,
@@ -585,7 +582,4 @@ export const runPluginBuild = Effect.fn("runPluginBuild")(function* ({
 	return yield* buildPlugin(options);
 });
 
-export const pluginBuildLayer = Layer.mergeAll(
-	pluginBackendCompilerPlatformLayer,
-	pluginClientCompilerPlatformLayer,
-);
+export const pluginBuildLayer = Layer.mergeAll(compilerPlatformLayer);

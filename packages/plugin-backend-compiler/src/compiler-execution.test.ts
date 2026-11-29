@@ -2,13 +2,13 @@ import { expect } from "bun:test";
 
 import { arrayContaining, objectContaining, stringContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
 import { compileSandboxPackageEntries } from "./compiler-builtins";
 import { compileSandboxSource } from "./compiler-core";
 import { validateSandboxCapabilities } from "./compiler-metadata";
-import { pluginBackendCompilerPlatformLayer } from "./compiler-platform";
 import { compilePluginSandboxSourceEntries } from "./compiler-plugins";
 
 const source = (run: string) => `
@@ -26,7 +26,7 @@ export const manifest = defineManifest({ kind: "workflow", slug: "workflow", nam
 export default defineWorkflow({ manifest, input: Schema.Struct({}), output: Schema.Null, run: () => readArtifact.pipe(Effect.as({ output: null })) });
 `;
 
-it.layer(pluginBackendCompilerPlatformLayer)("execution dependency analysis", (test) => {
+it.layer(compilerPlatformLayer)("execution dependency analysis", (test) => {
 	test.effect.each([
 		{ unrestricted: false, message: "Date.now", statement: "void Date.now();" },
 		{ unrestricted: false, message: "Math.random", statement: "void Math.random();" },

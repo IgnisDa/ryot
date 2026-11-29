@@ -2,14 +2,14 @@ import { expect } from "bun:test";
 
 import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Path } from "effect";
 
 import { bundleSandboxPackage } from "./compiler-bundle";
 import { resolveSandboxCompilerDependencies } from "./compiler-dependencies";
-import { pluginBackendCompilerPlatformLayer } from "./compiler-platform";
 
-it.layer(pluginBackendCompilerPlatformLayer)("bundleSandboxPackage", (test) => {
+it.layer(compilerPlatformLayer)("bundleSandboxPackage", (test) => {
 	test.effect(
 		"uses a scoped addressed workspace for multiple sandbox entries",
 		() =>

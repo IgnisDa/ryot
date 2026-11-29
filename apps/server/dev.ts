@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { pluginClientCompilerPlatformLayer } from "@ryot-app/plugin-client-compiler";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import dotenv from "dotenv";
 import { Effect, FileSystem, Layer, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
@@ -112,5 +112,5 @@ const program = Effect.gen(function* () {
 });
 
 BunRuntime.runMain(
-	program.pipe(Effect.provide(Layer.merge(BunServices.layer, pluginClientCompilerPlatformLayer))),
+	program.pipe(Effect.provide(Layer.merge(BunServices.layer, compilerPlatformLayer))),
 );

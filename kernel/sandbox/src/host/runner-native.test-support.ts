@@ -1,8 +1,8 @@
 import { BunServices } from "@effect/platform-bun";
 import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { pluginBackendCompilerPlatformLayer } from "@ryot-app/plugin-backend-compiler/platform";
 import { assert } from "@ryot-app/testing/assert";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Effect, Layer, Result, Schema } from "effect";
 
 import { SANDBOX_LIMITS } from "../protocol/limits";
@@ -99,10 +99,7 @@ export default ${definitionEntryPoint(options.kind)}({
 });
 `;
 
-export const nativePlatformLayer = Layer.mergeAll(
-	BunServices.layer,
-	pluginBackendCompilerPlatformLayer,
-);
+export const nativePlatformLayer = Layer.mergeAll(BunServices.layer, compilerPlatformLayer);
 
 export const recordingSidecarClient = <R>(makeRecorder: Effect.Effect<SidecarRecorder, never, R>) =>
 	Layer.effect(

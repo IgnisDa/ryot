@@ -3,7 +3,6 @@ import { expect } from "bun:test";
 import { BunCrypto, BunServices } from "@effect/platform-bun";
 import { SandboxRunError } from "@ryot-app/contract/errors";
 import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { pluginBackendCompilerPlatformLayer } from "@ryot-app/plugin-backend-compiler/platform";
 import {
 	anyOf,
 	arrayContaining,
@@ -12,6 +11,7 @@ import {
 } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Exit, Fiber, FileSystem, Layer, Path, Schema } from "effect";
 
@@ -111,7 +111,7 @@ const nativeServiceLayer = Layer.unwrap(
 			Layer.succeed(NativeServiceTempRoot, root),
 		);
 		return SandboxExecutor.layer.pipe(
-			Layer.provideMerge(pluginBackendCompilerPlatformLayer),
+			Layer.provideMerge(compilerPlatformLayer),
 			Layer.provideMerge(SandboxStateStore.memoryLayer),
 			Layer.provideMerge(dependencies),
 		);

@@ -4,10 +4,10 @@ import { SandboxScriptMetadata } from "@ryot-app/contract/modules/scripts/schema
 import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
-import { pluginBackendCompilerPlatformLayer } from "./compiler-platform";
 import { derivePluginSandboxScripts } from "./compiler-plugin-manifest";
 import { compilePluginSandboxEntries, compilePluginSandboxSourceEntries } from "./compiler-plugins";
 import { declaredScriptMetadata } from "./script-metadata";
@@ -29,7 +29,7 @@ export default defineScript({
 });
 `;
 
-it.layer(pluginBackendCompilerPlatformLayer)("plugin sandbox compilation", (test) => {
+it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 	test.effect(
 		"runtime_import_facts_match_emitted_module_audit",
 		() =>
@@ -1052,7 +1052,7 @@ const messageEntry = (call: string) =>
 		`Effect.succeed(${call})`,
 	);
 
-it.layer(pluginBackendCompilerPlatformLayer)("generated plugin message builder", (test) => {
+it.layer(compilerPlatformLayer)("generated plugin message builder", (test) => {
 	test.effect(
 		"types messages from the catalog without holding the builder to the source limit",
 		() =>
@@ -1136,7 +1136,7 @@ export default defineActivity({
 });
 `;
 
-it.layer(pluginBackendCompilerPlatformLayer)("workflow activity targets", (test) => {
+it.layer(compilerPlatformLayer)("workflow activity targets", (test) => {
 	test.effect(
 		"accepts activity scripts and rejects step.activity targets defined without defineActivity",
 		() =>

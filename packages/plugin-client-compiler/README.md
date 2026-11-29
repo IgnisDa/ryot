@@ -6,8 +6,8 @@ modules with the same compiler. The running server imports these artifacts and c
 without invoking a compiler. User-authored pages compile on demand in a supervised subprocess.
 
 `compileClientPluginModule` and `buildClientRuntime` require `FileSystem`, `ViteBuildService`, and
-`TypeScriptSession`; callers provide `pluginClientCompilerPlatformLayer` at their entrypoint, so every
-compile in that scope shares one TypeScript server. `pluginClientCompilerEnvironmentLayer` also type
+`TypeScriptSession`; callers provide `compilerPlatformLayer` from `@ryot-app/vite-compiler/platform` at their entrypoint, so every
+compile in that scope shares one TypeScript server. `compilerEnvironmentLayer` also type
 checks the SDKs and other resolved dependencies to verify the compiler environment.
 
 Module input selects `kind: "plugin"` with a required canonical `packageId`, or `kind: "kernel"`

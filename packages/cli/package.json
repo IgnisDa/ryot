@@ -18,6 +18,7 @@
 		"@ryot-app/plugin-client-compiler": "workspace:*",
 		"@ryot-app/plugin-client-contract": "workspace:*",
 		"@ryot-app/plugin-kit": "workspace:*",
+		"@ryot-app/vite-compiler": "workspace:*",
 		"effect": "4.1.2"
 	},
 	"devDependencies": {
