@@ -1,7 +1,6 @@
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button } from "@ryot-app/plugin-ui-sdk";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useState } from "react";
 
@@ -12,15 +11,15 @@ import type { TwoFactorMethod } from "#/modules/auth/flow";
 import type { CredentialsValues } from "#/modules/auth/form-values";
 import { CredentialsForm, TwoFactorForm } from "#/modules/auth/forms";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
-import { AuthStatus } from "#/modules/auth/status";
+import { AuthStatus, HostedOAuthPending, HostedOAuthUnavailable } from "#/modules/auth/status";
 import { TwoFactorManagement } from "#/modules/auth/two-factor-management";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
 
 export const Route = createFileRoute("/oauth/two-factor")({
 	component: OAuthTwoFactor,
-	pendingComponent: OAuthTwoFactorPending,
-	errorComponent: OAuthTwoFactorUnavailable,
+	pendingComponent: HostedOAuthPending,
+	errorComponent: HostedOAuthUnavailable,
 	validateSearch: (search) => ({
 		from: search.from === "settings" ? ("settings" as const) : undefined,
 	}),
@@ -43,16 +42,6 @@ type Step =
 			readonly methods: readonly TwoFactorMethod[];
 	  };
 
-function OAuthTwoFactorPending() {
-	const t = useT();
-	return (
-		<AuthStatus
-			title={t(kernelMessage("client.route.oauth-shared.options-loading-title"))}
-			message={t(kernelMessage("client.route.oauth-shared.options-loading-detail"))}
-		/>
-	);
-}
-
 function OAuthTwoFactorFrame(props: { readonly children: ReactNode }) {
 	const t = useT();
 	usePageTitle(t(kernelMessage("client.settings.account.two-factor.title")));
@@ -60,27 +49,6 @@ function OAuthTwoFactorFrame(props: { readonly children: ReactNode }) {
 		<main {...mainContentProps} className="ui-page">
 			{props.children}
 		</main>
-	);
-}
-
-function OAuthTwoFactorUnavailable() {
-	const t = useT();
-	const router = useRouter();
-	return (
-		<AuthStatus
-			title={t(kernelMessage("client.route.oauth-shared.server-unreachable-title"))}
-			message={t(kernelMessage("client.route.oauth-shared.server-unreachable-detail"))}
-			actions={
-				<Button
-					type="button"
-					variant="primary"
-					className="w-full"
-					onClick={() => void router.invalidate()}
-				>
-					{t(kernelMessage("common.action.try-again"))}
-				</Button>
-			}
-		/>
 	);
 }
 

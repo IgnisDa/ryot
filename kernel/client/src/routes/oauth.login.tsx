@@ -2,7 +2,7 @@ import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { Button } from "@ryot-app/plugin-ui-sdk";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -13,14 +13,14 @@ import type { AuthMode, TwoFactorMethod } from "#/modules/auth/flow";
 import type { CredentialsValues } from "#/modules/auth/form-values";
 import { CredentialsForm, TwoFactorForm } from "#/modules/auth/forms";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
-import { AuthStatus } from "#/modules/auth/status";
+import { AuthStatus, HostedOAuthPending, HostedOAuthUnavailable } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
 
 export const Route = createFileRoute("/oauth/login")({
 	component: OAuthLogin,
-	pendingComponent: OAuthLoginPending,
-	errorComponent: OAuthLoginUnavailable,
+	pendingComponent: HostedOAuthPending,
+	errorComponent: HostedOAuthUnavailable,
 	beforeLoad: ({ context }) =>
 		context.runtime.runPromise(Effect.map(browserServerOrigin, (server) => ({ server }))),
 	loader: ({ context, abortController }) =>
@@ -37,37 +37,6 @@ function OAuthLoginFrame(props: { readonly children: ReactNode }) {
 		<main {...mainContentProps} className="ui-page">
 			{props.children}
 		</main>
-	);
-}
-
-function OAuthLoginPending() {
-	const t = useT();
-	return (
-		<AuthStatus
-			title={t(kernelMessage("client.route.oauth-shared.options-loading-title"))}
-			message={t(kernelMessage("client.route.oauth-shared.options-loading-detail"))}
-		/>
-	);
-}
-
-function OAuthLoginUnavailable() {
-	const t = useT();
-	const router = useRouter();
-	return (
-		<AuthStatus
-			title={t(kernelMessage("client.route.oauth-shared.server-unreachable-title"))}
-			message={t(kernelMessage("client.route.oauth-shared.server-unreachable-detail"))}
-			actions={
-				<Button
-					type="button"
-					variant="primary"
-					className="w-full"
-					onClick={() => void router.invalidate()}
-				>
-					{t(kernelMessage("common.action.try-again"))}
-				</Button>
-			}
-		/>
 	);
 }
 
