@@ -923,7 +923,6 @@
 	"client.workouts.summary.period-label": "Período do resumo",
 	"client.workouts.summary.streak": "Sequência de {weeks, number} semanas",
 	"client.workouts.summary.volume-change": "{change} em relação {days, plural, one {ao # dia anterior} other {aos # dias anteriores}}",
-	"client.workouts.summary.volume-none": "Nada para comparar ainda",
 	"client.workouts.template-first": "{name} · primeira sessão",
 	"client.workouts.template-last": "{name} · última {day}",
 	"client.workouts.this-week": "Esta semana",

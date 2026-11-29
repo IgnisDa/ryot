@@ -16,6 +16,8 @@ import {
 import { reportText, useReportBlock } from "./report";
 import { Card } from "./surface";
 
+export type MetricDeltaTone = "info" | "danger" | "neutral" | "success";
+
 export type Metric = {
 	readonly key: string;
 	readonly label: Text;
@@ -192,14 +194,40 @@ function MetricFigure(props: { readonly metric: Metric; readonly primary: boolea
 	);
 }
 
+export const metricDeltaDisplay = (
+	t: (message: Message) => Text,
+	format: MetricFormat,
+	delta: MetricDelta,
+): { readonly text: Text; readonly tone: null | MetricDeltaTone } => {
+	if (delta.kind === "unavailable") {
+		return { tone: null, text: t(kernelMessage("ui.metric.no-comparison")) };
+	}
+	if (delta.kind === "new") {
+		return { tone: "info", text: t(kernelMessage("ui.metric.new")) };
+	}
+	if (Math.round(delta.percent * 10) === 0) {
+		return { tone: "neutral", text: t(kernelMessage("ui.metric.no-change")) };
+	}
+	return {
+		tone: delta.percent > 0 ? "success" : "danger",
+		text: t(
+			kernelMessage("ui.metric.percent-change", {
+				direction: delta.percent > 0 ? "up" : "down",
+				percent: formatPercent(format, delta.percent),
+			}),
+		),
+	};
+};
+
 const deltaDisplay = (
 	t: (message: Message) => Text,
 	format: MetricFormat,
 	props: { readonly unit: MetricUnit; readonly delta: MetricDelta; readonly comparisonLabel: Text },
 ) => {
 	const { delta } = props;
+	const display = metricDeltaDisplay(t, format, delta);
 	if (delta.kind === "unavailable") {
-		return { variant: null, comparison: "", text: t(kernelMessage("ui.metric.no-comparison")) };
+		return { ...display, comparison: "" };
 	}
 	const bucketed = props.unit.kind === "rating" && props.unit.scale === "three-point";
 	const signed = t(
@@ -208,23 +236,8 @@ const deltaDisplay = (
 			value: format.formatMetric(delta.absolute, props.unit),
 		}),
 	);
-	let variant: "info" | "danger" | "neutral" | "success" = "neutral";
-	let text = t(kernelMessage("ui.metric.no-change"));
-	if (delta.kind === "new") {
-		variant = "info";
-		text = t(kernelMessage("ui.metric.new"));
-	} else if (Math.round(delta.percent * 10) !== 0) {
-		variant = delta.percent > 0 ? "success" : "danger";
-		text = t(
-			kernelMessage("ui.metric.percent-change", {
-				direction: delta.percent > 0 ? "up" : "down",
-				percent: formatPercent(format, delta.percent),
-			}),
-		);
-	}
 	return {
-		text,
-		variant,
+		...display,
 		comparison: bucketed
 			? props.comparisonLabel
 			: t(
@@ -240,13 +253,13 @@ function DeltaBadge(props: {
 	readonly delta: MetricDelta;
 	readonly comparisonLabel: Text;
 }) {
-	const { text, variant, comparison } = deltaDisplay(useT(), useMetricFormat(), props);
-	if (variant === null) {
+	const { text, tone, comparison } = deltaDisplay(useT(), useMetricFormat(), props);
+	if (tone === null) {
 		return <span className="text-micro text-text-subtle">{text}</span>;
 	}
 	return (
 		<span className="inline-flex min-w-0 items-center gap-1.5">
-			<Badge size="sm" variant={variant} className="tabular-nums">
+			<Badge size="sm" variant={tone} className="tabular-nums">
 				{text}
 			</Badge>
 			<span className="truncate text-micro text-text-subtle">{comparison}</span>

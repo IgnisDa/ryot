@@ -285,7 +285,7 @@ describe("all workouts page", () => {
 				yield* settle(() => {
 					const card = body.getByRole("article", { name: "Legs" });
 					expect(card.textContent).toContain("Repeated from");
-					expect(card.textContent).toContain("▲ 25% volume");
+					expect(card.textContent).toContain("↑ 25% volume");
 					expect(card.textContent).toContain("100 kg × 5");
 					expect(within(card).getByRole("list", { name: "Muscles" }).textContent).toBe(
 						"QuadricepsGlutes",

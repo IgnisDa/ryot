@@ -1,11 +1,13 @@
 import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
-import { useDisplayText, useFormatters } from "@ryot-app/plugin-client-sdk/react";
+import { useDisplayText, useFormatters, useT } from "@ryot-app/plugin-client-sdk/react";
 import {
 	Badge,
 	Card,
 	formatDuration,
 	type ItemSelection,
+	metricDeltaDisplay,
 	SelectableItem,
+	useMetricFormat,
 } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";
@@ -16,11 +18,9 @@ import { useFitnessMessages } from "../messages";
 import { formatNumber, formatSetMain } from "../workout/format";
 import {
 	cardVolume,
-	changeTone,
 	comparisonLabel,
 	countLabel,
 	describeDuration,
-	formatChange,
 	type WeekSection,
 	type WorkoutCard,
 } from "./model";
@@ -186,8 +186,13 @@ export function WorkoutGridCard(props: { readonly card: WorkoutCard }) {
 export function WorkoutListRow(props: { readonly card: WorkoutCard }) {
 	const { card } = props;
 	const { best, text, volume, duration, formatters } = useCardText(card);
+	const t = useT();
+	const format = useMetricFormat();
 	const [open, setOpen] = useState(false);
 	const muscles = muscleList(card);
+	const change =
+		card.comparison.kind === "none" ? null : metricDeltaDisplay(t, format, card.comparison.change);
+	const changeTone = change === null ? null : change.tone;
 	return (
 		<article
 			data-layout="list"
@@ -230,14 +235,12 @@ export function WorkoutListRow(props: { readonly card: WorkoutCard }) {
 						<span
 							className={clsx(
 								"text-[11.5px]",
-								card.comparison.kind === "none"
-									? "text-text-subtle"
-									: toneClasses[changeTone(card.comparison.change)],
+								changeTone === null ? "text-text-subtle" : toneClasses[changeTone],
 							)}
 						>
-							{card.comparison.kind === "none" || card.comparison.change === null
+							{change === null || changeTone === null
 								? text("client.workouts.no-comparison")
-								: formatChange(formatters, card.comparison.change)}
+								: change.text}
 						</span>
 					</span>
 					<span>
@@ -349,25 +352,22 @@ function useCardText(card: WorkoutCard) {
 }
 
 function Comparison(props: { readonly card: WorkoutCard }) {
+	const t = useT();
 	const text = useFitnessMessages();
-	const formatters = useFormatters();
+	const format = useMetricFormat();
 	const { comparison } = props.card;
 	if (comparison.kind === "none") {
 		return <span className="text-text-subtle">{text("client.workouts.nothing-to-compare")}</span>;
 	}
+	const change = metricDeltaDisplay(t, format, comparison.change);
 	return (
 		<>
 			<span className="truncate text-text-subtle">{comparisonLabel(text, comparison)}</span>
-			{comparison.change === null ? null : (
+			{change.tone === null ? null : (
 				<span
-					className={clsx(
-						"font-semibold whitespace-nowrap tabular-nums",
-						toneClasses[changeTone(comparison.change)],
-					)}
+					className={clsx("font-semibold whitespace-nowrap tabular-nums", toneClasses[change.tone])}
 				>
-					{text("client.workouts.volume-change", {
-						change: formatChange(formatters, comparison.change),
-					})}
+					{text("client.workouts.volume-change", { change: change.text })}
 				</span>
 			)}
 		</>

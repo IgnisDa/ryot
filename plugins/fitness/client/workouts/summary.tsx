@@ -1,6 +1,13 @@
 import type { ReportingCalendar, TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
-import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
-import { Button, Card, SegmentedControl, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import { useFormatters, useT } from "@ryot-app/plugin-client-sdk/react";
+import {
+	Button,
+	Card,
+	metricDeltaDisplay,
+	SegmentedControl,
+	StatusMessage,
+	useMetricFormat,
+} from "@ryot-app/plugin-ui-sdk";
 import clsx from "clsx";
 
 import type { WorkoutSummary } from "../../shared/workout-list-recipes";
@@ -31,7 +38,9 @@ export function WorkoutSummarySection(props: {
 	readonly onPeriodChange: (period: PeriodKey) => void;
 }) {
 	const text = useFitnessMessages();
+	const t = useT();
 	const formatters = useFormatters();
+	const format = useMetricFormat();
 	const { period, summary } = props;
 	let content = (
 		<StatusMessage tone="pending">{text("client.workouts.summary.loading")}</StatusMessage>
@@ -50,7 +59,9 @@ export function WorkoutSummarySection(props: {
 		content = (
 			<div className="flex flex-wrap gap-4">
 				<div className="grid min-w-0 flex-[999_1_560px] grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
-					{buildSummaryTiles(formatters, text, summary, period, props.imperial).map((tile) => (
+					{buildSummaryTiles(formatters, text, summary, period, props.imperial, (delta) =>
+						metricDeltaDisplay(t, format, delta),
+					).map((tile) => (
 						<Card key={tile.label} className="flex min-w-0 flex-col gap-1.5">
 							<span className="text-[13px] text-text-muted">{tile.label}</span>
 							<span className="text-[28px] leading-tight font-semibold text-text tabular-nums">

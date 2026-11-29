@@ -924,7 +924,6 @@
 	"client.workouts.summary.period-label": "摘要周期",
 	"client.workouts.summary.streak": "连续 {weeks, number} 周",
 	"client.workouts.summary.volume-change": "{change}，与之前 {days, plural, other {# 天}}相比",
-	"client.workouts.summary.volume-none": "尚无可比较内容",
 	"client.workouts.template-first": "{name} · 首次训练",
 	"client.workouts.template-last": "{name} · 上次 {day}",
 	"client.workouts.this-week": "本周",

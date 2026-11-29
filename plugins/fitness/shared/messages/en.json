@@ -1501,7 +1501,6 @@
 		"message": "{change} vs previous {days, plural, one {# day} other {# days}}",
 		"description": "{change} is the formatted percentage change and {days} is the length of the compared period."
 	},
-	"client.workouts.summary.volume-none": "Nothing to compare yet",
 	"client.workouts.template-first": {
 		"message": "{name} · first session",
 		"description": "{name} is the workout template's name."

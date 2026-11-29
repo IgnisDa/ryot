@@ -889,7 +889,6 @@
 	"client.workouts.summary.period-label": "Zeitraum der Zusammenfassung",
 	"client.workouts.summary.streak": "{weeks, number}-Wochen-Serie",
 	"client.workouts.summary.volume-change": "{change} ggü. den vorherigen {days, plural, one {# Tag} other {# Tagen}}",
-	"client.workouts.summary.volume-none": "Noch nichts zum Vergleichen",
 	"client.workouts.template-first": "{name} · erste Einheit",
 	"client.workouts.template-last": "{name} · zuletzt {day}",
 	"client.workouts.this-week": "Diese Woche",

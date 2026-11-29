@@ -889,7 +889,6 @@
 	"client.workouts.summary.period-label": "Période du résumé",
 	"client.workouts.summary.streak": "{weeks, number} semaines consécutives",
 	"client.workouts.summary.volume-change": "{change} par rapport {days, plural, one {au jour précédent} other {aux # jours précédents}}",
-	"client.workouts.summary.volume-none": "Aucune comparaison possible pour le moment",
 	"client.workouts.template-first": "{name} · première séance",
 	"client.workouts.template-last": "{name} · dernière séance le {day}",
 	"client.workouts.this-week": "Cette semaine",

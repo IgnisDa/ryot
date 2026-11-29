@@ -8,7 +8,13 @@ import {
 	type TimeZone,
 } from "@ryot-app/plugin-client-sdk/plugin";
 import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
-import { formatDuration } from "@ryot-app/plugin-ui-sdk";
+import {
+	formatDuration,
+	type MetricDelta,
+	metricDelta,
+	type metricDeltaDisplay,
+	type MetricDeltaTone,
+} from "@ryot-app/plugin-ui-sdk";
 
 import { elapsedWorkoutSeconds } from "../../shared/fitness-metrics";
 import type {
@@ -106,27 +112,9 @@ export const countLabel = (
 	count: number,
 ) => text("common.count", { noun, count });
 
-export const percentChange = (current: null | number, previous: null | number | undefined) =>
-	current === null || previous === null || previous === undefined || previous === 0
-		? null
-		: Math.round(((current - previous) / previous) * 100);
+export type Tone = "record" | MetricDeltaTone;
 
-export type Tone = "up" | "down" | "muted" | "record";
-
-export const changeTone = (change: null | number): Tone => {
-	if (change === null || change === 0) {
-		return "muted";
-	}
-	return change > 0 ? "up" : "down";
-};
-
-export const formatChange = (formatters: Formatters, change: number) => {
-	const percent = formatters.number({ style: "percent" });
-	if (change === 0) {
-		return `±${percent.format(0)}`;
-	}
-	return `${change > 0 ? "▲" : "▼"} ${percent.format(Math.abs(change) / 100)}`;
-};
+export type DescribeDelta = (delta: MetricDelta) => ReturnType<typeof metricDeltaDisplay>;
 
 type ListSet = WorkoutListItem["sets"][number];
 
@@ -166,7 +154,7 @@ type Comparison =
 	| { readonly kind: "none" }
 	| {
 			readonly day: null | string;
-			readonly change: null | number;
+			readonly change: MetricDelta;
 			readonly templateName: null | string;
 			readonly kind: "repeated" | "template";
 	  };
@@ -200,7 +188,7 @@ const comparisonFor = (
 		previousDate === null
 			? null
 			: shortDay(formatters, localDateOf(previousDate, timeZone), currentYear);
-	const change = percentChange(item.volume, previous?.volume);
+	const change = metricDelta(item.volume, previous?.volume ?? null);
 	if (item.repeatedFromId !== null) {
 		return { day, change, kind: "repeated", templateName: null };
 	}
@@ -408,6 +396,7 @@ export const buildSummaryTiles = (
 	summary: WorkoutSummary,
 	period: PeriodKey,
 	imperial: boolean,
+	describeDelta: DescribeDelta,
 ): readonly {
 	readonly tone: Tone;
 	readonly label: string;
@@ -419,14 +408,11 @@ export const buildSummaryTiles = (
 	const awards = current.personalBests;
 	const latestRecord = summary.latestRecord;
 	const weeks = periodOf(period).days / 7;
-	const volumeChange = percentChange(volume, previous.volume);
-	const volumeDetail =
-		volumeChange === null
-			? text("client.workouts.summary.volume-none")
-			: text("client.workouts.summary.volume-change", {
-					days: periodOf(period).days,
-					change: formatChange(formatters, volumeChange),
-				});
+	const volumeChange = describeDelta(metricDelta(volume, previous.volume));
+	const volumeDetail = text("client.workouts.summary.volume-change", {
+		change: volumeChange.text,
+		days: periodOf(period).days,
+	});
 	const awardDetail =
 		latestRecord === null
 			? text("client.workouts.summary.awards-none")
@@ -436,7 +422,7 @@ export const buildSummaryTiles = (
 				});
 	return [
 		{
-			tone: "muted",
+			tone: "neutral",
 			label: text("client.workouts.title"),
 			value: formatNumber(formatters, current.workouts),
 			detail: text("client.workouts.summary.per-week", {
@@ -444,7 +430,7 @@ export const buildSummaryTiles = (
 			}),
 		},
 		{
-			tone: "muted",
+			tone: "neutral",
 			label: text("client.workouts.summary.active-duration"),
 			detail: activeDurationDetail(formatters, text, current),
 			value:
@@ -454,15 +440,15 @@ export const buildSummaryTiles = (
 		},
 		{
 			detail: volumeDetail,
-			tone: changeTone(volumeChange),
 			label: text("property.volume"),
+			tone: volumeChange.tone ?? "neutral",
 			value: formatVolume(formatters, text, volume, imperial, true),
 		},
 		{
 			detail: awardDetail,
 			value: formatNumber(formatters, awards),
 			label: text("client.workouts.summary.awards"),
-			tone: latestRecord === null ? "muted" : "record",
+			tone: latestRecord === null ? "neutral" : "record",
 		},
 	];
 };
