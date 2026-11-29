@@ -6,7 +6,12 @@ import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { numberValue, recordsValue, stringValue, type UnknownRecord } from "../../../lib/records";
-import { getTmdbAccessToken, tmdbGet, type TmdbHost } from "../../../lib/vendors/tmdb";
+import {
+	getTmdbAccessToken,
+	tmdbGet,
+	type TmdbHost,
+	tmdbSearchDetails,
+} from "../../../lib/vendors/tmdb";
 import { getImageUrl, tmdbArtwork } from "../../../lib/vendors/tmdb-artwork";
 
 export const manifest = defineManifest({ name: "TMDB", kind: "provider", slug: "company.tmdb" });
@@ -21,8 +26,6 @@ export const search = defineProvider({
 			),
 			Effect.map((data) => {
 				const results = recordsValue(data["results"]);
-				const totalItems = numberValue(data["total_results"]) ?? results.length;
-				const totalPages = numberValue(data["total_pages"]) ?? 1;
 				const items = results
 					.flatMap((company) => {
 						const id = numberValue(company["id"]);
@@ -40,10 +43,7 @@ export const search = defineProvider({
 						];
 					})
 					.slice(0, input.pageSize);
-				return {
-					items,
-					details: { totalItems, nextPage: input.page < totalPages ? input.page + 1 : null },
-				};
+				return { items, details: tmdbSearchDetails(input.page, data, results.length) };
 			}),
 		),
 });

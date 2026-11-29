@@ -3,6 +3,7 @@ import { DateTime, Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	defineProvider,
 	type ProviderDetailsRelatedEntity,
+	searchPageDetails,
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
@@ -88,13 +89,7 @@ export const search = defineProvider({
 						},
 					];
 				});
-				return {
-					items,
-					details: {
-						totalItems,
-						nextPage: input.page * input.pageSize < totalItems ? input.page + 1 : null,
-					},
-				};
+				return { items, details: searchPageDetails(input, totalItems) };
 			}),
 		),
 });

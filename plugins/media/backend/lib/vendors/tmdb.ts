@@ -488,3 +488,9 @@ export const getLocalizedTmdbArtwork = (
 	);
 	return tmdbArtwork(localizedImage?.["file_path"], purpose, langCode);
 };
+
+/** Search details from a TMDB search response, which pages by its own fixed page size. */
+export const tmdbSearchDetails = (page: number, data: UnknownRecord, resultCount: number) => ({
+	totalItems: numberValue(data["total_results"]) ?? resultCount,
+	nextPage: page < (numberValue(data["total_pages"]) ?? 1) ? page + 1 : null,
+});

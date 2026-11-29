@@ -1,6 +1,6 @@
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { mediaGenreGroups } from "../../../lib/media-genres";
@@ -146,13 +146,7 @@ export const search = defineProvider({
 						];
 					})
 					.slice(0, input.pageSize);
-				return {
-					items,
-					details: {
-						totalItems,
-						nextPage: input.page * input.pageSize < totalItems ? input.page + 1 : null,
-					},
-				};
+				return { items, details: searchPageDetails(input, totalItems) };
 			}),
 		);
 	},

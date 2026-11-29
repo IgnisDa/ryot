@@ -1,5 +1,6 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
+import { decodeOffsetContinuation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../failures";
@@ -73,18 +74,12 @@ export const mbBrowsePage = Effect.fnUntraced(function* (
 	);
 });
 
-export const mbOffsetCursor = (value: unknown) => {
-	const record = asRecord(value);
-	const offset = record?.["offset"];
-	const total = record?.["total"];
-	return typeof offset === "number" &&
-		Number.isSafeInteger(offset) &&
-		offset >= 0 &&
-		(total === null ||
-			(typeof total === "number" && Number.isSafeInteger(total) && total >= offset))
-		? Effect.succeed({ total, offset })
-		: Effect.fail(new MediaSandboxError({ message: "Invalid MusicBrainz inventory continuation" }));
-};
+export const mbOffsetCursor = (value: unknown) =>
+	Option.match(decodeOffsetContinuation(value), {
+		onSome: ({ total, offset }) => Effect.succeed({ total, offset }),
+		onNone: () =>
+			Effect.fail(new MediaSandboxError({ message: "Invalid MusicBrainz inventory continuation" })),
+	});
 
 export const fetchCoverArtUrl = (
 	host: MusicBrainzHost,

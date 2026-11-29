@@ -94,6 +94,12 @@ export const providerSearchResultSchema = strictStruct({
 		}),
 	),
 });
+/** Search details for page `page` of `pageSize` results out of `totalItems`. */
+export const searchPageDetails = (
+	input: { readonly page: number; readonly pageSize: number },
+	totalItems: number,
+) => ({ totalItems, nextPage: input.page * input.pageSize < totalItems ? input.page + 1 : null });
+
 export const providerSearchOptionsInputSchema = strictStruct({});
 const providerSearchOptionsChoiceSchema = strictStruct({
 	value: trimmedNonEmptyString,
@@ -129,6 +135,27 @@ export const providerInventoryCoverageSchema = Schema.Union([
 	strictStruct({ status: Schema.Literal("more"), continuation: providerContinuationSchema }),
 	strictStruct({ reason: trimmedNonEmptyString, status: Schema.Literal("source-limited") }),
 ]);
+/** Coverage that continues at `nextOffset` of `total` items, or is complete without one. */
+export const offsetCoverage = (page: {
+	readonly total: null | number;
+	readonly nextOffset: null | number;
+}): Schema.Schema.Type<typeof providerInventoryCoverageSchema> =>
+	page.nextOffset === null
+		? { status: "complete" }
+		: { status: "more", continuation: { total: page.total, offset: page.nextOffset } };
+
+const offsetContinuationSchema = Schema.Struct({
+	total: Schema.NullOr(Schema.Int),
+	offset: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+}).check(
+	Schema.makeFilter(
+		({ total, offset }) => total === null || total >= offset || "Offset exceeds the total",
+	),
+);
+
+/** Decodes a continuation written by `offsetCoverage`. */
+export const decodeOffsetContinuation = Schema.decodeUnknownOption(offsetContinuationSchema);
+
 export const providerDetailsRelatedEntityGroupSchema = strictStruct({
 	relationshipSchemaSlug: Schema.String,
 	coverage: providerInventoryCoverageSchema,

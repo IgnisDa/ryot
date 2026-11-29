@@ -132,8 +132,3 @@ export const readTotalItems = (payload: null | UnknownRecord) => {
 export const readResults = (payload: null | UnknownRecord) => {
 	return asArray(payload?.["results"]);
 };
-
-export const paginate = (page: number, pageSize: number, totalItems: number) => ({
-	totalItems,
-	nextPage: page * pageSize < totalItems ? page + 1 : null,
-});

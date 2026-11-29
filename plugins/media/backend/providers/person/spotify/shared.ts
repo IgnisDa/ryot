@@ -2,6 +2,7 @@ import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	defineProvider,
+	offsetCoverage,
 	type ProviderDetailsRelatedEntity,
 	type ProviderRelatedResult,
 } from "@ryot-app/plugin-backend-sdk/provider";
@@ -19,7 +20,6 @@ import {
 	spotifyInventoryLimit,
 	spotifyOffsetCursor,
 	spotifyPage,
-	spotifyPageCoverage,
 } from "../../../lib/vendors/spotify";
 
 export const manifest = defineManifest({
@@ -183,7 +183,7 @@ export const details = defineProvider({
 			);
 			const inventories = yield* artistAlbums(host, input.externalId, 0, null).pipe(
 				Effect.map((page) => ({
-					albums: { coverage: spotifyPageCoverage(page), entities: albumEntities(page.items) },
+					albums: { coverage: offsetCoverage(page), entities: albumEntities(page.items) },
 					tracks: {
 						entities: [],
 						coverage:
@@ -260,7 +260,7 @@ const relatedAlbums = Effect.fnUntraced(function* (
 	}
 	return {
 		entities: [...entities.values()],
-		coverage: { status: "more" as const, continuation: { total, offset } },
+		coverage: offsetCoverage({ total, nextOffset: offset }),
 	};
 });
 

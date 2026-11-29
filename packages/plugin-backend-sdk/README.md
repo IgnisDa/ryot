@@ -62,6 +62,13 @@ plugin supplies both calls so the compiler records the merge activity and the ke
 workflow as executable dependencies. `importActivityOperation` builds a progress activity
 operation.
 
+## Provider Paging
+
+`@ryot-app/plugin-backend-sdk/provider` exports `searchPageDetails(input, totalItems)` for search
+results paged by the request's `page` and `pageSize`. Related inventories paged by offset report
+`offsetCoverage({ total, nextOffset })` and read the continuation back with
+`decodeOffsetContinuation`, which answers `Option.none()` for a malformed or overrun offset.
+
 ## Markdown Conversion
 
 `@ryot-app/plugin-backend-sdk/markdown` exports the pure synchronous

@@ -2,8 +2,9 @@ import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	defineProvider,
+	offsetCoverage,
 	type ProviderDetailsRelatedEntity,
-	type ProviderRelatedResult,
+	searchPageDetails,
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
@@ -86,13 +87,7 @@ export const search = defineProvider({
 					const name = stringValue(record?.["name"]) ?? id;
 					return [{ title: name, externalId: id }];
 				});
-				return {
-					items,
-					details: {
-						totalItems,
-						nextPage: input.page * input.pageSize < totalItems ? input.page + 1 : null,
-					},
-				};
+				return { items, details: searchPageDetails(input, totalItems) };
 			}),
 		);
 	},
@@ -118,14 +113,6 @@ const inventoryEntities = (items: readonly Record<string, unknown>[], providerSl
 	}
 	return [...entities.values()];
 };
-
-const inventoryCoverage = (page: {
-	total: null | number;
-	nextOffset: null | number;
-}): ProviderRelatedResult["coverage"] =>
-	page.nextOffset === null
-		? { status: "complete" }
-		: { status: "more", continuation: { total: page.total, offset: page.nextOffset } };
 
 export const details = defineProvider({
 	manifest,
@@ -186,14 +173,14 @@ export const details = defineProvider({
 						{
 							direction: "outgoing" as const,
 							synchronization: "additive" as const,
-							coverage: inventoryCoverage(recordings),
+							coverage: offsetCoverage(recordings),
 							relationshipSchemaSlug: "person-to-music",
 							entities: inventoryEntities(recordings.items, "music.music-brainz"),
 						},
 						{
 							direction: "outgoing" as const,
 							synchronization: "additive" as const,
-							coverage: inventoryCoverage(releaseGroups),
+							coverage: offsetCoverage(releaseGroups),
 							relationshipSchemaSlug: "person-to-music-group",
 							entities: inventoryEntities(releaseGroups.items, "music-group.music-brainz"),
 						},
@@ -243,7 +230,7 @@ export const related = defineProvider({
 			}
 			return {
 				entities: inventoryEntities(items, config.providerSlug),
-				coverage: { status: "more" as const, continuation: { total, offset } },
+				coverage: offsetCoverage({ total, nextOffset: offset }),
 			};
 		}),
 });

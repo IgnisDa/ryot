@@ -1,5 +1,6 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import type {
 	ProviderDetailsRelatedEntity,
 	ProviderSearchInput,
@@ -287,13 +288,7 @@ export const searchAnilistMedia = (
 					},
 				];
 			});
-			return Effect.succeed({
-				items,
-				details: {
-					totalItems,
-					nextPage: input.page * input.pageSize < totalItems ? input.page + 1 : null,
-				},
-			});
+			return Effect.succeed({ items, details: searchPageDetails(input, totalItems) });
 		}),
 	);
 

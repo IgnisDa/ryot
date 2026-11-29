@@ -1,6 +1,6 @@
 import { httpFailureResponse, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import type { ProviderRelatedResult } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
+import { decodeOffsetContinuation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
 
@@ -84,25 +84,10 @@ export const spotifyPage = (
 	});
 };
 
-export const spotifyPageCoverage = (page: {
-	total: number;
-	nextOffset: null | number;
-}): ProviderRelatedResult["coverage"] =>
-	page.nextOffset === null
-		? { status: "complete" }
-		: { status: "more", continuation: { total: page.total, offset: page.nextOffset } };
-
 export const spotifyOffsetCursor = (value: unknown) => {
-	const record = asRecord(value);
-	const offset = record?.["offset"];
-	const total = record?.["total"];
-	return typeof offset === "number" &&
-		Number.isSafeInteger(offset) &&
-		offset >= 0 &&
-		typeof total === "number" &&
-		Number.isSafeInteger(total) &&
-		total >= offset
-		? Effect.succeed({ total, offset })
+	const cursor = Option.getOrUndefined(decodeOffsetContinuation(value));
+	return cursor && cursor.total !== null
+		? Effect.succeed({ total: cursor.total, offset: cursor.offset })
 		: Effect.fail(new MediaSandboxError({ message: "Invalid Spotify inventory continuation" }));
 };
 

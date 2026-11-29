@@ -1,6 +1,6 @@
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../../../lib/failures";
@@ -11,7 +11,6 @@ import {
 	getPrioritizedImage,
 	giantBombRequest,
 	GUID_PATTERN,
-	paginate,
 	readResults,
 	readTotalItems,
 } from "../../../lib/vendors/giant-bomb";
@@ -48,7 +47,7 @@ export const search = defineProvider({
 					const image = getPrioritizedImage(record?.["image"]);
 					return [{ externalId, title: name, ...(image === null ? {} : { imageUrl: image }) }];
 				});
-				return { items, details: paginate(input.page, input.pageSize, readTotalItems(payload)) };
+				return { items, details: searchPageDetails(input, readTotalItems(payload)) };
 			}),
 		),
 });

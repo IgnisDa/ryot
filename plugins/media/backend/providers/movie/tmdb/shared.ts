@@ -18,6 +18,7 @@ import {
 	runTmdbTrending,
 	tmdbGet,
 	tmdbLocalizedImages,
+	tmdbSearchDetails,
 	type TmdbTrendingHost,
 } from "../../../lib/vendors/tmdb";
 import { getImageUrl } from "../../../lib/vendors/tmdb-artwork";
@@ -52,8 +53,6 @@ export const search = defineProvider({
 				token,
 			);
 			const results = recordsValue(data["results"]);
-			const totalItems = numberValue(data["total_results"]) ?? results.length;
-			const totalPages = numberValue(data["total_pages"]) ?? 1;
 			const items = results
 				.flatMap((movie) => {
 					const id = numberValue(movie["id"]);
@@ -73,10 +72,7 @@ export const search = defineProvider({
 					];
 				})
 				.slice(0, input.pageSize);
-			return {
-				items,
-				details: { totalItems, nextPage: input.page < totalPages ? input.page + 1 : null },
-			};
+			return { items, details: tmdbSearchDetails(input.page, data, results.length) };
 		}),
 });
 

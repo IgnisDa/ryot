@@ -1,6 +1,6 @@
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../../../lib/failures";
@@ -55,13 +55,7 @@ export const search = defineProvider({
 						},
 					];
 				});
-				return Effect.succeed({
-					items,
-					details: {
-						totalItems,
-						nextPage: input.page * input.pageSize < totalItems ? input.page + 1 : null,
-					},
-				});
+				return Effect.succeed({ items, details: searchPageDetails(input, totalItems) });
 			}),
 		);
 	},

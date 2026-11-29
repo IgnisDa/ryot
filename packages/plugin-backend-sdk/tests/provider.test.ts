@@ -1,8 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
+	decodeOffsetContinuation,
 	defineProvider,
+	offsetCoverage,
 	providerDetailsResultSchema,
 	providerRelatedInputSchema,
 	providerRelatedResultSchema,
@@ -12,6 +14,7 @@ import {
 	providerSearchOptionsResultSchema,
 	providerSearchResultSchema,
 	providerTranslateResultSchema,
+	searchPageDetails,
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
@@ -330,4 +333,29 @@ describe("provider result contracts", () => {
 			}),
 		testTimeout,
 	);
+});
+
+describe("provider paging", () => {
+	test("offers a next search page only while earlier pages leave items", () => {
+		expect(searchPageDetails({ page: 2, pageSize: 10 }, 21)).toEqual({
+			nextPage: 3,
+			totalItems: 21,
+		});
+		expect(searchPageDetails({ page: 3, pageSize: 10 }, 21)).toEqual({
+			totalItems: 21,
+			nextPage: null,
+		});
+	});
+
+	test("round-trips offset coverage and rejects offsets past the total", () => {
+		const coverage = offsetCoverage({ total: 40, nextOffset: 20 });
+		expect(offsetCoverage({ total: 40, nextOffset: null })).toEqual({ status: "complete" });
+		expect(coverage.status === "more" && decodeOffsetContinuation(coverage.continuation)).toEqual(
+			Option.some({ total: 40, offset: 20 }),
+		);
+		expect(decodeOffsetContinuation({ offset: 5, total: null })).toEqual(
+			Option.some({ offset: 5, total: null }),
+		);
+		expect(Option.isNone(decodeOffsetContinuation({ total: 4, offset: 5 }))).toBe(true);
+	});
 });
