@@ -9,17 +9,13 @@ import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { type RyotQueryResult, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
 import { Button } from "@ryot-app/plugin-ui-sdk";
 import { evaluateImportSourceReadiness } from "@ryot-app/ryotql-recipes/import-sources";
-import { evaluateIntegrationProviderReadiness } from "@ryot-app/ryotql-recipes/integration-providers";
 import { Result } from "effect";
 import type { ReactNode } from "react";
-
-import { integrationProvidersQuery } from "#/modules/integrations/service";
 
 import { IngestionReadinessNotice } from "./readiness-presentation";
 import { importSourcesQuery } from "./service";
 
-type SelectedReadinessProps = {
-	readonly integrationId?: string;
+export type SelectedReadinessProps = {
 	readonly reference: DeclarationReference;
 	readonly children: (ready: boolean) => ReactNode;
 	readonly settings: Readonly<Record<string, unknown>>;
@@ -44,28 +40,7 @@ export function SelectedImportReadiness(props: SelectedReadinessProps) {
 	);
 }
 
-export function SelectedIntegrationReadiness(props: SelectedReadinessProps) {
-	const query = useRyotQuery(integrationProvidersQuery);
-	const provider = query.data?.find((item) => sameDeclaration(item.reference, props.reference));
-	const evaluation = Result.try(() =>
-		provider === undefined
-			? undefined
-			: evaluateIntegrationProviderReadiness(provider, props.settings, props.integrationId),
-	);
-	return (
-		<SelectedReadiness
-			query={query}
-			scope={provider?.pluginScope}
-			readiness={Result.getOrUndefined(evaluation)}
-			evaluationFailed={Result.isFailure(evaluation)}
-			missingLabel={kernelMessage("client.imports.service-missing")}
-		>
-			{props.children}
-		</SelectedReadiness>
-	);
-}
-
-function SelectedReadiness(props: {
+export function SelectedReadiness(props: {
 	readonly missingLabel: Message;
 	readonly evaluationFailed: boolean;
 	readonly children: (ready: boolean) => ReactNode;

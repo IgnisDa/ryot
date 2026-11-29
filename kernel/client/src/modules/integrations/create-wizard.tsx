@@ -14,7 +14,6 @@ import {
 import { Cause, Effect, Match } from "effect";
 import { useReducer, useState } from "react";
 
-import { SelectedIntegrationReadiness } from "#/modules/imports/selected-readiness";
 import { useOAuthConnect } from "#/modules/integrations/oauth-connect";
 import {
 	createIntegrationBody,
@@ -31,6 +30,7 @@ import {
 	type IntegrationSaveFailure,
 	integrationSaveFailure,
 } from "#/modules/integrations/save-failure";
+import { SelectedIntegrationReadiness } from "#/modules/integrations/selected-readiness";
 import type { IntegrationProviderItem } from "#/modules/integrations/service";
 import { createIntegrationMutation } from "#/modules/integrations/service";
 import { IntegrationSettingsForm } from "#/modules/integrations/settings-form";

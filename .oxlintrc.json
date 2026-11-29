@@ -21,23 +21,7 @@
 	"rules": {
 		"curly": "error",
 		"no-else-return": "warn",
-		"no-restricted-imports": [
-			"error",
-			{
-				"paths": [
-					{
-						"name": "bun:test",
-						"importNames": ["mock", "jest", "spyOn", "setSystemTime"],
-						"message": "Inject Effect Layers, TestClock, and plain recording functions instead of mocks, spies, or fake timers."
-					},
-					{
-						"name": "@voila.dev/effect-bun-test",
-						"importNames": ["mock", "jest", "spyOn", "setSystemTime"],
-						"message": "Inject Effect Layers, TestClock, and plain recording functions instead of mocks, spies, or fake timers."
-					}
-				]
-			}
-		],
+		"ryot/no-test-doubles": "error",
 		"import/no-cycle": "error",
 		"react-in-jsx-scope": "off",
 		"eqeqeq": ["error", "smart"],
@@ -300,6 +284,27 @@
 									"../**/boot/**"
 								],
 								"message": "Platform code provides mechanisms to features and never imports feature implementations or composition."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"files": ["kernel/client/src/modules/imports/**"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"group": [
+									"#/modules/integrations",
+									"#/modules/integrations/**",
+									"../**/integrations",
+									"../**/integrations/**"
+								],
+								"message": "Keep integration queries in the integrations module and share ingestion presentation from imports."
 							}
 						]
 					}

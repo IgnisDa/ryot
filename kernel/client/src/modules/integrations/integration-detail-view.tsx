@@ -16,8 +16,8 @@ import clsx from "clsx";
 import { useShareAction } from "#/modules/device/share";
 import { IngestionRunReport } from "#/modules/imports/ingestion-run-report";
 import { importRunOutcomeLabel } from "#/modules/imports/run-presentation";
-import { SelectedIntegrationReadiness } from "#/modules/imports/selected-readiness";
 import { integrationLotDetail } from "#/modules/integrations/provider-selection";
+import { SelectedIntegrationReadiness } from "#/modules/integrations/selected-readiness";
 import type {
 	IntegrationClientDetail,
 	IntegrationProviderItem,

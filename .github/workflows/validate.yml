@@ -88,6 +88,8 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
+      - run: bun run check:tooling
+      - run: bun turbo --filter=@ryot-app/kernel-client check
       - run: bun turbo check:references --filter=@ryot-app/kernel-messages
 
   validate-website:

@@ -10,6 +10,14 @@ const { overrides } = JSON.parse(readFileSync(join(root, ".oxlintrc.json"), "utf
 const workspace = mkdtempSync(join(tmpdir(), "ryot-import-boundaries-"));
 
 const fixtures = {
+	"kernel/client/src/modules/imports/allowed.ts": ["@ryot-app/ryotql-recipes/import-sources"],
+	"kernel/client/src/modules/imports/restricted.ts": [
+		"#/modules/integrations",
+		"#/modules/integrations/service",
+		"../integrations",
+		"../integrations/service",
+	],
+	"kernel/client/src/modules/integrations/allowed.ts": ["#/modules/imports/readiness-presentation"],
 	"plugins/media/shared/allowed.test.ts": ["@ryot-app/plugin-backend-sdk/core"],
 	"kernel/sandbox/src/host/allowed.ts": ["@ryot-app/plugin-backend-sdk/core", "../protocol/wire"],
 	"plugins/media/shared/restricted.ts": ["@ryot-app/plugin-backend-sdk/core", "../manifest/plugin"],

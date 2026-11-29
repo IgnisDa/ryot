@@ -17,6 +17,9 @@ const effectFacadeSources = new Set([
 	"@ryot-app/plugin-backend-sdk/effect",
 ]);
 
+const testSources = ["bun:test", "@voila.dev/effect-bun-test"];
+const testDoubles = new Set(["mock", "jest", "spyOn", "setSystemTime"]);
+
 const propertyName = (node) => {
 	if (node.type !== "MemberExpression") {
 		return undefined;
@@ -234,6 +237,38 @@ const endsInRevision = (node) => {
 export default {
 	meta: { name: "ryot" },
 	rules: {
+		"no-test-doubles": {
+			create(context) {
+				const report = (node) =>
+					context.report({
+						node,
+						message: "Inject Effect Layers, TestClock, or plain recording functions.",
+					});
+				const checkSpecifiers = (node) => {
+					if (!testSources.includes(node.source?.value)) {
+						return;
+					}
+					for (const specifier of node.specifiers) {
+						const name =
+							specifier.type === "ExportSpecifier"
+								? nameOf(specifier.local)
+								: getImportedName(specifier);
+						if (specifier.type === "ImportNamespaceSpecifier" || testDoubles.has(name)) {
+							report(specifier);
+						}
+					}
+				};
+				return {
+					ImportDeclaration: checkSpecifiers,
+					ExportNamedDeclaration: checkSpecifiers,
+					ExportAllDeclaration(node) {
+						if (testSources.includes(node.source.value)) {
+							report(node.source);
+						}
+					},
+				};
+			},
+		},
 		"no-workflow-to-layer": {
 			create(context) {
 				return {

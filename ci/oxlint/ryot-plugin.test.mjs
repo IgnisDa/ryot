@@ -17,6 +17,27 @@ RuleTester.itOnly = (name, run) => {
 };
 
 const ruleTester = new RuleTester({ languageOptions: { sourceType: "module" } });
+const testDoubleError = { message: /Inject Effect Layers/ };
+
+ruleTester.run("no-test-doubles", plugin.rules["no-test-doubles"], {
+	valid: [
+		'import { expect, test } from "bun:test"; test("example", () => expect(1).toBe(1));',
+		'import * as harness from "./harness"; harness.mock();',
+		'import { TestClock } from "effect/testing"; TestClock.adjust("1 second");',
+		'import { mock } from "./unrelated"; mock();',
+	],
+	invalid: [
+		{ code: 'import { mock } from "bun:test";', errors: [testDoubleError] },
+		{ code: 'export { setSystemTime as setTime } from "bun:test";', errors: [testDoubleError] },
+		{ code: 'export * from "@voila.dev/effect-bun-test";', errors: [testDoubleError] },
+		{
+			code: 'import { spyOn as record } from "@voila.dev/effect-bun-test";',
+			errors: [testDoubleError],
+		},
+		{ code: 'import * as bun from "bun:test";', errors: [testDoubleError] },
+	],
+});
+
 const promiseChainError = { message: /do not chain \.then\/\.catch\/\.finally/ };
 
 ruleTester.run("no-promise-chains", plugin.rules["no-promise-chains"], {
