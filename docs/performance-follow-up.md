@@ -290,10 +290,19 @@ The `#n` numbers are the measurement diagnoses' numbers, kept for cross-referenc
   - The merge with `ultra-rewrite`'s timed and date-only airing rule grew them again. The library
     summary is 1.34× its size, the show presentation went from 37.5 to 50.9 KB, and continue-show from
     30.2 to 46.4 KB.
+- **Plan reuse, measured at the end of #1878:** the client already prepares named statements per
+  connection, and from a statement's 6th execution PostgreSQL switched to its generic plan: 61–79 s
+  for upcoming's shows statement and 3–6 s for the fold's library summary on `file2`'s largest library.
+  `cf9610b664` plans every RyotQL statement with its parameters (`force_custom_plan`). That costs about
+  250 ms of planning per short show log (10 statements), held inside sandbox runs; with four users
+  writing at once, short show logs went from 5.3 to 15–18 s. Item 11 of
+  `docs/write-pipeline-design.md` has the numbers.
 - **Options:**
   - render that rule more compactly in RyotQL;
-  - measure plan reuse for identical SQL text (named prepared statements per connection). Generic plans
-    can mis-plan skewed parameters, so measure before adopting.
+  - make the generated statements cheap to plan: bind as literals the parameters that only pick
+    branches (`$n::boolean = $m::boolean` toggles, request states), so PostgreSQL folds the branches
+    away, then measure whether generic plans become safe for statements that keep only row values as
+    parameters.
 
 ### 10. Database settings documentation
 
