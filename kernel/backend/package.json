@@ -50,7 +50,6 @@
 		"./platform/db/errors": "./src/platform/db/errors.ts",
 		"./platform/db/session": "./src/platform/db/session.ts",
 		"./platform/jobs/queue": "./src/platform/jobs/queue.ts",
-		"./platform/broadcast": "./src/platform/broadcast.ts",
 		"./platform/transient-values": "./src/platform/transient-values.ts",
 		"./platform/server-run": "./src/platform/server-run.ts",
 		"./platform/storage/s3": "./src/platform/storage/s3.ts",
