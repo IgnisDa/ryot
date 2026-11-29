@@ -8,8 +8,7 @@ import {
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { normalizeAnilistDescription } from "../../../lib/anilist-description";
-import { mediaFailureMessage } from "../../../lib/error-message";
-import { MediaSandboxError } from "../../../lib/failures";
+import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { numberValue, stringValue, type UnknownRecord } from "../../../lib/records";
 import {
 	createRoleAccumulator,
@@ -221,10 +220,7 @@ export const related = defineProvider({
 		const page = anilistRelatedPage(input.continuation);
 		return getStaffPage(host, parseAnilistId(input.externalId, "staff"), page).pipe(
 			Effect.flatMap((staff) =>
-				Effect.try({
-					try: () => staffInventory(staff, page),
-					catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
-				}).pipe(
+				Effect.try({ catch: toMediaSandboxError, try: () => staffInventory(staff, page) }).pipe(
 					Effect.map((inventory) => ({
 						coverage: inventory.coverage,
 						entities: mediaEntities(inventory.entities, input.relationshipSchemaSlug),
@@ -249,8 +245,8 @@ export const details = defineProvider({
 					}
 
 					const inventory = yield* Effect.try({
+						catch: toMediaSandboxError,
 						try: () => staffInventory(staffData, 1),
-						catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 					});
 					const image = stringValue(asRecord(staffData["image"])?.["large"]);
 

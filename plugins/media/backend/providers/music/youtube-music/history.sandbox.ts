@@ -1,8 +1,7 @@
-import type { ExecutionMetadata } from "@ryot-app/plugin-backend-sdk/core";
+import { type ExecutionMetadata, executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
 import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 
-import { MediaSandboxError } from "../../../lib/failures";
 import {
 	createYoutubeHistoryClient,
 	type HistoryClient,
@@ -30,11 +29,9 @@ export const runHistory = (
 ) =>
 	createClient(host, input.authCookie, input.timezone).pipe(
 		Effect.flatMap((client) =>
-			execution.startedAt
-				? buildHistory(client, input.timezone, execution.startedAt)
-				: Effect.fail(
-						new MediaSandboxError({ message: "Sandbox execution startedAt metadata is required" }),
-					),
+			executionStartedAt(execution).pipe(
+				Effect.flatMap((startedAt) => buildHistory(client, input.timezone, startedAt)),
+			),
 		),
 	);
 

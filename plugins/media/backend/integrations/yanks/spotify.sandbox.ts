@@ -1,5 +1,6 @@
 import {
 	type ExecutionMetadata,
+	executionStartedAt,
 	httpFailureResponse,
 	type ScriptHost,
 } from "@ryot-app/plugin-backend-sdk/core";
@@ -12,7 +13,6 @@ import { captureIntegrationRecords } from "../artifacts";
 import { integrationRequestFailure } from "../http";
 import { integrationRecordId } from "../identity";
 import { IntegrationArtifactOutput, YankInput } from "../schemas";
-import { executionStartedAt } from "../shared";
 import { confirmIntegrationSource, integrationSourceAttribution } from "../source-state";
 
 export const manifest = defineManifest({

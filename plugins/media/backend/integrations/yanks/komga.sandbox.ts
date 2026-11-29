@@ -1,5 +1,5 @@
 import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { executionStartedAt, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
@@ -12,7 +12,7 @@ import { hardcoverGql } from "../../lib/vendors/hardcover";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
-import { baseUrl, executionStartedAt, requestJson } from "../shared";
+import { baseUrl, requestJson } from "../shared";
 
 export const manifest = defineManifest({
 	kind: "script",

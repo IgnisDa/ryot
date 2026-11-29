@@ -1,4 +1,4 @@
-import type { ExecutionMetadata, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
@@ -11,11 +11,6 @@ export const SinkInput = Schema.Union([
 	IntegrationConfirmationInput,
 	Schema.Struct({ rawBody: Schema.String, contentType: Schema.String }),
 ]);
-
-export const executionStartedAt = (execution: ExecutionMetadata) =>
-	execution.startedAt
-		? Effect.succeed(execution.startedAt)
-		: Effect.fail({ message: "Sandbox execution startedAt metadata is required" });
 
 export const emptyResult = (): MediaIntegrationAdapterResult => ({
 	failures: [],

@@ -7,8 +7,7 @@ import {
 import { asArray, asRecord, strictStruct } from "@ryot-app/plugin-backend-sdk/wire";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
-import { mediaFailureMessage } from "../../../lib/error-message";
-import { MediaSandboxError } from "../../../lib/failures";
+import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { numberValue, stringValue } from "../../../lib/records";
@@ -455,8 +454,8 @@ export const details = defineProvider({
 					const game = asRecord(gameList[0]);
 					const parentType = gameTypeName(game);
 					const companies = yield* Effect.try({
+						catch: toMediaSandboxError,
 						try: () => collectCompanies(game?.["involved_companies"]),
-						catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 					});
 					const name = stringValue(game?.["name"]);
 					if (!name) {

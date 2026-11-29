@@ -7,8 +7,7 @@ import type {
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import type { ShowEpisodeOrder } from "../../../../shared/show-episode-order";
-import { mediaFailureMessage } from "../../../lib/error-message";
-import { MediaSandboxError } from "../../../lib/failures";
+import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
 import { parsePublishYear } from "../../../lib/parse-publish-year";
@@ -342,7 +341,7 @@ export const getTmdbShowDetails = (
 			).pipe(Effect.map((orderData) => ({ ...header, groups: episodeOrderGroups(orderData) }))),
 		);
 		const details = yield* Effect.try({
-			catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
+			catch: toMediaSandboxError,
 			try: () => buildDetailsResult(input, showData, imagesData, seasonDataList, episodeOrders),
 		});
 		const externalIds = asRecord(showData["external_ids"]);

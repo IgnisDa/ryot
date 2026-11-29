@@ -4,8 +4,7 @@ import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 import type { ProviderTranslateInput } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
-import { mediaFailureMessage } from "../../../lib/error-message";
-import { MediaSandboxError } from "../../../lib/failures";
+import { toMediaSandboxError } from "../../../lib/failures";
 import { stringValue } from "../../../lib/records";
 import {
 	bcp47ToTvdb,
@@ -71,8 +70,8 @@ export const translate = defineProvider({
 		const providerLanguage = bcp47ToTvdb(input.language);
 		return Effect.gen(function* () {
 			const request = yield* Effect.try({
+				catch: toMediaSandboxError,
 				try: () => getTranslationRequest(input, providerLanguage),
-				catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 			});
 			const [translationData, detailsData] = yield* Effect.all([
 				tvdbGetOptional(host, request.translationPath),

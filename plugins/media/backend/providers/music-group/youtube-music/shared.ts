@@ -12,8 +12,7 @@ import {
 	YTNodes,
 } from "@ryot-app/plugin-backend-sdk/youtubei";
 
-import { mediaFailureMessage } from "../../../lib/error-message";
-import { MediaSandboxError } from "../../../lib/failures";
+import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { stringValue, type UnknownRecord } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import {
@@ -140,8 +139,8 @@ const getAlbumTrackPage = Effect.fn(function* (
 	if (token === null) {
 		const playlist = yield* tryYoutubeMusic(() => client.music.getPlaylist(playlistId));
 		const page = yield* Effect.try({
+			catch: toMediaSandboxError,
 			try: () => playlistPage(playlist.page),
-			catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 		});
 		if (playlist.has_continuation && !page.continuation) {
 			return yield* new MediaSandboxError({
@@ -153,10 +152,7 @@ const getAlbumTrackPage = Effect.fn(function* (
 	const page = yield* tryYoutubeMusic(() =>
 		client.actions.execute("/browse", { parse: true, client: "YTMUSIC", continuation: token }),
 	);
-	return yield* Effect.try({
-		try: () => playlistPage(page),
-		catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
-	});
+	return yield* Effect.try({ catch: toMediaSandboxError, try: () => playlistPage(page) });
 });
 
 const albumCoverage = (

@@ -1,8 +1,7 @@
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import type { ProviderTranslateInput } from "@ryot-app/plugin-backend-sdk/provider";
 
-import { mediaFailureMessage } from "../../../lib/error-message";
-import { MediaSandboxError } from "../../../lib/failures";
+import { toMediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { stringValue } from "../../../lib/records";
 import { mediaTranslationResult } from "../../../lib/translation-result";
@@ -35,8 +34,8 @@ const getTranslationRequest = (input: ProviderTranslateInput) => {
 export const translateTmdbShow = (input: ProviderTranslateInput, host: TmdbHost, token: string) => {
 	return Effect.gen(function* () {
 		const request = yield* Effect.try({
+			catch: toMediaSandboxError,
 			try: () => getTranslationRequest(input),
-			catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 		});
 		const { region, script, langCode } = parseTranslationLanguage(input.language);
 		const [translationsData, imagesData] = yield* Effect.all([

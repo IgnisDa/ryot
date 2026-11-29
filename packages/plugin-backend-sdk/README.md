@@ -15,7 +15,8 @@ binding supplies execution clock and authority. `executeRyotqlRecipe` keeps host
 `RyotqlRecipeDecodeError` for malformed recipe responses. `readAllPages(loadPage)` from `core` reads
 every page of a cursor-paged read whose pages are `{ items, pageInfo }`, such as a RyotQL rows query
 or `listIntegrations`; `continuationCursor(pageInfo, previous?)` answers the next cursor and fails
-with `PaginationError` when a continuing page does not advance. `runSandboxTestScript` infers the
+with `PaginationError` when a continuing page does not advance. `executionStartedAt(execution)` from `core`
+answers the run's start instant and fails with `ExecutionMetadataError` when the metadata lacks one. `runSandboxTestScript` infers the
 script's failure channel rather than erasing it in tests.
 
 Workflows use the restricted Effect and Schema exports from `@ryot-app/plugin-backend-sdk/workflow`.

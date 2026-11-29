@@ -8,12 +8,8 @@ import {
 	createYoutubeMusicClient as createSdkYoutubeMusicClient,
 } from "@ryot-app/plugin-backend-sdk/youtubei";
 
-import { mediaFailureMessage } from "../error-message";
-import { MediaSandboxError } from "../failures";
+import { MediaSandboxError, toMediaSandboxError } from "../failures";
 import { numberValue, stringValue } from "../records";
-
-const toMediaSandboxError = (error: unknown) =>
-	new MediaSandboxError({ message: mediaFailureMessage(error) });
 
 export const tryYoutubeMusic = <A>(tryCall: () => Promise<A>) =>
 	Effect.tryPromise({

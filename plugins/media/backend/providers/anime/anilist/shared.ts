@@ -7,8 +7,7 @@ import {
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { normalizeAnilistDescription } from "../../../lib/anilist-description";
-import { mediaFailureMessage } from "../../../lib/error-message";
-import { MediaSandboxError } from "../../../lib/failures";
+import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { numberValue, stringValue } from "../../../lib/records";
 import { toTitleCase } from "../../../lib/title-case-delimiters";
@@ -156,15 +155,15 @@ export const details = defineProvider({
 		const titleLanguage = bcp47ToAnilistMode("en") ?? "english";
 		return Effect.gen(function* () {
 			const mediaId = yield* Effect.try({
+				catch: toMediaSandboxError,
 				try: () => parseAnilistId(input.externalId, "media"),
-				catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 			});
 			const data = yield* anilistGraphql(host, "anime details", MEDIA_DETAILS_QUERY, {
 				id: mediaId,
 			});
 			const media = yield* Effect.try({
+				catch: toMediaSandboxError,
 				try: () => requireAnilistMedia(data, "ANIME"),
-				catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 			});
 			const idValue = numberValue(media["id"]);
 			const payloadIdentifier = idValue === null ? input.externalId : String(Math.trunc(idValue));
@@ -175,12 +174,12 @@ export const details = defineProvider({
 			const episodesValue = numberValue(media["episodes"]);
 			const statusValue = stringValue(media["status"]);
 			const genres = yield* Effect.try({
+				catch: toMediaSandboxError,
 				try: () => collectGenres(media["genres"]),
-				catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 			});
 			const studios = yield* Effect.try({
+				catch: toMediaSandboxError,
 				try: () => collectStudios(media["studios"]),
-				catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 			});
 			let airing = anilistConnection(media["airingSchedule"], "nodes");
 			const airingNodes = [...airing.items];

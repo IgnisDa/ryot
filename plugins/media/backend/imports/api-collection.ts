@@ -2,8 +2,7 @@ import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
 
-import { mediaFailureMessage } from "../lib/error-message";
-import { MediaSandboxError } from "../lib/failures";
+import { toMediaSandboxError } from "../lib/failures";
 import {
 	compareMediaRecords,
 	normalizeMediaRecords,
@@ -65,12 +64,12 @@ export const recoverMediaApiTask = Effect.fn(function* (
 	source: string,
 ) {
 	if (!input.ingestionArtifacts?.captures["carry"]) {
-		return yield* new MediaSandboxError({ message: mediaFailureMessage(error) });
+		return yield* toMediaSandboxError(error);
 	}
 	const state = yield* loadMediaApiState(input, []);
 	const [task, ...tasks] = state.tasks;
 	if (!task) {
-		return yield* new MediaSandboxError({ message: mediaFailureMessage(error) });
+		return yield* toMediaSandboxError(error);
 	}
 	const records = normalizeMediaRecords(
 		{
@@ -100,8 +99,8 @@ export const collectTraktApi = Effect.fn(function* (
 	const listPath =
 		mode === "list"
 			? yield* Effect.try({
+					catch: toMediaSandboxError,
 					try: () => parseListUrl(String(input.settings["url"])),
-					catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 				})
 			: null;
 	const user = `/users/${encodeURIComponent(String(input.settings["username"]))}`;

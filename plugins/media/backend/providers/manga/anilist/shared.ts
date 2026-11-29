@@ -3,8 +3,7 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 
 import { normalizeAnilistDescription } from "../../../lib/anilist-description";
-import { mediaFailureMessage } from "../../../lib/error-message";
-import { MediaSandboxError } from "../../../lib/failures";
+import { toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { numberValue, stringValue } from "../../../lib/records";
 import { toTitleCase } from "../../../lib/title-case-delimiters";
@@ -62,15 +61,15 @@ export const details = defineProvider({
 		const titleLanguage = bcp47ToAnilistMode("en") ?? "english";
 		return Effect.gen(function* () {
 			const mediaId = yield* Effect.try({
+				catch: toMediaSandboxError,
 				try: () => parseAnilistId(input.externalId, "media"),
-				catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 			});
 			const data = yield* anilistGraphql(host, "manga details", MEDIA_DETAILS_QUERY, {
 				id: mediaId,
 			});
 			const media = yield* Effect.try({
+				catch: toMediaSandboxError,
 				try: () => requireAnilistMedia(data, "MANGA"),
-				catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 			});
 			const idValue = numberValue(media["id"]);
 			const payloadIdentifier = idValue === null ? input.externalId : String(Math.trunc(idValue));
@@ -81,8 +80,8 @@ export const details = defineProvider({
 			const volumesValue = numberValue(media["volumes"]);
 			const statusValue = stringValue(media["status"]);
 			const genres = yield* Effect.try({
+				catch: toMediaSandboxError,
 				try: () => collectGenres(media["genres"]),
-				catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 			});
 			return {
 				name: title,

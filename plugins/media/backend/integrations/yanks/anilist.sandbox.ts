@@ -1,5 +1,6 @@
 import {
 	type ExecutionMetadata,
+	executionStartedAt,
 	httpFailureResponse,
 	type ScriptHost,
 } from "@ryot-app/plugin-backend-sdk/core";
@@ -17,7 +18,6 @@ import { captureIntegrationWindow } from "../artifacts";
 import { integrationRequestFailure } from "../http";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
-import { executionStartedAt } from "../shared";
 import type { AniListMediaType } from "./anilist";
 import {
 	AniListCarry,

@@ -1,4 +1,4 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { executionStartedAt, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
@@ -10,7 +10,6 @@ import { captureIntegrationRecords } from "../artifacts";
 import { IntegrationArtifactOutput } from "../schemas";
 import {
 	emptyResult,
-	executionStartedAt,
 	failureResult,
 	jsonRecord,
 	progressPercent,

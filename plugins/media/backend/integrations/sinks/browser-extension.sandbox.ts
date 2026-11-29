@@ -1,15 +1,14 @@
+import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { resolvedMediaRef } from "../../imports/source-helpers";
-import { mediaFailureMessage } from "../../lib/error-message";
-import { MediaSandboxError } from "../../lib/failures";
+import { toMediaSandboxError } from "../../lib/failures";
 import { captureIntegrationRecords } from "../artifacts";
 import { IntegrationArtifactOutput } from "../schemas";
 import {
 	emptyResult,
-	executionStartedAt,
 	failureResult,
 	jsonRecord,
 	progressResult,
@@ -59,7 +58,7 @@ export default defineActivity({
 			const occurredAt = yield* executionStartedAt(execution);
 			const integration = yield* host.getCurrentIntegration();
 			return yield* Effect.try({
-				catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
+				catch: toMediaSandboxError,
 				try: () => {
 					const payload = jsonRecord(input.rawBody);
 					const data = asRecord(payload["data"]) ?? payload;

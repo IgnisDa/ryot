@@ -4,8 +4,7 @@ import type {
 	ProviderRelatedResult,
 } from "@ryot-app/plugin-backend-sdk/provider";
 
-import { mediaFailureMessage } from "../../../lib/error-message";
-import { MediaSandboxError } from "../../../lib/failures";
+import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { collectPeople, tmdbGet, type TmdbHost } from "../../../lib/vendors/tmdb";
 import { tmdbShowChildPath } from "./child-path";
 
@@ -25,8 +24,8 @@ export const getTmdbEpisodeCredits = (
 			});
 		}
 		const path = yield* Effect.try({
+			catch: toMediaSandboxError,
 			try: () => tmdbShowChildPath(input),
-			catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 		});
 		const credits = yield* tmdbGet(host, `${path}/credits`, { language }, token);
 		if (

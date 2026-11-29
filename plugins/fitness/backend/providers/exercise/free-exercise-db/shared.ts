@@ -1,4 +1,8 @@
-import type { ExecutionMetadata, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import {
+	type ExecutionMetadata,
+	executionStartedAt,
+	type ScriptHost,
+} from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import type {
 	ProviderDetailsInput,
@@ -60,13 +64,6 @@ const IMAGES_PREFIX_URL =
 	"https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises";
 const EXERCISES_URL =
 	"https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json";
-
-const executionStartedAt = (execution: ExecutionMetadata) =>
-	execution.startedAt
-		? Effect.succeed(execution.startedAt)
-		: Effect.fail(
-				new FitnessExerciseError({ message: "Sandbox execution startedAt metadata is required" }),
-			);
 
 const equipmentAliases: Record<string, string> = { "e-z curl bar": "ez_curl_bar" };
 

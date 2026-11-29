@@ -3,8 +3,7 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
-import { mediaFailureMessage } from "../../../lib/error-message";
-import { MediaSandboxError } from "../../../lib/failures";
+import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { numberValue, stringValue, type UnknownRecord } from "../../../lib/records";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
@@ -137,10 +136,7 @@ export const related = defineProvider({
 		const page = anilistRelatedPage(input.continuation);
 		return getStudioPage(host, parseAnilistId(input.externalId, "studio"), page).pipe(
 			Effect.flatMap((studio) =>
-				Effect.try({
-					try: () => studioInventory(studio, page),
-					catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
-				}).pipe(
+				Effect.try({ catch: toMediaSandboxError, try: () => studioInventory(studio, page) }).pipe(
 					Effect.map((inventory) => ({
 						coverage: inventory.coverage,
 						entities: inventory.entities.filter(
@@ -164,10 +160,7 @@ export const details = defineProvider({
 		const studioId = parseAnilistId(input.externalId, "studio");
 		return getStudioPage(host, studioId, 1).pipe(
 			Effect.flatMap((studio) =>
-				Effect.try({
-					try: () => studioInventory(studio, 1),
-					catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
-				}).pipe(
+				Effect.try({ catch: toMediaSandboxError, try: () => studioInventory(studio, 1) }).pipe(
 					Effect.map((inventory) => {
 						const name = stringValue(studio["name"]);
 						if (!name) {

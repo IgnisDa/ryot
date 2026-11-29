@@ -1,3 +1,4 @@
+import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
@@ -9,7 +10,7 @@ import { isValidIsbn, normalizeIsbn } from "../../lib/isbn";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
-import { baseUrl, executionStartedAt, requestJson } from "../shared";
+import { baseUrl, requestJson } from "../shared";
 
 export const manifest = defineManifest({
 	kind: "script",

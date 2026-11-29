@@ -1,19 +1,12 @@
+import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { resolvedMediaRef } from "../../imports/source-helpers";
-import { mediaFailureMessage } from "../../lib/error-message";
-import { MediaSandboxError } from "../../lib/failures";
+import { toMediaSandboxError } from "../../lib/failures";
 import { captureIntegrationRecords } from "../artifacts";
 import { IntegrationArtifactOutput } from "../schemas";
-import {
-	executionStartedAt,
-	failureResult,
-	jsonRecord,
-	progressResult,
-	showEpisodeRef,
-	SinkInput,
-} from "../shared";
+import { failureResult, jsonRecord, progressResult, showEpisodeRef, SinkInput } from "../shared";
 
 export const manifest = defineManifest({
 	kind: "script",
@@ -24,7 +17,7 @@ export const manifest = defineManifest({
 
 export const parseKodi = (rawBody: string, occurredAt: string) =>
 	Effect.try({
-		catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
+		catch: toMediaSandboxError,
 		try: () => {
 			const payload = jsonRecord(rawBody);
 			const lot = payload["lot"];

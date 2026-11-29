@@ -5,8 +5,7 @@ import type {
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
-import { mediaFailureMessage } from "../../../lib/error-message";
-import { MediaSandboxError } from "../../../lib/failures";
+import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
 import { parsePublishYear } from "../../../lib/parse-publish-year";
@@ -168,8 +167,8 @@ export const getTmdbMovieDetails = (
 	).pipe(
 		Effect.flatMap(([movieData, imagesData]) =>
 			Effect.try({
+				catch: toMediaSandboxError,
 				try: () => buildDetailsResult(input, movieData, imagesData),
-				catch: (error) => new MediaSandboxError({ message: mediaFailureMessage(error) }),
 			}),
 		),
 	);
