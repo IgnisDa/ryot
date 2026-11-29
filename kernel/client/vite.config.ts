@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 
 const config = defineConfig((_conf) => {
 	return {
+		tsconfig: "tsconfig.json",
 		define: { "import.meta.env.RYOT_VERSION": JSON.stringify(process.env["RYOT_VERSION"]) },
 		plugins: [
 			devtools(),
