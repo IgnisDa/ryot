@@ -13,7 +13,6 @@ import {
 	mediaGroupMemberSlugs,
 } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
-import { slugify } from "../../shared/slug";
 
 const creditRelationshipName: Record<"show-episode" | MediaCreatorCreditSlug, ManifestText> = {
 	book: catalogMessage("relationship-schema.book-credits.name"),
@@ -83,7 +82,7 @@ const buildCreditRelationshipSchemas = (input: {
 		targetEntitySchemaSlug: mediaSlug,
 		name: creditRelationshipName[mediaSlug],
 		sourceEntitySchemaSlug: input.sourceSlug,
-		slug: slugify(`${input.sourceSlug} to ${mediaSlug}`),
+		slug: `${input.sourceSlug}-to-${mediaSlug}`,
 		propertiesSchema: {
 			fields: {
 				...(input.characterDescription !== undefined
