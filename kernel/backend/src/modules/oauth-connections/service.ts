@@ -18,7 +18,7 @@ import {
 	UserId,
 } from "@ryot-app/contract/schema/brands";
 import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { CryptoHasher } from "bun";
+import { sha256Base64Url, sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { Context, DateTime, Duration, Effect, Layer, Option, Result, Schema } from "effect";
 
 import {
@@ -32,6 +32,7 @@ import type { SubkeyCiphertext } from "#platform/config/plugin-config-encryption
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
+import { generateOpaqueTicket } from "#platform/http/opaque-tickets";
 
 import { OAuthConnectionsRepository } from "./repository";
 import { OAuthTokenClient } from "./token-client";
@@ -69,13 +70,6 @@ export class OAuthConnectionBindingError extends Schema.TaggedError<
 	OAuthConnectionBindingError,
 	{ readonly brand: unique symbol }
 >()("OAuthConnectionBindingError", { field: Schema.String }) {}
-
-const randomToken = () =>
-	Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
-
-const sha256 = (value: string) => Buffer.from(new CryptoHasher("sha256").update(value).digest());
-
-const hashSecret = (value: string) => sha256(value).toString("hex");
 
 const plus = (date: Date, duration: Duration.Duration) =>
 	new Date(date.getTime() + Duration.toMillis(duration));
@@ -270,15 +264,15 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 						reason: { code: "too-many-pending-oauth-connections" },
 					});
 				}
-				const id = OAuthConnectionId.make(randomToken());
-				const state = randomToken();
-				const verifier = provider.pkce === "S256" ? randomToken() : null;
+				const id = OAuthConnectionId.make(generateOpaqueTicket());
+				const state = generateOpaqueTicket();
+				const verifier = provider.pkce === "S256" ? generateOpaqueTicket() : null;
 				yield* repository.insertPending({
 					id,
 					userId: user.id,
 					field: body.field,
 					client: body.client,
-					stateHash: hashSecret(state),
+					stateHash: sha256Hex(state),
 					oauthProviderSlug: provider.slug,
 					integrationProviderSlug: registered.slug,
 					pluginInstallationId: registered.installationId,
@@ -301,7 +295,7 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 				};
 				if (verifier !== null) {
 					parameters["code_challenge_method"] = "S256";
-					parameters["code_challenge"] = sha256(verifier).toString("base64url");
+					parameters["code_challenge"] = sha256Base64Url(verifier);
 				}
 				if (provider.scopes.length > 0) {
 					parameters["scope"] = provider.scopes.join(" ");
@@ -323,7 +317,7 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 				) {
 					const packageId = pluginPackageIdFromSegments(path);
 					const receivedAt = yield* now;
-					const stateHash = query.state === undefined ? null : hashSecret(query.state);
+					const stateHash = query.state === undefined ? null : sha256Hex(query.state);
 					const pending =
 						stateHash === null
 							? null
@@ -357,12 +351,12 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 					if (!provider || (provider.issuer !== undefined && query.iss !== provider.issuer)) {
 						return yield* fail;
 					}
-					const secret = randomToken();
+					const secret = generateOpaqueTicket();
 					const authorized = yield* repository.authorize({
 						id,
 						stateHash,
 						now: receivedAt,
-						completionSecretHash: hashSecret(secret),
+						completionSecretHash: sha256Hex(secret),
 						code: yield* seal(pending, "code", query.code),
 					});
 					return authorized ? returnLocation(pending.client, { secret, connection: id }) : failed;
@@ -388,7 +382,7 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 					id,
 					now: startedAt,
 					userId: user.id,
-					completionSecretHash: hashSecret(secret),
+					completionSecretHash: sha256Hex(secret),
 					leaseUntil: plus(startedAt, TOKEN_REQUEST_LEASE),
 				});
 				if (!claimed) {

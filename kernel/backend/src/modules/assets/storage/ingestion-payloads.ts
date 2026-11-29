@@ -3,6 +3,7 @@ import type {
 	IngestionPayload,
 	IngestionScope,
 } from "@ryot-app/contract/modules/imports/ingestion";
+import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Context, Effect, FileSystem, Layer, Path, Schema, Stream } from "effect";
 
@@ -18,8 +19,7 @@ export class IngestionPayloadError extends Schema.TaggedError<
 	kind: Schema.Literals(["unavailable", "corrupt"]),
 }) {}
 
-export const ingestionPayloadDigest = (bytes: string | Uint8Array) =>
-	new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+export const ingestionPayloadDigest = (bytes: string | Uint8Array) => sha256Hex(bytes);
 
 export class IngestionPayloads extends Context.Service<IngestionPayloads>()(
 	"@ryot-app/kernel-backend/modules/assets/storage/ingestion-payloads/IngestionPayloads",

@@ -1,5 +1,7 @@
 import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
 
+import { isOpaqueTicket } from "#platform/http/opaque-tickets";
+
 export const CLIENT_ARTIFACT_HASH_PATTERN = /^[a-f0-9]{64}$/;
 
 export const canonicalClientArtifactFileName = (fileName: string): null | string => {
@@ -36,7 +38,7 @@ export const buildPageBundleFileUrl = (
 ) => {
 	if (
 		!CLIENT_ARTIFACT_HASH_PATTERN.test(artifactHash) ||
-		(accessKey !== "public" && !/^[A-Za-z0-9_-]{43}$/.test(accessKey)) ||
+		(accessKey !== "public" && !isOpaqueTicket(accessKey)) ||
 		canonicalClientArtifactFileName(fileName) !== fileName
 	) {
 		throw new Error("Invalid client asset reference");

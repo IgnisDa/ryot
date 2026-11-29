@@ -16,6 +16,7 @@ import {
 	type UserId,
 } from "@ryot-app/contract/schema/brands";
 import { IsoUtcString } from "@ryot-app/contract/schema/utils";
+import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Context, Effect, FileSystem, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -35,8 +36,6 @@ import { ImportsRepository } from "./repository";
 import { validateFileExtension } from "./runtime/import-files";
 
 export const maximumDocumentBytes = 32 * 1024 * 1024;
-
-const sha256 = (value: string) => new Bun.CryptoHasher("sha256").update(value).digest("hex");
 
 export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 	"@ryot-app/kernel-backend/modules/imports/data-admission/DataImportAdmission",
@@ -72,7 +71,7 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 							() => new ImportRequestError({ reason: { field: null, code: "invalid-input" } }),
 						),
 					);
-					const digest = sha256(stableStringify(document));
+					const digest = sha256Hex(stableStringify(document));
 					const scope = { userId: input.userId, runId: ImportRunId.make(yield* random.uuidV4()) };
 					const bytes = new TextEncoder().encode(stableStringify(document));
 					const payload = yield* payloads.describe({ scope, bytes, id: "admitted-data" });
@@ -174,7 +173,7 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 						() => new ImportRequestError({ reason: { field: null, code: "invalid-input" } }),
 					),
 				);
-				const uploadTokenHash = sha256(input.uploadToken);
+				const uploadTokenHash = sha256Hex(input.uploadToken);
 				const lookup =
 					input.submissionKey === undefined
 						? Effect.succeed(null)
@@ -191,7 +190,7 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 					const claimId =
 						input.submissionKey === undefined
 							? yield* random.uuidV4()
-							: sha256(stableStringify([user.id, input.submissionKey, uploadTokenHash]));
+							: sha256Hex(stableStringify([user.id, input.submissionKey, uploadTokenHash]));
 					const claim = yield* uploads
 						.claimTemporaryUpload(input.uploadToken, user.id, claimId)
 						.pipe(

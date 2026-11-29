@@ -1,9 +1,8 @@
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { Clock, Context, DateTime, Duration, Effect, Layer } from "effect";
 
+import { generateOpaqueTicket, isOpaqueTicket } from "#platform/http/opaque-tickets";
 import { TransientValues } from "#platform/transient-values";
-
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 export class ReusableCapabilityGrantStore extends Context.Service<ReusableCapabilityGrantStore>()(
 	"@ryot-app/kernel-backend/modules/pages/bundles/reusable-capability-grants/ReusableCapabilityGrantStore",
@@ -11,7 +10,7 @@ export class ReusableCapabilityGrantStore extends Context.Service<ReusableCapabi
 		make: Effect.gen(function* () {
 			const values = yield* TransientValues;
 			const resolve = (token: string, grantKey: (id: string) => string) =>
-				TOKEN_PATTERN.test(token) &&
+				isOpaqueTicket(token) &&
 				Buffer.from(token, "base64url").length === 32 &&
 				Buffer.from(token, "base64url").toString("base64url") === token
 					? values.get(grantKey(sha256Hex(token))).pipe(Effect.orDie)
@@ -32,9 +31,7 @@ export class ReusableCapabilityGrantStore extends Context.Service<ReusableCapabi
 							token = null;
 						}
 						if (!token) {
-							const fresh = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString(
-								"base64url",
-							);
+							const fresh = generateOpaqueTicket();
 							yield* values.set(input.grantKey(sha256Hex(fresh)), input.payload, ttl);
 							const stored = yield* values.setIfAbsent(input.reuseKey, fresh, ttl);
 							token = stored ? fresh : yield* values.get(input.reuseKey);

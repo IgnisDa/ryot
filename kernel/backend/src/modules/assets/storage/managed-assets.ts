@@ -9,6 +9,7 @@ import {
 	uploadContentTypes,
 } from "@ryot-app/contract/modules/assets/upload-policy";
 import type { UserId } from "@ryot-app/contract/schema/brands";
+import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { CryptoHasher } from "bun";
 import { Clock, Context, DateTime, Effect, Layer, Stream } from "effect";
 
@@ -66,8 +67,7 @@ const validateManagedAsset = (input: RegisterManagedAssetInput) => {
 	return Effect.void;
 };
 
-const ownerNamespace = (ownerUserId: UserId) =>
-	new CryptoHasher("sha256").update(ownerUserId).digest("hex");
+const ownerNamespace = (ownerUserId: UserId) => sha256Hex(ownerUserId);
 
 const storedMetadataMatches = (
 	stored: { size: number; contentType: null | string },
