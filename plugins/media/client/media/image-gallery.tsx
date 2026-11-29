@@ -8,6 +8,7 @@ import {
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
 import {
+	Badge,
 	ChipRadioGroup,
 	LoadMoreButton,
 	Modal,
@@ -319,9 +320,7 @@ function GalleryLightboxBody(props: {
 					<span className="font-ui font-medium text-[13px] text-text tabular-nums">
 						{text("gallery.counter", { index: index + 1, total: images.length })}
 					</span>
-					<span className="rounded-pill border border-border px-2.5 py-0.5 font-ui text-[11px] text-text-muted">
-						{text("gallery.purpose", { purpose: image.purpose })}
-					</span>
+					<Badge variant="outline">{text("gallery.purpose", { purpose: image.purpose })}</Badge>
 				</div>
 				<GalleryCloseButton onClick={props.onClose} label={text("gallery.close-image")} />
 			</div>

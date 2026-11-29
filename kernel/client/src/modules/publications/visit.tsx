@@ -8,7 +8,7 @@ import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import type { ClientPageContext } from "@ryot-app/plugin-client-contract";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { Effect } from "effect";
@@ -198,10 +198,9 @@ function PublicationVisitAttempt(props: {
 	if (state.kind === "loading") {
 		return (
 			<main {...mainContentProps} className="ui-page">
-				<StatusState
-					className="py-16"
-					detail={t(kernelMessage("client.publications.visit.opening"))}
-				/>
+				<StatusMessage tone="pending" className="py-16 text-center text-sm">
+					{t(kernelMessage("client.publications.visit.opening"))}
+				</StatusMessage>
 			</main>
 		);
 	}

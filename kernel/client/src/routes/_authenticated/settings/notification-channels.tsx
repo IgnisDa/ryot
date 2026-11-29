@@ -6,6 +6,7 @@ import {
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
+import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import type { NotificationChannelsResult } from "@ryot-app/ryotql-recipes/notification-channels";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
@@ -32,7 +33,6 @@ import { NotificationTestOutcome } from "#/modules/notifications/test-outcome";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 import { useSearchParamModal } from "#/modules/ui/search-param-modal";
-import { StatusState } from "#/modules/ui/status-state";
 import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
 const listState = (page: NotificationChannelsResult): NotificationChannelListState =>
@@ -57,18 +57,6 @@ export const Route = createFileRoute("/_authenticated/settings/notification-chan
 	}),
 });
 
-function NotificationChannelsPending() {
-	const t = useT();
-	return (
-		<NotificationChannelsFrame>
-			<StatusState
-				className="py-16"
-				detail={t(kernelMessage("client.route.settings.notification-channels.loading"))}
-			/>
-		</NotificationChannelsFrame>
-	);
-}
-
 function NotificationChannelsFrame(props: { readonly children: ReactNode }) {
 	const t = useT();
 	return (
@@ -78,6 +66,17 @@ function NotificationChannelsFrame(props: { readonly children: ReactNode }) {
 		>
 			{props.children}
 		</SettingsFrame>
+	);
+}
+
+function NotificationChannelsPending() {
+	const t = useT();
+	return (
+		<NotificationChannelsFrame>
+			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+				{t(kernelMessage("client.route.settings.notification-channels.loading"))}
+			</StatusMessage>
+		</NotificationChannelsFrame>
 	);
 }
 

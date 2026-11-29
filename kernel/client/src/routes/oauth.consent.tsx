@@ -10,7 +10,7 @@ import {
 import type { Message } from "@ryot-app/i18n/message";
 import { useRichText, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useEffect, useRef, useState } from "react";
@@ -216,11 +216,7 @@ function ConsentRequest(props: {
 				<p className="text-sm text-text-subtle">
 					{t(kernelMessage("client.route.oauth-consent.publisher-warning"))}
 				</p>
-				{props.error && (
-					<p role="alert" className="ui-field-error">
-						{t(props.error)}
-					</p>
-				)}
+				{props.error && <FieldMessage>{t(props.error)}</FieldMessage>}
 				{props.pending && (
 					<p role="status">{t(kernelMessage("client.route.oauth-consent.returning"))}</p>
 				)}

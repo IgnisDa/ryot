@@ -2,7 +2,7 @@ import { formatDisplayText } from "@ryot-app/i18n/format";
 import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { ReorderableList } from "@ryot-app/plugin-ui-sdk";
+import { Eyebrow, ReorderableList } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { Effect } from "effect";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
@@ -111,17 +111,16 @@ function CustomizeSection({ anchorRef, scrollRef, ...props }: SectionProps) {
 	const t = useT();
 	return (
 		<section className="flex flex-col gap-1.5">
-			<h2
-				ref={anchorRef}
-				className="px-1 text-xs font-semibold uppercase tracking-[1.6px] text-text-subtle"
-			>
-				{t(
-					kernelMessage("client.shell.customize.section-heading", {
-						title: props.title,
-						shown: props.counts.shown,
-						total: props.counts.total,
-					}),
-				)}
+			<h2 ref={anchorRef} className="flex px-1">
+				<Eyebrow>
+					{t(
+						kernelMessage("client.shell.customize.section-heading", {
+							title: props.title,
+							shown: props.counts.shown,
+							total: props.counts.total,
+						}),
+					)}
+				</Eyebrow>
 			</h2>
 			<div className="overflow-hidden rounded-lg border border-border bg-raised">
 				{props.leading}

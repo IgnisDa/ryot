@@ -5,7 +5,7 @@ import { type Message, stampNamespace } from "@ryot-app/i18n/message";
 import { I18nProvider, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
-import { Badge, Button, Checkbox, FieldMessage, Notice } from "@ryot-app/plugin-ui-sdk";
+import { Badge, Button, Checkbox, Eyebrow, FieldMessage, Notice } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { pickBrowserUploadFile, SchemaFileField } from "@ryot-app/plugin-ui-sdk/schema-form";
 import { Effect, Match } from "effect";
@@ -327,9 +327,7 @@ function InspectionDetails(props: {
 				</div>
 			</div>
 			<section className="flex flex-col gap-2">
-				<h3 className="text-[11px] font-medium uppercase tracking-[0.8px] text-text-subtle">
-					{t(kernelMessage("client.plugins.archive.operations"))}
-				</h3>
+				<Eyebrow as="h3">{t(kernelMessage("client.plugins.archive.operations"))}</Eyebrow>
 				{operations.length === 0 ? (
 					<p className="text-sm text-text-muted">
 						{t(kernelMessage("client.plugins.archive.no-operations"))}

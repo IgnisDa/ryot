@@ -8,7 +8,7 @@ import { StatusState } from "#/modules/ui/status-state";
 export function LoadErrorState(props: {
 	readonly title: Text;
 	readonly detail: Text;
-	readonly onRetry: () => void;
+	readonly onRetry: undefined | (() => void);
 }) {
 	const t = useT();
 	return (
@@ -18,9 +18,11 @@ export function LoadErrorState(props: {
 			detail={props.detail}
 			className="rounded-xl border border-border bg-surface p-6"
 			action={
-				<Button type="button" variant="secondary" onClick={props.onRetry}>
-					{t(kernelMessage("common.action.try-again"))}
-				</Button>
+				props.onRetry === undefined ? undefined : (
+					<Button type="button" variant="secondary" onClick={props.onRetry}>
+						{t(kernelMessage("common.action.try-again"))}
+					</Button>
+				)
 			}
 		/>
 	);

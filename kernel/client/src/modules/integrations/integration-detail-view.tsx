@@ -2,7 +2,7 @@ import { useFormatters, useT } from "@ryot-app/i18n/react";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { useSchemaAssetUpload } from "@ryot-app/plugin-client-sdk/react";
-import { Button, CopyField, FieldMessage, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
+import { Button, CopyField, Eyebrow, FieldMessage, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
 import type {
 	SchemaFileUpload,
 	SchemaFormApi,
@@ -109,9 +109,7 @@ export function IntegrationDetailView(props: {
 				</div>
 			)}
 			<div className="flex flex-col gap-2">
-				<span className="text-[11px] font-medium uppercase tracking-[0.8px] text-text-subtle">
-					{t(kernelMessage("client.integrations.detail.recent-runs"))}
-				</span>
+				<Eyebrow>{t(kernelMessage("client.integrations.detail.recent-runs"))}</Eyebrow>
 				{props.runs.length === 0 ? (
 					<p className="text-sm text-text-muted">
 						{t(kernelMessage("client.integrations.detail.no-runs"))}

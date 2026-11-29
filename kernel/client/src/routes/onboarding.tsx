@@ -1,7 +1,7 @@
 import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { Button, Eyebrow, Field, TextField } from "@ryot-app/plugin-ui-sdk";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useEffect, useReducer, useRef, useState } from "react";
@@ -127,7 +127,9 @@ function Onboarding() {
 			className="ui-page md:grid-cols-[minmax(260px,400px)_minmax(400px,480px)] md:items-center md:justify-center md:gap-[clamp(48px,8vw,112px)] md:px-12"
 		>
 			<section aria-labelledby="onboarding-title" className="mx-auto w-[min(100%,480px)] md:mx-0">
-				<p className="ui-overline">{t(kernelMessage("client.route.onboarding.overline"))}</p>
+				<Eyebrow as="p" tone="accent" className="mb-2">
+					{t(kernelMessage("client.route.onboarding.overline"))}
+				</Eyebrow>
 				<h1 id="onboarding-title" className="ui-heading">
 					{t(kernelMessage("client.route.onboarding.heading"))}
 				</h1>
@@ -143,7 +145,7 @@ function Onboarding() {
 				}}
 			>
 				<fieldset disabled={checking}>
-					<legend className="ui-field-caption">
+					<legend className="mb-2.5 text-label font-semibold">
 						{t(kernelMessage("client.route.onboarding.choose-server"))}
 					</legend>
 					<div className="grid gap-2.5">
@@ -169,32 +171,29 @@ function Onboarding() {
 					</div>
 
 					{mode === "self-hosted" && (
-						<label className="mt-4 grid">
-							<span className="ui-field-caption">
-								{t(kernelMessage("client.route.onboarding.server-url"))}
-							</span>
-							<input
-								type="url"
-								inputMode="url"
-								autoCorrect="off"
-								value={serverUrl}
-								autoCapitalize="none"
-								className="ui-field-input"
-								aria-invalid={validationError !== undefined}
-								aria-describedby={validationError ? "server-url-error" : undefined}
-								placeholder={t(kernelMessage("client.route.onboarding.server-url-placeholder"))}
-								onChange={(event) => {
-									setServerUrl(event.currentTarget.value);
-									setValidationError(undefined);
-									dispatch({ type: "changed" });
-								}}
-							/>
-							{validationError && (
-								<small role="alert" id="server-url-error" className="ui-field-error mt-1.5">
-									{t(validationError)}
-								</small>
+						<Field
+							className="mt-4"
+							label={t(kernelMessage("client.route.onboarding.server-url"))}
+							error={validationError === undefined ? undefined : t(validationError)}
+						>
+							{(control) => (
+								<TextField
+									{...control}
+									type="url"
+									inputMode="url"
+									autoCorrect="off"
+									value={serverUrl}
+									className="w-full"
+									autoCapitalize="none"
+									placeholder={t(kernelMessage("client.route.onboarding.server-url-placeholder"))}
+									onChange={(event) => {
+										setServerUrl(event.currentTarget.value);
+										setValidationError(undefined);
+										dispatch({ type: "changed" });
+									}}
+								/>
 							)}
-						</label>
+						</Field>
 					)}
 				</fieldset>
 

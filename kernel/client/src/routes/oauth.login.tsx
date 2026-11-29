@@ -1,7 +1,7 @@
 import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -173,11 +173,7 @@ function OAuthLogin() {
 										{t(kernelMessage("client.route.oauth-login.or"))}
 									</p>
 								)}
-								{oidcError && (
-									<p role="alert" className="ui-field-error">
-										{t(oidcError)}
-									</p>
-								)}
+								{oidcError && <FieldMessage>{t(oidcError)}</FieldMessage>}
 								<Button
 									type="button"
 									className="w-full"

@@ -1,7 +1,7 @@
 import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { Button, Field, FieldMessage, TextField } from "@ryot-app/plugin-ui-sdk";
 import { createErrorVisibility, useForm } from "@tanstack/react-form";
 import { Effect } from "effect";
 import { useEffect, useRef, useState } from "react";
@@ -107,49 +107,41 @@ export function TwoFactorForm(props: {
 					]}
 				>
 					{(field) => (
-						<label className="ui-field-label">
-							<span>
-								{t(
-									usingBackupCode
-										? kernelMessage("client.auth.two-factor.backup-code")
-										: kernelMessage("client.auth.two-factor.authenticator-code"),
-								)}
-							</span>
-							<input
-								autoFocus
-								name={field.name}
-								value={field.value}
-								autoCapitalize="none"
-								onBlur={field.handleBlur}
-								className="ui-field-input"
-								autoComplete="one-time-code"
-								aria-invalid={field.errors.length > 0}
-								maxLength={usingBackupCode ? undefined : 6}
-								inputMode={usingBackupCode ? "text" : "numeric"}
-								aria-describedby={field.errors.length > 0 ? "code-error" : undefined}
-								onChange={(event) => {
-									field.handleChange(event.currentTarget.value);
-									setServerError(undefined);
-								}}
-								placeholder={
-									usingBackupCode
-										? t(kernelMessage("client.auth.two-factor.backup-code"))
-										: "000000"
-								}
-							/>
-							{field.errors[0] && (
-								<small role="alert" id="code-error" className="ui-field-error">
-									{field.errors[0].message}
-								</small>
+						<Field
+							error={field.errors[0]?.message}
+							label={t(
+								usingBackupCode
+									? kernelMessage("client.auth.two-factor.backup-code")
+									: kernelMessage("client.auth.two-factor.authenticator-code"),
 							)}
-						</label>
+						>
+							{(control) => (
+								<TextField
+									{...control}
+									autoFocus
+									name={field.name}
+									className="w-full"
+									value={field.value}
+									autoCapitalize="none"
+									onBlur={field.handleBlur}
+									autoComplete="one-time-code"
+									maxLength={usingBackupCode ? undefined : 6}
+									inputMode={usingBackupCode ? "text" : "numeric"}
+									onChange={(event) => {
+										field.handleChange(event.currentTarget.value);
+										setServerError(undefined);
+									}}
+									placeholder={
+										usingBackupCode
+											? t(kernelMessage("client.auth.two-factor.backup-code"))
+											: "000000"
+									}
+								/>
+							)}
+						</Field>
 					)}
 				</form.Field>
-				{serverError && (
-					<p role="alert" className="ui-field-error">
-						{t(serverError)}
-					</p>
-				)}
+				{serverError && <FieldMessage>{t(serverError)}</FieldMessage>}
 				<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
 					{([canSubmit, isSubmitting]) => (
 						<>
@@ -274,38 +266,36 @@ export function CredentialsForm(props: {
 								]}
 							>
 								{(field) => (
-									<label className="ui-field-label">
-										<span>{t(kernelMessage("client.auth.email"))}</span>
-										<input
-											autoFocus
-											type="email"
-											name={field.name}
-											value={field.value}
-											autoComplete="email"
-											autoCapitalize="none"
-											onBlur={field.handleBlur}
-											className="ui-field-input"
-											aria-invalid={field.errors.length > 0}
-											disabled={props.disabled || isSubmitting}
-											placeholder={t(kernelMessage("client.auth.email-placeholder"))}
-											aria-describedby={field.errors.length > 0 ? "email-error" : undefined}
-											onChange={(event) => {
-												field.handleChange(event.currentTarget.value);
-												setServerError(undefined);
-											}}
-											onKeyDown={(event) => {
-												if (event.key === "Enter") {
-													event.preventDefault();
-													passwordRef.current?.focus();
-												}
-											}}
-										/>
-										{field.errors[0] && (
-											<small role="alert" id="email-error" className="ui-field-error">
-												{field.errors[0].message}
-											</small>
+									<Field
+										error={field.errors[0]?.message}
+										label={t(kernelMessage("client.auth.email"))}
+									>
+										{(control) => (
+											<TextField
+												{...control}
+												autoFocus
+												type="email"
+												name={field.name}
+												className="w-full"
+												value={field.value}
+												autoComplete="email"
+												autoCapitalize="none"
+												onBlur={field.handleBlur}
+												disabled={props.disabled || isSubmitting}
+												placeholder={t(kernelMessage("client.auth.email-placeholder"))}
+												onChange={(event) => {
+													field.handleChange(event.currentTarget.value);
+													setServerError(undefined);
+												}}
+												onKeyDown={(event) => {
+													if (event.key === "Enter") {
+														event.preventDefault();
+														passwordRef.current?.focus();
+													}
+												}}
+											/>
 										)}
-									</label>
+									</Field>
 								)}
 							</form.Field>
 							<form.Field
@@ -319,41 +309,35 @@ export function CredentialsForm(props: {
 								]}
 							>
 								{(field) => (
-									<label className="ui-field-label">
-										<span>{t(kernelMessage("client.auth.password"))}</span>
-										<input
-											type="password"
-											ref={passwordRef}
-											name={field.name}
-											value={field.value}
-											onBlur={field.handleBlur}
-											className="ui-field-input"
-											aria-invalid={field.errors.length > 0}
-											disabled={props.disabled || isSubmitting}
-											placeholder={t(kernelMessage("client.auth.password"))}
-											aria-describedby={field.errors.length > 0 ? "password-error" : undefined}
-											autoComplete={props.mode === "login" ? "current-password" : "new-password"}
-											onChange={(event) => {
-												field.handleChange(event.currentTarget.value);
-												setServerError(undefined);
-											}}
-										/>
-										{field.errors[0] && (
-											<small role="alert" id="password-error" className="ui-field-error">
-												{field.errors[0].message}
-											</small>
+									<Field
+										error={field.errors[0]?.message}
+										label={t(kernelMessage("client.auth.password"))}
+									>
+										{(control) => (
+											<TextField
+												{...control}
+												type="password"
+												ref={passwordRef}
+												name={field.name}
+												className="w-full"
+												value={field.value}
+												onBlur={field.handleBlur}
+												disabled={props.disabled || isSubmitting}
+												placeholder={t(kernelMessage("client.auth.password"))}
+												autoComplete={props.mode === "login" ? "current-password" : "new-password"}
+												onChange={(event) => {
+													field.handleChange(event.currentTarget.value);
+													setServerError(undefined);
+												}}
+											/>
 										)}
-									</label>
+									</Field>
 								)}
 							</form.Field>
 						</>
 					)}
 				</form.Subscribe>
-				{serverError && (
-					<p role="alert" className="ui-field-error">
-						{t(serverError)}
-					</p>
-				)}
+				{serverError && <FieldMessage>{t(serverError)}</FieldMessage>}
 				<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
 					{([canSubmit, isSubmitting]) => (
 						<Button

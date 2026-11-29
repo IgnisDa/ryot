@@ -1,7 +1,7 @@
 import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { Button, Field, FieldMessage, TextField } from "@ryot-app/plugin-ui-sdk";
 import { createErrorVisibility, useForm } from "@tanstack/react-form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
@@ -185,75 +185,67 @@ function ResetPasswordForm(props: {
 									]}
 								>
 									{(field) => (
-										<label className="ui-field-label">
-											<span>{t(kernelMessage("client.route.reset-password.new-password"))}</span>
-											<input
-												autoFocus
-												type="password"
-												name={field.name}
-												value={field.value}
-												disabled={isSubmitting}
-												onBlur={field.handleBlur}
-												className="ui-field-input"
-												autoComplete="new-password"
-												aria-invalid={field.errors.length > 0}
-												placeholder={t(kernelMessage("client.route.reset-password.new-password"))}
-												aria-describedby={
-													field.errors.length > 0 ? "new-password-error" : undefined
-												}
-												onChange={(event) => {
-													field.handleChange(event.currentTarget.value);
-													setServerError(undefined);
-												}}
-												onKeyDown={(event) => {
-													if (event.key === "Enter") {
-														event.preventDefault();
-														confirmationRef.current?.focus();
-													}
-												}}
-											/>
-											{field.errors[0] && (
-												<small role="alert" id="new-password-error" className="ui-field-error">
-													{field.errors[0].message}
-												</small>
+										<Field
+											error={field.errors[0]?.message}
+											label={t(kernelMessage("client.route.reset-password.new-password"))}
+										>
+											{(control) => (
+												<TextField
+													{...control}
+													autoFocus
+													type="password"
+													name={field.name}
+													className="w-full"
+													value={field.value}
+													disabled={isSubmitting}
+													onBlur={field.handleBlur}
+													autoComplete="new-password"
+													placeholder={t(kernelMessage("client.route.reset-password.new-password"))}
+													onChange={(event) => {
+														field.handleChange(event.currentTarget.value);
+														setServerError(undefined);
+													}}
+													onKeyDown={(event) => {
+														if (event.key === "Enter") {
+															event.preventDefault();
+															confirmationRef.current?.focus();
+														}
+													}}
+												/>
 											)}
-										</label>
+										</Field>
 									)}
 								</form.Field>
 								<form.Field name="confirmation">
 									{(field) => (
-										<label className="ui-field-label">
-											<span>
-												{t(kernelMessage("client.route.reset-password.confirm-password"))}
-											</span>
-											<input
-												type="password"
-												name={field.name}
-												value={field.value}
-												ref={confirmationRef}
-												disabled={isSubmitting}
-												onBlur={field.handleBlur}
-												className="ui-field-input"
-												autoComplete="new-password"
-												placeholder={t(
-													kernelMessage("client.route.reset-password.confirm-password"),
-												)}
-												onChange={(event) => {
-													field.handleChange(event.currentTarget.value);
-													setServerError(undefined);
-												}}
-											/>
-										</label>
+										<Field label={t(kernelMessage("client.route.reset-password.confirm-password"))}>
+											{(control) => (
+												<TextField
+													{...control}
+													type="password"
+													name={field.name}
+													className="w-full"
+													value={field.value}
+													ref={confirmationRef}
+													disabled={isSubmitting}
+													onBlur={field.handleBlur}
+													autoComplete="new-password"
+													placeholder={t(
+														kernelMessage("client.route.reset-password.confirm-password"),
+													)}
+													onChange={(event) => {
+														field.handleChange(event.currentTarget.value);
+														setServerError(undefined);
+													}}
+												/>
+											)}
+										</Field>
 									)}
 								</form.Field>
 							</>
 						)}
 					</form.Subscribe>
-					{serverError && (
-						<p role="alert" className="ui-field-error">
-							{t(serverError)}
-						</p>
-					)}
+					{serverError && <FieldMessage>{t(serverError)}</FieldMessage>}
 					<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
 						{([canSubmit, isSubmitting]) => (
 							<Button type="submit" variant="primary" className="w-full" disabled={!canSubmit}>

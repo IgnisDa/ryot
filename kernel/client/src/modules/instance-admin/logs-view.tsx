@@ -3,7 +3,7 @@ import { useFormatters, useT } from "@ryot-app/i18n/react";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { nextPageCursor, paginationItems, usePagination } from "@ryot-app/plugin-client-sdk/react";
-import { Button, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
+import { Button, Eyebrow, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
 import { DataTable, type DataTableColumn } from "@ryot-app/plugin-ui-sdk/table";
 import { Cause, Effect, Option } from "effect";
 import { useRef, useState } from "react";
@@ -120,7 +120,9 @@ export function ServerLogsView(props: {
 
 	return (
 		<section className="ui-card w-full" aria-labelledby="server-logs-title">
-			<p className="ui-overline">{t(kernelMessage("client.settings.section.administration"))}</p>
+			<Eyebrow as="p" tone="accent" className="mb-2">
+				{t(kernelMessage("client.settings.section.administration"))}
+			</Eyebrow>
 			<h1 id="server-logs-title" className="font-display text-3xl font-semibold">
 				{t(kernelMessage("client.instance-admin.logs.title"))}
 			</h1>

@@ -8,9 +8,11 @@ import {
 	Button,
 	CopyField,
 	DestructiveConfirmation,
+	Eyebrow,
 	LoadMoreButton,
 	Menu,
 	type MenuItem,
+	TextField,
 	useFieldEscape,
 } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
@@ -191,7 +193,9 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 
 	return (
 		<section className="ui-card max-w-6xl" aria-labelledby="instance-admin-users-title">
-			<p className="ui-overline">{t(kernelMessage("client.settings.section.administration"))}</p>
+			<Eyebrow as="p" tone="accent" className="mb-2">
+				{t(kernelMessage("client.settings.section.administration"))}
+			</Eyebrow>
 			<h1 id="instance-admin-users-title" className="font-display text-3xl font-semibold">
 				{t(kernelMessage("client.instance-admin.users.title"))}
 			</h1>
@@ -200,11 +204,11 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 				<label className="sr-only" htmlFor="instance-admin-user-search">
 					{t(kernelMessage("client.instance-admin.users.search-label"))}
 				</label>
-				<input
+				<TextField
 					type="search"
 					value={search}
 					ref={searchInput}
-					className="ui-field-input"
+					className="w-full"
 					id="instance-admin-user-search"
 					onChange={(event) => setSearch(event.currentTarget.value)}
 					placeholder={t(kernelMessage("client.instance-admin.users.search-placeholder"))}

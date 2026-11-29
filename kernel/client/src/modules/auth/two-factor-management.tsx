@@ -1,7 +1,7 @@
 import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { Button, Field, FieldMessage, TextField } from "@ryot-app/plugin-ui-sdk";
 import { createErrorVisibility, useForm } from "@tanstack/react-form";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -269,11 +269,7 @@ function ActionButton(props: {
 
 	return (
 		<div className="ui-stack">
-			{serverError && (
-				<p role="alert" className="ui-field-error">
-					{t(serverError)}
-				</p>
-			)}
+			{serverError && <FieldMessage>{t(serverError)}</FieldMessage>}
 			<Button type="button" onClick={run} variant="primary" className="w-full" disabled={pending}>
 				{t(pending ? props.pending : props.submit)}
 			</Button>
@@ -323,37 +319,31 @@ function TotpCodeForm(props: {
 				]}
 			>
 				{(field) => (
-					<label className="ui-field-label">
-						<span>{t(kernelMessage("client.auth.two-factor.authenticator-code"))}</span>
-						<input
-							autoFocus
-							name="code"
-							value={field.value}
-							inputMode="numeric"
-							autoCapitalize="none"
-							onBlur={field.handleBlur}
-							className="ui-field-input"
-							autoComplete="one-time-code"
-							aria-invalid={field.errors.length > 0}
-							aria-describedby={field.errors.length > 0 ? "code-error" : undefined}
-							onChange={(event) => {
-								field.handleChange(event.currentTarget.value);
-								setServerError(undefined);
-							}}
-						/>
-						{field.errors[0] && (
-							<small role="alert" id="code-error" className="ui-field-error">
-								{field.errors[0].message}
-							</small>
+					<Field
+						error={field.errors[0]?.message}
+						label={t(kernelMessage("client.auth.two-factor.authenticator-code"))}
+					>
+						{(control) => (
+							<TextField
+								{...control}
+								autoFocus
+								name="code"
+								className="w-full"
+								value={field.value}
+								inputMode="numeric"
+								autoCapitalize="none"
+								onBlur={field.handleBlur}
+								autoComplete="one-time-code"
+								onChange={(event) => {
+									field.handleChange(event.currentTarget.value);
+									setServerError(undefined);
+								}}
+							/>
 						)}
-					</label>
+					</Field>
 				)}
 			</form.Field>
-			{serverError && (
-				<p role="alert" className="ui-field-error">
-					{t(serverError)}
-				</p>
-			)}
+			{serverError && <FieldMessage>{t(serverError)}</FieldMessage>}
 			<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
 				{([canSubmit, isSubmitting]) => (
 					<Button type="submit" variant="primary" className="w-full" disabled={!canSubmit}>

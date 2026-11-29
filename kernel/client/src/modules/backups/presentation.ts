@@ -14,7 +14,6 @@ import {
 	determinateRunProgress,
 	isTerminalRunStatus,
 	type RunProgress,
-	type RunProgressValue,
 } from "#/modules/ui/run/run-status";
 
 type Translate = (message: Message) => Text;
@@ -58,23 +57,8 @@ export const backupRunProgress = (
 		? { kind: "indeterminate", label: t(kernelMessage("client.backups.preparing")) }
 		: determinateRunProgress(formatters, run.progress);
 
-export const backupRunProgressValue = (
-	t: Translate,
-	formatters: Formatters,
-	run: BackupRunProgress,
-): RunProgressValue => {
-	const progress = backupRunProgress(t, formatters, run);
-	return progress.kind === "indeterminate"
-		? { text: progress.label }
-		: {
-				min: 0,
-				max: 100,
-				now: progress.percent,
-				text: t(
-					kernelMessage("client.backups.progress-done", { fraction: progress.percent / 100 }),
-				),
-			};
-};
+export const backupRunProgressText = (t: Translate, percent: number) =>
+	t(kernelMessage("client.backups.progress-done", { fraction: percent / 100 }));
 
 export const backupExpiryLabel = (
 	run: Pick<BackupRunItem, "expiresAt">,

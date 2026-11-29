@@ -55,7 +55,6 @@ export function ImportStartWizard(props: {
 	} as const satisfies WizardStepHeadings;
 	const pickerCopy = {
 		searchLabel: t(kernelMessage("client.ui.wizard.service.search")),
-		loadingLabel: t(kernelMessage("client.ui.wizard.service.loading")),
 		emptyDetail: t(kernelMessage("client.imports.wizard.empty-detail")),
 		emptyTitle: t(kernelMessage("client.ui.wizard.service.empty-title")),
 		errorTitle: t(kernelMessage("client.ui.wizard.service.error-title")),

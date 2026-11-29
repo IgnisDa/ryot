@@ -1,4 +1,5 @@
 import { useT } from "@ryot-app/i18n/react";
+import { Eyebrow } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";
 
@@ -27,14 +28,7 @@ export function SettingsSectionNav(props: SettingsSectionNavProps) {
 					aria-label={t(group.label)}
 					className={clsx("flex flex-col", isIndex ? "gap-2" : "gap-1")}
 				>
-					<span
-						className={clsx(
-							"text-[11px] font-medium uppercase tracking-[0.8px] text-text-subtle",
-							isIndex ? "px-4" : "px-3",
-						)}
-					>
-						{t(group.label)}
-					</span>
+					<Eyebrow className={isIndex ? "px-4" : "px-3"}>{t(group.label)}</Eyebrow>
 					<div
 						className={clsx(
 							"flex flex-col",

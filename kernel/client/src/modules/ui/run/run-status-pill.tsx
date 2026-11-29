@@ -1,6 +1,6 @@
 import { useT } from "@ryot-app/i18n/react";
+import { Badge } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import clsx from "clsx";
 
 import {
 	type PresentedRunStatus,
@@ -15,25 +15,23 @@ const toneClassName: Record<RunStatusTone, string> = {
 	muted: "text-text-muted",
 };
 
+export function RunStatusPill(props: { readonly status: PresentedRunStatus }) {
+	const t = useT();
+	const pill = runStatusPill(props.status);
+	return (
+		<Badge variant="outline" className={toneClassName[pill.tone]}>
+			<AppIcon size={12} name={pill.icon} />
+			{t(pill.label)}
+		</Badge>
+	);
+}
+
 export function RunStatusGlyph(props: { readonly status: PresentedRunStatus }) {
 	const t = useT();
 	const pill = runStatusPill(props.status);
 	return (
 		<span role="img" className="shrink-0" aria-label={t(pill.label)}>
 			<AppIcon size={16} name={pill.icon} className={toneClassName[pill.tone]} />
-		</span>
-	);
-}
-
-export function RunStatusPill(props: { readonly status: PresentedRunStatus }) {
-	const t = useT();
-	const pill = runStatusPill(props.status);
-	return (
-		<span className="flex h-6 items-center gap-1.5 rounded-full border border-border px-2">
-			<AppIcon size={12} name={pill.icon} className={toneClassName[pill.tone]} />
-			<span className={clsx("text-[11px] font-medium", toneClassName[pill.tone])}>
-				{t(pill.label)}
-			</span>
 		</span>
 	);
 }

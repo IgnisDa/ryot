@@ -9,7 +9,12 @@ import {
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
-import { DestructiveConfirmation, Menu, type MenuItem } from "@ryot-app/plugin-ui-sdk";
+import {
+	DestructiveConfirmation,
+	Menu,
+	type MenuItem,
+	StatusMessage,
+} from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { type SchemaFormValues, useSchemaForm } from "@ryot-app/plugin-ui-sdk/schema-form";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
@@ -91,10 +96,9 @@ function IntegrationPending() {
 	const t = useT();
 	return (
 		<IntegrationFrame title={t(kernelMessage("client.route.settings.integration.title"))}>
-			<StatusState
-				className="py-16"
-				detail={t(kernelMessage("client.route.settings.integration.loading"))}
-			/>
+			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+				{t(kernelMessage("client.route.settings.integration.loading"))}
+			</StatusMessage>
 		</IntegrationFrame>
 	);
 }

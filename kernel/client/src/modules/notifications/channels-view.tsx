@@ -4,6 +4,8 @@ import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import {
 	Button,
 	DestructiveConfirmation,
+	EmptyState,
+	Eyebrow,
 	LoadMoreButton,
 	StatusMessage,
 	Switch,
@@ -20,7 +22,6 @@ import {
 	notificationChannelDetail,
 } from "#/modules/notifications/presentation";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
-import { StatusState } from "#/modules/ui/status-state";
 
 export const NOTIFICATION_CHANNELS_LOAD_ERROR = {
 	title: kernelMessage("client.notifications.load-error.title"),
@@ -87,11 +88,10 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 				</Button>
 			)}
 			{ready === undefined ? (
-				<StatusState
-					className="py-12"
+				<EmptyState
+					icon={<AppIcon size={20} name="inbox" />}
 					title={t(kernelMessage("client.notifications.empty.title"))}
-					detail={t(kernelMessage("client.notifications.empty.detail"))}
-					icon={<AppIcon size={40} name="inbox" className="text-text-subtle" />}
+					description={t(kernelMessage("client.notifications.empty.detail"))}
 					action={
 						<Button
 							type="button"
@@ -107,9 +107,7 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 			) : (
 				<div className="flex flex-col gap-2">
 					<div className="flex items-center justify-between">
-						<span className="text-[11px] font-medium uppercase tracking-[0.8px] text-text-subtle">
-							{t(kernelMessage("client.notifications.channels"))}
-						</span>
+						<Eyebrow>{t(kernelMessage("client.notifications.channels"))}</Eyebrow>
 						<Button
 							type="button"
 							variant="secondary"

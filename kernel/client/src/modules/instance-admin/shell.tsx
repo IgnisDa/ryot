@@ -1,7 +1,7 @@
 import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button } from "@ryot-app/plugin-ui-sdk";
+import { Button, Eyebrow, Field, TextField } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
@@ -134,7 +134,9 @@ function InstanceAdminTokenGate(props: {
 				aria-labelledby="instance-admin-title"
 				className="mx-auto w-[min(100%,460px)] md:mx-0"
 			>
-				<p className="ui-overline">{t(kernelMessage("client.instance-admin.shell.overline"))}</p>
+				<Eyebrow as="p" tone="accent" className="mb-2">
+					{t(kernelMessage("client.instance-admin.shell.overline"))}
+				</Eyebrow>
 				<h1 className="ui-heading" id="instance-admin-title">
 					{t(kernelMessage("client.instance-admin.shell.title"))}
 				</h1>
@@ -154,30 +156,27 @@ function InstanceAdminTokenGate(props: {
 					unlock();
 				}}
 			>
-				<label className="ui-field-label">
-					{t(kernelMessage("client.instance-admin.shell.token-label"))}
-					<input
-						required
-						autoFocus
-						value={token}
-						type="password"
-						autoComplete="off"
-						className="ui-field-input"
-						aria-invalid={error !== undefined}
-						aria-describedby={error ? "instance-admin-token-error" : undefined}
-						onChange={(event) => {
-							setToken(event.currentTarget.value);
-							setError(undefined);
-						}}
-					/>
-				</label>
-				<div aria-live="polite" className="flex min-h-11 items-center">
-					{error && (
-						<p role="alert" id="instance-admin-token-error" className="ui-form-status text-danger">
-							{t(error)}
-						</p>
+				<Field
+					className="mb-4"
+					error={error === undefined ? undefined : t(error)}
+					label={t(kernelMessage("client.instance-admin.shell.token-label"))}
+				>
+					{(control) => (
+						<TextField
+							{...control}
+							required
+							autoFocus
+							value={token}
+							type="password"
+							autoComplete="off"
+							className="w-full"
+							onChange={(event) => {
+								setToken(event.currentTarget.value);
+								setError(undefined);
+							}}
+						/>
 					)}
-				</div>
+				</Field>
 				<Button type="submit" variant="primary" className="w-full" disabled={submitting}>
 					{t(
 						kernelMessage(

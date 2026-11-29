@@ -1,7 +1,14 @@
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { formatError } from "@ryot-app/plugin-client-sdk/react";
-import { Button, LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import {
+	Badge,
+	Button,
+	EmptyState,
+	Eyebrow,
+	LoadMoreButton,
+	StatusMessage,
+} from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import type { IntegrationSummary } from "@ryot-app/ryotql-recipes/integrations";
 import { Link } from "@tanstack/react-router";
@@ -17,7 +24,6 @@ import {
 import { integrationLotLabel } from "#/modules/integrations/provider-selection";
 import { PreferenceRow } from "#/modules/settings/preferences-form";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
-import { StatusState } from "#/modules/ui/status-state";
 
 export type IntegrationPauseState = {
 	readonly paused: boolean;
@@ -90,11 +96,10 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 				</Button>
 			)}
 			{ready === undefined ? (
-				<StatusState
-					className="py-12"
+				<EmptyState
+					icon={<AppIcon size={20} name="globe" />}
 					title={t(kernelMessage("client.integrations.list.empty-title"))}
-					detail={t(kernelMessage("client.integrations.list.empty-detail"))}
-					icon={<AppIcon size={40} name="globe" className="text-text-subtle" />}
+					description={t(kernelMessage("client.integrations.list.empty-detail"))}
 					action={
 						<Button
 							type="button"
@@ -110,9 +115,7 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 			) : (
 				<div className="flex flex-col gap-2">
 					<div className="flex items-center justify-between">
-						<span className="text-[11px] font-medium uppercase tracking-[0.8px] text-text-subtle">
-							{t(kernelMessage("client.integrations.list.connected"))}
-						</span>
+						<Eyebrow>{t(kernelMessage("client.integrations.list.connected"))}</Eyebrow>
 						<Button
 							type="button"
 							variant="secondary"
@@ -238,9 +241,7 @@ function IntegrationRow(props: {
 					)}
 				</span>
 			</span>
-			<span className="rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-medium text-text-muted">
-				{t(integrationLotLabel(props.integration.lot))}
-			</span>
+			<Badge variant="outline">{t(integrationLotLabel(props.integration.lot))}</Badge>
 			<AppIcon size={16} name="chevron-right" className="shrink-0 text-text-subtle" />
 		</Link>
 	);

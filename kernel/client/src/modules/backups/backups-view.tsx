@@ -1,6 +1,6 @@
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import { Button, EmptyState, Eyebrow, ProgressBar, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import type { BackupRunItem } from "@ryot-app/ryotql-recipes/backups";
 import clsx from "clsx";
@@ -11,19 +11,17 @@ import {
 	backupRunKindLabel,
 	backupRunOutcomeLabel,
 	backupRunProgress,
-	backupRunProgressValue,
+	backupRunProgressText,
 	canDeleteBackupRun,
 	canDownloadBackupRun,
 	liveBackupRun,
 } from "#/modules/backups/presentation";
-import { RunProgressBar } from "#/modules/ui/run/run-progress-bar";
 import {
 	formatRelativeTime,
 	runHistoryCaption,
 	runStartedLabel,
 } from "#/modules/ui/run/run-status";
 import { RunStatusGlyph, RunStatusPill } from "#/modules/ui/run/run-status-pill";
-import { StatusState } from "#/modules/ui/status-state";
 
 export const BACKUP_LOAD_ERROR = {
 	title: kernelMessage("client.backups.load-error.title"),
@@ -101,11 +99,10 @@ export function BackupsView(props: BackupsViewProps) {
 			)}
 			{live === undefined ? null : <LiveBackupRunCard run={live} nowMs={props.nowMs} />}
 			{props.state.status !== "empty" ? null : (
-				<StatusState
-					className="py-12"
+				<EmptyState
+					icon={<AppIcon size={20} name="archive" />}
 					title={t(kernelMessage("client.backups.empty.title"))}
-					detail={t(kernelMessage("client.backups.empty.detail"))}
-					icon={<AppIcon size={40} name="archive" className="text-text-subtle" />}
+					description={t(kernelMessage("client.backups.empty.detail"))}
 					action={
 						<Button
 							type="button"
@@ -124,9 +121,7 @@ export function BackupsView(props: BackupsViewProps) {
 			)}
 			{props.state.status === "empty" || historyRuns.length === 0 ? null : (
 				<div className="flex flex-col gap-2">
-					<span className="text-[11px] font-medium uppercase tracking-[0.8px] text-text-subtle">
-						{t(kernelMessage("client.backups.recent"))}
-					</span>
+					<Eyebrow>{t(kernelMessage("client.backups.recent"))}</Eyebrow>
 					<div>
 						{historyRuns.map((run, index) => (
 							<BackupHistoryRow
@@ -159,11 +154,17 @@ function LiveBackupRunCard(props: { readonly nowMs: number; readonly run: Backup
 				<RunStatusPill status={props.run.status} />
 			</div>
 			<div className="flex flex-col gap-2">
-				<RunProgressBar
-					label={label}
-					progress={progress}
-					value={backupRunProgressValue(t, formatters, props.run)}
-				/>
+				{progress.kind === "indeterminate" ? (
+					<ProgressBar indeterminate tone="accent" label={label} valueText={progress.label} />
+				) : (
+					<ProgressBar
+						max={100}
+						tone="accent"
+						label={label}
+						value={progress.percent}
+						valueText={backupRunProgressText(t, progress.percent)}
+					/>
+				)}
 				<div className="flex items-center justify-between gap-3">
 					<span className="text-xs text-text-subtle">
 						{runStartedLabel(formatters, t, props.run, props.nowMs)}

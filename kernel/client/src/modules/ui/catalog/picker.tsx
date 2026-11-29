@@ -1,7 +1,7 @@
 import { useT } from "@ryot-app/i18n/react";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button, TextField } from "@ryot-app/plugin-ui-sdk";
+import { Badge, EmptyState, Eyebrow, StatusMessage, TextField } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useState } from "react";
@@ -11,7 +11,7 @@ import {
 	type CatalogEntry,
 	groupCatalogEntries,
 } from "#/modules/ui/catalog/selection";
-import { StatusState } from "#/modules/ui/status-state";
+import { LoadErrorState } from "#/modules/ui/load-error-state";
 
 export type CatalogPickerState<Source> =
 	| { readonly status: "empty" }
@@ -25,7 +25,6 @@ export type CatalogPickerCopy = {
 	readonly emptyDetail: Text;
 	readonly errorDetail: Text;
 	readonly searchLabel: Text;
-	readonly loadingLabel: Text;
 	readonly loadingDetail: Text;
 };
 
@@ -42,37 +41,26 @@ export function CatalogPicker<Source>(props: {
 
 	if (props.state.status === "loading") {
 		return (
-			<StatusState
-				className="py-12"
-				detail={props.copy.loadingDetail}
-				icon={<span role="status" aria-label={props.copy.loadingLabel} />}
-			/>
+			<StatusMessage tone="pending" className="py-12 text-center text-sm">
+				{props.copy.loadingDetail}
+			</StatusMessage>
 		);
 	}
 	if (props.state.status === "failed") {
 		return (
-			<StatusState
-				className="py-10"
-				detailTone="danger"
+			<LoadErrorState
+				onRetry={props.onRetry}
 				title={props.copy.errorTitle}
 				detail={props.copy.errorDetail}
-				action={
-					props.onRetry === undefined ? undefined : (
-						<Button type="button" variant="secondary" onClick={props.onRetry}>
-							{t(kernelMessage("common.action.try-again"))}
-						</Button>
-					)
-				}
 			/>
 		);
 	}
 	if (props.state.status === "empty") {
 		return (
-			<StatusState
-				className="py-12"
+			<EmptyState
 				title={props.copy.emptyTitle}
-				detail={props.copy.emptyDetail}
-				icon={<AppIcon size={36} name="inbox" className="text-text-subtle" />}
+				description={props.copy.emptyDetail}
+				icon={<AppIcon size={20} name="inbox" />}
 			/>
 		);
 	}
@@ -107,18 +95,15 @@ export function CatalogPicker<Source>(props: {
 				/>
 			</form>
 			{groups.length === 0 ? (
-				<StatusState
-					className="py-10"
+				<EmptyState
+					icon={<AppIcon size={20} name="search-x" />}
 					title={t(kernelMessage("client.ui.catalog.no-match-title"))}
-					detail={t(kernelMessage("client.ui.catalog.no-match-detail"))}
-					icon={<AppIcon size={36} name="search-x" className="text-text-subtle" />}
+					description={t(kernelMessage("client.ui.catalog.no-match-detail"))}
 				/>
 			) : (
 				groups.map((group) => (
 					<div key={group.key} className="flex flex-col gap-1.5">
-						<span className="text-[11px] font-medium uppercase tracking-[0.8px] text-text-subtle">
-							{group.heading}
-						</span>
+						<Eyebrow>{group.heading}</Eyebrow>
 						<div>
 							{group.entries.map((entry, index) => (
 								<CatalogOption
@@ -162,9 +147,7 @@ function CatalogOption(props: {
 					<span className="text-xs text-danger">{props.entry.requirement}</span>
 				)}
 			</span>
-			<span className="rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-medium text-text-muted">
-				{props.entry.badge}
-			</span>
+			<Badge variant="outline">{props.entry.badge}</Badge>
 			{props.entry.isAvailable ? (
 				<AppIcon size={16} name="chevron-right" className="shrink-0 text-text-subtle" />
 			) : null}

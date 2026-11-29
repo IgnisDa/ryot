@@ -2,7 +2,7 @@ import type { Message } from "@ryot-app/i18n/message";
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { useRyotMutation, useSchemaAssetUpload } from "@ryot-app/plugin-client-sdk/react";
-import { Button, FieldMessage, StatusMessage } from "@ryot-app/plugin-ui-sdk";
+import { Badge, Button, FieldMessage, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import {
 	type SchemaAssetUpload,
 	type SchemaFileUpload,
@@ -69,7 +69,6 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 	} as const satisfies WizardStepHeadings;
 	const pickerCopy = {
 		searchLabel: t(kernelMessage("client.ui.wizard.service.search")),
-		loadingLabel: t(kernelMessage("client.ui.wizard.service.loading")),
 		emptyTitle: t(kernelMessage("client.ui.wizard.service.empty-title")),
 		errorTitle: t(kernelMessage("client.ui.wizard.service.error-title")),
 		errorDetail: t(kernelMessage("client.ui.wizard.service.error-detail")),
@@ -276,9 +275,7 @@ function ReviewStep(props: {
 					<span className="min-w-0 flex-1 truncate text-base font-semibold text-text">
 						{t(props.provider.name)}
 					</span>
-					<span className="rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-medium text-text-muted">
-						{t(integrationLotLabel(props.provider.lot))}
-					</span>
+					<Badge variant="outline">{t(integrationLotLabel(props.provider.lot))}</Badge>
 				</div>
 				<SchemaReviewRowList rows={rows} />
 			</div>

@@ -3,7 +3,12 @@ import { useFormatters, useT } from "@ryot-app/i18n/react";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import { DestructiveConfirmation, Menu, type MenuItem } from "@ryot-app/plugin-ui-sdk";
+import {
+	DestructiveConfirmation,
+	Menu,
+	type MenuItem,
+	StatusMessage,
+} from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import type { ImportRunDetail } from "@ryot-app/ryotql-recipes/import-runs";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
@@ -86,18 +91,6 @@ function ImportRunLoaderError() {
 	);
 }
 
-function ImportRunPending() {
-	const t = useT();
-	return (
-		<ImportRunFrame title={t(kernelMessage("client.route.settings.import-run.title"))}>
-			<StatusState
-				className="py-16"
-				detail={t(kernelMessage("client.route.settings.import-run.loading"))}
-			/>
-		</ImportRunFrame>
-	);
-}
-
 function ImportRunLoadErrorBody(props: { readonly onRetry: () => void }) {
 	const t = useT();
 	return (
@@ -106,6 +99,17 @@ function ImportRunLoadErrorBody(props: { readonly onRetry: () => void }) {
 			title={t(kernelMessage("client.imports.run-load-error.title"))}
 			detail={t(kernelMessage("client.imports.run-load-error.detail"))}
 		/>
+	);
+}
+
+function ImportRunPending() {
+	const t = useT();
+	return (
+		<ImportRunFrame title={t(kernelMessage("client.route.settings.import-run.title"))}>
+			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+				{t(kernelMessage("client.route.settings.import-run.loading"))}
+			</StatusMessage>
+		</ImportRunFrame>
 	);
 }
 
@@ -303,10 +307,9 @@ function ImportRunRoute() {
 		);
 	} else if (detail.isPending) {
 		body = (
-			<StatusState
-				className="py-16"
-				detail={t(kernelMessage("client.route.settings.import-run.loading"))}
-			/>
+			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+				{t(kernelMessage("client.route.settings.import-run.loading"))}
+			</StatusMessage>
 		);
 	} else {
 		body = <ImportRunLoadErrorBody onRetry={detail.refetch} />;

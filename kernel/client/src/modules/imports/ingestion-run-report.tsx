@@ -1,15 +1,15 @@
 import type { Message } from "@ryot-app/i18n/message";
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { ProgressBar } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import type { ImportRunSummary } from "@ryot-app/ryotql-recipes/import-runs";
 
-import { RunProgressBar } from "#/modules/ui/run/run-progress-bar";
-import { determinateRunProgress, isTerminalRunStatus } from "#/modules/ui/run/run-status";
+import { isTerminalRunStatus } from "#/modules/ui/run/run-status";
 
 import {
 	importRunFailureNotice,
-	ingestionActivityProgressValue,
+	ingestionActivityProgressText,
 	ingestionBlockReasonMessage,
 } from "./run-presentation";
 
@@ -43,7 +43,7 @@ export function IngestionRunTechnicalDetails(props: { readonly run: ImportRunSum
 									}),
 								)}
 							</p>
-							<p>{ingestionActivityProgressValue(t, activity).text}</p>
+							<p>{ingestionActivityProgressText(t, activity)}</p>
 							<time className="text-xs" dateTime={activity.lastAdvancedAt}>
 								{t(
 									kernelMessage("client.imports.report.last-advancement", {
@@ -102,7 +102,7 @@ export function IngestionRunReport(props: {
 				)
 			: undefined;
 	const working = activity?.state === "running";
-	const progress = activity === undefined ? undefined : ingestionActivityProgressValue(t, activity);
+	const progress = activity === undefined ? undefined : ingestionActivityProgressText(t, activity);
 	const total = activity?.exactTotal ?? 0;
 	const showBar = working && total > 0 && progress !== undefined;
 	const statusMessage = completedWithIssues
@@ -188,13 +188,15 @@ export function IngestionRunReport(props: {
 					</p>
 				) : null}
 				{progress === undefined ? null : (
-					<p className="text-sm tabular-nums text-text-muted">{progress.text}</p>
+					<p className="text-sm tabular-nums text-text-muted">{progress}</p>
 				)}
 				{showBar ? (
-					<RunProgressBar
+					<ProgressBar
+						max={total}
+						tone="accent"
 						label={t(title)}
-						value={progress}
-						progress={determinateRunProgress(formatters, (activity.completed / total) * 100)}
+						valueText={progress}
+						value={activity.completed}
 					/>
 				) : null}
 			</div>

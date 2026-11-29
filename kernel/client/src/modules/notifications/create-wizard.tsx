@@ -7,7 +7,7 @@ import {
 	useRyotMutation,
 	useSchemaAssetUpload,
 } from "@ryot-app/plugin-client-sdk/react";
-import { Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
+import { Badge, Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
 import {
 	type SchemaAssetUpload,
 	SchemaForm,
@@ -63,7 +63,6 @@ export function NotificationChannelCreateWizard(props: {
 		errorTitle: t(kernelMessage("client.notifications.wizard.error-title")),
 		emptyDetail: t(kernelMessage("client.notifications.wizard.empty-detail")),
 		errorDetail: t(kernelMessage("client.notifications.wizard.error-detail")),
-		loadingLabel: t(kernelMessage("client.notifications.wizard.loading-label")),
 		loadingDetail: t(kernelMessage("client.notifications.wizard.loading-detail")),
 	};
 	const create = useRyotMutation(createNotificationChannelMutation);
@@ -248,9 +247,7 @@ function ReviewStep(props: {
 					<span className="min-w-0 flex-1 truncate text-base font-semibold text-text">
 						{formatDisplayText(t, props.definition.name)}
 					</span>
-					<span className="rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-medium text-text-muted">
-						{t(props.definition.badge)}
-					</span>
+					<Badge variant="outline">{t(props.definition.badge)}</Badge>
 				</div>
 				<SchemaReviewRowList rows={rows} />
 			</div>

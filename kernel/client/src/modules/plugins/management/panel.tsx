@@ -6,6 +6,7 @@ import {
 	Button,
 	DestructiveConfirmation,
 	entitlementActionLabel,
+	Eyebrow,
 	StatusMessage,
 } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
@@ -120,22 +121,20 @@ export function PluginManagementPanel(props: {
 	);
 }
 
+function DetailsSection(props: { readonly title: string; readonly children: ReactNode }) {
+	return (
+		<section className="flex flex-col gap-2">
+			<Eyebrow as="h3">{props.title}</Eyebrow>
+			{props.children}
+		</section>
+	);
+}
+
 function Feedback(props: { readonly feedback: undefined | PluginManagementFeedback }) {
 	return props.feedback === undefined ? null : (
 		<StatusMessage className="text-sm" tone={props.feedback.tone}>
 			{props.feedback.message}
 		</StatusMessage>
-	);
-}
-
-function DetailsSection(props: { readonly title: string; readonly children: ReactNode }) {
-	return (
-		<section className="flex flex-col gap-2">
-			<h3 className="text-[11px] font-medium uppercase tracking-[0.8px] text-text-subtle">
-				{props.title}
-			</h3>
-			{props.children}
-		</section>
 	);
 }
 

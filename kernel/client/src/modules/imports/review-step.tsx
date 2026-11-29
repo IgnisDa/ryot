@@ -1,6 +1,6 @@
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
+import { Badge, Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
 import type { SchemaFormValues } from "@ryot-app/plugin-ui-sdk/schema-form";
 import { toSchemaFormPayload } from "@ryot-app/plugin-ui-sdk/schema-form";
 
@@ -30,9 +30,9 @@ export function ImportReviewStep(props: {
 					<span className="min-w-0 flex-1 truncate text-base font-semibold text-text">
 						{t(props.source.name)}
 					</span>
-					<span className="rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-medium text-text-muted">
+					<Badge variant="outline">
 						{importSourceInputShape(t, formatters, props.source.inputSchema)}
-					</span>
+					</Badge>
 				</div>
 				<SchemaReviewRowList rows={rows} />
 			</div>

@@ -6,6 +6,7 @@ import {
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
+import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import type { IntegrationList } from "@ryot-app/ryotql-recipes/integrations";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
@@ -36,7 +37,6 @@ import {
 } from "#/modules/settings/preferences-service";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { useSearchParamModal } from "#/modules/ui/search-param-modal";
-import { StatusState } from "#/modules/ui/status-state";
 import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
 const listState = (page: IntegrationList): IntegrationListState =>
@@ -147,10 +147,9 @@ function IntegrationsRoute() {
 			title={t(kernelMessage("client.settings.section.integrations"))}
 		>
 			{state === undefined ? (
-				<StatusState
-					className="py-16"
-					detail={t(kernelMessage("client.route.settings.integrations.loading"))}
-				/>
+				<StatusMessage tone="pending" className="py-16 text-center text-sm">
+					{t(kernelMessage("client.route.settings.integrations.loading"))}
+				</StatusMessage>
 			) : (
 				<IntegrationsView
 					state={state}

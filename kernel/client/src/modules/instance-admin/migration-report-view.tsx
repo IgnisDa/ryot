@@ -2,7 +2,7 @@ import type { Formatters } from "@ryot-app/i18n/formatters";
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { nextPageCursor, paginationItems, usePagination } from "@ryot-app/plugin-client-sdk/react";
-import { Button, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
+import { Button, Eyebrow, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { Effect } from "effect";
@@ -58,7 +58,9 @@ export function MigrationReportView(props: {
 
 	return (
 		<section aria-labelledby="migration-report-title" className="ui-card w-full overflow-hidden">
-			<p className="ui-overline">{t(kernelMessage("client.settings.section.administration"))}</p>
+			<Eyebrow as="p" tone="accent" className="mb-2">
+				{t(kernelMessage("client.settings.section.administration"))}
+			</Eyebrow>
 			<h1 id="migration-report-title" className="font-display text-3xl font-semibold">
 				{t(kernelMessage("client.instance-admin.migration-report.title"))}
 			</h1>

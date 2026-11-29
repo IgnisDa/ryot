@@ -4,7 +4,7 @@ import type { Message } from "@ryot-app/i18n/message";
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { KERNEL_SHORTCUTS } from "@ryot-app/plugin-client-contract";
-import { ShortcutHint } from "@ryot-app/plugin-ui-sdk";
+import { Eyebrow, ShortcutHint } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
 import type {
@@ -271,9 +271,7 @@ function SidebarSection(props: {
 	return (
 		<section className="group flex flex-col gap-1">
 			<header className="flex items-center gap-2 px-1">
-				<h2 className="text-[11px] font-semibold tracking-[0.07em] text-text-subtle uppercase">
-					{t(props.title)}
-				</h2>
+				<Eyebrow as="h2">{t(props.title)}</Eyebrow>
 				{props.count !== undefined && (
 					<span className="text-[11px] text-text-subtle tabular-nums">{props.count}</span>
 				)}

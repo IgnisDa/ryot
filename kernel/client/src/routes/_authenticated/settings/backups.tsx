@@ -9,7 +9,7 @@ import {
 	useRyotInfiniteQuery,
 	useRyotMutation,
 } from "@ryot-app/plugin-client-sdk/react";
-import { DestructiveConfirmation, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
+import { DestructiveConfirmation, LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import {
 	type BackupRunItem,
 	type BackupRunsPage,
@@ -90,22 +90,21 @@ export const Route = createFileRoute("/_authenticated/settings/backups")({
 	}),
 });
 
-function BackupsPending() {
-	const t = useT();
-	return (
-		<BackupsFrame>
-			<StatusState
-				className="py-16"
-				detail={t(kernelMessage("client.route.settings.backups.loading"))}
-			/>
-		</BackupsFrame>
-	);
-}
-
 function BackupsRoute() {
 	const { server, runtime } = Route.useRouteContext();
 	const isDemo = useIsDemoSession(runtime.runSync(AuthService).session(server));
 	return isDemo ? <BackupsDemoProtected /> : <BackupsStandard />;
+}
+
+function BackupsPending() {
+	const t = useT();
+	return (
+		<BackupsFrame>
+			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+				{t(kernelMessage("client.route.settings.backups.loading"))}
+			</StatusMessage>
+		</BackupsFrame>
+	);
 }
 
 function BackupsFrame(props: { readonly children: ReactNode }) {

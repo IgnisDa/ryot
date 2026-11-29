@@ -14,15 +14,8 @@ export type PresentedRunStatus = ImportRunStatus | BackupRunStatus;
 
 export type RunStatusTone = "info" | "muted" | "danger" | "success";
 
-export type RunProgressValue = {
-	readonly text: string;
-	readonly now?: number;
-	readonly min?: number;
-	readonly max?: number;
-};
-
 export type RunProgress =
-	| { readonly label: string; readonly kind: "indeterminate" }
+	| { readonly label: Text; readonly kind: "indeterminate" }
 	| { readonly label: string; readonly percent: number; readonly kind: "determinate" };
 
 type RunDuration = { readonly status: PresentedRunStatus } & Pick<

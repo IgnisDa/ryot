@@ -1,7 +1,13 @@
 import { useFormatters, useT } from "@ryot-app/i18n/react";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button, LoadMoreButton } from "@ryot-app/plugin-ui-sdk";
+import {
+	Button,
+	EmptyState,
+	Eyebrow,
+	LoadMoreButton,
+	StatusMessage,
+} from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import type { ImportRunSummary } from "@ryot-app/ryotql-recipes/import-runs";
 import { Link } from "@tanstack/react-router";
@@ -19,7 +25,6 @@ import {
 	runStartedLabel,
 } from "#/modules/ui/run/run-status";
 import { RunStatusGlyph, RunStatusPill } from "#/modules/ui/run/run-status-pill";
-import { StatusState } from "#/modules/ui/status-state";
 
 import { IngestionRunReport } from "./ingestion-run-report";
 
@@ -58,7 +63,11 @@ export function ImportDataView(props: ImportDataViewProps) {
 		);
 	}
 	if (props.state.status === "loading") {
-		return <StatusState className="py-16" detail={t(kernelMessage("client.imports.loading"))} />;
+		return (
+			<StatusMessage tone="pending" className="py-16 text-center text-sm">
+				{t(kernelMessage("client.imports.loading"))}
+			</StatusMessage>
+		);
 	}
 	const ready = props.state.status === "ready" ? props.state : undefined;
 	const runs = ready?.runs ?? [];
@@ -87,11 +96,10 @@ export function ImportDataView(props: ImportDataViewProps) {
 				/>
 			)}
 			{ready === undefined ? (
-				<StatusState
-					className="py-12"
+				<EmptyState
+					icon={<AppIcon size={20} name="clipboard-list" />}
 					title={t(kernelMessage("client.imports.empty.title"))}
-					detail={t(kernelMessage("client.imports.empty.detail"))}
-					icon={<AppIcon size={40} name="clipboard-list" className="text-text-subtle" />}
+					description={t(kernelMessage("client.imports.empty.detail"))}
 					action={
 						<Button
 							type="button"
@@ -163,6 +171,47 @@ function LiveImportRunCard(props: {
 	);
 }
 
+function ImportHistory(props: {
+	readonly nowMs: number;
+	readonly hasMore: boolean;
+	readonly isFetching?: boolean;
+	readonly onShowOlder: () => void;
+	readonly sourceNames: SourceNames;
+	readonly isFetchingNextPage: boolean;
+	readonly runs: readonly ImportRunSummary[];
+}) {
+	const t = useT();
+	return (
+		<div className="flex flex-col gap-2">
+			<Eyebrow>{t(kernelMessage("client.imports.recent"))}</Eyebrow>
+			<div>
+				{props.runs.map((run, index) => (
+					<ImportHistoryRow
+						run={run}
+						key={run.id}
+						nowMs={props.nowMs}
+						isFirst={index === 0}
+						sourceName={importSourceName(t, run, props.sourceNames)}
+					/>
+				))}
+			</div>
+			{props.hasMore ? (
+				<LoadMoreButton
+					type="button"
+					variant="ghost"
+					onClick={props.onShowOlder}
+					disabled={props.isFetching}
+					isFetchingNextPage={props.isFetchingNextPage}
+					label={t(kernelMessage("client.imports.show-older"))}
+					aria-label={t(kernelMessage("client.imports.show-older"))}
+					loadingLabel={t(kernelMessage("client.imports.loading-older"))}
+					className="self-start py-2 text-sm font-medium text-accent-text"
+				/>
+			) : null}
+		</div>
+	);
+}
+
 function ImportHistoryRow(props: {
 	readonly nowMs: number;
 	readonly isFirst: boolean;
@@ -196,48 +245,5 @@ function ImportHistoryRow(props: {
 			</span>
 			<AppIcon size={16} name="chevron-right" className="shrink-0 text-text-subtle" />
 		</Link>
-	);
-}
-
-function ImportHistory(props: {
-	readonly nowMs: number;
-	readonly hasMore: boolean;
-	readonly isFetching?: boolean;
-	readonly onShowOlder: () => void;
-	readonly sourceNames: SourceNames;
-	readonly isFetchingNextPage: boolean;
-	readonly runs: readonly ImportRunSummary[];
-}) {
-	const t = useT();
-	return (
-		<div className="flex flex-col gap-2">
-			<span className="text-[11px] font-medium uppercase tracking-[0.8px] text-text-subtle">
-				{t(kernelMessage("client.imports.recent"))}
-			</span>
-			<div>
-				{props.runs.map((run, index) => (
-					<ImportHistoryRow
-						run={run}
-						key={run.id}
-						nowMs={props.nowMs}
-						isFirst={index === 0}
-						sourceName={importSourceName(t, run, props.sourceNames)}
-					/>
-				))}
-			</div>
-			{props.hasMore ? (
-				<LoadMoreButton
-					type="button"
-					variant="ghost"
-					onClick={props.onShowOlder}
-					disabled={props.isFetching}
-					isFetchingNextPage={props.isFetchingNextPage}
-					label={t(kernelMessage("client.imports.show-older"))}
-					aria-label={t(kernelMessage("client.imports.show-older"))}
-					loadingLabel={t(kernelMessage("client.imports.loading-older"))}
-					className="self-start py-2 text-sm font-medium text-accent-text"
-				/>
-			) : null}
-		</div>
 	);
 }
