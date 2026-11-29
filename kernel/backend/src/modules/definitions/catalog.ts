@@ -18,6 +18,7 @@ import { Context, Effect, Layer, Result } from "effect";
 import { lockPluginIngestionShared } from "#modules/plugins/packages/ingestion-fence";
 import { DatabaseSession } from "#platform/db/session";
 import { type WriteScope, writeState, WriteTransaction } from "#platform/db/write-transaction";
+import { compareNullableText } from "#platform/order";
 import * as schema from "#schema/tables/combined";
 
 export type PluginScope = "user" | "system";
@@ -182,19 +183,6 @@ const scopeRank = (scope: null | PluginScope) => {
 	return scope === "system" ? 1 : 2;
 };
 
-const compareText = (left: null | string, right: null | string) => {
-	if (left === right) {
-		return 0;
-	}
-	if (left === null) {
-		return 1;
-	}
-	if (right === null) {
-		return -1;
-	}
-	return left < right ? -1 : 1;
-};
-
 /** Kernel rows first (or last with `pluginsFirst`), then system and user plugins, by package and position. */
 export const catalogOrder =
 	(pluginsFirst = false) =>
@@ -202,7 +190,7 @@ export const catalogOrder =
 		const rank = scopeRank(left.pluginScope) - scopeRank(right.pluginScope);
 		return (
 			(pluginsFirst ? -rank : rank) ||
-			compareText(left.packageId, right.packageId) ||
+			compareNullableText(left.packageId, right.packageId) ||
 			left.position - right.position
 		);
 	};

@@ -15,6 +15,7 @@ import { Context, Effect, Layer } from "effect";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { builtinSavedViewRevision } from "#modules/definitions/catalog-relations";
 import { DatabaseSession } from "#platform/db/session";
+import { compareNullableText } from "#platform/order";
 import * as schema from "#schema/tables/combined";
 
 import type { SavedViewReorderPlan } from "./reorder";
@@ -33,23 +34,10 @@ type ListedSavedViewRow = Omit<
 	readonly defaultSortOrder: null | number;
 };
 
-const compareText = (left: null | string, right: null | string) => {
-	if (left === right) {
-		return 0;
-	}
-	if (left === null) {
-		return 1;
-	}
-	if (right === null) {
-		return -1;
-	}
-	return left < right ? -1 : 1;
-};
-
 const listedOrder = (left: ListedSavedViewRow, right: ListedSavedViewRow) =>
-	compareText(left.packageId, right.packageId) ||
+	compareNullableText(left.packageId, right.packageId) ||
 	left.sortOrder - right.sortOrder ||
-	compareText(left.slug, right.slug);
+	compareNullableText(left.slug, right.slug);
 
 const matchesReference = (reference: SavedViewReference) => (row: ListedSavedViewRow) =>
 	reference.kind === "custom"
@@ -295,8 +283,10 @@ export class SavedViewsRepository extends Context.Service<SavedViewsRepository>(
 				page?: { readonly limit: number; readonly afterId?: string | undefined },
 			) {
 				const rows = (yield* listEffective(userId))
-					.filter(({ id }) => page?.afterId === undefined || compareText(id, page.afterId) > 0)
-					.sort((left, right) => compareText(left.id, right.id))
+					.filter(
+						({ id }) => page?.afterId === undefined || compareNullableText(id, page.afterId) > 0,
+					)
+					.sort((left, right) => compareNullableText(left.id, right.id))
 					.slice(0, page?.limit);
 				return rows.map((row) =>
 					Object.assign(toListedSavedView(row), { pluginInstallationId: row.pluginInstallationId }),
