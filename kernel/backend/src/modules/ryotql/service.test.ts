@@ -51,6 +51,7 @@ import {
 	jsonPath,
 	kebabCase,
 	literal,
+	localDate,
 	localHour,
 	lt,
 	lte,
@@ -498,6 +499,90 @@ layer(makeServiceLayer())((test) => {
 	);
 
 	test.effect(
+		"joins a relationship's projection once after it, and its own join condition looks it up",
+		() =>
+			Effect.gen(function* () {
+				const entity = table("entity", "entity");
+				const link = table("relationship", "link");
+				const state = (alias: typeof link) =>
+					castText(jsonPath(column(alias, "projection"), "state"));
+				const service = yield* RyotQLService;
+				yield* service.executeForUser("user-1", null, "plugin", {
+					source: {
+						kind: "inline",
+						document: {
+							queries: {
+								entities: rows(entity, {
+									where: eq(state(link), literal("ready")),
+									fields: [field("id", column(entity, "id")), field("state", state(link))],
+									joins: [
+										join(
+											"inner",
+											link,
+											and(
+												eq(column(link, "sourceEntityId"), column(entity, "id")),
+												isNotNull(state(link)),
+											),
+										),
+									],
+								}),
+							},
+						},
+					},
+				});
+				const statement = (yield* (yield* RecordedStatements).statements).findLast((value) =>
+					value.includes('"relationship"'),
+				);
+				assert(statement);
+				expect(statement.match(/left join derived_value t1_joined on/g)).toHaveLength(1);
+				expect(statement).toContain(
+					`t1."source_entity_id" = t0."id" AND ((jsonb_path_query_first((select p.value from derived_value p where p.user_id = t1.user_id`,
+				);
+				expect(statement.match(/\(select p\.value from derived_value p/g)).toHaveLength(1);
+				expect(statement.match(/t1_joined\."value"/g)).toHaveLength(2);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"computes a local date that reads no row once per statement and a row's inline",
+		() =>
+			Effect.gen(function* () {
+				const entity = table("entity", "entity");
+				const occursAt = column(entity, "occursAt");
+				const timeZone = "Asia/Kolkata";
+				const service = yield* RyotQLService;
+				yield* service.executeForUser("user-1", null, "plugin", {
+					source: {
+						kind: "inline",
+						document: {
+							queries: {
+								entities: rows(entity, {
+									fields: [field("id", column(entity, "id"))],
+									where: or(
+										isNull(occursAt),
+										gte(occursAt, castDate(localDate(currentDate(), { timeZone }))),
+										lt(castDate(localDate(occursAt, { timeZone })), occursAt),
+									),
+								}),
+							},
+						},
+					},
+				});
+				const statement = (yield* (yield* RecordedStatements).statements).findLast((value) =>
+					value.includes("occurs_at"),
+				);
+				assert(statement);
+				expect(statement).toContain(`"occurs_at" >= (SELECT (to_char(`);
+				expect(statement).toMatch(
+					/OR \(to_char\(t0\."occurs_at" AT TIME ZONE \$\d+, 'YYYY-MM-DD'\)\)::timestamp with time zone < /,
+				);
+				expect(statement).not.toContain("cast_operand");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"compiles timezone-aware hour and year groups in SQL",
 		() =>
 			Effect.gen(function* () {
@@ -701,6 +786,7 @@ layer(makeServiceLayer())((test) => {
 				expect(statements[0]).toBe("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
 				expect(statements[1]).toContain("set_config('statement_timeout'");
 				expect(statements[1]).toContain("set_config('jit', 'off', true)");
+				expect(statements[1]).toContain("set_config('plan_cache_mode', 'force_custom_plan', true)");
 				expect(statements.slice(2)).toHaveLength(2);
 				expect(statements[2]).toMatch(/"user_id" = \$\d+ OR "user_id" IS NULL/);
 				expect(statements[2]).not.toContain("COUNT(*)");

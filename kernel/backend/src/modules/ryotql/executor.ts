@@ -43,6 +43,7 @@ import {
 	type PhysicalCatalogTable,
 	physicalJsonElementsTable,
 	type RyotQLExecutionScope,
+	sourceJoinAlias,
 } from "./catalog";
 import {
 	type AliasScope,
@@ -59,6 +60,7 @@ import {
 	planQuery,
 	planScopes,
 	type QuerySet,
+	readsRow,
 	referencedGroups,
 } from "./planner";
 
@@ -73,6 +75,8 @@ type Context = {
 	readonly scope: PlannedScope;
 	readonly elementDepth: number;
 	readonly element: string | undefined;
+	/** SQL aliases whose table source's join does not follow them yet. */
+	readonly unjoined?: ReadonlySet<string>;
 };
 type CursorValue =
 	| { readonly value: null; readonly kind: "null" }
@@ -118,6 +122,13 @@ const ownerScope = (scope: PlannedScope, alias: string): PlannedScope => {
 
 const resolveField = (scope: AliasScope, alias: string, field: string) =>
 	resolveCatalogField(lookupTable(scope, alias).table, field, scope.execution);
+
+/** The column of the table source's join that supplies `field` here, once that join follows it. */
+const joinedColumn = (
+	field: { readonly joined?: string },
+	table: { readonly sqlAlias: string },
+	ctx: Context,
+) => (ctx.unjoined?.has(table.sqlAlias) === true ? undefined : field.joined);
 
 const expressionKind = (expr: ScalarExpression, scope: AliasScope): ScalarKind => {
 	const kind = scalarExpressionKind(expr, scope, kindResolver);
@@ -178,15 +189,21 @@ const isCanonicalTimestamp = (value: string) => {
 	return dateOnly ? canonical.startsWith(`${value}T`) : canonical === value;
 };
 
-const inlineCastOperand = (expr: ScalarExpression, scope: AliasScope): boolean => {
+const inlineCastOperand = (expr: ScalarExpression, ctx: Context): boolean => {
 	if (expr.type === "literal" || expr.type === "jsonElement") {
 		return true;
 	}
 	if (expr.type === "jsonPath") {
-		return inlineCastOperand(expr.expr, scope);
+		return inlineCastOperand(expr.expr, ctx);
 	}
+	if (expr.type !== "column") {
+		return false;
+	}
+	const field = resolveField(ctx.scope, expr.tableAlias, expr.field);
 	return (
-		expr.type === "column" && resolveField(scope, expr.tableAlias, expr.field)?.column !== undefined
+		field?.column !== undefined ||
+		(field !== undefined &&
+			joinedColumn(field, lookupTable(ctx.scope, expr.tableAlias), ctx) !== undefined)
 	);
 };
 
@@ -196,7 +213,7 @@ const bindCastOperand = (
 	operand: SqlFragment,
 	cast: (value: SqlFragment) => SqlFragment,
 ) =>
-	inlineCastOperand(expr, ctx.scope)
+	inlineCastOperand(expr, ctx)
 		? cast(operand)
 		: // Subquery operands stay bound; scalar columns must remain visible to join planning.
 			sql`(SELECT ${cast(sql.raw("cast_operand.value"))} FROM (SELECT ${operand} AS value OFFSET 0) cast_operand)`;
@@ -277,7 +294,9 @@ const compileCast = (
 	}
 	// A local date renders as a valid date or null, so its cast needs no check.
 	if (expr.target === "date" && expr.expr.type === "localDate") {
-		return sql`(${compileExpression(expr.expr, ctx)})::timestamp with time zone`;
+		const date = sql`(${compileExpression(expr.expr, ctx)})::timestamp with time zone`;
+		// A filter would otherwise format a date that reads no row again for every row.
+		return readsRow(expr.expr) ? date : sql`(SELECT ${date})`;
 	}
 	if (
 		expr.target === "date" &&
@@ -540,6 +559,10 @@ const compileExpression = (expr: ScalarExpression, ctx: Context): SqlFragment =>
 	const field = resolveCatalogField(table.table, expr.field, ctx.scope.execution);
 	if (!field) {
 		throw new Error(`RyotQL compiler received unknown field '${expr.field}'`);
+	}
+	const joined = joinedColumn(field, table, ctx);
+	if (joined !== undefined) {
+		return sql`${sql.raw(sourceJoinAlias(table.sqlAlias))}.${sql.identifier(joined)}`;
 	}
 	const execution = ctx.scope.execution;
 	return field.resolve({
@@ -908,6 +931,7 @@ const catalogSource = (table: PlannedTable, execution: RyotQLExecutionScope) => 
 			source,
 			relation,
 			fields: table.fields,
+			alias: table.sqlAlias,
 			userId: execution.type === "user" ? execution.userId : null,
 		}) ?? { ctes: {}, from: source }
 	);
@@ -917,6 +941,9 @@ const tableSource = (scope: PlannedScope, alias: string, table: PlannedTable) =>
 	const hoisted = scope.hoisted.get(alias);
 	return hoisted ? identifier(hoisted.name) : catalogSource(table, scope.execution).from;
 };
+
+const sourceJoin = (scope: PlannedScope, table: PlannedTable) =>
+	catalogSource(table, scope.execution).join ?? sql``;
 
 const statementCtes = (root: PlannedScope) => {
 	const ctes = new Map<string, SqlFragment>();
@@ -932,9 +959,14 @@ const statementCtes = (root: PlannedScope) => {
 		}
 	}
 	for (const scope of scopes) {
-		const ctx: Context = { ...rootContext(scope), fused: false, hoisted: false };
 		for (const [alias, hoisted] of scope.hoisted) {
 			const table = lookupTable(scope, alias);
+			const ctx: Context = {
+				...rootContext(scope),
+				fused: false,
+				hoisted: false,
+				unjoined: new Set([table.sqlAlias]),
+			};
 			const columns = [
 				sql.raw(`${table.sqlAlias}.*`),
 				...[...hoisted.keys.values()].map(
@@ -1014,7 +1046,11 @@ const querySetSql = (
 		}
 		const joined = lookupTable(scope, join.table.alias);
 		const joinType = join.type === "inner" ? sql`INNER JOIN` : sql`LEFT JOIN`;
-		return sql`${joinType} ${tableSource(scope, join.table.alias, joined)} ${sql.raw(joined.sqlAlias)} ON ${condition(join.on, joinCtx)}`;
+		const onCtx: Context = {
+			...joinCtx,
+			unjoined: new Set([...(ctx.unjoined ?? []), joined.sqlAlias]),
+		};
+		return sql`${joinType} ${tableSource(scope, join.table.alias, joined)} ${sql.raw(joined.sqlAlias)} ON ${condition(join.on, onCtx)} ${sourceJoin(scope, joined)}`;
 	});
 	const included = <Group>(groups: ReadonlyMap<string, Group>) =>
 		[...groups].flatMap(([key, group]) =>
@@ -1055,7 +1091,7 @@ const querySetSql = (
 		...additionalConditions,
 	];
 	return sql`
-		FROM ${rootSource} ${sql.raw(root.sqlAlias)}
+		FROM ${rootSource} ${sql.raw(root.sqlAlias)} ${sourceJoin(scope, root)}
 		${sql.join(joins, sql` `)}
 		${sql.join(ordered, sql` `)}
 		${conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``}
