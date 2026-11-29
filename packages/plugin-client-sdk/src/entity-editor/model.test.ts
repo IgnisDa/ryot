@@ -72,7 +72,7 @@ describe("entity editor model", () => {
 
 	it("builds a trimmed submission carrying relationship properties", () => {
 		const submission = buildSubmission({
-			name: "  Curl ",
+			name: "  Sample ",
 			properties: { title: "x" },
 			target: { kind: "create" },
 			relationships: { "part-targets": [] },
@@ -83,7 +83,7 @@ describe("entity editor model", () => {
 		});
 
 		expect(submission).toMatchObject({
-			name: "Curl",
+			name: "Sample",
 			target: { kind: "create" },
 			relationships: [{ targets: [], relationshipSchemaSlug: "part-targets" }],
 			entitySchema: { slug: "part", owner: { kind: "plugin", pluginId: "plugin-1" } },

@@ -17,7 +17,7 @@ export const browserDataSources = document({
 		orderBy: [ascending(column(entity, "name"))],
 		fields: [
 			field("name", column(entity, "name")),
-			field("year", jsonPath(column(entity, "properties"), "publishYear")),
+			field("year", jsonPath(column(entity, "properties"), "year")),
 			field("status", jsonPath(column(entity, "properties"), "status")),
 			field("image", jsonPath(column(entity, "properties"), "images", 0)),
 		],
@@ -54,12 +54,12 @@ export const browserSettings = {
 const subject = table("entity", "subject");
 
 const browseMessages = {
-	"browse.read": "Read",
 	"browse.year": "Year",
 	"browse.status": "Status",
-	"browse.unread": "Unread",
+	"browse.current": "Current",
 	"browse.authors": "Authors",
-	"browse.release-year": "Release year",
+	"browse.archived": "Archived",
+	"browse.start-year": "Start year",
 	"browse.oldest-first": "Oldest first",
 	"browse.newest-first": "Newest first",
 } as const;
@@ -91,8 +91,8 @@ export const browserBrowse = {
 				label: browseText("status"),
 				expression: jsonPath(column(subject, "properties"), "status"),
 				choices: [
-					{ value: "read", label: browseText("read") },
-					{ value: "unread", label: browseText("unread") },
+					{ value: "archived", label: browseText("archived") },
+					{ value: "current", label: browseText("current") },
 				],
 			},
 			{
@@ -100,10 +100,10 @@ export const browserBrowse = {
 				kind: "value",
 				type: "number",
 				label: browseText("year"),
-				expression: jsonPath(column(subject, "properties"), "publishYear"),
+				expression: jsonPath(column(subject, "properties"), "year"),
 				sort: {
 					defaultDirection: "desc",
-					label: browseText("release-year"),
+					label: browseText("start-year"),
 					ascending: browseText("oldest-first"),
 					descending: browseText("newest-first"),
 				},
@@ -257,7 +257,7 @@ export const browserPage = (
 const event = table("event", "event");
 
 export const resultsDataSources = document({
-	readingLog: rows(event, {
+	entryLog: rows(event, {
 		limit: 10,
 		orderBy: [ascending(column(event, "occurredAt"))],
 		fields: [
@@ -270,7 +270,7 @@ export const resultsDataSources = document({
 
 export const resultsSettings = {
 	pageSize: 10,
-	sourceName: "readingLog",
+	sourceName: "entryLog",
 	rowKeyFields: ["entityId", "occurredAt"],
 	entityLink: { entityIdField: "entityId" },
 	columns: [

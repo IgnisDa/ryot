@@ -1908,7 +1908,7 @@ layer(makeServiceLayer())((test) => {
 						fields: [
 							field("eventId", column(event, "id")),
 							field(
-								"isMonitored",
+								"isLinked",
 								exists(relationship, {
 									where: eq(column(relationship, "sourceEntityId"), column(entity, "id")),
 								}),
@@ -1931,8 +1931,8 @@ layer(makeServiceLayer())((test) => {
 						signalSchemaSlugs: [],
 						entitySchemaSlugs: ["item"],
 						pluginId: PluginId.make("example-id"),
+						relationshipSchemaSlugs: ["example-link"],
 						packageId: PluginPackageId.make("test/example"),
-						relationshipSchemaSlugs: ["example-monitoring"],
 						pluginRevisionId: PluginRevisionId.make("example-revision"),
 						eventSchemas: [{ entitySchemaSlug: "item", eventSchemaSlug: "review" }],
 					},

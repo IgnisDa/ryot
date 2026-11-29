@@ -233,7 +233,7 @@ const systemPluginScope: PluginSchemaScope = {
 	eventSchemas: [],
 	signalSchemaSlugs: [],
 	entitySchemaSlugs: ["example"],
-	relationshipSchemaSlugs: ["example-monitoring"],
+	relationshipSchemaSlugs: ["example-link"],
 };
 
 const systemPluginRevision = {
@@ -854,7 +854,7 @@ describe("getCurrentIntegration", () => {
 	const changedSettings = {
 		minimumProgress: 20,
 		maximumProgress: 90,
-		providerSpecifics: { filter: "show", provider: "tvdb", kind: "lambda_yank" },
+		providerSpecifics: { filter: "entry", provider: "other", kind: "lambda_yank" },
 	};
 	let liveIntegrationSettings = {
 		minimumProgress: 1,
@@ -891,7 +891,7 @@ describe("getCurrentIntegration", () => {
 					liveIntegrationSettings = {
 						minimumProgress: 30,
 						maximumProgress: 70,
-						providerSpecifics: { provider: "tvdb", filter: "changed", kind: "lambda_yank" },
+						providerSpecifics: { provider: "other", filter: "changed", kind: "lambda_yank" },
 					};
 					const activeRun = yield* readForRun("run-1");
 					const nextRun = yield* readForRun("run-2");
@@ -909,8 +909,8 @@ describe("getCurrentIntegration", () => {
 					expect(activeRun.minimumProgress).toBe(10);
 					expect(activeRun.maximumProgress).toBe(80);
 					expect(nextRun.providerSpecifics).toEqual({
-						filter: "show",
-						provider: "tvdb",
+						filter: "entry",
+						provider: "other",
 						kind: "lambda_yank",
 					});
 					expect(nextRun.minimumProgress).toBe(20);
@@ -1291,7 +1291,7 @@ describe("executeRyotql", () => {
 								entitySchemaSlugs: ["example"],
 								pluginId: systemPluginRevision.id,
 								packageId: systemPluginRevision.packageId,
-								relationshipSchemaSlugs: ["example-monitoring"],
+								relationshipSchemaSlugs: ["example-link"],
 								pluginRevisionId: systemPluginRevision.revisionId,
 							},
 						},

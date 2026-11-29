@@ -30,7 +30,7 @@ const ratingSettings = {
 const mountRatings = (userPreferences?: PluginUserPreferences) =>
 	mountBrowsingPage(ResultsTablePage, {
 		userPreferences,
-		location: routeLocation("/v/reading-log", ""),
+		location: routeLocation("/v/entry-log", ""),
 		description: {
 			sort: [],
 			parameters: { fields: {} },
@@ -41,7 +41,7 @@ const mountRatings = (userPreferences?: PluginUserPreferences) =>
 			savedViewId: "view-table",
 			rendererName: "results-table",
 			dataSources: resultsDataSources,
-			view: { icon: "table", name: "Reading Log" },
+			view: { icon: "table", name: "Entry Log" },
 		}),
 	});
 
@@ -50,7 +50,7 @@ const answerRatings = (page: ReturnType<typeof mountPluginPage>, requestId: stri
 		outcome: "success",
 		response: {
 			data: {
-				readingLog: {
+				entryLog: {
 					type: "rows",
 					pageInfo: { limit: 10, hasMore: false, nextCursor: null },
 					items: [
@@ -69,7 +69,7 @@ const noteRule = { value: "Fin", field: "note", operator: "contains" };
 
 const mountFiltered = (search = "") =>
 	mountBrowsingPage(ResultsTablePage, {
-		location: routeLocation("/v/reading-log", search),
+		location: routeLocation("/v/entry-log", search),
 		description: {
 			sort: [],
 			parameters: { fields: {} },
@@ -80,7 +80,7 @@ const mountFiltered = (search = "") =>
 			settings: filteredSettings,
 			rendererName: "results-table",
 			dataSources: resultsDataSources,
-			view: { icon: "table", name: "Reading Log" },
+			view: { icon: "table", name: "Entry Log" },
 		}),
 	});
 
@@ -99,7 +99,7 @@ const answerRows = (
 		outcome: "success",
 		response: {
 			data: {
-				readingLog: {
+				entryLog: {
 					type: "rows",
 					pageInfo: { limit: 10, hasMore: false, nextCursor: null },
 					items: items.map(({ note }) => ({ note, entityId: "item-1", occurredAt: "2026-08-12" })),
@@ -111,7 +111,7 @@ const answerRows = (
 const nextRequest = (page: ReturnType<typeof mountPluginPage>, count: number) =>
 	Effect.promise(() =>
 		waitFor(() => {
-			const requests = page.queryRequests("readingLog");
+			const requests = page.queryRequests("entryLog");
 			expect(requests).toHaveLength(count);
 			const request = requests[count - 1];
 			if (request === undefined) {
@@ -167,24 +167,22 @@ describe("results table", () => {
 				const search = `filters=${Buffer.from(yield* encodeJson(noteRule)).toString("base64url")}`;
 				const page = mountFiltered(search);
 				const first = yield* nextRequest(page, 1);
-				page.navigate(routeLocation("/v/reading-log", `${search}&panel=details`), {
-					compact: true,
-				});
+				page.navigate(routeLocation("/v/entry-log", `${search}&panel=details`), { compact: true });
 				yield* Effect.promise(() =>
 					screen.findByRole("button", { name: "Filters, 1 active filter" }),
 				);
 				yield* waitForMessagePortMacrotask;
-				expect(page.queryRequests("readingLog")).toHaveLength(1);
+				expect(page.queryRequests("entryLog")).toHaveLength(1);
 				expect(yield* encodeJson(first.request)).toContain("Fin");
 				answerRows(page, first.requestId, [{ note: "Finished" }]);
 				yield* Effect.promise(() => screen.findByText("Finished"));
 
-				page.navigate(routeLocation("/v/reading-log", search), { compact: false });
+				page.navigate(routeLocation("/v/entry-log", search), { compact: false });
 				yield* Effect.promise(() =>
 					screen.findByRole("button", { name: "Filters, 1 active filter" }),
 				);
 				yield* waitForMessagePortMacrotask;
-				expect(page.queryRequests("readingLog")).toHaveLength(1);
+				expect(page.queryRequests("entryLog")).toHaveLength(1);
 				expect(screen.getByText("1 result")).toBeTruthy();
 			}),
 		testTimeout,
@@ -223,7 +221,7 @@ describe("results table", () => {
 
 				page.navigate(
 					routeLocation(
-						"/v/reading-log",
+						"/v/entry-log",
 						`filters=${Buffer.from(yield* encodeJson(noteRule)).toString("base64url")}`,
 					),
 				);
@@ -254,7 +252,7 @@ describe("results table", () => {
 				answerRows(page, (yield* nextRequest(page, 1)).requestId, []);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(screen.getByRole("heading", { name: "No matches in Reading Log" })).toBeTruthy(),
+						expect(screen.getByRole("heading", { name: "No matches in Entry Log" })).toBeTruthy(),
 					),
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
@@ -268,7 +266,7 @@ describe("results table", () => {
 		() =>
 			Effect.gen(function* () {
 				const page = mountBrowsingPage(ResultsTablePage, {
-					location: routeLocation("/v/reading-log", ""),
+					location: routeLocation("/v/entry-log", ""),
 					description: {
 						sort: [],
 						parameters: { fields: {} },
@@ -279,7 +277,7 @@ describe("results table", () => {
 						settings: resultsSettings,
 						rendererName: "results-table",
 						dataSources: resultsDataSources,
-						view: { icon: "table", name: "Reading Log" },
+						view: { icon: "table", name: "Entry Log" },
 					}),
 				});
 
@@ -287,7 +285,7 @@ describe("results table", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => {
 						const pending = page
-							.queryRequests("readingLog")
+							.queryRequests("entryLog")
 							.filter(({ requestId }) => !answered.has(requestId));
 						expect(pending.length).toBeGreaterThan(0);
 						for (const request of pending) {
@@ -296,7 +294,7 @@ describe("results table", () => {
 								outcome: "success",
 								response: {
 									data: {
-										readingLog: {
+										entryLog: {
 											type: "rows",
 											pageInfo: { limit: 10, hasMore: false, nextCursor: null },
 											items: [{ note: "Finished", entityId: "item-1", occurredAt: "2026-08-12" }],
@@ -313,14 +311,14 @@ describe("results table", () => {
 
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(screen.getByRole("heading", { level: 1, name: "Reading Log" })).toBeTruthy(),
+						expect(screen.getByRole("heading", { level: 1, name: "Entry Log" })).toBeTruthy(),
 					),
 				);
 				expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
 					"Note",
 					"Occurred",
 				]);
-				expect(page.container?.textContent).toContain("End of Reading Log");
+				expect(page.container?.textContent).toContain("End of Entry Log");
 			}),
 		testTimeout,
 	);

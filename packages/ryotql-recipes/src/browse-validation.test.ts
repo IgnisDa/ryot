@@ -114,16 +114,16 @@ it("rejects duplicate choices and sorted list fields", () => {
 it("requires a key shared across entity schemas to keep its kind and type", () => {
 	expect(
 		browseConsistencyIssue([
-			{ slug: "movie", browse: { fields: [rating] } },
-			{ slug: "show", browse: { fields: [{ ...rating, label: text("score") }] } },
-			{ slug: "person" },
+			{ slug: "item", browse: { fields: [rating] } },
+			{ slug: "task", browse: { fields: [{ ...rating, label: text("score") }] } },
+			{ slug: "record" },
 		]),
 	).toBeUndefined();
 	expect(
 		browseConsistencyIssue([
-			{ slug: "movie", browse: { fields: [rating] } },
+			{ slug: "item", browse: { fields: [rating] } },
 			{
-				slug: "show",
+				slug: "task",
 				browse: {
 					fields: [
 						{
@@ -137,22 +137,22 @@ it("requires a key shared across entity schemas to keep its kind and type", () =
 				},
 			},
 		]),
-	).toBe("Browse field 'rating' differs between entity schemas movie and show");
+	).toBe("Browse field 'rating' differs between entity schemas item and task");
 });
 
 it("requires sort-only fields sharing a key to sort the same kind", () => {
 	expect(
 		browseConsistencyIssue([
-			{ slug: "movie", ...sorted(column(subject, "createdAt")) },
-			{ slug: "show", ...sorted(column(subject, "updatedAt")) },
+			{ slug: "item", ...sorted(column(subject, "createdAt")) },
+			{ slug: "task", ...sorted(column(subject, "updatedAt")) },
 		]),
 	).toBeUndefined();
 	expect(
 		browseConsistencyIssue([
-			{ slug: "movie", ...sorted(column(subject, "createdAt")) },
-			{ slug: "show", ...sorted(column(subject, "name")) },
+			{ slug: "item", ...sorted(column(subject, "createdAt")) },
+			{ slug: "task", ...sorted(column(subject, "name")) },
 		]),
-	).toBe("Browse field 'added' differs between entity schemas movie and show");
+	).toBe("Browse field 'added' differs between entity schemas item and task");
 });
 
 it("rejects caller placeholders in standalone browse declarations", () => {

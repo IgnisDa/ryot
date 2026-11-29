@@ -81,7 +81,7 @@ const reference = (slug: string) => ({
 const plan: CustomizePlan = {
 	reorders: [{ references: [reference("all"), reference("recent")] }],
 	workspaceUpdates: [
-		{ installationId: "media-installation", payload: { sortOrder: 0, isHidden: false } },
+		{ installationId: "journal-installation", payload: { sortOrder: 0, isHidden: false } },
 	],
 	updates: [
 		{ reference: reference("shows"), payload: { icon: "list", name: "Shows", isHidden: true } },
@@ -116,7 +116,7 @@ describe("customize sidebar service", () => {
 						{
 							kind: "workspace",
 							payload: { sortOrder: 0, isHidden: false },
-							params: { installationId: "media-installation" },
+							params: { installationId: "journal-installation" },
 						},
 					]);
 				}),

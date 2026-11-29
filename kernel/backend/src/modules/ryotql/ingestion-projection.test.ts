@@ -70,8 +70,8 @@ layer(testLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 										inputFingerprint: id,
 										summary: [
 											{
-												recordKind: "play",
-												unit: "listening events",
+												recordKind: "entry",
+												unit: "logged entries",
 												counts: {
 													created: 6,
 													updated: 1,
@@ -110,12 +110,12 @@ layer(testLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 										id,
 										operationId: id,
 										severity: "error",
-										recordKind: "play",
+										recordKind: "entry",
 										reason: { key: "example-service", code: "provider-unavailable" },
 										attribution: {
 											recordId: id,
-											sourceLabel: "Song",
-											sourceIdentifier: "source-play",
+											sourceLabel: "Item",
+											sourceIdentifier: "source-entry",
 										},
 									},
 								});
@@ -142,8 +142,8 @@ layer(testLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				assert(run);
 				expect(run.summary).toEqual([
 					{
-						recordKind: "play",
-						unit: "listening events",
+						recordKind: "entry",
+						unit: "logged entries",
 						counts: { updated: 2, skipped: 6, created: 12, unchanged: 4, unsuccessful: 8 },
 					},
 				]);
@@ -168,8 +168,8 @@ layer(testLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				);
 				expect(issues.items[0]?.data.attribution).toEqual({
 					recordId: "issue-a",
-					sourceLabel: "Song",
-					sourceIdentifier: "source-play",
+					sourceLabel: "Item",
+					sourceIdentifier: "source-entry",
 				});
 				assert(issues.pageInfo.nextCursor);
 				const nextRecipe = importIssuesRecipe;

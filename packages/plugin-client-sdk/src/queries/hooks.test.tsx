@@ -742,9 +742,9 @@ describe("Effect-native React definitions", () => {
 		"reads and writes storage at the React boundary",
 		() =>
 			Effect.gen(function* () {
-				const storage = createTestPluginStorage([['["fixture","order"]', { order: "dvd" }]]);
+				const storage = createTestPluginStorage([['["fixture","order"]', { order: "oldest" }]]);
 				const clock = makeClock({ accessStorage: storage.accessStorage });
-				const schema = Schema.Struct({ order: Schema.Literals(["aired", "dvd"]) });
+				const schema = Schema.Struct({ order: Schema.Literals(["newest", "oldest"]) });
 				const View = () => {
 					const value = usePluginStorage({
 						schema,
@@ -752,7 +752,7 @@ describe("Effect-native React definitions", () => {
 						pluginId: PluginId.make("fixture"),
 					});
 					return value.status === "ready" ? (
-						<button type="button" onClick={() => void value.set({ order: "aired" })}>
+						<button type="button" onClick={() => void value.set({ order: "newest" })}>
 							{value.value?.order ?? "unset"}
 						</button>
 					) : (
@@ -760,14 +760,14 @@ describe("Effect-native React definitions", () => {
 					);
 				};
 				const { container } = render(<View />, clock);
-				yield* Effect.promise(() => waitFor(() => expect(container.textContent).toBe("dvd")));
+				yield* Effect.promise(() => waitFor(() => expect(container.textContent).toBe("oldest")));
 				yield* Effect.promise(() =>
 					act(() => {
 						fireEvent.click(getByRole(container, "button"));
 						return Promise.resolve();
 					}),
 				);
-				expect(storage.entries.get('["fixture","order"]')).toEqual({ order: "aired" });
+				expect(storage.entries.get('["fixture","order"]')).toEqual({ order: "newest" });
 			}),
 		testTimeout,
 	);

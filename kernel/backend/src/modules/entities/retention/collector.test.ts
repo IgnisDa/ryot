@@ -65,8 +65,8 @@ const installGraphPlugin = Effect.fn(function* () {
 			...plugin.manifest,
 			relationshipSchemas: [
 				{ ...endpoints, slug: "part", retention: "composition", name: { key: "test.part" } },
-				{ ...endpoints, slug: "trend", retention: "root", name: { key: "test.trend" } },
-				{ ...endpoints, slug: "credit", name: { key: "test.credit" } },
+				{ ...endpoints, slug: "anchor", retention: "root", name: { key: "test.anchor" } },
+				{ ...endpoints, slug: "reference", name: { key: "test.reference" } },
 			],
 		},
 	});
@@ -96,7 +96,7 @@ const installGraphPlugin = Effect.fn(function* () {
 		return id;
 	});
 	const link = Effect.fn(function* (
-		relationshipSchemaSlug: "part" | "trend" | "credit",
+		relationshipSchemaSlug: "part" | "anchor" | "reference",
 		sourceEntityId: string,
 		targetEntityId: string,
 		userId: null | UserId = null,
@@ -336,21 +336,26 @@ layer(testLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const graph = yield* installGraphPlugin();
-				const library = yield* graph.entity();
-				const watched = yield* graph.entity();
-				const trending = yield* graph.entity();
+				const linked = yield* graph.entity();
+				const logged = yield* graph.entity();
+				const anchored = yield* graph.entity();
 				const other = yield* graph.entity(future);
-				yield* graph.link("credit", library, other, owner);
-				yield* graph.link("trend", trending, trending);
+				yield* graph.link("reference", linked, other, owner);
+				yield* graph.link("anchor", anchored, anchored);
 				yield* (yield* DatabaseSession).run((db) =>
 					db
 						.insert(tables.event)
-						.values({ userId: owner, occurredAt: due, entityId: watched, eventSchemaSlug: "seen" }),
+						.values({
+							userId: owner,
+							occurredAt: due,
+							entityId: logged,
+							eventSchemaSlug: "logged",
+						}),
 				);
 
 				yield* collect;
 
-				const rows = yield* stored([library, watched, trending]);
+				const rows = yield* stored([linked, logged, anchored]);
 				expect(rows.size).toBe(3);
 				for (const row of rows.values()) {
 					expect(row.checkAfter.getTime()).toBeGreaterThan(populated.getTime());
@@ -364,29 +369,29 @@ layer(testLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const graph = yield* installGraphPlugin();
-				const keptShow = yield* graph.entity();
-				const keptSeason = yield* graph.entity();
-				const keptEpisode = yield* graph.entity();
-				const lostShow = yield* graph.entity();
-				const lostSeason = yield* graph.entity();
-				yield* graph.link("part", keptShow, keptSeason);
-				yield* graph.link("part", keptSeason, keptEpisode);
-				yield* graph.link("part", lostShow, lostSeason);
+				const keptWhole = yield* graph.entity();
+				const keptPart = yield* graph.entity();
+				const keptSubpart = yield* graph.entity();
+				const lostWhole = yield* graph.entity();
+				const lostPart = yield* graph.entity();
+				yield* graph.link("part", keptWhole, keptPart);
+				yield* graph.link("part", keptPart, keptSubpart);
+				yield* graph.link("part", lostWhole, lostPart);
 				yield* (yield* DatabaseSession).run((db) =>
 					db
 						.insert(tables.event)
 						.values({
 							userId: owner,
 							occurredAt: due,
-							entityId: keptEpisode,
-							eventSchemaSlug: "seen",
+							entityId: keptSubpart,
+							eventSchemaSlug: "logged",
 						}),
 				);
 
 				yield* collect;
 
-				const rows = yield* stored([keptShow, keptSeason, keptEpisode, lostShow, lostSeason]);
-				expect(new Set(rows.keys())).toEqual(new Set([keptShow, keptSeason, keptEpisode]));
+				const rows = yield* stored([keptWhole, keptPart, keptSubpart, lostWhole, lostPart]);
+				expect(new Set(rows.keys())).toEqual(new Set([keptPart, keptWhole, keptSubpart]));
 			}),
 		testTimeout,
 	);
@@ -396,21 +401,21 @@ layer(testLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const graph = yield* installGraphPlugin();
-				const show = yield* graph.entity();
-				const person = yield* graph.entity();
-				const otherShow = yield* graph.entity();
-				const otherSeason = yield* graph.entity();
-				yield* graph.link("credit", show, show, owner);
-				yield* graph.link("credit", person, show);
-				yield* graph.link("credit", person, otherShow);
-				yield* graph.link("part", otherShow, otherSeason);
+				const item = yield* graph.entity();
+				const neighbor = yield* graph.entity();
+				const otherItem = yield* graph.entity();
+				const otherPart = yield* graph.entity();
+				yield* graph.link("reference", item, item, owner);
+				yield* graph.link("reference", neighbor, item);
+				yield* graph.link("reference", neighbor, otherItem);
+				yield* graph.link("part", otherItem, otherPart);
 
 				yield* collect;
 
-				const rows = yield* stored([show, person, otherShow, otherSeason]);
-				expect(new Set(rows.keys())).toEqual(new Set([show, person]));
-				expect(rows.get(show)?.relatedPopulatedAt).toEqual(populated);
-				expect(rows.get(person)?.relatedPopulatedAt).toBeNull();
+				const rows = yield* stored([item, neighbor, otherItem, otherPart]);
+				expect(new Set(rows.keys())).toEqual(new Set([item, neighbor]));
+				expect(rows.get(item)?.relatedPopulatedAt).toEqual(populated);
+				expect(rows.get(neighbor)?.relatedPopulatedAt).toBeNull();
 			}),
 		testTimeout,
 	);

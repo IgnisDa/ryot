@@ -62,7 +62,7 @@ export default defineOperation({
       : input.mode === "reject"
       ? Effect.fail(
           new OperationRejectedError({
-            reason: { key: "episode.parent-required", params: { parent: { key: "episode.parent" } } },
+            reason: { key: "entry.parent-required", params: { parent: { key: "entry.parent" } } },
           }),
         )
       : input.mode === "entitlement"
@@ -220,8 +220,8 @@ layer(
 				expect(namespace).not.toBe(KERNEL_NAMESPACE);
 				expect(error.reason).toEqual({
 					namespace,
-					key: "episode.parent-required",
-					params: { parent: { namespace, key: "episode.parent" } },
+					key: "entry.parent-required",
+					params: { parent: { namespace, key: "entry.parent" } },
 				});
 			}),
 		30_000,

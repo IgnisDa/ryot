@@ -107,8 +107,8 @@ const batch: IngestionBatch = {
 };
 const summary = [
 	{
-		unit: "plays",
-		recordKind: "listening-event",
+		unit: "entries",
+		recordKind: "logged-entry",
 		counts: { created: 2, updated: 0, skipped: 3, unchanged: 1, unsuccessful: 1 },
 	},
 ];
@@ -797,8 +797,8 @@ layer(
 				expect(report?.activities).toHaveLength(25);
 				expect(report?.summary).toEqual([
 					{
-						unit: "plays",
-						recordKind: "listening-event",
+						unit: "entries",
+						recordKind: "logged-entry",
 						counts: { updated: 0, created: 50, skipped: 75, unchanged: 25, unsuccessful: 25 },
 					},
 				]);
@@ -868,11 +868,11 @@ layer(
 					failures: [
 						{
 							itemIndex: 1,
-							unit: "plays",
-							recordKind: "play",
+							unit: "entries",
 							message: "invalid",
+							recordKind: "entry",
 							sourceLabel: "Record",
-							operationId: "failed-play",
+							operationId: "failed-entry",
 							sourceIdentifier: "record-1",
 						},
 					],
@@ -905,7 +905,7 @@ layer(
 						.where(eq(tables.importItem.id, batch.id))
 						.limit(1),
 				);
-				expect(stored?.operationIds).toEqual(["failed-play", "support-entity"]);
+				expect(stored?.operationIds).toEqual(["failed-entry", "support-entity"]);
 				const failure = yield* Effect.flip(
 					session.transaction(
 						repository.registerBatch(scope, { ...batch, ordinal: 1, id: "batch-1" }, [
@@ -1099,7 +1099,7 @@ layer(
 				}
 				expect(
 					(yield* Effect.exit(
-						session.transaction(repository.putActivity(scope, { ...activity, unit: "plays" })),
+						session.transaction(repository.putActivity(scope, { ...activity, unit: "entries" })),
 					))._tag,
 				).toBe("Failure");
 				expect(
@@ -1161,16 +1161,12 @@ layer(
 				const session = yield* DatabaseSession;
 				const outcome = {
 					reason: null,
-					unit: "plays",
+					unit: "entries",
 					recordKind: "event",
 					result: "created" as const,
 					operationId: "record-7:event-0",
 					inputFingerprint: "operation-input",
-					attribution: {
-						recordId: "record-7",
-						sourceLabel: "Track",
-						sourceIdentifier: "source-id",
-					},
+					attribution: { sourceLabel: "Item", recordId: "record-7", sourceIdentifier: "source-id" },
 				};
 				expect(yield* session.transaction(repository.recordOutcome(scope, outcome))).toBe(true);
 				expect(yield* session.transaction(repository.recordOutcome(scope, outcome))).toBe(false);

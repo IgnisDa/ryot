@@ -28,9 +28,9 @@ it("adds imported queries under their local name and shares identical parameters
 		parameters: { fields: { range: text("Range"), metricIds: text("Metrics") } },
 	};
 	expect(importQueryDocuments(page, {})).toEqual(Result.succeed(page));
-	expect(importQueryDocuments(page, { series: imported })).toEqual(
+	expect(importQueryDocuments(page, { stats: imported })).toEqual(
 		Result.succeed({
-			queries: { own: query, "series.metrics": query, "series.averages": query },
+			queries: { own: query, "stats.metrics": query, "stats.averages": query },
 			parameters: { fields: { range: text("Range"), metricIds: text("Metrics") } },
 		}),
 	);
@@ -38,7 +38,7 @@ it("adds imported queries under their local name and shares identical parameters
 
 it("refuses conflicting parameters, duplicate names and imported controls", () => {
 	const page: RyotQLDocument = {
-		queries: { "series.metrics": query },
+		queries: { "stats.metrics": query },
 		parameters: { fields: { range: text("Range") } },
 	};
 	expect(
@@ -46,30 +46,27 @@ it("refuses conflicting parameters, duplicate names and imported controls", () =
 			importQueryDocuments(
 				{ queries: {}, parameters: page.parameters },
 				{
-					series: {
-						queries: { metrics: query },
-						parameters: { fields: { range: text("Period") } },
-					},
+					stats: { queries: { metrics: query }, parameters: { fields: { range: text("Period") } } },
 				},
 			),
 		),
 	).toBe(
-		"Parameter 'range' of imported query 'series' differs from another parameter named 'range'",
+		"Parameter 'range' of imported query 'stats' differs from another parameter named 'range'",
 	);
-	expect(failure(importQueryDocuments(page, { series: { queries: { metrics: query } } }))).toBe(
-		"Query 'series.metrics' is declared twice",
+	expect(failure(importQueryDocuments(page, { stats: { queries: { metrics: query } } }))).toBe(
+		"Query 'stats.metrics' is declared twice",
 	);
 	expect(
 		failure(
 			importQueryDocuments(
 				{ queries: {} },
 				{
-					series: {
+					stats: {
 						queries: { metrics: query },
 						controls: { sort: { fields: [], kind: "outputs" } },
 					},
 				},
 			),
 		),
-	).toBe("Imported query 'series' declares controls, which pages cannot import");
+	).toBe("Imported query 'stats' declares controls, which pages cannot import");
 });

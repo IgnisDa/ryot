@@ -36,7 +36,7 @@ const groups: readonly CommandGroup[] = [
 
 const filters: readonly CommandFilter[] = [
 	{ key: "all", label: testText("All") },
-	{ count: 4, key: "shows", label: testText("Shows") },
+	{ count: 4, key: "tasks", label: testText("Tasks") },
 	{ count: 1, key: "pages", label: testText("Pages") },
 ];
 
@@ -199,10 +199,10 @@ describe("command center dialog", () => {
 			const filtered: string[] = [];
 			render(<Harness initialQuery="da" filtered={filtered} results={results({ filters })} />);
 
-			fireEvent.click(screen.getByRole("radio", { name: "Shows · 4" }));
+			fireEvent.click(screen.getByRole("radio", { name: "Tasks · 4" }));
 
-			expect(filtered).toEqual(["shows"]);
-			expect(screen.getByRole("radio", { name: "Shows · 4" }).getAttribute("aria-checked")).toBe(
+			expect(filtered).toEqual(["tasks"]);
+			expect(screen.getByRole("radio", { name: "Tasks · 4" }).getAttribute("aria-checked")).toBe(
 				"true",
 			);
 			yield* Effect.promise(() =>
@@ -214,7 +214,7 @@ describe("command center dialog", () => {
 	it("marks the search busy and offers one retry for every failed view", () => {
 		const retried: string[] = [];
 		const { rerender } = render(
-			<Harness stale pending initialQuery="da" failed={["Books"]} results={results()} />,
+			<Harness stale pending initialQuery="da" results={results()} failed={["Journals"]} />,
 		);
 
 		expect(input().getAttribute("aria-busy")).toBe("true");
@@ -225,11 +225,11 @@ describe("command center dialog", () => {
 				initialQuery="da"
 				retried={retried}
 				results={results()}
-				failed={["Books", "Music"]}
+				failed={["Journals", "Items"]}
 			/>,
 		);
 		expect(
-			screen.getByText(`Could not search ${testFormatters.list().format(["Books", "Music"])}.`),
+			screen.getByText(`Could not search ${testFormatters.list().format(["Journals", "Items"])}.`),
 		).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 

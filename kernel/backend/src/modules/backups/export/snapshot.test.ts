@@ -1030,8 +1030,8 @@ const eventPagesManifest = {
 			name: { key: "test.private-record" },
 			eventSchemas: [
 				{
-					slug: "watched",
-					name: { key: "test.watched" },
+					slug: "logged",
+					name: { key: "test.logged" },
 					propertiesSchema: {
 						fields: {
 							note: { description: "Note", type: "string" as const, label: { key: "test.note" } },
@@ -1041,11 +1041,11 @@ const eventPagesManifest = {
 								type: "string" as const,
 								label: { key: "test.token" },
 							},
-							poster: {
+							image: {
 								properties: {},
-								description: "Poster",
+								description: "Image",
 								type: "object" as const,
-								label: { key: "test.poster" },
+								label: { key: "test.image" },
 								validation: { asset: true as const },
 							},
 						},
@@ -1067,19 +1067,15 @@ const eventRow = (id: string, note: string) => ({
 	userId: "owner",
 	orderCreatedAt: null,
 	sessionEntityId: null,
+	eventSchemaSlug: "logged",
 	entityId: "private-entity",
-	eventSchemaSlug: "watched",
 	createdAt: eventPagesTimestamp,
 	updatedAt: eventPagesTimestamp,
 	occurredAt: eventPagesTimestamp,
 	entitySchemaSlug: "private-record",
 	eventSchemaPluginId: "private-plugin-id",
 	entitySchemaPluginId: "private-plugin-id",
-	properties: {
-		note,
-		token: "event-secret",
-		poster: { type: "local", key: `permanent/${id}.bin` },
-	},
+	properties: { note, token: "event-secret", image: { type: "local", key: `permanent/${id}.bin` } },
 });
 
 const eventPagesExportLayer = withExportReads((reads) =>
@@ -1270,8 +1266,8 @@ layer(eventPagesExportLayer)((test) => {
 				);
 				expect(written.map(({ id }) => id)).toEqual(["event-1", "event-2"]);
 				expect(written.map(({ properties }) => properties)).toEqual([
-					{ note: "first", poster: { type: "local", key: "sha-permanent/event-1.bin" } },
-					{ note: "second", poster: { type: "local", key: "sha-permanent/event-2.bin" } },
+					{ note: "first", image: { type: "local", key: "sha-permanent/event-1.bin" } },
+					{ note: "second", image: { type: "local", key: "sha-permanent/event-2.bin" } },
 				]);
 			}),
 		testTimeout,

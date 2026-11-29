@@ -96,17 +96,17 @@ const adapterFor = (
 			} else if (key === "entity") {
 				data[key] = rows([
 					{
-						name: "Curl",
+						name: "Sample",
 						canEdit: options.canEdit ?? true,
 						updatedAt: "2026-01-01T00:00:00.000Z",
-						properties: { kind: "reps", title: "Curl" },
+						properties: { title: "Sample", kind: "standard" },
 					},
 				]);
 			} else if (key === "relationships") {
 				data[key] = rows(
 					options.relationships ?? [
 						{
-							name: "Biceps",
+							name: "Alpha",
 							slug: "targets",
 							userId: "user-1",
 							entityId: "target-1",
@@ -115,7 +115,7 @@ const adapterFor = (
 					],
 				);
 			} else {
-				data[key] = rows([{ id: "target-2", name: "Triceps" }]);
+				data[key] = rows([{ name: "Beta", id: "target-2" }]);
 			}
 		}
 		return Effect.succeed({ data });
@@ -196,12 +196,12 @@ describe("EntityEditor", () => {
 				const view = within(container);
 
 				const name = yield* Effect.promise(() => view.findByLabelText("Name"));
-				expect(name).toHaveProperty("value", "Curl");
+				expect(name).toHaveProperty("value", "Sample");
 				expect(view.getByLabelText("Kind").closest("fieldset")?.disabled).toBe(true);
-				expect(view.getByText("Biceps")).toBeTruthy();
+				expect(view.getByText("Alpha")).toBeTruthy();
 
 				fireEvent.change(view.getByLabelText("Role"), { target: { value: "secondary" } });
-				fireEvent.change(name, { target: { value: "Hammer curl" } });
+				fireEvent.change(name, { target: { value: "Renamed sample" } });
 				fireEvent.click(view.getByRole("button", { name: "Save" }));
 
 				yield* Effect.promise(() => waitFor(() => expect(saved).toEqual(["part-1"])));
@@ -210,8 +210,8 @@ describe("EntityEditor", () => {
 				expect(saves.requests[0]?.submittedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 				expect(saves.requests[0]?.submission).toEqual<unknown>({
 					action: "save",
-					name: "Hammer curl",
-					properties: { kind: "reps", title: "Curl" },
+					name: "Renamed sample",
+					properties: { title: "Sample", kind: "standard" },
 					entitySchema: { slug: "part", owner: { kind: "plugin", pluginId: "plugin-1" } },
 					relationships: [
 						{
@@ -223,9 +223,9 @@ describe("EntityEditor", () => {
 						kind: "update",
 						entityId: "part-1",
 						expected: {
-							name: "Curl",
+							name: "Sample",
 							updatedAt: "2026-01-01T00:00:00.000Z",
-							properties: { kind: "reps", title: "Curl" },
+							properties: { title: "Sample", kind: "standard" },
 							relationships: [
 								{
 									relationshipSchemaSlug: "targets",
@@ -251,11 +251,11 @@ describe("EntityEditor", () => {
 				);
 				const view = within(container);
 				const name = yield* Effect.promise(() => view.findByLabelText("Name"));
-				expect(name).toHaveProperty("value", "Curl");
+				expect(name).toHaveProperty("value", "Sample");
 				expect(view.getByLabelText("Kind").closest("fieldset")?.disabled).toBe(false);
 
 				fireEvent.click(view.getByRole("button", { name: "Add Targets" }));
-				yield* Effect.promise(() => view.findByText("Triceps"));
+				yield* Effect.promise(() => view.findByText("Beta"));
 				expect(picks).toEqual<unknown>([
 					{ schema: { slug: "target", owner: { kind: "plugin", pluginId: "plugin-1" } } },
 				]);
@@ -280,7 +280,7 @@ describe("EntityEditor", () => {
 					mount({ mode: { kind: "edit", entityId: "part-1" } }, adapterFor(saves.save)),
 				);
 				yield* Effect.promise(() => view.findByLabelText("Name"));
-				fireEvent.click(view.getByRole("button", { name: "Remove Biceps from Targets" }));
+				fireEvent.click(view.getByRole("button", { name: "Remove Alpha from Targets" }));
 				fireEvent.click(view.getByRole("button", { name: "Save" }));
 				yield* Effect.promise(() => waitFor(() => expect(saves.requests).toHaveLength(1)));
 				expect(saves.requests[0]?.submission).toMatchObject({
@@ -383,7 +383,7 @@ describe("EntityEditor", () => {
 					),
 				);
 				expect(view.getAllByRole("button", { name: /^Remove / })).toHaveLength(1);
-				expect(view.queryByText("Triceps")).toBeNull();
+				expect(view.queryByText("Beta")).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -427,14 +427,14 @@ describe("EntityEditor", () => {
 				expect(alert.textContent).toBe("Could not save. Try again.");
 				fireEvent.click(view.getByRole("button", { name: "Save" }));
 				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(2)));
-				fireEvent.change(name, { target: { value: "Hammer curl" } });
+				fireEvent.change(name, { target: { value: "Renamed sample" } });
 				fireEvent.click(view.getByRole("button", { name: "Save" }));
 				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(3)));
 
 				const [first, retry, edited] = requests;
 				expect(retry).toEqual(first);
 				expect(edited?.idempotencyKey).not.toBe(first?.idempotencyKey);
-				expect(saveSubmission(edited).name).toBe("Hammer curl");
+				expect(saveSubmission(edited).name).toBe("Renamed sample");
 			}),
 		testTimeout,
 	);
@@ -475,10 +475,10 @@ describe("EntityEditor", () => {
 					}),
 				);
 				const view = within(container);
-				yield* Effect.promise(() => view.findByText("Triceps"));
+				yield* Effect.promise(() => view.findByText("Beta"));
 				expect(view.getByLabelText("Title")).toHaveProperty("value", "Seeded");
 				expect(view.queryByRole("button", { name: "Add Targets" })).toBeNull();
-				expect(view.queryByRole("button", { name: "Remove Triceps from Targets" })).toBeNull();
+				expect(view.queryByRole("button", { name: "Remove Beta from Targets" })).toBeNull();
 				fireEvent.change(view.getByLabelText("Name"), { target: { value: "Child" } });
 				fireEvent.click(view.getByRole("button", { name: "Save" }));
 				yield* Effect.promise(() => waitFor(() => expect(saves.requests).toHaveLength(1)));

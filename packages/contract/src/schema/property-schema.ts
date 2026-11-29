@@ -1005,7 +1005,7 @@ export const isAppSchemaPathEffectivelyRequired = (
 /**
  * Returns the top-level property keys a schema declares as translatable. These are
  * the only properties a translation overlay is allowed to localize; everything else
- * (genres, runtimes, dates, ...) always renders in the canonical language.
+ * (tags, durations, dates, ...) always renders in the canonical language.
  */
 export const collectTranslatableProperties = (schema: AppSchema<unknown>): ReadonlyArray<string> =>
 	Object.entries(schema.fields).flatMap(([key, definition]) =>

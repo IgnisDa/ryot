@@ -348,7 +348,7 @@ describe("definePlugin", () => {
 				const group = {
 					direction: "incoming",
 					synchronization: "authoritative",
-					relationshipSchemaSlug: "child.credits",
+					relationshipSchemaSlug: "child.parts",
 				};
 				const related = {
 					...emptySandboxExecutionMetadata,
@@ -367,8 +367,8 @@ describe("definePlugin", () => {
 					relationshipSchemas: [
 						...manifest.relationshipSchemas,
 						{
-							slug: "child.credits",
-							name: { key: "test.credits" },
+							slug: "child.parts",
+							name: { key: "test.parts" },
 							propertiesSchema: { fields: {} },
 							sourceEntitySchemaSlug: "entity.test",
 							targetEntitySchemaSlug: "entity.child",
@@ -447,7 +447,7 @@ describe("definePlugin", () => {
 								},
 							],
 						},
-						...(["radarr", "sonarr"] as const).map((provider) => ({
+						...(["archive", "mirror"] as const).map((provider) => ({
 							stage: "after",
 							slug: `${provider}.push`,
 							name: `Push to ${provider}`,
@@ -470,8 +470,8 @@ describe("definePlugin", () => {
 				expect(decoded.hooks.map(({ slug }) => slug)).toEqual([
 					"test.notify",
 					"collection.review",
-					"radarr.push",
-					"sonarr.push",
+					"archive.push",
+					"mirror.push",
 				]);
 			}),
 		testTimeout,
@@ -1962,9 +1962,9 @@ describe("definePlugin", () => {
 					pkce: "S256",
 					slug: "account",
 					name: { key: "test.account" },
+					scopes: ["user-read-history"],
 					clientIdConfigKey: "CLIENT_ID",
 					clientSecretConfigKey: "TEST_KEY",
-					scopes: ["user-read-recently-played"],
 					accessTokenLifetimeSeconds: 31_536_000,
 					tokenEndpointAuth: "client_secret_basic",
 					tokenUrl: "https://accounts.example.com/api/token",

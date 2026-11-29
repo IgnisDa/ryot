@@ -87,10 +87,7 @@ export const pluginMessages = (...extra: readonly PluginBridgeCatalog[]) =>
 		messages: () =>
 			Effect.succeed({
 				catalogs: [
-					testCatalog("plugin-1", {
-						"plugin.name": "Fixture",
-						"episode.logged": "Logged episode 1",
-					}),
+					testCatalog("plugin-1", { "plugin.name": "Fixture", "entry.logged": "Logged entry 1" }),
 					...extra,
 				].map(({ catalog, namespace }) => ({ catalog, namespace })),
 			}),

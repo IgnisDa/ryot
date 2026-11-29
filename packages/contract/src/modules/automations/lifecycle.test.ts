@@ -212,10 +212,10 @@ describe("lifecycle payload boundaries", () => {
 				const population = {
 					rootPreviouslyPopulated: true,
 					scopeEntity: {
-						id: "show-1",
-						name: "Show",
-						entitySchemaSlug: "show",
+						id: "journal-1",
+						name: "Journal",
 						entitySchemaPluginId: null,
+						entitySchemaSlug: "journal",
 					},
 					parentEntity: {
 						name: "Part",

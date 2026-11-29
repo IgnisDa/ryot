@@ -26,8 +26,8 @@ const run: ImportRunSummary = {
 	startedAt: "2026-10-01T00:00:00.000Z",
 	summary: [
 		{
-			unit: "listening events",
-			recordKind: "listening-event",
+			unit: "logged events",
+			recordKind: "logged-event",
 			counts: { created: 6, updated: 1, skipped: 3, unchanged: 2, unsuccessful: 4 },
 		},
 	],
@@ -52,7 +52,7 @@ const run: ImportRunSummary = {
 			parentId: null,
 			kind: "writing",
 			state: "waiting",
-			unit: "listening events",
+			unit: "logged events",
 			lastAdvancedAt: "2026-10-01T00:01:00.000Z",
 			wait: { key: "example-service", code: "provider-backoff" },
 		},
@@ -80,7 +80,7 @@ describe("ingestion reports", () => {
 		const bar = screen.getByRole("progressbar", { name: "Adding records" });
 		expect(screen.getByRole("heading", { name: "Adding records" })).toBeTruthy();
 		expect(bar.getAttribute("aria-valuemax")).toBe("12");
-		expect(bar.getAttribute("aria-valuetext")).toBe("6 of 12 listening events");
+		expect(bar.getAttribute("aria-valuetext")).toBe("6 of 12 logged events");
 		expect(screen.queryByText("2 of 2 files")).toBeNull();
 		view.rerender(<IngestionRunReport run={{ ...run, status: "completed" }} />);
 		expect(screen.getByRole("heading", { name: "Completed with issues" })).toBeTruthy();

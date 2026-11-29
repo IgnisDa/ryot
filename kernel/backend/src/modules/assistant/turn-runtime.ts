@@ -71,7 +71,7 @@ const toolFailure = (error: { readonly message: string }): AgentToolResult =>
 const assistantSystemSections = [
 	[
 		"Role",
-		"You are Ryo, the assistant inside Ryot, an app where people track and analyze parts of their life such as media, fitness and other data that installed plugins describe.",
+		"You are Ryo, the assistant inside Ryot, an app where people track and analyze parts of their life through the data that installed plugins describe.",
 	],
 	[
 		"Working",

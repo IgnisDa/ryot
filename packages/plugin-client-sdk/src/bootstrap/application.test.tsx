@@ -633,12 +633,14 @@ describe("bootstrapClientPlugin", () => {
 					navigation,
 					type: "document",
 					documentKey: "page-2",
-					page: replacementPage("Music"),
+					page: replacementPage("Journal"),
 				});
 				yield* Effect.promise(() => waitFor(() => expect(clients).toHaveLength(2)));
 				yield* Deferred.fail(pending, new RyotClientError({ reason: "disposed" }));
 				yield* Effect.promise(() =>
-					waitFor(() => expect(document.getElementById("app")?.textContent).toBe("Music:0:fresh")),
+					waitFor(() =>
+						expect(document.getElementById("app")?.textContent).toBe("Journal:0:fresh"),
+					),
 				);
 				expect(reads).toBe(2);
 				expect(clients).toHaveLength(2);
@@ -694,20 +696,20 @@ describe("bootstrapClientPlugin", () => {
 							kind: "entity",
 							entitySchemaPluginId: "plugin-1",
 							entityId: EntityId.make("entity-1"),
-							entitySchemaSlug: EntitySchemaSlug.make("show"),
+							entitySchemaSlug: EntitySchemaSlug.make("task"),
 						},
 					},
 					{
 						kind: "entity",
 						search: "tab=history",
 						entityId: EntityId.make("entity-1"),
-						entitySchemaSlug: EntitySchemaSlug.make("show"),
+						entitySchemaSlug: EntitySchemaSlug.make("task"),
 					},
 				);
 
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(document.getElementById("app")?.textContent).toBe("entity:none:entity-1:show"),
+						expect(document.getElementById("app")?.textContent).toBe("entity:none:entity-1:task"),
 					),
 				);
 
@@ -722,13 +724,13 @@ describe("bootstrapClientPlugin", () => {
 						search: "",
 						kind: "entity",
 						entityId: EntityId.make("entity-2"),
-						entitySchemaSlug: EntitySchemaSlug.make("show"),
+						entitySchemaSlug: EntitySchemaSlug.make("task"),
 					},
 				});
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(document.getElementById("app")?.textContent).toContain(
-							"entity:none:entity-2:show",
+							"entity:none:entity-2:task",
 						),
 					),
 				);
@@ -743,13 +745,13 @@ describe("bootstrapClientPlugin", () => {
 						kind: "entity",
 						search: "tab=history",
 						entityId: EntityId.make("entity-1"),
-						entitySchemaSlug: EntitySchemaSlug.make("show"),
+						entitySchemaSlug: EntitySchemaSlug.make("task"),
 					},
 				});
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(document.getElementById("app")?.textContent).toContain(
-							"entity:none:entity-1:show",
+							"entity:none:entity-1:task",
 						),
 					),
 				);
@@ -821,7 +823,7 @@ describe("bootstrapClientPlugin", () => {
 				port.postMessage({
 					type: "document",
 					documentKey: "page-2",
-					page: replacementPage("Music"),
+					page: replacementPage("Journal"),
 					navigation: {
 						index: 0,
 						key: "k0",

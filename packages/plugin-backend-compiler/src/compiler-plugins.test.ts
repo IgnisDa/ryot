@@ -769,8 +769,8 @@ export default defineOperation({ manifest, drivers: { main } });
 			Effect.gen(function* () {
 				const shared = `
 export const TYPE_CHOICES = [
-	{ value: "bug", label: { key: "test.bug" } },
-	{ value: "dark", label: { key: "test.dark" } },
+	{ value: "red", label: { key: "test.red" } },
+	{ value: "blue", label: { key: "test.blue" } },
 ] as const;
 `;
 				const source = `
@@ -782,15 +782,15 @@ import { TYPE_CHOICES } from "./shared";
 
 export const manifest = defineManifest({
 	kind: "provider",
-	name: "Move search",
-	slug: "move.search",
+	name: "Record search",
+	slug: "record.search",
 	searchOptionsSchema: {
 		unknownKeys: "strict",
 		fields: {
 			typeNames: {
 				label: { key: "test.types" },
 				type: "enum-array",
-				description: "Only include moves that have every selected type",
+				description: "Only include records that have every selected type",
 				choices: { kind: "static", values: TYPE_CHOICES },
 			},
 		},
@@ -804,14 +804,14 @@ export default defineProvider({
 });
 `;
 				const failure = yield* compilePluginSandboxSourceEntries(
-					{ "shared.ts": shared, "move-search.sandbox.ts": source },
-					[{ kind: "provider", providerOperation: "search", entry: "move-search.sandbox.ts" }],
+					{ "shared.ts": shared, "record-search.sandbox.ts": source },
+					[{ kind: "provider", providerOperation: "search", entry: "record-search.sandbox.ts" }],
 				).pipe(Effect.flip);
 
 				expect(failure.diagnostics).toEqual<unknown>([
 					objectContaining({
 						code: "RYOT_MANIFEST",
-						file: "move-search.sandbox.ts",
+						file: "record-search.sandbox.ts",
 						message: "Manifest values must be JSON-safe literals",
 					}),
 				]);
@@ -921,13 +921,13 @@ export default defineOperation({
 			Effect.gen(function* () {
 				const compiled = yield* compilePluginSandboxSourceEntries(
 					{
-						"shared/measure-kinds.ts": 'export type MeasureKind = "reps";',
-						"shared/record-logs.ts": `
+						"shared/value-kinds.ts": 'export type ValueKind = "count";',
+						"shared/record-values.ts": `
 import { roundHalfUp } from "@ryot-app/plugin-kit/schema";
-import type { MeasureKind } from "./measure-kinds";
+import type { ValueKind } from "./value-kinds";
 
-export const normalizeRecordMeasurement = (kind: MeasureKind, value: number) =>
-	kind === "reps" ? roundHalfUp(value, 2) : value;
+export const normalizeRecordValue = (kind: ValueKind, value: number) =>
+	kind === "count" ? roundHalfUp(value, 2) : value;
 `,
 						"backend/operation.sandbox.ts": `
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
@@ -935,7 +935,7 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Schema } from "@ryot-app/plugin-kit/effect";
 
-import { normalizeRecordMeasurement } from "../shared/record-logs";
+import { normalizeRecordValue } from "../shared/record-values";
 
 export const manifest = defineManifest({
 	name: "Operation",
@@ -947,7 +947,7 @@ export default defineOperation({
 	manifest,
 	input: Schema.Struct({}),
 	output: Schema.Number,
-	run: () => Effect.succeed({ output: normalizeRecordMeasurement("reps", 1.23456) }),
+	run: () => Effect.succeed({ output: normalizeRecordValue("count", 1.23456) }),
 });
 `,
 					},
@@ -956,8 +956,8 @@ export default defineOperation({
 
 				const javascript = compiled[0]?.compiled.javascript ?? "";
 				expect(javascript).toContain("Number.EPSILON");
-				expect(javascript).not.toContain('from "../shared/record-logs"');
-				expect(javascript).not.toContain('from "./measure-kinds"');
+				expect(javascript).not.toContain('from "../shared/record-values"');
+				expect(javascript).not.toContain('from "./value-kinds"');
 			}),
 		testTimeout,
 	);

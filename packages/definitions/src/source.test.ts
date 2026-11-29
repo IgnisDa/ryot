@@ -127,8 +127,8 @@ it("materializes self expressions uniformly and binds only typed renderer settin
 				type: "provider-search",
 				schema: { owner: { kind: "self" }, slug: EntitySchemaSlug.make("bottle") },
 				library: {
-					librarySchemaSlug: "media-library",
-					relationshipSlug: "in-media-library",
+					librarySchemaSlug: "fixture-library",
+					relationshipSlug: "in-fixture-library",
 					entryEvent: { eventSchemaSlug: "planned", label: { key: "test.plan" } },
 				},
 			},
@@ -165,8 +165,8 @@ it("materializes self expressions uniformly and binds only typed renderer settin
 		type: "provider-search",
 		schema: { slug: "bottle", owner: { kind: "plugin", pluginId: "plugin-a" } },
 		library: {
-			librarySchemaSlug: "media-library",
-			relationshipSlug: "in-media-library",
+			librarySchemaSlug: "fixture-library",
+			relationshipSlug: "in-fixture-library",
 			entryEvent: {
 				eventSchemaSlug: "planned",
 				label: { key: "test.plan", namespace: "plugin-a" },

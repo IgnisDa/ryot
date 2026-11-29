@@ -320,7 +320,7 @@ const recordEntityScope = () =>
 
 layer(
 	makeServiceLayer({
-		definitions: makeDefinitionsLayer([], { "media-library": ["clear", "merge"] }),
+		definitions: makeDefinitionsLayer([], { "item-library": ["clear", "merge"] }),
 		entitiesRepository: makeEntitiesRepository({
 			getEntityScopeForUser: () =>
 				Effect.succeed({
@@ -330,7 +330,7 @@ layer(
 					entitySchemaPluginId: null,
 					propertiesSchema: { fields: {} },
 					entityId: EntityId.make("library-entity"),
-					entitySchemaSlug: EntitySchemaSlug.make("media-library"),
+					entitySchemaSlug: EntitySchemaSlug.make("item-library"),
 				}),
 		}),
 	}),
@@ -919,7 +919,7 @@ layer(
 		}),
 		entitiesRepository: makeEntitiesRepository({
 			getEntityMergeScopeForUser: ({ entityId }) =>
-				Effect.succeed(makeMergeScope({ entityId, properties: { kind: "novel" } })),
+				Effect.succeed(makeMergeScope({ entityId, properties: { kind: "primary" } })),
 		}),
 	}),
 )((test) => {
@@ -951,7 +951,7 @@ layer(
 				Effect.succeed(
 					makeMergeScope({
 						entityId,
-						properties: { kind: entityId === "from" ? "novel" : "anthology" },
+						properties: { kind: entityId === "from" ? "primary" : "secondary" },
 					}),
 				),
 		}),

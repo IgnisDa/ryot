@@ -1570,7 +1570,7 @@ describe("plugin Effect request engine", () => {
 				const unsubscribe = runtime.client.operations.backgroundSettled((settlement) =>
 					settlements.push(settlement),
 				);
-				const label = { key: "episode.logged", params: { episode: 3 } };
+				const label = { key: "entry.logged", params: { entry: 3 } };
 				const submit = (idempotencyKey: string) =>
 					Effect.forkChild(
 						Effect.result(

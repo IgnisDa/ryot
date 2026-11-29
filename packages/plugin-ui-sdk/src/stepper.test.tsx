@@ -7,7 +7,7 @@ import { useState } from "react";
 import { render } from "./i18n.test-support";
 import { clockFormat, Stepper } from "./stepper";
 
-function RestStepper(props: { readonly initial: number | undefined }) {
+function IntervalStepper(props: { readonly initial: number | undefined }) {
 	const [value, setValue] = useState(props.initial);
 	return (
 		<>
@@ -15,36 +15,36 @@ function RestStepper(props: { readonly initial: number | undefined }) {
 				step={15}
 				value={value}
 				onChange={setValue}
-				label={testText("Rest")}
 				incrementIcon={<span />}
 				decrementIcon={<span />}
 				parse={clockFormat.parse}
 				format={clockFormat.format}
+				label={testText("Interval")}
 			/>
 			<output>{value === undefined ? "inherited" : String(value)}</output>
 		</>
 	);
 }
 
-const input = () => screen.getByRole("textbox", { name: "Rest" });
+const input = () => screen.getByRole("textbox", { name: "Interval" });
 const output = () => screen.getByRole("status").textContent;
 
 describe("Stepper", () => {
 	it("steps with its buttons and clamps at the minimum", () => {
-		render(<RestStepper initial={20} />);
+		render(<IntervalStepper initial={20} />);
 
-		fireEvent.click(screen.getByRole("button", { name: "Increase Rest" }));
+		fireEvent.click(screen.getByRole("button", { name: "Increase Interval" }));
 		expect(output()).toBe("35");
 		expect(input().getAttribute("value")).toBe("0:35");
 
-		fireEvent.click(screen.getByRole("button", { name: "Decrease Rest" }));
-		fireEvent.click(screen.getByRole("button", { name: "Decrease Rest" }));
-		fireEvent.click(screen.getByRole("button", { name: "Decrease Rest" }));
+		fireEvent.click(screen.getByRole("button", { name: "Decrease Interval" }));
+		fireEvent.click(screen.getByRole("button", { name: "Decrease Interval" }));
+		fireEvent.click(screen.getByRole("button", { name: "Decrease Interval" }));
 		expect(output()).toBe("0");
 	});
 
 	it("steps with Arrow keys and by four steps with Page keys", () => {
-		render(<RestStepper initial={60} />);
+		render(<IntervalStepper initial={60} />);
 
 		fireEvent.keyDown(input(), { key: "ArrowUp" });
 		expect(output()).toBe("75");
@@ -57,15 +57,15 @@ describe("Stepper", () => {
 	});
 
 	it("starts stepping from the minimum when empty", () => {
-		render(<RestStepper initial={undefined} />);
+		render(<IntervalStepper initial={undefined} />);
 
 		expect(input().getAttribute("value")).toBe("");
-		fireEvent.click(screen.getByRole("button", { name: "Increase Rest" }));
+		fireEvent.click(screen.getByRole("button", { name: "Increase Interval" }));
 		expect(output()).toBe("15");
 	});
 
 	it("parses typed minutes and seconds, keeps unparseable drafts, and clears to empty", () => {
-		render(<RestStepper initial={60} />);
+		render(<IntervalStepper initial={60} />);
 
 		fireEvent.change(input(), { target: { value: "2:05" } });
 		expect(output()).toBe("125");

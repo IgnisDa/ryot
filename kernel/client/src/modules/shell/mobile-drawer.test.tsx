@@ -28,8 +28,8 @@ const wrapper = testI18nWrapper([testMessageCatalog("Fixture", "Journal")]);
 const workspace = (
 	overrides: Partial<PluginClientCatalogEntry> = {},
 ): PluginClientCatalogEntry => ({
-	icon: "film",
 	sortOrder: 0,
+	icon: "puzzle",
 	health: "ready",
 	isHidden: false,
 	clientApiVersion: 1,

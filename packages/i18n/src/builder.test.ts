@@ -25,7 +25,7 @@ type Catalog = {
 describe("message builders", () => {
 	it("encodes dates and keeps nested messages with their own namespace", () => {
 		const kernel = messageBuilder<Catalog>("kernel");
-		const nested = messageBuilder<Catalog>("media")("item.plain");
+		const nested = messageBuilder<Catalog>("journal")("item.plain");
 		expect(
 			kernel("item.summary", {
 				count: 3,
@@ -40,7 +40,7 @@ describe("message builders", () => {
 				count: 3,
 				status: "done",
 				at: { date: "2026-11-15T10:00:00.000Z" },
-				name: { key: "item.plain", namespace: "media" },
+				name: { key: "item.plain", namespace: "journal" },
 			},
 		});
 		expect(kernel("item.plain")).toEqual({ key: "item.plain", namespace: "kernel" });

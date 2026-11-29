@@ -65,8 +65,8 @@ describe("provider definitions", () => {
 				expect(definition.operation).toBe("resolve");
 				expect(definition.output).toBe(providerResolveResultSchema);
 				expect(
-					yield* Schema.decodeEffect(definition.input)({ value: "known", identifierType: "isbn" }),
-				).toEqual({ value: "known", identifierType: "isbn" });
+					yield* Schema.decodeEffect(definition.input)({ value: "known", identifierType: "sku" }),
+				).toEqual({ value: "known", identifierType: "sku" });
 			}),
 		testTimeout,
 	);
@@ -229,36 +229,36 @@ describe("provider result contracts", () => {
 					yield* Schema.decodeEffect(providerSearchResultSchema)({
 						items: [
 							{
-								title: " Show ",
-								externalId: " show-1 ",
+								title: " Item ",
+								externalId: " item-1 ",
 								metadata: [" 2024 ", 2024],
-								imageUrl: " https://images.test/show.jpg ",
+								imageUrl: " https://images.test/item.jpg ",
 							},
 						],
 					}),
 				).toEqual({
 					items: [
 						{
-							title: "Show",
-							externalId: "show-1",
+							title: "Item",
+							externalId: "item-1",
 							metadata: ["2024", 2024],
-							imageUrl: "https://images.test/show.jpg",
+							imageUrl: "https://images.test/item.jpg",
 						},
 					],
 				});
 				yield* Effect.flip(
 					Schema.decodeUnknownEffect(providerSearchResultSchema)({
-						items: [{ metadata: [], title: "Show", externalId: "show-1" }],
+						items: [{ metadata: [], title: "Item", externalId: "item-1" }],
 					}),
 				);
 				yield* Effect.flip(
 					Schema.decodeEffect(providerSearchResultSchema)({
-						items: [{ title: "Show", metadata: ["   "], externalId: "show-1" }],
+						items: [{ title: "Item", metadata: ["   "], externalId: "item-1" }],
 					}),
 				);
 				yield* Effect.flip(
 					Schema.decodeEffect(providerSearchResultSchema)({
-						items: [{ title: "Show", externalId: "show-1", metadata: [Number.NaN] }],
+						items: [{ title: "Item", externalId: "item-1", metadata: [Number.NaN] }],
 					}),
 				);
 				expect(
@@ -281,7 +281,7 @@ describe("provider result contracts", () => {
 				);
 				expect(
 					yield* Schema.decodeEffect(providerDetailsResultSchema)({
-						name: "Show",
+						name: "Item",
 						properties: { year: 2024 },
 						expectedChildEntitySchemaSlug: "item-part",
 						relatedEntityGroups: [
@@ -289,7 +289,7 @@ describe("provider result contracts", () => {
 								direction: "incoming",
 								synchronization: "additive",
 								coverage: { status: "complete" },
-								relationshipSchemaSlug: "person-to-show",
+								relationshipSchemaSlug: "person-to-item",
 								entities: [
 									{ name: "Creator", externalId: "person-1", providerSlug: "person.test" },
 								],
@@ -314,7 +314,7 @@ describe("provider result contracts", () => {
 						],
 					}),
 				).toMatchObject({
-					name: "Show",
+					name: "Item",
 					expectedChildEntitySchemaSlug: "item-part",
 					childEntities: [{ expectedChildEntitySchemaSlug: "item-subpart" }],
 				});

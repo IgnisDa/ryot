@@ -301,8 +301,8 @@ including token-scoped administration and numbered provider searches. Its option
 supports explicit search admission. Loaders receive the page parameter and whether a fresh request
 is required. `mode: "replace"` supports increasing-limit queries whose responses contain overlapping
 prefixes; the default appends independent pages. `paginationItems` deduplicates selected items by
-caller-supplied keys, retaining the latest values in first-seen order. Media pages can instead render
-`pages` individually to preserve page-local asset ownership.
+caller-supplied keys, retaining the latest values in first-seen order. Pages that own per-item
+assets can instead render `pages` individually to preserve page-local asset ownership.
 
 `isPending` describes initial loading; `isRefreshing` describes replacement of already loaded pages;
 `isFetchingNextPage` describes an explicit append. `isFetching` covers all three and may disable

@@ -79,9 +79,9 @@ const source = requireRowsQuery(
 			fields: [
 				field("name", column(entity, "name")),
 				field("level", jsonPath(properties, "level")),
-				field("muscles", jsonPath(properties, "muscles")),
-				field("genres", jsonPath(properties, "genres")),
-				field("reps", jsonPath(properties, "reps")),
+				field("colors", jsonPath(properties, "colors")),
+				field("labels", jsonPath(properties, "labels")),
+				field("count", jsonPath(properties, "count")),
 				field("done", jsonPath(properties, "done")),
 				field("added", column(entity, "createdAt")),
 			],
@@ -103,7 +103,7 @@ const sessionEventField: QueryFilterField = {
 	kind: "session-event",
 	event: {
 		owner: { kind: "kernel" },
-		slug: EventSchemaSlug.make("record-set"),
+		slug: EventSchemaSlug.make("record-entry"),
 		entitySchemaSlug: EntitySchemaSlug.make("record"),
 	},
 };
@@ -111,9 +111,9 @@ const sessionEventField: QueryFilterField = {
 const fields: readonly QueryFilterField[] = [
 	valueField("name", "text"),
 	valueField("level", "enum"),
-	valueField("muscles", "enum-list"),
-	valueField("genres", "text-list"),
-	valueField("reps", "number"),
+	valueField("colors", "enum-list"),
+	valueField("labels", "text-list"),
+	valueField("count", "number"),
 	valueField("done", "boolean"),
 	valueField("added", "date"),
 	sessionEventField,
@@ -173,7 +173,7 @@ const logged = (alias: string, entityAlias: string, ids: readonly string[]) => {
 	return exists(event, {
 		joins: [join("inner", logEntity, eq(column(logEntity, "id"), column(event, "entityId")))],
 		where: and(
-			eventSchemaPredicate(event, logEntity, "record", "record-set", { kind: "kernel" }),
+			eventSchemaPredicate(event, logEntity, "record", "record-entry", { kind: "kernel" }),
 			eq(column(event, "sessionEntityId"), column(entity, "id")),
 			...(ids.length === 0
 				? []
@@ -201,13 +201,13 @@ describe("filter compiler", () => {
 		expect(compiled({ value: "sq", field: "name", operator: "contains" })).toEqual(
 			contains(castText(column(entity, "name")), literal("sq")),
 		);
-		expect(compiled({ field: "name", operator: "is", value: "Squat" })).toEqual(
-			eq(castText(column(entity, "name")), literal("Squat")),
+		expect(compiled({ field: "name", operator: "is", value: "Draft" })).toEqual(
+			eq(castText(column(entity, "name")), literal("Draft")),
 		);
-		expect(compiled({ min: 3, max: 8, field: "reps", operator: "between" })).toEqual(
+		expect(compiled({ min: 3, max: 8, field: "count", operator: "between" })).toEqual(
 			and(
-				gte(castNumber(jsonPath(properties, "reps")), literal(3)),
-				lte(castNumber(jsonPath(properties, "reps")), literal(8)),
+				gte(castNumber(jsonPath(properties, "count")), literal(3)),
+				lte(castNumber(jsonPath(properties, "count")), literal(8)),
 			),
 		);
 		expect(compiled({ field: "done", operator: "isFalse" })).toEqual(
@@ -230,31 +230,31 @@ describe("filter compiler", () => {
 	});
 
 	it("matches list fields element-wise and includes nulls for noneOf and empty", () => {
-		const muscles = jsonPath(properties, "muscles");
-		expect(compiled({ field: "muscles", operator: "anyOf", values: ["a", "b"] })).toEqual(
-			jsonArrayExists(muscles, inArray(element, [literal("a"), literal("b")])),
+		const colors = jsonPath(properties, "colors");
+		expect(compiled({ field: "colors", operator: "anyOf", values: ["a", "b"] })).toEqual(
+			jsonArrayExists(colors, inArray(element, [literal("a"), literal("b")])),
 		);
-		expect(compiled({ field: "muscles", operator: "allOf", values: ["a", "b"] })).toEqual(
+		expect(compiled({ field: "colors", operator: "allOf", values: ["a", "b"] })).toEqual(
 			and(
-				jsonArrayExists(muscles, eq(element, literal("a"))),
-				jsonArrayExists(muscles, eq(element, literal("b"))),
+				jsonArrayExists(colors, eq(element, literal("a"))),
+				jsonArrayExists(colors, eq(element, literal("b"))),
 			),
 		);
-		expect(compiled({ values: ["a"], field: "muscles", operator: "noneOf" })).toEqual(
-			not(jsonArrayExists(muscles, inArray(element, [literal("a")]))),
+		expect(compiled({ values: ["a"], field: "colors", operator: "noneOf" })).toEqual(
+			not(jsonArrayExists(colors, inArray(element, [literal("a")]))),
 		);
-		expect(compiled({ field: "muscles", operator: "empty" })).toEqual(
-			or(isNull(muscles), not(jsonArrayExists(muscles))),
+		expect(compiled({ field: "colors", operator: "empty" })).toEqual(
+			or(isNull(colors), not(jsonArrayExists(colors))),
 		);
-		expect(compiled({ field: "muscles", operator: "notEmpty" })).toEqual(jsonArrayExists(muscles));
-		expect(compiled({ value: "dra", field: "genres", operator: "contains" })).toEqual(
-			jsonArrayExists(jsonPath(properties, "genres"), contains(element, literal("dra"))),
+		expect(compiled({ field: "colors", operator: "notEmpty" })).toEqual(jsonArrayExists(colors));
+		expect(compiled({ value: "imp", field: "labels", operator: "contains" })).toEqual(
+			jsonArrayExists(jsonPath(properties, "labels"), contains(element, literal("imp"))),
 		);
 	});
 
 	it("nests and, or and not and drops empty groups", () => {
 		const level: Filter = { field: "level", operator: "empty" };
-		const reps: Filter = { value: 5, field: "reps", operator: "eq" };
+		const count: Filter = { value: 5, field: "count", operator: "eq" };
 		expect(
 			compiled({
 				type: "and",
@@ -263,7 +263,7 @@ describe("filter compiler", () => {
 					{
 						type: "or",
 						filters: [
-							{ type: "not", filter: reps },
+							{ type: "not", filter: count },
 							{ type: "and", filters: [] },
 						],
 					},
@@ -272,7 +272,7 @@ describe("filter compiler", () => {
 		).toEqual(
 			and(
 				isNull(jsonPath(properties, "level")),
-				or(not(eq(castNumber(jsonPath(properties, "reps")), literal(5)))),
+				or(not(eq(castNumber(jsonPath(properties, "count")), literal(5)))),
 			),
 		);
 		expect(Result.getOrThrow(compile({ type: "or", filters: [] }))).toBeUndefined();
@@ -367,10 +367,10 @@ describe("filter compiler", () => {
 		for (const filter of [
 			{ field: "missing", operator: "empty" },
 			{ value: "a", field: "level", operator: "contains" },
-			{ field: "genres", operator: "empty" },
+			{ field: "labels", operator: "empty" },
 			{ field: "done", operator: "empty" },
 			{ value: "a", field: "collections", operator: "contains" },
-			{ min: 9, max: 1, field: "reps", operator: "between" },
+			{ min: 9, max: 1, field: "count", operator: "between" },
 			{ type: "and", filters: [{ field: "missing", operator: "empty" }] },
 		] satisfies Filter[]) {
 			expect(Result.isFailure(compile(filter))).toBe(true);
@@ -410,19 +410,24 @@ describe("filter targets", () => {
 	});
 
 	it("reads value fields from source output and rejects missing outputs", () => {
-		expect(Result.getOrThrow(outputFilterTargets(source, [valueField("reps", "number")]))).toEqual([
-			{ spec: valueField("reps", "number"), branches: [{ value: jsonPath(properties, "reps") }] },
-		]);
+		expect(Result.getOrThrow(outputFilterTargets(source, [valueField("count", "number")]))).toEqual(
+			[
+				{
+					spec: valueField("count", "number"),
+					branches: [{ value: jsonPath(properties, "count") }],
+				},
+			],
+		);
 		expect(
 			Result.isFailure(
-				outputFilterTargets(source, [{ ...valueField("reps", "number"), field: "missing" }]),
+				outputFilterTargets(source, [{ ...valueField("count", "number"), field: "missing" }]),
 			),
 		).toBe(true);
 	});
 
 	it("applies merged branches only to rows matching their condition", () => {
-		const movie = eq(column(entity, "entitySchemaSlug"), literal("movie"));
-		const show = eq(column(entity, "entitySchemaSlug"), literal("show"));
+		const journal = eq(column(entity, "entitySchemaSlug"), literal("journal"));
+		const task = eq(column(entity, "entitySchemaSlug"), literal("task"));
 		const spec = { key: "rating", kind: "value", type: "number", label: "Rating" } as const;
 		expect(
 			Result.getOrThrow(
@@ -435,8 +440,8 @@ describe("filter targets", () => {
 						{
 							spec,
 							branches: [
-								{ when: movie, value: jsonPath(properties, "a") },
-								{ when: show, value: jsonPath(properties, "b") },
+								{ when: journal, value: jsonPath(properties, "a") },
+								{ when: task, value: jsonPath(properties, "b") },
 							],
 						},
 					],
@@ -444,8 +449,8 @@ describe("filter targets", () => {
 			),
 		).toEqual(
 			or(
-				and(movie, isNull(jsonPath(properties, "a"))),
-				and(show, isNull(jsonPath(properties, "b"))),
+				and(journal, isNull(jsonPath(properties, "a"))),
+				and(task, isNull(jsonPath(properties, "b"))),
 			),
 		);
 		expect(
@@ -477,7 +482,7 @@ describe("filter URL codec", () => {
 		type: "and",
 		filters: [
 			{ values: ["a"], field: "level", operator: "anyOf" },
-			{ min: 1, max: 5, field: "reps", operator: "between" },
+			{ min: 1, max: 5, field: "count", operator: "between" },
 		],
 	};
 
@@ -504,10 +509,10 @@ describe("filter URL codec", () => {
 			decodeFilterParam(Buffer.from("not json").toString("base64url"), fields),
 		).toBeUndefined();
 		expect(decodeFilterParam(encode({ ...valid, field: "missing" }), fields)).toBeUndefined();
-		expect(decodeFilterParam(encode({ ...valid, field: "reps" }), fields)).toBeUndefined();
+		expect(decodeFilterParam(encode({ ...valid, field: "count" }), fields)).toBeUndefined();
 		expect(decodeFilterParam(encode({ ...valid, values: [] }), fields)).toBeUndefined();
 		expect(
-			decodeFilterParam(encode({ min: 5, max: 1, field: "reps", operator: "between" }), fields),
+			decodeFilterParam(encode({ min: 5, max: 1, field: "count", operator: "between" }), fields),
 		).toBeUndefined();
 		expect(decodeFilterParam(encode({ type: "or", filters: [] }), fields)).toBeUndefined();
 		expect(
@@ -558,7 +563,7 @@ describe("filter URL codec", () => {
 	it("lists the operators of each field kind", () => {
 		expect(filterOperatorsFor(find("level"))).toEqual(["anyOf", "noneOf", "empty", "notEmpty"]);
 		expect(filterOperatorsFor(find("collections"))).toContain("allOf");
-		expect(newFilterDraft(find("reps")).operator).toBe("gte");
+		expect(newFilterDraft(find("count")).operator).toBe("gte");
 	});
 
 	it("turns drafts into rules only once they are complete", () => {
@@ -577,10 +582,10 @@ describe("filter URL codec", () => {
 			...draft,
 			text: "2",
 			second: "9",
-			field: "reps",
+			field: "count",
 			operator: "between",
 		} as const;
-		expect(draftRule(between)).toEqual({ min: 2, max: 9, field: "reps", operator: "between" });
+		expect(draftRule(between)).toEqual({ min: 2, max: 9, field: "count", operator: "between" });
 		expect(draftRule({ ...between, second: "1" })).toBeUndefined();
 		expect(draftRule({ ...between, text: "0", operator: "withinLastDays" })).toBeUndefined();
 		for (const rule of [
@@ -675,12 +680,12 @@ describe("linked filter choices recipe", () => {
 	});
 
 	it("lists session-event entities through the event schema identity", () => {
-		const query = choices(sessionEventField, { searchText: "bench" });
+		const query = choices(sessionEventField, { searchText: "note" });
 		expect(JSON.stringify(query.joins)).toContain('"entityId"');
 		const where = JSON.stringify(query.where);
-		expect(where).toContain('"value":"record-set"');
+		expect(where).toContain('"value":"record-entry"');
 		expect(where).toContain('"value":"record"');
-		expect(where).toContain('"value":"bench"');
+		expect(where).toContain('"value":"note"');
 		expect(where).toContain("sessionEntityId");
 	});
 });

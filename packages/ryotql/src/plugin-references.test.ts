@@ -207,13 +207,13 @@ describe("RyotQL plugin identity references", () => {
 			right: { type: "pluginId", reference: localOwner },
 			left: { type: "column", tableAlias: "entity", field: "entitySchemaPluginId" },
 		});
-		expect(entitySchemaPredicate(entity, "film", localOwner)).toEqual({
+		expect(entitySchemaPredicate(entity, "journal", localOwner)).toEqual({
 			type: "and",
 			predicates: [
 				{
 					operator: "eq",
 					type: "comparison",
-					right: { value: "film", type: "literal" },
+					right: { type: "literal", value: "journal" },
 					left: { type: "column", tableAlias: "entity", field: "entitySchemaSlug" },
 				},
 				{
@@ -224,13 +224,13 @@ describe("RyotQL plugin identity references", () => {
 				},
 			],
 		});
-		expect(relationshipSchemaPredicate(relationship, "credits", localOwner)).toEqual({
+		expect(relationshipSchemaPredicate(relationship, "part-of", localOwner)).toEqual({
 			type: "and",
 			predicates: [
 				{
 					operator: "eq",
 					type: "comparison",
-					right: { type: "literal", value: "credits" },
+					right: { type: "literal", value: "part-of" },
 					left: { type: "column", tableAlias: "relationship", field: "relationshipSchemaSlug" },
 				},
 				{
@@ -241,13 +241,13 @@ describe("RyotQL plugin identity references", () => {
 				},
 			],
 		});
-		expect(entitySchemaPredicate(entity, "film", { kind: "kernel" })).toEqual({
+		expect(entitySchemaPredicate(entity, "journal", { kind: "kernel" })).toEqual({
 			type: "and",
 			predicates: [
 				{
 					operator: "eq",
 					type: "comparison",
-					right: { value: "film", type: "literal" },
+					right: { type: "literal", value: "journal" },
 					left: { type: "column", tableAlias: "entity", field: "entitySchemaSlug" },
 				},
 				{
@@ -256,13 +256,13 @@ describe("RyotQL plugin identity references", () => {
 				},
 			],
 		});
-		expect(relationshipSchemaPredicate(relationship, "credits", { kind: "kernel" })).toEqual({
+		expect(relationshipSchemaPredicate(relationship, "part-of", { kind: "kernel" })).toEqual({
 			type: "and",
 			predicates: [
 				{
 					operator: "eq",
 					type: "comparison",
-					right: { type: "literal", value: "credits" },
+					right: { type: "literal", value: "part-of" },
 					left: { type: "column", tableAlias: "relationship", field: "relationshipSchemaSlug" },
 				},
 				{

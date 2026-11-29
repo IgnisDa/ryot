@@ -16,8 +16,7 @@ class PageFileReadError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("PageFileReadError", { cause: Schema.Unknown }) {}
 
-const PLUGIN_QUERIES_EXAMPLE =
-	'{"series": {"dependency": "fitness", "query": "measurement-series"}}';
+const PLUGIN_QUERIES_EXAMPLE = '{"entries": {"dependency": "journal", "query": "recent-entries"}}';
 
 export function DefinitionForm(props: {
 	readonly entry: string;

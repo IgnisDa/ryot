@@ -33,7 +33,7 @@ and `action: "refresh" | "retry"`. It returns `enrichmentRequestId`, or null whe
 admitted. A retry links to the caller's failed or cancelled request. A refresh does not require a
 failure. A resent request joins the compatible active request.
 
-Population admission is shared by imports, populate requests, monitoring, refresh and retry. Compatible
+Population admission is shared by imports, populate requests, plugin workflows, refresh and retry. Compatible
 active requests share one fetch under the same provider, external ID, schema owner, data scope,
 and revision/config pin. Requester rows retain separate account authority and outcomes. A refresh
 never joins an ensure-only request, and full work never joins base-only work. Each owning request
@@ -47,7 +47,7 @@ Manual refresh can reuse a successful matching refresh for one minute; failed wo
 Each provider write transaction locks and checks its active owning request. Settled or cancelled
 work cannot resume writing after its successor starts. Existing data remains readable during work;
 partial failure retains committed base data and successful related pages. Provider refresh does not
-write user history, annotations, library intent, or monitoring choices, and does not recursively
+write user history, annotations, library intent, or other user choices, and does not recursively
 refresh the related graph. Existing provider-change detectors still run.
 
 Manual population refresh requests the caller's current-language translation after canonical work,
@@ -66,11 +66,11 @@ finished. Last successful check evidence survives later failed requests and requ
 
 Successful data whose schema declares a refresh interval is refreshed when a page asks for it after
 that interval, at most once per day while the provider keeps failing. Other data refreshes only on
-explicit request or through monitoring. Future release delivery must require
+explicit request or through a plugin workflow. Future alert delivery must require
 a successful canonical/inventory check within its declared freshness window and completed inventory
 work when that inventory is needed. Translation and generic update times cannot satisfy that gate.
 An alert producer must refresh or defer stale candidates and define its window/catch-up policy before
-shipping; display queries can continue to show cached data. This feature sends no release alerts.
+shipping; display queries can continue to show cached data. This feature sends no alerts.
 
 The job settles its request and releases its retained actor/script registration. The frequent cron fails at most 100 active requests per pass whose job no longer exists, such as one deleted with its account. Superseded terminal requests are pruned after 168 hours.
 

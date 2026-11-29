@@ -9,12 +9,12 @@ import { Effect, Schema, Stream } from "effect";
 import { createIssuesExport } from "./issue-export";
 
 const issue = (index: number): IngestionIssue => ({
-	operationId: `play-${index}`,
-	recordKind: "listening-event",
+	recordKind: "logged-entry",
+	operationId: `entry-${index}`,
 	id: `issue-${String(index).padStart(3, "0")}`,
 	severity: index % 2 === 0 ? "warning" : "error",
 	reason: { key: "example-service", code: "provider-unavailable" },
-	attribution: { sourceLabel: "Song", recordId: `row-${index}`, sourceIdentifier: "track-1" },
+	attribution: { sourceLabel: "Item", recordId: `row-${index}`, sourceIdentifier: "item-1" },
 });
 
 it.effect(
@@ -61,9 +61,9 @@ it.effect(
 				attribution: {
 					...issue(0).attribution,
 					recordId: "row-0",
-					sourceLabel: "Song",
+					sourceLabel: "Item",
 					locator: "capture-path",
-					sourceIdentifier: "track-1",
+					sourceIdentifier: "item-1",
 				},
 			};
 			const report = createIssuesExport({

@@ -58,7 +58,7 @@ describe("sort compilation", () => {
 	const id = column(entity, "id");
 
 	it("orders by the chosen direction then entity ID, reading null for undeclared schemas", () => {
-		const movie = local("movie", "media");
+		const journal = local("journal", "sample");
 		const sorts = [
 			nameSortTarget(entity),
 			{
@@ -67,7 +67,7 @@ describe("sort compilation", () => {
 				defaultDirection: "desc",
 				ascending: text("lowest-first"),
 				descending: text("highest-first"),
-				branches: [{ when: movie, value: property(entity, "score") }],
+				branches: [{ when: journal, value: property(entity, "score") }],
 			} as const,
 		];
 		expect(Result.getOrThrow(compileSort(sorts, "name-asc", id))).toEqual([
@@ -75,7 +75,7 @@ describe("sort compilation", () => {
 			ascending(id),
 		]);
 		expect(Result.getOrThrow(compileSort(sorts, "rating-desc", id))).toEqual([
-			descending(conditional(movie, property(entity, "score"), literal(null))),
+			descending(conditional(journal, property(entity, "score"), literal(null))),
 			ascending(id),
 		]);
 		expect(Result.isFailure(compileSort(sorts, "rating", id))).toBe(true);
@@ -127,24 +127,24 @@ describe("schema browse loading", () => {
 		const recipe = bindRecipe(
 			entitySchemaBrowseRecipe({
 				schemas: [
-					{ slug: "movie", pluginId: "media" },
+					{ slug: "journal", pluginId: "sample" },
 					{ slug: "removed", pluginId: "gone" },
 				],
 			}),
 			{},
 		);
-		const movie = schema("movie", "media", [rating("rating")]);
+		const journal = schema("journal", "sample", [rating("rating")]);
 		const loaded = Result.getOrThrow(
 			recipe.decode({
 				data: {
 					schemas: {
 						type: "rows",
-						items: [movie],
+						items: [journal],
 						pageInfo: { limit: 2, hasMore: false, nextCursor: null },
 					},
 				},
 			}),
 		);
-		expect(loaded).toEqual([movie, { browse: null, slug: "removed", pluginId: "gone" }]);
+		expect(loaded).toEqual([journal, { browse: null, slug: "removed", pluginId: "gone" }]);
 	});
 });

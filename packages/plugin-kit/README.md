@@ -8,7 +8,7 @@ letters and numbers separated by `.`, `_`, or `-`; `/` is reserved for path mapp
 ## Declared queries
 
 Optional `queries` maps names to `{ title, description, document }`. The title is a short
-capitalized phrase, such as "Read workout", that assistants and approval screens show to people. Build each static authored document
+capitalized phrase, such as "Read journal", that assistants and approval screens show to people. Build each static authored document
 from shared recipes; declare runtime inputs as parameters and send paging through request `pages`.
 Ingestion validates all authored branches and control targets against effective definitions.
 Runtime execution reads the persisted revision's query section and resolves parameter values and
@@ -278,7 +278,7 @@ bypass an active ownership restriction.
 The kernel deletes unused provider entities. Set `retention` on a relationship schema to describe
 how its global links affect that:
 
-- `composition`: links an entity to its parts, such as seasons and episodes. All entities joined by
+- `composition`: links an entity to its parts, such as a course's modules and lessons. All entities joined by
   these links are kept or deleted together.
 - `root`: a link of this schema keeps both endpoints, such as a provider's trending marker.
 - Omitted: a reference. A kept entity keeps the directly linked entity, but not that entity's
@@ -288,7 +288,7 @@ how its global links affect that:
 User-scoped links, events, and `entity-id` properties in user-owned data always keep an entity.
 
 Set `projection: { propertiesSchema }` on a relationship schema to keep derived, per-user values next to
-each user-owned link, such as a library title's status. The output schema is strict, has at most 20
+each user-owned link, such as a library item's status. The output schema is strict, has at most 20
 fields and shares none with the relationship properties. The fold of the link's source entity returns
 them; see [folds](#folds). RyotQL reads the values through `relationship.projection` and
 `relationship.projectionStatus`.
@@ -393,8 +393,8 @@ English. The client renders it per occurrence; a row whose bound value is not te
 has no caption:
 
 ```ts
-caption: catalogRowText("calendar-source.releases.caption", { kind: "kind" }),
-// en.json: "{kind, select, book {Book release} movie {Movie release} other {Release}}"
+caption: catalogRowText("calendar-source.deadlines.caption", { kind: "kind" }),
+// en.json: "{kind, select, task {Task due} course {Course due} other {Due}}"
 ```
 
 `precision` is `date` for calendar days or `instant` for timed values. A date-precision source can
@@ -894,7 +894,7 @@ so a cron that writes targets a workflow, whose steps and activities commit thei
 Operations map a public slug and `user` or `integration` auth to an `operation`-kind script.
 Every operation declares a `title`, `input` and `output` JSON Schema documents, a description of its
 behavior, and `hints: { readOnly, destructive, idempotent }`. The title is a short imperative phrase,
-such as "Log measurement", that Ryo shows when a person approves the operation. Generate each document with
+such as "Log entry", that Ryo shows when a person approves the operation. Generate each document with
 `operationJsonSchema(sharedEffectSchema)` from `@ryot-app/plugin-kit/operations`, importing the same
 shared schemas that the script uses. The helper rejects opaque declarations and non-JSON types,
 retains referenced definitions, and describes the encoded wire values as draft 2020-12 JSON Schema.
@@ -988,11 +988,11 @@ User-facing text crosses every boundary as a message, never as a rendered string
 one catalog per locale in `shared/messages/<locale>.json`; `en.json` is the source locale and is
 required. The files use the [catalog source format](../i18n/README.md#catalog-compiler): ICU
 MessageFormat strings or `{ "message", "description" }` entries, with descriptions for translators
-whenever a message has arguments or ambiguous wording. Domain vocabulary (titles, workouts,
-episodes) belongs here, never in kernel catalogs.
+whenever a message has arguments or ambiguous wording. Domain vocabulary (entity kinds, statuses,
+units) belongs here, never in kernel catalogs.
 
 Keys are lowercase kebab-case segments joined by dots. Manifest text uses
-`<section>.<slug>.<field>`, such as `entity-schema.book.name`, `saved-view.all-books.name` or
+`<section>.<slug>.<field>`, such as `entity-schema.task.name`, `saved-view.all-tasks.name` or
 `plugin.description`; other text uses its area, such as `rejection.review.duplicate`. A browse field
 or table column label that shows a property's name reuses that property's `property.<slug>` key;
 it gets its own key only when its text differs, such as a column that adds a unit.
@@ -1018,7 +1018,7 @@ catalogMessage("rejection.review.duplicate", { title });
 kernel stamps the plugin's namespace wherever it stores or serves the message, so a plugin can only
 reference its own catalog.
 
-A day without a time of day, such as a release date, uses a calendar-date style
+A day without a time of day, such as a due date, uses a calendar-date style
 (`{date, date, calendar-medium}`); the builder then takes a `YYYY-MM-DD` string (narrow one with
 `isCalendarDate` from `@ryot-app/plugin-kit/messages`), and it renders the same day in every time
 zone. Instants use `date` and `time` styles with a `Date`. An instant that belongs to a place, such

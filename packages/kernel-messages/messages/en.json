@@ -2084,7 +2084,7 @@
 	"client.route.settings.integration.loading": "Loading this integration…",
 	"client.route.settings.integration.meta": {
 		"message": "{lot} · {state, select, paused {Paused} active {Active} other {Active}}",
-		"description": "{lot} is the kind of media the integration tracks. {state} is whether the integration is paused or active."
+		"description": "{lot} is how the integration exchanges data, such as Scheduled or Webhook. {state} is whether the integration is paused or active."
 	},
 	"client.route.settings.integration.not-found-detail": "This integration may have been deleted from another device.",
 	"client.route.settings.integration.not-found-title": "Integration not found",
@@ -2585,7 +2585,7 @@
 	},
 	"notification.integration-disabled": {
 		"message": "Integration {provider} has been disabled due to too many errors",
-		"description": "Notification body. {provider} is the name of the integration provider, such as Plex."
+		"description": "Notification body. {provider} is the name of the integration provider."
 	},
 	"notification.reminder-due": {
 		"message": "{entityTitle}: {message}\nScheduled for {dueAt, date, zoned-medium} at {dueAt, time, zoned-short} ({timeZone})",
@@ -2676,7 +2676,7 @@
 	"recipe.parameter.search": "Search",
 	"recipe.parameter.session": {
 		"message": "Session",
-		"description": "Query parameter label. The workout or activity session an event belongs to."
+		"description": "Query parameter label. The session an event belongs to."
 	},
 	"recipe.parameter.slug": {
 		"message": "Slug",
@@ -2735,7 +2735,7 @@
 	},
 	"renderer.analytics.report-title": {
 		"message": "{section} Analytics",
-		"description": "Title of an exported analytics image. {section} is the section's name, such as Media."
+		"description": "Title of an exported analytics image. {section} is the section's name, such as Journal."
 	},
 	"renderer.analytics.sections": "Analytics sections",
 	"renderer.analytics.start-date": "Start date",
@@ -2885,7 +2885,7 @@
 	"sdk.browser.reload-collection": "Reload collection",
 	"sdk.browser.result-count": {
 		"message": "{state, select, partial {{loaded} of {total} {noun}} more {{loaded}+ {noun}} complete {{loaded} {noun}} other {{loaded} {noun}}}",
-		"description": "Result count line. {loaded} and {total} are formatted numbers; {noun} names the results, such as results or workouts."
+		"description": "Result count line. {loaded} and {total} are formatted numbers; {noun} names the results, such as results or entries."
 	},
 	"sdk.browser.result-noun": {
 		"message": "{count, plural, one {result} other {results}}",
@@ -2937,7 +2937,7 @@
 	"sdk.entity-editor.stale": "This changed elsewhere. Reload and try again.",
 	"sdk.entity-editor.title": {
 		"message": "{mode, select, edit {Edit {name}} create {New {name}} other {{name}}}",
-		"description": "Editor title. {name} is the item type's name, such as Book."
+		"description": "Editor title. {name} is the item type's name, such as Task."
 	},
 	"sdk.entity-editor.unavailable": "This item is unavailable.",
 	"sdk.entity-editor.uploads-unsupported": "File uploads are not supported here.",
@@ -3278,7 +3278,7 @@
 	},
 	"ui.field-value": {
 		"message": "{label}: {value}",
-		"description": "A field label with its current value, such as an accessible button name or a labelled figure like Workouts: 12."
+		"description": "A field label with its current value, such as an accessible button name or a labelled figure like Entries: 12."
 	},
 	"ui.field.optional-suffix": {
 		"message": " (optional)",
@@ -3339,7 +3339,7 @@
 	},
 	"ui.metric.change-comparison": {
 		"message": "{change} {comparison}",
-		"description": "{change} is a formatted difference, such as +3 workouts; {comparison} names the comparison period, such as vs previous period."
+		"description": "{change} is a formatted difference, such as +3 entries; {comparison} names the comparison period, such as vs previous period."
 	},
 	"ui.metric.new": {
 		"message": "New",
@@ -3366,7 +3366,7 @@
 	"ui.metric.unknown": "Unknown",
 	"ui.metric.value-with-unit": {
 		"message": "{value} {unit}",
-		"description": "A formatted figure followed by its unit, such as 12 workouts or 80 kg."
+		"description": "A formatted figure followed by its unit, such as 12 entries or 3.5 hours."
 	},
 	"ui.multi-select.chip-count": {
 		"message": "{label} · {count, number}",

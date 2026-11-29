@@ -1240,19 +1240,19 @@ describe("client page routes", () => {
 				const bridge = yield* connectReadyFrame(
 					yield* Effect.promise(() => screen.findByTitle<HTMLIFrameElement>("Fixture plugin")),
 				);
-				bridge.port.postMessage(pickRequest("Rotator"));
+				bridge.port.postMessage(pickRequest("Compass"));
 
 				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: 'Create "Rotator"' })),
+					yield* Effect.promise(() => screen.findByRole("button", { name: 'Create "Compass"' })),
 				);
 				const form = yield* Effect.promise(() => screen.findByRole("form", { name: "New Unit" }));
-				expect(screen.getByRole("textbox", { name: "Name" })).toHaveProperty("value", "Rotator");
+				expect(screen.getByRole("textbox", { name: "Name" })).toHaveProperty("value", "Compass");
 				fireEvent.click(screen.getByRole("button", { name: "Create" }));
 				yield* Effect.promise(() => screen.findByText("Kind is required"));
 				expect(requests).toEqual([]);
 
 				fireEvent.change(screen.getByRole("textbox", { name: "Kind" }), {
-					target: { value: "muscle" },
+					target: { value: "tool" },
 				});
 				fireEvent.click(screen.getByRole("button", { name: "Create" }));
 				yield* Effect.promise(() => screen.findByText("This item could not be created here."));
@@ -1272,11 +1272,11 @@ describe("client page routes", () => {
 				expect(requests).toHaveLength(2);
 				expect(requests[0]?.submission).toEqual<unknown>({
 					action: "save",
-					name: "Rotator",
+					name: "Compass",
 					relationships: [],
 					entitySchema: unitSchema,
 					target: { kind: "create" },
-					properties: { kind: "muscle" },
+					properties: { kind: "tool" },
 				});
 				expect(requests[1]).toEqual(requests[0]);
 			}),
@@ -1587,9 +1587,9 @@ describe("client page routes", () => {
 					bridge.port.postMessage({
 						requestId,
 						packageId,
+						input: { entry: 1 },
 						operationSlug: "log",
-						input: { episode: 1 },
-						label: { key: "episode.logged" },
+						label: { key: "entry.logged" },
 						idempotencyKey: `key-${requestId}`,
 						type: "background-operation-request",
 						submittedAt: "2026-10-19T00:00:00.000Z",
@@ -1621,7 +1621,7 @@ describe("client page routes", () => {
 				});
 				const tray = screen.getByRole("region", { name: "Background activity" });
 				const entry = yield* Effect.promise(() =>
-					within(tray).findByRole("article", { name: "Fixture: Logged episode 1" }),
+					within(tray).findByRole("article", { name: "Fixture: Logged entry 1" }),
 				);
 				expect(entry.textContent).toContain("Saving…");
 
@@ -1637,7 +1637,7 @@ describe("client page routes", () => {
 						expect(
 							within(screen.getByRole("region", { name: "Background activity" })).getByRole(
 								"article",
-								{ name: "Fixture: Logged episode 1" },
+								{ name: "Fixture: Logged entry 1" },
 							).textContent,
 						).toContain("Saved"),
 					),
@@ -1656,8 +1656,8 @@ describe("client page routes", () => {
 						scope: anything(),
 						contentHash: "source-plugin-1",
 						request: {
+							input: { entry: 1 },
 							operationSlug: "log",
-							input: { episode: 1 },
 							idempotencyKey: "key-own",
 							packageId: "test/plugin-1",
 							submittedAt: "2026-10-19T00:00:00.000Z",

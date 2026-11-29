@@ -13,12 +13,12 @@ describe("ActionDock", () => {
 	])("labels its region and clears a %ipx bottom safe area", (safeAreaBottom, bottom) => {
 		render(
 			<ActionDock label={testText("Timers")} safeAreaBottom={safeAreaBottom}>
-				<button type="button">Skip rest</button>
+				<button type="button">Skip break</button>
 			</ActionDock>,
 		);
 
 		const dock = screen.getByRole("region", { name: "Timers" });
 		expect(dock.style.bottom).toBe(bottom);
-		expect(dock.contains(screen.getByRole("button", { name: "Skip rest" }))).toBe(true);
+		expect(dock.contains(screen.getByRole("button", { name: "Skip break" }))).toBe(true);
 	});
 });

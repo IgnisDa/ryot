@@ -50,10 +50,10 @@ const schedule: PluginDeviceRequest = {
 	target,
 	pluginId,
 	body: "",
-	key: "rest",
+	key: "timer",
 	audible: true,
 	action: "schedule",
-	title: "Rest complete",
+	title: "Timer complete",
 	deadline: "2026-10-15T10:00:00.000Z",
 };
 
@@ -204,7 +204,7 @@ describe("device authority", () => {
 					expect(scopedAlerts.navigated).toEqual([target]);
 					yield* service.outcome(scope, contributors, "frame", true, {
 						pluginId,
-						key: "rest",
+						key: "timer",
 						action: "cancel",
 					});
 					expect(scopedAlerts.cancelled).toEqual([1, 2]);
@@ -223,7 +223,7 @@ describe("device authority", () => {
 				id: 7,
 				target,
 				pluginId,
-				key: "rest",
+				key: "timer",
 				installationId: "installation-1",
 				scope: '["https://one.test","user-1"]',
 			},

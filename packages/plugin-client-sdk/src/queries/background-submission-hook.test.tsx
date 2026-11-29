@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 const logReading = createRyotBackgroundSubmission({
-	slug: "log-reading",
+	slug: "log-entry",
 	packageId: PluginPackageId.make("test/fixture"),
 	inputSchema: Schema.Struct({
 		at: Schema.String,
@@ -46,7 +46,7 @@ const logReading = createRyotBackgroundSubmission({
 		values: input.values,
 	}),
 	label: (input: { readonly values: number[] }) => ({
-		key: "reading.logged",
+		key: "entry.logged",
 		params: { count: input.values.length },
 	}),
 });
@@ -104,11 +104,11 @@ describe("useBackgroundSubmission", () => {
 				expect(accepted).toEqual(["accepted"]);
 				expect(background.requests).toEqual([
 					{
-						slug: "log-reading",
+						slug: "log-entry",
 						idempotencyKey: "key-1",
 						packageId: "test/fixture",
 						submittedAt: "2026-10-25T08:00:00.000Z",
-						label: { params: { count: 1 }, key: "reading.logged" },
+						label: { key: "entry.logged", params: { count: 1 } },
 						input: { key: "key-1", values: [72.5], at: "2026-10-25T08:00:00.000Z" },
 					},
 				]);

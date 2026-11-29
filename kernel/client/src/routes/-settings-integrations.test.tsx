@@ -110,7 +110,7 @@ const libraryProvider: IntegrationProviderItem = {
 	installationId: "fixture-installation",
 	packageId: PluginPackageId.make("ryot/fixture"),
 	readiness: { plan: null, ready: true, blockReasons: [] },
-	description: testMessage("Import progress and ownership from Sample Library"),
+	description: testMessage("Import entries from Sample Library"),
 	reference: {
 		slug: "sample-library",
 		owner: { kind: "plugin", pluginId: PluginId.make("plugin-a") },
@@ -146,7 +146,7 @@ const sinkProvider: IntegrationProviderItem = {
 	installationId: "fixture-installation",
 	packageId: PluginPackageId.make("ryot/fixture"),
 	readiness: { plan: null, ready: true, blockReasons: [] },
-	description: testMessage("Receive Sample Sink playback webhooks"),
+	description: testMessage("Receive Sample Sink event webhooks"),
 	reference: {
 		slug: "sample-sink",
 		owner: { kind: "plugin", pluginId: PluginId.make("plugin-a") },
@@ -337,8 +337,8 @@ const completedRun = {
 	finishedAt: "2026-08-23T11:05:00.000Z",
 	summary: [
 		{
-			unit: "reading events",
-			recordKind: "reading-event",
+			unit: "logged events",
+			recordKind: "logged-event",
 			counts: { updated: 0, skipped: 0, created: 12, unchanged: 0, unsuccessful: 0 },
 		},
 	],
@@ -367,9 +367,9 @@ const mountView = (
 			pluginMessages(
 				testMessageCatalog(
 					"Sample Library",
-					"Import progress and ownership from Sample Library",
+					"Import entries from Sample Library",
 					"Sample Sink",
-					"Receive Sample Sink playback webhooks",
+					"Receive Sample Sink event webhooks",
 					"Try the connection again.",
 					...Array.from({ length: 100 }, (_, index) => `A ${index}`),
 				),
@@ -1011,7 +1011,7 @@ describe("integration detail", () => {
 				expect(screen.getByRole("img", { name: "Completed" })).not.toBeNull();
 				expect(
 					screen.getByText(
-						"reading events: 12 created · 0 updated · 0 unchanged · 0 skipped · 0 unsuccessful",
+						"logged events: 12 created · 0 updated · 0 unchanged · 0 skipped · 0 unsuccessful",
 					),
 				).not.toBeNull();
 			}),

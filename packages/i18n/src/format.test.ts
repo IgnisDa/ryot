@@ -18,7 +18,7 @@ const compile = (messages: Readonly<Record<string, string>>): CompiledCatalog =>
 
 const count = (value: number) => ({
 	key: "item.count",
-	namespace: "media",
+	namespace: "journal",
 	params: { count: value },
 });
 
@@ -29,30 +29,34 @@ const registry = [
 		{ "message.loading": "…", "message.unavailable": "This message is no longer available." },
 	],
 	[
-		"media",
+		"journal",
 		"en",
 		{
 			"item.greeting": "Hello {name}",
 			"item.wrapped": "Note: {inner}",
 			"item.only-english": "Only English",
-			"item.released": "Released {at, date, ::yMMMd}",
+			"item.created": "Created {at, date, ::yMMMd}",
 			"item.expires": "Expires {at, date, ::yMMMdjm}",
-			"item.airs": "Airs {day, date, calendar-medium}",
+			"item.starts": "Starts {day, date, calendar-medium}",
 			"item.count": "{count, plural, one {# item} other {# items}}",
 			"item.status": "{status, select, done {Finished} other {Unknown}}",
 			"item.due": "Due {at, date, zoned-medium} at {at, time, zoned-short}",
 		},
 	],
 	[
-		"media",
+		"journal",
 		"pt",
 		{
 			"item.greeting": "Olá {name}",
 			"item.count": "{count, plural, one {# item} other {# itens}}",
 		},
 	],
-	["media", "pt-BR", { "item.greeting": "Oi {name}" }],
-	["media", "de", { "item.due": "Fällig am {at, date, zoned-medium} um {at, time, zoned-short}" }],
+	["journal", "pt-BR", { "item.greeting": "Oi {name}" }],
+	[
+		"journal",
+		"de",
+		{ "item.due": "Fällig am {at, date, zoned-medium} um {at, time, zoned-short}" },
+	],
 ] as const;
 
 const catalogs = registry.reduce(
@@ -66,33 +70,38 @@ const expires = (locale: string) =>
 		catalogs,
 		locale,
 		{
-			namespace: "media",
 			key: "item.expires",
+			namespace: "journal",
 			params: { at: { date: "2026-11-15T13:07:00.000Z" } },
 		},
 		{ timeZone: "UTC" },
 	);
 
-const releasedIn = (timeZone: string) =>
+const createdIn = (timeZone: string) =>
 	format(
 		catalogs,
 		"en",
 		{
-			namespace: "media",
-			key: "item.released",
+			key: "item.created",
+			namespace: "journal",
 			params: { at: { date: "2026-11-15T20:00:00.000Z" } },
 		},
 		{ timeZone },
 	);
 
-const airs = (day: string, timeZone?: string) =>
-	format(catalogs, "en", { params: { day }, key: "item.airs", namespace: "media" }, { timeZone });
+const starts = (day: string, timeZone?: string) =>
+	format(
+		catalogs,
+		"en",
+		{ params: { day }, key: "item.starts", namespace: "journal" },
+		{ timeZone },
+	);
 
 const due = (locale: string, at: MessageParam) =>
 	format(
 		catalogs,
 		locale,
-		{ params: { at }, key: "item.due", namespace: "media" },
+		{ params: { at }, key: "item.due", namespace: "journal" },
 		{ timeZone: "America/Los_Angeles" },
 	);
 
@@ -103,12 +112,12 @@ const portuguese = (message: Parameters<typeof formatForModel>[1]) =>
 
 describe("format", () => {
 	it("walks the fallback chain from region to language to English", () => {
-		const greeting = { namespace: "media", key: "item.greeting", params: { name: "Ana" } };
+		const greeting = { namespace: "journal", key: "item.greeting", params: { name: "Ana" } };
 		expect<string>(format(catalogs, "pt-BR", greeting)).toBe("Oi Ana");
 		expect<string>(format(catalogs, "pt-PT", greeting)).toBe("Olá Ana");
 		expect<string>(format(catalogs, "de", greeting)).toBe("Hello Ana");
 		expect<string>(
-			format(catalogs, "pt-BR", { namespace: "media", key: "item.only-english" }),
+			format(catalogs, "pt-BR", { namespace: "journal", key: "item.only-english" }),
 		).toBe("Only English");
 	});
 
@@ -117,18 +126,18 @@ describe("format", () => {
 		expect<string>(format(catalogs, "pt-BR", count(1200))).toBe("1.200 itens");
 		expect<string>(
 			format(catalogs, "en", {
-				namespace: "media",
 				key: "item.status",
+				namespace: "journal",
 				params: { status: "done" },
 			}),
 		).toBe("Finished");
 		expect<string>(
 			format(catalogs, "en", {
-				namespace: "media",
-				key: "item.released",
+				key: "item.created",
+				namespace: "journal",
 				params: { at: { date: "2026-11-15T12:00:00.000Z" } },
 			}),
-		).toBe("Released Nov 15, 2026");
+		).toBe("Created Nov 15, 2026");
 	});
 
 	it("selects plural categories in the resolving catalog's locale", () => {
@@ -137,15 +146,15 @@ describe("format", () => {
 	});
 
 	it("formats dates in the given time zone", () => {
-		expect<string>(releasedIn("Asia/Tokyo")).toBe("Released Nov 16, 2026");
-		expect<string>(releasedIn("America/Los_Angeles")).toBe("Released Nov 15, 2026");
+		expect<string>(createdIn("Asia/Tokyo")).toBe("Created Nov 16, 2026");
+		expect<string>(createdIn("America/Los_Angeles")).toBe("Created Nov 15, 2026");
 	});
 
 	it("renders calendar dates on the same day in every time zone", () => {
-		expect<string>(airs("2026-11-15", "Pacific/Kiritimati")).toBe("Airs Nov 15, 2026");
-		expect<string>(airs("2026-11-15", "Pacific/Pago_Pago")).toBe("Airs Nov 15, 2026");
-		expect<string>(airs("2026-11-15")).toBe("Airs Nov 15, 2026");
-		expect<string>(airs("2026-02-30")).toBe("This message is no longer available.");
+		expect<string>(starts("2026-11-15", "Pacific/Kiritimati")).toBe("Starts Nov 15, 2026");
+		expect<string>(starts("2026-11-15", "Pacific/Pago_Pago")).toBe("Starts Nov 15, 2026");
+		expect<string>(starts("2026-11-15")).toBe("Starts Nov 15, 2026");
+		expect<string>(starts("2026-02-30")).toBe("This message is no longer available.");
 	});
 
 	it("renders zoned date-times in the zone their value carries", () => {
@@ -170,9 +179,9 @@ describe("format", () => {
 	it("renders nested messages recursively", () => {
 		expect<string>(
 			format(catalogs, "pt", {
-				namespace: "media",
 				key: "item.wrapped",
-				params: { inner: { namespace: "media", key: "item.greeting", params: { name: "Rui" } } },
+				namespace: "journal",
+				params: { inner: { namespace: "journal", key: "item.greeting", params: { name: "Rui" } } },
 			}),
 		).toBe("Note: Olá Rui");
 	});
@@ -180,11 +189,11 @@ describe("format", () => {
 	it("renders the kernel unavailable message for unresolvable messages", () => {
 		for (const message of [
 			{ key: "item.greeting", namespace: "uninstalled" },
-			{ namespace: "media", key: "item.removed" },
-			{ namespace: "media", key: "item.greeting" },
+			{ key: "item.removed", namespace: "journal" },
+			{ namespace: "journal", key: "item.greeting" },
 			{
-				namespace: "media",
 				key: "item.wrapped",
+				namespace: "journal",
 				params: { inner: { key: "a.b", namespace: "x" } },
 			},
 		]) {
@@ -201,28 +210,28 @@ describe("format", () => {
 				catalogs,
 				"en",
 				{
-					namespace: "media",
 					key: "item.wrapped",
+					namespace: "journal",
 					params: { inner: { namespace: "loading", key: "item.greeting" } },
 				},
 				{ isPending },
 			),
 		).toBe("…");
 		expect<string>(
-			format(catalogs, "en", { namespace: "media", key: "item.removed" }, { isPending }),
+			format(catalogs, "en", { key: "item.removed", namespace: "journal" }, { isPending }),
 		).toBe("This message is no longer available.");
 		expect<string>(
 			format(
 				catalogs,
 				"en",
-				{ namespace: "media", key: "item.greeting", params: { name: "Ana" } },
+				{ namespace: "journal", key: "item.greeting", params: { name: "Ana" } },
 				{ isPending },
 			),
 		).toBe("Hello Ana");
 	});
 
 	it("renders model-facing text in the source locale", () => {
-		const greeting = { namespace: "media", key: "item.greeting", params: { name: "Ana" } };
+		const greeting = { namespace: "journal", key: "item.greeting", params: { name: "Ana" } };
 		expect<string>(formatForModel(catalogs, greeting)).toBe("Hello Ana");
 	});
 
@@ -230,7 +239,7 @@ describe("format", () => {
 		expect<string>(formatDisplayText(portuguese, "Olá {name}")).toBe("Olá {name}");
 		expect<string>(
 			formatDisplayText(portuguese, {
-				namespace: "media",
+				namespace: "journal",
 				key: "item.greeting",
 				params: { name: "Rui" },
 			}),

@@ -28,12 +28,12 @@ it("freezes displayed values, comparisons, report context and loaded rows in vis
 						hint: "Still processing",
 						label: testText("Completed"),
 						delta: metricDelta(value, 2),
-						unit: plural("title", "titles"),
+						unit: plural("item", "items"),
 					},
 				]}
 			/>
 			<DataTable
-				aria-label="Loaded titles"
+				aria-label="Loaded items"
 				getRowId={(row) => row.id}
 				data={[{ id: "1", name: "A & B" }]}
 				columns={[
@@ -41,7 +41,7 @@ it("freezes displayed values, comparisons, report context and loaded rows in vis
 						id: "name",
 						header: "Name",
 						rowHeader: true,
-						cell: (row) => <a href="/title">{row.name}</a>,
+						cell: (row) => <a href="/item">{row.name}</a>,
 					},
 					{ id: "action", report: false, header: "Action", cell: () => <button>Open</button> },
 				]}
@@ -56,25 +56,25 @@ it("freezes displayed values, comparisons, report context and loaded rows in vis
 	expect(screen.getByRole("rowheader", { name: "A & B" })).toBeTruthy();
 	expect(report.ready()).toBe(true);
 	const snapshot = report.snapshot(
-		testText("Media Analytics"),
+		testText("Activity Report"),
 		testText("Reporting timezone: UTC"),
 	);
 	expect(snapshot.blocks).toEqual([
 		{ kind: "text", title: undefined, lines: ["Sep 1 – 7, 2026 · UTC"] },
 		{
 			kind: "text",
-			lines: ["Completed: 3 titles ↑ 50% +1 title vs previous period Still processing"],
+			lines: ["Completed: 3 items ↑ 50% +1 item vs previous period Still processing"],
 		},
-		{ kind: "table", headers: ["Name"], rows: [["A & B"]], title: "Loaded titles" },
+		{ kind: "table", headers: ["Name"], rows: [["A & B"]], title: "Loaded items" },
 		{ kind: "text", lines: ["Values may change."] },
 	]);
 	view.rerender(content(9));
-	expect(report.snapshot(testText("Media Analytics"), testText("UTC")).blocks).not.toEqual(
+	expect(report.snapshot(testText("Activity Report"), testText("UTC")).blocks).not.toEqual(
 		snapshot.blocks,
 	);
 	expect(reportSvg(snapshot, (value, size) => value.length * size).svg).toContain("A &amp; B");
 	expect(reportSvg(snapshot, (value, size) => value.length * size).svg).toContain(
-		"Completed: 3 titles",
+		"Completed: 3 items",
 	);
 	expect(reportSvg(snapshot, (value, size) => value.length * size).svg).not.toContain(
 		"Open dialog",

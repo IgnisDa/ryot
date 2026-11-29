@@ -162,11 +162,11 @@ it("moves declared embedded entity references without changing evidence, event I
 		event: "source",
 		label: "source",
 		subject: "source",
-		children: ["episode", "unrelated"],
-		nested: { retained: 7, target: "episode" },
+		children: ["child", "unrelated"],
+		nested: { retained: 7, target: "child" },
 	};
 	expect(new Set(embeddedEntityReferences(properties, schema))).toEqual(
-		new Set(["source", "episode", "unrelated"]),
+		new Set(["child", "source", "unrelated"]),
 	);
 	expect(
 		rewriteEntityProperties(
@@ -174,7 +174,7 @@ it("moves declared embedded entity references without changing evidence, event I
 			schema,
 			new Map([
 				["source", "target"],
-				["episode", "replacement"],
+				["child", "replacement"],
 			]),
 		),
 	).toEqual({

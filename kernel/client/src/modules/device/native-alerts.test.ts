@@ -17,10 +17,10 @@ import {
 type NativeAlerts = Parameters<typeof scheduleNativeAlert>[0];
 const request: Extract<PluginDeviceRequest, { action: "schedule" }> = {
 	body: "",
-	key: "rest",
+	key: "timer",
 	audible: true,
 	action: "schedule",
-	title: "Rest complete",
+	title: "Timer complete",
 	pluginId: PluginId.make("other"),
 	deadline: "2030-01-01T00:00:00.000Z",
 	target: {
@@ -183,7 +183,7 @@ it.effect(
 							body: "",
 							sound: "default",
 							foreground: false,
-							title: "Rest complete",
+							title: "Timer complete",
 							isExactMandatory: false,
 							isExactNotification: false,
 							channelId: "scheduled-audible",

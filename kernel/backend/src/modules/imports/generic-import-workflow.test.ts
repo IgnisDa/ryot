@@ -216,36 +216,36 @@ it.effect(
 				failures: [
 					{
 						itemIndex: 4,
-						unit: "plays",
-						recordKind: "play",
+						unit: "entries",
+						recordKind: "entry",
 						sourceLabel: "Export",
-						operationId: "play-4",
+						operationId: "entry-4",
 						message: "invalid input",
 						sourceIdentifier: "record-4",
 					},
 					{
 						itemIndex: 4,
-						unit: "plays",
-						recordKind: "play",
+						unit: "entries",
+						recordKind: "entry",
 						sourceLabel: "Export",
 						message: "invalid input",
-						operationId: "play-4-again",
+						operationId: "entry-4-again",
 						sourceIdentifier: "record-4",
 					},
 				],
 			});
 			expect(result.first.summary).toEqual([
 				{
-					unit: "plays",
-					recordKind: "play",
+					unit: "entries",
+					recordKind: "entry",
 					counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 2 },
 				},
 			]);
 			expect(result.replay).toEqual(result.first);
-			expect(result.registrations).toEqual([["play-4", "play-4-again"]]);
+			expect(result.registrations).toEqual([["entry-4", "entry-4-again"]]);
 			expect(result.starts).toEqual([[ingestionTestScope, "batch"]]);
-			expect([...result.outcomes.keys()]).toEqual(["play-4", "play-4-again"]);
-			expect([...result.issues.keys()]).toEqual(["play-4", "play-4-again"]);
+			expect([...result.outcomes.keys()]).toEqual(["entry-4", "entry-4-again"]);
+			expect([...result.issues.keys()]).toEqual(["entry-4", "entry-4-again"]);
 			expect(result.definitionReads).toBe(1);
 			expect(result.first.issues[0]?.attribution).toEqual({
 				recordId: "4",
@@ -340,15 +340,15 @@ it.effect(
 						events: [
 							{
 								properties: {},
-								operationId: "play-1",
+								operationId: "entry-1",
 								entityAlias: "subject",
 								eventSchemaSlug: "review",
 								occurredAt: ingestionTestNow,
-								outcome: { unit: "plays", recordKind: "play" },
+								outcome: { unit: "entries", recordKind: "entry" },
 								attribution: {
 									sourceLabel: "History",
-									recordId: "original-play",
-									sourceIdentifier: "track/time",
+									recordId: "original-entry",
+									sourceIdentifier: "item/time",
 								},
 							},
 						],
@@ -357,13 +357,13 @@ it.effect(
 			});
 			expect(result.first.summary).toEqual([
 				{
-					unit: "plays",
-					recordKind: "play",
+					unit: "entries",
+					recordKind: "entry",
 					counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 1 },
 				},
 			]);
-			expect(result.registrations).toEqual([["support", "play-1"]]);
-			expect(result.first.issues[0]?.attribution?.recordId).toBe("original-play");
+			expect(result.registrations).toEqual([["support", "entry-1"]]);
+			expect(result.first.issues[0]?.attribution?.recordId).toBe("original-entry");
 			expect(result.first.confirmed).toEqual([]);
 		}),
 	testTimeout,

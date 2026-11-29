@@ -17,8 +17,8 @@ Plugin component imports require a declared dependency and the public
 Prefer a dependency's declared query over writing your own: find them with `search`, add the
 result's `dependency` reference to `pluginDependencies` under an alias, and map a local name to the
 alias and query in `pluginQueries`, for example
-`{ "series": { "dependency": "fitness", "query": "measurement-series" } }`. Each of its named queries
-runs as `<local>.<query>`, such as `series.averages`, and shares the page's parameters; a parameter
+`{ "summary": { "dependency": "journal", "query": "entry-summary" } }`. Each of its named queries
+runs as `<local>.<query>`, such as `summary.averages`, and shares the page's parameters; a parameter
 defined differently by two sources fails compilation. Otherwise put one static RyotQL document in
 `queries`, with named queries and typed AppSchema parameters. Find tables, fields, entity schemas and
 their properties with `kernel:data.describe`; do not invent names. Every compile validates both, and

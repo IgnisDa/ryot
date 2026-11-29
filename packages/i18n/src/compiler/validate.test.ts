@@ -151,17 +151,17 @@ describe("catalog validation", () => {
 		const result = validateCatalogSources([
 			file("en", {
 				"item.clock": "{day, time, calendar-short}",
-				"item.airs": "Airs {day, date, calendar-medium}",
+				"item.begins": "Begins {day, date, calendar-medium}",
 			}),
-			file("de", { "item.airs": "Läuft am {day, date, medium}" }),
+			file("de", { "item.begins": "Beginnt am {day, date, medium}" }),
 		]);
 		expect(codes(result.diagnostics)).toEqual([
-			["error", "argument-mismatch", "item.airs"],
+			["error", "argument-mismatch", "item.begins"],
 			["error", "unsupported-style", "item.clock"],
 		]);
-		expect(result.arguments.get("item.airs")).toEqual({ day: { kind: "calendar-date" } });
-		expect(result.catalogs.get("en")?.["item.airs"]).toEqual([
-			{ type: 0, value: "Airs " },
+		expect(result.arguments.get("item.begins")).toEqual({ day: { kind: "calendar-date" } });
+		expect(result.catalogs.get("en")?.["item.begins"]).toEqual([
+			{ type: 0, value: "Begins " },
 			{
 				type: 3,
 				value: "day",

@@ -63,14 +63,14 @@ defineScript({
 			const preferences = yield* host.getUserPreferences();
 			const disableIntegrations: boolean = preferences.disableIntegrations;
 			const settings: Readonly<Record<string, JsonValue>> = yield* host.getUserSettings();
-			const allowNsfw: JsonValue | undefined = settings["allowNsfw"];
+			const showArchived: JsonValue | undefined = settings["showArchived"];
 			void cached;
 			void stored;
 			void pluginConfig;
 			void requiredApiKey;
 			void optionalLanguage;
 			void disableIntegrations;
-			void allowNsfw;
+			void showArchived;
 			void settings;
 
 			const errorType: Expect<

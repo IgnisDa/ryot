@@ -1082,7 +1082,7 @@ describe("handleWebhook", () => {
 		description: { key: "test.lambda-sink", namespace: "example-plugin" },
 	};
 	const rawBody =
-		'--abc\r\nContent-Disposition: form-data; name="payload"\r\n\r\n{"event":"example.scrobble"}\r\n--abc--';
+		'--abc\r\nContent-Disposition: form-data; name="payload"\r\n\r\n{"event":"example.logged"}\r\n--abc--';
 	const contentType = "multipart/form-data; boundary=abc";
 
 	layer(

@@ -36,7 +36,7 @@ const schema = {
 		note: { ...described("Note"), type: "string" },
 		year: { ...described("Year"), type: "integer", defaultValue: 2026 },
 		payload: { ...described("Payload"), type: "object", properties: {} },
-		adult: { ...described("Adult"), type: "boolean", defaultValue: false },
+		archived: { ...described("Archived"), type: "boolean", defaultValue: false },
 		title: { ...described("Title"), type: "string", validation: { required: true } },
 		tags: { ...described("Tags"), type: "array", items: { ...described("Tag"), type: "string" } },
 		records: {
@@ -50,14 +50,14 @@ const schema = {
 			defaultValue: "us",
 			choices: { kind: "static", values: [{ value: "us" }, { value: "uk" }] },
 		},
-		genres: {
-			...described("Genres"),
+		categories: {
+			...described("Categories"),
 			type: "enum-array",
 			choices: {
 				kind: "static",
 				values: [
-					{ value: "epic", label: "Epic" },
-					{ value: "scifi", label: "Science fiction" },
+					{ value: "work", label: "Work" },
+					{ value: "personal", label: "Personal errands" },
 				],
 			},
 		},
@@ -233,8 +233,8 @@ describe("schema form state", () => {
 		const { fields } = describeSchemaFormFields(schema, t);
 
 		expect(fields.map((field) => field.key).sort()).toEqual([
-			"adult",
-			"genres",
+			"archived",
+			"categories",
 			"note",
 			"payload",
 			"records",
@@ -257,9 +257,9 @@ describe("schema form state", () => {
 			arrayItem: { type: "string" },
 		});
 		expect(fields.find((field) => field.key === "title")?.required).toBe(true);
-		expect(fields.find((field) => field.key === "genres")?.choices).toEqual([
-			{ value: "epic", label: "Epic" },
-			{ value: "scifi", label: "Science fiction" },
+		expect(fields.find((field) => field.key === "categories")?.choices).toEqual([
+			{ value: "work", label: "Work" },
+			{ value: "personal", label: "Personal errands" },
 		]);
 		expect(fields.find((field) => field.key === "note")?.choices).toBeUndefined();
 	});
@@ -333,11 +333,11 @@ describe("schema form state", () => {
 		expect(initialSchemaFormValues(schema)).toEqual({
 			year: 2026,
 			region: "us",
-			adult: false,
+			archived: false,
 			note: undefined,
 			tags: undefined,
 			title: undefined,
-			genres: undefined,
+			categories: undefined,
 		});
 	});
 
@@ -356,7 +356,7 @@ describe("schema form state", () => {
 	});
 
 	it("accepts empty strings and selections but requires a missing declared field", () => {
-		const errors = validateSchemaFormValues(schema, { title: "", genres: [], region: "us" }, t);
+		const errors = validateSchemaFormValues(schema, { title: "", region: "us", categories: [] }, t);
 
 		expect(errors.size).toBe(0);
 		expect(
@@ -564,24 +564,24 @@ describe("schema form state", () => {
 			toSchemaFormPayload(schema, {
 				note: "",
 				year: 2026,
-				adult: false,
+				archived: false,
 				title: "Sample",
-				genres: ["epic"],
 				region: undefined,
+				categories: ["work"],
 			}),
 		).toEqual({
 			note: "",
 			year: 2026,
-			adult: false,
 			region: "us",
+			archived: false,
 			title: "Sample",
-			genres: ["epic"],
+			categories: ["work"],
 		});
 		expect(toSchemaFormPayload(schema, { note: "", region: undefined })).toEqual({
 			note: "",
 			year: 2026,
-			adult: false,
 			region: "us",
+			archived: false,
 		});
 	});
 
@@ -592,9 +592,9 @@ describe("schema form state", () => {
 				kind: {
 					...described("Kind"),
 					type: "enum",
-					defaultValue: "radarr",
-					choices: choices("radarr"),
 					validation: { required: true },
+					defaultValue: "example-service",
+					choices: choices("example-service"),
 				},
 			},
 		} satisfies AppSchema;
@@ -602,14 +602,14 @@ describe("schema form state", () => {
 		expect(describeSchemaFormFields(fixed, t).fields).toEqual<unknown>([
 			objectContaining({ key: "baseUrl" }),
 		]);
-		expect(initialSchemaFormValues(fixed)).toEqual({ kind: "radarr", baseUrl: undefined });
-		expect(toSchemaFormPayload(fixed, { baseUrl: "https://radarr.test" })).toEqual({
-			kind: "radarr",
-			baseUrl: "https://radarr.test",
+		expect(initialSchemaFormValues(fixed)).toEqual({ baseUrl: undefined, kind: "example-service" });
+		expect(toSchemaFormPayload(fixed, { baseUrl: "https://service.test" })).toEqual({
+			kind: "example-service",
+			baseUrl: "https://service.test",
 		});
-		expect(toSchemaFormPayload(fixed, { kind: "wrong", baseUrl: "https://radarr.test" })).toEqual({
-			kind: "radarr",
-			baseUrl: "https://radarr.test",
+		expect(toSchemaFormPayload(fixed, { kind: "wrong", baseUrl: "https://service.test" })).toEqual({
+			kind: "example-service",
+			baseUrl: "https://service.test",
 		});
 	});
 
@@ -695,7 +695,7 @@ describe("schema form state", () => {
 				sole: { ...described("Sole"), type: "enum", choices: choices("only") },
 				pair: { ...described("Pair"), type: "enum", choices: choices("us", "uk") },
 				many: { ...described("Many"), type: "enum", choices: choices("a", "b", "c", "d") },
-				tags: { ...described("Tags"), type: "enum-array", choices: choices("epic", "scifi") },
+				tags: { ...described("Tags"), type: "enum-array", choices: choices("work", "personal") },
 				list: {
 					...described("List"),
 					type: "array",
@@ -900,9 +900,9 @@ describe("immutable properties", () => {
 	});
 
 	it("still submits a read-only value so the server sees it unchanged", () => {
-		expect(toSchemaFormPayload(immutableSchema, { name: "n", kind: "reps" })).toEqual({
+		expect(toSchemaFormPayload(immutableSchema, { name: "n", kind: "count" })).toEqual({
 			name: "n",
-			kind: "reps",
+			kind: "count",
 		});
 	});
 });

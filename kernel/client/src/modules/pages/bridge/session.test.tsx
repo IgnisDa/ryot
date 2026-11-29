@@ -384,7 +384,7 @@ describe("bridge page screens", () => {
 				pluginPort.postMessage(readyFor(init));
 				yield* Effect.promise(() => waitFor(() => expect(received).toContainEqual(at(home, 0))));
 				pluginPort.postMessage({
-					key: "rest",
+					key: "timer",
 					action: "cancel",
 					pluginId: "other",
 					requestId: "device-1",
@@ -400,7 +400,7 @@ describe("bridge page screens", () => {
 						}),
 					),
 				);
-				expect(calls).toEqual([{ key: "rest", action: "cancel", pluginId: "other" }]);
+				expect(calls).toEqual([{ key: "timer", action: "cancel", pluginId: "other" }]);
 				pluginPort.postMessage({
 					kind: "impact",
 					action: "haptic",
@@ -418,7 +418,7 @@ describe("bridge page screens", () => {
 					),
 				);
 				expect(calls).toEqual([
-					{ key: "rest", action: "cancel", pluginId: "other" },
+					{ key: "timer", action: "cancel", pluginId: "other" },
 					{ kind: "impact", action: "haptic" },
 				]);
 			}),
@@ -653,19 +653,19 @@ describe("bridge page screens", () => {
 					renderer: { name: "fixture", kind: "kernel" as const },
 					target: {
 						search: "",
-						path: "/music",
+						path: "/records",
 						kind: "plugin-route" as const,
 						packageId: PluginPackageId.make("test/fixture"),
 					},
 				};
-				session.sendDocument("music", page, nav(detail, 1));
+				session.sendDocument("records", page, nav(detail, 1));
 				pluginPort.postMessage(readyFor(init));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(received).toContainEqual({
 							page,
 							type: "document",
-							documentKey: "music",
+							documentKey: "records",
 							navigation: at(detail, 1),
 						}),
 					),
@@ -710,19 +710,19 @@ describe("bridge page screens", () => {
 					renderer: { name: "fixture", kind: "kernel" as const },
 					target: {
 						search: "",
-						path: "/music",
+						path: "/records",
 						kind: "plugin-route" as const,
 						packageId: PluginPackageId.make("test/fixture"),
 					},
 				};
-				session.sendDocument("music", page, nav());
+				session.sendDocument("records", page, nav());
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(received).toContainEqual({
 							page,
 							type: "document",
 							navigation: at(),
-							documentKey: "music",
+							documentKey: "records",
 						}),
 					),
 				);
@@ -1831,7 +1831,7 @@ describe("plugin bridge", () => {
 		const own = { key: "screen.title", namespace: "plugin-1" };
 		const nested = { ...own, params: { name: { key: "item.name", namespace: "plugin-2" } } };
 		const namespaces = new Set(["plugin-1", KERNEL_NAMESPACE]);
-		expect(isDisplayTextAllowed("Dune", namespaces)).toBe(true);
+		expect(isDisplayTextAllowed("Example item", namespaces)).toBe(true);
 		expect(isDisplayTextAllowed(own, namespaces)).toBe(true);
 		expect(isDisplayTextAllowed(nested, namespaces)).toBe(false);
 		expect(isDisplayTextAllowed(nested, undefined)).toBe(true);

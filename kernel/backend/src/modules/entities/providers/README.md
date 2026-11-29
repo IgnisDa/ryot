@@ -90,10 +90,10 @@ planning the completion hooks. After those hooks, an import with an entry event 
 importing user. A stored marker keeps a retried attempt from creating it again. A failed or refused
 event fails the import at the `entry-event` stage; the imported entity stays. `POST /entities/populate` requests `base` for background and `full` for
 interactive entities (see the [entity interest README](../../../../../client/src/modules/entity-watches/README.md)). The kernel
-provider-population reference and explicit enrichment commands request `full`; the monitoring sweep refreshes.
-Relationship lifecycle hooks of an imported entity (such as plugin monitoring association
+provider-population reference, through which plugin workflows refresh entities, and explicit enrichment commands request `full`.
+Relationship lifecycle hooks of an imported entity (such as plugin association
 notifications) therefore run when the entity is first opened in the foreground or refreshed by a
-monitoring sweep, not at import time.
+plugin workflow, not at import time.
 Populate and explicit request IDs come from `entityPopulationExecutionId`, which hashes the
 target, requesting account, level and submission identity into a bounded handle, so a repeated ask
 joins the queued request instead of starting another. All callers share population admission; see

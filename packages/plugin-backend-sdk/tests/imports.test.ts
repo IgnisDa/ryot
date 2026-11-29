@@ -10,29 +10,29 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 it.effect(
-	"decodes generic media write intents without admitting plugin-private event fields",
+	"decodes generic import write intents without admitting plugin-private event fields",
 	() =>
 		Effect.gen(function* () {
 			const chunk = {
 				failures: [
 					{
 						itemIndex: 0,
-						unit: "plays",
-						recordKind: "play",
-						sourceLabel: "Lost",
+						unit: "entries",
+						recordKind: "entry",
+						sourceLabel: "Note",
 						sourceIdentifier: "20",
-						entitySchemaSlug: "show",
-						operationId: "failed-lost",
+						entitySchemaSlug: "task",
+						operationId: "failed-note",
 						stage: "provider_resolution",
-						message: "Could not resolve S1E99",
+						message: "Could not resolve entry 99",
 					},
 				],
 				items: [
 					{
 						itemIndex: 1,
-						recordId: "media-1",
-						sourceLabel: "Arrival",
+						recordId: "item-1",
 						sourceIdentifier: "10",
+						sourceLabel: "Weekly plan",
 						subjectEntityAlias: "item",
 						collectionMemberships: [
 							{ entityAlias: "item", collectionName: "Pinned", operationId: "pinned-membership" },
@@ -52,16 +52,16 @@ it.effect(
 								properties: {},
 								sourceAlias: "item",
 								propertiesMode: "merge",
-								targetAlias: "mediaLibrary",
+								targetAlias: "fixtureLibrary",
 								operationId: "library-membership",
-								relationshipSchemaSlug: "in-media-library",
+								relationshipSchemaSlug: "in-fixture-library",
 							},
 						],
 						entities: [
 							{
 								alias: "item",
 								properties: {},
-								name: "Arrival",
+								name: "Weekly plan",
 								operationId: "item",
 								entityId: "record-1",
 								entitySchemaSlug: "record",
@@ -76,9 +76,9 @@ it.effect(
 								properties: {},
 								name: "Library",
 								existingOnly: true,
-								alias: "mediaLibrary",
-								operationId: "media-library",
-								entitySchemaSlug: "media-library",
+								alias: "fixtureLibrary",
+								operationId: "fixture-library",
+								entitySchemaSlug: "fixture-library",
 							},
 						],
 					},
@@ -117,10 +117,10 @@ it.effect(
 		Effect.gen(function* () {
 			const failure = {
 				itemIndex: 0,
-				unit: "plays",
-				recordKind: "play",
+				unit: "entries",
 				message: "invalid",
-				sourceLabel: "Lost",
+				recordKind: "entry",
+				sourceLabel: "Note",
 				sourceIdentifier: "20",
 			};
 			const decode = Schema.decodeUnknownEffect(genericImportChunkSchema);
@@ -129,16 +129,16 @@ it.effect(
 				itemIndex: 0,
 				relationships: [],
 				recordId: "record",
-				sourceLabel: "Lost",
+				sourceLabel: "Note",
 				sourceIdentifier: "20",
 				subjectEntityAlias: "item",
 				entities: [
 					{
-						name: "Lost",
+						name: "Note",
 						alias: "item",
 						properties: {},
 						operationId: "entity",
-						entitySchemaSlug: "show",
+						entitySchemaSlug: "task",
 					},
 				],
 			};

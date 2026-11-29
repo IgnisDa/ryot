@@ -68,7 +68,7 @@ const declareDependency = Effect.fn("declareDependency")(function* (
 		manifestPath,
 		(yield* fs.readFileString(manifestPath)).replace(
 			"export default {",
-			`export default {\n\tdependencies: { media: { packageId: "${dependencyPackageId}", scope: "system" } },`,
+			`export default {\n\tdependencies: { sample: { packageId: "${dependencyPackageId}", scope: "system" } },`,
 		),
 	);
 	if (!options.installed) {
@@ -692,7 +692,7 @@ export default ${helper}({ manifest, run: (_input) => Effect.succeed(${automatio
 				yield* declareDependency(plugin, "test/other", { installed: true });
 				yield* fs.writeFileString(
 					path.join(plugin, "client", "home.tsx"),
-					'import Card from "@ryot-app/plugins/media/show-card";\nvoid Card;\nexport default function Home() { return null; }\n',
+					'import Card from "@ryot-app/plugins/sample/item-card";\nvoid Card;\nexport default function Home() { return null; }\n',
 				);
 
 				const result = yield* run(plugin, ["plugin", "build"]);
@@ -702,7 +702,7 @@ export default ${helper}({ manifest, run: (_input) => Effect.succeed(${automatio
 					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
 				);
 				expect(archive.compiledClient?.imports).toEqual<unknown>([
-					{ exportName: "show-card", reference: { scope: "system", packageId: "test/other" } },
+					{ exportName: "item-card", reference: { scope: "system", packageId: "test/other" } },
 				]);
 				expect(yield* fs.exists(path.join(plugin, "dist", archiveName))).toBe(true);
 			}),
@@ -819,7 +819,7 @@ export default ${helper}({ manifest, run: (_input) => Effect.succeed(${automatio
 				const plugin = yield* createPlugin();
 				yield* fs.writeFileString(
 					path.join(plugin, "client", "home.tsx"),
-					'import Card from "@ryot-app/plugins/media/show-card";\nvoid Card;\nexport default function Home() { return null; }\n',
+					'import Card from "@ryot-app/plugins/sample/item-card";\nvoid Card;\nexport default function Home() { return null; }\n',
 				);
 
 				const result = yield* run(plugin, ["plugin", "build"]);
@@ -1037,7 +1037,7 @@ it.layer(BunServices.layer)("ryot plugin messages", (test) => {
 				for (const operation of ["details", "search"] as const) {
 					const options =
 						operation === "search"
-							? ', searchOptionsSchema: { unknownKeys: "strict", fields: { genre: { type: "string", label: { key: "search-option.genre" }, description: "Genre" } } }'
+							? ', searchOptionsSchema: { unknownKeys: "strict", fields: { category: { type: "string", label: { key: "search-option.category" }, description: "Category" } } }'
 							: "";
 					yield* fs.writeFileString(
 						path.join(providerRoot, `${operation}.sandbox.ts`),
@@ -1053,7 +1053,7 @@ export default defineProvider({ manifest, operation: "${operation}", run: () => 
 				const result = yield* run(plugin, ["plugin", "build"]);
 				expect(result.exitCode).not.toBe(0);
 				expect(result.stdout + result.stderr).toContain(
-					"scripts.custom.search.searchOptionsSchema.fields.genre.label names a key that has no source-locale message",
+					"scripts.custom.search.searchOptionsSchema.fields.category.label names a key that has no source-locale message",
 				);
 				expect(yield* fs.exists(path.join(plugin, "dist", archiveName))).toBe(false);
 			}),

@@ -12,12 +12,12 @@ const renderSheet = (props: { readonly onClose: () => void; readonly dismissible
 			placement="sheet"
 			safeAreaBottom={34}
 			onClose={props.onClose}
-			title={testText("Set 1")}
+			title={testText("Entry 1")}
 			dismissible={props.dismissible}
-			closeLabel={testText("Close set")}
+			closeLabel={testText("Close entry")}
 			footer={<button type="button">Done</button>}
 		>
-			<p>Set options</p>
+			<p>Entry options</p>
 		</Dialog>,
 	);
 
@@ -25,7 +25,7 @@ describe("Dialog sheet placement", () => {
 	it("labels the sheet and pads its footer above the bottom safe area", () => {
 		renderSheet({ dismissible: true, onClose: () => {} });
 
-		const dialog = screen.getByRole("dialog", { name: "Set 1" });
+		const dialog = screen.getByRole("dialog", { name: "Entry 1" });
 		const footer = screen.getByRole("button", { name: "Done" }).parentElement;
 		expect(dialog.contains(footer)).toBe(true);
 		expect(footer?.style.paddingBottom).toBe("46px");
@@ -35,7 +35,7 @@ describe("Dialog sheet placement", () => {
 		const closes: Array<string> = [];
 		renderSheet({ dismissible: true, onClose: () => closes.push("close") });
 
-		fireEvent.keyDown(screen.getByRole("dialog", { name: "Set 1" }), { key: "Escape" });
+		fireEvent.keyDown(screen.getByRole("dialog", { name: "Entry 1" }), { key: "Escape" });
 		expect(closes).toEqual(["close"]);
 	});
 
@@ -43,9 +43,9 @@ describe("Dialog sheet placement", () => {
 		const closes: Array<string> = [];
 		renderSheet({ dismissible: false, onClose: () => closes.push("close") });
 
-		fireEvent.keyDown(screen.getByRole("dialog", { name: "Set 1" }), { key: "Escape" });
+		fireEvent.keyDown(screen.getByRole("dialog", { name: "Entry 1" }), { key: "Escape" });
 		expect(closes).toEqual([]);
-		expect(screen.getByRole("dialog", { name: "Set 1" })).toBeTruthy();
+		expect(screen.getByRole("dialog", { name: "Entry 1" })).toBeTruthy();
 	});
 });
 

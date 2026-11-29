@@ -109,7 +109,7 @@ const betaSource: ImportSourceItem = {
 	installationId: "fixture-installation",
 	packageId: PluginPackageId.make("ryot/fixture"),
 	readiness: { plan: null, ready: true, blockReasons: [] },
-	description: testMessage("Import watched history from a Beta Service profile"),
+	description: testMessage("Import entry history from a Beta Service profile"),
 	reference: {
 		slug: "beta-service",
 		owner: { kind: "plugin", pluginId: PluginId.make("plugin-a") },
@@ -130,7 +130,7 @@ const lockedSource: ImportSourceItem = {
 	name: testMessage("Gamma Service"),
 	missingPluginConfigKeys: ["RYOT_FIXTURE_TOKEN"],
 	reference: { ...betaSource.reference, slug: "gamma-service" },
-	description: testMessage("Import watched history from Gamma Service"),
+	description: testMessage("Import entry history from Gamma Service"),
 	readiness: {
 		plan: null,
 		ready: false,
@@ -156,7 +156,7 @@ const lockedSource: ImportSourceItem = {
 const outcomeSummary = (created: number, unsuccessful = 0): ImportRunSummary["summary"] => [
 	{
 		unit: "records",
-		recordKind: "session",
+		recordKind: "entry",
 		counts: { created, updated: 0, skipped: 0, unsuccessful, unchanged: 0 },
 	},
 ];
@@ -294,9 +294,9 @@ const mountView = (
 					"Open the Alpha Service app",
 					"Export your records",
 					"Beta Service",
-					"Import watched history from a Beta Service profile",
+					"Import entry history from a Beta Service profile",
 					"Gamma Service",
-					"Import watched history from Gamma Service",
+					"Import entry history from Gamma Service",
 					...Array.from({ length: 100 }, (_, index) => `A ${index}`),
 				),
 			),
@@ -876,14 +876,14 @@ describe("import run detail", () => {
 		() =>
 			Effect.gen(function* () {
 				const issues: IngestionIssue[] = Array.from({ length: 26 }, (_, index) => ({
+					recordKind: "entry",
 					id: `issue-${index}`,
-					recordKind: "session",
 					operationId: `write-${index}`,
 					severity: index === 0 ? "warning" : "error",
 					reason: { key: "part", code: "provider-unavailable" },
 					attribution: {
 						recordId: `row-${index}`,
-						sourceLabel: `Session ${index}`,
+						sourceLabel: `Entry ${index}`,
 						sourceIdentifier: `source-${index}`,
 					},
 				}));
@@ -894,12 +894,12 @@ describe("import run detail", () => {
 					[alphaSource],
 					issues,
 				);
-				yield* Effect.promise(() => screen.findByText("Session 0 · warning"));
+				yield* Effect.promise(() => screen.findByText("Entry 0 · warning"));
 				expect(screen.getByText("Record: row-0 · Source: source-0")).not.toBeNull();
-				expect(screen.queryByText("Session 25 · error")).toBeNull();
+				expect(screen.queryByText("Entry 25 · error")).toBeNull();
 				fireEvent.click(screen.getByRole("button", { name: "Show more record issues" }));
-				yield* Effect.promise(() => screen.findByText("Session 25 · error"));
-				expect(screen.getAllByText("Session 0 · warning")).toHaveLength(1);
+				yield* Effect.promise(() => screen.findByText("Entry 25 · error"));
+				expect(screen.getAllByText("Entry 0 · warning")).toHaveLength(1);
 				expect(screen.queryByRole("button", { name: "Show more record issues" })).toBeNull();
 			}),
 		testTimeout,
@@ -988,13 +988,13 @@ describe("import run detail", () => {
 						{
 							id: "issue-1",
 							severity: "error",
-							recordKind: "session",
-							operationId: "session-5",
+							recordKind: "entry",
+							operationId: "entry-5",
 							reason: { key: null, code: "input-transformation-failed" },
 							attribution: {
 								recordId: "record-5",
 								sourceIdentifier: "row-5",
-								sourceLabel: "Bench Press",
+								sourceLabel: "Morning entry",
 							},
 						},
 					],
@@ -1006,12 +1006,12 @@ describe("import run detail", () => {
 				expect(screen.getByText("From a.csv")).not.toBeNull();
 				expect(screen.getByRole("heading", { name: "Completed with issues" })).not.toBeNull();
 				expect(screen.getByText("11 added")).not.toBeNull();
-				yield* Effect.promise(() => screen.findByText("Bench Press · error"));
+				yield* Effect.promise(() => screen.findByText("Morning entry · error"));
 				expect(screen.getByText("Could not read this record.")).not.toBeNull();
 				expect(screen.getByText("Technical details").closest("details")?.hasAttribute("open")).toBe(
 					false,
 				);
-				expect(screen.getByText("session · input-transformation-failed")).not.toBeNull();
+				expect(screen.getByText("entry · input-transformation-failed")).not.toBeNull();
 				expect(screen.getByText("Record: record-5 · Source: row-5")).not.toBeNull();
 			}),
 		testTimeout,
@@ -1056,7 +1056,7 @@ describe("import run detail", () => {
 							id: "issue-1",
 							attribution: null,
 							severity: "warning",
-							recordKind: "session",
+							recordKind: "entry",
 							operationId: "write-1",
 							reason: { key: null, code: "provider-unavailable" },
 						},

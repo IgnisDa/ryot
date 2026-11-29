@@ -34,17 +34,17 @@ const browse = {
 	browse: {
 		fields: [
 			{
-				key: "pages",
+				key: "size",
 				kind: "value",
 				type: "number",
-				label: { key: "browse.pages", namespace: "fixture" },
-				expression: castNumber(jsonPath(column(subject, "properties"), "pages")),
+				label: { key: "browse.size", namespace: "fixture" },
+				expression: castNumber(jsonPath(column(subject, "properties"), "size")),
 			},
 		],
 	},
 } as const;
 
-const browseCatalog = testCatalog("fixture", { "browse.pages": "Pages" });
+const browseCatalog = testCatalog("fixture", { "browse.size": "Size" });
 
 const recipe = kernelPublicationPage({ schemas: [browse] });
 
@@ -66,7 +66,7 @@ const openPublication = (
 			contributors: [],
 			dataSources: null,
 			route: { params: {} },
-			view: { icon: "book", name: "Reading list" },
+			view: { icon: "book", name: "Shared list" },
 			renderer: { kind: "kernel", name: "Publication" },
 			target: { kind: "publication", publicationId: PublicationId.make("publication-1") },
 			settings: {
@@ -74,7 +74,7 @@ const openPublication = (
 				ownerName: "Ada",
 				browser: recipe.settings,
 				mode: options.mode ?? "live",
-				description: "Books I loved",
+				description: "Items I loved",
 				itemDetails: recipe.itemDetails,
 			},
 		}),
@@ -147,7 +147,7 @@ describe("publication renderer", () => {
 		"retains URL controls while metadata is pending or failed and retries the filtered count by name",
 		() =>
 			Effect.gen(function* () {
-				const filter = { value: 300, field: "pages", operator: "gte" } as const;
+				const filter = { value: 300, field: "size", operator: "gte" } as const;
 				const search = `sort=name-desc&filters=${encodeFilterParam(filter)}`;
 				const page = openPublication(search, { hasMore: true, manualControls: true });
 				const descriptions = () =>
@@ -181,9 +181,7 @@ describe("publication renderer", () => {
 					outcome: "success",
 					response: {
 						parameters: { fields: {} },
-						filter: [
-							{ key: "pages", kind: "value", type: "number", field: "pages", label: "Pages" },
-						],
+						filter: [{ key: "size", kind: "value", field: "size", label: "Size", type: "number" }],
 						sort: [
 							{
 								key: "name",
@@ -255,7 +253,7 @@ describe("publication renderer", () => {
 		() =>
 			Effect.gen(function* () {
 				openPublication();
-				yield* Effect.promise(() => screen.findByText("Books I loved"));
+				yield* Effect.promise(() => screen.findByText("Items I loved"));
 				const owner = screen.getByText("Ada");
 				expect(owner.tagName).toBe("STRONG");
 				expect(owner.parentElement?.textContent).toBe("Shared by Ada");
@@ -277,7 +275,7 @@ describe("publication renderer", () => {
 					),
 				);
 				yield* Effect.promise(() => screen.findByText("320"));
-				expect(screen.getByText("Pages")).toBeTruthy();
+				expect(screen.getByText("Size")).toBeTruthy();
 				const related = yield* Effect.promise(() =>
 					screen.findByRole("region", { name: "Related" }),
 				);

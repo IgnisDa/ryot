@@ -13,8 +13,8 @@ const schema: AppSchema = {
 		name: { ...base, label: "Name", type: "string" },
 		done: { ...base, label: "Done", type: "boolean" },
 		ratio: { ...base, label: "Ratio", type: "number" },
-		seen: { ...base, label: "Seen", type: "datetime" },
 		count: { ...base, label: "Count", type: "integer" },
+		checked: { ...base, label: "Checked", type: "datetime" },
 		nested: { ...base, type: "object", properties: {}, label: "Nested" },
 		dynamic: { ...base, type: "enum", label: "Dynamic", choices: { source: "s", kind: "dynamic" } },
 		tags: {
@@ -23,11 +23,11 @@ const schema: AppSchema = {
 			type: "array",
 			items: { ...base, label: "Tag", type: "string" },
 		},
-		muscles: {
+		colors: {
 			...base,
-			label: "Muscles",
+			label: "Colors",
 			type: "enum-array",
-			choices: { kind: "static", values: [{ value: "chest", label: "Chest" }] },
+			choices: { kind: "static", values: [{ value: "red", label: "Red" }] },
 		},
 		level: {
 			...base,
@@ -43,24 +43,24 @@ describe("propertyFilterFields", () => {
 		const fields = Result.getOrThrow(
 			propertyFilterFields(schema, [
 				{ property: "level", field: "levelField" },
-				{ property: "muscles", field: "musclesField" },
+				{ property: "colors", field: "colorsField" },
 				{ property: "name", field: "nameField" },
 				{ property: "count", field: "countField" },
 				{ property: "ratio", field: "ratioField" },
 				{ property: "born", field: "bornField" },
-				{ property: "seen", field: "seenField" },
+				{ property: "checked", field: "checkedField" },
 				{ property: "done", field: "doneField" },
 				{ property: "tags", field: "tagsField" },
 			]),
 		);
 		expect(fields.map(({ key, type }) => [key, type])).toEqual([
 			["level", "enum"],
-			["muscles", "enum-list"],
+			["colors", "enum-list"],
 			["name", "text"],
 			["count", "number"],
 			["ratio", "number"],
 			["born", "date"],
-			["seen", "date"],
+			["checked", "date"],
 			["done", "boolean"],
 			["tags", "text-list"],
 		]);

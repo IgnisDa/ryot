@@ -36,13 +36,13 @@ const numberParams = (count: number) =>
 describe("message model", () => {
 	it("accepts JSON-safe parameters and nested messages", () => {
 		const message = {
-			namespace: "media",
-			key: "notification.release",
+			namespace: "journal",
+			key: "notification.update",
 			params: {
 				count: 2,
-				title: "Dune",
+				title: "Weekly plan",
 				at: { date: "2026-11-15T10:00:00.000Z" },
-				reason: { namespace: "kernel", key: "release.reason" },
+				reason: { namespace: "kernel", key: "update.reason" },
 			},
 		};
 		expect(Result.getOrThrow(decodeMessage(message))).toEqual(message);
@@ -99,12 +99,12 @@ describe("message model", () => {
 				params: { field: { key: "field.title" }, at: { date: "2026-11-15T10:00:00.000Z" } },
 			}),
 		);
-		expect(stampNamespace("fitness", local)).toEqual({
-			namespace: "fitness",
+		expect(stampNamespace("tasks", local)).toEqual({
+			namespace: "tasks",
 			key: "rejection.duplicate",
 			params: {
 				at: { date: "2026-11-15T10:00:00.000Z" },
-				field: { key: "field.title", namespace: "fitness" },
+				field: { key: "field.title", namespace: "tasks" },
 			},
 		});
 	});
@@ -114,7 +114,7 @@ describe("message model", () => {
 			key: "notification.disabled",
 			params: {
 				detail: { key: "detail.reason" },
-				provider: { namespace: "media", key: "provider.name" },
+				provider: { namespace: "journal", key: "provider.name" },
 			},
 		};
 		const trusted = Result.getOrThrow(Schema.decodeResult(TrustedLocalMessage)(input));
@@ -123,13 +123,13 @@ describe("message model", () => {
 			key: "notification.disabled",
 			params: {
 				detail: { namespace: "kernel", key: "detail.reason" },
-				provider: { namespace: "media", key: "provider.name" },
+				provider: { namespace: "journal", key: "provider.name" },
 			},
 		});
 		const local = Result.getOrThrow(Schema.decodeResult(LocalMessage)(input));
-		expect(stampNamespace("fitness", local).params?.["provider"]).toEqual({
+		expect(stampNamespace("tasks", local).params?.["provider"]).toEqual({
+			namespace: "tasks",
 			key: "provider.name",
-			namespace: "fitness",
 		});
 	});
 });

@@ -154,7 +154,7 @@ export default () => [directInitialization, helperInitialization];
 					"artifact-range.sandbox.ts",
 					"named-artifact.sandbox.ts",
 					"scratch.sandbox.ts",
-					"music.sandbox.ts",
+					"youtubei.sandbox.ts",
 					"history.sandbox.ts",
 					"utility.sandbox.ts",
 					"type-only.sandbox.ts",
@@ -208,11 +208,11 @@ export default () => {
   createYoutubeMusicClient();
 };
 `,
-						"music.sandbox.ts": `
+						"youtubei.sandbox.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { createYoutubeMusicClient as makeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";
+import { createYoutubeMusicClient as makeYoutubeiClient } from "@ryot-app/plugin-backend-sdk/youtubei";
 
-export default (host: Pick<ScriptHost, "httpCall">) => makeMusicClient(host);
+export default (host: Pick<ScriptHost, "httpCall">) => makeYoutubeiClient(host);
 `,
 						"history.sandbox.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";

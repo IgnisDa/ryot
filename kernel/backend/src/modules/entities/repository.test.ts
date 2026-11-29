@@ -34,12 +34,12 @@ const mockPluginRuntime = Layer.mock(PluginRuntimeResolver);
 const makePluginRuntime = (overrides: MockOverrides<typeof mockPluginRuntime> = {}) =>
 	mockPluginRuntime({ ...overrides });
 
-const exercise = (id: string, name: string, kind: string, userId: null | UserId) => ({
+const tool = (id: string, name: string, kind: string, userId: null | UserId) => ({
 	id,
 	name,
 	userId,
 	properties: { kind },
-	entitySchemaSlug: "exercise",
+	entitySchemaSlug: "tool",
 });
 
 const repositoryWithDatabase = (db: object, pluginRuntime = makePluginRuntime()) => {
@@ -513,10 +513,10 @@ layer(
 								entitySchemas: [
 									{
 										icon: "box",
+										slug: "tool",
 										pluginId: null,
-										slug: "exercise",
 										eventSchemas: [],
-										name: { key: "test.exercise" },
+										name: { key: "test.tool" },
 										propertiesSchema: { fields: {} },
 									},
 								],
@@ -547,10 +547,10 @@ layer(
 					db
 						.insert(tables.entity)
 						.values([
-							exercise("owned", "  Bench_Press (Barbell) ", "strength", owner),
-							exercise("owned-cardio", "Bench Press Barbell", "cardio", owner),
-							exercise("global", "bench press barbell", "strength", null),
-							exercise("foreign", "Bench Press Barbell", "strength", other),
+							tool("owned", "  Torque_Wrench (Large) ", "manual", owner),
+							tool("owned-electric", "Torque Wrench Large", "electric", owner),
+							tool("global", "torque wrench large", "manual", null),
+							tool("foreign", "Torque Wrench Large", "manual", other),
 						]),
 				);
 				const find = (input: {
@@ -565,21 +565,21 @@ layer(
 						properties: { kind: input.kind },
 						nameNormalization: input.nameNormalization,
 						...(input.scope ? { scope: input.scope } : {}),
-						entitySchema: { owner: definitionOwner(null), slug: EntitySchemaSlug.make("exercise") },
+						entitySchema: { owner: definitionOwner(null), slug: EntitySchemaSlug.make("tool") },
 					});
-				const slug = { name: "bench-press-barbell", nameNormalization: "slug" as const };
-				expect(yield* find({ ...slug, kind: "strength" })).toBe<unknown>("owned");
-				expect(yield* find({ ...slug, scope: "global", kind: "strength" })).toBe<unknown>("global");
-				expect(yield* find({ ...slug, kind: "cardio", scope: "global" })).toBeNull();
-				expect(
-					yield* find({ kind: "cardio", nameNormalization: "exact", name: "Bench Press Barbell" }),
-				).toBe<unknown>("owned-cardio");
+				const slug = { name: "torque-wrench-large", nameNormalization: "slug" as const };
+				expect(yield* find({ ...slug, kind: "manual" })).toBe<unknown>("owned");
+				expect(yield* find({ ...slug, kind: "manual", scope: "global" })).toBe<unknown>("global");
+				expect(yield* find({ ...slug, scope: "global", kind: "electric" })).toBeNull();
 				expect(
 					yield* find({
-						kind: "strength",
+						kind: "electric",
 						nameNormalization: "exact",
-						name: "Bench Press Barbell",
+						name: "Torque Wrench Large",
 					}),
+				).toBe<unknown>("owned-electric");
+				expect(
+					yield* find({ kind: "manual", nameNormalization: "exact", name: "Torque Wrench Large" }),
 				).toBeNull();
 			}),
 		testTimeout,

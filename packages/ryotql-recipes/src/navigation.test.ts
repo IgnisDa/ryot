@@ -9,11 +9,11 @@ const rows = (items: readonly unknown[], limit = 100) =>
 	rowsResult(items, { limit, hasMore: false, nextCursor: null });
 const response = {
 	data: {
-		collections: rows([{ id: "collection-1", name: "Sci-Fi Essentials" }]),
+		collections: rows([{ id: "collection-1", name: "Weekend Projects" }]),
 		savedViews: rows([
 			{
-				icon: "film",
 				sortOrder: 1,
+				icon: "folder",
 				name: "Records",
 				slug: "records",
 				isHidden: false,
@@ -57,14 +57,14 @@ describe("navigation recipe", () => {
 					packageId: null,
 					icon: "layers-3",
 					slug: "collection-1",
-					name: "Sci-Fi Essentials",
+					name: "Weekend Projects",
 					pluginInstallationId: null,
 				},
 			],
 			savedViews: [
 				{
-					icon: "film",
 					sortOrder: 1,
+					icon: "folder",
 					name: "Records",
 					slug: "records",
 					isHidden: false,
