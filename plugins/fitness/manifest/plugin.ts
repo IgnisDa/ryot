@@ -1,5 +1,5 @@
 import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/contract/modules/plugins/manifest";
-import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { timezoneUploadInputSchema } from "@ryot-app/plugin-kit/import-inputs";
 import { operationJsonSchema } from "@ryot-app/plugin-kit/operations";
 
 import {
@@ -76,34 +76,9 @@ import { fitnessUserSettingsSchema } from "./schemas/user-settings";
 
 const importDocs = (page: string) => ({ docsUrl: `https://docs.ryot.io/importing/${page}.html` });
 
-const uploadInputSchema = (label: ManifestText, hint: ManifestText, description: string) => ({
-	unknownKeys: "strict" as const,
-	fields: {
-		uploadToken: {
-			hint,
-			label,
-			position: 0,
-			description,
-			type: "string" as const,
-			validation: { minLength: 1 as const, required: true as const },
-			format: { kind: "upload" as const, allowedFileExtensions: ["csv"] },
-		},
-	},
-});
-
-const timezoneInputField = {
-	position: 1,
-	type: "string" as const,
-	format: { kind: "timezone" as const },
-	validation: { required: true as const },
+const timezoneText = {
 	label: catalogMessage("property.timezone"),
 	hint: catalogMessage("property.timezone-hint"),
-	description: "Timezone the export's dates were recorded in",
-};
-
-const timezoneUploadInputSchema = (...args: Parameters<typeof uploadInputSchema>) => {
-	const base = uploadInputSchema(...args);
-	return { ...base, fields: { ...base.fields, timezone: timezoneInputField } };
 };
 
 export const fitnessPlugin = definePlugin({
@@ -247,9 +222,13 @@ export const fitnessPlugin = definePlugin({
 				name: catalogMessage("import-source.hevy.name"),
 				description: catalogMessage("import-source.hevy.description"),
 				inputSchema: timezoneUploadInputSchema(
-					catalogMessage("property.hevy-export"),
-					catalogMessage("property.hevy-export-hint"),
-					"Hevy workout export CSV",
+					{
+						allowedFileExtensions: ["csv"],
+						description: "Hevy workout export CSV",
+						label: catalogMessage("property.hevy-export"),
+						hint: catalogMessage("property.hevy-export-hint"),
+					},
+					timezoneText,
 				),
 			},
 			{
@@ -259,9 +238,13 @@ export const fitnessPlugin = definePlugin({
 				name: catalogMessage("import-source.strong-app.name"),
 				description: catalogMessage("import-source.strong-app.description"),
 				inputSchema: timezoneUploadInputSchema(
-					catalogMessage("property.strong-app-export"),
-					catalogMessage("property.strong-app-export-hint"),
-					"Strong App workout export CSV",
+					{
+						allowedFileExtensions: ["csv"],
+						description: "Strong App workout export CSV",
+						label: catalogMessage("property.strong-app-export"),
+						hint: catalogMessage("property.strong-app-export-hint"),
+					},
+					timezoneText,
 				),
 			},
 			{
@@ -271,9 +254,13 @@ export const fitnessPlugin = definePlugin({
 				name: catalogMessage("import-source.open-scale.name"),
 				description: catalogMessage("import-source.open-scale.description"),
 				inputSchema: timezoneUploadInputSchema(
-					catalogMessage("property.openscale-export"),
-					catalogMessage("property.openscale-export-hint"),
-					"OpenScale measurements export CSV",
+					{
+						allowedFileExtensions: ["csv"],
+						description: "OpenScale measurements export CSV",
+						label: catalogMessage("property.openscale-export"),
+						hint: catalogMessage("property.openscale-export-hint"),
+					},
+					timezoneText,
 				),
 			},
 		] as const

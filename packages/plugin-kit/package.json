@@ -22,6 +22,10 @@
 			"types": "./src/schema.ts",
 			"default": "./src/schema.ts"
 		},
+		"./import-inputs": {
+			"types": "./src/import-inputs.ts",
+			"default": "./src/import-inputs.ts"
+		},
 		"./languages": {
 			"types": "./src/languages.ts",
 			"default": "./src/languages.ts"

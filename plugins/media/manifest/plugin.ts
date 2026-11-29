@@ -9,6 +9,7 @@ import {
 	type PluginHook,
 } from "@ryot-app/contract/modules/plugins/manifest";
 import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { timezoneUploadInputSchema, uploadInputSchema } from "@ryot-app/plugin-kit/import-inputs";
 import { operationJsonSchema } from "@ryot-app/plugin-kit/operations";
 
 import {
@@ -265,39 +266,9 @@ const COLLECTION_RECOMMENDATIONS_ROUTE = "/collections/$collectionId/recommendat
 
 const importDocs = (page: string) => ({ docsUrl: `https://docs.ryot.io/importing/${page}.html` });
 
-const uploadInputSchema = (
-	label: ManifestText,
-	hint: ManifestText,
-	description: string,
-	allowedFileExtensions: string[],
-) => ({
-	unknownKeys: "strict" as const,
-	fields: {
-		uploadToken: {
-			hint,
-			label,
-			position: 0,
-			description,
-			type: "string" as const,
-			format: { allowedFileExtensions, kind: "upload" as const },
-			validation: { minLength: 1 as const, required: true as const },
-		},
-	},
-});
-
-const timezoneInputField = {
-	position: 1,
-	type: "string" as const,
-	format: { kind: "timezone" as const },
-	validation: { required: true as const },
+const timezoneText = {
 	label: catalogMessage("property.timezone"),
 	hint: catalogMessage("property.timezone-hint"),
-	description: "Timezone the export's dates were recorded in",
-};
-
-const timezoneUploadInputSchema = (...args: Parameters<typeof uploadInputSchema>) => {
-	const base = uploadInputSchema(...args);
-	return { ...base, fields: { ...base.fields, timezone: timezoneInputField } };
 };
 
 const apiKeyInputSchema = (name: string, apiKeyDescription = `${name} API token`) => ({
@@ -1306,12 +1277,12 @@ export const mediaPlugin = definePlugin({
 				exportHelp: importDocs("spotify"),
 				name: catalogMessage("provider.spotify.name"),
 				description: catalogMessage("import-source.spotify.description"),
-				inputSchema: uploadInputSchema(
-					catalogMessage("property.spotify-export"),
-					catalogMessage("property.spotify-export-hint"),
-					"Spotify extended streaming history ZIP",
-					["zip"],
-				),
+				inputSchema: uploadInputSchema({
+					allowedFileExtensions: ["zip"],
+					label: catalogMessage("property.spotify-export"),
+					hint: catalogMessage("property.spotify-export-hint"),
+					description: "Spotify extended streaming history ZIP",
+				}),
 			},
 			{
 				slug: "netflix",
@@ -1322,12 +1293,12 @@ export const mediaPlugin = definePlugin({
 				inputSchema: {
 					unknownKeys: "strict",
 					fields: {
-						...uploadInputSchema(
-							catalogMessage("property.netflix-export"),
-							catalogMessage("property.netflix-export-hint"),
-							"Netflix data export ZIP",
-							["zip"],
-						).fields,
+						...uploadInputSchema({
+							allowedFileExtensions: ["zip"],
+							description: "Netflix data export ZIP",
+							label: catalogMessage("property.netflix-export"),
+							hint: catalogMessage("property.netflix-export-hint"),
+						}).fields,
 						profileName: {
 							position: 1,
 							type: "string",
@@ -1344,12 +1315,12 @@ export const mediaPlugin = definePlugin({
 				exportHelp: importDocs("goodreads"),
 				name: catalogMessage("import-source.goodreads.name"),
 				description: catalogMessage("import-source.goodreads.description"),
-				inputSchema: uploadInputSchema(
-					catalogMessage("property.goodreads-export"),
-					catalogMessage("property.goodreads-export-hint"),
-					"Goodreads library export CSV",
-					["csv"],
-				),
+				inputSchema: uploadInputSchema({
+					allowedFileExtensions: ["csv"],
+					description: "Goodreads library export CSV",
+					label: catalogMessage("property.goodreads-export"),
+					hint: catalogMessage("property.goodreads-export-hint"),
+				}),
 			},
 			{
 				slug: "storygraph",
@@ -1357,12 +1328,12 @@ export const mediaPlugin = definePlugin({
 				exportHelp: importDocs("storygraph"),
 				name: catalogMessage("import-source.storygraph.name"),
 				description: catalogMessage("import-source.storygraph.description"),
-				inputSchema: uploadInputSchema(
-					catalogMessage("property.storygraph-export"),
-					catalogMessage("property.storygraph-export-hint"),
-					"StoryGraph library export CSV",
-					["csv"],
-				),
+				inputSchema: uploadInputSchema({
+					allowedFileExtensions: ["csv"],
+					description: "StoryGraph library export CSV",
+					label: catalogMessage("property.storygraph-export"),
+					hint: catalogMessage("property.storygraph-export-hint"),
+				}),
 			},
 			{
 				slug: "hardcover",
@@ -1370,12 +1341,12 @@ export const mediaPlugin = definePlugin({
 				exportHelp: importDocs("hardcover"),
 				name: catalogMessage("provider.hardcover.name"),
 				description: catalogMessage("import-source.hardcover.description"),
-				inputSchema: uploadInputSchema(
-					catalogMessage("property.hardcover-export"),
-					catalogMessage("property.hardcover-export-hint"),
-					"Hardcover library export CSV",
-					["csv"],
-				),
+				inputSchema: uploadInputSchema({
+					allowedFileExtensions: ["csv"],
+					description: "Hardcover library export CSV",
+					label: catalogMessage("property.hardcover-export"),
+					hint: catalogMessage("property.hardcover-export-hint"),
+				}),
 			},
 			{
 				slug: "anilist",
@@ -1384,10 +1355,13 @@ export const mediaPlugin = definePlugin({
 				name: catalogMessage("provider.anilist.name"),
 				description: catalogMessage("import-source.anilist.description"),
 				inputSchema: timezoneUploadInputSchema(
-					catalogMessage("property.anilist-export"),
-					catalogMessage("property.anilist-export-hint"),
-					"AniList JSON export",
-					["json"],
+					{
+						allowedFileExtensions: ["json"],
+						description: "AniList JSON export",
+						label: catalogMessage("property.anilist-export"),
+						hint: catalogMessage("property.anilist-export-hint"),
+					},
+					timezoneText,
 				),
 			},
 			{
@@ -1484,12 +1458,12 @@ export const mediaPlugin = definePlugin({
 				exportHelp: importDocs("imdb"),
 				name: catalogMessage("import-source.imdb.name"),
 				description: catalogMessage("import-source.imdb.description"),
-				inputSchema: uploadInputSchema(
-					catalogMessage("property.imdb-export"),
-					catalogMessage("property.imdb-export-hint"),
-					"IMDb watchlist or ratings export CSV",
-					["csv"],
-				),
+				inputSchema: uploadInputSchema({
+					allowedFileExtensions: ["csv"],
+					label: catalogMessage("property.imdb-export"),
+					hint: catalogMessage("property.imdb-export-hint"),
+					description: "IMDb watchlist or ratings export CSV",
+				}),
 			},
 			{
 				slug: "igdb",
@@ -1500,12 +1474,12 @@ export const mediaPlugin = definePlugin({
 				inputSchema: {
 					unknownKeys: "strict",
 					fields: {
-						...uploadInputSchema(
-							catalogMessage("property.igdb-export"),
-							catalogMessage("property.igdb-export-hint"),
-							"IGDB game export CSV",
-							["csv"],
-						).fields,
+						...uploadInputSchema({
+							allowedFileExtensions: ["csv"],
+							description: "IGDB game export CSV",
+							label: catalogMessage("property.igdb-export"),
+							hint: catalogMessage("property.igdb-export-hint"),
+						}).fields,
 						collection: {
 							position: 1,
 							type: "string",
@@ -1523,12 +1497,12 @@ export const mediaPlugin = definePlugin({
 				exportHelp: importDocs("grouvee"),
 				name: catalogMessage("import-source.grouvee.name"),
 				description: catalogMessage("import-source.grouvee.description"),
-				inputSchema: uploadInputSchema(
-					catalogMessage("property.grouvee-export"),
-					catalogMessage("property.grouvee-export-hint"),
-					"Grouvee game export CSV",
-					["csv"],
-				),
+				inputSchema: uploadInputSchema({
+					allowedFileExtensions: ["csv"],
+					description: "Grouvee game export CSV",
+					label: catalogMessage("property.grouvee-export"),
+					hint: catalogMessage("property.grouvee-export-hint"),
+				}),
 			},
 			{
 				slug: "watcharr",
@@ -1536,12 +1510,12 @@ export const mediaPlugin = definePlugin({
 				exportHelp: importDocs("watcharr"),
 				name: catalogMessage("import-source.watcharr.name"),
 				description: catalogMessage("import-source.watcharr.description"),
-				inputSchema: uploadInputSchema(
-					catalogMessage("property.watcharr-export"),
-					catalogMessage("property.watcharr-export-hint"),
-					"Watcharr JSON export",
-					["json"],
-				),
+				inputSchema: uploadInputSchema({
+					allowedFileExtensions: ["json"],
+					description: "Watcharr JSON export",
+					label: catalogMessage("property.watcharr-export"),
+					hint: catalogMessage("property.watcharr-export-hint"),
+				}),
 			},
 			{
 				slug: "media-history",
@@ -1549,12 +1523,12 @@ export const mediaPlugin = definePlugin({
 				exportHelp: importDocs("media-history"),
 				name: catalogMessage("import-source.media-history.name"),
 				description: catalogMessage("import-source.media-history.description"),
-				inputSchema: uploadInputSchema(
-					catalogMessage("property.media-history-file"),
-					catalogMessage("property.media-history-file-hint"),
-					"Media history JSON document",
-					["json"],
-				),
+				inputSchema: uploadInputSchema({
+					allowedFileExtensions: ["json"],
+					description: "Media history JSON document",
+					label: catalogMessage("property.media-history-file"),
+					hint: catalogMessage("property.media-history-file-hint"),
+				}),
 			},
 			{
 				slug: "movary",
