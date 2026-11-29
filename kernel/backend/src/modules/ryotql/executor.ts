@@ -123,7 +123,6 @@ const ownerScope = (scope: PlannedScope, alias: string): PlannedScope => {
 const resolveField = (scope: AliasScope, alias: string, field: string) =>
 	resolveCatalogField(lookupTable(scope, alias).table, field, scope.execution);
 
-/** The column of the table source's join that supplies `field` here, once that join follows it. */
 const joinedColumn = (
 	field: { readonly joined?: string },
 	table: { readonly sqlAlias: string },

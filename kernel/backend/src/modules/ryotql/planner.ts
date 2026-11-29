@@ -168,7 +168,6 @@ const operands = (node: Node): Operands => {
 	}
 };
 
-/** Whether `node` reads a row: a column, a JSON element, or a correlated query. */
 export const readsRow = (node: Node): boolean => {
 	if (node.type === "column" || node.type === "jsonElement") {
 		return true;

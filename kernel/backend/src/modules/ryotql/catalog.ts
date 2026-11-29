@@ -436,8 +436,6 @@ const eventScope: TableBinding<"eventScope"> = {
 	},
 };
 
-// The projection joins after the relationship, so it is read once per joined row and only for rows
-// the joins before it keep, in whatever join order the statement runs.
 const relationshipSource: CatalogSource = (context) => {
 	if (!context.fields.has("projection")) {
 		return { ctes: noCtes, from: context.source };
