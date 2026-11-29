@@ -59,7 +59,6 @@
     "apps/server": {
       "name": "@ryot-app/server",
       "dependencies": {
-        "@better-auth/core": "1.7.21",
         "@effect/platform-bun": "4.1.2",
         "@effect/sql-pg": "4.1.2",
         "@ryot-app/contract": "workspace:*",
@@ -247,7 +246,6 @@
         "@types/pg": "8.23.1",
         "@voila.dev/effect-bun-test": "4.0.4",
         "bun-types": "1.4.4",
-        "dotenv": "18.0.9",
         "drizzle-kit": "1.0.0-rc.5",
         "testcontainers": "12.2.1",
       },
@@ -334,8 +332,6 @@
         "@ryot-app/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
         "bun-types": "1.4.4",
-        "dotenv": "18.0.9",
-        "testcontainers": "12.2.1",
       },
     },
     "packages/cli": {
