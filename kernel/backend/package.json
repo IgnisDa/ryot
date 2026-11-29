@@ -24,7 +24,7 @@
 		"./modules/imports/runtime/source-state-store": "./src/modules/imports/runtime/source-state-store.ts",
 		"./modules/imports/service": "./src/modules/imports/service.ts",
 		"./modules/imports/workflow-pinning": "./src/modules/imports/workflow-pinning.ts",
-		"./modules/integrations/ingestion": "./src/modules/integrations/ingestion.ts",
+		"./modules/imports/integration-ingestion": "./src/modules/imports/integration-ingestion.ts",
 		"./modules/integrations/repository": "./src/modules/integrations/repository.ts",
 		"./modules/mutations/account-admission": "./src/modules/mutations/account-admission.ts",
 		"./modules/mutations/workflow-catalogue": "./src/modules/mutations/workflow-catalogue.ts",

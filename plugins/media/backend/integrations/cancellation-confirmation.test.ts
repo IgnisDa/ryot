@@ -22,7 +22,7 @@ import { ImportWorkflowPinning } from "@ryot-app/kernel-backend/modules/imports/
 import {
 	IntegrationConfirmationError,
 	IntegrationIngestion,
-} from "@ryot-app/kernel-backend/modules/integrations/ingestion";
+} from "@ryot-app/kernel-backend/modules/imports/integration-ingestion";
 import { AdmittedWorkflowCatalogue } from "@ryot-app/kernel-backend/modules/mutations/workflow-catalogue";
 import { IngestionReadinessService } from "@ryot-app/kernel-backend/modules/plugins/catalog/readiness-service";
 import { PluginInstallationRepository } from "@ryot-app/kernel-backend/modules/plugins/installations/repository";
