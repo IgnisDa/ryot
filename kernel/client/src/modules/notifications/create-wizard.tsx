@@ -31,7 +31,7 @@ import {
 import { createNotificationChannelMutation } from "#/modules/notifications/service";
 import { CatalogPicker } from "#/modules/ui/catalog/picker";
 import { findBySlug } from "#/modules/ui/catalog/selection";
-import { schemaReviewRows } from "#/modules/ui/review-rows";
+import { SchemaReviewRowList, schemaReviewRows } from "#/modules/ui/review-rows";
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
 import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
@@ -252,17 +252,7 @@ function ReviewStep(props: {
 						{t(props.definition.badge)}
 					</span>
 				</div>
-				<div className="flex flex-col gap-2">
-					{rows.map((row) => (
-						<div
-							key={row.label}
-							className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3"
-						>
-							<span className="text-xs text-text-subtle sm:w-40">{row.label}</span>
-							<span className="min-w-0 flex-1 text-sm font-medium text-text">{row.value}</span>
-						</div>
-					))}
-				</div>
+				<SchemaReviewRowList rows={rows} />
 			</div>
 			<p className="text-sm leading-6 text-text-muted">
 				{t(kernelMessage("client.notifications.wizard.review-note"))}

@@ -37,7 +37,7 @@ import { IntegrationSettingsForm } from "#/modules/integrations/settings-form";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { CatalogPicker, type CatalogPickerState } from "#/modules/ui/catalog/picker";
 import { pluginNamesByInstallation } from "#/modules/ui/catalog/selection";
-import { schemaReviewRows } from "#/modules/ui/review-rows";
+import { SchemaReviewRowList, schemaReviewRows } from "#/modules/ui/review-rows";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 import { useLatestDefined } from "#/modules/ui/use-latest-defined";
@@ -280,23 +280,7 @@ function ReviewStep(props: {
 						{t(integrationLotLabel(props.provider.lot))}
 					</span>
 				</div>
-				{rows.length === 0 ? (
-					<p className="text-sm text-text-muted">
-						{t(kernelMessage("client.ui.wizard.service.nothing-needed"))}
-					</p>
-				) : (
-					<div className="flex flex-col gap-2">
-						{rows.map((row) => (
-							<div
-								key={row.label}
-								className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3"
-							>
-								<span className="text-xs text-text-subtle sm:w-40">{row.label}</span>
-								<span className="min-w-0 flex-1 text-sm font-medium text-text">{row.value}</span>
-							</div>
-						))}
-					</div>
-				)}
+				<SchemaReviewRowList rows={rows} />
 			</div>
 			<p className="text-sm leading-6 text-text-muted">
 				{t(integrationLotDetail(props.provider.lot))}

@@ -6,6 +6,7 @@ import {
 import { formatDisplayText } from "@ryot-app/i18n/format";
 import type { Formatters } from "@ryot-app/i18n/formatters";
 import type { Message } from "@ryot-app/i18n/message";
+import { useT } from "@ryot-app/i18n/react";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import {
@@ -123,3 +124,27 @@ export const schemaReviewRows = (
 		reviewPropertyRows(formatters, t, property, input[key], formatDisplayText(t, property.label)),
 	);
 };
+
+export function SchemaReviewRowList(props: { readonly rows: readonly SchemaReviewRow[] }) {
+	const t = useT();
+	if (props.rows.length === 0) {
+		return (
+			<p className="text-sm text-text-muted">
+				{t(kernelMessage("client.ui.wizard.service.nothing-needed"))}
+			</p>
+		);
+	}
+	return (
+		<div className="flex flex-col gap-2">
+			{props.rows.map((row) => (
+				<div
+					key={row.label}
+					className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3"
+				>
+					<span className="text-xs text-text-subtle sm:w-40">{row.label}</span>
+					<span className="min-w-0 flex-1 text-sm font-medium text-text">{row.value}</span>
+				</div>
+			))}
+		</div>
+	);
+}

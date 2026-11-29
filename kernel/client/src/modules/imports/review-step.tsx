@@ -8,7 +8,7 @@ import {
 	importSourceInputShape,
 	type ImportWizardSource,
 } from "#/modules/imports/source-selection";
-import { schemaReviewRows } from "#/modules/ui/review-rows";
+import { SchemaReviewRowList, schemaReviewRows } from "#/modules/ui/review-rows";
 
 import { SelectedImportReadiness } from "./selected-readiness";
 
@@ -34,23 +34,7 @@ export function ImportReviewStep(props: {
 						{importSourceInputShape(t, formatters, props.source.inputSchema)}
 					</span>
 				</div>
-				{rows.length === 0 ? (
-					<p className="text-sm text-text-muted">
-						{t(kernelMessage("client.ui.wizard.service.nothing-needed"))}
-					</p>
-				) : (
-					<div className="flex flex-col gap-2">
-						{rows.map((row) => (
-							<div
-								key={row.label}
-								className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3"
-							>
-								<span className="text-xs text-text-subtle sm:w-40">{row.label}</span>
-								<span className="min-w-0 flex-1 text-sm font-medium text-text">{row.value}</span>
-							</div>
-						))}
-					</div>
-				)}
+				<SchemaReviewRowList rows={rows} />
 			</div>
 			<p className="text-sm leading-6 text-text-muted">
 				{t(kernelMessage("client.imports.review.undoable-note"))}
