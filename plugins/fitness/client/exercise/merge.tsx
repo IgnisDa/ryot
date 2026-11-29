@@ -7,7 +7,6 @@ import {
 	useRyotMutation,
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
 import { DestructiveConfirmation, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { useEffect, useRef, useState } from "react";
 
@@ -31,7 +30,10 @@ const mergeMutation = createRyotMutation<
 		slug: exerciseMergeOperationSlug,
 		output: ExerciseMergeOutputSchema,
 		inputSchema: ExerciseMergeInputSchema,
-		input: { mergeFrom: EntityId.make(input.mergeFrom), mergeInto: EntityId.make(input.mergeInto) },
+		input: {
+			mergeFrom: ExerciseMergeInputSchema.fields.mergeFrom.make(input.mergeFrom),
+			mergeInto: ExerciseMergeInputSchema.fields.mergeInto.make(input.mergeInto),
+		},
 	}),
 );
 

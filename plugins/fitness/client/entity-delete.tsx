@@ -7,7 +7,6 @@ import {
 	useRyotSubmission,
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
 import { DestructiveConfirmation } from "@ryot-app/plugin-ui-sdk";
 import { useEffect } from "react";
 
@@ -40,7 +39,10 @@ const deleteEntity = createRyotMutation<
 		output: WorkoutDeleteOutputSchema,
 		inputSchema: WorkoutDeleteInputSchema,
 		slug: entityKinds[input.input.kind].operationSlug,
-		...submissionInvocation({ ...input, input: { entityId: EntityId.make(input.input.entityId) } }),
+		...submissionInvocation({
+			...input,
+			input: { entityId: WorkoutDeleteInputSchema.fields.entityId.make(input.input.entityId) },
+		}),
 	}),
 );
 
