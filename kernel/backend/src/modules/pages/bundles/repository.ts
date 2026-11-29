@@ -1,6 +1,6 @@
 import { DbError } from "@ryot-app/contract/errors";
 import { ClientArtifact } from "@ryot-app/plugin-client-contract";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { and, asc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -24,7 +24,7 @@ export const clientArtifactMatches = (
 	metadata.packageId === ("packageId" in artifact ? artifact.packageId : null) &&
 	metadata.clientDeclarationHash ===
 		("clientDeclarationHash" in artifact ? artifact.clientDeclarationHash : null) &&
-	stableStringify(metadata.imports) === stableStringify(artifact.imports) &&
+	jsonValueEquals(metadata.imports, artifact.imports) &&
 	metadata.format === artifact.format &&
 	metadata.apiVersion === artifact.apiVersion &&
 	metadata.bridgeVersion === artifact.bridgeVersion &&

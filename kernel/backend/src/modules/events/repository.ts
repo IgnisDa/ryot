@@ -17,7 +17,7 @@ import {
 import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import type { Message } from "@ryot-app/i18n/message";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { and, asc, eq, getTableColumns, gt, inArray, or, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { chunksOf } from "effect/Array";
@@ -518,7 +518,7 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 						row.eventSchemaPluginId !== input.eventSchemaPluginId ||
 						row.sessionEntityId !== (input.sessionEntityId ?? null) ||
 						row.occurredAt.toISOString() !== input.occurredAt.toISOString() ||
-						stableStringify(row.properties) !== stableStringify(input.properties)
+						!jsonValueEquals(row.properties, input.properties)
 					) {
 						return yield* new DbError({ message: "Conflicting event command identity" });
 					}

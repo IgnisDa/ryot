@@ -9,7 +9,7 @@ import {
 	SandboxProviderId,
 	UserId,
 } from "@ryot-app/contract/schema/brands";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { slugify } from "@ryot-app/ts-utils/slug";
 import { and, asc, count, eq, gt, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
@@ -888,14 +888,13 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 					return yield* new DbError({ message: "Entity update returned no row" });
 				}
 				const contentChanged =
-					current.name !== input.name ||
-					stableStringify(current.properties) !== stableStringify(input.properties);
+					current.name !== input.name || !jsonValueEquals(current.properties, input.properties);
 				const changedProperties = [
 					...new Set([...Object.keys(current.properties), ...Object.keys(input.properties)]),
 				].filter(
 					(key) =>
 						Object.hasOwn(current.properties, key) !== Object.hasOwn(input.properties, key) ||
-						stableStringify(current.properties[key]) !== stableStringify(input.properties[key]),
+						!jsonValueEquals(current.properties[key], input.properties[key]),
 				);
 				const [updated] = yield* session.run((db) =>
 					db

@@ -34,7 +34,7 @@ import {
 import type { Message } from "@ryot-app/i18n/message";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
@@ -291,9 +291,10 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 				if (submission.target.kind === "update") {
 					const expected = submission.target.expected.relationships;
 					if (
-						stableStringify(
+						!jsonValueEquals(
 							expected.map(({ relationshipSchemaSlug }) => relationshipSchemaSlug).sort(),
-						) !== stableStringify([...slugs].sort()) ||
+							[...slugs].sort(),
+						) ||
 						expected.some(
 							({ targets }) =>
 								new Set(targets.map(({ entityId }) => entityId)).size !== targets.length,
@@ -357,9 +358,9 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 					const expected = submission.target.expected.relationships.find(
 						(group) => group.relationshipSchemaSlug === slug,
 					);
-					return (
-						stableStringify(submitted?.targets.map(({ entityId }) => entityId) ?? null) !==
-						stableStringify(expected?.targets.map(({ entityId }) => entityId) ?? null)
+					return !jsonValueEquals(
+						submitted?.targets.map(({ entityId }) => entityId) ?? null,
+						expected?.targets.map(({ entityId }) => entityId) ?? null,
 					);
 				});
 				if (parentRefusal !== undefined) {
@@ -424,7 +425,7 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 						const storedProperties = stored.get(target.entityId);
 						if (
 							storedProperties === undefined ||
-							stableStringify(storedProperties) !== stableStringify(target.properties)
+							!jsonValueEquals(storedProperties, target.properties)
 						) {
 							upserts.push({
 								...endpoints(target.entityId),

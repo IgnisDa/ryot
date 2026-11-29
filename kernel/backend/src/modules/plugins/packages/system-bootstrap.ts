@@ -2,7 +2,7 @@ import { SandboxExecutionMetadata } from "@ryot-app/contract/modules/plugins/exe
 import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
 import type { PluginArchiveCompiledScript } from "@ryot-app/plugin-archive";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import { kernelScripts } from "#modules/definitions/builtin-scripts";
@@ -55,7 +55,7 @@ export class SystemPluginBootstrap extends Context.Service<SystemPluginBootstrap
 							([key]) => !Object.hasOwn(SandboxExecutionMetadata.fields, key),
 						),
 					);
-					if (stableStringify(declared) !== stableStringify(authored)) {
+					if (!jsonValueEquals(declared, authored)) {
 						return Effect.die(
 							new Error(`Generated kernel script metadata does not match ${script.entry}`),
 						);

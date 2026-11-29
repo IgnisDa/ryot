@@ -22,7 +22,7 @@ import {
 } from "@ryot-app/contract/modules/scripts/schemas";
 import { SandboxScriptId, type UserId } from "@ryot-app/contract/schema/brands";
 import { JsonValue } from "@ryot-app/contract/schema/json";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { eq } from "drizzle-orm";
 import { Clock, Context, DateTime, Effect, Layer, Schema } from "effect";
 
@@ -349,7 +349,7 @@ export const AutomationRunOperationsLive = Layer.effect(
 								return yield* missing();
 							}
 							const { entry: _entry, ...declaredMetadata } = declaration;
-							if (stableStringify(declaredMetadata) !== stableStringify(pin.metadata)) {
+							if (!jsonValueEquals(declaredMetadata, pin.metadata)) {
 								return yield* projectionError(
 									run,
 									"does not match the exact pinned script declaration",

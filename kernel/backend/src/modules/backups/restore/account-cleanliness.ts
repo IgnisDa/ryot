@@ -12,7 +12,7 @@ import { mapPluginIdentityReferences } from "@ryot-app/contract/modules/ryotql/a
 import { PluginId, SignalSchemaSlug, type UserId } from "@ryot-app/contract/schema/brands";
 import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
 import type { SavedViewDefinition } from "@ryot-app/definitions/snapshot";
-import { isEqual } from "@ryot-app/ts-utils/lodash";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { Context, Effect, Layer, Result } from "effect";
 
 import { AuthRepository, type PortableUserProfile } from "#modules/accounts/auth/repository";
@@ -64,7 +64,7 @@ const sameUnorderedRecords = (actual: ReadonlyArray<unknown>, expected: Readonly
 	}
 	const remaining = [...expected];
 	for (const value of actual) {
-		const index = remaining.findIndex((candidate) => isEqual(value, candidate));
+		const index = remaining.findIndex((candidate) => jsonValueEquals(value, candidate));
 		if (index === -1) {
 			return false;
 		}
@@ -78,7 +78,7 @@ export const classifyAccountCleanliness = (
 ): null | BackupAccountDataCategory => {
 	if (
 		!state.profile ||
-		!isEqual(
+		!jsonValueEquals(
 			{
 				...state.profile.preferences,
 				reportingTimeZone: state.defaultPreferences["reportingTimeZone"],

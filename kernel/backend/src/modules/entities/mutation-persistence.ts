@@ -11,7 +11,7 @@ import {
 } from "@ryot-app/contract/modules/plugins/references";
 import { EntityId, UserId } from "@ryot-app/contract/schema/brands";
 import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { DateTime, Effect, Schema } from "effect";
 
 import { rejectWithLoggedCause } from "#lib/domain/logged-rejection";
@@ -55,8 +55,6 @@ export const draftOf = ({
 	updatedAt: _updatedAt,
 	...draft
 }: AutomationEntitySnapshot) => draft;
-export const same = (left: unknown, right: unknown) =>
-	stableStringify(left) === stableStringify(right);
 export const conflict = (cause: string) =>
 	rejectWithLoggedCause(new EntityBadRequest({ reason: { code: "mutation-conflict" } }), cause);
 const duplicateCollectionName = () =>
@@ -199,15 +197,15 @@ export const makePersistMutation = <E, R, Result>({
 				).pipe(
 					Effect.catch(() => conflict("Current entity cannot be processed by the pinned writer")),
 				);
-				if (!same(parsed.draft.properties, before.properties)) {
+				if (!jsonValueEquals(parsed.draft.properties, before.properties)) {
 					return yield* conflict("Pinned entity constraints would change the current stored value");
 				}
 			}
 			if (input.operation === "create") {
-				if (before && !same(draftOf(before), input.draft)) {
+				if (before && !jsonValueEquals(draftOf(before), input.draft)) {
 					return yield* conflict("Command identity was reused with a different entity payload");
 				}
-			} else if (!before || !same(before, input.before)) {
+			} else if (!before || !jsonValueEquals(before, input.before)) {
 				return yield* conflict("Entity changed while policies ran; resubmit with a new command");
 			}
 			writes.push({ item, before });
@@ -280,7 +278,7 @@ export const makePersistMutation = <E, R, Result>({
 						after: yield* snapshot(created),
 					};
 				}
-			} else if (before && !same(draftOf(before), effectiveDraft(item, before))) {
+			} else if (before && !jsonValueEquals(draftOf(before), effectiveDraft(item, before))) {
 				entity = yield* repository
 					.updateEntity(transaction, {
 						name: input.draft.name,

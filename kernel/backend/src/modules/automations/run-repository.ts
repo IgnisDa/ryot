@@ -9,7 +9,7 @@ import type { AutomationRunId, AutomationTriggerId } from "@ryot-app/contract/sc
 import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
 import { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import {
 	and,
@@ -274,7 +274,7 @@ export class AutomationRunRepository extends Context.Service<AutomationRunReposi
 					const stored = byId.get(value.id);
 					if (
 						!stored ||
-						stableStringify(immutableFields(stored)) !== stableStringify(immutableFields(value)) ||
+						!jsonValueEquals(immutableFields(stored), immutableFields(value)) ||
 						(stored.sandboxScriptId !== null && stored.sandboxScriptId !== value.sandboxScriptId)
 					) {
 						return Effect.fail(

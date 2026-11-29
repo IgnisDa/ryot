@@ -22,7 +22,7 @@ import type {
 	ExpandedRowsOutput,
 } from "@ryot-app/ryotql/validator";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
 import { sql } from "drizzle-orm";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
@@ -1243,8 +1243,7 @@ const decodeCursor = Effect.fn("decodeRyotQLCursor")(function* (
 		decoded["sourceRevisions"],
 	).pipe(Effect.mapError(cursorError));
 	if (
-		stableStringify(Object.keys(revisions).sort()) !==
-			stableStringify(Object.keys(sourceRevisions).sort()) ||
+		!jsonValueEquals(Object.keys(revisions).sort(), Object.keys(sourceRevisions).sort()) ||
 		Object.entries(revisions).some(
 			([source, revision]) => revision > (sourceRevisions[source] ?? -1),
 		)

@@ -8,7 +8,7 @@ import type {
 	AutomationRequestPayload,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 
 type Properties = Readonly<Record<string, JsonValue>>;
 type ResourceProjection = {
@@ -51,7 +51,7 @@ const equal = (
 	if (!leftPresent) {
 		return true;
 	}
-	const jsonEqual = stableStringify(left) === stableStringify(right);
+	const jsonEqual = jsonValueEquals(left, right);
 	if (mode === "json" || jsonEqual) {
 		return jsonEqual;
 	}

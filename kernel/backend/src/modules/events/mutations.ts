@@ -22,7 +22,7 @@ import { EntityId, EventId } from "@ryot-app/contract/schema/brands";
 import { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { rejectWithLoggedCause } from "#lib/domain/logged-rejection";
@@ -304,8 +304,7 @@ export const matchesExpectedFields = (
 	before.occurredAt === expected.occurredAt &&
 	Object.entries(expected.properties).every(
 		([key, value]) =>
-			Object.hasOwn(before.properties, key) &&
-			stableStringify(before.properties[key]) === stableStringify(value),
+			Object.hasOwn(before.properties, key) && jsonValueEquals(before.properties[key], value),
 	) &&
 	expected.absentProperties.every((key) => !Object.hasOwn(before.properties, key));
 
@@ -739,16 +738,18 @@ export class EventMutations extends Context.Service<EventMutations>()(
 					const reference = currentReferences.get(EntityId.make(id));
 					if (
 						!reference ||
-						stableStringify({
-							properties: reference.properties,
-							entitySchemaSlug: reference.entitySchemaSlug,
-							entitySchemaPluginId: reference.entitySchemaPluginId,
-						}) !==
-							stableStringify({
+						!jsonValueEquals(
+							{
+								properties: reference.properties,
+								entitySchemaSlug: reference.entitySchemaSlug,
+								entitySchemaPluginId: reference.entitySchemaPluginId,
+							},
+							{
 								properties: expected.properties,
 								entitySchemaSlug: expected.entitySchemaSlug,
 								entitySchemaPluginId: expected.entitySchemaPluginId,
-							})
+							},
+						)
 					) {
 						const changed = referencingRows.find(
 							(row) => row.eventId !== null && row.ids.includes(EntityId.make(id)),
@@ -843,8 +844,7 @@ export class EventMutations extends Context.Service<EventMutations>()(
 					const schema = schemasByScope.get(scopeKey(draft));
 					if (
 						!schema ||
-						stableStringify(catalogDefinitionFingerprint(schema)) !==
-							stableStringify(row.schemaFingerprint)
+						!jsonValueEquals(catalogDefinitionFingerprint(schema), row.schemaFingerprint)
 					) {
 						return yield* conflict("Event schema changed during validation");
 					}

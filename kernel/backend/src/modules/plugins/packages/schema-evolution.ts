@@ -1,7 +1,7 @@
 import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { isAppPropertyRequired } from "@ryot-app/contract/schema/property-schema";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 export const SchemaEvolutionIssue = Schema.Struct({
@@ -85,7 +85,7 @@ const compareProperty = (
 	if (previous.type === "array" && next.type === "array") {
 		compareProperty(`${path}[]`, previous.items, next.items, issues);
 	}
-	if (stableStringify(comparableProperty(previous)) !== stableStringify(comparableProperty(next))) {
+	if (!jsonValueEquals(comparableProperty(previous), comparableProperty(next))) {
 		issues.push({ path, code: "property_changed" });
 	}
 };
@@ -120,8 +120,10 @@ const compareAppSchema = (
 ) => {
 	compareFields(path, previous.fields, next.fields, issues);
 	if (
-		stableStringify({ rules: previous.rules, unknownKeys: previous.unknownKeys }) !==
-		stableStringify({ rules: next.rules, unknownKeys: next.unknownKeys })
+		!jsonValueEquals(
+			{ rules: previous.rules, unknownKeys: previous.unknownKeys },
+			{ rules: next.rules, unknownKeys: next.unknownKeys },
+		)
 	) {
 		issues.push({ path, code: "schema_changed" });
 	}
@@ -160,8 +162,10 @@ export const validateAdditiveSchemaEvolution = (previous: PluginManifest, next: 
 			const candidate = next.entitySchemas.find(({ slug }) => slug === entity.slug);
 			if (
 				candidate &&
-				stableStringify(entity.mergeIdentityProperties ?? []) !==
-					stableStringify(candidate.mergeIdentityProperties ?? [])
+				!jsonValueEquals(
+					entity.mergeIdentityProperties ?? [],
+					candidate.mergeIdentityProperties ?? [],
+				)
 			) {
 				issues.push({
 					code: "schema_changed",

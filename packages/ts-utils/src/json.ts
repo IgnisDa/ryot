@@ -7,22 +7,19 @@ const stringifyJson = Option.liftThrowable((value: unknown): unknown =>
 
 /**
  * Deterministic JSON serialization: object keys are always sorted so that
- * semantically-equal values produce byte-identical strings (useful for hashing
- * and equality checks). Pass `sortArrays` to also sort array elements, making
- * the result insensitive to array ordering (useful for set-equality checks).
+ * semantically-equal values produce byte-identical strings for hashing and keys.
  */
-export const stableStringify = (value: unknown, options?: { sortArrays?: boolean }): string => {
+export const stableStringify = (value: unknown): string => {
 	if (value === undefined) {
 		return "null";
 	}
 	if (Array.isArray(value)) {
-		const items = value.map((item) => stableStringify(item, options));
-		return `[${(options?.sortArrays === true ? items.sort() : items).join(",")}]`;
+		return `[${value.map((item) => stableStringify(item)).join(",")}]`;
 	}
 	if (value !== null && typeof value === "object") {
 		return `{${Object.keys(value)
 			.sort()
-			.map((key) => `${JSON.stringify(key)}:${stableStringify(Reflect.get(value, key), options)}`)
+			.map((key) => `${JSON.stringify(key)}:${stableStringify(Reflect.get(value, key))}`)
 			.join(",")}}`;
 	}
 	return JSON.stringify(value);
@@ -30,6 +27,10 @@ export const stableStringify = (value: unknown, options?: { sortArrays?: boolean
 
 export const encodeJsonString = (value: string): string => JSON.stringify(value);
 
+const definedEntries = (value: object) =>
+	Object.entries(value).filter(([, entry]) => entry !== undefined);
+
+/** Object properties holding `undefined` count as absent, as they are once persisted as JSON. */
 export const jsonValueEquals = (left: unknown, right: unknown): boolean => {
 	if (left === right) {
 		return true;
@@ -45,8 +46,8 @@ export const jsonValueEquals = (left: unknown, right: unknown): boolean => {
 			left.every((value, index) => jsonValueEquals(value, right[index]))
 		);
 	}
-	const leftEntries = Object.entries(left);
-	const rightEntries = Object.entries(right);
+	const leftEntries = definedEntries(left);
+	const rightEntries = definedEntries(right);
 	return (
 		leftEntries.length === rightEntries.length &&
 		leftEntries.every(

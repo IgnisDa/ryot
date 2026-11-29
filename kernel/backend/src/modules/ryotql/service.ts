@@ -60,7 +60,7 @@ import {
 } from "@ryot-app/ryotql/binding";
 import type { RyotQLAudience } from "@ryot-app/ryotql/catalog";
 import { type ExpandedRyotQLDocument, validateRyotQLDocument } from "@ryot-app/ryotql/validator";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
@@ -612,7 +612,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					if (
 						source.kind === "savedView" &&
 						forbiddenSource !== undefined &&
-						stableStringify(source.reference) === stableStringify(forbiddenSource)
+						jsonValueEquals(source.reference, forbiddenSource)
 					) {
 						return yield* invalidQuery("A saved view cannot use itself as a source");
 					}

@@ -29,7 +29,7 @@ import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
@@ -428,7 +428,7 @@ const harnessLayer = (initialOptions: HarnessOptions = {}) =>
 									expect(trigger.kind.category).toBe("change");
 									const existing = triggers.find(({ id }) => id === trigger.id);
 									if (existing) {
-										if (!Bun.deepEquals(existing, trigger)) {
+										if (!jsonValueEquals(existing, trigger)) {
 											return yield* new DbError({
 												message: "Automation trigger identity conflict",
 											});

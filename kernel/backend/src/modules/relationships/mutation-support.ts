@@ -143,8 +143,6 @@ export const relationshipChange = (
 	}
 	return { before: persisted, category: "change", operation: "delete", resource: "relationship" };
 };
-export const equal = (left: unknown, right: unknown) =>
-	stableStringify(left) === stableStringify(right);
 export const relationshipKey = (input: { sourceEntityId: EntityId; targetEntityId: EntityId }) =>
 	`${input.sourceEntityId}\u0000${input.targetEntityId}`;
 export const reconciliationKeys = Effect.fnUntraced(function* (

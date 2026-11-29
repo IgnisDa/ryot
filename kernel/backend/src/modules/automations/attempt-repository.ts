@@ -13,7 +13,7 @@ import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
 import { makeSandboxObservabilityCollector } from "@ryot-app/sandbox/host/observability";
 import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { and, asc, eq, inArray, isNull, lte, notInArray } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -336,10 +336,7 @@ export class AutomationAttemptRepository extends Context.Service<AutomationAttem
 								failureKind: attempt.failureKind,
 								returnedValue: attempt.returnedValue,
 							};
-							if (
-								attempt.artifactsPrunedAt !== null ||
-								stableStringify(stored) !== stableStringify(outcome)
-							) {
+							if (attempt.artifactsPrunedAt !== null || !jsonValueEquals(stored, outcome)) {
 								return yield* conflict("Immutable automation attempt outcome conflict");
 							}
 							return attempt;

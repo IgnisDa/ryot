@@ -14,7 +14,7 @@ import { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { jsonByteLength, stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { sql } from "drizzle-orm";
 import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -426,7 +426,7 @@ export class Folds extends Context.Service<Folds>()(
 							consumed: changes.map(({ eventId, version }) => ({ eventId, version })),
 						};
 						const list = changes.flatMap(({ after, before }) =>
-							stableStringify(before) === stableStringify(after) ? [] : [{ after, before }],
+							jsonValueEquals(before, after) ? [] : [{ after, before }],
 						);
 						if (!own.replay && absorbed.length === 0 && list.length <= FOLD_LIMITS.inputChanges) {
 							const incremental = { ...replay, changes: list };

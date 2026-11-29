@@ -3,7 +3,7 @@ import type {
 	AutomationRequestPayload,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 
 type LifecyclePolicyPatchResult<Request extends AutomationRequestPayload> =
 	| { readonly ok: false; readonly reason: string }
@@ -33,10 +33,7 @@ const propertiesDelta = (
 			continue;
 		}
 		const value = successor[property];
-		if (
-			value !== undefined &&
-			(!previousPresent || stableStringify(previous[property]) !== stableStringify(value))
-		) {
+		if (value !== undefined && (!previousPresent || !jsonValueEquals(previous[property], value))) {
 			set[property] = value;
 		}
 	}

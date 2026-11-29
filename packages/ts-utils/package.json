@@ -7,6 +7,7 @@
 		}
 	},
 	"scripts": {
+		"test": "bun test --isolate",
 		"check": "bun --check && bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {

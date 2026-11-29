@@ -11,7 +11,7 @@ import {
 } from "@ryot-app/contract/modules/assistant/schemas";
 import type { UserId } from "@ryot-app/contract/schema/brands";
 import { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
 import { generateId } from "better-auth";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -676,7 +676,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 					})),
 				});
 				if (call.result !== null) {
-					return stableStringify(call.result) === stableStringify(result)
+					return jsonValueEquals(call.result, result)
 						? undefined
 						: yield* fail("decision-conflict");
 				}

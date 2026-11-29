@@ -12,6 +12,7 @@ import {
 } from "@ryot-app/contract/modules/relationships/schemas";
 import type { EntityId, UserId } from "@ryot-app/contract/schema/brands";
 import type { RelationshipSchemaDefinition } from "@ryot-app/definitions/snapshot";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
@@ -31,7 +32,6 @@ import { isCollectionMember } from "./collection-order";
 import {
 	badProperties,
 	emptyUserEntityScopes,
-	equal,
 	mergeProperties,
 	type Mutation,
 	parseProperties,
@@ -280,7 +280,7 @@ export const makeRelationshipMutationPrimitives = ({
 			expectedProperties !== undefined &&
 			(!before ||
 				Object.entries(expectedProperties).some(
-					([key, value]) => !equal(before.properties[key], value),
+					([key, value]) => !jsonValueEquals(before.properties[key], value),
 				))
 		) {
 			return yield* concurrentChange();
@@ -326,7 +326,7 @@ export const makeRelationshipMutationPrimitives = ({
 		if (
 			before &&
 			before.targetEntityId === value.targetEntityId &&
-			equal(before.properties, value.properties)
+			jsonValueEquals(before.properties, value.properties)
 		) {
 			return null;
 		}
@@ -360,7 +360,7 @@ export const makeRelationshipMutationPrimitives = ({
 			(definition.pluginId ?? null) !== (mutation.input.relationshipSchemaPluginId ?? null) ||
 			!mutation.schemaFingerprint ||
 			(!mutation.command.writeContext?.pluginRevision &&
-				!equal(catalogDefinitionFingerprint(definition), mutation.schemaFingerprint))
+				!jsonValueEquals(catalogDefinitionFingerprint(definition), mutation.schemaFingerprint))
 		) {
 			return yield* concurrentChange();
 		}
@@ -374,7 +374,7 @@ export const makeRelationshipMutationPrimitives = ({
 			definition.propertiesSchema,
 			Boolean(mutation.command.writeContext?.pluginRevision),
 		);
-		if (!equal(stored, properties)) {
+		if (!jsonValueEquals(stored, properties)) {
 			return yield* concurrentChange();
 		}
 		const protectedProperties = isCollectionMember(mutation.input)
@@ -420,7 +420,7 @@ export const makeRelationshipMutationPrimitives = ({
 			const row = rows.get(key) ?? null;
 			const current = row ? yield* snapshot(row) : null;
 			const ensured = mutation.mode === "ensure" && current !== null;
-			if (!ensured && request === null && !equal(current, before)) {
+			if (!ensured && request === null && !jsonValueEquals(current, before)) {
 				return yield* concurrentChange();
 			}
 			if (ensured || request === null) {
@@ -446,7 +446,7 @@ export const makeRelationshipMutationPrimitives = ({
 		);
 		for (const { row, before, mutation, validated } of written) {
 			const current = row ? yield* snapshot(row) : null;
-			if (!equal(current, before)) {
+			if (!jsonValueEquals(current, before)) {
 				return yield* concurrentChange();
 			}
 			yield* assertStableSource(mutation, validated, current);

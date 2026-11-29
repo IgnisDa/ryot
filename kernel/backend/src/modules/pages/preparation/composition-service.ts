@@ -1,5 +1,5 @@
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import { ImageClientArtifacts } from "#modules/pages/bundles/image-artifacts";
@@ -20,7 +20,7 @@ export class ClientPageCompositionService extends Context.Service<ClientPageComp
 				graph: ResolvedClientPageGraph,
 			) {
 				const composition = yield* repository.findComposition(graph.compositionKey);
-				if (composition && !Bun.deepEquals(composition.identity, graph.identity)) {
+				if (composition && !jsonValueEquals(composition.identity, graph.identity)) {
 					return yield* Effect.die(new Error("Client page composition key identity collision"));
 				}
 				return composition;
@@ -59,7 +59,7 @@ export class ClientPageCompositionService extends Context.Service<ClientPageComp
 				if (
 					!stored ||
 					stored.compositionHash !== compositionHash ||
-					!Bun.deepEquals(stored.manifest, manifest)
+					!jsonValueEquals(stored.manifest, manifest)
 				) {
 					return yield* Effect.die(new Error("Conflicting immutable client page composition"));
 				}

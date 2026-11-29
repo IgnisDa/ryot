@@ -1,5 +1,4 @@
 export { default as sortBy } from "lodash/sortBy";
-export { default as isEqual } from "lodash/isEqual";
 export { default as memoize } from "lodash/memoize";
 export { default as debounce } from "lodash/debounce";
 export { default as throttle } from "lodash/throttle";

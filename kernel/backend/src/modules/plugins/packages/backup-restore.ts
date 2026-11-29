@@ -7,7 +7,7 @@ import {
 	definitionSourceFromSnapshot,
 } from "@ryot-app/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-app/definitions/source";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import { archiveError } from "#modules/backups/archive/error";
@@ -60,7 +60,7 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 					if (
 						manifest.metadata.packageId !== item.packageId ||
 						manifest.metadata.version !== item.version ||
-						stableStringify(manifest) !== stableStringify(item.manifest)
+						!jsonValueEquals(manifest, item.manifest)
 					) {
 						return yield* archiveError(
 							"invalid_entry",

@@ -5,7 +5,7 @@ import { sandboxSubjectUserId } from "@ryot-app/contract/modules/scripts/schemas
 import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { and, eq, isNull } from "drizzle-orm";
 import { Context, Effect, Layer, Result, Schema, Struct } from "effect";
 
@@ -101,9 +101,7 @@ export const assertStableUnder = <E>(
 	parseAppSchemaProperties({ kind, properties, propertiesSchema }).pipe(
 		Effect.mapError(() => onError("invalid")),
 		Effect.flatMap((parsed) =>
-			stableStringify(parsed) === stableStringify(properties)
-				? Effect.void
-				: Effect.fail(onError("changed")),
+			jsonValueEquals(parsed, properties) ? Effect.void : Effect.fail(onError("changed")),
 		),
 	);
 

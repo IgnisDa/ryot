@@ -43,7 +43,7 @@ import { mergeManifestDefinitions } from "@ryot-app/definitions/source";
 import type { ClientArtifact } from "@ryot-app/plugin-client-contract";
 import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { Context, DateTime, Effect, Layer, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -193,8 +193,10 @@ export const resolveRequiredPluginIds = Effect.fn(function* (
 			!target ||
 			pluginIdByKey.has(key) ||
 			(target.contentHash === plugin.contentHash &&
-				stableStringify(plugin.definitionContract) !==
-					stableStringify(archivePluginDefinitionContract(target.manifest)))
+				!jsonValueEquals(
+					plugin.definitionContract,
+					archivePluginDefinitionContract(target.manifest),
+				))
 		) {
 			return yield* unavailable(plugin);
 		}
@@ -881,10 +883,7 @@ export const preflightProvenance = Effect.fn(function* (
 		);
 		if (publication.definition.page.kind === "kernel" && !publication.snapshot) {
 			const canonical = kernelPublicationDocument(definitions);
-			if (
-				!canonical ||
-				stableStringify(canonical.parameters) !== stableStringify(publication.document.parameters)
-			) {
+			if (!canonical || !jsonValueEquals(canonical.parameters, publication.document.parameters)) {
 				return yield* archiveError(
 					"invalid_entry",
 					"Backup kernel publication parameters are invalid",
@@ -1579,8 +1578,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 													call.kind !== "call" ||
 													call.conversationId !== value.conversationId ||
 													call.turnId !== value.turnId ||
-													(part.kind === "tool-call" &&
-														stableStringify(part.call) !== stableStringify(call.call))
+													(part.kind === "tool-call" && !jsonValueEquals(part.call, call.call))
 												) {
 													return yield* archiveError(
 														"invalid_entry",
@@ -2129,8 +2127,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 											if (
 												!value.snapshot &&
 												(!page.published ||
-													stableStringify(page.published.definition.queries) !==
-														stableStringify(value.document))
+													!jsonValueEquals(page.published.definition.queries, value.document))
 											) {
 												return yield* archiveError(
 													"invalid_entry",
@@ -2158,8 +2155,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 												if (
 													value.definition.page.kind !== "page" ||
 													value.definition.page.pageId !== page.pageId ||
-													stableStringify(page.definition.queries) !==
-														stableStringify(value.document)
+													!jsonValueEquals(page.definition.queries, value.document)
 												) {
 													return yield* archiveError(
 														"invalid_entry",

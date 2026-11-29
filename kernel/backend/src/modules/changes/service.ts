@@ -29,7 +29,7 @@ import {
 	type SandboxProviderId,
 	type UserId,
 } from "@ryot-app/contract/schema/brands";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
 import { Context, DateTime, Effect, Function, Layer, Ref, Result, Schema } from "effect";
 import { zip } from "effect/Array";
@@ -1291,7 +1291,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							eventSchemaPluginId: pluginId,
 							eventSchemaSlug: expected.eventSchemaSlug,
 						});
-						if (stableStringify([...expected.eventIds].sort()) !== stableStringify(current)) {
+						if (!jsonValueEquals([...expected.eventIds].sort(), current)) {
 							return yield* new EntityStale({ reason: { entityId: rootId, code: "entity-stale" } });
 						}
 					}

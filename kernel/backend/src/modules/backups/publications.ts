@@ -7,6 +7,7 @@ import { JsonValue } from "@ryot-app/contract/schema/json";
 import type { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
 import type { ClientArtifact } from "@ryot-app/plugin-client-contract";
 import { kernelPublicationPage } from "@ryot-app/ryotql-recipes/publication-browse";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";
@@ -185,7 +186,7 @@ export const readPublicationComposition = Effect.fn(function* (
 		}
 		if (hash === page?.artifact.hash) {
 			yield* validatePageArtifact(artifact, page.definition);
-			if (!Bun.deepEquals(describeClientArtifact(artifact), page.artifact)) {
+			if (!jsonValueEquals(describeClientArtifact(artifact), page.artifact)) {
 				return yield* archiveError("invalid_entry", "Publication page artifact mismatch");
 			}
 		}

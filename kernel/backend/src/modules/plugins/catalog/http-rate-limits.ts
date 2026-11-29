@@ -5,7 +5,7 @@ import {
 	identityTupleKey,
 } from "@ryot-app/contract/modules/plugins/references";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { Schema } from "effect";
 
 // Origin policies key admission by origin identity, which is not an authored manifest slug.
@@ -61,7 +61,7 @@ export const buildHttpRateLimitLookups = (
 			const policy = { declaration: canonical, hash: hashCanonicalDeclaration(canonical) };
 			const key = definitionKey("http-rate-limit", plugin.owner, canonical.key);
 			const keyed = byKey[key];
-			if (keyed && stableStringify(keyed.declaration) !== stableStringify(canonical)) {
+			if (keyed && !jsonValueEquals(keyed.declaration, canonical)) {
 				throw new Error(
 					`Conflicting HTTP rate limit key '${canonical.key}' in active plugins '${ownerByKey.get(key)}' and '${plugin.packageId}'`,
 				);

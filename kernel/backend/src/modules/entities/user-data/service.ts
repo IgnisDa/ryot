@@ -18,7 +18,7 @@ import type {
 	RelationshipNotFound,
 } from "@ryot-app/contract/modules/relationships/schemas";
 import { EntityId, type UserId } from "@ryot-app/contract/schema/brands";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import {
@@ -157,7 +157,7 @@ const relationshipMove = (input: {
 const stateConflict = () => new EntityUserDataBadRequest({ reason: { code: "state-conflict" } });
 
 const assertState = (before: unknown, after: unknown) =>
-	stableStringify(before) === stableStringify(after) ? Effect.void : Effect.fail(stateConflict());
+	jsonValueEquals(before, after) ? Effect.void : Effect.fail(stateConflict());
 
 export class EntityUserDataService extends Context.Service<EntityUserDataService>()(
 	"@ryot-app/kernel-backend/modules/entities/user-data/service/EntityUserDataService",
@@ -584,7 +584,7 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 					return yield* Effect.die("Entity schema not found during entity merge");
 				}
 				for (const property of fromEntitySchema.mergeIdentityProperties) {
-					if (!Bun.deepEquals(fromScope.properties[property], intoScope.properties[property])) {
+					if (!jsonValueEquals(fromScope.properties[property], intoScope.properties[property])) {
 						return yield* new EntityUserDataBadRequest({
 							reason: { property, code: "identity-property-mismatch" },
 						});

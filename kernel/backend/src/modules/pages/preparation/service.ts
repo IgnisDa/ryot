@@ -13,6 +13,7 @@ import type { SavedViewRenderer } from "@ryot-app/contract/modules/saved-views/s
 import type { PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
 import { kernelPublicationRenderer } from "@ryot-app/kernel-renderers";
 import { pageDeclarationHash } from "@ryot-app/plugin-client-contract";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -491,7 +492,7 @@ export class PagesService extends Context.Service<PagesService>()(
 			) {
 				if (
 					graph.compositionKey !== identity.compositionKey ||
-					!Bun.deepEquals(
+					!jsonValueEquals(
 						clientPageCodeContributors(graph.identity, available),
 						identity.contributors,
 					)
@@ -513,7 +514,7 @@ export class PagesService extends Context.Service<PagesService>()(
 				if (selection.kind === "page-preview") {
 					if (
 						identity.kind !== "page-preview" ||
-						!Bun.deepEquals(pageIdentity(selection.renderer), pageIdentity(identity))
+						!jsonValueEquals(pageIdentity(selection.renderer), pageIdentity(identity))
 					) {
 						return null;
 					}
@@ -555,7 +556,7 @@ export class PagesService extends Context.Service<PagesService>()(
 					if (
 						renderer.kind === "page" &&
 						(identity.kind !== "page-saved-view" ||
-							!Bun.deepEquals(pageIdentity(renderer), pageIdentity(identity)))
+							!jsonValueEquals(pageIdentity(renderer), pageIdentity(identity)))
 					) {
 						return null;
 					}

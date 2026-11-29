@@ -27,7 +27,7 @@ import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
 import { sanitizeSandboxExecutionSegment } from "@ryot-app/sandbox/host/filesystem-grants";
 import { sandboxMetricKind } from "@ryot-app/sandbox/host/metrics";
 import { SANDBOX_LIMITS, sandboxWorkflowJournalByteError } from "@ryot-app/sandbox/protocol/limits";
-import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonByteLength, jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { Cause, Context, Duration, Effect, Exit, Layer, Option, Schema } from "effect";
 import { DurableClock, DurableDeferred, Workflow } from "effect/workflow";
@@ -571,7 +571,7 @@ const observeWorkflowReplay = Effect.fnUntraced(function* (
 				"SandboxWorkflowNondeterminism: replay requests do not match the pinned observation",
 			);
 		}
-	} else if (stableStringify(validated) !== stableStringify(observed)) {
+	} else if (!jsonValueEquals(validated, observed)) {
 		return yield* sandboxFailure(
 			"script-failure",
 			"SandboxWorkflowNondeterminism: replay outcome does not match the pinned observation",

@@ -5,7 +5,7 @@ import {
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { AutomationTriggerId, UserId } from "@ryot-app/contract/schema/brands";
 import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { and, asc, eq, gt, inArray, isNotNull, lte, notExists, or } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 
@@ -91,7 +91,7 @@ export class AutomationTriggerRepository extends Context.Service<AutomationTrigg
 						.onConflictDoNothing({ target: table.id }),
 				);
 				const stored = yield* findById(value.id);
-				if (!stored || stableStringify(stored) !== stableStringify(value)) {
+				if (!stored || !jsonValueEquals(stored, value)) {
 					return yield* new DbError({
 						message: `Automation trigger identity conflict: ${value.id}`,
 					});

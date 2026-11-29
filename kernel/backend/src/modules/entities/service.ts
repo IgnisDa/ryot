@@ -24,7 +24,7 @@ import {
 } from "@ryot-app/contract/schema/property-schema";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { slugify } from "@ryot-app/ts-utils/slug";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
@@ -63,7 +63,6 @@ import {
 	makePersistMutation,
 	type PersistItem,
 	type PreparedMutation,
-	same,
 	snapshot,
 } from "./mutation-persistence";
 import { makePreparedEntityCreate, type PreparedEntityCreate } from "./prepared-entity-create";
@@ -286,10 +285,7 @@ const batchRepresentatives = Effect.fnUntraced(function* <T>(
 			continue;
 		}
 		const firstItem = items[first];
-		if (
-			firstItem === undefined ||
-			stableStringify(inputOf(firstItem)) !== stableStringify(inputOf(item))
-		) {
+		if (firstItem === undefined || !jsonValueEquals(inputOf(firstItem), inputOf(item))) {
 			return yield* conflict("Entity batch repeats an identity with different input");
 		}
 		representatives.push(first);
@@ -558,7 +554,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 				).pipe(
 					Effect.catch(() => conflict("Current entity cannot be processed by the pinned writer")),
 				);
-				if (!same(parsed.draft.properties, entity.properties)) {
+				if (!jsonValueEquals(parsed.draft.properties, entity.properties)) {
 					return yield* conflict("Pinned entity constraints would change the current stored value");
 				}
 				return yield* Effect.void;
@@ -582,7 +578,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 				);
 				if (
 					validated.entitySchemaPluginId !== decided.entitySchemaPluginId ||
-					!same(validated.entitySchemaFingerprint, decided.entitySchemaFingerprint)
+					!jsonValueEquals(validated.entitySchemaFingerprint, decided.entitySchemaFingerprint)
 				) {
 					return yield* conflict("Entity schema changed after the write was prepared");
 				}
@@ -852,7 +848,8 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 						if (
 							!kept ||
 							!current ||
-							(!entry.matched && !same(yield* snapshot(current.entity), yield* snapshot(kept)))
+							(!entry.matched &&
+								!jsonValueEquals(yield* snapshot(current.entity), yield* snapshot(kept)))
 						) {
 							return yield* conflict("Entity changed before no-op was recorded");
 						}
@@ -876,7 +873,10 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 						}
 						for (const property of write.immutableProperties) {
 							const stored = mutation.before?.properties[property];
-							if (stored !== undefined && !same(stored, mutation.draft.properties[property])) {
+							if (
+								stored !== undefined &&
+								!jsonValueEquals(stored, mutation.draft.properties[property])
+							) {
 								return yield* new EntityBadRequest({
 									reason: { property, code: "immutable-property" },
 								});
@@ -1117,7 +1117,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 					.pipe(Effect.catch(writeFailure));
 				const before = yield* snapshot(current.entity);
 				if (
-					!same(expected, {
+					!jsonValueEquals(expected, {
 						name: before.name,
 						updatedAt: before.updatedAt,
 						properties: before.properties,

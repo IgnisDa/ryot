@@ -4,6 +4,7 @@ import type {
 } from "@ryot-app/contract/modules/pages/schemas";
 import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
 import { SavedViewId, type UserId } from "@ryot-app/contract/schema/brands";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -76,8 +77,8 @@ export class PagesRepository extends Context.Service<PagesRepository>()(
 					!row &&
 					(!existing ||
 						existing.compositionHash !== input.compositionHash ||
-						!Bun.deepEquals(existing.identity, input.identity) ||
-						!Bun.deepEquals(existing.manifest, input.manifest))
+						!jsonValueEquals(existing.identity, input.identity) ||
+						!jsonValueEquals(existing.manifest, input.manifest))
 				) {
 					return yield* Effect.die(new Error("Conflicting immutable client page composition"));
 				}

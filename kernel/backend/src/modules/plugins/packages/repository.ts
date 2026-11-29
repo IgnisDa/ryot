@@ -8,7 +8,7 @@ import {
 } from "@ryot-app/contract/schema/brands";
 import { revisionDefinitions } from "@ryot-app/definitions/source";
 import { PluginClientArtifact } from "@ryot-app/plugin-client-contract";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { generateId } from "better-auth";
 import {
 	and,
@@ -999,7 +999,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					existing.source !== script.source ||
 					existing.compiledCode !== script.compiledCode ||
 					existing.compiledFormat !== script.compiledFormat ||
-					stableStringify(existing.metadata) !== stableStringify(script.metadata)
+					!jsonValueEquals(existing.metadata, script.metadata)
 				) {
 					return yield* new DbError({
 						message: `Kernel script ${script.slug} conflicts with immutable stored data`,
@@ -1086,10 +1086,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						)
 						.limit(1),
 				);
-				if (
-					existingRevision &&
-					stableStringify(existingRevision.manifest) !== stableStringify(plugin.manifest)
-				) {
+				if (existingRevision && !jsonValueEquals(existingRevision.manifest, plugin.manifest)) {
 					return yield* new DbError({
 						message: "Immutable plugin revision conflicts with stored manifest",
 					});
@@ -1225,7 +1222,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 										retained.compiledCode !== script.compiledCode ||
 										retained.compiledFormat !== script.compiledFormat ||
 										retained.name !== script.name ||
-										stableStringify(retained.metadata) !== stableStringify(script.metadata) ||
+										!jsonValueEquals(retained.metadata, script.metadata) ||
 										retained.providerId !== (providerId ?? null)
 									) {
 										return yield* new DbError({

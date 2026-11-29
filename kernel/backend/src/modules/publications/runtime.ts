@@ -13,7 +13,7 @@ import {
 	PublicationItemDetailField,
 } from "@ryot-app/ryotql-recipes/publication-browse";
 import { decodeSavedViewCount } from "@ryot-app/ryotql-recipes/saved-views";
-import { stableStringify } from "@ryot-app/ts-utils/json";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
@@ -36,7 +36,7 @@ export const visitorArguments = (
 	Object.entries(visitor).some(
 		([key, value]) =>
 			!adjustable.includes(key) &&
-			(!Object.hasOwn(owner, key) || stableStringify(value) !== stableStringify(owner[key])),
+			(!Object.hasOwn(owner, key) || !jsonValueEquals(value, owner[key])),
 	)
 		? Effect.fail(invalidQuery("Visitors can change only the parameters the owner allows"))
 		: Effect.succeed({ ...owner, ...visitor });

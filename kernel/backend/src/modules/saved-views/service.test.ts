@@ -12,6 +12,7 @@ import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { column, document, field, rows, table } from "@ryot-app/ryotql";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 
@@ -212,7 +213,7 @@ layer(
 		repository: {
 			create: () => Effect.succeed({ id: SavedViewId.make("plugin-copy-id") }),
 			findByReference: (_userId, reference) =>
-				Effect.succeed(Bun.deepEquals(reference, pluginView.reference) ? pluginView : null),
+				Effect.succeed(jsonValueEquals(reference, pluginView.reference) ? pluginView : null),
 		},
 		availablePlugins: [
 			{
@@ -263,7 +264,7 @@ const cloneLayer = () =>
 			create: () => Effect.succeed({ id: SavedViewId.make("copy-id") }),
 			findByReference: (_userId, reference) =>
 				Effect.succeed(
-					[baseView, copiedView].find((view) => Bun.deepEquals(reference, view.reference)) ?? null,
+					[baseView, copiedView].find((view) => jsonValueEquals(reference, view.reference)) ?? null,
 				),
 		},
 	}).pipe(Layer.provide(makeAppConfigLayer()));
@@ -363,7 +364,7 @@ layer(
 		repository: {
 			create: () => Effect.succeed({ id: SavedViewId.make("calendar-copy-id") }),
 			findByReference: (_userId, reference) =>
-				Effect.succeed(Bun.deepEquals(reference, calendarView.reference) ? calendarView : null),
+				Effect.succeed(jsonValueEquals(reference, calendarView.reference) ? calendarView : null),
 		},
 	}).pipe(Layer.provide(makeAppConfigLayer())),
 )((test) => {
