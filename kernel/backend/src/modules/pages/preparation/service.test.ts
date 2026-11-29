@@ -25,6 +25,7 @@ import {
 	type AvailablePlugin,
 	PluginRuntimeResolver,
 } from "#modules/plugins/catalog/runtime-resolver";
+import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import type { page } from "#schema/tables/pages";
 
@@ -309,10 +310,6 @@ const pagesLayer = PagesService.layer.pipe(
 									Ref.get(authoredPage).pipe(
 										Effect.map((row) => (row.userId === userId && row.id === pageId ? row : null)),
 									),
-								findPreparedTarget: (_userId: unknown, reference: SavedViewReference) =>
-									Ref.get(views).pipe(
-										Effect.map((current) => current.get(savedViewReferenceKey(reference)) ?? null),
-									),
 								findCompiledDraft: (
 									userId: UserId,
 									identity: {
@@ -337,6 +334,19 @@ const pagesLayer = PagesService.layer.pipe(
 							}),
 						),
 					).pipe(
+						Context.add(
+							SavedViewsRepository,
+							SavedViewsRepository.of(
+								partialFake<SavedViewsRepository["Service"]>({
+									findByReference: (_userId: unknown, reference: SavedViewReference) =>
+										Ref.get(views).pipe(
+											Effect.map(
+												(current) => current.get(savedViewReferenceKey(reference))?.view ?? null,
+											),
+										),
+								}),
+							),
+						),
 						Context.add(PageSelections, {
 							setPage: (row) => Ref.set(authoredPage, row),
 							setHome: (reference) => Ref.set(home, reference),

@@ -10,7 +10,7 @@ import {
 import { builtinSavedViewReference } from "@ryot-app/contract/modules/plugins/references";
 import type { PublicationPageReference } from "@ryot-app/contract/modules/publications/schemas";
 import type { SavedViewRenderer } from "@ryot-app/contract/modules/saved-views/schemas";
-import type { PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
+import { type PluginPackageId, SavedViewId, type UserId } from "@ryot-app/contract/schema/brands";
 import { kernelPublicationRenderer } from "@ryot-app/kernel-renderers";
 import { pageDeclarationHash } from "@ryot-app/plugin-client-contract";
 import { jsonValueEquals } from "@ryot-app/ts-utils/json";
@@ -24,6 +24,7 @@ import {
 	type AvailablePlugin,
 	PluginRuntimeResolver,
 } from "#modules/plugins/catalog/runtime-resolver";
+import { SavedViewsRepository } from "#modules/saved-views/repository";
 
 import { type CapturedClientPageComposition, clientPageArtifactHashes } from "./composition";
 import { ClientPageCompositionService } from "./composition-service";
@@ -77,6 +78,7 @@ export class PagesService extends Context.Service<PagesService>()(
 		make: Effect.gen(function* () {
 			const entities = yield* EntitiesRepository;
 			const repository = yield* PagesRepository;
+			const savedViews = yield* SavedViewsRepository;
 			const compositions = yield* ClientPageCompositionService;
 			const artifactStore = yield* ClientArtifactStore;
 			const artifactGrants = yield* ClientArtifactGrantService;
@@ -321,10 +323,11 @@ export class PagesService extends Context.Service<PagesService>()(
 					return { target, renderer, operationTargets: [], kind: "page-preview" as const };
 				}
 				if (target.kind === "saved-view") {
-					const prepared = yield* repository.findPreparedTarget(userId, target.reference);
-					if (!prepared) {
+					const view = yield* savedViews.findByReference(userId, target.reference);
+					if (!view) {
 						return yield* savedViewUnavailable();
 					}
+					const prepared = { view, viewId: SavedViewId.make(view.id) };
 					const renderer = yield* rendererGraph(available, prepared.view.renderer, userId);
 					return {
 						target,

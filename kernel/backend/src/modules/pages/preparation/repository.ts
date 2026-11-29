@@ -2,14 +2,12 @@ import type {
 	ClientPageCompositionIdentity,
 	ClientPageCompositionManifest,
 } from "@ryot-app/contract/modules/pages/schemas";
-import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
-import { SavedViewId, type UserId } from "@ryot-app/contract/schema/brands";
+import type { UserId } from "@ryot-app/contract/schema/brands";
 import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
@@ -18,7 +16,6 @@ export class PagesRepository extends Context.Service<PagesRepository>()(
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const savedViews = yield* SavedViewsRepository;
 			const pages = yield* PageAuthoringRepository;
 			const findHomeSavedView = Effect.fn("PagesRepository.findHomeSavedView")(function* (
 				userId: UserId,
@@ -37,13 +34,6 @@ export class PagesRepository extends Context.Service<PagesRepository>()(
 						.limit(1),
 				);
 				return row?.reference ?? null;
-			});
-			const findPreparedTarget = Effect.fn("PagesRepository.findPreparedTarget")(function* (
-				userId: UserId,
-				reference: SavedViewReference,
-			) {
-				const row = yield* savedViews.findByReference(userId, reference);
-				return row ? { view: row, viewId: SavedViewId.make(row.id) } : null;
 			});
 
 			const findComposition = Effect.fn("PagesRepository.findComposition")(function* (
@@ -88,7 +78,6 @@ export class PagesRepository extends Context.Service<PagesRepository>()(
 				findComposition,
 				createComposition,
 				findHomeSavedView,
-				findPreparedTarget,
 				findPage: pages.find,
 				findCompiledDraft: pages.findCompiledDraft,
 			};
@@ -96,6 +85,6 @@ export class PagesRepository extends Context.Service<PagesRepository>()(
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(Layer.merge(SavedViewsRepository.layer, PageAuthoringRepository.layer)),
+		Layer.provide(PageAuthoringRepository.layer),
 	);
 }
