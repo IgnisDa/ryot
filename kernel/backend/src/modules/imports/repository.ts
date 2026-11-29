@@ -1031,28 +1031,24 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					scope: IngestionScope;
 					integrationId: IntegrationId;
 				}) {
-					return yield* database.transaction(
-						Effect.gen(function* () {
-							yield* database.acquireUserWriteLock(input.scope.userId);
-							const [active] = yield* database.run((db) =>
-								db
-									.select({ id: schema.importRun.id })
-									.from(schema.importRun)
-									.where(
-										and(
-											eq(schema.importRun.integrationId, input.integrationId),
-											eq(schema.importRun.userId, input.scope.userId),
-											inArray(schema.importRun.status, ["running", "cancelling"]),
-										),
-									)
-									.limit(1),
-							);
-							if (active) {
-								return active.id === input.scope.runId;
-							}
-							return yield* startIngestion(input);
-						}),
+					yield* database.acquireUserWriteLock(input.scope.userId);
+					const [active] = yield* database.run((db) =>
+						db
+							.select({ id: schema.importRun.id })
+							.from(schema.importRun)
+							.where(
+								and(
+									eq(schema.importRun.integrationId, input.integrationId),
+									eq(schema.importRun.userId, input.scope.userId),
+									inArray(schema.importRun.status, ["running", "cancelling"]),
+								),
+							)
+							.limit(1),
 					);
+					if (active) {
+						return active.id === input.scope.runId;
+					}
+					return yield* startIngestion(input);
 				},
 			);
 			const publishCapture = Effect.fn("ImportsRepository.publishCapture")(function* (

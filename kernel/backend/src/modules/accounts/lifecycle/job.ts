@@ -120,7 +120,7 @@ export const UserLifecycleJobOperationsLive = Layer.effect(
 					if (operation.databaseCleanupCompletedAt !== null) {
 						return yield* Effect.void;
 					}
-					yield* repository.deleteUserData(operation.operation.userId);
+					yield* database.transaction(repository.deleteUserData(operation.operation.userId));
 					yield* repository.markDatabaseCleanupCompleted(operationId);
 					return yield* Effect.void;
 				}),

@@ -76,133 +76,126 @@ export class UserLifecycleRepository extends Context.Service<UserLifecycleReposi
 			const deleteUserData = Effect.fn("UserLifecycleRepository.deleteUserData")(function* (
 				userId: UserId,
 			) {
-				yield* database.transaction(
+				yield* database.run((db) =>
+					db
+						.select({ id: authSchema.user.id })
+						.from(authSchema.user)
+						.where(eq(authSchema.user.id, userId))
+						.for("update"),
+				);
+				yield* database.acquireUserWriteLock(userId);
+				yield* database.run((db) =>
+					db.delete(idempotencyKey).where(eq(idempotencyKey.userId, userId)),
+				);
+				// Their identities are deterministic, and a reset account must be able to run them again.
+				yield* database.run((db) =>
+					db.delete(workflowExecution).where(eq(workflowExecution.accountUserId, userId)),
+				);
+				yield* database.run((db) =>
+					db.delete(assistantConversation).where(eq(assistantConversation.userId, userId)),
+				);
+				yield* database.run((db) =>
+					db.delete(assistantProvider).where(eq(assistantProvider.userId, userId)),
+				);
+
+				yield* imports.assertPayloadsReleased({ userId });
+				yield* database.run((db) =>
 					Effect.gen(function* () {
-						yield* database.run((db) =>
+						const privatePluginIds = db
+							.select({ id: coreSchema.plugin.id })
+							.from(coreSchema.plugin)
+							.where(eq(coreSchema.plugin.ownerId, userId));
+						const ownedRun = or(
+							eq(automationSchema.automationRun.executionUserId, userId),
+							inArray(automationSchema.automationRun.pluginId, privatePluginIds),
+						);
+						const [scopedTriggers, recipientTriggers, runTriggers] = yield* Effect.all([
 							db
-								.select({ id: authSchema.user.id })
-								.from(authSchema.user)
-								.where(eq(authSchema.user.id, userId))
-								.for("update"),
-						);
-						yield* database.acquireUserWriteLock(userId);
-						yield* database.run((db) =>
-							db.delete(idempotencyKey).where(eq(idempotencyKey.userId, userId)),
-						);
-						// Their identities are deterministic, and a reset account must be able to run them again.
-						yield* database.run((db) =>
-							db.delete(workflowExecution).where(eq(workflowExecution.accountUserId, userId)),
-						);
-						yield* database.run((db) =>
-							db.delete(assistantConversation).where(eq(assistantConversation.userId, userId)),
-						);
-						yield* database.run((db) =>
-							db.delete(assistantProvider).where(eq(assistantProvider.userId, userId)),
-						);
+								.select({ id: automationSchema.automationTrigger.id })
+								.from(automationSchema.automationTrigger)
+								.where(eq(automationSchema.automationTrigger.scopeUserId, userId)),
+							db
+								.select({ id: automationSchema.automationTriggerRecipient.triggerId })
+								.from(automationSchema.automationTriggerRecipient)
+								.where(eq(automationSchema.automationTriggerRecipient.userId, userId)),
+							db
+								.select({ id: automationSchema.automationRun.triggerId })
+								.from(automationSchema.automationRun)
+								.where(ownedRun),
+						]);
+						const triggerIds = [
+							...new Set(
+								[...scopedTriggers, ...recipientTriggers, ...runTriggers].map(({ id }) => id),
+							),
+						];
 
-						yield* imports.assertPayloadsReleased({ userId });
-						yield* database.run((db) =>
-							Effect.gen(function* () {
-								const privatePluginIds = db
-									.select({ id: coreSchema.plugin.id })
-									.from(coreSchema.plugin)
-									.where(eq(coreSchema.plugin.ownerId, userId));
-								const ownedRun = or(
-									eq(automationSchema.automationRun.executionUserId, userId),
-									inArray(automationSchema.automationRun.pluginId, privatePluginIds),
-								);
-								const [scopedTriggers, recipientTriggers, runTriggers] = yield* Effect.all([
-									db
-										.select({ id: automationSchema.automationTrigger.id })
-										.from(automationSchema.automationTrigger)
-										.where(eq(automationSchema.automationTrigger.scopeUserId, userId)),
-									db
-										.select({ id: automationSchema.automationTriggerRecipient.triggerId })
-										.from(automationSchema.automationTriggerRecipient)
-										.where(eq(automationSchema.automationTriggerRecipient.userId, userId)),
-									db
-										.select({ id: automationSchema.automationRun.triggerId })
-										.from(automationSchema.automationRun)
-										.where(ownedRun),
-								]);
-								const triggerIds = [
-									...new Set(
-										[...scopedTriggers, ...recipientTriggers, ...runTriggers].map(({ id }) => id),
+						yield* db.delete(automationSchema.automationRun).where(ownedRun);
+						yield* db
+							.delete(automationSchema.automationTriggerRecipient)
+							.where(eq(automationSchema.automationTriggerRecipient.userId, userId));
+						yield* db
+							.update(automationSchema.automationTrigger)
+							.set({ scopeUserId: null })
+							.where(eq(automationSchema.automationTrigger.scopeUserId, userId));
+
+						const installationIds = db
+							.select({ id: coreSchema.pluginInstallation.id })
+							.from(coreSchema.pluginInstallation)
+							.where(eq(coreSchema.pluginInstallation.userId, userId));
+						yield* db
+							.delete(coreSchema.sandboxWorkflowReference)
+							.where(
+								or(
+									inArray(
+										coreSchema.sandboxWorkflowReference.scriptId,
+										db
+											.select({ id: coreSchema.sandboxScript.id })
+											.from(coreSchema.sandboxScript)
+											.innerJoin(
+												coreSchema.pluginRevision,
+												eq(coreSchema.pluginRevision.id, coreSchema.sandboxScript.pluginRevisionId),
+											)
+											.where(inArray(coreSchema.pluginRevision.pluginId, privatePluginIds)),
 									),
-								];
+									inArray(
+										coreSchema.sandboxWorkflowReference.pluginInstallationId,
+										installationIds,
+									),
+								),
+							);
+						yield* db.delete(authSchema.user).where(eq(authSchema.user.id, userId));
 
-								yield* db.delete(automationSchema.automationRun).where(ownedRun);
-								yield* db
-									.delete(automationSchema.automationTriggerRecipient)
-									.where(eq(automationSchema.automationTriggerRecipient.userId, userId));
-								yield* db
-									.update(automationSchema.automationTrigger)
-									.set({ scopeUserId: null })
-									.where(eq(automationSchema.automationTrigger.scopeUserId, userId));
-
-								const installationIds = db
-									.select({ id: coreSchema.pluginInstallation.id })
-									.from(coreSchema.pluginInstallation)
-									.where(eq(coreSchema.pluginInstallation.userId, userId));
-								yield* db
-									.delete(coreSchema.sandboxWorkflowReference)
-									.where(
-										or(
-											inArray(
-												coreSchema.sandboxWorkflowReference.scriptId,
-												db
-													.select({ id: coreSchema.sandboxScript.id })
-													.from(coreSchema.sandboxScript)
-													.innerJoin(
-														coreSchema.pluginRevision,
-														eq(
-															coreSchema.pluginRevision.id,
-															coreSchema.sandboxScript.pluginRevisionId,
-														),
-													)
-													.where(inArray(coreSchema.pluginRevision.pluginId, privatePluginIds)),
-											),
-											inArray(
-												coreSchema.sandboxWorkflowReference.pluginInstallationId,
-												installationIds,
-											),
+						if (triggerIds.length > 0) {
+							yield* db
+								.delete(automationSchema.automationTrigger)
+								.where(
+									and(
+										inArray(automationSchema.automationTrigger.id, triggerIds),
+										notExists(
+											db
+												.select({ id: automationSchema.automationRun.id })
+												.from(automationSchema.automationRun)
+												.where(
+													eq(
+														automationSchema.automationRun.triggerId,
+														automationSchema.automationTrigger.id,
+													),
+												),
 										),
-									);
-								yield* db.delete(authSchema.user).where(eq(authSchema.user.id, userId));
-
-								if (triggerIds.length > 0) {
-									yield* db
-										.delete(automationSchema.automationTrigger)
-										.where(
-											and(
-												inArray(automationSchema.automationTrigger.id, triggerIds),
-												notExists(
-													db
-														.select({ id: automationSchema.automationRun.id })
-														.from(automationSchema.automationRun)
-														.where(
-															eq(
-																automationSchema.automationRun.triggerId,
-																automationSchema.automationTrigger.id,
-															),
-														),
+										notExists(
+											db
+												.select({ userId: automationSchema.automationTriggerRecipient.userId })
+												.from(automationSchema.automationTriggerRecipient)
+												.where(
+													eq(
+														automationSchema.automationTriggerRecipient.triggerId,
+														automationSchema.automationTrigger.id,
+													),
 												),
-												notExists(
-													db
-														.select({ userId: automationSchema.automationTriggerRecipient.userId })
-														.from(automationSchema.automationTriggerRecipient)
-														.where(
-															eq(
-																automationSchema.automationTriggerRecipient.triggerId,
-																automationSchema.automationTrigger.id,
-															),
-														),
-												),
-											),
-										);
-								}
-							}),
-						);
+										),
+									),
+								);
+						}
 					}),
 				);
 			});

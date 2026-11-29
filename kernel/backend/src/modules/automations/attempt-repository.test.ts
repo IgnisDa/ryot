@@ -45,6 +45,17 @@ const attemptDatabaseLayer = AutomationAttemptRepository.layer.pipe(
 	Layer.provideMerge(isolatedDatabaseLayer("attempt_test")),
 );
 
+const transactionalAttempts = Effect.gen(function* () {
+	const repo = yield* AutomationAttemptRepository;
+	const session = yield* DatabaseSession;
+	return {
+		finalize: (input: FinalizeAutomationAttempt, at: Date) =>
+			session.transaction(repo.finalizeAttempt(input, at)),
+		claim: (input: Parameters<typeof repo.claimNextAttempt>[0]) =>
+			session.transaction(repo.claimNextAttempt(input)),
+	};
+});
+
 const seed = (maxAttempts = 2) =>
 	Effect.gen(function* () {
 		yield* (yield* DatabaseSession).run((db) =>
@@ -211,14 +222,11 @@ describe("AutomationAttemptRepository (PostgreSQL)", () => {
 			() =>
 				Effect.gen(function* () {
 					yield* seed();
-					const repo = yield* AutomationAttemptRepository;
+					const { claim, finalize } = yield* transactionalAttempts;
 					yield* (yield* DatabaseSession).run((db) =>
 						Effect.gen(function* () {
 							const claims = yield* Effect.all(
-								[
-									repo.claimNextAttempt({ now, runId, attemptNumber: 1 }),
-									repo.claimNextAttempt({ now, runId, attemptNumber: 1 }),
-								],
+								[claim({ now, runId, attemptNumber: 1 }), claim({ now, runId, attemptNumber: 1 })],
 								{ concurrency: 2 },
 							);
 							expect(claims.map((c) => c.claimed).sort((a, b) => Number(a) - Number(b))).toEqual([
@@ -229,37 +237,32 @@ describe("AutomationAttemptRepository (PostgreSQL)", () => {
 							assert(claims[1].attempt);
 							expect(claims[0].attempt.id).toBe(claims[1].attempt.id);
 							expect(
-								yield* repo.claimNextAttempt({ now, runId, attemptNumber: 2 }).pipe(Effect.flip),
+								yield* claim({ now, runId, attemptNumber: 2 }).pipe(Effect.flip),
 							).toMatchObject({ _tag: "DbError" });
 							const outcomes = yield* Effect.all(
 								[
-									repo.finalizeAttempt(failure, now),
-									repo.finalizeAttempt(
-										failure,
-										DateTime.toDate(DateTime.makeUnsafe(now.getTime() + 1)),
-									),
+									finalize(failure, now),
+									finalize(failure, DateTime.toDate(DateTime.makeUnsafe(now.getTime() + 1))),
 								],
 								{ concurrency: 2 },
 							);
 							expect(outcomes[0]).toEqual(outcomes[1]);
 							expect(
-								yield* repo
-									.finalizeAttempt(
-										{ ...failure, error: { code: "different", message: "conflict" } },
-										now,
-									)
-									.pipe(Effect.flip),
+								yield* finalize(
+									{ ...failure, error: { code: "different", message: "conflict" } },
+									now,
+								).pipe(Effect.flip),
 							).toMatchObject({ _tag: "DbError" });
-							expect(yield* repo.claimNextAttempt({ now, runId, attemptNumber: 1 })).toMatchObject({
+							expect(yield* claim({ now, runId, attemptNumber: 1 })).toMatchObject({
 								claimed: false,
 								attempt: { status: "failed" },
 							});
 							expect(
-								yield* repo.claimNextAttempt({ now, runId, attemptNumber: 2 }).pipe(Effect.flip),
+								yield* claim({ now, runId, attemptNumber: 2 }).pipe(Effect.flip),
 							).toMatchObject({ _tag: "DbError" });
 							const due = DateTime.toDate(DateTime.makeUnsafe(now.getTime() + 1001));
-							yield* repo.claimNextAttempt({ runId, now: due, attemptNumber: 2 });
-							yield* repo.finalizeAttempt({ ...failure, attemptNumber: 2 }, due);
+							yield* claim({ runId, now: due, attemptNumber: 2 });
+							yield* finalize({ ...failure, attemptNumber: 2 }, due);
 							const [failed] = yield* db.select().from(automationRun);
 							expect(failed).toMatchObject({
 								startedAt: now,
@@ -284,7 +287,7 @@ describe("AutomationAttemptRepository (PostgreSQL)", () => {
 			() =>
 				Effect.gen(function* () {
 					yield* seed();
-					const repo = yield* AutomationAttemptRepository;
+					const { claim } = yield* transactionalAttempts;
 					yield* (yield* DatabaseSession).run((db) =>
 						Effect.gen(function* () {
 							yield* db
@@ -295,7 +298,7 @@ describe("AutomationAttemptRepository (PostgreSQL)", () => {
 								.set({ executionUserId: "owner" })
 								.where(eq(automationRun.id, runId));
 							yield* db.update(user).set({ disabledAt: now }).where(eq(user.id, "owner"));
-							expect(yield* repo.claimNextAttempt({ now, runId, attemptNumber: 1 })).toEqual({
+							expect(yield* claim({ now, runId, attemptNumber: 1 })).toEqual({
 								attempt: null,
 								claimed: false,
 							});
@@ -308,7 +311,7 @@ describe("AutomationAttemptRepository (PostgreSQL)", () => {
 								skipReason: { code: "user-disabled" },
 							});
 							expect(yield* db.select().from(automationRunAttempt)).toEqual([]);
-							expect(yield* repo.claimNextAttempt({ now, runId, attemptNumber: 1 })).toEqual({
+							expect(yield* claim({ now, runId, attemptNumber: 1 })).toEqual({
 								attempt: null,
 								claimed: false,
 							});
@@ -325,19 +328,20 @@ describe("AutomationAttemptRepository (PostgreSQL)", () => {
 			() =>
 				Effect.gen(function* () {
 					yield* seed();
-					const repo = yield* AutomationAttemptRepository;
+					const { claim, finalize } = yield* transactionalAttempts;
 					yield* (yield* DatabaseSession).run((db) =>
 						Effect.gen(function* () {
-							yield* repo.claimNextAttempt({ now, runId, attemptNumber: 1 });
-							yield* repo.finalizeAttempt(failure, now);
+							yield* claim({ now, runId, attemptNumber: 1 });
+							yield* finalize(failure, now);
 							const expiresAt = DateTime.toDate(DateTime.makeUnsafe(now.getTime() + 1001));
 							yield* db
 								.update(automationRun)
 								.set({ artifactsExpireAt: expiresAt })
 								.where(eq(automationRun.id, runId));
-							expect(
-								yield* repo.claimNextAttempt({ runId, now: expiresAt, attemptNumber: 2 }),
-							).toEqual({ attempt: null, claimed: false });
+							expect(yield* claim({ runId, now: expiresAt, attemptNumber: 2 })).toEqual({
+								attempt: null,
+								claimed: false,
+							});
 							const [run] = yield* db.select().from(automationRun);
 							expect(run).toMatchObject({
 								attemptCount: 1,
@@ -360,10 +364,11 @@ describe("AutomationAttemptRepository (PostgreSQL)", () => {
 				Effect.gen(function* () {
 					yield* seed(1);
 					const repo = yield* AutomationAttemptRepository;
+					const { claim, finalize } = yield* transactionalAttempts;
 					yield* (yield* DatabaseSession).run((db) =>
 						Effect.gen(function* () {
-							yield* repo.claimNextAttempt({ now, runId, attemptNumber: 1 });
-							yield* repo.finalizeAttempt(
+							yield* claim({ now, runId, attemptNumber: 1 });
+							yield* finalize(
 								{
 									...failure,
 									logs: [{ level: "info", message: "password=private-password" }],

@@ -205,98 +205,96 @@ export class AutomationAttemptRepository extends Context.Service<AutomationAttem
 				attemptNumber: number;
 				runId: AutomationRunId;
 			}) =>
-				session.transaction(
-					session.run((db) =>
-						Effect.gen(function* () {
-							yield* validateTime(input.now);
-							const run = yield* lockRun(session, input.runId);
-							const existing = yield* findAttempt(input.runId, input.attemptNumber);
-							if (existing) {
-								return { claimed: false, attempt: existing };
-							}
-							if (
-								run.status === "skipped" &&
-								run.skipReason?.code === "user-disabled" &&
-								input.attemptNumber === run.attemptCount + 1
-							) {
-								return { attempt: null, claimed: false };
-							}
-							if (
-								run.status === "failed" &&
-								run.attemptCount > 0 &&
-								input.attemptNumber === run.attemptCount + 1 &&
-								run.artifactsExpireAt <= input.now
-							) {
-								return { attempt: null, claimed: false };
-							}
-							if (
-								!Number.isSafeInteger(input.attemptNumber) ||
-								input.attemptNumber !== run.attemptCount + 1 ||
-								run.status !== "queued" ||
-								run.queuedAt > input.now ||
-								(run.nextAttemptAt !== null && run.nextAttemptAt > input.now)
-							) {
-								return yield* conflict("Automation attempt claim conflict or not due");
-							}
-							if (run.executionUserId !== null) {
-								const [executionUser] = yield* db
-									.select({ disabledAt: user.disabledAt })
-									.from(user)
-									.where(eq(user.id, run.executionUserId))
-									.for("share");
-								if (executionUser && executionUser.disabledAt !== null) {
-									yield* db
-										.update(automationRun)
-										.set({
-											status: "skipped",
-											nextAttemptAt: null,
-											finishedAt: input.now,
-											skipReason: userDisabled,
-										})
-										.where(eq(automationRun.id, run.id));
-									return { attempt: null, claimed: false };
-								}
-							}
-							if (run.attemptCount > 0 && run.artifactsExpireAt <= input.now) {
+				session.run((db) =>
+					Effect.gen(function* () {
+						yield* validateTime(input.now);
+						const run = yield* lockRun(session, input.runId);
+						const existing = yield* findAttempt(input.runId, input.attemptNumber);
+						if (existing) {
+							return { claimed: false, attempt: existing };
+						}
+						if (
+							run.status === "skipped" &&
+							run.skipReason?.code === "user-disabled" &&
+							input.attemptNumber === run.attemptCount + 1
+						) {
+							return { attempt: null, claimed: false };
+						}
+						if (
+							run.status === "failed" &&
+							run.attemptCount > 0 &&
+							input.attemptNumber === run.attemptCount + 1 &&
+							run.artifactsExpireAt <= input.now
+						) {
+							return { attempt: null, claimed: false };
+						}
+						if (
+							!Number.isSafeInteger(input.attemptNumber) ||
+							input.attemptNumber !== run.attemptCount + 1 ||
+							run.status !== "queued" ||
+							run.queuedAt > input.now ||
+							(run.nextAttemptAt !== null && run.nextAttemptAt > input.now)
+						) {
+							return yield* conflict("Automation attempt claim conflict or not due");
+						}
+						if (run.executionUserId !== null) {
+							const [executionUser] = yield* db
+								.select({ disabledAt: user.disabledAt })
+								.from(user)
+								.where(eq(user.id, run.executionUserId))
+								.for("share");
+							if (executionUser && executionUser.disabledAt !== null) {
 								yield* db
 									.update(automationRun)
-									.set({ status: "failed", nextAttemptAt: null, finishedAt: input.now })
+									.set({
+										status: "skipped",
+										nextAttemptAt: null,
+										finishedAt: input.now,
+										skipReason: userDisabled,
+									})
 									.where(eq(automationRun.id, run.id));
 								return { attempt: null, claimed: false };
 							}
-							const [row] = yield* db
-								.insert(table)
-								.values({
-									...automationAttemptIdentity(input.runId, input.attemptNumber),
-									retryable: false,
-									status: "running",
-									runId: input.runId,
-									startedAt: input.now,
-									attemptNumber: input.attemptNumber,
-								})
-								.returning();
-							if (!row) {
-								return yield* conflict("Automation attempt insert failed");
-							}
+						}
+						if (run.attemptCount > 0 && run.artifactsExpireAt <= input.now) {
 							yield* db
 								.update(automationRun)
-								.set({
-									finishedAt: null,
-									status: "running",
-									nextAttemptAt: null,
-									attemptCount: input.attemptNumber,
-									startedAt: run.startedAt ?? input.now,
-								})
-								.where(
-									and(
-										eq(automationRun.id, run.id),
-										eq(automationRun.status, "queued"),
-										eq(automationRun.attemptCount, run.attemptCount),
-									),
-								);
-							return { claimed: true, attempt: yield* decodeRow(row) };
-						}),
-					),
+								.set({ status: "failed", nextAttemptAt: null, finishedAt: input.now })
+								.where(eq(automationRun.id, run.id));
+							return { attempt: null, claimed: false };
+						}
+						const [row] = yield* db
+							.insert(table)
+							.values({
+								...automationAttemptIdentity(input.runId, input.attemptNumber),
+								retryable: false,
+								status: "running",
+								runId: input.runId,
+								startedAt: input.now,
+								attemptNumber: input.attemptNumber,
+							})
+							.returning();
+						if (!row) {
+							return yield* conflict("Automation attempt insert failed");
+						}
+						yield* db
+							.update(automationRun)
+							.set({
+								finishedAt: null,
+								status: "running",
+								nextAttemptAt: null,
+								attemptCount: input.attemptNumber,
+								startedAt: run.startedAt ?? input.now,
+							})
+							.where(
+								and(
+									eq(automationRun.id, run.id),
+									eq(automationRun.status, "queued"),
+									eq(automationRun.attemptCount, run.attemptCount),
+								),
+							);
+						return { claimed: true, attempt: yield* decodeRow(row) };
+					}),
 				);
 			/** The attempt's recorded outcome, on the caller's transaction, which then holds the run's lock. */
 			const settledAttemptWithin = Effect.fn(function* (
@@ -307,8 +305,7 @@ export class AutomationAttemptRepository extends Context.Service<AutomationAttem
 				const attempt = yield* findAttempt(runId, attemptNumber);
 				return attempt === null || attempt.status === "running" ? null : attempt;
 			});
-			/** Records an attempt's outcome on the caller's transaction, so it commits with the attempt's changes. */
-			const finalizeAttemptWithin = (input: FinalizeAutomationAttempt, now: Date) =>
+			const finalizeAttempt = (input: FinalizeAutomationAttempt, now: Date) =>
 				session.run((db) =>
 					Effect.gen(function* () {
 						yield* validateTime(now);
@@ -380,8 +377,6 @@ export class AutomationAttemptRepository extends Context.Service<AutomationAttem
 						return validated;
 					}),
 				);
-			const finalizeAttempt = (input: FinalizeAutomationAttempt, now: Date) =>
-				session.transaction(finalizeAttemptWithin(input, now));
 			const pruneArtifacts = Effect.fn(function* (input: {
 				before: Date;
 				limit: number;
@@ -424,7 +419,6 @@ export class AutomationAttemptRepository extends Context.Service<AutomationAttem
 				finalizeAttempt,
 				claimNextAttempt,
 				settledAttemptWithin,
-				finalizeAttemptWithin,
 			};
 		}),
 	},

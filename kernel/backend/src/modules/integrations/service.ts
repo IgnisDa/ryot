@@ -443,7 +443,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				yield* retirement
 					.retire({ integrationId, userId: user.id, policy: { kind: "removal" } })
 					.pipe(Effect.orDie);
-				yield* repository.deleteForUser({ integrationId, userId: user.id });
+				yield* database.transaction(repository.deleteForUser({ integrationId, userId: user.id }));
 				return { id: integrationId };
 			});
 

@@ -298,6 +298,7 @@ layer(
 		() =>
 			Effect.gen(function* () {
 				const repository = yield* ImportsRepository;
+				const database = yield* DatabaseSession;
 				const first = yield* blockedRun();
 				const second = yield* blockedRun();
 				for (const scope of [first, second]) {
@@ -308,7 +309,9 @@ layer(
 				const starts = yield* Effect.forEach(
 					[first, second],
 					(scope) =>
-						repository.startIntegrationIngestion({ scope, integrationId, startedAt: acceptedAt }),
+						database.transaction(
+							repository.startIntegrationIngestion({ scope, integrationId, startedAt: acceptedAt }),
+						),
 					{ concurrency: "unbounded" },
 				);
 				expect(starts.filter(Boolean)).toHaveLength(1);

@@ -76,7 +76,7 @@ layer(BunServices.layer)((test) => {
 				const integrationWorkflow = yield* readModules(integrationWorkflowModules);
 
 				expect(integrationWorkflow).toMatch(
-					/name: `start-integration-ingestion:\$\{attempt\}`,\s*execute: repository\s*\.startIntegrationIngestion\(/,
+					/name: `start-integration-ingestion:\$\{attempt\}`,\s*execute: database\s*\.transaction\(\s*repository\.startIntegrationIngestion\(/,
 				);
 				expect(integrationWorkflow).toContain("finalize-integration-run");
 				expect(integrationWorkflow).toContain("yield* runDataImportWorkflow(");

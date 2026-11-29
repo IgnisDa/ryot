@@ -968,7 +968,7 @@ export class AuthService extends Context.Service<AuthService>()(
 			});
 
 			const revokeUserConnectedApp = (userId: UserId, connectedAppId: ConnectedAppId) =>
-				repository.revokeUserOAuthConsent(userId, connectedAppId);
+				session.transaction(repository.revokeUserOAuthConsent(userId, connectedAppId));
 
 			return {
 				browserUser,

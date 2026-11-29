@@ -220,17 +220,19 @@ export const AutomationRunOperationsLive = Layer.effect(
 				calls.run({ lane, input, principal, executionId }, ChangesOutput),
 			claim: (payload) =>
 				Effect.gen(function* () {
-					const { attempt, claimed } = yield* attempts.claimNextAttempt({
-						...payload,
-						now: DateTime.toDate(DateTime.makeUnsafe(yield* Clock.currentTimeMillis)),
-					});
+					const { attempt, claimed } = yield* session.transaction(
+						attempts.claimNextAttempt({
+							...payload,
+							now: DateTime.toDate(DateTime.makeUnsafe(yield* Clock.currentTimeMillis)),
+						}),
+					);
 					return { attempt, claimed };
 				}),
 			finalize: (input, written) =>
 				Effect.gen(function* () {
 					const now = DateTime.toDate(DateTime.makeUnsafe(yield* Clock.currentTimeMillis));
 					if (written === undefined) {
-						return yield* attempts.finalizeAttempt(input, now);
+						return yield* session.transaction(attempts.finalizeAttempt(input, now));
 					}
 					const { prepared } = written;
 					const { automation } = prepared.input;
@@ -245,13 +247,15 @@ export const AutomationRunOperationsLive = Layer.effect(
 								? { population: automation.payload.population }
 								: {}),
 							receipt: {
-								record: () => attempts.finalizeAttemptWithin(input, now),
+								record: () => attempts.finalizeAttempt(input, now),
 								load: attempts.settledAttemptWithin(input.runId, input.attemptNumber),
 							},
 						})
 						.pipe(
 							Effect.catchTag("ScriptChangesRejected", (error) =>
-								attempts.finalizeAttempt(rejectedChangesOutcome(input, error), now),
+								session.transaction(
+									attempts.finalizeAttempt(rejectedChangesOutcome(input, error), now),
+								),
 							),
 						);
 				}),

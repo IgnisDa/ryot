@@ -604,29 +604,23 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				userId: UserId;
 				integrationId: IntegrationId;
 			}) {
-				return yield* database.transaction(
-					Effect.gen(function* () {
-						yield* database.acquireUserWriteLock(input.userId);
-						const rows = yield* database.run((db) =>
-							db
-								.delete(schema.integration)
-								.where(
-									and(
-										ownedIntegrationWhere(input),
-										eq(schema.integration.retiring, true),
-										sql`not exists (select 1 from ${schema.importRun} where ${schema.importRun.integrationId} = ${input.integrationId} and (${schema.importRun.status} in ('pending', 'blocked', 'running', 'cancelling') or ${schema.importRun.pins} is not null or exists (select 1 from ${schema.importItem} where ${schema.importItem.kind} = 'payload' and ${schema.importItem.runId} = ${schema.importRun.id} and not ${schema.importItem.released})))`,
-									),
-								)
-								.returning({ id: schema.integration.id }),
-						);
-						if (rows.length === 0 && (yield* getForUser(input))) {
-							return yield* new DbError({
-								message: "Integration retirement cleanup is incomplete",
-							});
-						}
-						return yield* Effect.void;
-					}),
+				yield* database.acquireUserWriteLock(input.userId);
+				const rows = yield* database.run((db) =>
+					db
+						.delete(schema.integration)
+						.where(
+							and(
+								ownedIntegrationWhere(input),
+								eq(schema.integration.retiring, true),
+								sql`not exists (select 1 from ${schema.importRun} where ${schema.importRun.integrationId} = ${input.integrationId} and (${schema.importRun.status} in ('pending', 'blocked', 'running', 'cancelling') or ${schema.importRun.pins} is not null or exists (select 1 from ${schema.importItem} where ${schema.importItem.kind} = 'payload' and ${schema.importItem.runId} = ${schema.importRun.id} and not ${schema.importItem.released})))`,
+							),
+						)
+						.returning({ id: schema.integration.id }),
 				);
+				if (rows.length === 0 && (yield* getForUser(input))) {
+					return yield* new DbError({ message: "Integration retirement cleanup is incomplete" });
+				}
+				return yield* Effect.void;
 			});
 			const beginRetirement = Effect.fn("IntegrationsRepository.beginRetirement")(
 				function* (input: { userId: UserId; integrationId: IntegrationId }) {

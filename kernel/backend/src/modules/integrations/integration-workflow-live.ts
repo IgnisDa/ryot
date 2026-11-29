@@ -49,6 +49,7 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 		const scope = { runId: payload.runId, userId: payload.userId };
 		yield* admitWorkflow(payload.accountUserId);
 		const repository = yield* ImportsRepository;
+		const database = yield* DatabaseSession;
 		const ingestion = yield* IntegrationIngestion;
 		const execution = yield* IngestionExecution;
 		const integrations = yield* IntegrationsRepository;
@@ -129,12 +130,14 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 					success: Schema.Boolean,
 					error: IntegrationRunError,
 					name: `start-integration-ingestion:${attempt}`,
-					execute: repository
-						.startIntegrationIngestion({
-							scope,
-							integrationId: integration.id,
-							startedAt: yield* DateTime.nowAsDate,
-						})
+					execute: database
+						.transaction(
+							repository.startIntegrationIngestion({
+								scope,
+								integrationId: integration.id,
+								startedAt: yield* DateTime.nowAsDate,
+							}),
+						)
 						.pipe(Effect.mapError(toIntegrationWorkflowError)),
 				});
 				if (started) {
@@ -202,7 +205,6 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 					const reason = yield* Schema.decodeUnknownEffect(ImportRunFailureReason)({
 						code: sourceIssue.reason.code,
 					});
-					const database = yield* DatabaseSession;
 					yield* database.transaction(repository.recordIssue(scope, sourceIssue));
 					yield* settle("failed", reason);
 					yield* release();
