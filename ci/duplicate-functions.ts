@@ -4,7 +4,7 @@ import { parseSync } from "oxc-parser";
 
 const MIN_BODY_LENGTH = 200;
 
-const allowed: ReadonlyArray<{ readonly files: ReadonlyArray<string>; readonly reason: string }> = [
+const allowed: ReadonlyArray<{ readonly reason: string; readonly files: ReadonlyArray<string> }> = [
 	{
 		reason: "Authored and bound RyotQL declare one shape over their own expression schemas.",
 		files: [
@@ -33,10 +33,10 @@ const listed = Bun.spawnSync(
 ).stdout.toString();
 const files = listed.split("\n").filter((file) => file !== "" && !excluded.test(file));
 
-type Node = { readonly type?: string; readonly start: number; readonly end: number };
+type Node = { readonly end: number; readonly type?: string; readonly start: number };
 const functionTypes = new Set([
-	"FunctionDeclaration",
 	"FunctionExpression",
+	"FunctionDeclaration",
 	"ArrowFunctionExpression",
 ]);
 const isArray = (value: unknown): value is readonly unknown[] => Array.isArray(value);
@@ -45,8 +45,9 @@ const isNode = (value: unknown): value is Node =>
 
 const clusters = new Map<string, Set<string>>();
 const locations = new Map<string, string[]>();
-for (const file of files) {
-	const source = await Bun.file(`${root}${file}`).text();
+const sources = await Promise.all(files.map((file) => Bun.file(`${root}${file}`).text()));
+for (const [index, file] of files.entries()) {
+	const source = sources[index] ?? "";
 	const pending: unknown[] = [parseSync(file, source).program];
 	while (pending.length > 0) {
 		const value = pending.pop();
@@ -68,7 +69,9 @@ for (const file of files) {
 				locations.set(body, [...(locations.get(body) ?? []), `${file}:${line}`]);
 			}
 		}
-		pending.push(...Object.values(value));
+		for (const child of Object.values(value)) {
+			pending.push(child);
+		}
 	}
 }
 

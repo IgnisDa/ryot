@@ -6,6 +6,7 @@
 		{ "path": "apps/docs" },
 		{ "path": "apps/server" },
 		{ "path": "apps/website" },
+		{ "path": "ci" },
 		{ "path": "packages/cli" },
 		{ "path": "plugins/media" },
 		{ "path": "kernel/client" },

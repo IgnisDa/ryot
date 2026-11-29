@@ -1,20 +1,23 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
 
-import { workspaces } from "../package.json";
-import { references } from "../tsconfig.json";
+import rootPackage from "../package.json" with { type: "json" };
+import rootTsconfig from "../tsconfig.json" with { type: "json" };
 
-const root = dirname(import.meta.dirname);
-const workspaceProjects = new Set(
-	workspaces.flatMap((workspace) =>
-		[...new Bun.Glob(`${workspace}/package.json`).scanSync({ cwd: root })]
-			.map(dirname)
-			.filter((directory) => existsSync(join(root, directory, "tsconfig.json"))),
-	),
-);
+const root = new URL("..", import.meta.url).pathname;
+const directories = (pattern: string) =>
+	new Set(
+		[...new Bun.Glob(pattern).scanSync({ cwd: root })].map((path) =>
+			path.slice(0, path.lastIndexOf("/")),
+		),
+	);
+const workspaceProjects = rootPackage.workspaces.flatMap((workspace) => {
+	const projects = directories(`${workspace}/tsconfig.json`);
+	return [...directories(`${workspace}/package.json`)].filter((directory) =>
+		projects.has(directory),
+	);
+});
 assert.deepEqual(
-	references.map(({ path }) => path).sort(),
-	[...workspaceProjects].sort(),
+	rootTsconfig.references.map(({ path }) => path).sort((left, right) => left.localeCompare(right)),
+	workspaceProjects.sort((left, right) => left.localeCompare(right)),
 	"The root TypeScript solution must reference every workspace project exactly once.",
 );

@@ -8,7 +8,6 @@
         "@effect/tsgo": "0.67.1",
         "bun-types": "1.4.4",
         "eslint-plugin-perfectionist": "5.13.0",
-        "oxc-parser": "0.120.0",
         "oxlint": "1.91.0",
         "oxlint-tsgolint": "7.0.2005",
         "tsconfig-moon": "1.4.2",
@@ -159,6 +158,13 @@
         "tailwindcss": "4.3.4",
         "testcontainers": "12.2.1",
         "vite": "8.3.5",
+      },
+    },
+    "ci": {
+      "name": "@ryot-app/ci",
+      "devDependencies": {
+        "bun-types": "1.4.4",
+        "oxc-parser": "0.120.0",
       },
     },
     "e2e": {
@@ -1573,6 +1579,8 @@
     "@rollup/rollup-win32-x64-msvc": ["@rollup/rollup-win32-x64-msvc@4.67.5", "", { "os": "win32", "cpu": "x64" }, "sha512-Khj/vrKCpdbiAWYbJAeSy4D5iep+qwW/86lNoKvdleJYGxgbRE7h87+5d5T9D7gt8NcqhNFpreRgIg8T4bLzKQ=="],
 
     "@ryot-app/browser-extension": ["@ryot-app/browser-extension@workspace:apps/browser-extension"],
+
+    "@ryot-app/ci": ["@ryot-app/ci@workspace:ci"],
 
     "@ryot-app/cli": ["@ryot-app/cli@workspace:packages/cli"],
 
