@@ -1,9 +1,8 @@
 {
-	"include": ["**/*", "../server/tooling/shipped-plugins.ts"],
+	"include": ["**/*"],
 	"extends": "../../tsconfig.options.json",
 	"compilerOptions": {
 		"noEmit": true,
-		"rootDir": "..",
 		"outDir": "dist",
 		"module": "ESNext",
 		"types": ["bun-types"],

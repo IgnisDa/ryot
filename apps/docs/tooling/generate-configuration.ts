@@ -8,9 +8,8 @@ import { KERNEL_NAMESPACE, stampNamespace } from "@ryot-app/i18n/message";
 import { appConfigDefinition } from "@ryot-app/kernel-backend/platform/config/definition";
 import { loadKernelCatalog } from "@ryot-app/kernel-messages/catalog";
 import { readPluginArchive } from "@ryot-app/plugin-archive";
+import { readShippedPlugins } from "@ryot-app/server/tooling/shipped-plugins";
 import { Effect } from "effect";
-
-import { readShippedPlugins } from "../../server/tooling/shipped-plugins";
 
 await Effect.runPromise(
 	Effect.gen(function* () {

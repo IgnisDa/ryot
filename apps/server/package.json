@@ -1,6 +1,9 @@
 {
 	"name": "@ryot-app/server",
 	"private": true,
+	"exports": {
+		"./tooling/shipped-plugins": "./tooling/shipped-plugins.ts"
+	},
 	"scripts": {
 		"dev": "bun run dev.ts",
 		"test": "bun ./test.ts",
