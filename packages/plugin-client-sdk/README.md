@@ -337,7 +337,8 @@ they do not catch definite failures into success values. `abandon` releases reta
 cannot interrupt pending writes or undo committed writes. A successful result settles the submission
 `idle`. IDs default to UUIDs;
 tests can inject their generator. The submission timestamp uses the SDK clock and is retained
-across retries.
+across retries. `submissionInvocation(submission)` spreads into `operations.invoke`: it sends the
+submission ID as the idempotency key and adds `submittedAt` and `submissionId` to the operation input.
 
 The helper provides no server durability, automatic retries, or persistence. Use it only where the
 owning backend write enforces retry safety and the caller needs the result; other tracking writes

@@ -174,7 +174,8 @@ Figures format through `metric-format` in the active locale. `useMetricFormat()`
 `measureUnit`, `ratingUnit`, `percentUnit`) drives them, tile figures, compact axis ticks, and
 whole-number count axes. A count unit's `label` names the counted thing for a count, such as a
 plural catalog message. Keep units referentially stable, at module scope or memoized.
-`metricDelta` compares with the previous period and separates new activity from unknown values.
+`metricDelta` compares with the previous period and separates new activity from unknown values;
+`metricDeltaDisplay(t, format, delta)` gives its badge text and tone for callers outside `MetricGrid`.
 `formatDuration(formatters, seconds, smallestUnit?)` is the one compact duration (`1h 5m`), also
 used by duration units; `formatClock(seconds)` is the one elapsed clock (`m:ss`, `h:mm:ss` from an
 hour). `./datetime` adds `formatDateLabel` for an instant's day and `formatDaysAgo` for relative
