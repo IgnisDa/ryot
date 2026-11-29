@@ -131,6 +131,8 @@ Shared metadata is sent once, not repeated per request, so normal batches retain
 typed `ManagedAssetForbiddenError`.
 Callers can branch on those codes without replacing or parsing the message. When the kernel rejects
 a host call with a message reason, `data` is that stamped `Message` and `message` is its key.
+`httpFailureResponse(error)` from `core` answers the response status, headers, and body of a
+failed `httpCall`, or undefined when the call failed without a response.
 
 An operation that refuses a request for a deterministic, user-correctable reason fails with
 `reject(reason)` from `@ryot-app/plugin-backend-sdk/operation`, an `OperationRejectedError` whose

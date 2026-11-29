@@ -8,7 +8,8 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
-import { decodeJsonResponse, numberValue, stringValue } from "../records";
+import { numberValue, stringValue } from "../records";
+import { fetchVendorJson } from "./http";
 
 export type MyAnimeListHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
 
@@ -39,17 +40,14 @@ export const malGet = (
 	params: URLSearchParams,
 	label: string,
 ) =>
-	host
-		.httpCall("GET", `${MAL_API_BASE_URL}${path}?${params.toString()}`, {
-			headers: { "X-MAL-CLIENT-ID": clientId },
-		})
-		.pipe(
-			Effect.mapError((error) => ({
-				...error,
-				message: error.message || `MyAnimeList ${label} request failed`,
-			})),
-			Effect.flatMap((response) => decodeJsonResponse(response.body, "MyAnimeList")),
-		);
+	fetchVendorJson(
+		host,
+		"MyAnimeList",
+		`MyAnimeList ${label} request failed`,
+		"GET",
+		`${MAL_API_BASE_URL}${path}?${params.toString()}`,
+		{ headers: { "X-MAL-CLIENT-ID": clientId } },
+	);
 
 export const parsePublishYear = (startDate: unknown) => {
 	const value = stringValue(startDate);

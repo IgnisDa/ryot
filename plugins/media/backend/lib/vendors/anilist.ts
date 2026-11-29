@@ -9,7 +9,8 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
-import { decodeJsonResponse, numberValue, stringValue, type UnknownRecord } from "../records";
+import { numberValue, stringValue, type UnknownRecord } from "../records";
+import { fetchVendorJson, graphqlErrorMessage } from "./http";
 
 export type AnilistMediaType = "ANIME" | "MANGA";
 
@@ -41,45 +42,29 @@ type AnilistRemoteImage = { url: string; type: "remote"; purpose: "cover" | "bac
 
 const ANILIST_GRAPHQL_URL = "https://graphql.anilist.co";
 
-const extractGraphQlErrorMessage = (payload: null | UnknownRecord) => {
-	const errors = payload?.["errors"];
-	if (!Array.isArray(errors) || errors.length === 0) {
-		return null;
-	}
-	const message = asRecord(errors[0])?.["message"];
-	return typeof message === "string" ? message.trim() : "";
-};
-
 export const anilistGraphql = (
 	host: AnilistHost,
 	label: string,
 	query: string,
 	variables: Readonly<Record<string, unknown>>,
 ) =>
-	host
-		.httpCall("POST", ANILIST_GRAPHQL_URL, {
-			body: JSON.stringify({ query, variables }),
-			headers: { Accept: "application/json", "Content-Type": "application/json" },
-		})
-		.pipe(
-			Effect.mapError((error) => ({
-				...error,
-				message: error.message || `Anilist ${label} request failed`,
-			})),
-			Effect.flatMap((response) => decodeJsonResponse(response.body, "Anilist")),
-			Effect.flatMap((response) => {
-				const payload = asRecord(response);
-				const graphQlErrorMessage = extractGraphQlErrorMessage(payload);
-				if (graphQlErrorMessage) {
-					return Effect.fail(
-						new MediaSandboxError({
-							message: `Anilist ${label} GraphQL error: ${graphQlErrorMessage}`,
-						}),
-					);
-				}
-				return Effect.succeed(asRecord(payload?.["data"]));
-			}),
-		);
+	fetchVendorJson(host, "Anilist", `Anilist ${label} request failed`, "POST", ANILIST_GRAPHQL_URL, {
+		body: JSON.stringify({ query, variables }),
+		headers: { Accept: "application/json", "Content-Type": "application/json" },
+	}).pipe(
+		Effect.flatMap((response) => {
+			const payload = asRecord(response);
+			const graphQlErrorMessage = graphqlErrorMessage(payload);
+			if (graphQlErrorMessage) {
+				return Effect.fail(
+					new MediaSandboxError({
+						message: `Anilist ${label} GraphQL error: ${graphQlErrorMessage}`,
+					}),
+				);
+			}
+			return Effect.succeed(asRecord(payload?.["data"]));
+		}),
+	);
 
 export const normalizeAnilistTitleLanguage = (language: unknown): null | AnilistTitleLanguage => {
 	const normalized = typeof language === "string" ? language.trim().toLowerCase() : "";

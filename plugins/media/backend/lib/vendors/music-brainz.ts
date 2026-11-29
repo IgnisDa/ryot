@@ -3,7 +3,8 @@ import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../failures";
-import { decodeJsonResponse, parseJsonResponse, stringValue } from "../records";
+import { parseJsonResponse, stringValue } from "../records";
+import { fetchVendorJson } from "./http";
 
 export type MusicBrainzHost = Pick<ScriptHost, "httpCall">;
 
@@ -18,13 +19,9 @@ export const mbGet = (
 ) => {
 	const search = new URLSearchParams({ fmt: "json", ...params });
 	const url = `${MB_BASE}/${path}?${search.toString()}`;
-	return host.httpCall("GET", url, { headers: MB_HEADERS }).pipe(
-		Effect.mapError((error) => ({
-			...error,
-			message: error.message || `MusicBrainz request failed: ${path}`,
-		})),
-		Effect.flatMap((response) => decodeJsonResponse(response.body, "MusicBrainz")),
-	);
+	return fetchVendorJson(host, "MusicBrainz", `MusicBrainz request failed: ${path}`, "GET", url, {
+		headers: MB_HEADERS,
+	});
 };
 
 export const mbBrowsePage = Effect.fnUntraced(function* (

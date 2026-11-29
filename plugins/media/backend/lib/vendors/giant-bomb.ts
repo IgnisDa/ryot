@@ -4,8 +4,9 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../failures";
 import { normalizePlainDescription } from "../plain-description";
-import { decodeJsonResponse, numberValue, stringValue, type UnknownRecord } from "../records";
+import { numberValue, stringValue, type UnknownRecord } from "../records";
 import { normalizeRichDescription } from "../rich-description";
+import { fetchVendorJson } from "./http";
 
 export type GiantBombHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -45,9 +46,9 @@ export const giantBombRequest = (
 		Effect.flatMap((apiKey) => {
 			const search = new URLSearchParams({ format: "json", api_key: apiKey, ...params });
 			const url = `${BASE_URL}/${path}?${search.toString()}`;
-			return host.httpCall("GET", url, { headers: { Accept: "application/json" } }).pipe(
-				Effect.mapError((error) => ({ ...error, message: error.message || failureMessage })),
-				Effect.flatMap((response) => decodeJsonResponse(response.body, "GiantBomb")),
+			return fetchVendorJson(host, "GiantBomb", failureMessage, "GET", url, {
+				headers: { Accept: "application/json" },
+			}).pipe(
 				Effect.flatMap((response) => {
 					const payload = asRecord(response);
 					const errorValue = payload?.["error"];

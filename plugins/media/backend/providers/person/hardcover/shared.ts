@@ -6,12 +6,8 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { numberValue, stringValue } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { creditRoleProperties } from "../../../lib/role-accumulator";
-import {
-	firstGraphqlErrorMessage,
-	getHardcoverApiKey,
-	hardcoverGql,
-	idValue,
-} from "../../../lib/vendors/hardcover";
+import { getHardcoverApiKey, hardcoverGql, idValue } from "../../../lib/vendors/hardcover";
+import { graphqlErrorMessage } from "../../../lib/vendors/http";
 
 export const manifest = defineManifest({
 	kind: "provider",
@@ -116,7 +112,7 @@ query GetHardcoverAuthorDetails($id: Int!) {
 			Effect.flatMap((payloadValue) =>
 				Effect.gen(function* () {
 					const payload = asRecord(payloadValue);
-					const errorMessage = firstGraphqlErrorMessage(payload);
+					const errorMessage = graphqlErrorMessage(payload);
 					if (errorMessage) {
 						throw new Error(`Hardcover author details GraphQL error: ${errorMessage}`);
 					}

@@ -7,9 +7,10 @@ import { asArray, asRecord, strictStruct } from "@ryot-app/plugin-backend-sdk/wi
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
-import { decodeJsonResponse, numberValue, stringValue } from "../../../lib/records";
+import { numberValue, stringValue } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import type { CodedUnlinkedCreator } from "../../../lib/role-accumulator";
+import { fetchVendorJson } from "../../../lib/vendors/http";
 
 type GoogleBooksHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -38,12 +39,9 @@ const googleBooksGet = (
 	apiKey: string,
 	failureMessage: string,
 ) =>
-	host
-		.httpCall("GET", `${GOOGLE_BOOKS_BASE_URL}${path}`, { headers: { "x-goog-api-key": apiKey } })
-		.pipe(
-			Effect.mapError((error) => ({ ...error, message: error.message || failureMessage })),
-			Effect.flatMap((response) => decodeJsonResponse(response.body, "Google Books")),
-		);
+	fetchVendorJson(host, "Google Books", failureMessage, "GET", `${GOOGLE_BOOKS_BASE_URL}${path}`, {
+		headers: { "x-goog-api-key": apiKey },
+	});
 
 const parsePublishYear = (publishedDate: unknown) => {
 	if (typeof publishedDate !== "string" || !publishedDate.trim()) {

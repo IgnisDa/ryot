@@ -1,4 +1,4 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { httpFailureResponse, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import type { ProviderRelatedResult } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
@@ -107,20 +107,10 @@ export const spotifyOffsetCursor = (value: unknown) => {
 
 export const spotifyInventoryLimit = (error: unknown) => getSpotifyErrorStatus(error) === 403;
 
-const getHttpFailureDetails = (error: unknown): null | { body: string; status: number } => {
-	const data = asRecord(asRecord(error)?.["data"]);
-	const status = numberValue(data?.["status"]);
-	const body = data?.["body"];
-	if (status === null || typeof body !== "string") {
-		return null;
-	}
-	return { body, status: Math.trunc(status) };
-};
-
 export const getSpotifyErrorStatus = (error: unknown): null | number => {
-	const details = getHttpFailureDetails(error);
-	if (details) {
-		return details.status;
+	const response = httpFailureResponse(error);
+	if (response) {
+		return response.status;
 	}
 	const status = numberValue(asRecord(error)?.["status"]);
 	if (status !== null) {
@@ -146,9 +136,12 @@ export const getSpotifyErrorStatus = (error: unknown): null | number => {
 };
 
 const spotifyHostFailure = (error: SandboxHostError, fallback: string): SandboxHostError => {
-	const details = getHttpFailureDetails(error);
-	if (details) {
-		return { ...error, message: `Spotify API returned status ${details.status}: ${details.body}` };
+	const response = httpFailureResponse(error);
+	if (response) {
+		return {
+			...error,
+			message: `Spotify API returned status ${response.status}: ${response.body}`,
+		};
 	}
 	return { ...error, message: error.message || fallback };
 };

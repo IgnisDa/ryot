@@ -4,6 +4,7 @@ import {
 	claimPersistentValueResultSchema,
 	httpCallArgsSchema,
 	httpCallResultSchema,
+	httpFailureResponse,
 	logArgsSchema,
 	spanArgsSchema,
 } from "@ryot-app/plugin-backend-sdk/core";
@@ -197,4 +198,13 @@ describe("asRecord", () => {
 			expect(asRecord(value)).toBeNull();
 		},
 	);
+});
+
+test("reads the response of a failed httpCall only when the host failure carries one", () => {
+	const response = { status: 404, headers: {}, body: "missing" };
+	expect(httpFailureResponse({ data: response, message: "HTTP 404" })).toEqual(response);
+	expect(
+		httpFailureResponse({ message: "uncertain", data: { code: "external-uncertain" } }),
+	).toBeUndefined();
+	expect(httpFailureResponse({ message: "no data" })).toBeUndefined();
 });

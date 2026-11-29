@@ -4,12 +4,8 @@ import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { stringValue } from "../../../lib/records";
-import {
-	firstGraphqlErrorMessage,
-	getHardcoverApiKey,
-	hardcoverGql,
-	idValue,
-} from "../../../lib/vendors/hardcover";
+import { getHardcoverApiKey, hardcoverGql, idValue } from "../../../lib/vendors/hardcover";
+import { graphqlErrorMessage } from "../../../lib/vendors/http";
 
 export const manifest = defineManifest({
 	kind: "provider",
@@ -47,7 +43,7 @@ query SearchHardcoverPublishers($name: String!) {
 				).pipe(
 					Effect.map((payloadValue) => {
 						const payload = asRecord(payloadValue);
-						const errorMessage = firstGraphqlErrorMessage(payload);
+						const errorMessage = graphqlErrorMessage(payload);
 						if (errorMessage) {
 							throw new Error(`Hardcover GraphQL error: ${errorMessage}`);
 						}
@@ -106,7 +102,7 @@ query GetHardcoverPublisherDetails($id: Int!) {
 			),
 			Effect.map((payloadValue) => {
 				const payload = asRecord(payloadValue);
-				const errorMessage = firstGraphqlErrorMessage(payload);
+				const errorMessage = graphqlErrorMessage(payload);
 				if (errorMessage) {
 					throw new Error(`Hardcover publisher details GraphQL error: ${errorMessage}`);
 				}

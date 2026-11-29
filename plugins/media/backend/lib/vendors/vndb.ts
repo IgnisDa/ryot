@@ -1,8 +1,9 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
+import { DateTime, Option } from "@ryot-app/plugin-backend-sdk/effect";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
-import { decodeJsonResponse, numberValue, stringValue, type UnknownRecord } from "../records";
+import { numberValue, stringValue, type UnknownRecord } from "../records";
+import { fetchVendorJson } from "./http";
 
 export type VndbHost = Pick<ScriptHost, "httpCall">;
 
@@ -35,15 +36,10 @@ export const vndbPost = (
 	body: Readonly<UnknownRecord>,
 	failureMessage: string,
 ) =>
-	host
-		.httpCall("POST", `${BASE_URL}/${path}`, {
-			body: JSON.stringify(body),
-			headers: { Accept: "application/json", "Content-Type": "application/json" },
-		})
-		.pipe(
-			Effect.mapError((error) => ({ ...error, message: error.message || failureMessage })),
-			Effect.flatMap((response) => decodeJsonResponse(response.body, "VNDB")),
-		);
+	fetchVendorJson(host, "VNDB", failureMessage, "POST", `${BASE_URL}/${path}`, {
+		body: JSON.stringify(body),
+		headers: { Accept: "application/json", "Content-Type": "application/json" },
+	});
 
 export const readResults = (payload: unknown) => {
 	return asArray(asRecord(payload)?.["results"]);

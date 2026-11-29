@@ -1,4 +1,8 @@
-import type { ExecutionMetadata, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import {
+	type ExecutionMetadata,
+	httpFailureResponse,
+	type ScriptHost,
+} from "@ryot-app/plugin-backend-sdk/core";
 import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
@@ -10,7 +14,7 @@ import { listStateSnapshotsRecipe } from "../../../shared/list-state-recipes";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
 import { captureIntegrationWindow } from "../artifacts";
-import { httpFailureStatus, integrationRequestFailure } from "../http";
+import { integrationRequestFailure } from "../http";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
 import { executionStartedAt } from "../shared";
@@ -113,7 +117,7 @@ const requestAniList = Effect.fn("AniList.request")(function* (
 				Authorization: `Bearer ${accessToken}`,
 			},
 		})
-		.pipe(Effect.catch((error) => failRequest(httpFailureStatus(error))));
+		.pipe(Effect.catch((error) => failRequest(httpFailureResponse(error)?.status)));
 	if (response.status < 200 || response.status >= 300) {
 		return yield* failRequest(response.status);
 	}

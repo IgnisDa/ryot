@@ -1,11 +1,15 @@
-import type { ExecutionMetadata, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import {
+	type ExecutionMetadata,
+	httpFailureResponse,
+	type ScriptHost,
+} from "@ryot-app/plugin-backend-sdk/core";
 import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
 import { captureIntegrationRecords } from "../artifacts";
-import { httpFailureStatus, integrationRequestFailure } from "../http";
+import { integrationRequestFailure } from "../http";
 import { integrationRecordId } from "../identity";
 import { IntegrationArtifactOutput, YankInput } from "../schemas";
 import { executionStartedAt } from "../shared";
@@ -73,7 +77,7 @@ const runSpotifyYank = (
 			)
 			.pipe(
 				Effect.mapError((error) =>
-					integrationRequestFailure("Spotify recently played", httpFailureStatus(error)),
+					integrationRequestFailure("Spotify recently played", httpFailureResponse(error)?.status),
 				),
 			);
 		const recentlyPlayed = yield* Schema.decodeEffect(Schema.fromJsonString(RecentlyPlayed))(

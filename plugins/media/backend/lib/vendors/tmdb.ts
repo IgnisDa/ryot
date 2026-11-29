@@ -10,15 +10,10 @@ import type { WatchProviderOffer } from "../../../shared/watch-provider";
 import type { MediaTrendingProviderOutput } from "../../contracts/workflows";
 import { mediaFailureMessage } from "../error-message";
 import { MediaSandboxError } from "../failures";
-import {
-	decodeJsonResponse,
-	numberValue,
-	recordsValue,
-	stringValue,
-	type UnknownRecord,
-} from "../records";
+import { numberValue, recordsValue, stringValue, type UnknownRecord } from "../records";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
 import { trendingChanges } from "../trending";
+import { fetchVendorJson } from "./http";
 import { getImageUrl, tmdbArtwork, type TmdbImagePurpose } from "./tmdb-artwork";
 import { canonicalTmdbLanguageCode, tmdbLanguageCode } from "./tmdb-language";
 
@@ -51,35 +46,33 @@ export const tmdbGet = (
 	token: string,
 ) => {
 	const query = new URLSearchParams(params);
-	return host
-		.httpCall("GET", `${TMDB_BASE_URL}${path}?${query.toString()}`, {
-			headers: { Authorization: `Bearer ${token}` },
-		})
-		.pipe(
-			Effect.mapError((error) => ({
-				...error,
-				message: error.message || `TMDB request failed: ${path}`,
-			})),
-			Effect.flatMap((response) => decodeJsonResponse(response.body, "TMDB")),
-			Effect.flatMap((response) => {
-				const payload = asRecord(response);
-				if (!payload) {
-					return Effect.fail(
-						new MediaSandboxError({ message: "TMDB returned an invalid response object" }),
-					);
-				}
-				const statusCode = numberValue(payload["status_code"]);
-				if (statusCode !== null && statusCode !== 1) {
-					return Effect.fail(
-						new MediaSandboxError({
-							message:
-								stringValue(payload["status_message"]) ?? `TMDB API error (status ${statusCode})`,
-						}),
-					);
-				}
-				return Effect.succeed(payload);
-			}),
-		);
+	return fetchVendorJson(
+		host,
+		"TMDB",
+		`TMDB request failed: ${path}`,
+		"GET",
+		`${TMDB_BASE_URL}${path}?${query.toString()}`,
+		{ headers: { Authorization: `Bearer ${token}` } },
+	).pipe(
+		Effect.flatMap((response) => {
+			const payload = asRecord(response);
+			if (!payload) {
+				return Effect.fail(
+					new MediaSandboxError({ message: "TMDB returned an invalid response object" }),
+				);
+			}
+			const statusCode = numberValue(payload["status_code"]);
+			if (statusCode !== null && statusCode !== 1) {
+				return Effect.fail(
+					new MediaSandboxError({
+						message:
+							stringValue(payload["status_message"]) ?? `TMDB API error (status ${statusCode})`,
+					}),
+				);
+			}
+			return Effect.succeed(payload);
+		}),
+	);
 };
 
 const recordLanguage = (record: undefined | UnknownRecord) => {

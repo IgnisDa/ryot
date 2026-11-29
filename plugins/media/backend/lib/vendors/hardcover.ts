@@ -1,10 +1,10 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../failures";
-import { decodeJsonResponse, stringValue, type UnknownRecord } from "../records";
+import { stringValue } from "../records";
+import { fetchVendorJson } from "./http";
 
 export type HardcoverHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -45,22 +45,7 @@ export const hardcoverGql = (
 	apiKey: string,
 	failureMessage: string,
 ) =>
-	host
-		.httpCall("POST", HARDCOVER_GQL_URL, {
-			body: JSON.stringify(body),
-			headers: { Authorization: apiKey, "Content-Type": "application/json" },
-		})
-		.pipe(
-			Effect.mapError((error) => ({ ...error, message: error.message || failureMessage })),
-			Effect.flatMap((response) => decodeJsonResponse(response.body, "Hardcover")),
-		);
-
-export const firstGraphqlErrorMessage = (payload: null | UnknownRecord) => {
-	const errors = payload?.["errors"];
-	if (!Array.isArray(errors) || errors.length === 0) {
-		return null;
-	}
-	const firstError = asRecord(errors[0]);
-	const message = firstError?.["message"];
-	return typeof message === "string" ? message : "unknown GraphQL error";
-};
+	fetchVendorJson(host, "Hardcover", failureMessage, "POST", HARDCOVER_GQL_URL, {
+		body: JSON.stringify(body),
+		headers: { Authorization: apiKey, "Content-Type": "application/json" },
+	});

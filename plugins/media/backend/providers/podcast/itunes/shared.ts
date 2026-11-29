@@ -6,15 +6,10 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
-import {
-	decodeJsonResponse,
-	positiveInt,
-	stringValue,
-	trimmedString,
-	type UnknownRecord,
-} from "../../../lib/records";
+import { positiveInt, stringValue, trimmedString, type UnknownRecord } from "../../../lib/records";
 import { releaseInstant } from "../../../lib/release-time";
 import { normalizeRichDescription } from "../../../lib/rich-description";
+import { fetchVendorJson } from "../../../lib/vendors/http";
 
 export const manifest = defineManifest({
 	name: "iTunes",
@@ -109,9 +104,12 @@ const itunesGet = (
 	failureMessage: string,
 ) => {
 	const search = new URLSearchParams(params);
-	return host.httpCall("GET", `https://itunes.apple.com/${endpoint}?${search.toString()}`).pipe(
-		Effect.mapError((error) => ({ ...error, message: error.message || failureMessage })),
-		Effect.flatMap((response) => decodeJsonResponse(response.body, "iTunes")),
+	return fetchVendorJson(
+		host,
+		"iTunes",
+		failureMessage,
+		"GET",
+		`https://itunes.apple.com/${endpoint}?${search.toString()}`,
 	);
 };
 const lookup = (host: ItunesHost, params: Record<string, string>) =>

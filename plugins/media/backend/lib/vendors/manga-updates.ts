@@ -3,19 +3,20 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
 
-import { decodeJsonResponse, numberValue, stringValue, type UnknownRecord } from "../records";
+import { numberValue, stringValue, type UnknownRecord } from "../records";
+import { fetchVendorJson } from "./http";
 
 export type MangaUpdatesHost = Pick<ScriptHost, "httpCall">;
 
 const MANGA_UPDATES_API_BASE_URL = "https://api.mangaupdates.com/v1";
 
 export const mangaUpdatesGet = (host: MangaUpdatesHost, path: string, label: string) =>
-	host.httpCall("GET", `${MANGA_UPDATES_API_BASE_URL}${path}`).pipe(
-		Effect.mapError((error) => ({
-			...error,
-			message: error.message || `MangaUpdates ${label} request failed`,
-		})),
-		Effect.flatMap((response) => decodeJsonResponse(response.body, "MangaUpdates")),
+	fetchVendorJson(
+		host,
+		"MangaUpdates",
+		`MangaUpdates ${label} request failed`,
+		"GET",
+		`${MANGA_UPDATES_API_BASE_URL}${path}`,
 	);
 
 export const mangaUpdatesGetOptional = (host: MangaUpdatesHost, path: string) =>
@@ -37,18 +38,14 @@ export const mangaUpdatesPost = (
 	body: JsonValue,
 	label: string,
 ) =>
-	host
-		.httpCall("POST", `${MANGA_UPDATES_API_BASE_URL}${path}`, {
-			body: JSON.stringify(body),
-			headers: { "Content-Type": "application/json" },
-		})
-		.pipe(
-			Effect.mapError((error) => ({
-				...error,
-				message: error.message || `MangaUpdates ${label} request failed`,
-			})),
-			Effect.flatMap((response) => decodeJsonResponse(response.body, "MangaUpdates")),
-		);
+	fetchVendorJson(
+		host,
+		"MangaUpdates",
+		`MangaUpdates ${label} request failed`,
+		"POST",
+		`${MANGA_UPDATES_API_BASE_URL}${path}`,
+		{ body: JSON.stringify(body), headers: { "Content-Type": "application/json" } },
+	);
 
 export const searchTotalItems = (payload: null | UnknownRecord) => {
 	const totalValue = numberValue(payload?.["total_hits"]);

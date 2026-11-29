@@ -16,6 +16,7 @@ import {
 } from "../records";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
 import { mediaTranslationResult } from "../translation-result";
+import { fetchVendorJson } from "./http";
 
 export type RemoteImage = { url: string; type: "remote"; purpose: TvdbImagePurpose };
 
@@ -65,19 +66,18 @@ export const getTvdbAccessToken = (host: TvdbHost) =>
 			}
 			return getTvdbApiKey(host).pipe(
 				Effect.flatMap((apiKey) =>
-					host
-						.httpCall("POST", `${TVDB_BASE_URL}/login`, {
+					fetchVendorJson(
+						host,
+						"TVDB",
+						"TVDB login request failed",
+						"POST",
+						`${TVDB_BASE_URL}/login`,
+						{
 							body: JSON.stringify({ apikey: apiKey }),
 							headers: { "Content-Type": "application/json" },
-						})
-						.pipe(
-							Effect.mapError((error) => ({
-								...error,
-								message: error.message || "TVDB login request failed",
-							})),
-						),
+						},
+					),
 				),
-				Effect.flatMap((response) => decodeJsonResponse(response.body, "TVDB")),
 				Effect.flatMap((response) => {
 					const payload = asRecord(response);
 					const token = stringValue(asRecord(payload?.["data"])?.["token"]);

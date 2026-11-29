@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 
 import { strictStruct } from "../wire";
 
@@ -33,3 +33,13 @@ export const httpCallResultSchema = Schema.Union([
 	}),
 	strictStruct({ data: httpCallResponseSchema, success: Schema.Literal(true) }),
 ]);
+
+const decodeHttpCallFailure = Schema.decodeUnknownOption(
+	Schema.Struct({ data: httpCallFailureDetailsSchema }),
+);
+
+/** The response of a failed `httpCall`, or undefined when it failed without one. */
+export const httpFailureResponse = (error: unknown) => {
+	const failure = Option.getOrUndefined(decodeHttpCallFailure(error));
+	return failure && "status" in failure.data ? failure.data : undefined;
+};

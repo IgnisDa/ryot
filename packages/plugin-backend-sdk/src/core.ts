@@ -37,13 +37,6 @@ export {
 	CHANGE_SET_LIMITS,
 	ChangesOutput as changesOutputSchema,
 } from "@ryot-app/contract/modules/changes/change-set";
-export {
-	httpCallArgsSchema,
-	httpCallResultSchema,
-	httpCallOptionsSchema,
-	httpCallResponseSchema,
-	httpCallFailureDetailsSchema,
-} from "./core/http";
 export type {
 	ScriptManifest,
 	SandboxManifest,
@@ -52,6 +45,14 @@ export type {
 	ExecutionMetadata,
 	OperationManifest,
 } from "./core/script-manifest";
+export {
+	httpCallArgsSchema,
+	httpFailureResponse,
+	httpCallResultSchema,
+	httpCallOptionsSchema,
+	httpCallResponseSchema,
+	httpCallFailureDetailsSchema,
+} from "./core/http";
 export {
 	logArgsSchema,
 	logEntrySchema,

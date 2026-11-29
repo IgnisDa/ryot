@@ -4,6 +4,7 @@ import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../failures";
 import { decodeJsonResponse, numberValue, stringValue } from "../records";
+import { fetchVendorJson } from "./http";
 
 export type IgdbHost = Pick<
 	ScriptHost,
@@ -66,43 +67,41 @@ export const getAccessToken = (host: IgdbHost) =>
 			return getCredentials(host).pipe(
 				Effect.flatMap(({ clientId, clientSecret }) => {
 					const authUrl = `${AUTH_URL}?grant_type=client_credentials&client_id=${encodeURIComponent(clientId)}&client_secret=${encodeURIComponent(clientSecret)}`;
-					return host
-						.httpCall("POST", authUrl, {
-							headers: { "Content-Type": "application/x-www-form-urlencoded" },
-						})
-						.pipe(
-							Effect.mapError((error) => ({
-								...error,
-								message: error.message || "Twitch OAuth token request failed",
-							})),
-							Effect.flatMap((response) => decodeJsonResponse(response.body, "IGDB")),
-							Effect.flatMap((response) => {
-								const payload = asRecord(response);
-								const accessTokenValue = stringValue(payload?.["access_token"]);
-								if (!accessTokenValue) {
-									return Effect.fail(
-										new MediaSandboxError({ message: "Twitch OAuth returned no access token" }),
-									);
-								}
-								const rawTokenTypeValue = payload?.["token_type"];
-								const rawTokenType =
-									typeof rawTokenTypeValue === "string" ? rawTokenTypeValue : "bearer";
-								const tokenType = rawTokenType.charAt(0).toUpperCase() + rawTokenType.slice(1);
-								const accessToken = `${tokenType} ${accessTokenValue}`;
-								const expiresInValue = numberValue(payload?.["expires_in"]);
-								const expiresIn =
-									expiresInValue !== null && expiresInValue > 0 ? expiresInValue : 3600;
-								const expiryWithBuffer = Math.max(60, expiresIn - 300);
-								const token = { clientId, accessToken };
-								return host.setCachedValue(TOKEN_CACHE_KEY, token, expiryWithBuffer).pipe(
-									Effect.as(token),
-									Effect.catch((error) => {
-										console.warn(`IGDB token cache write failed: ${error.message}`);
-										return Effect.succeed(token);
-									}),
+					return fetchVendorJson(
+						host,
+						"IGDB",
+						"Twitch OAuth token request failed",
+						"POST",
+						authUrl,
+						{ headers: { "Content-Type": "application/x-www-form-urlencoded" } },
+					).pipe(
+						Effect.flatMap((response) => {
+							const payload = asRecord(response);
+							const accessTokenValue = stringValue(payload?.["access_token"]);
+							if (!accessTokenValue) {
+								return Effect.fail(
+									new MediaSandboxError({ message: "Twitch OAuth returned no access token" }),
 								);
-							}),
-						);
+							}
+							const rawTokenTypeValue = payload?.["token_type"];
+							const rawTokenType =
+								typeof rawTokenTypeValue === "string" ? rawTokenTypeValue : "bearer";
+							const tokenType = rawTokenType.charAt(0).toUpperCase() + rawTokenType.slice(1);
+							const accessToken = `${tokenType} ${accessTokenValue}`;
+							const expiresInValue = numberValue(payload?.["expires_in"]);
+							const expiresIn =
+								expiresInValue !== null && expiresInValue > 0 ? expiresInValue : 3600;
+							const expiryWithBuffer = Math.max(60, expiresIn - 300);
+							const token = { clientId, accessToken };
+							return host.setCachedValue(TOKEN_CACHE_KEY, token, expiryWithBuffer).pipe(
+								Effect.as(token),
+								Effect.catch((error) => {
+									console.warn(`IGDB token cache write failed: ${error.message}`);
+									return Effect.succeed(token);
+								}),
+							);
+						}),
+					);
 				}),
 			);
 		}),

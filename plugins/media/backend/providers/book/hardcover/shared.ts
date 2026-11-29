@@ -13,12 +13,8 @@ import {
 	type RoleRelatedEntity,
 } from "../../../lib/role-accumulator";
 import { toTitleCase } from "../../../lib/title-case";
-import {
-	firstGraphqlErrorMessage,
-	getHardcoverApiKey,
-	hardcoverGql,
-	idValue,
-} from "../../../lib/vendors/hardcover";
+import { getHardcoverApiKey, hardcoverGql, idValue } from "../../../lib/vendors/hardcover";
+import { graphqlErrorMessage } from "../../../lib/vendors/http";
 
 export const manifest = defineManifest({
 	kind: "provider",
@@ -247,7 +243,7 @@ query GetHardcoverBookDetails($id: Int!) {
 				"Hardcover details request failed",
 			);
 			const payload = asRecord(payloadValue);
-			const errorMessage = firstGraphqlErrorMessage(payload);
+			const errorMessage = graphqlErrorMessage(payload);
 			if (errorMessage) {
 				return yield* new MediaSandboxError({
 					message: `Hardcover details GraphQL error: ${errorMessage}`,

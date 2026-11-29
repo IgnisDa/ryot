@@ -1,7 +1,7 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
+import { DateTime, Option } from "@ryot-app/plugin-backend-sdk/effect";
 
-import { decodeJsonResponse } from "../records";
+import { fetchVendorJson } from "./http";
 
 export type AudibleHost = Pick<ScriptHost, "httpCall">;
 
@@ -10,11 +10,7 @@ export const audibleFetchJson = (
 	url: string,
 	failureMessage: string,
 	label: string,
-) =>
-	host.httpCall("GET", url).pipe(
-		Effect.mapError((error) => ({ ...error, message: error.message || failureMessage })),
-		Effect.flatMap((response) => decodeJsonResponse(response.body, label)),
-	);
+) => fetchVendorJson(host, label, failureMessage, "GET", url);
 
 export const parseReleaseYear = (releaseDate: unknown) => {
 	if (typeof releaseDate !== "string" || !releaseDate.trim()) {

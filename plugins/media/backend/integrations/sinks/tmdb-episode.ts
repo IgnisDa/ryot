@@ -1,5 +1,5 @@
+import { httpFailureResponse } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { numberValue, recordsValue } from "../../lib/records";
 import { tmdbGet, type TmdbHost } from "../../lib/vendors/tmdb";
@@ -19,8 +19,7 @@ export const tmdbEpisodeExternalIds = (imdbId: string | undefined, tvdbId: strin
 		] as const
 	).flatMap(([id, source]) => (id ? [[id, source] as const] : []));
 
-export const isNotFound = (error: unknown) =>
-	asRecord(asRecord(error)?.["data"])?.["status"] === 404;
+export const isNotFound = (error: unknown) => httpFailureResponse(error)?.status === 404;
 
 const tmdbId = (value: unknown) => {
 	const id = numberValue(value);

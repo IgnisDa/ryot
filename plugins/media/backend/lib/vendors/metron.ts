@@ -2,7 +2,8 @@ import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
 
 import { MediaSandboxError } from "../failures";
-import { decodeJsonResponse, numberValue, stringValue } from "../records";
+import { numberValue, stringValue } from "../records";
+import { fetchVendorJson } from "./http";
 
 export type MetronHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -50,15 +51,10 @@ export const getMetronCredentials = (host: MetronHost) =>
 export const loadMetronJson = (host: MetronHost, url: string, failureMessage: string) =>
 	getMetronCredentials(host).pipe(
 		Effect.flatMap((credentials) =>
-			host
-				.httpCall("GET", url, {
-					headers: {
-						Authorization: `Basic ${btoa(`${credentials.username}:${credentials.password}`)}`,
-					},
-				})
-				.pipe(
-					Effect.mapError((error) => ({ ...error, message: error.message || failureMessage })),
-					Effect.flatMap((response) => decodeJsonResponse(response.body, "Metron")),
-				),
+			fetchVendorJson(host, "Metron", failureMessage, "GET", url, {
+				headers: {
+					Authorization: `Basic ${btoa(`${credentials.username}:${credentials.password}`)}`,
+				},
+			}),
 		),
 	);

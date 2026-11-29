@@ -7,7 +7,6 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import {
-	decodeJsonResponse,
 	numberValue,
 	positiveInt,
 	stringValue,
@@ -17,6 +16,7 @@ import {
 } from "../../../lib/records";
 import { releaseInstant } from "../../../lib/release-time";
 import { normalizeRichDescription } from "../../../lib/rich-description";
+import { fetchVendorJson } from "../../../lib/vendors/http";
 
 export const manifest = defineManifest({
 	kind: "provider",
@@ -80,15 +80,14 @@ const listennotesGet = (
 				search.set(key, String(value));
 			}
 			const suffix = search.size > 0 ? `?${search.toString()}` : "";
-			return host
-				.httpCall("GET", `${BASE_URL}${path}${suffix}`, { headers: { "X-ListenAPI-Key": apiKey } })
-				.pipe(
-					Effect.mapError((error) => ({
-						...error,
-						message: error.message || "ListenNotes request failed",
-					})),
-					Effect.flatMap((response) => decodeJsonResponse(response.body, "ListenNotes")),
-				);
+			return fetchVendorJson(
+				host,
+				"ListenNotes",
+				"ListenNotes request failed",
+				"GET",
+				`${BASE_URL}${path}${suffix}`,
+				{ headers: { "X-ListenAPI-Key": apiKey } },
+			);
 		}),
 	);
 const parseGenreMap = (value: unknown): null | Record<string, string> => {

@@ -404,7 +404,7 @@ describe("music-group.spotify sandbox script", () => {
 	it("reports forbidden tracks as source-limited instead of a complete empty membership", () => {
 		const host = makeHost([], {
 			httpCall: () =>
-				Effect.fail({ message: "HTTP 403", data: { status: 403, body: "Forbidden" } }),
+				Effect.fail({ message: "HTTP 403", data: { status: 403, headers: {}, body: "Forbidden" } }),
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(

@@ -1,8 +1,7 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
-import { decodeJsonResponse } from "../records";
+import { fetchVendorJson } from "./http";
 
 export type OpenLibraryHost = Pick<ScriptHost, "httpCall">;
 
@@ -26,10 +25,4 @@ export const parseDescription = (value: unknown) => {
 };
 
 export const loadOpenLibraryJson = (host: OpenLibraryHost, url: string, errorPrefix: string) =>
-	host.httpCall("GET", url).pipe(
-		Effect.mapError((error) => ({
-			...error,
-			message: error.message || `${errorPrefix} request failed`,
-		})),
-		Effect.flatMap((response) => decodeJsonResponse(response.body, "OpenLibrary")),
-	);
+	fetchVendorJson(host, "OpenLibrary", `${errorPrefix} request failed`, "GET", url);
