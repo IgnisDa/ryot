@@ -40,6 +40,7 @@ export const SANDBOX_SDK_IMPORTS = [
 	SANDBOX_SDK_WORKFLOW_IMPORT,
 	SANDBOX_SDK_FILESYSTEM_IMPORT,
 	SANDBOX_SDK_IMPORT_WIRE_IMPORT,
+	"@ryot-app/plugin-backend-sdk/csv",
 	"@ryot-app/plugin-backend-sdk/driver",
 	"@ryot-app/plugin-backend-sdk/markdown-text",
 	"@ryot-app/plugin-backend-sdk/operation",

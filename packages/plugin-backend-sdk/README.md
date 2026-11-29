@@ -34,6 +34,13 @@ an uncertain external action safe to retry. See the [authoring guide](../plugin-
 Shared plugin sources use the environment-neutral `@ryot-app/plugin-kit/effect` shim. It does not
 export `Effect`; import the sandbox Effect surface in backend-only sources.
 
+## CSV imports
+
+`@ryot-app/plugin-backend-sdk/csv` exports `parseCsvText(text, delimiter?)`. It reads a header row,
+normalizes line endings, skips empty lines, and trims cell values. Omitting the delimiter uses
+Papa Parse's detection. Source-specific header aliases and field validation belong in the plugin.
+The compiler bundles the helper and uses the existing Papa Parse runtime import.
+
 ## Markdown Conversion
 
 `@ryot-app/plugin-backend-sdk/markdown` exports the pure synchronous

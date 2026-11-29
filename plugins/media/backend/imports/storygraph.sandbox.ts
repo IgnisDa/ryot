@@ -1,9 +1,9 @@
+import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { collectMediaCsv } from "./collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
-import { parseCsvText } from "./csv";
 import { normalizeReadCount } from "./helpers";
 import { adaptStorygraphCsv } from "./storygraph";
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
+import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 import { closeTo, objectContaining } from "@ryot-app/testing/matchers";
 
-import { parseCsvText } from "./csv";
 import { adaptStrongAppRows } from "./strong-app";
 
 const indexedRows = (csv: string) =>

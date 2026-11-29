@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { parseCsvText } from "./csv";
+import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
+
 import { adaptOpenScaleRow } from "./open-scale";
 
 const adaptOpenScaleCsv = (csvText: string, timezone: string) => {

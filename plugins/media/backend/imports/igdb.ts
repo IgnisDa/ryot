@@ -1,4 +1,5 @@
-import { parseCsvText } from "./csv";
+import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
+
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import { addCollectionMembership, assertRequiredHeaders, finalizeEntityGroups } from "./helpers";
 import type { MediaImportAdapterFailure } from "./schemas";

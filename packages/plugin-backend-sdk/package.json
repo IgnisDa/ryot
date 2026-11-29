@@ -23,6 +23,10 @@
 			"types": "./src/compression.ts",
 			"default": "./src/compression.ts"
 		},
+		"./csv": {
+			"types": "./src/csv.ts",
+			"default": "./src/csv.ts"
+		},
 		"./driver": {
 			"types": "./src/driver.ts",
 			"default": "./src/driver.ts"

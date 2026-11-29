@@ -49,13 +49,20 @@ it.layer(BunServices.layer)("resolveSandboxRuntimeRegistry", (test) => {
 	);
 });
 
-it.layer(pluginBackendCompilerPlatformLayer)("Markdown runtime imports", (test) => {
+it.layer(pluginBackendCompilerPlatformLayer)("SDK runtime imports", (test) => {
 	test.effect(
-		"bundles literal text into core scripts and externalizes rich conversion",
+		"bundles SDK helpers and keeps their trusted runtime imports",
 		() =>
 			Effect.gen(function* () {
 				const compiled = yield* compilePluginSandboxSourceEntries(
 					{
+						"csv.sandbox.ts": `
+import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
+import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
+export const manifest = defineManifest({ kind: "script", slug: "csv", name: "CSV" });
+export default defineScript({ manifest, input: Schema.String, output: Schema.Int, run: (input) => Effect.succeed(parseCsvText(input).rows.length) });
+`,
 						"rich.sandbox.ts": `
 import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
@@ -72,6 +79,7 @@ export default defineScript({ manifest, input: Schema.String, output: Schema.Str
 `,
 					},
 					[
+						{ kind: "script", entry: "csv.sandbox.ts" },
 						{ kind: "script", entry: "plain.sandbox.ts" },
 						{ kind: "script", entry: "rich.sandbox.ts" },
 					],
@@ -79,6 +87,10 @@ export default defineScript({ manifest, input: Schema.String, output: Schema.Str
 				expect(
 					compiled.map(({ entry, compiled: module }) => [entry, module.manifest.runtimeImports]),
 				).toEqual([
+					[
+						"csv.sandbox.ts",
+						["@ryot-app/plugin-backend-sdk/effect", "@ryot-app/plugin-backend-sdk/papaparse"],
+					],
 					["plain.sandbox.ts", ["@ryot-app/plugin-backend-sdk/effect"]],
 					[
 						"rich.sandbox.ts",

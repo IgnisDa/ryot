@@ -1,3 +1,4 @@
+import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 import { DateTime, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readArtifactRange, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
 import {
@@ -7,7 +8,6 @@ import {
 	genericImportWriteItemSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 
-import { parseCsvText } from "./csv";
 import { adaptHevyRows, hevyWorkoutKey } from "./hevy";
 import { fitnessFailureOperationId } from "./identity";
 import { toMeasurementWriteItem } from "./measurement";

@@ -1,4 +1,5 @@
-import { parseCsvText } from "./csv";
+import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
+
 import { nowIso, parseDateWithFormat } from "./dates";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {

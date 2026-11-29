@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
+import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 import { objectContaining } from "@ryot-app/testing/matchers";
 
 import { buildWorkoutSetEventProperties } from "../../shared/workout-set";
-import { parseCsvText } from "./csv";
 import { adaptHevyRows } from "./hevy";
 
 const indexedRows = (csv: string) =>

@@ -1,5 +1,3 @@
-import { parse } from "@ryot-app/plugin-backend-sdk/papaparse";
-
 const normalizeCsvHeader = (value: string) => value.toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 
 export const readCsvCell = (row: Record<string, string>, aliases: string[]) => {
@@ -36,18 +34,4 @@ export const readOptionalCsvNumber = (row: Record<string, string>, aliases: stri
 		throw new Error(`Could not parse numeric value "${value}"`);
 	}
 	return parsed;
-};
-
-export const parseCsvText = (text: string, delimiter = "") => {
-	const normalized = text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
-	if (normalized.length === 0) {
-		return { rows: [], headers: [] };
-	}
-	const result = parse<Record<string, string>>(normalized, {
-		delimiter,
-		header: true,
-		skipEmptyLines: true,
-		transform: (value) => value.trim(),
-	});
-	return { rows: result.data, headers: result.meta.fields ?? [] };
 };

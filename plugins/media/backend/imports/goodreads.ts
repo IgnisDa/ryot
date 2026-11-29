@@ -1,5 +1,6 @@
+import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
+
 import { isValidIsbn, normalizeIsbn } from "../lib/isbn";
-import { parseCsvText } from "./csv";
 import { nowIso, parseDateWithFormat } from "./dates";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
