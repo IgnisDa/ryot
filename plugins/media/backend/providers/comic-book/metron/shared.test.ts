@@ -50,9 +50,9 @@ describe("comic-book.metron sandbox script", () => {
 						{
 							id: 5,
 							number: "1",
-							cover_date: "2021-04-01",
 							image: "https://img/m.jpg",
 							series: { name: "My Series" },
+							cover_date: "2021-01-01T00:30:00+01:00",
 						},
 					],
 				});
@@ -69,7 +69,7 @@ describe("comic-book.metron sandbox script", () => {
 					expect(configKeys).toEqual(["metronUsername", "metronPassword"]);
 					expect(result).toMatchObject({
 						details: { totalItems: 1, nextPage: null },
-						items: [{ externalId: "5", metadata: [2021], title: "My Series #1" }],
+						items: [{ externalId: "5", metadata: [2020], title: "My Series #1" }],
 					});
 					return undefined;
 				}),

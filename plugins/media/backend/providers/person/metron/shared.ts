@@ -1,25 +1,13 @@
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { numberValue, stringValue } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
-import { getIdentifier, loadMetronJson } from "../../../lib/vendors/metron";
+import { getIdentifier, loadMetronJson, parseMetronYear } from "../../../lib/vendors/metron";
 
 export const manifest = defineManifest({ name: "Metron", kind: "provider", slug: "person.metron" });
-
-const parseYear = (value: unknown) => {
-	const date = stringValue(value);
-	if (!date) {
-		return null;
-	}
-	const parsed = DateTime.make(date);
-	if (Option.isNone(parsed)) {
-		return null;
-	}
-	return DateTime.getPartUtc(parsed.value, "year");
-};
 
 export const search = defineProvider({
 	manifest,
@@ -48,7 +36,7 @@ export const search = defineProvider({
 						return [];
 					}
 					const image = stringValue(record?.["image"]);
-					const birthYear = parseYear(record?.["birth"]);
+					const birthYear = parseMetronYear(record?.["birth"]);
 					return [
 						{
 							externalId,

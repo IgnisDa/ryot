@@ -1,5 +1,5 @@
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
@@ -7,7 +7,12 @@ import { mediaGenreGroups } from "../../../lib/media-genres";
 import { numberValue, stringValue } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { createRoleAccumulator, type RoleRelatedEntity } from "../../../lib/role-accumulator";
-import { getIdentifier, loadMetronJson, type MetronHost } from "../../../lib/vendors/metron";
+import {
+	getIdentifier,
+	loadMetronJson,
+	type MetronHost,
+	parseMetronYear,
+} from "../../../lib/vendors/metron";
 
 export const manifest = defineManifest({
 	name: "Metron",
@@ -21,18 +26,6 @@ const formatIssueTitle = (seriesName: unknown, number: unknown) => {
 	const resolvedSeriesName = stringValue(seriesName) ?? "Unknown Series";
 	const resolvedNumber = stringValue(number);
 	return resolvedNumber ? `${resolvedSeriesName} #${resolvedNumber}` : resolvedSeriesName;
-};
-
-const parsePublishYear = (value: unknown) => {
-	const date = stringValue(value);
-	if (!date) {
-		return null;
-	}
-	const parsed = DateTime.make(date);
-	if (Option.isNone(parsed)) {
-		return null;
-	}
-	return DateTime.getPartUtc(parsed.value, "year");
 };
 
 const parsePublishDate = (value: unknown) => {
@@ -142,7 +135,7 @@ export const search = defineProvider({
 							asRecord(record?.["series"])?.["name"],
 							record?.["number"],
 						);
-						const publishYear = parsePublishYear(record?.["cover_date"]);
+						const publishYear = parseMetronYear(record?.["cover_date"]);
 						return [
 							{
 								title,
@@ -199,8 +192,8 @@ export const details = defineProvider({
 			return {
 				name: title,
 				properties: {
+					publishYear: parseMetronYear(payload["cover_date"]),
 					publishDate: parsePublishDate(payload["cover_date"]),
-					publishYear: parsePublishYear(payload["cover_date"]),
 					pages: pageCount === null ? null : Math.trunc(pageCount),
 					sourceUrl: `https://metron.cloud/issue/${input.externalId}`,
 					description: yield* normalizeRichDescription(payload["desc"], "https://metron.cloud"),

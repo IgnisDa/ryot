@@ -1,5 +1,5 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
 
 import { MediaSandboxError } from "../failures";
 import { decodeJsonResponse, numberValue, stringValue } from "../records";
@@ -12,6 +12,18 @@ export const getIdentifier = (value: unknown) => {
 		return String(Math.trunc(numeric));
 	}
 	return stringValue(value);
+};
+
+export const parseMetronYear = (value: unknown) => {
+	const date = stringValue(value);
+	if (!date) {
+		return null;
+	}
+	const parsed = DateTime.make(date);
+	if (Option.isNone(parsed)) {
+		return null;
+	}
+	return DateTime.getPartUtc(parsed.value, "year");
 };
 
 export const getMetronCredentials = (host: MetronHost) =>
