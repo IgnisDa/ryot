@@ -1,6 +1,5 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
-
-import { IsoTimestamp, NonEmptyString, SubmissionEnvelope } from "./fitness-primitives";
+import { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "@ryot-app/plugin-kit/schema";
 
 export const measurementReadingLogOperationSlug = "measurement-reading-log";
 export const measurementReadingUpdateOperationSlug = "measurement-reading-update";
@@ -11,7 +10,7 @@ export const MEASUREMENT_EVENT_BATCH_SIZE = 100;
 export const MeasurementEntry = Schema.Struct({
 	occurredAt: IsoTimestamp,
 	comment: Schema.optional(Schema.Trim),
-	values: Schema.Array(Schema.Struct({ value: Schema.Finite, metricId: NonEmptyString })).pipe(
+	values: Schema.Array(Schema.Struct({ value: Schema.Finite, metricId: NonBlankString })).pipe(
 		Schema.check(Schema.isMinLength(1)),
 		Schema.check(
 			Schema.makeFilter(
@@ -37,10 +36,10 @@ export type MeasurementReadingLogInput = typeof MeasurementReadingLogInput.Type;
 
 export const MeasurementReadingUpdateInput = Schema.Struct({
 	...MeasurementEntry.fields,
-	entryId: NonEmptyString,
+	entryId: NonBlankString,
 });
 
-export const MeasurementReadingDeleteInput = Schema.Struct({ entryId: NonEmptyString });
+export const MeasurementReadingDeleteInput = Schema.Struct({ entryId: NonBlankString });
 
 export const MeasurementReadingOutput = Schema.Struct({ count: Schema.Int });
 

@@ -1,15 +1,14 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
+import {
+	EntityId,
+	EventId,
+	IsoTimestamp,
+	NonBlankString,
+	SubmissionEnvelope,
+} from "@ryot-app/plugin-kit/schema";
 
 import { exerciseKindSchema } from "./exercise-kinds";
-import {
-	IsoTimestamp,
-	NonEmptyString,
-	NonNegativeInt,
-	NonNegativeNumber,
-	Rpe,
-	SubmissionEnvelope,
-} from "./fitness-primitives";
+import { NonNegativeInt, NonNegativeNumber, Rpe } from "./fitness-primitives";
 import { WorkoutSetMeasurementsSchema } from "./workout-records";
 import { WorkoutEditorMediaSchema, WorkoutSetLotSchema } from "./workout-set";
 
@@ -34,7 +33,7 @@ export const WorkoutEditorSaveMeasurementsSchema = WorkoutSetMeasurementsSchema.
 
 const WorkoutEditorSaveSetSchema = Schema.Struct({
 	occurredAt: IsoTimestamp,
-	clientId: NonEmptyString,
+	clientId: NonBlankString,
 	rpe: Schema.optional(Rpe),
 	setLot: WorkoutSetLotSchema,
 	exerciseKind: exerciseKindSchema,
@@ -47,7 +46,7 @@ const WorkoutEditorSaveSetSchema = Schema.Struct({
 });
 
 const WorkoutEditorTemplateSetSchema = Schema.Struct({
-	clientId: NonEmptyString,
+	clientId: NonBlankString,
 	rpe: Schema.optional(Rpe),
 	setLot: WorkoutSetLotSchema,
 	note: Schema.optional(Schema.String),
@@ -57,7 +56,7 @@ const WorkoutEditorTemplateSetSchema = Schema.Struct({
 
 const WorkoutEditorSupersetSaveSchema = Schema.Struct({
 	color: Schema.String,
-	occurrenceIds: Schema.Array(NonEmptyString),
+	occurrenceIds: Schema.Array(NonBlankString),
 });
 
 const WorkoutEditorWorkoutTargetSchema = Schema.Union([
@@ -75,7 +74,7 @@ const WorkoutEditorWorkoutTargetSchema = Schema.Union([
 	),
 	Schema.Struct({
 		entityId: nonEmptyEntityId,
-		conflictToken: NonEmptyString,
+		conflictToken: NonBlankString,
 		kind: Schema.Literal("update"),
 	}),
 ]);
@@ -84,7 +83,7 @@ const WorkoutEditorTemplateTargetSchema = Schema.Union([
 	Schema.Struct({ kind: Schema.Literal("create") }),
 	Schema.Struct({
 		entityId: nonEmptyEntityId,
-		conflictToken: NonEmptyString,
+		conflictToken: NonBlankString,
 		kind: Schema.Literal("update"),
 	}),
 ]);
@@ -99,7 +98,7 @@ export type WorkoutActiveDurationChange = typeof WorkoutActiveDurationChangeSche
 const saveOccurrence = <Sets extends Schema.Constraint>(set: Sets) =>
 	Schema.Struct({
 		sets: Schema.Array(set),
-		clientId: NonEmptyString,
+		clientId: NonBlankString,
 		exerciseId: nonEmptyEntityId,
 		images: WorkoutEditorMediaSchema,
 		videos: WorkoutEditorMediaSchema,
@@ -108,7 +107,7 @@ const saveOccurrence = <Sets extends Schema.Constraint>(set: Sets) =>
 	});
 
 const WorkoutEditorWorkoutDataSchema = Schema.Struct({
-	name: NonEmptyString,
+	name: NonBlankString,
 	startedAt: IsoTimestamp,
 	kind: Schema.Literal("workout"),
 	images: WorkoutEditorMediaSchema,
@@ -123,7 +122,7 @@ const WorkoutEditorWorkoutDataSchema = Schema.Struct({
 });
 
 const WorkoutEditorTemplateDataSchema = Schema.Struct({
-	name: NonEmptyString,
+	name: NonBlankString,
 	images: WorkoutEditorMediaSchema,
 	kind: Schema.Literal("template"),
 	videos: WorkoutEditorMediaSchema,

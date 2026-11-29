@@ -1,8 +1,8 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+import { EntityId, IsoTimestamp } from "@ryot-app/plugin-kit/schema";
 
 import { exerciseKindSchema } from "./exercise-kinds";
-import { IsoTimestamp, NonNegativeInt, Rpe } from "./fitness-primitives";
+import { NonNegativeInt, Rpe } from "./fitness-primitives";
 import { ExerciseNotesSchema } from "./workout-details-recipes";
 import type { WorkoutActiveDurationChange } from "./workout-editor-operations";
 import type { WorkoutEditorPropertiesSchema } from "./workout-editor-recipes";

@@ -27,6 +27,17 @@ sets those properties and removes every other review key. Ratings are stored 0â€
 the user enters them in. Manifest fields accept plugin-owned descriptive copy. Plugins retain target
 admission, lifecycle hooks, and operation execution.
 
+## Submissions And Imports
+
+Retry-safe operation inputs spread `SubmissionEnvelope.fields` from `@ryot-app/plugin-kit/schema`:
+an `IsoTimestamp` submission time and a nonblank submission ID of at most 96 characters.
+`NonBlankString` rejects whitespace-only text.
+
+Manifest import sources build their input schemas with `@ryot-app/plugin-kit/import-inputs`:
+`uploadInputSchema` declares the upload field with plugin-owned label, hint, description, and file
+extensions; `timezoneUploadInputSchema` adds a required timezone field with plugin-owned label and
+hint. Export documentation links stay plugin-owned.
+
 ## Identity
 
 Set `metadata.packageId` to a permanent `publisher/name` package ID. Each segment is lowercase

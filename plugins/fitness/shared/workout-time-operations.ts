@@ -1,7 +1,6 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+import { EntityId, IsoTimestamp, SubmissionEnvelope } from "@ryot-app/plugin-kit/schema";
 
-import { IsoTimestamp, SubmissionEnvelope } from "./fitness-primitives";
 import { WorkoutActiveDurationChangeSchema } from "./workout-editor-operations";
 
 export const WorkoutTimeCorrectionInputSchema = Schema.Struct({

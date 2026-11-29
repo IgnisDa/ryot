@@ -1,8 +1,12 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
-import { requireReviewContent, ReviewContent } from "@ryot-app/plugin-kit/schema";
+import {
+	requireReviewContent,
+	ReviewContent,
+	SubmissionEnvelope,
+} from "@ryot-app/plugin-kit/schema";
 
 import { MediaPosition, mediaPositionError } from "./consumption";
-import { MediaEventSnapshot, mediaSubmissionFields } from "./media-activity-operations";
+import { MediaEventSnapshot } from "./media-activity-operations";
 
 /** The records a review can be about: one occurrence of consuming its subject. */
 export const mediaReviewConsumptionSlugs = [
@@ -39,7 +43,7 @@ export const reviewPositionError = (
 export type MediaReviewCreateInput = Schema.Schema.Type<typeof MediaReviewCreateInput>;
 
 export const MediaReviewUpdateInput = Schema.Struct({
-	...mediaSubmissionFields,
+	...SubmissionEnvelope.fields,
 	...reviewPositionField,
 	...reviewConsumptionField,
 	...ReviewContent.fields,
@@ -50,7 +54,7 @@ export const MediaReviewUpdateInput = Schema.Struct({
 export type MediaReviewUpdateInput = typeof MediaReviewUpdateInput.Type;
 
 export const MediaReviewDeleteInput = Schema.Struct({
-	...mediaSubmissionFields,
+	...SubmissionEnvelope.fields,
 	eventId: Schema.NonEmptyString,
 });
 

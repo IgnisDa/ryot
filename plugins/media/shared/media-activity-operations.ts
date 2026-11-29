@@ -1,5 +1,11 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
-import { CalendarDate, EntityId } from "@ryot-app/plugin-kit/schema";
+import {
+	CalendarDate,
+	EntityId,
+	IsoTimestamp,
+	NonBlankString,
+	SubmissionEnvelope,
+} from "@ryot-app/plugin-kit/schema";
 
 import { ConsumedOn } from "./consumed-on";
 import { MediaPosition } from "./consumption";
@@ -10,28 +16,12 @@ export const MAX_ACTIVITY_EPISODES = 500;
 
 const MAX_ACTIVITY_DELETE_EVENTS = 500;
 
-const IsoTimestamp = Schema.String.pipe(
-	Schema.check(
-		Schema.makeFilter(
-			(value) => Number.isFinite(Date.parse(value)) || "Expected a valid timestamp",
-		),
-	),
-);
-
-const NonEmptyString = Schema.String.pipe(
-	Schema.check(
-		Schema.makeFilter((value) => value.trim().length > 0 || "Expected a nonblank value"),
-	),
-);
-
 const TimeSpent = Schema.Finite.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0)));
 
 const ProgressPercent = Schema.Finite.pipe(
 	Schema.check(Schema.isGreaterThan(0)),
 	Schema.check(Schema.isLessThanOrEqualTo(100)),
 );
-
-const SubmissionId = NonEmptyString.pipe(Schema.check(Schema.isMaxLength(96)));
 
 export const MediaActivityWhen = Schema.Union([
 	Schema.Struct({ kind: Schema.Literal("now") }),
@@ -49,13 +39,13 @@ export type MediaActivityWhen = typeof MediaActivityWhen.Type;
 export const MediaActivityEntry = Schema.Union([
 	Schema.Struct({
 		when: MediaActivityWhen,
-		entityId: NonEmptyString,
+		entityId: NonBlankString,
 		kind: Schema.Literal("complete"),
 		timeSpent: Schema.optional(TimeSpent),
 		consumedOn: Schema.optional(ConsumedOn),
 	}),
 	Schema.Struct({
-		entityId: NonEmptyString,
+		entityId: NonBlankString,
 		kind: Schema.Literal("progress"),
 		timeSpent: Schema.optional(TimeSpent),
 		consumedOn: Schema.optional(ConsumedOn),
@@ -74,16 +64,16 @@ export const MediaActivityEntry = Schema.Union([
 		),
 	),
 	Schema.Struct({
-		entityId: NonEmptyString,
+		entityId: NonBlankString,
 		kind: Schema.Literal("status"),
 		status: Schema.Literals(mediaActivityStatuses),
 	}),
 	Schema.Struct({
 		when: MediaActivityWhen,
-		parentEntityId: NonEmptyString,
+		parentEntityId: NonBlankString,
 		kind: Schema.Literal("episodes"),
 		consumedOn: Schema.optional(ConsumedOn),
-		episodeEntityIds: Schema.Array(NonEmptyString).pipe(
+		episodeEntityIds: Schema.Array(NonBlankString).pipe(
 			Schema.check(Schema.isMinLength(1)),
 			Schema.check(Schema.isMaxLength(MAX_ACTIVITY_EPISODES)),
 			Schema.check(Schema.isUnique()),
@@ -105,9 +95,8 @@ const whenIsOrdered = (when: MediaActivityWhen | MediaActivityEditWhen, submitte
 };
 
 export const MediaActivityLogInput = Schema.Struct({
+	...SubmissionEnvelope.fields,
 	entry: MediaActivityEntry,
-	submittedAt: IsoTimestamp,
-	submissionId: SubmissionId,
 }).pipe(
 	Schema.check(
 		Schema.makeFilter(({ entry, submittedAt }) =>
@@ -139,8 +128,6 @@ const MediaActivityEditWhen = Schema.Union([
 
 type MediaActivityEditWhen = typeof MediaActivityEditWhen.Type;
 
-export const mediaSubmissionFields = { submittedAt: IsoTimestamp, submissionId: SubmissionId };
-
 export const MediaEventSnapshot = Schema.Struct({
 	entityId: EntityId,
 	occurredAt: IsoTimestamp,
@@ -157,7 +144,7 @@ export type MediaEventSnapshot = typeof MediaEventSnapshot.Type;
 export const MediaActivityPatch = Schema.Struct({
 	position: Schema.optional(MediaPosition),
 	when: Schema.optional(MediaActivityEditWhen),
-	episodeEntityId: Schema.optional(NonEmptyString),
+	episodeEntityId: Schema.optional(NonBlankString),
 	timeSpent: Schema.optional(Schema.NullOr(TimeSpent)),
 	consumedOn: Schema.optional(Schema.NullOr(ConsumedOn)),
 	progressPercent: Schema.optional(Schema.NullOr(ProgressPercent)),
@@ -181,8 +168,8 @@ export const MediaActivityPatch = Schema.Struct({
 export type MediaActivityPatch = typeof MediaActivityPatch.Type;
 
 export const MediaActivityUpdateInput = Schema.Struct({
-	...mediaSubmissionFields,
-	eventId: NonEmptyString,
+	...SubmissionEnvelope.fields,
+	eventId: NonBlankString,
 	patch: MediaActivityPatch,
 	expected: MediaEventSnapshot,
 }).pipe(
@@ -199,9 +186,9 @@ export const MediaActivityUpdateInput = Schema.Struct({
 export type MediaActivityUpdateInput = typeof MediaActivityUpdateInput.Type;
 
 export const MediaActivityDeleteInput = Schema.Struct({
-	...mediaSubmissionFields,
+	...SubmissionEnvelope.fields,
 	expected: Schema.optional(MediaEventSnapshot),
-	eventIds: Schema.Array(NonEmptyString).pipe(
+	eventIds: Schema.Array(NonBlankString).pipe(
 		Schema.check(Schema.isMinLength(1)),
 		Schema.check(Schema.isMaxLength(MAX_ACTIVITY_DELETE_EVENTS)),
 		Schema.check(Schema.isUnique()),

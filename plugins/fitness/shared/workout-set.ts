@@ -1,8 +1,13 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
-import { LocalAssetLocator, RemoteAssetLocator, S3AssetLocator } from "@ryot-app/plugin-kit/schema";
+import {
+	IsoTimestamp,
+	LocalAssetLocator,
+	RemoteAssetLocator,
+	S3AssetLocator,
+} from "@ryot-app/plugin-kit/schema";
 
 import { type ExerciseKind, exerciseKindSchema } from "./exercise-kinds";
-import { IsoTimestamp, NonNegativeInt, Rpe } from "./fitness-primitives";
+import { NonNegativeInt, Rpe } from "./fitness-primitives";
 import { WorkoutSetMeasurementsSchema } from "./workout-records";
 
 export const workoutSetLots = ["normal", "warm_up", "drop", "failure"] as const;

@@ -1,6 +1,6 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
+import { NonBlankString } from "@ryot-app/plugin-kit/schema";
 
-import { NonEmptyString } from "./fitness-primitives";
 import { measurementMetricKey, measurementMetricUnit } from "./measurement-metrics";
 
 export const measurementMetricCreateOperationSlug = "measurement-metric-create";
@@ -33,7 +33,7 @@ export const MeasurementMetricCreateOutput = Schema.Struct({});
 
 export const MeasurementMetricPinInput = Schema.Struct({
 	pinned: Schema.Boolean,
-	metricId: NonEmptyString,
+	metricId: NonBlankString,
 });
 
 export type MeasurementMetricPinInput = typeof MeasurementMetricPinInput.Type;

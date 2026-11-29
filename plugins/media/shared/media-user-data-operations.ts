@@ -1,19 +1,19 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
+import { SubmissionEnvelope } from "@ryot-app/plugin-kit/schema";
 
-import { mediaSubmissionFields } from "./media-activity-operations";
 import { mediaLibraryMemberEntitySchemaSlugs } from "./media-schema-slugs";
 
 const MediaLibraryMemberEntitySchemaSlug = Schema.Literals(mediaLibraryMemberEntitySchemaSlugs);
 
 export const MediaUserDataInput = Schema.Union([
 	Schema.Struct({
-		...mediaSubmissionFields,
+		...SubmissionEnvelope.fields,
 		entityId: Schema.NonEmptyString,
 		action: Schema.Literal("remove"),
 		entitySchemaSlug: MediaLibraryMemberEntitySchemaSlug,
 	}),
 	Schema.Struct({
-		...mediaSubmissionFields,
+		...SubmissionEnvelope.fields,
 		action: Schema.Literal("merge"),
 		mergeFrom: Schema.NonEmptyString,
 		mergeInto: Schema.NonEmptyString,
@@ -26,11 +26,11 @@ export type MediaUserDataInput = typeof MediaUserDataInput.Type;
 export type MediaUserDataAction =
 	| Omit<
 			Extract<MediaUserDataInput, { readonly action: "merge" }>,
-			keyof typeof mediaSubmissionFields
+			keyof typeof SubmissionEnvelope.fields
 	  >
 	| Omit<
 			Extract<MediaUserDataInput, { readonly action: "remove" }>,
-			keyof typeof mediaSubmissionFields
+			keyof typeof SubmissionEnvelope.fields
 	  >;
 
 export const MediaUserDataOutput = Schema.Struct({});

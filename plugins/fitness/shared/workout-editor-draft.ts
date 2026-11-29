@@ -1,8 +1,8 @@
 import { Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
+import { EntityId, EventId, IsoTimestamp, NonBlankString } from "@ryot-app/plugin-kit/schema";
 
 import { exerciseKindSchema } from "./exercise-kinds";
-import { IsoTimestamp, NonEmptyString, NonNegativeNumber } from "./fitness-primitives";
+import { NonNegativeNumber } from "./fitness-primitives";
 import { SupersetColorSchema } from "./superset-colors";
 import { decodeWorkoutEditorJson, encodeWorkoutEditorJson } from "./workout-editor-codec";
 import { WorkoutEditorSaveInputSchema } from "./workout-editor-operations";
@@ -24,7 +24,7 @@ export const WorkoutEditorModeSchema = Schema.Union([
 	}),
 	Schema.Struct({
 		entityId: nonEmptyEntityId,
-		conflictToken: NonEmptyString,
+		conflictToken: NonBlankString,
 		kind: Schema.Literal("historical"),
 	}),
 	Schema.Struct({
@@ -33,7 +33,7 @@ export const WorkoutEditorModeSchema = Schema.Union([
 	}),
 	Schema.Struct({
 		entityId: nonEmptyEntityId,
-		conflictToken: NonEmptyString,
+		conflictToken: NonBlankString,
 		kind: Schema.Literal("template-edit"),
 	}),
 ]);
@@ -56,7 +56,7 @@ export const WorkoutEditorRestChoiceSchema = Schema.Union([
 ]);
 
 export const WorkoutEditorSetSchema = Schema.Struct({
-	clientId: NonEmptyString,
+	clientId: NonBlankString,
 	included: Schema.Boolean,
 	setLot: WorkoutSetLotSchema,
 	exerciseKind: exerciseKindSchema,
@@ -74,7 +74,7 @@ export const WorkoutEditorSetSchema = Schema.Struct({
 });
 
 export const WorkoutEditorOccurrenceSchema = Schema.Struct({
-	clientId: NonEmptyString,
+	clientId: NonBlankString,
 	isCollapsed: Schema.Boolean,
 	exerciseId: nonEmptyEntityId,
 	exerciseKind: exerciseKindSchema,
@@ -87,16 +87,16 @@ export const WorkoutEditorOccurrenceSchema = Schema.Struct({
 });
 
 export const WorkoutEditorSupersetSchema = Schema.Struct({
-	clientId: NonEmptyString,
+	clientId: NonBlankString,
 	color: SupersetColorSchema,
-	occurrenceIds: Schema.Array(NonEmptyString),
+	occurrenceIds: Schema.Array(NonBlankString),
 });
 
 export const WorkoutEditorCountdownSchema = Schema.Struct({
-	setId: NonEmptyString,
+	setId: NonBlankString,
 	deadline: IsoTimestamp,
-	clientId: NonEmptyString,
-	occurrenceId: NonEmptyString,
+	clientId: NonBlankString,
+	occurrenceId: NonBlankString,
 	exerciseId: nonEmptyEntityId,
 	durationSeconds: NonNegativeNumber,
 	pausedRemainingSeconds: Schema.optional(NonNegativeNumber),
@@ -104,7 +104,7 @@ export const WorkoutEditorCountdownSchema = Schema.Struct({
 
 export const WorkoutEditorDraftSchema = Schema.Struct({
 	name: Schema.String,
-	draftId: NonEmptyString,
+	draftId: NonBlankString,
 	mode: WorkoutEditorModeSchema,
 	images: WorkoutEditorMediaSchema,
 	videos: WorkoutEditorMediaSchema,
@@ -112,12 +112,12 @@ export const WorkoutEditorDraftSchema = Schema.Struct({
 	endedAt: Schema.optional(IsoTimestamp),
 	comment: Schema.optional(Schema.String),
 	startedAt: Schema.optional(IsoTimestamp),
-	activeSetId: Schema.optional(NonEmptyString),
+	activeSetId: Schema.optional(NonBlankString),
 	caloriesBurnt: Schema.optional(Schema.String),
 	kind: Schema.Literal("fitness-workout-editor"),
 	stopwatchStartedAt: Schema.optional(IsoTimestamp),
 	activeDuration: Schema.optional(NonNegativeNumber),
-	activeOccurrenceId: Schema.optional(NonEmptyString),
+	activeOccurrenceId: Schema.optional(NonBlankString),
 	supersets: Schema.Array(WorkoutEditorSupersetSchema),
 	activeDurationStartedAt: Schema.optional(IsoTimestamp),
 	occurrences: Schema.Array(WorkoutEditorOccurrenceSchema),
@@ -129,9 +129,9 @@ export const WorkoutEditorDraftSchema = Schema.Struct({
 	localPreferences: Schema.optional(WorkoutEditorLocalPreferencesSchema),
 	pendingRest: Schema.optional(
 		Schema.Struct({
-			setId: NonEmptyString,
+			setId: NonBlankString,
 			seconds: NonNegativeNumber,
-			occurrenceId: NonEmptyString,
+			occurrenceId: NonBlankString,
 			exerciseId: nonEmptyEntityId,
 		}),
 	),
