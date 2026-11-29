@@ -5,18 +5,13 @@ import { ProviderEntityInternalError } from "@ryot-app/contract/modules/entity-p
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { DatabaseSessionStateError } from "#platform/db/session";
-
 import { ProviderEntitySearchService } from "./search-service";
 import { EntityImportService } from "./service";
 
-const mapProviderEntityDbError = <A, E, R>(
-	effect: Effect.Effect<A, E | DbError | DatabaseSessionStateError, R>,
-) =>
+const mapProviderEntityDbError = <A, E, R>(effect: Effect.Effect<A, E | DbError, R>) =>
 	effect.pipe(
 		Effect.catchIf(
-			(error): error is DbError | DatabaseSessionStateError =>
-				error instanceof DbError || error instanceof DatabaseSessionStateError,
+			(error): error is DbError => error instanceof DbError,
 			(error) =>
 				Effect.logError("provider entity request failed", error).pipe(
 					Effect.andThen(new ProviderEntityInternalError({ reason: { code: "unexpected-error" } })),
