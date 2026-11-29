@@ -120,13 +120,6 @@ for (const mode of ["removal", "quarantine"] as const) {
 							scope: ingestionTestScope,
 							retirementPolicy:
 								mode === "quarantine" ? { reason, kind: "quarantine" } : { kind: "removal" },
-							confirm: () =>
-								Effect.sync(() => {
-									expect(applied).toBe(true);
-									expect(run.status).toBe("cancelling");
-									expect(run.pins).not.toBeNull();
-									events.push("confirm");
-								}),
 							reconcile: () =>
 								Effect.sync(() => {
 									expect(events).toEqual(
@@ -148,7 +141,6 @@ for (const mode of ["removal", "quarantine"] as const) {
 							"waiting",
 							"join",
 							"reconcile",
-							"confirm",
 							"close-activities",
 							"cancelled",
 							"delete-bytes",
@@ -161,7 +153,6 @@ for (const mode of ["removal", "quarantine"] as const) {
 						expect(events).toEqual([
 							"interrupt",
 							"reconcile",
-							"confirm",
 							"close-activities",
 							"cancelled",
 							"waiting",

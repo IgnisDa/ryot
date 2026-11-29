@@ -35,7 +35,7 @@ import {
 import { DataImportAdmission } from "#modules/imports/data-admission";
 import { IngestionExecution } from "#modules/imports/execution-service";
 import { ingestionTestRun, ingestionTestScope } from "#modules/imports/ingestion.test-support";
-import { ImportsRepository } from "#modules/imports/repository";
+import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
 import { IngestionRetirement } from "#modules/imports/retirement-service";
 import { ImportsService } from "#modules/imports/service";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
@@ -58,7 +58,6 @@ import {
 } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { IntegrationIngestion } from "./ingestion";
 import { type IntegrationRecord, IntegrationsRepository } from "./repository";
 import { IntegrationsService, validateProgressThresholds } from "./service";
 import { makeIntegration, makeRun, testWebhookToken } from "./test-support";
@@ -158,7 +157,6 @@ class FakeIntegrationDependencies extends Context.Service<
 const mockRepository = Layer.mock(IntegrationsRepository);
 const mockCatalog = Layer.mock(IntegrationProviderCatalog);
 const mockImports = Layer.mock(ImportsService);
-const mockImportRepository = Layer.mock(ImportsRepository);
 const mockOAuthConnections = Layer.mock(OAuthConnectionsService);
 const mockReadiness = Layer.mock(IngestionReadinessService);
 const mockDataAdmission = Layer.mock(DataImportAdmission);
@@ -176,7 +174,6 @@ const makeServiceLayer = (options: {
 		readiness?: MockOverrides<typeof mockReadiness>;
 		repository?: MockOverrides<typeof mockRepository>;
 		dataAdmission?: MockOverrides<typeof mockDataAdmission>;
-		importRepository?: MockOverrides<typeof mockImportRepository>;
 	};
 }) =>
 	integrationsServiceLayer.pipe(
@@ -217,7 +214,6 @@ const makeServiceLayer = (options: {
 								storedIntegration: Ref.get(stored),
 							}),
 							mockImports(dependencies.imports ?? {}),
-							mockImportRepository(dependencies.importRepository ?? {}),
 							mockOAuthConnections({ bindIntegrationSettings: () => Effect.void }),
 							mockCatalog(dependencies.catalog ?? {}),
 							mockReadiness(dependencies.readiness ?? {}),
@@ -760,13 +756,10 @@ describe("releaseRecoveryRun", () => {
 					repository: { isUserDisabled: () => Effect.succeed(true) },
 					ingestion: {
 						expire: () => Effect.succeed(false),
+						cancel: (input) => record("cancel", input).pipe(Effect.as(status !== "cancelling")),
 						settle: (input, terminal) =>
 							record("settle", { scope: input, status: terminal }).pipe(Effect.as(true)),
-					},
-					importRepository: {
-						cancelIngestion: (input) =>
-							record("cancel", input).pipe(Effect.as(status !== "cancelling")),
-						getIngestionRunControl: () =>
+						runControl: () =>
 							Effect.succeed(
 								ingestionTestRun({
 									status,
@@ -798,9 +791,10 @@ describe("releaseRecoveryRun", () => {
 		makeServiceLayer({
 			dependencies: () => ({
 				repository: { isUserDisabled: () => Effect.succeed(false) },
-				ingestion: { expire: () => Effect.succeed(false), inputReady: () => Effect.succeed(true) },
-				importRepository: {
-					getIngestionRunControl: () => Effect.succeed(ingestionTestRun({ status: "pending" })),
+				ingestion: {
+					expire: () => Effect.succeed(false),
+					inputReady: () => Effect.succeed(true),
+					runControl: () => Effect.succeed(ingestionTestRun({ status: "pending" })),
 				},
 			}),
 		}),

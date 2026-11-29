@@ -20,6 +20,17 @@ import { ImportsRepository } from "./repository";
 import { ImportRunError } from "./runtime/workflow-errors";
 import { ImportWorkflowPinning } from "./workflow-pinning";
 
+export type IngestionSettlementStatus = "failed" | "completed" | "cancelled";
+
+const retirementPolicy = (
+	run: Pick<IngestionRun, "failureReason">,
+	requested?: PluginIngestionRetirementPolicy,
+): PluginIngestionRetirementPolicy =>
+	requested ??
+	(run.failureReason?.code === "package-identity-conflict"
+		? { kind: "quarantine", reason: { ...run.failureReason, code: "package-identity-conflict" } }
+		: { kind: "removal" });
+
 export class IngestionExecution extends Context.Service<IngestionExecution>()(
 	"@ryot-app/kernel-backend/modules/imports/execution-service/IngestionExecution",
 	{
@@ -85,38 +96,26 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 				}
 				yield* repository.releaseIngestionPins(scope);
 			});
-			const settle = Effect.fn("IngestionExecution.settle")(function* <
+			/** Stops the run's writer and applies its batches; null when the run needs no settlement. */
+			const prepareSettlement = Effect.fn("IngestionExecution.prepareSettlement")(function* <
 				E,
 				R,
-				ConfirmationError = never,
-				ConfirmationServices = never,
 			>(input: {
 				scope: IngestionScope;
-				failureReason?: ImportRunFailureReason;
-				status: "failed" | "completed" | "cancelled";
+				status: IngestionSettlementStatus;
 				retirementPolicy?: PluginIngestionRetirementPolicy;
 				reconcile: (batch: IngestionBatch) => Effect.Effect<IngestionSummary, E, R>;
-				confirm?: (
-					batch: IngestionBatch,
-				) => Effect.Effect<void, ConfirmationError, ConfirmationServices>;
 			}) {
 				const run = yield* repository.getIngestionRunControl(input.scope);
 				if (!run) {
-					return false;
+					return null;
 				}
-				const policy: PluginIngestionRetirementPolicy =
-					input.retirementPolicy ??
-					(run.failureReason?.code === "package-identity-conflict"
-						? {
-								kind: "quarantine",
-								reason: { ...run.failureReason, code: "package-identity-conflict" },
-							}
-						: { kind: "removal" });
+				const policy = retirementPolicy(run, input.retirementPolicy);
 				if (isTerminalImportRunStatus(run.status)) {
 					if (policy.kind === "removal") {
 						yield* cleanup(input.scope);
 					}
-					return false;
+					return null;
 				}
 				const requestedStatus =
 					input.status === "completed" &&
@@ -142,14 +141,25 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 					if (data.state !== "applied") {
 						yield* input.reconcile(data);
 					}
-					if (input.confirm) {
-						yield* input.confirm(data);
-					}
 				}
+				return requestedStatus;
+			});
+			/** Records the status a prepared settlement requested, unless another transition won. */
+			const finishSettlement = Effect.fn("IngestionExecution.finishSettlement")(function* (input: {
+				scope: IngestionScope;
+				status: IngestionSettlementStatus;
+				failureReason?: ImportRunFailureReason;
+				retirementPolicy?: PluginIngestionRetirementPolicy;
+			}) {
+				const run = yield* repository.getIngestionRunControl(input.scope);
+				if (!run) {
+					return false;
+				}
+				const policy = retirementPolicy(run, input.retirementPolicy);
 				const finishedAt = yield* DateTime.nowAsDate;
 				const settled = yield* database.transaction(
 					Effect.gen(function* () {
-						const status = yield* repository.finishActivities(input.scope, requestedStatus);
+						const status = yield* repository.finishActivities(input.scope, input.status);
 						if (status === null) {
 							return false;
 						}
@@ -184,6 +194,16 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 					yield* cleanup(input.scope);
 				}
 				return settled;
+			});
+			const settle = Effect.fn("IngestionExecution.settle")(function* <E, R>(input: {
+				scope: IngestionScope;
+				status: IngestionSettlementStatus;
+				failureReason?: ImportRunFailureReason;
+				retirementPolicy?: PluginIngestionRetirementPolicy;
+				reconcile: (batch: IngestionBatch) => Effect.Effect<IngestionSummary, E, R>;
+			}) {
+				const status = yield* prepareSettlement(input);
+				return status === null ? false : yield* finishSettlement({ ...input, status });
 			});
 			const deleteReport = Effect.fn("IngestionExecution.deleteReport")(function* (
 				scope: IngestionScope,
@@ -222,7 +242,15 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 				yield* captures.retire(scope);
 				return yield* database.transaction(repository.abortAdmission(scope));
 			});
-			return { settle, retire, cleanup, deleteReport, abortAdmission };
+			return {
+				settle,
+				retire,
+				cleanup,
+				deleteReport,
+				abortAdmission,
+				finishSettlement,
+				prepareSettlement,
+			};
 		}),
 	},
 ) {

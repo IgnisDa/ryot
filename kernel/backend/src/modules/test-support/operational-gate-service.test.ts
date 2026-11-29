@@ -144,6 +144,8 @@ const workflowLoadLayer = (options: { database?: Layer.Layer<DatabaseSession> } 
 							cleanup: () => Effect.die("unused"),
 							deleteReport: () => Effect.die("unused"),
 							abortAdmission: () => Effect.die("unused"),
+							finishSettlement: () => Effect.die("unused"),
+							prepareSettlement: () => Effect.die("unused"),
 							settle: (input) =>
 								Ref.update(updates, (all) => [
 									...all,

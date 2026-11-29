@@ -83,7 +83,8 @@ const rootCase = (
 			}),
 			Layer.mock(IngestionExecution)({
 				cleanup: () => Effect.void,
-				settle: (input) =>
+				prepareSettlement: (input) => Effect.succeed(input.status),
+				finishSettlement: (input) =>
 					Effect.sync(() => {
 						settlements.push(input.status);
 						run = { ...run, status: input.status };

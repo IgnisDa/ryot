@@ -1,7 +1,7 @@
 import type { ImportRunId } from "@ryot-app/contract/schema/brands";
 import { DateTime, Effect } from "effect";
 
-import { ImportsRepository } from "#modules/imports/repository";
+import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
 
 import { isIntegrationSourceFailure } from "./health";
 import { type IntegrationRecord, IntegrationsRepository } from "./repository";
@@ -9,11 +9,11 @@ import { IntegrationsService } from "./service";
 
 export const finalizeIntegrationRun = Effect.fn("integrationsWorker.finalizeIntegrationRun")(
 	function* (integration: IntegrationRecord, runId: ImportRunId) {
-		const repository = yield* ImportsRepository;
+		const ingestion = yield* IntegrationIngestion;
 		const integrationsService = yield* IntegrationsService;
 		const integrations = yield* IntegrationsRepository;
 
-		const run = yield* repository.getRunById({ runId, userId: integration.userId });
+		const run = yield* ingestion.findRun({ runId, userId: integration.userId });
 		if (run?.status === "completed" && run.finishedAt !== null) {
 			yield* integrationsService.recordRunFinished({
 				userId: integration.userId,

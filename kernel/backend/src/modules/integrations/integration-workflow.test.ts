@@ -27,13 +27,16 @@ import {
 	ingestionTestSource,
 	unusedDataImportServices,
 } from "#modules/imports/ingestion.test-support";
+import {
+	IntegrationConfirmationError,
+	IntegrationIngestion,
+} from "#modules/imports/integration-ingestion";
 import { ImportsRepository } from "#modules/imports/repository";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { ActivityBody } from "#platform/workflow/scope";
 import { makeWorkflowEngine, workflowAccountsTestLayer } from "#testing/effect";
 
-import { IntegrationConfirmationError, IntegrationIngestion } from "./ingestion";
 import { ProcessIntegrationRunWorkflow } from "./integration-workflow";
 import { runIntegrationRunWorkflow } from "./integration-workflow-live";
 import { IntegrationsRepository } from "./repository";
@@ -90,46 +93,45 @@ const rootCase = (
 						Effect.map(Effect.exit(activity.execute), (exit) => new Workflow.Complete({ exit })),
 				}),
 			),
-			Layer.mock(ImportsRepository)({
-				getIngestionRunControl: () => Effect.sync(() => run),
-				recordIssue: (_scope, issue) =>
+			Layer.mock(ImportsRepository)({}),
+			Layer.mock(IngestionExecution)({
+				prepareSettlement: (input) => Effect.succeed(input.status),
+				finishSettlement: (input) =>
+					Effect.sync(() => {
+						settlements.push(input.status);
+						reasons.push(input.failureReason);
+						run = { ...run, status: input.status };
+						options.settle?.();
+						return true;
+					}),
+			}),
+			Layer.mock(IntegrationIngestion)({
+				cleanup: () => Effect.void,
+				runControl: () => Effect.sync(() => run),
+				confirmBatches: () => options.beforeSettle?.() ?? Effect.void,
+				recordSourceIssue: (_scope, issue) =>
 					Effect.sync(() => {
 						issues.push(issue);
 						return true;
 					}),
-				getRunById: () =>
+				recoverInput: () =>
+					Effect.succeed({
+						...ingestionTestSource,
+						sourcePayload: { ...ingestionTestSource.sourcePayload, integrationContext: {} },
+					}),
+				findRun: () =>
 					Effect.sync(() => ({
 						...makeRun(run.status === "failed" ? "failed" : "completed"),
 						status: run.status,
 						finishedAt: "2026-06-17T12:00:00.000Z",
 					})),
-				startIntegrationIngestion: () =>
+				start: () =>
 					(options.start ? options.start(payload.runId) : Effect.succeed(true)).pipe(
 						Effect.tap((started) =>
 							Effect.sync(() => {
 								if (started) {
 									run = { ...run, status: "running" };
 								}
-							}),
-						),
-					),
-			}),
-			Layer.mock(IngestionExecution)({ cleanup: () => Effect.void }),
-			Layer.mock(IntegrationIngestion)({
-				recoverInput: () =>
-					Effect.succeed({
-						...ingestionTestSource,
-						sourcePayload: { ...ingestionTestSource.sourcePayload, integrationContext: {} },
-					}),
-				settle: (_scope, requested, reason) =>
-					(options.beforeSettle ? options.beforeSettle() : Effect.void).pipe(
-						Effect.andThen(
-							Effect.sync(() => {
-								settlements.push(requested);
-								reasons.push(reason);
-								run = { ...run, status: requested };
-								options.settle?.();
-								return true;
 							}),
 						),
 					),

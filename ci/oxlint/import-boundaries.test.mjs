@@ -38,6 +38,17 @@ const fixtures = {
 		"@ryot-app/kernel-backend/modules/scripts/plugin-load.test-support",
 		"../backend/scripts/search",
 	],
+	"kernel/backend/src/modules/integrations/allowed.ts": [
+		"#modules/imports/integration-ingestion",
+		"../imports/ingestion-lifecycle",
+		"#modules/imports/runtime/recovery-cursor",
+	],
+	"kernel/backend/src/modules/integrations/allowed.test.ts": ["#modules/imports/repository"],
+	"kernel/backend/src/modules/integrations/restricted.ts": [
+		"#modules/imports/repository",
+		"#modules/imports/runtime/source-state-store",
+		"../imports/execution-service",
+	],
 	"kernel/backend/src/platform/workflow/restricted.ts": [
 		"#modules/entities/service",
 		"#boot/layers",

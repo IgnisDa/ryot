@@ -12,6 +12,7 @@ import { TestClock } from "effect/testing";
 
 import { IngestionCaptures } from "#modules/imports/capture-service";
 import { IngestionExecution } from "#modules/imports/execution-service";
+import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
 import { ImportsRepository } from "#modules/imports/repository";
 import type { IngestionRecoveryCursor } from "#modules/imports/runtime/recovery-cursor";
 import { ImportSourceStateStore } from "#modules/imports/runtime/source-state-store";
@@ -24,7 +25,6 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { IntegrationIngestion } from "./ingestion";
 import { makeIntegration } from "./test-support";
 
 layer(

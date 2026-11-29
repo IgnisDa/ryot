@@ -10,9 +10,7 @@ import type { ImportRunId, UserId } from "@ryot-app/contract/schema/brands";
 import { EntityId, RelationshipId } from "@ryot-app/contract/schema/brands";
 import { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
 import { stableStringify } from "@ryot-app/ts-utils/json";
-import { Cause, DateTime, Effect, Result, Schema } from "effect";
-import { Workflow } from "effect/workflow";
-import { WorkflowInstance } from "effect/workflow/WorkflowEngine";
+import { DateTime, Effect, Result, Schema } from "effect";
 
 import { requiredReference, rewritePropertyReferences } from "#modules/backups/data-references";
 import { type Changes, eventCreateChange } from "#modules/changes/changes";
@@ -38,6 +36,7 @@ import {
 	GenericImportProviderError,
 	resolveProviderEntity,
 } from "./generic-import-workflow";
+import { makeIngestionLifecycle } from "./ingestion-lifecycle";
 import { ingestionItemIdentity, ingestionOperationCommand } from "./outcomes";
 import { ImportsRepository } from "./repository";
 import { ImportRunError, toWorkflowError } from "./runtime/workflow-errors";
@@ -145,25 +144,16 @@ export const runDataImportWorkflow = Effect.fn("runDataImportWorkflow")(
 			}
 			return yield* Effect.void;
 		}
-		const cancel = makeActivity({
-			error: ImportRunError,
-			name: "cancel-data-import",
-			execute: Effect.gen(function* () {
-				if (ownsSettlement) {
-					yield* execution.settle({
-						scope,
-						status: "cancelled",
-						reconcile: (batch) => reconcileDataIngestionBatch(scope, batch),
-					});
-				}
-			}).pipe(Effect.mapError(toWorkflowError)),
+		const lifecycle = makeIngestionLifecycle({
+			scope,
+			release: Effect.void,
+			failureMessage: "Data import failed",
+			failureReason: { code: "input-transformation-failed" },
+			reconcile: (batch) => reconcileDataIngestionBatch(scope, batch),
 		});
+		const cancel = ownsSettlement ? lifecycle.settle("cancelled") : Effect.void;
 		if (ownsSettlement) {
-			yield* Workflow.addFinalizer(() =>
-				Effect.flatMap(WorkflowInstance, (instance) =>
-					instance.interrupted ? cancel.pipe(Effect.catchCause(Effect.logError)) : Effect.void,
-				),
-			);
+			yield* lifecycle.settleOnInterrupt;
 		}
 		const execute = Effect.gen(function* () {
 			const start =
@@ -392,55 +382,11 @@ export const runDataImportWorkflow = Effect.fn("runDataImportWorkflow")(
 				segmentIndex++;
 			}
 			yield* database.transaction(repository.sealCollection(scope));
-			if (!ownsSettlement) {
-				return;
-			}
-			const settlement = yield* makeActivity({
-				error: ImportRunError,
-				success: Schema.Boolean,
-				name: "finish-data-import",
-				execute: execution
-					.settle({
-						scope,
-						status: "completed",
-						reconcile: (batch) => reconcileDataIngestionBatch(scope, batch),
-					})
-					.pipe(Effect.mapError(toWorkflowError)),
-			});
-			if (
-				!settlement &&
-				(yield* repository.getIngestionRunControl(scope))?.status === "cancelling"
-			) {
-				yield* cancel;
+			if (ownsSettlement) {
+				yield* lifecycle.settle("completed");
 			}
 		});
-		yield* execute.pipe(
-			Effect.catchCause((cause) =>
-				Effect.flatMap(WorkflowInstance, (instance) => {
-					if (!ownsSettlement) {
-						return Effect.failCause(cause);
-					}
-					if (instance.suspended && Cause.hasInterruptsOnly(cause)) {
-						return Effect.failCause(cause);
-					}
-					return makeActivity({
-						error: ImportRunError,
-						name: "fail-data-import",
-						execute: Effect.gen(function* () {
-							yield* Effect.logError("Data import failed", cause);
-							yield* execution.settle({
-								scope,
-								status: "failed",
-								reconcile: (batch) => reconcileDataIngestionBatch(scope, batch),
-								failureReason: toWorkflowError(Cause.squash(cause)).reason ?? {
-									code: "input-transformation-failed",
-								},
-							});
-						}).pipe(Effect.mapError(toWorkflowError)),
-					});
-				}),
-			),
-		);
+		yield* ownsSettlement ? lifecycle.settleOnFailure(execute) : execute;
 		return yield* Effect.void;
 	},
 	(effect) => effect.pipe(Effect.mapError(toWorkflowError)),

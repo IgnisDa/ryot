@@ -1,12 +1,9 @@
-import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
 import { isTerminalImportRunStatus } from "@ryot-app/contract/modules/imports/schemas";
 import { JsonValue } from "@ryot-app/contract/schema/json";
 import { genericImportWorkflowInputSchema } from "@ryot-app/plugin-backend-sdk/imports";
 import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
 import { stableStringify } from "@ryot-app/ts-utils/json";
-import { Cause, DateTime, Effect, Schema } from "effect";
-import { Workflow } from "effect/workflow";
-import { WorkflowInstance } from "effect/workflow/WorkflowEngine";
+import { DateTime, Effect, Schema } from "effect";
 
 import { admitWorkflow } from "#modules/mutations/workflow-dispatch";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
@@ -15,6 +12,7 @@ import { makeActivity } from "#platform/workflow/scope";
 import { reconcileGenericIngestionBatch } from "./batch-results";
 import { IngestionCaptures } from "./capture-service";
 import { IngestionExecution } from "./execution-service";
+import { makeIngestionLifecycle } from "./ingestion-lifecycle";
 import type { ImportRunJobData } from "./jobs";
 import { ImportsRepository } from "./repository";
 import { ImportSourceStateStore } from "./runtime/source-state-store";
@@ -38,34 +36,12 @@ export const runPluginImportWorkflow = Effect.fn("runPluginImportWorkflow")(func
 	const artifacts = yield* ExecutionFileStore;
 	const owner = `${executionId}-import`;
 	const reference = `${executionId}-import-orchestrator`;
-	const reconcile = (batch: Parameters<typeof reconcileGenericIngestionBatch>[1]) =>
-		reconcileGenericIngestionBatch(scope, batch);
-	const settle = (
-		status: "failed" | "completed" | "cancelled",
-		failureReason?: ImportRunFailureReason,
-	) =>
-		makeActivity({
-			error: ImportRunError,
-			success: Schema.Boolean,
-			name: `settle-import:${status}`,
-			execute: execution
-				.settle({
-					scope,
-					status,
-					reconcile,
-					...(status === "failed"
-						? {
-								failureReason: failureReason ?? {
-									operation: "plugin-import",
-									code: "unexpected-failure" as const,
-								},
-							}
-						: {}),
-				})
-				.pipe(Effect.mapError(toWorkflowError)),
-		});
-	const release = Effect.fnUntraced(function* () {
-		yield* artifacts.release(owner, reference);
+	const lifecycle = makeIngestionLifecycle({
+		scope,
+		failureMessage: "plugin ingestion failed",
+		release: artifacts.release(owner, reference),
+		reconcile: (batch) => reconcileGenericIngestionBatch(scope, batch),
+		failureReason: { operation: "plugin-import", code: "unexpected-failure" },
 	});
 	const initial = yield* repository
 		.getIngestionRunControl(scope)
@@ -74,17 +50,10 @@ export const runPluginImportWorkflow = Effect.fn("runPluginImportWorkflow")(func
 		yield* execution.cleanup(scope).pipe(Effect.mapError(toWorkflowError));
 		return yield* Effect.void;
 	}
-	yield* Workflow.addFinalizer(() =>
-		Effect.flatMap(WorkflowInstance, (instance) =>
-			instance.interrupted
-				? settle("cancelled").pipe(Effect.andThen(release()), Effect.catchCause(Effect.logError))
-				: Effect.void,
-		),
-	);
+	yield* lifecycle.settleOnInterrupt;
 	const process = Effect.gen(function* () {
 		const run = yield* repository.getIngestionRunControl(scope);
-		if (run?.status === "cancelling") {
-			yield* settle("cancelled");
+		if (yield* lifecycle.settleIfCancelling(run?.status)) {
 			return yield* Effect.void;
 		}
 		if (!run?.plan || !run.pins) {
@@ -100,9 +69,7 @@ export const runPluginImportWorkflow = Effect.fn("runPluginImportWorkflow")(func
 		});
 		const started = yield* repository.getIngestionRunControl(scope);
 		if (started?.status !== "running") {
-			if (started?.status === "cancelling") {
-				yield* settle("cancelled");
-			}
+			yield* lifecycle.settleIfCancelling(started?.status);
 			return yield* Effect.void;
 		}
 		yield* captures.recover(scope);
@@ -137,30 +104,17 @@ export const runPluginImportWorkflow = Effect.fn("runPluginImportWorkflow")(func
 		});
 		const current = yield* repository.getIngestionRunControl(scope);
 		if (current?.status === "cancelling") {
-			yield* settle("cancelled");
+			yield* lifecycle.finish("cancelled");
 		} else if (
 			!current?.collectionSealed ||
 			(yield* repository.listBatches(scope)).some(({ data }) => data.state !== "applied")
 		) {
-			yield* settle("failed");
+			yield* lifecycle.finish("failed");
 		} else {
-			yield* settle("completed");
+			yield* lifecycle.finish("completed");
 		}
-		yield* release();
 		return yield* Effect.void;
 	});
-	yield* process.pipe(
-		Effect.catchCause((cause) =>
-			Effect.flatMap(WorkflowInstance, (instance) =>
-				instance.suspended && Cause.hasInterruptsOnly(cause)
-					? Effect.failCause(cause)
-					: Effect.logError("plugin ingestion failed", cause).pipe(
-							Effect.andThen(settle("failed", toWorkflowError(Cause.squash(cause)).reason)),
-							Effect.andThen(release()),
-						),
-			),
-		),
-		Effect.mapError(toWorkflowError),
-	);
+	yield* lifecycle.settleOnFailure(process).pipe(Effect.mapError(toWorkflowError));
 	return yield* Effect.void;
 });

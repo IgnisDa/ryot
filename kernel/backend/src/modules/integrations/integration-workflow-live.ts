@@ -13,27 +13,27 @@ import {
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
 import { stableStringify } from "@ryot-app/ts-utils/json";
-import { Cause, DateTime, Effect, Layer, Schema } from "effect";
-import { DurableClock, Workflow } from "effect/workflow";
-import { WorkflowInstance } from "effect/workflow/WorkflowEngine";
+import { DateTime, Effect, Layer, Schema } from "effect";
+import { DurableClock } from "effect/workflow";
 
 import { KernelSignals } from "#modules/automations/kernel-signals";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { runDataImportWorkflow } from "#modules/imports/data-workflow";
-import { IngestionExecution } from "#modules/imports/execution-service";
-import { DataImportServicesLive, IngestionExecutionLive } from "#modules/imports/layer";
-import { ImportsRepository } from "#modules/imports/repository";
+import { makeIngestionLifecycle } from "#modules/imports/ingestion-lifecycle";
+import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
+import {
+	DataImportServicesLive,
+	IngestionExecutionLive,
+	IntegrationIngestionLive,
+} from "#modules/imports/layer";
 import { admitWorkflow } from "#modules/mutations/workflow-dispatch";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
-import { DatabaseSession } from "#platform/db/session";
 import { implementWorkflow, makeActivity } from "#platform/workflow/scope";
 
 import { toIntegrationWorkflowError } from "./failure-workflow";
-import { IntegrationIngestion } from "./ingestion";
 import { ProcessIntegrationRunWorkflow } from "./integration-workflow";
 import { IntegrationRunError, type IntegrationRunJobData } from "./jobs";
-import { IntegrationIngestionLive } from "./layer";
 import { IntegrationsRepository } from "./repository";
 import { finalizeIntegrationRun } from "./worker";
 
@@ -48,56 +48,37 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 	function* (payload: IntegrationRunJobData, executionId: string) {
 		const scope = { runId: payload.runId, userId: payload.userId };
 		yield* admitWorkflow(payload.accountUserId);
-		const repository = yield* ImportsRepository;
-		const database = yield* DatabaseSession;
 		const ingestion = yield* IntegrationIngestion;
-		const execution = yield* IngestionExecution;
 		const integrations = yield* IntegrationsRepository;
 		const owner = `${executionId}-import`;
 		const reference = `${executionId}-integration-orchestrator`;
 		const artifacts = yield* ExecutionFileStore;
-		const release = () => artifacts.release(owner, reference);
-		const initial = yield* repository.getIngestionRunControl(scope);
+		const release = artifacts.release(owner, reference);
+		const initial = yield* ingestion.runControl(scope);
 		if (!initial || ["expired", "cancelled"].includes(initial.status)) {
-			yield* execution.cleanup(scope);
-			yield* release();
+			yield* ingestion.cleanup(scope);
+			yield* release;
 			return;
 		}
 		if (["failed", "completed"].includes(initial.status)) {
-			yield* execution.cleanup(scope);
-			yield* release();
+			yield* ingestion.cleanup(scope);
+			yield* release;
 		}
 		if (initial.status === "blocked") {
 			return;
 		}
-		const settle = Effect.fnUntraced(function* (
-			status: "failed" | "completed" | "cancelled",
-			failureReason?: ImportRunFailureReason,
-		) {
-			for (let attempt = 0; ; attempt++) {
-				const settled = yield* ingestion.settle(scope, status, failureReason).pipe(
-					Effect.map((value) => ({ value })),
-					Effect.catchTag("IntegrationConfirmationError", () => Effect.succeed(null)),
-					Effect.mapError(toIntegrationWorkflowError),
-				);
-				if (settled) {
-					return settled.value;
-				}
-				yield* DurableClock.sleep({
-					duration: "1 second",
-					name: `await-source-confirmation:${status}:${attempt}`,
-				});
-			}
-		});
-		yield* Workflow.addFinalizer(() =>
-			Effect.flatMap(WorkflowInstance, (instance) =>
-				instance.interrupted
-					? settle("cancelled").pipe(Effect.andThen(release()), Effect.catchCause(Effect.logError))
-					: Effect.void,
+		const lifecycle = makeIngestionLifecycle({
+			scope,
+			release,
+			failureMessage: "integration ingestion failed",
+			reconcile: (batch) => ingestion.reconcile(scope, batch),
+			confirm: ingestion.confirmBatches(scope).pipe(
+				Effect.as(true),
+				Effect.catchTag("IntegrationConfirmationError", () => Effect.succeed(false)),
 			),
-		);
-		if (initial.status === "cancelling") {
-			yield* settle("cancelled");
+		});
+		yield* lifecycle.settleOnInterrupt;
+		if (yield* lifecycle.settleIfCancelling(initial.status)) {
 			return;
 		}
 		const integration = yield* makeActivity({
@@ -109,8 +90,13 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 				.pipe(Effect.mapError(toIntegrationWorkflowError)),
 		});
 		if (!integration) {
-			yield* repository.cancelIngestion(scope);
-			yield* settle("cancelled");
+			yield* makeActivity({
+				success: Schema.Boolean,
+				error: IntegrationRunError,
+				name: "cancel-integration-run",
+				execute: ingestion.cancel(scope).pipe(Effect.mapError(toIntegrationWorkflowError)),
+			});
+			yield* lifecycle.settle("cancelled");
 			return;
 		}
 		const command = rootLifecycleCommand({
@@ -130,24 +116,16 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 					success: Schema.Boolean,
 					error: IntegrationRunError,
 					name: `start-integration-ingestion:${attempt}`,
-					execute: database
-						.transaction(
-							repository.startIntegrationIngestion({
-								scope,
-								integrationId: integration.id,
-								startedAt: yield* DateTime.nowAsDate,
-							}),
-						)
+					execute: ingestion
+						.start({ scope, integrationId: integration.id, startedAt: yield* DateTime.nowAsDate })
 						.pipe(Effect.mapError(toIntegrationWorkflowError)),
 				});
 				if (started) {
 					break;
 				}
-				const waiting = yield* repository.getIngestionRunControl(scope);
+				const waiting = yield* ingestion.runControl(scope);
 				if (waiting?.status !== "pending") {
-					if (waiting?.status === "cancelling") {
-						yield* settle("cancelled");
-					}
+					yield* lifecycle.settleIfCancelling(waiting?.status);
 					return yield* Effect.void;
 				}
 				yield* DurableClock.sleep({
@@ -155,11 +133,9 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 					name: `await-integration-application:${attempt}`,
 				});
 			}
-			const run = yield* repository.getIngestionRunControl(scope);
+			const run = yield* ingestion.runControl(scope);
 			if (run?.status !== "running") {
-				if (run?.status === "cancelling") {
-					yield* settle("cancelled");
-				}
+				yield* lifecycle.settleIfCancelling(run?.status);
 				return yield* Effect.void;
 			}
 			if (integration.pluginInstallationId === null) {
@@ -205,36 +181,30 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 					const reason = yield* Schema.decodeUnknownEffect(ImportRunFailureReason)({
 						code: sourceIssue.reason.code,
 					});
-					yield* database.transaction(repository.recordIssue(scope, sourceIssue));
-					yield* settle("failed", reason);
-					yield* release();
+					yield* makeActivity({
+						success: Schema.Boolean,
+						error: IntegrationRunError,
+						name: "record-source-issue",
+						execute: ingestion
+							.recordSourceIssue(scope, sourceIssue)
+							.pipe(Effect.mapError(toIntegrationWorkflowError)),
+					});
+					yield* lifecycle.finish("failed", reason);
 					return yield* Effect.void;
 				}
 			}
-			yield* settle("completed");
-			yield* release();
+			yield* lifecycle.finish("completed");
 			return yield* Effect.void;
 		});
 		if (!["failed", "completed"].includes(initial.status)) {
-			yield* process.pipe(
-				Effect.catchCause((cause) =>
-					Effect.flatMap(WorkflowInstance, (instance) =>
-						instance.suspended && Cause.hasInterruptsOnly(cause)
-							? Effect.failCause(cause)
-							: Effect.logError("integration ingestion failed", cause).pipe(
-									Effect.andThen(settle("failed")),
-									Effect.andThen(release()),
-								),
-					),
-				),
-			);
+			yield* lifecycle.settleOnFailure(process);
 		}
 		const status = yield* makeActivity({
 			error: IntegrationRunError,
 			name: "integration-terminal-status",
 			success: Schema.NullOr(ImportRunStatus),
-			execute: repository
-				.getIngestionRunControl(scope)
+			execute: ingestion
+				.runControl(scope)
 				.pipe(
 					Effect.mapBoth({
 						onFailure: toIntegrationWorkflowError,

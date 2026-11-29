@@ -107,6 +107,24 @@ after restart without retaining a process-local workflow handle.
 workflow, stores durable source state, and starts the root workflow. A failure before dispatch owns
 its rollback; after the run is admitted, terminal workflow handling owns status and cleanup.
 
+## Settlement lifecycle
+
+Every root settles its run through `makeIngestionLifecycle` (`ingestion-lifecycle.ts`). A settlement
+prepares in one activity, which stops the run's writer and applies its batches, and finishes in
+another, which records the requested status unless a competing transition won. An integration root
+confirms applied batches with its source between the two, in the workflow body, because each
+confirmation part is a sandbox workflow; an unconfirmed settlement retries after a durable pause. An
+interrupted root settles `cancelled` and releases its retained artifacts; a body failure other than a
+suspension logs the cause, settles `failed` with the failure's reason and releases them.
+
+## Integration surface
+
+Integrations reach this module only through `IntegrationIngestion` (`integration-ingestion.ts`),
+which owns blocked delivery admission, release, expiry, start, cancellation, source issues,
+confirmation and settlement of integration runs, plus `ingestion-lifecycle`, `data-workflow`,
+`data-admission`, `retirement-service`, `service`, `script-host`, `layer` and
+`runtime/recovery-cursor`. A lint zone in the root `.oxlintrc.json` enforces this outside tests.
+
 ## Cancellation
 
 The cancellation endpoint verifies ownership and rejects completed or failed runs. It then:

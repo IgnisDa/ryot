@@ -8,6 +8,7 @@ import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { DataImportAdmission } from "#modules/imports/data-admission";
 import { IngestionExecution } from "#modules/imports/execution-service";
+import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
 import { ImportsRepository } from "#modules/imports/repository";
 import { IngestionRetirement } from "#modules/imports/retirement-service";
 import { ImportsService } from "#modules/imports/service";
@@ -19,7 +20,6 @@ import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { JobQueue } from "#platform/jobs/queue";
 import { databaseLayer, makeWorkflowEngine, type MockOverrides } from "#testing/effect";
 
-import { IntegrationIngestion } from "./ingestion";
 import { IntegrationsRepository } from "./repository";
 import { IntegrationsService } from "./service";
 

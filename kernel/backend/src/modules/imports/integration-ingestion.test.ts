@@ -9,35 +9,39 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 
-import { IngestionCaptures } from "#modules/imports/capture-service";
-import { IngestionExecution } from "#modules/imports/execution-service";
-import {
-	ingestionTestRevision,
-	ingestionTestRun,
-	ingestionTestScope,
-	ingestionTestSource,
-} from "#modules/imports/ingestion.test-support";
-import { ImportsRepository } from "#modules/imports/repository";
-import type { PreparedIngestionRelease } from "#modules/imports/runtime/prepared-release";
-import { ImportSourceStateStore } from "#modules/imports/runtime/source-state-store";
-import { ImportRunError } from "#modules/imports/runtime/workflow-errors";
-import { ImportWorkflowPinning } from "#modules/imports/workflow-pinning";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxPluginScriptResolver } from "#modules/scripts/registry/plugin-script-resolver";
 
-import { IntegrationIngestion } from "./ingestion";
-import type { IntegrationWebhookDelivery } from "./jobs";
-import { makeIntegration } from "./test-support";
+import { IngestionCaptures } from "./capture-service";
+import { IngestionExecution } from "./execution-service";
+import {
+	ingestionTestRevision,
+	ingestionTestRun,
+	ingestionTestScope,
+	ingestionTestSource,
+} from "./ingestion.test-support";
+import { IntegrationIngestion, type IntegrationIngestionSource } from "./integration-ingestion";
+import { ImportsRepository } from "./repository";
+import type { PreparedIngestionRelease } from "./runtime/prepared-release";
+import { ImportSourceStateStore } from "./runtime/source-state-store";
+import { ImportRunError } from "./runtime/workflow-errors";
+import { ImportWorkflowPinning } from "./workflow-pinning";
 
-const integration = makeIntegration({
+type IntegrationWebhookDelivery = { readonly rawBody: string; readonly contentType: string };
+
+const integration: IntegrationIngestionSource = {
+	lot: "sink",
+	minimumProgress: 2,
 	provider: "fixture",
+	maximumProgress: 95,
+	providerSpecifics: {},
 	userId: ingestionTestScope.userId,
 	pluginInstallationId: "installation-1",
 	id: IntegrationId.make("integration-1"),
-});
+};
 const runCase = (
 	options: {
 		ready?: boolean;

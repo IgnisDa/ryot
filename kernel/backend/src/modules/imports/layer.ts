@@ -13,7 +13,10 @@ import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-reso
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { samePluginPin } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
-import { ScriptExecutionServiceLive } from "#modules/scripts/layer";
+import {
+	SandboxPluginScriptResolverLive,
+	ScriptExecutionServiceLive,
+} from "#modules/scripts/layer";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 
 import { IngestionArtifactStagingLive } from "./artifact-staging";
@@ -22,6 +25,7 @@ import { DataImportAdmission } from "./data-admission";
 import { IngestionExecution } from "./execution-service";
 import { GenericImportChunksInstalledLive } from "./generic-import-workflow";
 import { IntegrationEventFlushJobLive, IntegrationEventWrites } from "./integration-event-writes";
+import { IntegrationIngestion } from "./integration-ingestion";
 import { ImportsRepository } from "./repository";
 import { IngestionRetirement } from "./retirement-service";
 import { ImportSourceStateStore } from "./runtime/source-state-store";
@@ -92,6 +96,22 @@ export const IngestionExecutionLive = IngestionExecution.layer.pipe(
 export const IngestionRetirementLive = IngestionRetirement.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(IngestionExecutionLive, IngestionCaptures.layer, ImportsRepository.layer),
+	),
+);
+
+export const IntegrationIngestionLive = IntegrationIngestion.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			ImportsRepository.layer,
+			IngestionCaptures.layer,
+			ImportSourceStateStore.layer,
+			ImportWorkflowPinningLive,
+			IngestionExecutionLive,
+			IngestionReadinessService.layer,
+			PluginInstallationRepository.layer,
+			ScriptExecutionServiceLive,
+			SandboxPluginScriptResolverLive,
+		),
 	),
 );
 

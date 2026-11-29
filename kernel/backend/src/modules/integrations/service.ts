@@ -4,7 +4,6 @@ import {
 	dataJsonIntegrationSettingsSchema,
 	dataJsonSource,
 } from "@ryot-app/contract/modules/imports/data-json";
-import type { IngestionScope } from "@ryot-app/contract/modules/imports/ingestion";
 import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
 import {
 	type CreateIntegrationBody,
@@ -28,7 +27,7 @@ import { retainPropertySecrets } from "@ryot-app/contract/schema/property-secret
 import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { generateId } from "better-auth";
-import { Context, DateTime, Effect, Layer, Result } from "effect";
+import { Context, Effect, Layer, Result } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import {
@@ -36,7 +35,7 @@ import {
 	type OwnedManagedAssetPropertyRecord,
 } from "#lib/domain/managed-asset-writes";
 import { DataImportAdmission } from "#modules/imports/data-admission";
-import { ImportsRepository } from "#modules/imports/repository";
+import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
 import { IngestionRetirement } from "#modules/imports/retirement-service";
 import { ImportsService } from "#modules/imports/service";
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -51,7 +50,6 @@ import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { JobQueue } from "#platform/jobs/queue";
 
-import { IntegrationIngestion } from "./ingestion";
 import { ProcessIntegrationRunWorkflow } from "./integration-workflow";
 import type { IntegrationSyncRun } from "./jobs";
 import { type IntegrationRecord, IntegrationsRepository } from "./repository";
@@ -158,15 +156,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 			const dataAdmission = yield* DataImportAdmission;
 			const readiness = yield* IngestionReadinessService;
 			const ingestion = yield* IntegrationIngestion;
-			const importRepository = yield* ImportsRepository;
 			const retirement = yield* IngestionRetirement;
-			const failCreatedRun = Effect.fnUntraced(function* (
-				scope: IngestionScope,
-				reason: ImportRunFailureReason,
-			) {
-				yield* importRepository.startIngestion({ scope, startedAt: yield* DateTime.nowAsDate });
-				yield* ingestion.settle(scope, "failed", reason);
-			});
 
 			const bindOAuthConnections = (input: {
 				readonly userId: UserId;
@@ -500,7 +490,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 						disabled = "integrations-disabled";
 					}
 					if (disabled) {
-						yield* failCreatedRun(scope, { code: disabled }).pipe(Effect.orDie);
+						yield* ingestion.fail(scope, { code: disabled }).pipe(Effect.orDie);
 						yield* release;
 						return { runId: admitted.runId };
 					}
@@ -691,15 +681,15 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				delete: deleteIntegration,
 				prepareRecoveryRuns: ingestion.recoverable,
 				recordRunFinished: repository.recordRunFinished,
-				captureRecoveryCutoff: importRepository.captureIntegrationRecoveryCutoff,
+				captureRecoveryCutoff: ingestion.captureRecoveryCutoff,
 				releaseRecoveryRun: Effect.fnUntraced(function* (run: IntegrationSyncRun) {
 					const scope = { runId: run.runId, userId: run.userId };
 					if (yield* ingestion.expire(scope)) {
 						return false;
 					}
-					const control = yield* importRepository.getIngestionRunControl(scope);
+					const control = yield* ingestion.runControl(scope);
 					if (yield* repository.isUserDisabled({ userId: run.userId })) {
-						yield* importRepository.cancelIngestion(scope);
+						yield* ingestion.cancel(scope);
 						yield* ingestion.settle(scope, "cancelled");
 						return false;
 					}
@@ -721,7 +711,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					) {
 						return false;
 					}
-					const prepared = yield* importRepository.getPreparedRelease(scope);
+					const prepared = yield* ingestion.preparedRelease(scope);
 					if (prepared) {
 						if (!(yield* entitlements.has(prepared.entitlement))) {
 							return false;

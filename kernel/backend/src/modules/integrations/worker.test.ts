@@ -9,7 +9,7 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, DateTime, Effect, Layer, Ref } from "effect";
 
-import { ImportsRepository } from "#modules/imports/repository";
+import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
 import { databaseLayer } from "#testing/effect";
 
 import { IntegrationsRepository } from "./repository";
@@ -17,7 +17,7 @@ import { IntegrationsService } from "./service";
 import { makeIntegration, makeRun } from "./test-support";
 import { finalizeIntegrationRun } from "./worker";
 
-const mockImportsRepository = Layer.mock(ImportsRepository);
+const mockIntegrationIngestion = Layer.mock(IntegrationIngestion);
 const mockIntegrationsService = Layer.mock(IntegrationsService);
 
 class FakeIntegrationUpdates extends Context.Service<
@@ -33,8 +33,8 @@ const makeWorkerLayer = (input: {
 }) =>
 	Layer.mergeAll(
 		databaseLayer,
-		mockImportsRepository({
-			getRunById: () =>
+		mockIntegrationIngestion({
+			findRun: () =>
 				Effect.succeed({
 					...makeRun("completed"),
 					status: input.runStatus,

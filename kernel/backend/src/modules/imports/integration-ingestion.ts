@@ -1,9 +1,11 @@
 import type {
 	IngestionActivity,
 	IngestionBatch,
+	IngestionIssue,
 	IngestionScope,
 } from "@ryot-app/contract/modules/imports/ingestion";
 import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
+import type { IntegrationSnapshot } from "@ryot-app/contract/modules/integrations/schemas";
 import { resolveStoredPluginUserSettings } from "@ryot-app/contract/modules/plugins/user-settings";
 import { ImportRunId, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
 import { JsonValue } from "@ryot-app/contract/schema/json";
@@ -17,19 +19,6 @@ import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Context, DateTime, Effect, Exit, Layer, Schema } from "effect";
 
-import {
-	genericIngestionBatchResult,
-	reconcileGenericIngestionBatch,
-} from "#modules/imports/batch-results";
-import { IngestionCaptures } from "#modules/imports/capture-service";
-import { reconcileDataIngestionBatch } from "#modules/imports/data-workflow";
-import { IngestionExecution } from "#modules/imports/execution-service";
-import { ImportsRepository } from "#modules/imports/repository";
-import type { IngestionRecoveryCursor } from "#modules/imports/runtime/recovery-cursor";
-import { ImportIntegrationExecutionSettings } from "#modules/imports/runtime/source-state";
-import { ImportSourceStateStore } from "#modules/imports/runtime/source-state-store";
-import { ImportRunError } from "#modules/imports/runtime/workflow-errors";
-import { ImportWorkflowPinning } from "#modules/imports/workflow-pinning";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
@@ -38,8 +27,25 @@ import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxPluginScriptResolver } from "#modules/scripts/registry/plugin-script-resolver";
 import { DatabaseSession } from "#platform/db/session";
 
-import type { IntegrationWebhookDelivery } from "./jobs";
-import type { IntegrationRecord } from "./repository";
+import { genericIngestionBatchResult, reconcileGenericIngestionBatch } from "./batch-results";
+import { IngestionCaptures } from "./capture-service";
+import { reconcileDataIngestionBatch } from "./data-workflow";
+import { IngestionExecution, type IngestionSettlementStatus } from "./execution-service";
+import { ImportsRepository } from "./repository";
+import type { IngestionRecoveryCursor } from "./runtime/recovery-cursor";
+import { ImportIntegrationExecutionSettings } from "./runtime/source-state";
+import { ImportSourceStateStore } from "./runtime/source-state-store";
+import { ImportRunError } from "./runtime/workflow-errors";
+import { ImportWorkflowPinning } from "./workflow-pinning";
+
+/** The integration an ingestion run was admitted for. */
+export type IntegrationIngestionSource = {
+	readonly userId: UserId;
+	readonly pluginInstallationId: null | string;
+} & Pick<
+	IntegrationSnapshot,
+	"id" | "lot" | "provider" | "minimumProgress" | "maximumProgress" | "providerSpecifics"
+>;
 
 export class IntegrationConfirmationError extends Schema.TaggedError<
 	IntegrationConfirmationError,
@@ -47,7 +53,7 @@ export class IntegrationConfirmationError extends Schema.TaggedError<
 >()("IntegrationConfirmationError", { message: Schema.String }) {}
 
 export class IntegrationIngestion extends Context.Service<IntegrationIngestion>()(
-	"@ryot-app/kernel-backend/modules/integrations/ingestion/IntegrationIngestion",
+	"@ryot-app/kernel-backend/modules/imports/integration-ingestion/IntegrationIngestion",
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* ImportsRepository;
@@ -103,6 +109,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				);
 				const result = yield* genericIngestionBatchResult(scope, batch, chunk).pipe(
 					Effect.provideService(ImportsRepository, repository),
+					Effect.provideService(DatabaseSession, database),
 				);
 				if (!result.confirmed.length) {
 					return yield* Effect.void;
@@ -208,32 +215,72 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				}
 				return yield* Effect.void;
 			});
-			const settle = Effect.fn("IntegrationIngestion.settle")(function* (
+			const reconcile = Effect.fn("IntegrationIngestion.reconcile")(function* (
 				scope: IngestionScope,
-				status: "failed" | "completed" | "cancelled",
-				failureReason?: ImportRunFailureReason,
+				batch: IngestionBatch,
 			) {
 				const run = yield* repository.getIngestionRunControl(scope);
-				return yield* execution
-					.settle({
-						scope,
-						status,
-						...(failureReason ? { failureReason } : {}),
-						confirm: (batch) => confirm(scope, batch),
-						reconcile: (batch) =>
-							run?.pluginInstallationId === null
-								? reconcileDataIngestionBatch(scope, batch)
-								: reconcileGenericIngestionBatch(scope, batch),
-					})
-					.pipe(
-						Effect.provideService(ImportsRepository, repository),
-						Effect.provideService(IngestionCaptures, captures),
-						Effect.provideService(DatabaseSession, database),
-					);
+				return yield* (
+					run?.pluginInstallationId === null
+						? reconcileDataIngestionBatch(scope, batch)
+						: reconcileGenericIngestionBatch(scope, batch)
+				).pipe(
+					Effect.provideService(ImportsRepository, repository),
+					Effect.provideService(IngestionCaptures, captures),
+					Effect.provideService(DatabaseSession, database),
+				);
+			});
+			/** Confirms every applied batch with the source; runs in a workflow body because each part is a sandbox workflow. */
+			const confirmBatches = Effect.fn("IntegrationIngestion.confirmBatches")(function* (
+				scope: IngestionScope,
+			) {
+				for (const { data } of yield* repository.listBatches(scope)) {
+					yield* confirm(scope, data);
+				}
+			});
+			const settle = Effect.fn("IntegrationIngestion.settle")(function* (
+				scope: IngestionScope,
+				status: IngestionSettlementStatus,
+				failureReason?: ImportRunFailureReason,
+			) {
+				const prepared = yield* execution.prepareSettlement({
+					scope,
+					status,
+					reconcile: (batch) => reconcile(scope, batch),
+				});
+				if (prepared === null) {
+					return false;
+				}
+				yield* confirmBatches(scope);
+				return yield* execution.finishSettlement({
+					scope,
+					status: prepared,
+					...(failureReason ? { failureReason } : {}),
+				});
+			});
+			const start = Effect.fn("IntegrationIngestion.start")(function* (input: {
+				startedAt: Date;
+				scope: IngestionScope;
+				integrationId: IntegrationId;
+			}) {
+				return yield* database.transaction(repository.startIntegrationIngestion(input));
+			});
+			const fail = Effect.fn("IntegrationIngestion.fail")(function* (
+				scope: IngestionScope,
+				reason: ImportRunFailureReason,
+			) {
+				yield* repository.startIngestion({ scope, startedAt: yield* DateTime.nowAsDate });
+				return yield* settle(scope, "failed", reason);
+			});
+			const recordSourceIssue = Effect.fn("IntegrationIngestion.recordSourceIssue")(function* (
+				scope: IngestionScope,
+				issue: IngestionIssue,
+			) {
+				return yield* database.transaction(repository.recordIssue(scope, issue));
 			});
 			const release = Effect.fn("IntegrationIngestion.release")(function* (
 				scope: IngestionScope,
-				integration: IntegrationRecord,
+				integration: IntegrationIngestionSource,
 			) {
 				const run = yield* repository.getIngestionRunControl(scope);
 				if (!run || !["blocked", "pending"].includes(run.status)) {
@@ -351,8 +398,8 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				return released;
 			});
 			const admitWebhook = Effect.fn("IntegrationIngestion.admitWebhook")(function* (
-				integration: IntegrationRecord,
-				webhook: IntegrationWebhookDelivery,
+				integration: IntegrationIngestionSource,
+				webhook: { readonly rawBody: string; readonly contentType: string },
 				failureReason?: ImportRunFailureReason,
 			) {
 				yield* admission.currentAccount(integration.userId);
@@ -472,7 +519,26 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					),
 				};
 			});
-			return { settle, expire, release, inputReady, recoverable, recoverInput, admitWebhook };
+			return {
+				fail,
+				start,
+				settle,
+				expire,
+				release,
+				reconcile,
+				inputReady,
+				recoverable,
+				recoverInput,
+				admitWebhook,
+				confirmBatches,
+				recordSourceIssue,
+				cleanup: execution.cleanup,
+				findRun: repository.getRunById,
+				cancel: repository.cancelIngestion,
+				runControl: repository.getIngestionRunControl,
+				preparedRelease: repository.getPreparedRelease,
+				captureRecoveryCutoff: repository.captureIntegrationRecoveryCutoff,
+			};
 		}),
 	},
 ) {

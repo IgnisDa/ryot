@@ -291,6 +291,47 @@
 			}
 		},
 		{
+			"files": ["kernel/backend/src/modules/integrations/**"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"group": [
+									"#modules/imports/**",
+									"../imports/**",
+									"!#modules/imports/data-admission",
+									"!#modules/imports/data-workflow",
+									"!#modules/imports/ingestion-lifecycle",
+									"!#modules/imports/integration-ingestion",
+									"!#modules/imports/layer",
+									"!#modules/imports/retirement-service",
+									"!#modules/imports/runtime/recovery-cursor",
+									"!#modules/imports/script-host",
+									"!#modules/imports/service",
+									"!../imports/data-admission",
+									"!../imports/data-workflow",
+									"!../imports/ingestion-lifecycle",
+									"!../imports/integration-ingestion",
+									"!../imports/layer",
+									"!../imports/retirement-service",
+									"!../imports/runtime/recovery-cursor",
+									"!../imports/script-host",
+									"!../imports/service"
+								],
+								"message": "Integrations reach imports only through its public surface (see kernel/backend/src/modules/imports/README.md)."
+							}
+						]
+					}
+				]
+			},
+			"excludeFiles": [
+				"kernel/backend/src/modules/integrations/**/*.test.ts",
+				"kernel/backend/src/modules/integrations/**/*test-support.ts"
+			]
+		},
+		{
 			"files": ["kernel/client/src/modules/imports/**"],
 			"rules": {
 				"no-restricted-imports": [
