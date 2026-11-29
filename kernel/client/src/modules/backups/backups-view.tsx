@@ -16,11 +16,8 @@ import {
 	canDownloadBackupRun,
 	liveBackupRun,
 } from "#/modules/backups/presentation";
-import {
-	formatRelativeTime,
-	runHistoryCaption,
-	runStartedLabel,
-} from "#/modules/ui/run/run-status";
+import { formatRelativeTime } from "#/modules/ui/date-time";
+import { runHistoryCaption, runStartedLabel } from "#/modules/ui/run/run-status";
 import { RunStatusGlyph, RunStatusPill } from "#/modules/ui/run/run-status-pill";
 
 export const BACKUP_LOAD_ERROR = {

@@ -22,7 +22,6 @@ import {
 	Switch,
 	TextField,
 } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { useForm } from "@tanstack/react-form";
 import { Cause, Effect, Schema } from "effect";
 import { useState } from "react";
@@ -30,6 +29,7 @@ import { useState } from "react";
 import { resolveDeviceLocale } from "#/modules/i18n/device-locale";
 import { makePreferenceDraft, preferencePayload } from "#/modules/settings/preference-draft";
 import { SettingsSection } from "#/modules/settings/settings-section";
+import { selectIcons } from "#/modules/ui/schema-form-icons";
 
 const CUSTOM_LANGUAGE = "custom";
 const DEFAULT_LANGUAGE = "default";
@@ -211,9 +211,8 @@ export function PreferencesForm(props: {
 													value={field.value}
 													choices={ratingScaleChoices}
 													aria-describedby={control["aria-describedby"]}
-													checkIcon={<AppIcon size={16} name="check" />}
+													{...selectIcons}
 													disabled={props.disabled === true || isSubmitting}
-													chevronIcon={<AppIcon size={16} name="chevron-down" />}
 													label={t(kernelMessage("client.settings.preferences.rating-scale.label"))}
 													onChange={(value) => {
 														if (isRatingScale(value)) {
@@ -342,8 +341,7 @@ function InterfaceLocaleField(props: {
 					disabled={props.disabled}
 					value={props.value || SOURCE_LOCALE}
 					aria-describedby={control["aria-describedby"]}
-					checkIcon={<AppIcon size={16} name="check" />}
-					chevronIcon={<AppIcon size={16} name="chevron-down" />}
+					{...selectIcons}
 					onChange={(value) =>
 						props.onChange(value === DEVICE_LOCALE_CHOICE ? deviceLocale : value)
 					}
@@ -389,8 +387,7 @@ function WeekStartField(props: {
 					choices={choices}
 					disabled={props.disabled}
 					aria-describedby={control["aria-describedby"]}
-					checkIcon={<AppIcon size={16} name="check" />}
-					chevronIcon={<AppIcon size={16} name="chevron-down" />}
+					{...selectIcons}
 					value={props.value === "" ? DEFAULT_CHOICE : props.value}
 					label={t(kernelMessage("settings.preferences.week-start.label"))}
 					onChange={(value) => {
@@ -459,8 +456,7 @@ function LanguageField(props: {
 						choices={languageChoices}
 						disabled={props.disabled}
 						aria-describedby={control["aria-describedby"]}
-						checkIcon={<AppIcon size={16} name="check" />}
-						chevronIcon={<AppIcon size={16} name="chevron-down" />}
+						{...selectIcons}
 						label={t(kernelMessage("client.settings.preferences.language.label"))}
 					/>
 				)}

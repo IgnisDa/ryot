@@ -16,7 +16,7 @@ import { type ReactNode, useRef, useState } from "react";
 
 import { DemoProtectionMessage } from "#/modules/demo-protection";
 import { useEntitlement } from "#/modules/entitlements/context";
-import { formatRelativeTime } from "#/modules/ui/run/run-status";
+import { formatRelativeTime } from "#/modules/ui/date-time";
 import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
 import { CreateApiKeyDialog } from "./create-api-key-dialog";

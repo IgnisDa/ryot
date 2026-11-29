@@ -11,7 +11,7 @@ import { LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
 
-import { formatRelativeTime } from "#/modules/ui/run/run-status";
+import { formatRelativeTime } from "#/modules/ui/date-time";
 import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
 import { ASSISTANT_NAME } from "./presentation";

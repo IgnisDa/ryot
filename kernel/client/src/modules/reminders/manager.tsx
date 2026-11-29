@@ -27,6 +27,7 @@ import { Effect, Schema } from "effect";
 import { useRef, useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
+import { formatDateTime } from "#/modules/ui/date-time";
 import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 
 import { ReminderDeliveries } from "./deliveries";
@@ -268,13 +269,7 @@ export function ReminderManager(props: {
 										<AppIcon size={14} name="calendar" />
 										<span>
 											{row.dueAt
-												? formatters
-														.dateTime({
-															timeStyle: "short",
-															dateStyle: "medium",
-															timeZone: row.timezone ?? "UTC",
-														})
-														.format(new Date(row.dueAt))
+												? formatDateTime(formatters, row.dueAt, row.timezone ?? "UTC")
 												: t(
 														kernelMessage("client.reminders.original-schedule", {
 															schedule:
@@ -295,13 +290,7 @@ export function ReminderManager(props: {
 										<p>
 											{t(
 												kernelMessage("client.reminders.processed-late", {
-													time: formatters
-														.dateTime({
-															timeStyle: "short",
-															dateStyle: "medium",
-															timeZone: row.timezone ?? "UTC",
-														})
-														.format(new Date(row.processingAt)),
+													time: formatDateTime(formatters, row.processingAt, row.timezone ?? "UTC"),
 												}),
 											)}
 										</p>

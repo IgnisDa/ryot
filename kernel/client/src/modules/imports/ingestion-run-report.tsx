@@ -5,6 +5,7 @@ import { ProgressBar, Spinner } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import type { ImportRunSummary } from "@ryot-app/ryotql-recipes/import-runs";
 
+import { formatDateTime } from "#/modules/ui/date-time";
 import { isTerminalRunStatus } from "#/modules/ui/run/run-status";
 
 import {
@@ -22,7 +23,6 @@ export function IngestionRunTechnicalDetails(props: { readonly run: ImportRunSum
 	if (activities.length === 0 && failureReason === null) {
 		return null;
 	}
-	const dateTime = formatters.dateTime({ timeStyle: "short", dateStyle: "medium" });
 	return (
 		<details className="rounded-xl border border-border px-4 text-sm">
 			<summary className="cursor-pointer py-3 font-medium text-text">
@@ -47,7 +47,7 @@ export function IngestionRunTechnicalDetails(props: { readonly run: ImportRunSum
 							<time className="text-xs" dateTime={activity.lastAdvancedAt}>
 								{t(
 									kernelMessage("client.imports.report.last-advancement", {
-										time: dateTime.format(new Date(activity.lastAdvancedAt)),
+										time: formatDateTime(formatters, activity.lastAdvancedAt),
 									}),
 								)}
 							</time>
@@ -126,7 +126,6 @@ export function IngestionRunReport(props: {
 	const results = run.summary.filter(({ counts }) =>
 		outcomes.some((outcome) => counts[outcome] > 0),
 	);
-	const dateTime = formatters.dateTime({ timeStyle: "short", dateStyle: "medium" });
 	return (
 		<section className="grid gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
 			<div role="status" className="grid gap-2">
@@ -170,7 +169,7 @@ export function IngestionRunReport(props: {
 							<time dateTime={run.blockDeadline} className="text-xs text-text-muted">
 								{t(
 									kernelMessage("client.imports.report.deadline", {
-										deadline: dateTime.format(new Date(run.blockDeadline)),
+										deadline: formatDateTime(formatters, run.blockDeadline),
 									}),
 								)}
 							</time>

@@ -27,7 +27,6 @@ import {
 	TextArea,
 	TextField,
 } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import type { CollectionHeaderResult } from "@ryot-app/ryotql-recipes/collections";
 import { useRouter } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
@@ -46,6 +45,7 @@ import {
 	hasDefaultValue,
 	newFieldDraft,
 } from "#/modules/collections/field-drafts";
+import { selectIcons } from "#/modules/ui/schema-form-icons";
 
 type SaveRequest =
 	| { readonly action: "create"; readonly request: ContractRequest<"collections", "create"> }
@@ -97,11 +97,6 @@ const deleteCollection = createRyotHostMutation<
 const defaultInputTypes: Partial<Record<FieldDraft["type"], string>> = {
 	date: "date",
 	number: "number",
-};
-
-const selectIcons = {
-	checkIcon: <AppIcon size={16} name="check" />,
-	chevronIcon: <AppIcon size={16} name="chevron-down" />,
 };
 
 type EditorErrors = {

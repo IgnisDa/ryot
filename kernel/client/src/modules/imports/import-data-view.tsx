@@ -18,12 +18,9 @@ import {
 	importSourceName,
 	liveImportRun,
 } from "#/modules/imports/run-presentation";
+import { formatRelativeTime } from "#/modules/ui/date-time";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
-import {
-	formatRelativeTime,
-	runHistoryCaption,
-	runStartedLabel,
-} from "#/modules/ui/run/run-status";
+import { runHistoryCaption, runStartedLabel } from "#/modules/ui/run/run-status";
 import { RunStatusGlyph, RunStatusPill } from "#/modules/ui/run/run-status-pill";
 
 import { IngestionRunReport } from "./ingestion-run-report";

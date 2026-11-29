@@ -36,12 +36,9 @@ import { integrationTitle } from "#/modules/integrations/presentation";
 import { integrationProviderNames } from "#/modules/integrations/provider-selection";
 import { integrationDetailQuery, integrationProvidersQuery } from "#/modules/integrations/service";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
+import { formatDateTime } from "#/modules/ui/date-time";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
-import {
-	isTerminalRunStatus,
-	runDurationLabel,
-	runTimestampLabel,
-} from "#/modules/ui/run/run-status";
+import { isTerminalRunStatus, runDurationLabel } from "#/modules/ui/run/run-status";
 import { RUN_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 import { StatusState } from "#/modules/ui/status-state";
 import { useNowMs } from "#/modules/ui/use-now-ms";
@@ -328,7 +325,7 @@ function ImportRunRoute() {
 									integrationId === undefined
 										? "client.route.settings.import-run.meta"
 										: "client.route.settings.import-run.integration-meta",
-									{ timestamp: runTimestampLabel(formatters, run.createdAt) },
+									{ timestamp: formatDateTime(formatters, run.createdAt) },
 								),
 							)}
 						</p>

@@ -4,14 +4,12 @@ import { testFormatters, testKernelText } from "@ryot-app/kernel-messages/testin
 
 import {
 	determinateRunProgress,
-	formatRelativeTime,
 	formatRunCount,
 	isTerminalRunStatus,
 	runDurationLabel,
 	runHistoryCaption,
 	runStartedLabel,
 	runStatusPill,
-	runTimestampLabel,
 } from "./run-status";
 
 const NOW = Date.parse("2026-03-13T09:02:00.000Z");
@@ -96,30 +94,6 @@ describe("run status presentation", () => {
 		).toBeUndefined();
 	});
 
-	it("describes when a run happened in words", () => {
-		expect<string>(
-			formatRelativeTime(testFormatters, testKernelText, "2026-03-13T09:01:50.000Z", NOW),
-		).toBe("just now");
-		expect<string>(
-			formatRelativeTime(testFormatters, testKernelText, "2026-03-13T09:01:15.000Z", NOW),
-		).toBe("1 minute ago");
-		expect<string>(
-			formatRelativeTime(testFormatters, testKernelText, "2026-03-13T09:00:00.000Z", NOW),
-		).toBe("2 minutes ago");
-		expect<string>(
-			formatRelativeTime(testFormatters, testKernelText, "2026-03-13T08:00:00.000Z", NOW),
-		).toBe("1 hour ago");
-		expect<string>(
-			formatRelativeTime(testFormatters, testKernelText, "2026-03-12T08:00:00.000Z", NOW),
-		).toBe("yesterday");
-		expect<string>(
-			formatRelativeTime(testFormatters, testKernelText, "2026-03-11T08:00:00.000Z", NOW),
-		).toBe("2 days ago");
-		expect<string>(
-			formatRelativeTime(testFormatters, testKernelText, "2026-02-01T08:00:00.000Z", NOW),
-		).toBe("Feb 1, 2026");
-	});
-
 	it("captions history rows with when they started and how long they ran", () => {
 		expect<string>(
 			runHistoryCaption(
@@ -141,21 +115,5 @@ describe("run status presentation", () => {
 		expect<string>(
 			runStartedLabel(testFormatters, testKernelText, { ...running, startedAt: null }, NOW),
 		).toBe("Started 2 minutes ago");
-	});
-
-	it("stamps the detail overline with the date and time of the run", () => {
-		const value = "2026-03-12T21:40:00.000Z";
-		const expected = testFormatters
-			.dateTime({
-				day: "numeric",
-				month: "short",
-				year: "numeric",
-				hour: "2-digit",
-				hourCycle: "h23",
-				minute: "2-digit",
-			})
-			.format(new Date(value));
-
-		expect(runTimestampLabel(testFormatters, value)).toBe(expected);
 	});
 });

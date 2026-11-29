@@ -6,7 +6,7 @@ import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 
 import { notificationChannelName } from "#/modules/notifications/channel-catalog";
-import { formatRelativeTime } from "#/modules/ui/run/run-status";
+import { formatRelativeTime } from "#/modules/ui/date-time";
 
 type Translate = (message: Message) => Text;
 

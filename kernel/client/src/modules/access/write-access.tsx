@@ -4,7 +4,8 @@ import { useT } from "@ryot-app/i18n/react";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { Select } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+
+import { selectIcons } from "#/modules/ui/schema-form-icons";
 
 export const writeAccessOptions = [
 	{
@@ -48,8 +49,7 @@ export function WriteAccessField(props: {
 			<Select
 				value={props.value}
 				disabled={props.disabled}
-				checkIcon={<AppIcon size={16} name="check" />}
-				chevronIcon={<AppIcon size={16} name="chevron-down" />}
+				{...selectIcons}
 				label={t(kernelMessage("client.access.write-access.label"))}
 				choices={options.map(({ value, label }) => ({ value, label: t(label) }))}
 				onChange={(value) => {

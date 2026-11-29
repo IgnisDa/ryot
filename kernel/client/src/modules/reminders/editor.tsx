@@ -28,6 +28,7 @@ import { Effect, Schema } from "effect";
 import { useRef, useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
+import { selectIcons } from "#/modules/ui/schema-form-icons";
 
 import { type ReminderCommand, reminderCommandMutation } from "./service";
 
@@ -45,10 +46,6 @@ const originalScheduleText = (t: (message: Message) => Text, schedule: OriginalS
 					timezone: schedule.timezone,
 				}),
 			);
-};
-const selectIcons = {
-	checkIcon: <AppIcon size={16} name="check" />,
-	chevronIcon: <AppIcon size={16} name="chevron-down" />,
 };
 
 export function ReminderEditor(props: {

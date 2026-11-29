@@ -10,3 +10,8 @@ export const schemaFormIcons: SchemaFormIcons = {
 	file: <AppIcon size={15} name="file-text" />,
 	chevron: <AppIcon size={15} name="chevron-down" />,
 };
+
+export const selectIcons = {
+	checkIcon: <AppIcon size={16} name="check" />,
+	chevronIcon: <AppIcon size={16} name="chevron-down" />,
+};

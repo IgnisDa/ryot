@@ -48,7 +48,7 @@ import { useRef, useState } from "react";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import type { ServerOrigin } from "#/api/origin";
-import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
+import { schemaFormIcons, selectIcons } from "#/modules/ui/schema-form-icons";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 
@@ -231,8 +231,7 @@ function PublicationEditor(props: {
 				value={selected}
 				onChange={setSelected}
 				disabled={props.disabled}
-				checkIcon={<AppIcon size={16} name="check" />}
-				chevronIcon={<AppIcon size={16} name="chevron-down" />}
+				{...selectIcons}
 				label={t(kernelMessage("client.publications.manager.page"))}
 				placeholder={t(kernelMessage("client.publications.manager.choose-page"))}
 				choices={[

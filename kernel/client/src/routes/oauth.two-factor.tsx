@@ -4,32 +4,22 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useState } from "react";
 
-import { browserServerOrigin } from "#/api/origin";
-import { PublicApi } from "#/api/public";
 import { deriveAuthMethods } from "#/modules/auth/config";
 import type { TwoFactorMethod } from "#/modules/auth/flow";
 import type { CredentialsValues } from "#/modules/auth/form-values";
 import { CredentialsForm, TwoFactorForm } from "#/modules/auth/forms";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
-import { AuthStatus, HostedOAuthPending, HostedOAuthUnavailable } from "#/modules/auth/status";
+import { AuthStatus, hostedOAuthRoute } from "#/modules/auth/status";
 import { TwoFactorManagement } from "#/modules/auth/two-factor-management";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
 
 export const Route = createFileRoute("/oauth/two-factor")({
 	component: OAuthTwoFactor,
-	pendingComponent: HostedOAuthPending,
-	errorComponent: HostedOAuthUnavailable,
+	...hostedOAuthRoute,
 	validateSearch: (search) => ({
 		from: search.from === "settings" ? ("settings" as const) : undefined,
 	}),
-	beforeLoad: ({ context }) =>
-		context.runtime.runPromise(Effect.map(browserServerOrigin, (server) => ({ server }))),
-	loader: ({ context, abortController }) =>
-		context.runtime.runPromise(
-			Effect.flatMap(PublicApi, (api) => api.getSystemConfig(context.server)),
-			{ signal: abortController.signal },
-		),
 });
 
 type Step =

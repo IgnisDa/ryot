@@ -2,7 +2,8 @@ import type { PublicationMode } from "@ryot-app/contract/modules/publications/sc
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { Select } from "@ryot-app/plugin-ui-sdk";
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
+
+import { selectIcons } from "#/modules/ui/schema-form-icons";
 
 export function PublicationModeField(props: {
 	readonly value: PublicationMode;
@@ -13,8 +14,7 @@ export function PublicationModeField(props: {
 		<div className="grid gap-2">
 			<Select
 				value={props.value}
-				checkIcon={<AppIcon size={16} name="check" />}
-				chevronIcon={<AppIcon size={16} name="chevron-down" />}
+				{...selectIcons}
 				label={t(kernelMessage("client.publications.mode.label"))}
 				onChange={(value) => props.onChange(value === "snapshot" ? "snapshot" : "live")}
 				choices={[

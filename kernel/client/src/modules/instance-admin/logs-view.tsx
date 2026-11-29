@@ -16,6 +16,7 @@ import {
 	withAdminAuthorization,
 } from "#/modules/instance-admin/errors";
 import type { InstanceAdminLogs } from "#/modules/instance-admin/service";
+import { formatDateTime } from "#/modules/ui/date-time";
 import { useUnmountSignal } from "#/modules/ui/use-unmount-signal";
 
 const PAGE_SIZE = 25;
@@ -262,9 +263,7 @@ function LogTableRow(props: {
 				{t(kernelMessage("client.instance-admin.logs.size", { size: props.file.size }))}
 			</td>
 			<td className="px-3 py-4 whitespace-nowrap text-text-muted">
-				{formatters
-					.dateTime({ timeStyle: "short", dateStyle: "medium" })
-					.format(new Date(props.file.modifiedAt))}
+				{formatDateTime(formatters, props.file.modifiedAt)}
 			</td>
 			<td className="px-3 py-3 text-right">
 				<Button

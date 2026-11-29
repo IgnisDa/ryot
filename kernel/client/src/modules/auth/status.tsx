@@ -2,11 +2,15 @@ import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { Button } from "@ryot-app/plugin-ui-sdk";
 import { useRouter } from "@tanstack/react-router";
+import { Effect } from "effect";
 
+import { browserServerOrigin, type ServerOrigin } from "#/api/origin";
+import { PublicApi } from "#/api/public";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
+import type { ClientRuntime } from "#/runtime";
 
-export function HostedOAuthPending() {
+function HostedOAuthPending() {
 	const t = useT();
 	return (
 		<AuthStatus
@@ -16,7 +20,7 @@ export function HostedOAuthPending() {
 	);
 }
 
-export function HostedOAuthUnavailable() {
+function HostedOAuthUnavailable() {
 	const t = useT();
 	const router = useRouter();
 	return (
@@ -36,6 +40,24 @@ export function HostedOAuthUnavailable() {
 		/>
 	);
 }
+
+export const hostedOAuthRoute = {
+	pendingComponent: HostedOAuthPending,
+	errorComponent: HostedOAuthUnavailable,
+	beforeLoad: ({ context }: { readonly context: { readonly runtime: ClientRuntime } }) =>
+		context.runtime.runPromise(Effect.map(browserServerOrigin, (server) => ({ server }))),
+	loader: ({
+		context,
+		abortController,
+	}: {
+		readonly abortController: AbortController;
+		readonly context: { readonly server: ServerOrigin; readonly runtime: ClientRuntime };
+	}) =>
+		context.runtime.runPromise(
+			Effect.flatMap(PublicApi, (api) => api.getSystemConfig(context.server)),
+			{ signal: abortController.signal },
+		),
+};
 
 export function AuthStatus(props: { title: string; message: string; actions?: React.ReactNode }) {
 	usePageTitle(props.title);

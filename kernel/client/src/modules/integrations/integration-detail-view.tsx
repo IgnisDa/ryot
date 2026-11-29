@@ -23,7 +23,7 @@ import type {
 	IntegrationProviderItem,
 } from "#/modules/integrations/service";
 import { IntegrationSettingsForm } from "#/modules/integrations/settings-form";
-import { formatRelativeTime } from "#/modules/ui/run/run-status";
+import { formatRelativeTime } from "#/modules/ui/date-time";
 import { RunStatusGlyph } from "#/modules/ui/run/run-status-pill";
 
 export function IntegrationDetailView(props: {

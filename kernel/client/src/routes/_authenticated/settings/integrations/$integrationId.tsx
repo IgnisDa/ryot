@@ -2,7 +2,6 @@ import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import { formatDisplayText } from "@ryot-app/i18n/format";
 import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
-import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import {
 	useRyotInfiniteQuery,
@@ -19,7 +18,7 @@ import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { type SchemaFormValues, useSchemaForm } from "@ryot-app/plugin-ui-sdk/schema-form";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { Cause, Effect, Option } from "effect";
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { AuthService } from "#/modules/auth/service";
 import { demoProtectionMessage } from "#/modules/demo-protection";
@@ -95,28 +94,13 @@ function IntegrationDetailRoute() {
 function IntegrationPending() {
 	const t = useT();
 	return (
-		<IntegrationFrame title={t(kernelMessage("client.route.settings.integration.title"))}>
+		<SettingsFrame
+			backFallbackHref="/settings/integrations"
+			title={t(kernelMessage("client.route.settings.integration.title"))}
+		>
 			<StatusMessage tone="pending" className="py-16 text-center text-sm">
 				{t(kernelMessage("client.route.settings.integration.loading"))}
 			</StatusMessage>
-		</IntegrationFrame>
-	);
-}
-
-function IntegrationFrame(props: {
-	readonly title: Text;
-	readonly meta?: ReactNode;
-	readonly actions?: ReactNode;
-	readonly children: ReactNode;
-}) {
-	return (
-		<SettingsFrame
-			meta={props.meta}
-			title={props.title}
-			actions={props.actions}
-			backFallbackHref="/settings/integrations"
-		>
-			{props.children}
 		</SettingsFrame>
 	);
 }
@@ -124,13 +108,16 @@ function IntegrationFrame(props: {
 function DemoIntegrationDetail() {
 	const t = useT();
 	return (
-		<IntegrationFrame title={t(kernelMessage("client.route.settings.integration.title"))}>
+		<SettingsFrame
+			backFallbackHref="/settings/integrations"
+			title={t(kernelMessage("client.route.settings.integration.title"))}
+		>
 			<StatusState
 				detail={t(demoProtectionMessage)}
 				className="rounded-xl border border-border bg-surface p-6"
 				title={t(kernelMessage("client.route.settings.integration.demo-unavailable"))}
 			/>
-		</IntegrationFrame>
+		</SettingsFrame>
 	);
 }
 
@@ -138,27 +125,33 @@ function IntegrationLoadError() {
 	const t = useT();
 	const router = useRouter();
 	return (
-		<IntegrationFrame title={t(kernelMessage("client.route.settings.integration.title"))}>
+		<SettingsFrame
+			backFallbackHref="/settings/integrations"
+			title={t(kernelMessage("client.route.settings.integration.title"))}
+		>
 			<LoadErrorState
 				onRetry={() => void router.load()}
 				title={t(kernelMessage("client.route.settings.integration.load-failed-title"))}
 				detail={t(kernelMessage("client.route.settings.integration.load-failed-detail"))}
 			/>
-		</IntegrationFrame>
+		</SettingsFrame>
 	);
 }
 
 function IntegrationNotFound() {
 	const t = useT();
 	return (
-		<IntegrationFrame title={t(kernelMessage("client.route.settings.integration.title"))}>
+		<SettingsFrame
+			backFallbackHref="/settings/integrations"
+			title={t(kernelMessage("client.route.settings.integration.title"))}
+		>
 			<StatusState
 				className="py-16"
 				icon={<AppIcon size={36} name="search-x" className="text-text-subtle" />}
 				title={t(kernelMessage("client.route.settings.integration.not-found-title"))}
 				detail={t(kernelMessage("client.route.settings.integration.not-found-detail"))}
 			/>
-		</IntegrationFrame>
+		</SettingsFrame>
 	);
 }
 
@@ -274,8 +267,9 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 	];
 
 	return (
-		<IntegrationFrame
+		<SettingsFrame
 			title={title}
+			backFallbackHref="/settings/integrations"
 			meta={
 				<p className="text-xs text-text-subtle">
 					{t(
@@ -347,6 +341,6 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 					}
 				/>
 			)}
-		</IntegrationFrame>
+		</SettingsFrame>
 	);
 }

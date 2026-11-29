@@ -29,7 +29,7 @@ import { type SubmitEvent, useRef, useState } from "react";
 import { AuthenticatedApiError, isEntitlementRequiredError } from "#/api/authenticated";
 import type { ServerOrigin } from "#/api/origin";
 import { useShareAction } from "#/modules/device/share";
-import { formatRelativeTime } from "#/modules/ui/run/run-status";
+import { formatRelativeTime } from "#/modules/ui/date-time";
 import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
 import { createPublicationLinkMutation, publicationCommandMutation } from "./service";
