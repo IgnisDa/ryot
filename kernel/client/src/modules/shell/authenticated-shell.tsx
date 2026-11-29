@@ -12,7 +12,6 @@ import { KERNEL_SHORTCUTS, type KernelShortcut } from "@ryot-app/plugin-client-c
 import { Button, Modal, useShortcut, useValueChange } from "@ryot-app/plugin-ui-sdk";
 import type { NavigationData } from "@ryot-app/ryotql-recipes/navigation";
 import {
-	Outlet,
 	useMatch,
 	useNavigate,
 	useParams,
@@ -21,7 +20,7 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 import { Effect } from "effect";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { assistantAttentionEntries, useAssistantActivity } from "#/modules/assistant/activity";
 import { AssistantPanel, useAssistantPanel } from "#/modules/assistant/panel";
@@ -47,8 +46,6 @@ import {
 	resolveRememberedWorkspace,
 	type WorkspaceTarget,
 } from "#/modules/navigation/workspace-state";
-import { ClientPageDocumentProvider } from "#/modules/pages/documents/state";
-import { ClientPageDocumentHost } from "#/modules/pages/runtime/document-host";
 import { effectiveCatalogPlugin, toNavigationRequest } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import {
@@ -85,6 +82,7 @@ import { ClientStorage } from "#/persistence/storage";
 
 export function AuthenticatedShell(props: {
 	readonly isPro: boolean;
+	readonly children: ReactNode;
 	readonly navigation: NavigationData;
 	readonly initialRememberedPluginId: null | PluginId;
 }) {
@@ -434,10 +432,7 @@ export function AuthenticatedShell(props: {
 											/>
 										)}
 										<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
-											<ClientPageDocumentProvider>
-												<ClientPageDocumentHost />
-												<Outlet />
-											</ClientPageDocumentProvider>
+											{props.children}
 										</div>
 										<ReturnShortcutBar
 											scope={scope}

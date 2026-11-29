@@ -2,7 +2,7 @@ import { pluginPath } from "@ryot-app/contract/modules/plugins/navigation";
 import { isEntitled } from "@ryot-app/contract/schema/entitlement";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { Effect, Stream } from "effect";
 import { useEffect, useMemo } from "react";
 
@@ -19,6 +19,8 @@ import { usePageTitle } from "#/modules/navigation/page-title";
 import { NavigationService } from "#/modules/navigation/service";
 import { mainContentProps } from "#/modules/navigation/skip-link";
 import { resolveRememberedWorkspace } from "#/modules/navigation/workspace-state";
+import { ClientPageDocumentProvider } from "#/modules/pages/documents/state";
+import { ClientPageDocumentHost } from "#/modules/pages/runtime/document-host";
 import { PluginCatalogProvider } from "#/modules/plugins/catalog/provider";
 import { PluginCatalogService } from "#/modules/plugins/catalog/service";
 import { AuthenticatedShell } from "#/modules/shell/authenticated-shell";
@@ -175,7 +177,12 @@ function AuthenticatedLayout() {
 								navigation={navigation}
 								isPro={isEntitled(entitlements, "pro")}
 								initialRememberedPluginId={rememberedPluginId}
-							/>
+							>
+								<ClientPageDocumentProvider>
+									<ClientPageDocumentHost />
+									<Outlet />
+								</ClientPageDocumentProvider>
+							</AuthenticatedShell>
 						</BackgroundSubmissionsProvider>
 					</AuthenticatedMessages>
 				</PluginCatalogProvider>

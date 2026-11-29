@@ -18,6 +18,12 @@ const fixtures = {
 		"../integrations/service",
 	],
 	"kernel/client/src/modules/integrations/allowed.ts": ["#/modules/imports/readiness-presentation"],
+	"kernel/client/src/modules/shell/restricted.ts": [
+		"#/modules/pages",
+		"#/modules/pages/documents/state",
+		"../pages",
+		"../pages/runtime/document-host",
+	],
 	"plugins/media/shared/allowed.test.ts": ["@ryot-app/plugin-backend-sdk/core"],
 	"kernel/sandbox/src/host/allowed.ts": ["@ryot-app/plugin-backend-sdk/core", "../protocol/wire"],
 	"plugins/media/shared/restricted.ts": ["@ryot-app/plugin-backend-sdk/core", "../manifest/plugin"],

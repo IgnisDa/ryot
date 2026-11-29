@@ -312,6 +312,22 @@
 			}
 		},
 		{
+			"files": ["kernel/client/src/modules/shell/**"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"group": ["#/modules/pages", "#/modules/pages/**", "../**/pages", "../**/pages/**"],
+								"message": "Compose page hosts in the authenticated route and pass them to the shell as children."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
 			"files": ["plugins/*/manifest/**"],
 			"rules": {
 				"no-restricted-imports": [
