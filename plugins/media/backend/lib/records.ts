@@ -27,6 +27,14 @@ export const stringValue = (value: unknown) =>
 export const numberValue = (value: unknown) =>
 	typeof value === "number" && Number.isFinite(value) ? value : null;
 
+export const truncInt = (value: unknown) =>
+	typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : null;
+
+export const positiveInt = (value: unknown) => {
+	const parsed = truncInt(value);
+	return parsed !== null && parsed > 0 ? parsed : null;
+};
+
 export const scaledRating = (value: null | number, factor: number) =>
 	value === null ? null : Math.round(value * factor * 100) / 100;
 

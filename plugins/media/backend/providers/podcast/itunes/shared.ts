@@ -6,7 +6,13 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
-import { decodeJsonResponse, trimmedString } from "../../../lib/records";
+import {
+	decodeJsonResponse,
+	positiveInt,
+	stringValue,
+	trimmedString,
+	type UnknownRecord,
+} from "../../../lib/records";
 import { releaseInstant } from "../../../lib/release-time";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 
@@ -15,23 +21,12 @@ export const manifest = defineManifest({
 	kind: "provider",
 	slug: "podcast.itunes",
 });
-type UnknownRecord = Record<string, unknown>;
 type ItunesHost = Pick<ScriptHost, "httpCall">;
 const idString = (value: unknown) => {
 	if (typeof value === "number" && Number.isFinite(value)) {
 		return String(value);
 	}
 	return typeof value === "string" ? value.trim() : "";
-};
-const stringValue = (value: unknown) => {
-	const parsed = trimmedString(value);
-	return parsed.length > 0 ? parsed : null;
-};
-const truncInt = (value: unknown) =>
-	typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : null;
-const positiveInt = (value: unknown) => {
-	const parsed = truncInt(value);
-	return parsed !== null && parsed > 0 ? parsed : null;
 };
 const resultsArray = (payload: unknown) => {
 	return asArray(asRecord(payload)?.["results"]);

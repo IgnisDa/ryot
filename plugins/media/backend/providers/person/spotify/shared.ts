@@ -19,6 +19,7 @@ import {
 	spotifyInventoryLimit,
 	spotifyOffsetCursor,
 	spotifyPage,
+	spotifyPageCoverage,
 } from "../../../lib/vendors/spotify";
 
 export const manifest = defineManifest({
@@ -112,14 +113,6 @@ const albumEntities = (items: readonly Record<string, unknown>[]) => {
 	return [...entities.values()];
 };
 
-const albumCoverage = (page: {
-	total: number;
-	nextOffset: null | number;
-}): ProviderRelatedResult["coverage"] =>
-	page.nextOffset === null
-		? { status: "complete" }
-		: { status: "more", continuation: { total: page.total, offset: page.nextOffset } };
-
 const sourceLimit = (): ProviderRelatedResult => ({
 	entities: [],
 	coverage: {
@@ -190,7 +183,7 @@ export const details = defineProvider({
 			);
 			const inventories = yield* artistAlbums(host, input.externalId, 0, null).pipe(
 				Effect.map((page) => ({
-					albums: { coverage: albumCoverage(page), entities: albumEntities(page.items) },
+					albums: { coverage: spotifyPageCoverage(page), entities: albumEntities(page.items) },
 					tracks: {
 						entities: [],
 						coverage:

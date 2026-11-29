@@ -89,7 +89,7 @@ import {
 	eventSchemaIsOneOf,
 	mediaActivityEventSelection,
 	mediaActivityParentSlugs,
-	mediaCollectionActivityEvents,
+	mediaCollectionActivityEvent,
 	mediaCollectionEventsQuery,
 	mediaCompanyRecipe,
 	mediaEntityEventsQuery,
@@ -1036,7 +1036,7 @@ export const mediaEpisodicRecipes = <
 						})),
 					),
 					...seasonEvents.items.map(seasonReviewEvent),
-					...mediaCollectionActivityEvents(collectionEvents.items),
+					...collectionEvents.items.map(mediaCollectionActivityEvent),
 				];
 				const eventIdsByWatchDay = new Map<string, string[]>();
 				for (const reviewed of watchDayReviews.items) {
@@ -1149,10 +1149,10 @@ export const mediaEpisodicRecipes = <
 			>
 		>;
 		type Collection = ReturnType<
-			typeof mediaCollectionActivityEvents<
+			typeof mediaCollectionActivityEvent<
 				Result.Result.Success<ReturnType<typeof collection.decodeResult>>["items"][number]
 			>
-		>[number];
+		>;
 		return mediaEventHistoryRecipe<Parent | Season | Collection | EpisodeHistoryRow>([
 			historyCategory(parent, (row) => ({ ...row, kind: "parent" as const })),
 			historyCategory(episode, (row) => ({
@@ -1161,17 +1161,7 @@ export const mediaEpisodicRecipes = <
 				episode: config.activityEpisode(row),
 			})),
 			historyCategory(season, seasonReviewEvent),
-			historyCategory(collection, ({ collectionId, collectionName, ...row }) => ({
-				...row,
-				text: null,
-				rating: null,
-				timeSpent: null,
-				isSpoiler: null,
-				consumedOn: null,
-				progressPercent: null,
-				kind: "collection" as const,
-				collection: { id: collectionId, name: collectionName },
-			})),
+			historyCategory(collection, mediaCollectionActivityEvent),
 		]);
 	};
 	return {

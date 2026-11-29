@@ -1,11 +1,10 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import {
 	MediaImportResolutionActivityInput,
 	MediaImportResolutionActivityResult,
 } from "../contracts/workflows";
-import { mediaFailureMessage } from "../lib/error-message";
+import { resolutionActivityRun } from "../lib/resolution-activity";
 import { resolve } from "../providers/movie/tmdb/shared";
 
 export const manifest = defineManifest({
@@ -17,14 +16,7 @@ export const manifest = defineManifest({
 
 export default defineActivity({
 	manifest,
+	run: resolutionActivityRun(resolve),
 	input: MediaImportResolutionActivityInput,
 	output: MediaImportResolutionActivityResult,
-	run: (input, host) =>
-		resolve.run(input, host).pipe(
-			Effect.map(({ externalId }) => ({ externalId, status: "completed" as const })),
-			Effect.catch((error) =>
-				Effect.succeed({ status: "failed" as const, message: mediaFailureMessage(error) }),
-			),
-			Effect.map((output) => ({ output })),
-		),
 });

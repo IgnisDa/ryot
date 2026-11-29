@@ -781,23 +781,13 @@ export const mediaEntityHistoryRecipe =
 			typeof eventQuery
 		>["items"][number];
 		type CollectionRow = ReturnType<
-			typeof mediaCollectionActivityEvents<
+			typeof mediaCollectionActivityEvent<
 				SelectedQuerySuccess<typeof collectionQuery>["items"][number]
 			>
-		>[number];
+		>;
 		return mediaEventHistoryRecipe<MediaRow | CollectionRow>([
 			historyCategory(eventQuery, (row) => ({ ...row, kind: "media" as const })),
-			historyCategory(collectionQuery, ({ collectionId, collectionName, ...row }) => ({
-				...row,
-				text: null,
-				rating: null,
-				timeSpent: null,
-				isSpoiler: null,
-				consumedOn: null,
-				progressPercent: null,
-				kind: "collection" as const,
-				collection: { id: collectionId, name: collectionName },
-			})),
+			historyCategory(collectionQuery, mediaCollectionActivityEvent),
 		]);
 	};
 type MediaCollectionActivityRow = MediaActivityOrdered & {
@@ -805,21 +795,22 @@ type MediaCollectionActivityRow = MediaActivityOrdered & {
 	readonly collectionName: string;
 };
 
-/** Collection membership events as activity rows carrying none of the media event fields. */
-export const mediaCollectionActivityEvents = <Collection extends MediaCollectionActivityRow>(
-	rows: readonly Collection[],
-) =>
-	rows.map(({ collectionId, collectionName, ...row }) => ({
-		...row,
-		text: null,
-		rating: null,
-		timeSpent: null,
-		isSpoiler: null,
-		consumedOn: null,
-		progressPercent: null,
-		kind: "collection" as const,
-		collection: { id: collectionId, name: collectionName },
-	}));
+/** A collection membership event as an activity row carrying none of the media event fields. */
+export const mediaCollectionActivityEvent = <Collection extends MediaCollectionActivityRow>({
+	collectionId,
+	collectionName,
+	...row
+}: Collection) => ({
+	...row,
+	text: null,
+	rating: null,
+	timeSpent: null,
+	isSpoiler: null,
+	consumedOn: null,
+	progressPercent: null,
+	kind: "collection" as const,
+	collection: { id: collectionId, name: collectionName },
+});
 
 export const mergeMediaActivityEvents = <
 	Parent extends MediaActivityOrdered,
@@ -830,7 +821,7 @@ export const mergeMediaActivityEvents = <
 }) =>
 	[
 		...input.parentEvents.map((row) => ({ ...row, kind: "media" as const })),
-		...mediaCollectionActivityEvents(input.collectionEvents),
+		...input.collectionEvents.map(mediaCollectionActivityEvent),
 	].sort(compareMediaActivityDescending);
 
 export type MediaFlatActivityCollectionEvent = Extract<

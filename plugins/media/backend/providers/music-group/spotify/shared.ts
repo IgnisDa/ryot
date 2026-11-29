@@ -3,7 +3,6 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	defineProvider,
 	type ProviderDetailsRelatedEntity,
-	type ProviderRelatedResult,
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
@@ -17,6 +16,7 @@ import {
 	spotifyInventoryLimit,
 	spotifyOffsetCursor,
 	spotifyPage,
+	spotifyPageCoverage,
 } from "../../../lib/vendors/spotify";
 
 export const manifest = defineManifest({
@@ -86,14 +86,6 @@ const trackEntities = (items: readonly Record<string, unknown>[], offset: number
 	return [...entities.values()];
 };
 
-const trackCoverage = (page: {
-	total: number;
-	nextOffset: null | number;
-}): ProviderRelatedResult["coverage"] =>
-	page.nextOffset === null
-		? { status: "complete" }
-		: { status: "more", continuation: { total: page.total, offset: page.nextOffset } };
-
 export const details = defineProvider({
 	manifest,
 	operation: "details",
@@ -131,8 +123,8 @@ export const details = defineProvider({
 				},
 				relatedEntityGroups: [
 					{
-						coverage: trackCoverage(page),
 						direction: "outgoing" as const,
+						coverage: spotifyPageCoverage(page),
 						entities: trackEntities(page.items, 0),
 						synchronization: "authoritative" as const,
 						relationshipSchemaSlug: "music-group-to-music",

@@ -7,7 +7,7 @@ import { asArray, asRecord, strictStruct } from "@ryot-app/plugin-backend-sdk/wi
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
-import { decodeJsonResponse } from "../../../lib/records";
+import { decodeJsonResponse, numberValue, stringValue } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import type { CodedUnlinkedCreator } from "../../../lib/role-accumulator";
 
@@ -17,12 +17,6 @@ const GOOGLE_BOOKS_BASE_URL = "https://www.googleapis.com/books/v1";
 const googleBooksSearchOptionsSchema = strictStruct({
 	passRawQuery: Schema.optional(Schema.Boolean),
 });
-
-const stringValue = (value: unknown) =>
-	typeof value === "string" && value.trim() ? value.trim() : null;
-
-const numberValue = (value: unknown) =>
-	typeof value === "number" && Number.isFinite(value) ? value : null;
 
 const getGoogleBooksApiKey = (host: GoogleBooksHost) =>
 	host.getPluginConfig({ required: ["googleBooksApiKey"] }).pipe(

@@ -1,5 +1,6 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import type { ProviderRelatedResult } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
 
@@ -81,6 +82,14 @@ export const spotifyPage = (
 		nextOffset: offset + items.length < total ? offset + items.length : null,
 	});
 };
+
+export const spotifyPageCoverage = (page: {
+	total: number;
+	nextOffset: null | number;
+}): ProviderRelatedResult["coverage"] =>
+	page.nextOffset === null
+		? { status: "complete" }
+		: { status: "more", continuation: { total: page.total, offset: page.nextOffset } };
 
 export const spotifyOffsetCursor = (value: unknown) => {
 	const record = asRecord(value);

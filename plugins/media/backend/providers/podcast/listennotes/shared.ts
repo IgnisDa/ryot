@@ -6,7 +6,15 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
-import { decodeJsonResponse, trimmedString } from "../../../lib/records";
+import {
+	decodeJsonResponse,
+	numberValue,
+	positiveInt,
+	stringValue,
+	trimmedString,
+	truncInt,
+	type UnknownRecord,
+} from "../../../lib/records";
 import { releaseInstant } from "../../../lib/release-time";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 
@@ -15,7 +23,6 @@ export const manifest = defineManifest({
 	name: "Listen Notes",
 	slug: "podcast.listennotes",
 });
-type UnknownRecord = Record<string, unknown>;
 type ListennotesHost = Pick<
 	ScriptHost,
 	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
@@ -23,18 +30,6 @@ type ListennotesHost = Pick<
 const GENRE_CACHE_KEY = "genres";
 const GENRE_CACHE_TTL_SECONDS = 60 * 60 * 24;
 const BASE_URL = "https://listen-api.listennotes.com/api/v2";
-const stringValue = (value: unknown) => {
-	const parsed = trimmedString(value);
-	return parsed.length > 0 ? parsed : null;
-};
-const numberValue = (value: unknown) =>
-	typeof value === "number" && Number.isFinite(value) ? value : null;
-const truncInt = (value: unknown) =>
-	typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : null;
-const positiveInt = (value: unknown) => {
-	const parsed = truncInt(value);
-	return parsed !== null && parsed > 0 ? parsed : null;
-};
 const getPublishYearFromTimestamp = (value: unknown) => {
 	if (typeof value !== "number" || !Number.isFinite(value)) {
 		return null;
