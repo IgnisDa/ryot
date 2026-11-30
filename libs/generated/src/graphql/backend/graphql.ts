@@ -2920,7 +2920,6 @@ export type UpdateUserInput = {
   isOnboardingTourCompleted?: InputMaybe<Scalars['Boolean']['input']>;
   lot?: InputMaybe<UserLot>;
   userId: Scalars['String']['input'];
-  username?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdateUserNotificationPlatformInput = {

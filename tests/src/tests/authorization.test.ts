@@ -114,7 +114,6 @@ describe("User authorization regressions", () => {
 				{
 					input: {
 						userId,
-						username: "forged-username",
 						lot: UserLot.Admin,
 						isDisabled: true,
 						isOnboardingTourCompleted: true,
@@ -138,16 +137,9 @@ describe("User authorization regressions", () => {
 			extraInformation: userDetails.extraInformation,
 		});
 
-		const updatedUsername = `${userDetails.name}-updated`;
 		await client.request(
 			UpdateUserDocument,
-			{
-				input: {
-					userId,
-					username: updatedUsername,
-					isOnboardingTourCompleted: true,
-				},
-			},
+			{ input: { userId, isOnboardingTourCompleted: true } },
 			headers,
 		);
 		const { userDetails: updatedDetails } = await client.request(
@@ -158,7 +150,7 @@ describe("User authorization regressions", () => {
 		expect(updatedDetails).toMatchObject({
 			__typename: "UserDetails",
 			id: userId,
-			name: updatedUsername,
+			name: userDetails.name,
 			lot: UserLot.Normal,
 			isDisabled: userDetails.isDisabled,
 			extraInformation: { isOnboardingTourCompleted: true },
@@ -185,7 +177,6 @@ describe("User authorization regressions", () => {
 				{
 					input: {
 						userId: targetUserId,
-						username: "attacker-controlled-name",
 						isOnboardingTourCompleted: true,
 					},
 				},

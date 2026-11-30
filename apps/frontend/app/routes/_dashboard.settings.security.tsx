@@ -24,30 +24,22 @@ import {
 	InitiateTwoFactorSetupDocument,
 	type InitiateTwoFactorSetupMutation,
 	RegenerateTwoFactorBackupCodesDocument,
-	UpdateUserDocument,
 } from "@ryot/generated/graphql/backend/graphql";
-import { getActionIntent, processSubmission } from "@ryot/ts-utils";
 import { useMutation } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
-import { data, Form, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { $path } from "safe-routes";
-import { match } from "ts-pattern";
 import { withQuery } from "ufo";
-import { z } from "zod";
 import { CopyableTextInput } from "~/components/common";
 import { redirectToQueryParam } from "~/lib/shared/constants";
 import {
-	useConfirmSubmit,
 	useCoreDetails,
 	useDashboardLayoutData,
-	useInvalidateUserDetails,
 	useUserDetails,
 } from "~/lib/shared/hooks";
 import { clientGqlService } from "~/lib/shared/react-query";
 import { openConfirmationModal } from "~/lib/shared/ui-utils";
-import { createToastHeaders, serverGqlService } from "~/lib/utilities.server";
-import type { Route } from "./+types/_dashboard.settings.security";
 
 enum TwoFactorSetupStep {
 	Auth = "auth",
@@ -59,31 +51,6 @@ enum TwoFactorSetupStep {
 export const meta = () => {
 	return [{ title: "Security | Ryot" }];
 };
-
-export const action = async ({ request }: Route.ActionArgs) => {
-	const formData = await request.formData();
-	const intent = getActionIntent(request);
-	return await match(intent)
-		.with("updateProfile", async () => {
-			const submission = processSubmission(formData, updateProfileFormSchema);
-			await serverGqlService.authenticatedRequest(request, UpdateUserDocument, {
-				input: submission,
-			});
-			return data({ status: "success", submission } as const, {
-				headers: await createToastHeaders({
-					type: "success",
-					message: "Profile updated successfully",
-				}),
-			});
-		})
-		.run();
-};
-
-const updateProfileFormSchema = z.object({
-	userId: z.string(),
-	email: z.email().optional(),
-	username: z.string().optional(),
-});
 
 export default function Page() {
 	return (
@@ -99,11 +66,9 @@ export default function Page() {
 
 const PasswordSection = () => {
 	const navigate = useNavigate();
-	const submit = useConfirmSubmit();
 	const userDetails = useUserDetails();
 	const dashboardData = useDashboardLayoutData();
 	const isEditDisabled = dashboardData.isDemoInstance;
-	const invalidateUserDetails = useInvalidateUserDetails();
 
 	const generatePasswordChangeSessionMutation = useMutation({
 		mutationFn: async () => {
@@ -136,41 +101,16 @@ const PasswordSection = () => {
 
 	return (
 		<Stack>
-			<Form method="POST" action={withQuery(".", { intent: "updateProfile" })}>
-				<input type="hidden" name="userId" defaultValue={userDetails.id} />
-				<Stack>
-					<CopyableTextInput
-						value={userDetails.id}
-						description="Database generated user ID"
-					/>
-					<TextInput
-						name="username"
-						label="Username"
-						disabled={isEditDisabled}
-						defaultValue={userDetails.name}
-						description={
-							isEditDisabled && "Username can not be changed for the demo user"
-						}
-					/>
-					<Button
-						fullWidth
-						type="submit"
-						onClick={(e) => {
-							const form = e.currentTarget.form;
-							e.preventDefault();
-							openConfirmationModal(
-								"Are you sure you want to update your profile?",
-								async () => {
-									submit(form);
-									await invalidateUserDetails();
-								},
-							);
-						}}
-					>
-						Update Profile
-					</Button>
-				</Stack>
-			</Form>
+			<CopyableTextInput
+				value={userDetails.id}
+				description="Database generated user ID"
+			/>
+			<TextInput
+				readOnly
+				label="Username"
+				value={userDetails.name}
+				description="Username can not be changed"
+			/>
 
 			<Divider />
 
