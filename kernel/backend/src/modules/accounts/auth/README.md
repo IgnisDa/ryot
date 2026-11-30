@@ -14,7 +14,7 @@ Startup provisions five public clients:
 | `ryot-impersonation-web`    | Same callback and logout URIs as `ryot-web`                                  |
 | `ryot-impersonation-native` | Same callback and logout URIs as `ryot-native`                               |
 
-All require Authorization Code with S256 PKCE, skip consent, use `openid profile email offline_access ryot:read ryot:write ryot:write:unattended`, and target `<FRONTEND_URL>/api`. Public clients may dynamically register for the advertised identity scopes, `offline_access`, the access scopes and the MCP resource; confidential registration is rejected. Client and resource management remain unavailable. The web client uses its current origin; only the installed native app selects a server.
+All require Authorization Code with S256 PKCE, skip consent, use `openid profile email offline_access ryot:read ryot:write ryot:write:unattended`, and target `<FRONTEND_URL>/api`. Client and resource management remain unavailable. The web client uses its current origin; only the installed native app selects a server.
 
 Better Auth accepts plain-HTTP redirect URIs only on the configured `FRONTEND_URL` origin, so non-loopback HTTP deployments register their real web callbacks. Dynamically registered clients cannot use HTTP redirects on any other non-loopback origin. This does not encrypt HTTP traffic.
 
@@ -132,10 +132,10 @@ any `AuthenticatedMutationEndpoint` whose `MutationPolicy` is not `read` with `W
 unless the level is `unattended`; plugin operations apply the same rule to non-read-only operations
 unless the agent write gate already confirmed the call.
 
-Dynamic registration uses Better Auth's `/api/auth/oauth2/register`, with explicit
-`token_endpoint_auth_method: "none"`, Authorization Code with S256 PKCE, the access scopes (all
-three by default), optional `offline_access` for refresh tokens, optional `openid profile email` for identity, and the MCP resource. Registration assigns only that resource. Registered clients always
-receive the consent ceremony on a new authorization, including when a previous grant exists;
+Public and confidential clients register through Better Auth's `/api/auth/oauth2/register`. They use
+Authorization Code with S256 PKCE, the access scopes (all three by default), optional
+`offline_access` for refresh tokens, and optional `openid profile email` for identity. Registered
+clients always receive the consent ceremony on a new authorization, including when a previous grant exists;
 first-party clients retain their provisioned skip-consent behavior. The built-in consent endpoint
 owns approval, refusal and authorization-code issuance. The hosted page offers every access level up
 to the requested one, defaulting to `confirm`, and submits the narrowed `scope`; raising the level

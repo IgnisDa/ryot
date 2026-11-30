@@ -31,9 +31,9 @@ Choose the lowest level that does the job. A level can only be raised by connect
 
 ## Connect with OAuth
 
-Enter the MCP endpoint URL in an app that supports OAuth discovery and public-client dynamic
-registration. The app discovers Ryot's authorization server and registers itself without a client
-secret. Ryot supports the authorization code flow with S256 PKCE for these public clients.
+Enter the MCP endpoint URL in an app that supports OAuth discovery and dynamic client registration.
+In Claude, choose **Sign in now** and **Register automatically**. Ryot uses the authorization code
+flow with S256 PKCE for both public and confidential clients.
 
 When the app opens your browser:
 
@@ -46,12 +46,11 @@ When the app opens your browser:
 4. Choose **Approve** to connect or **Deny** to return without granting access.
 
 For clients that ask for the OAuth resource explicitly, use the same complete MCP endpoint URL:
-`<FRONTEND_URL>/api/mcp`. Public clients use `token_endpoint_auth_method: none`; confidential-client
-registration is not supported. Ryot's own web and mobile apps keep their existing sign-in flow.
+`<FRONTEND_URL>/api/mcp`.
 
 ## Connect with an API key
 
-Use a key for an app that cannot sign in through your browser. Open **Settings → Access**, choose
+To connect with a key, open **Settings → Access**, choose
 **Create key**, name it, pick an access level and an expiry, and copy the key. It is shown only
 once. Configure the MCP connection to send it on every request:
 
@@ -59,8 +58,8 @@ once. Configure the MCP connection to send it on every request:
 X-Api-Key: <your-api-key>
 ```
 
-Keep the key private. API keys are personal credentials; they are not OAuth client IDs or client
-secrets. Apps that cannot ask you to confirm changes cannot use **Ask before each change**; pick
+In Claude, choose **No sign-in** and add the key under **Request headers**. Keep the key private.
+Apps that cannot ask you to confirm changes cannot use **Ask before each change**. Pick
 **Read only** or **Allow changes without asking** for their keys.
 
 ## Review and revoke access
