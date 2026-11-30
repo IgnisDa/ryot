@@ -1,5 +1,7 @@
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
+use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -9,7 +11,7 @@ use deno_core::futures::executor::block_on;
 use deno_core::{
     JsRuntime, ModuleLoadOptions, ModuleLoadReferrer, ModuleLoadResponse, ModuleLoader,
     ModuleResolveResponse, ModuleSource, ModuleSourceCode, ModuleSpecifier, ModuleType,
-    PollEventLoopOptions, ResolutionKind, RuntimeOptions, v8,
+    PollEventLoopOptions, ResolutionKind, RuntimeOptions, SourceCodeCacheInfo, v8,
 };
 use deno_error::JsErrorBox;
 use serde_json::value::RawValue;
@@ -17,6 +19,7 @@ use sha2::{Digest, Sha256};
 use tokio::sync::{Semaphore, oneshot};
 
 use crate::admission::{Admitted, CpuLease, LaneSlots};
+use crate::code_cache::CodeCache;
 use crate::console::{ConsoleCollector, MESSAGE_BYTES, truncate_utf8};
 use crate::os::ThreadClock;
 use crate::outbox::Outbox;
@@ -210,7 +213,9 @@ pub unsafe extern "C" fn check_external_memory(
 struct ExecutionLoader {
     snapshot: Arc<Snapshot>,
     module: ModuleSpecifier,
+    sha256: String,
     source: RefCell<Option<String>>,
+    code_cache: Arc<CodeCache>,
     rejection: ResolutionRejection,
 }
 
@@ -261,10 +266,28 @@ impl ModuleLoader for ExecutionLoader {
                 ModuleType::JavaScript,
                 ModuleSourceCode::String(source.into()),
                 specifier,
-                None,
+                // The verified SHA-256 keys the cache; deno_core only passes this hash back.
+                Some(SourceCodeCacheInfo {
+                    hash: 0,
+                    data: self
+                        .code_cache
+                        .get(&self.sha256)
+                        .map(|data| Cow::Owned(data.to_vec())),
+                }),
             )),
             None => Err(self.reject(format!("module not available: {specifier}"))),
         })
+    }
+
+    /// deno_core reports a cache after compiling without one or after V8 rejected the supplied one.
+    fn code_cache_ready(
+        &self,
+        _specifier: ModuleSpecifier,
+        _hash: u64,
+        code_cache: &[u8],
+    ) -> Pin<Box<dyn Future<Output = ()>>> {
+        self.code_cache.insert(&self.sha256, code_cache);
+        Box::pin(std::future::ready(()))
     }
 }
 
@@ -390,6 +413,7 @@ pub struct Executor {
     pub snapshot: Arc<Snapshot>,
     pub outbox: Outbox,
     pub cpu: Arc<LaneSlots>,
+    code_cache: Arc<CodeCache>,
     tokio: tokio::runtime::Runtime,
 }
 
@@ -405,6 +429,7 @@ impl Executor {
         snapshot: Arc<Snapshot>,
         outbox: Outbox,
         cpu: Arc<LaneSlots>,
+        code_cache: Arc<CodeCache>,
     ) -> Self {
         let tokio = tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -416,6 +441,7 @@ impl Executor {
             snapshot,
             outbox,
             cpu,
+            code_cache,
             tokio,
         }
     }
@@ -459,7 +485,9 @@ impl Executor {
             module_loader: Some(Rc::new(ExecutionLoader {
                 snapshot: self.snapshot.clone(),
                 module: specifier.clone(),
+                sha256: digest,
                 source: RefCell::new(Some(run.module.source.clone())),
+                code_cache: self.code_cache.clone(),
                 rejection: rejection.clone(),
             })),
             create_params: Some(params),

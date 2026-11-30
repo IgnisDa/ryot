@@ -9,6 +9,7 @@ use std::time::Duration;
 use deno_core::futures::executor::block_on;
 
 use crate::admission::{LaneSlots, MemoryBudget};
+use crate::code_cache::{CODE_CACHE_BYTES, CodeCache};
 use crate::config::Config;
 use crate::execute::{Executor, HEAP_HEADROOM_BYTES, set_escalation, set_running};
 use crate::os::{ResidentMemory, lower_thread_priority};
@@ -380,6 +381,7 @@ pub fn serve(
     }
     let cpu = LaneSlots::new(config.max_active);
     let snapshot = Arc::new(snapshot);
+    let code_cache = Arc::new(CodeCache::new(CODE_CACHE_BYTES));
     let shared = Arc::new(Shared {
         budget: MemoryBudget::new(config.memory_budget),
         config,
@@ -398,6 +400,7 @@ pub fn serve(
             snapshot.clone(),
             outbox.clone(),
             cpu.clone(),
+            code_cache.clone(),
         )
     };
     {

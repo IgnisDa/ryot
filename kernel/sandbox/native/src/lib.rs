@@ -1,4 +1,5 @@
 pub mod admission;
+pub mod code_cache;
 pub mod config;
 #[cfg(target_os = "linux")]
 pub mod confine;

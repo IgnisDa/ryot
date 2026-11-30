@@ -2,9 +2,15 @@ mod support;
 
 use std::io::Read;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
+use ryot_sandboxd::admission::LaneSlots;
+use ryot_sandboxd::code_cache::{CODE_CACHE_BYTES, CodeCache};
+use ryot_sandboxd::execute::Executor;
+use ryot_sandboxd::outbox::Outbox;
 use ryot_sandboxd::protocol::{ChunkedType, Inbound, Limits, Outbound, Outcome, Phase, Tier};
+use ryot_sandboxd::registry::Entry;
 use ryot_sandboxd::snapshots::Snapshot;
 use serde_json::{Value, json};
 
@@ -757,4 +763,65 @@ fn parked_results_and_inline_reply_fit_delivery_term() {
         done.value(),
         json!({ "inline": maximum, "lengths": vec![maximum; 6] })
     );
+}
+
+#[test]
+fn verified_modules_reuse_their_v8_code_cache() {
+    ryot_sandboxd::init_v8();
+    let snapshot = Snapshot::load(Path::new(support::snapshots()), Tier::Core).expect("snapshot");
+    let cache = Arc::new(CodeCache::new(CODE_CACHE_BYTES));
+    let executor = Executor::new(
+        support::GENERATION,
+        true,
+        Arc::new(snapshot),
+        Outbox::default(),
+        LaneSlots::new(1),
+        cache.clone(),
+    );
+    let execute = |source: &str| {
+        let run = support::run(
+            "code-cache",
+            Tier::Core,
+            source,
+            Value::Null,
+            support::limits(),
+        );
+        let entry = Arc::new(Entry::new(run.handle.clone(), run.limits.clone()));
+        match executor.execute(&run, &entry).0 {
+            Outcome::Completed { value } => value.get().to_owned(),
+            other => panic!("expected completion, got {other:?}"),
+        }
+    };
+    let square = "const square = (n) => n * n;\nexport default () => square(7);";
+    let cube = "const cube = (n) => n * n * n;\nexport default () => cube(3);";
+    let square_key = support::module(square).sha256;
+    let cube_key = support::module(cube).sha256;
+
+    assert_eq!(execute(square), "49");
+    let produced = cache
+        .get(&square_key)
+        .expect("cache produced after compiling");
+    assert_eq!(execute(square), "49");
+    assert!(
+        Arc::ptr_eq(&produced, &cache.get(&square_key).expect("cache kept")),
+        "the second run produced a cache instead of consuming one"
+    );
+
+    assert!(cache.get(&cube_key).is_none());
+    assert_eq!(execute(cube), "27");
+    assert!(cache.get(&cube_key).is_some());
+    assert!(Arc::ptr_eq(
+        &produced,
+        &cache.get(&square_key).expect("cache kept")
+    ));
+
+    cache.insert(&square_key, b"not a code cache");
+    assert_eq!(execute(square), "49");
+    let replaced = cache.get(&square_key).expect("rejected cache replaced");
+    assert_ne!(&*replaced, b"not a code cache");
+    assert_eq!(execute(square), "49");
+    assert!(Arc::ptr_eq(
+        &replaced,
+        &cache.get(&square_key).expect("cache kept")
+    ));
 }
