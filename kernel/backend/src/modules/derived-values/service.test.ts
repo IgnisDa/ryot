@@ -6,8 +6,10 @@ import {
 	type FoldEventImage,
 	FoldInput,
 	type FoldRefresh,
+	type FoldRollupRow,
 	type FoldSubjectInput,
 } from "@ryot-app/contract/modules/events/folds";
+import type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -18,12 +20,17 @@ import {
 	UserId,
 } from "@ryot-app/contract/schema/brands";
 import { TimeZone } from "@ryot-app/contract/schema/time-zone";
+import {
+	defaultUserPreferences,
+	type UserPreferencesPatch,
+} from "@ryot-app/contract/schema/user-preferences";
 import { IsoUtcString } from "@ryot-app/contract/schema/utils";
 import { testPluginPackageId } from "@ryot-app/contract/testing";
 import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
 import { SANDBOX_LIMITS, sandboxContextError } from "@ryot-app/sandbox/protocol/limits";
 import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
+import { partialFake } from "@ryot-app/testing/fakes";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -32,6 +39,9 @@ import { Context, DateTime, Effect, Exit, Layer, Option, Ref, Schema } from "eff
 import type { SecureRandom } from "effect/crypto";
 import { TestClock } from "effect/testing";
 
+import { AuthRepository } from "#modules/accounts/auth/repository";
+import { AuthService } from "#modules/accounts/auth/service";
+import { UserSettingsService } from "#modules/accounts/preferences/service";
 import { noLifecycleWorkLayer } from "#modules/automations/lifecycle.test-support";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EventMutationsLive } from "#modules/events/layer";
@@ -96,11 +106,24 @@ const linkProjectionSchema = {
 	},
 };
 
+const activityRollup = {
+	slug: "activity",
+	dimensions: [
+		{ name: "kind", type: "string" },
+		{ name: "item", type: "entity" },
+	],
+	measures: [
+		{ name: "amount", type: "number" },
+		{ type: "count", name: "occurrences" },
+	],
+} as const satisfies PluginFoldRollup;
+
 const foldedPackage = (
 	packageId: PluginPackageId,
 	version: string,
 	scriptHash = "fold",
 	keys = { sort: "lastAt", filter: "state" },
+	rollups: ReadonlyArray<PluginFoldRollup> = [activityRollup],
 ) => {
 	const plugin = revisionPackage("folded", "v1", "folded-entity", packageId);
 	const [entity] = plugin.manifest.entitySchemas;
@@ -114,11 +137,6 @@ const foldedPackage = (
 		entitySchemas: [
 			{
 				...entity,
-				fold: {
-					scriptSlug: "folded.task",
-					eventSchemaSlugs: ["changed"] as const,
-					entityProperties: [{ properties: ["kind"] as const, entitySchemaSlug: "folded-entity" }],
-				},
 				eventSchemas: [
 					{
 						slug: "changed",
@@ -127,6 +145,12 @@ const foldedPackage = (
 						projection: { propertiesSchema: authoredSchema },
 					},
 				],
+				fold: {
+					rollups,
+					scriptSlug: "folded.task",
+					eventSchemaSlugs: ["changed"] as const,
+					entityProperties: [{ properties: ["kind"] as const, entitySchemaSlug: "folded-entity" }],
+				},
 			},
 		],
 	};
@@ -193,7 +217,11 @@ const runFoldJob = (entityIds: ReadonlyArray<EntityId>, attempt = 1) =>
 
 type LinkProjected = { readonly properties: object; readonly relationshipId: string };
 
-type Projected = { readonly eventId: string; readonly properties: { readonly value: unknown } };
+type Projected = {
+	readonly eventId: string;
+	readonly properties: { readonly value: unknown };
+	readonly rollups?: Readonly<Record<string, FoldRollupRow>>;
+};
 
 type SubjectFold = (
 	subject: FoldSubjectInput,
@@ -591,6 +619,42 @@ const insertLink = (pluginId: string, sourceEntityId: EntityId, targetEntityId: 
 		return id;
 	});
 
+const rollupRows = (subject: string) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db.execute<{
+				at: null | string;
+				day: null | string;
+				kind: null | string;
+				item: null | string;
+				amount: null | number;
+				occurrences: null | number;
+			}>(
+				`select dimension1 as kind, dimension2 as item, measure1 as amount, measure2 as occurrences,
+					to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at,
+					to_char(day at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as day
+				from derived_rollup where user_id = '${userId}' and subject_entity_id = '${subject}'
+				order by dimension1`,
+				"objects",
+			),
+		),
+	);
+
+/** Projects events as `listingFold` does, each with the rollups `rollups` holds for its value. */
+const rollupFold =
+	(
+		session: DatabaseSession["Service"],
+		rollups: ReadonlyMap<string, Readonly<Record<string, FoldRollupRow>>>,
+	): SubjectFold =>
+	(subject) =>
+		Effect.map(listingFold(session)(subject), (output) => ({
+			...output,
+			events: output.events.map((event) => {
+				const rows = rollups.get(String(event.properties.value));
+				return rows === undefined ? event : { ...event, rollups: rows };
+			}),
+		}));
+
 const rebuildMarker = Effect.flatMap(DatabaseSession, (session) =>
 	session.run((db) =>
 		db
@@ -710,7 +774,7 @@ layer(testLayer)((test) => {
 	);
 
 	test.effect(
-		"queues a replay after an install only when the fold's script or event schemas change",
+		"queues a replay after an install only when the fold's script, event schemas or rollups change",
 		() =>
 			Effect.scoped(
 				Effect.gen(function* () {
@@ -746,10 +810,14 @@ layer(testLayer)((test) => {
 							.from(tables.derivedValue)
 							.where(eq(tables.derivedValue.subjectEntityId, first)),
 					);
-					const reinstall = (version: string, scriptHash: string) =>
+					const reinstall = (
+						version: string,
+						scriptHash: string,
+						rollups?: ReadonlyArray<PluginFoldRollup>,
+					) =>
 						Effect.gen(function* () {
 							const next = yield* installRevisionPackage(
-								foldedPackage(packageId, version, scriptHash),
+								foldedPackage(packageId, version, scriptHash, undefined, rollups),
 								userId,
 							);
 							yield* session.transaction(
@@ -760,7 +828,14 @@ layer(testLayer)((test) => {
 					const same = yield* reinstall("v2", "fold");
 					expect(yield* replays).toEqual([]);
 					expect(yield* revisionOf).toEqual([{ id: same.revisionId }]);
-					yield* reinstall("v3", "changed-fold");
+					yield* reinstall("v3", "fold", [
+						{ ...activityRollup, measures: activityRollup.measures.toReversed() },
+					]);
+					expect(yield* replays).toHaveLength(1);
+					yield* session.run((db) =>
+						db.delete(tables.job).where(eq(tables.job.kind, "fold-rebuild")),
+					);
+					yield* reinstall("v4", "changed-fold");
 					expect(yield* replays).toHaveLength(1);
 				}),
 			),
@@ -1406,7 +1481,7 @@ layer(testLayer)((test) => {
 				const marks = yield* FoldMarks;
 				yield* setReportingTimeZone("America/New_York");
 				yield* session.transaction(
-					marks.resolveRefreshes(userId, TimeZone.make("America/New_York")),
+					marks.resolveTimeZone(userId, TimeZone.make("America/New_York")),
 				);
 				expect(yield* refreshOf(first)).toEqual([
 					{ on: "2026-12-01", at: "2026-12-01T05:00:00.000Z" },
@@ -1608,7 +1683,7 @@ layer(testLayer)((test) => {
 	);
 
 	test.effect(
-		"marks a rebuild's subjects pending and records the rebuild until its last page, or until no attempt of it is left",
+		"marks a rebuild's subjects pending, clears the outputs of subjects it no longer folds, and records the rebuild until its last page or until no attempt of it is left",
 		() =>
 			Effect.gen(function* () {
 				const { first, installed } = yield* setup();
@@ -1624,14 +1699,28 @@ layer(testLayer)((test) => {
 				yield* session.run((db) =>
 					db
 						.insert(tables.derivedValue)
+						.values(
+							(["subject", "event", "relationship"] as const).map((kind) => ({
+								kind,
+								userId,
+								pluginId,
+								value: {},
+								subjectEntityId: unfolded,
+								pluginRevisionId: installed.revisionId,
+								targetId: kind === "subject" ? unfolded : `${kind}-output`,
+							})),
+						),
+				);
+				yield* session.run((db) =>
+					db
+						.insert(tables.derivedRollup)
 						.values({
 							userId,
 							pluginId,
-							value: {},
-							kind: "subject",
-							targetId: unfolded,
+							rollup: "activity",
+							dimension1: "stale",
+							targetId: "event-output",
 							subjectEntityId: unfolded,
-							pluginRevisionId: installed.revisionId,
 						}),
 				);
 				const marks = yield* FoldMarks;
@@ -1644,6 +1733,10 @@ layer(testLayer)((test) => {
 				yield* runRebuildJob(pluginId);
 				expect(yield* rebuildMarker).toEqual([]);
 				expect(yield* subjectState(unfolded)).toEqual([{ replay: true, status: "ready" }]);
+				expect(yield* derived(unfolded)).toEqual([
+					{ value: {}, kind: "subject", targetId: unfolded },
+				]);
+				expect(yield* rollupRows(unfolded)).toEqual([]);
 				yield* runFoldJob([first]);
 				expect(yield* subjectState(first)).toEqual([{ replay: false, status: "ready" }]);
 
@@ -1679,6 +1772,157 @@ layer(testLayer)((test) => {
 				yield* session.transaction(marks.failRebuilds(null));
 				expect(yield* rebuildMarker).toEqual([{ revision: 2, status: "failed" }]);
 				yield* session.run((db) => db.execute("drop trigger refuse_fold_jobs on job"));
+			}),
+		testTimeout,
+	);
+});
+
+layer(testLayer)((test) => {
+	test.effect(
+		"stores each projected event's rollup rows on its reporting day, replaced on replay, patched with its event and moved by a time-zone change",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const rollups = new Map<string, Readonly<Record<string, FoldRollupRow>>>();
+				const { first, second, installed } = yield* setup(rollupFold(session, rollups));
+				const row = (bucket: FoldRollupRow["bucket"], kind: string, occurrences: number) => ({
+					activity: {
+						bucket,
+						measures: { occurrences, amount: occurrences / 2 },
+						dimensions: { kind, item: kind === "timed" ? first : null },
+					},
+				});
+				rollups.set("timed", row({ instant: "2026-03-01T19:00:00.000Z" }, "timed", 3));
+				rollups.set("dated", row({ date: "2026-03-01" }, "dated", 2));
+				rollups.set("undated", row(null, "undated", 1));
+				const timed = {
+					item: first,
+					amount: 1.5,
+					kind: "timed",
+					occurrences: 3,
+					at: "2026-03-01T19:00:00.000Z",
+					day: "2026-03-02T00:00:00.000Z",
+				};
+				const dated = {
+					at: null,
+					amount: 1,
+					item: null,
+					kind: "dated",
+					occurrences: 2,
+					day: "2026-03-01T00:00:00.000Z",
+				};
+				const undated = {
+					at: null,
+					day: null,
+					item: null,
+					amount: 0.5,
+					occurrences: 1,
+					kind: "undated",
+				};
+				yield* setReportingTimeZone("Asia/Kolkata");
+				const [timedEvent, datedEvent] = yield* createChanged(installed.pluginId, first, [
+					"timed",
+					"dated",
+				]);
+				assert(timedEvent && datedEvent);
+				expect(yield* rollupRows(first)).toEqual([dated, timed]);
+
+				yield* write((transaction) =>
+					changeValue(transaction, installed.pluginId, timedEvent.id, "plain"),
+				);
+				expect(yield* rollupRows(first)).toEqual([dated]);
+				yield* write((transaction) =>
+					changeValue(transaction, installed.pluginId, timedEvent.id, "undated"),
+				);
+				expect(yield* rollupRows(first)).toEqual([dated, undated]);
+				yield* write((transaction) =>
+					changeValue(transaction, installed.pluginId, datedEvent.id, null),
+				);
+				expect(yield* rollupRows(first)).toEqual([undated]);
+
+				yield* session.run((db) =>
+					db.execute(`update derived_rollup set measure2 = 9 where subject_entity_id = '${first}'`),
+				);
+				yield* session.run((db) =>
+					db.execute(`insert into derived_rollup (user_id, plugin_id, subject_entity_id, target_id, rollup)
+						values ('${userId}', '${installed.pluginId}', '${first}', 'departed', 'activity')`),
+				);
+				yield* (yield* Folds).failed(userId, [first]);
+				yield* createChanged(installed.pluginId, first, ["timed"]);
+				expect(yield* rollupRows(first)).toEqual([timed, undated]);
+
+				const repository = yield* AuthRepository.make;
+				const settings = yield* UserSettingsService.make.pipe(
+					Effect.provideService(
+						AuthService,
+						partialFake<AuthService["Service"]>({
+							updateUserPreferences: (id: UserId, patch: UserPreferencesPatch) =>
+								Effect.asVoid(repository.patchUserPreferences(id, patch)),
+						}),
+					),
+				);
+				yield* settings.updatePreferences(
+					{
+						id: userId,
+						image: null,
+						name: "Owner",
+						email: "owner@example.test",
+						preferences: defaultUserPreferences,
+					},
+					{ reportingTimeZone: TimeZone.make("America/New_York") },
+				);
+				expect(yield* rollupRows(first)).toEqual([
+					{ ...timed, day: "2026-03-01T00:00:00.000Z" },
+					undated,
+				]);
+
+				yield* createChanged(installed.pluginId, second, ["dated"]);
+				yield* session.run((db) => db.execute(`delete from entity where id = '${first}'`));
+				expect(yield* rollupRows(first)).toEqual([]);
+				expect(yield* rollupRows(second)).toEqual([dated]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"fails a fold whose rollup row names an undeclared rollup or does not match its declaration",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const rollups = new Map<string, Readonly<Record<string, FoldRollupRow>>>();
+				const { first, installed } = yield* setup(rollupFold(session, rollups));
+				yield* background((transaction) =>
+					createValues(transaction, installed.pluginId, first, ["counted"]),
+				);
+				const valid = {
+					bucket: null,
+					measures: { amount: null, occurrences: 1 },
+					dimensions: { item: null, kind: "counted" },
+				};
+				const folds = yield* Folds;
+				const fold = Effect.flatMap(
+					writer(() => Effect.void),
+					(folding) => folds.fold({ userId, lane: "background", entityIds: [first] }, folding),
+				);
+				for (const [slug, invalid] of [
+					["other", valid],
+					["activity", { ...valid, measures: { amount: 1 } }],
+					["activity", { ...valid, dimensions: { ...valid.dimensions, extra: "x" } }],
+					["activity", { ...valid, measures: { amount: 1, occurrences: -1 } }],
+					["activity", { ...valid, measures: { amount: 1, occurrences: 1.5 } }],
+					["activity", { ...valid, measures: { amount: 1, occurrences: null } }],
+				] as const) {
+					rollups.set("counted", { [slug]: invalid });
+					assertExitFails(
+						yield* Effect.exit(fold),
+						new DbError({ message: `Fold returned an invalid ${slug} rollup row` }),
+					);
+				}
+				rollups.set("counted", { activity: valid });
+				expect(yield* fold).toBe(true);
+				expect(yield* rollupRows(first)).toEqual([
+					{ at: null, day: null, item: null, amount: null, occurrences: 1, kind: "counted" },
+				]);
 			}),
 		testTimeout,
 	);

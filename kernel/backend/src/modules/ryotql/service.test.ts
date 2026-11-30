@@ -785,7 +785,6 @@ layer(makeServiceLayer())((test) => {
 				const statements = yield* (yield* RecordedStatements).statements;
 				expect(statements[0]).toBe("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
 				expect(statements[1]).toContain("set_config('statement_timeout'");
-				expect(statements[1]).toContain("set_config('jit', 'off', true)");
 				expect(statements[1]).toContain("set_config('plan_cache_mode', 'force_custom_plan', true)");
 				expect(statements.slice(2)).toHaveLength(2);
 				expect(statements[2]).toMatch(/"user_id" = \$\d+ OR "user_id" IS NULL/);

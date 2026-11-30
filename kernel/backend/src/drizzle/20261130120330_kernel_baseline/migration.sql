@@ -421,9 +421,9 @@ CREATE TABLE "definition_relationship_schema" (
 	"id" text PRIMARY KEY,
 	"source_entity_schema_slug" text,
 	"target_entity_schema_slug" text,
-	"projection" jsonb,
 	"properties_schema" jsonb NOT NULL,
 	"retention" text,
+	"projection" jsonb,
 	"user_write_policy" text,
 	"plugin_revision_id" text,
 	CONSTRAINT "definition_relationship_schema_revision_slug_unique" UNIQUE NULLS NOT DISTINCT("plugin_revision_id","slug")
@@ -497,9 +497,56 @@ CREATE TABLE "derived_rebuild" (
 	CONSTRAINT "derived_rebuild_status_check" CHECK ("status" in ('pending', 'failed'))
 );
 --> statement-breakpoint
+CREATE TABLE "derived_rollup" (
+	"at" timestamp(3) with time zone,
+	"day" timestamp(3) with time zone,
+	"rollup" text,
+	"target_id" text,
+	"dimension1" text,
+	"dimension2" text,
+	"dimension3" text,
+	"dimension4" text,
+	"measure1" double precision,
+	"measure2" double precision,
+	"measure3" double precision,
+	"measure4" double precision,
+	"measure5" double precision,
+	"measure6" double precision,
+	"measure7" double precision,
+	"measure8" double precision,
+	"measure9" double precision,
+	"measure10" double precision,
+	"measure11" double precision,
+	"measure12" double precision,
+	"measure13" double precision,
+	"measure14" double precision,
+	"measure15" double precision,
+	"measure16" double precision,
+	"measure17" double precision,
+	"measure18" double precision,
+	"measure19" double precision,
+	"measure20" double precision,
+	"measure21" double precision,
+	"measure22" double precision,
+	"measure23" double precision,
+	"measure24" double precision,
+	"measure25" double precision,
+	"measure26" double precision,
+	"measure27" double precision,
+	"measure28" double precision,
+	"measure29" double precision,
+	"measure30" double precision,
+	"measure31" double precision,
+	"measure32" double precision,
+	"user_id" text,
+	"plugin_id" text NOT NULL,
+	"subject_entity_id" text NOT NULL,
+	CONSTRAINT "derived_rollup_pkey" PRIMARY KEY("user_id","target_id","rollup")
+);
+--> statement-breakpoint
 CREATE TABLE "derived_value" (
-	"sort_at" timestamp(3) with time zone,
 	"filter_key" text,
+	"sort_at" timestamp(3) with time zone,
 	"refresh_at" timestamp(3) with time zone,
 	"target_schema_slug" text,
 	"target_id" text,
@@ -1531,6 +1578,8 @@ CREATE INDEX "definition_integration_provider_slug_idx" ON "definition_integrati
 CREATE INDEX "definition_relationship_schema_slug_idx" ON "definition_relationship_schema" ("slug");--> statement-breakpoint
 CREATE INDEX "definition_saved_view_slug_idx" ON "definition_saved_view" ("slug");--> statement-breakpoint
 CREATE INDEX "definition_signal_schema_slug_idx" ON "definition_signal_schema" ("slug");--> statement-breakpoint
+CREATE INDEX "derived_rollup_day_idx" ON "derived_rollup" ("user_id","plugin_id","rollup","day");--> statement-breakpoint
+CREATE INDEX "derived_rollup_subject_idx" ON "derived_rollup" ("subject_entity_id","user_id");--> statement-breakpoint
 CREATE INDEX "derived_value_subject_idx" ON "derived_value" ("subject_entity_id","user_id");--> statement-breakpoint
 CREATE INDEX "derived_value_refresh_idx" ON "derived_value" ("refresh_at") WHERE "refresh_at" is not null;--> statement-breakpoint
 CREATE INDEX "derived_value_key_idx" ON "derived_value" ("user_id","plugin_id","target_schema_slug","filter_key","sort_at" DESC NULLS LAST,"subject_entity_id" collate "C" desc,"target_id" collate "C") WHERE "kind" = 'relationship';--> statement-breakpoint
@@ -1709,6 +1758,9 @@ ALTER TABLE "derived_change" ADD CONSTRAINT "derived_change_user_id_user_id_fkey
 ALTER TABLE "derived_change" ADD CONSTRAINT "derived_change_subject_entity_id_entity_id_fkey" FOREIGN KEY ("subject_entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_rebuild" ADD CONSTRAINT "derived_rebuild_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_rebuild" ADD CONSTRAINT "derived_rebuild_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_rollup" ADD CONSTRAINT "derived_rollup_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_rollup" ADD CONSTRAINT "derived_rollup_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_rollup" ADD CONSTRAINT "derived_rollup_subject_entity_id_entity_id_fkey" FOREIGN KEY ("subject_entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_value" ADD CONSTRAINT "derived_value_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_value" ADD CONSTRAINT "derived_value_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_value" ADD CONSTRAINT "derived_value_subject_entity_id_entity_id_fkey" FOREIGN KEY ("subject_entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint

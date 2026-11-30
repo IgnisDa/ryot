@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 
+import type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
 import type { AppPropertyDefinition } from "@ryot-app/contract/schema/property-schema";
 import { fixtureManifest } from "@ryot-app/contract/testing";
 import { assert } from "@ryot-app/testing/assert";
@@ -25,6 +26,8 @@ const phase = {
 const lastAt = { description: "Last", type: "datetime" as const, label: { key: "test.last" } };
 
 const manifestWithFold = (input: {
+	readonly projected?: true;
+	readonly rollups?: ReadonlyArray<PluginFoldRollup>;
 	readonly eventSchemaSlugs?: readonly [string, ...string[]];
 	readonly keys?: { readonly sort: string; readonly filter: string };
 	readonly capabilities?: ReadonlyArray<"httpCall" | "executeRyotql">;
@@ -49,19 +52,6 @@ const manifestWithFold = (input: {
 	return {
 		...fixture,
 		scripts: [...fixture.scripts, fold],
-		entitySchemas: [
-			{
-				...entity,
-				fold: {
-					scriptSlug: fold.slug,
-					eventSchemaSlugs: input.eventSchemaSlugs ?? ["changed"],
-					entityProperties: input.entityProperties ?? [
-						{ properties: ["kind"], entitySchemaSlug: entity.slug },
-					],
-				},
-			},
-			...entities,
-		],
 		relationshipSchemas: [
 			{
 				slug: "link",
@@ -79,6 +69,30 @@ const manifestWithFold = (input: {
 				},
 			},
 		],
+		entitySchemas: [
+			{
+				...entity,
+				eventSchemas: entity.eventSchemas.map((event) =>
+					input.projected
+						? {
+								...event,
+								projection: {
+									propertiesSchema: { fields: { score }, unknownKeys: "strict" as const },
+								},
+							}
+						: event,
+				),
+				fold: {
+					scriptSlug: fold.slug,
+					eventSchemaSlugs: input.eventSchemaSlugs ?? ["changed"],
+					entityProperties: input.entityProperties ?? [
+						{ properties: ["kind"], entitySchemaSlug: entity.slug },
+					],
+					...(input.rollups ? { rollups: input.rollups } : {}),
+				},
+			},
+			...entities,
+		],
 	};
 };
 
@@ -88,6 +102,9 @@ const issuesOf = (exit: Exit.Exit<unknown, unknown>) => {
 	assert(failure instanceof PluginValidationError);
 	return failure.issues;
 };
+
+const manifestIssues = (manifest: Parameters<typeof validatePluginManifestReferences>[0]) =>
+	Effect.map(Effect.exit(validatePluginManifestReferences(manifest)), issuesOf);
 
 it.effect(
 	"validates entity folds and projection output schemas",
@@ -143,6 +160,58 @@ it.effect(
 					"Relationship projection keys of link must name a filter field that is a static enum or a string with a maxLength of at most 256, and a different datetime sort field",
 				]);
 			}
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"accepts fold rollups declared identically by every fold over a projected event schema",
+	() =>
+		Effect.gen(function* () {
+			const rollup: PluginFoldRollup = {
+				slug: "activity",
+				dimensions: [{ name: "kind", type: "string" }],
+				measures: [{ name: "amount", type: "number" }],
+			};
+			const withTwoFolds = (second: PluginFoldRollup) => {
+				const manifest = manifestWithFold({ projected: true, rollups: [rollup] });
+				const [entity, ...entities] = manifest.entitySchemas;
+				assert(entity);
+				return {
+					...manifest,
+					entitySchemas: [
+						entity,
+						{
+							...entity,
+							slug: "fixture-other",
+							fold: {
+								rollups: [second],
+								entityProperties: [],
+								scriptSlug: "fixture.fold",
+								eventSchemaSlugs: ["changed"] as const,
+							},
+						},
+						...entities,
+					],
+				};
+			};
+			yield* validatePluginManifestReferences(withTwoFolds(rollup));
+			expect(yield* manifestIssues(manifestWithFold({ rollups: [rollup] }))).toEqual([
+				"Entity fold of fixture-entity declares rollups but folds no event schema with a projection",
+			]);
+			const mismatch = [
+				"Rollup activity must be declared identically, with the same script, by every fold that declares it",
+			];
+			expect(
+				yield* manifestIssues(
+					withTwoFolds({ ...rollup, measures: [{ type: "count", name: "amount" }] }),
+				),
+			).toEqual(mismatch);
+			expect(
+				yield* manifestIssues(
+					withTwoFolds({ ...rollup, dimensions: [], measures: rollup.measures }),
+				),
+			).toEqual(mismatch);
 		}),
 	testTimeout,
 );

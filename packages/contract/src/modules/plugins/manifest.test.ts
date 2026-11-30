@@ -14,6 +14,7 @@ import {
 	collectionPagePath,
 	definePlugin,
 	manifestTexts,
+	PluginEntityFold,
 	PluginManifest,
 	PluginOperation,
 } from "./manifest";
@@ -2668,5 +2669,67 @@ describe("operation schemas and hints", () => {
 				hints: { readOnly: false, idempotent: false, destructive: false },
 			})._tag,
 		).toBe("Success");
+	});
+});
+
+const rollup = {
+	slug: "activity",
+	dimensions: [{ name: "kind", type: "string" }],
+	measures: [{ name: "amount", type: "number" }],
+};
+
+const decodeRollups = (rollups: ReadonlyArray<unknown>) =>
+	Schema.decodeUnknownResult(PluginEntityFold)({
+		rollups,
+		scriptSlug: "fold",
+		entityProperties: [],
+		eventSchemaSlugs: ["changed"],
+	})._tag;
+
+describe("fold rollups", () => {
+	it("accepts distinct camelCase names within the slot limits", () => {
+		expect(
+			decodeRollups([
+				{
+					...rollup,
+					measures: Array.from({ length: 32 }, (_, index) => ({
+						type: "count",
+						name: `m${index}`,
+					})),
+				},
+				{ ...rollup, slug: "other", dimensions: [] },
+			]),
+		).toBe("Success");
+	});
+
+	it("rejects repeated, reserved or malformed names, missing or excess slots, and repeated slugs", () => {
+		for (const rollups of [
+			[rollup, rollup],
+			[{ ...rollup, measures: [] }],
+			[{ ...rollup, measures: [{ name: "kind", type: "count" }] }],
+			[{ ...rollup, dimensions: [{ name: "day", type: "string" }] }],
+			[{ ...rollup, dimensions: [{ name: "Kind", type: "string" }] }],
+			[
+				{
+					...rollup,
+					dimensions: Array.from({ length: 5 }, (_, index) => ({
+						type: "entity",
+						name: `d${index}`,
+					})),
+				},
+			],
+			[
+				{
+					...rollup,
+					measures: Array.from({ length: 33 }, (_, index) => ({
+						type: "count",
+						name: `m${index}`,
+					})),
+				},
+			],
+			["one", "two", "three", "four", "five"].map((slug) => Object.assign({}, rollup, { slug })),
+		]) {
+			expect(decodeRollups(rollups)).toBe("Failure");
+		}
 	});
 });

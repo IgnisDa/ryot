@@ -110,7 +110,7 @@ System-plugin ownership checks use the exact local plugin ID and pinned declarat
 | `entity`                                                                                                   | Owned and global                           |  yes   |  no   | —                                                                      |
 | `relationship`                                                                                             | Owned and global                           |  yes   |  yes  | —                                                                      |
 | `event`, `savedView`, `notificationChannel`, `importRun`                                                   | Owned                                      |  yes   |  no   | —                                                                      |
-| `relationshipProjection`, `foldBacklog`                                                                    | Owned                                      |  yes   |  no   | —                                                                      |
+| `relationshipProjection`, `foldBacklog`, `rollup`                                                          | Owned                                      |  yes   |  no   | —                                                                      |
 | `importIssue`                                                                                              | Through the owned import run               |  yes   |  no   | —                                                                      |
 | `plugin`                                                                                                   | Owned and system packages                  |  yes   |  yes  | admin: `environmentConfigRevisionId`                                   |
 | `pluginInstallation`                                                                                       | Owned, not uninstalled                     |  yes   |  yes  | kernel: `config`, `configuredSecrets`; admin: `activeConfigRevisionId` |
@@ -181,6 +181,12 @@ Canonical `contentGeneration` advances only when entity `name` or canonical `pro
 
 `relationshipProjection` reads the user's stored relationship projections: `value`, `relationshipSchemaSlug`, `relationshipSchemaPluginId` (the folding plugin), `subjectEntityId` (the relationship's source), and the declared keys as `filterKey` (text) and `sortKey` (date), null when the schema declares none or the value omits them. Filtering by plugin, schema and filter key and ordering by `sortKey` and `subjectEntityId` descending serves a page from `derived_value_key_idx` with at most an incremental sort. `foldBacklog` lists the user's subjects whose fold is `pending` or `failed`, keyed by `pluginId` and `entityId`, plus one row with a null `entityId` for each plugin rebuild that has not queued every subject yet.
 
+`rollup` reads the user's fold rollup rows, keyed by `eventId` and `rollup` (the declared slug), with
+the folding plugin as `pluginId`, `subjectEntityId`, the declared values in `dimension1` to
+`dimension4` (text) and `measure1` to `measure32` (number) in declaration order, `at` for a timed row
+and `day`, its reporting day at UTC midnight in the owner's reporting time zone, both null when
+undated. Filtering by plugin, rollup and a `day` range reads `derived_rollup_day_idx`.
+
 Definition catalog tables read the committed [catalog views](../plugins/README.md#catalog-views), including inside sandbox runs. `savedView` reads from `user_saved_view_effective`, combining custom user rows with listed built-in definitions and optional per-user order and visibility overrides. A definition change is visible without copying it into each account.
 
 `calendarSource` reads from `user_calendar_source_effective`: the active revision's calendar sources of the user's effective installations, keyed by `pluginId` and `slug`, with `isHidden` from the user's per-source override. It has no `id`, so queries order by explicit fields.
@@ -213,6 +219,14 @@ Inside a fused aggregate with only inner table joins, a reference is hoisted int
 
 A rows query whose root `entity` filters `occursAt` on both sides runs with the written join order, set for that statement. Postgres badly underestimates joins through library memberships and would otherwise start there and visit every row the date range rules out, so such a query should list its joins outward from the dated entity.
 
+A grouped aggregate pages its groups first, as `aggregateGroups`, and left-joins a table only for the
+page's groups when the join matches the table by its full primary key on group values or constants,
+only groups read its fields, the requested order reads none of those groups, each of them comes
+after every other group that breaks ties, and at least one other group remains. Every row of a group matches the same row, so groups and
+measures are unchanged, and the other groups already order every group alone, so those groups break
+no ties and carry no cursor values. A ranking that groups rollup rows by an entity dimension, shows
+the entity's name and orders by a measure and the entity ID reads only its page's entities.
+
 Catalog sources return their `from` fragment plus named CTEs; the executor owns CTE names, merges them for the whole statement, and emits one `WITH` clause. A cast of a JSON object path to text, number, or boolean is one silent `jsonb_path_query_first` call, and a cast of a subquery operand evaluates the subquery once. A `localDate` always renders a valid date or null, so casting it to a date skips the validity check, and one that reads no row, such as the reporting day, is a scalar subquery computed once per statement instead of once per filtered row. A date literal written as `YYYY-MM-DD` or as a UTC `toISOString` instant, such as a bound `date` parameter or `now`, also skips the check; any other text keeps it.
 
 ## Limits
@@ -226,7 +240,7 @@ Catalog sources return their `from` fragment plus named CTEs; the executor owns 
 | Include depth / correlated query depth |      3 / 3 |
 | Transaction-local statement timeout    | 30 seconds |
 
-Each read transaction also turns JIT off locally. Generated statements are large enough that compiling them costs far more than it saves, and the compiled code can exhaust a memory-limited PostgreSQL. It also plans every statement with its parameters (`plan_cache_mode = force_custom_plan`): the client prepares each statement on its connection, and the generic plan PostgreSQL would otherwise switch to after five executions cannot see values such as the requested states, the reporting day or the user, so on large libraries it can be orders of magnitude slower than planning the statement each time.
+Every application connection opens with `TimeZone = UTC` and `jit = off` (`platform/db/postgres.ts`). Dates compare as UTC instants: a date literal or `castDate(localDate(...))` resolves through the session zone, and stored reporting days such as `rollup.day` are UTC midnight, so a server whose default zone is not UTC would otherwise shift every period. Generated statements are large enough that JIT compiling them costs far more than it saves, and the compiled code can exhaust a memory-limited PostgreSQL. Each read transaction also plans every statement with its parameters (`plan_cache_mode = force_custom_plan`): the client prepares each statement on its connection, and the generic plan PostgreSQL would otherwise switch to after five executions cannot see values such as the requested states, the reporting day or the user, so on large libraries it can be orders of magnitude slower than planning the statement each time.
 
 Agent scripts use the authenticated user's `plugin` audience and access class through the shared
 agent registry query port. The kernel-only `agentScriptExecution` table exposes user-owned source,

@@ -26,7 +26,8 @@ not fit fail the fold.
 - `refresh`: when its outputs next change with no write, `{ date }` (the start of that day in the
   user's reporting time zone) or `{ instant }`; omitted when they never do;
 - `events` and `relationships`: projected properties of the subject's events and of the user's links
-  from it;
+  from it; an event output may also carry, in `rollups`, one row per rollup the subject's fold
+  declares;
 - `changes`: at most 500 `EventChange` items naming existing entities. These fold-owned events skip
   before-policies and after-hooks.
 
@@ -36,10 +37,12 @@ and a value schema that decodes stored values strictly. `foldSubjectEventPredica
 kernel's routing and image shape.
 
 With a change list the fold returns only outputs that changed; the kernel deletes the outputs of
-deleted events and departed links, upserts the rest, and skips unchanged rows. Each output is
-validated against its target, and one invalid result fails the run. When results return `changes`,
-the kernel applies them and folds the subjects they changed once more; a subject that asks for changes
-again is marked `failed`, so a fold settles in at most two runs.
+deleted events and departed links, upserts the rest, and skips unchanged rows. A returned event output
+replaces its event's rollup rows, so a rollup it no longer carries loses its row. Each output is
+validated against its target, a rollup row against its declaration (every declared dimension and
+measure by name, counts as non-negative integers), and one invalid result fails the run. When results
+return `changes`, the kernel applies them and folds the subjects they changed once more; a subject that
+asks for changes again is marked `failed`, so a fold settles in at most two runs.
 
 Subjects of the same user and fold share runs: their stored state is read in one statement and their
 inputs are packed first-fit by decreasing size within the input bound and subject limit.
@@ -91,18 +94,24 @@ fold with no change for the user or, with `all-users` scope, every user with a s
 
 A subject's `refresh` is stored on its row, resolved like a signal schedule's due time (`dueFrom`):
 `refresh_at` is the instant, or the start of the date in the user's reporting time zone, and
-`refresh_on` keeps the date so a time-zone change resolves it again. The frequent cron takes up to 500
+`refresh_on` keeps the date so a time-zone change resolves it again.
+
+A preference write that changes the reporting time zone locks the user row and calls
+`FoldMarks.resolveTimeZone`, which resolves those refresh times and the days of timed rollup rows in
+the new zone. A fold's write transaction reads the zone `for share` before it locks entities and
+subject rows, so it waits for such a change or holds it off until its rows are written: locks go user,
+entity, then `derived_value`. The frequent cron takes up to 500
 subjects whose `refresh_at` has passed, earliest first, clears their refresh and queues folds with no
 change ahead of other fold jobs. A subject whose refresh fold fails keeps its value until a write folds
 it again.
 
 ## Revisions and replays
 
-A revision install compares each plugin's fold signature (each fold's script hash and folded event
-schema definitions, plus projected relationship schemas with their keys) with every revision the
-user's rows were folded under. A difference, or a user with no folded rows, rebuilds the plugin's folds
-for the user; otherwise the rows move to the active revision as they are. Restoring a backup, enabling
-a disabled user and the legacy data migration always rebuild.
+A revision install compares each plugin's fold signature (each fold's declaration with its rollups,
+script hash and folded event schema definitions, plus projected relationship schemas with their keys)
+with every revision the user's rows were folded under. A difference, or a user with no folded rows,
+rebuilds the plugin's folds for the user; otherwise the rows move to the active revision as they are.
+Restoring a backup, enabling a disabled user and the legacy data migration always rebuild.
 
 `FoldMarks.queueRebuilds` is the only way to start rebuilds. In the caller's transaction it locks the
 subjects' entities and then their subject rows, each in one sorted statement as writers lock them,
@@ -110,7 +119,8 @@ marks the rows `pending` for a replay with a new revision, records each rebuild 
 (`pending`, with a revision each new rebuild bumps) and queues a `fold-rebuild` job per user and
 plugin. The job discovers subjects from the plugin's events, projected relationships and existing
 subject rows in pages of 500 and queues background replays; a subject row whose entity the plugin no
-longer folds is settled `ready` as it is. The page that finds no more subjects deletes the record if no
+longer folds is settled `ready` with its value, and its event, relationship and rollup outputs are
+deleted in that page's transaction. The page that finds no more subjects deletes the record if no
 later rebuild replaced it.
 
 A recorded rebuild fails when no job of it is left to run, which `FoldMarks.failRebuilds` decides
@@ -135,10 +145,20 @@ property as `sort_at`; a key whose property is absent is null, so it matches no 
 descending and relationship, and `derived_value_unsettled_idx` holds the subject rows that are not
 `ready`.
 
+`derived_rollup` holds one row per event output and declared rollup, keyed by user, event and rollup
+slug, with the folding subject, the row's dimensions and measures in their declared slots, `at` for an
+instant and `day`, the reporting day at UTC midnight: the date itself, or the day of `at` in the user's
+reporting time zone, computed as RyotQL's `localDate` would. Undated rows have neither. A fold
+replaces a subject's rows as it replaces its event outputs; a rebuild deletes those of a subject its
+plugin no longer folds, and deleting the subject's entity, the user or the plugin deletes them.
+`derived_rollup_day_idx` serves a rollup's rows of a period by
+user, plugin, rollup and day.
+
 RyotQL exposes `event.projection` and `event.projectionStatus`: `ready` once the subject has folded,
 `pending` while it waits, `failed` after a failed fold, and `none` without a declared projection.
 `relationshipProjection` reads relationship outputs with their keys, so a list filters and pages by the
 key index, and `foldBacklog` lists the user's `pending` and `failed` subjects plus one row with a null
-`entityId` for each recorded rebuild, which stands for the subjects it has not queued yet.
+`entityId` for each recorded rebuild, which stands for the subjects it has not queued yet. `rollup`
+reads the user's rollup rows.
 Backups export subject fold state in `fold-values.ndjson`; restore and merge remap its IDs through
-absorbed state before refolding, and projections are rebuilt.
+absorbed state before refolding, and projections and rollups are rebuilt.

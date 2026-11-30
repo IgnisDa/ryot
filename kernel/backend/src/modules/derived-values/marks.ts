@@ -136,6 +136,10 @@ export const refreshTime = (refresh: undefined | FoldRefresh, timeZone: TimeZone
 		: { on: null, at: refresh.instant };
 };
 
+/** The reporting day of instant `at` in `timeZone`, at UTC midnight as RyotQL compares dates. */
+export const rollupDaySql = (at: SQL, timeZone: TimeZone) =>
+	sql`((${at} at time zone ${timeZone})::date::timestamp at time zone 'UTC')`;
+
 export const FoldRebuildJob = makeJobKind("fold-rebuild", {
 	maxAttempts: 3,
 	payload: Schema.Struct({ userId: UserId, pluginId: PluginId }),
@@ -507,7 +511,11 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				return resolved.length;
 			});
 
-			const resolveRefreshes = Effect.fn("FoldMarks.resolveRefreshes")(function* (
+			/**
+			 * Resolves the user's times that depend on the reporting time zone in `timeZone`: refreshes
+			 * due at the start of a date and the days of timed rollup rows. The caller has locked the user.
+			 */
+			const resolveTimeZone = Effect.fn("FoldMarks.resolveTimeZone")(function* (
 				userId: UserId,
 				timeZone: TimeZone,
 			) {
@@ -519,16 +527,28 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 						"objects",
 					),
 				);
-				if (dates.length === 0) {
-					return;
+				if (dates.length > 0) {
+					yield* session.run((db) =>
+						db.execute(sql`update derived_value v set refresh_at = r.at
+							from jsonb_to_recordset(${JSON.stringify(
+								dates.map(({ date }) => ({ date, at: refreshTime({ date }, timeZone).at })),
+							)}::jsonb) as r(date date, at timestamptz)
+							where v.user_id = ${userId} and v.refresh_on = r.date`),
+					);
 				}
-				yield* session.run((db) =>
-					db.execute(sql`update derived_value v set refresh_at = r.at
-						from jsonb_to_recordset(${JSON.stringify(
-							dates.map(({ date }) => ({ date, at: refreshTime({ date }, timeZone).at })),
-						)}::jsonb) as r(date date, at timestamptz)
-						where v.user_id = ${userId} and v.refresh_on = r.date`),
+				const day = rollupDaySql(sql`at`, timeZone);
+				const moved = yield* session.run((db) =>
+					db.execute<{ moved: number }>(
+						sql`with moved as (update derived_rollup set day = ${day}
+							where user_id = ${userId} and at is not null and day is distinct from ${day}
+							returning 1)
+						select count(*)::integer as moved from moved`,
+						"objects",
+					),
 				);
+				if ((moved[0]?.moved ?? 0) > 0) {
+					yield* publishUpdated(userId);
+				}
 			});
 
 			/**
@@ -828,7 +848,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				entityChanged,
 				queueResolved,
 				queueRefreshes,
-				resolveRefreshes,
+				resolveTimeZone,
 				mark: markEvents,
 				queueUserRebuilds,
 				queueRevisionReplay,

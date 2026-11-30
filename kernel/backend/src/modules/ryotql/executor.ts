@@ -22,7 +22,7 @@ import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
 import { sql } from "drizzle-orm";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { DateTime, Effect, Option, Schema } from "effect";
+import { Array as Arr, DateTime, Effect, Option, Schema } from "effect";
 
 import { pinnedDefinitionSource } from "#modules/definitions/read-context";
 import { mapDatabaseErrors } from "#platform/db/errors";
@@ -41,6 +41,8 @@ import {
 	childScope,
 	conjuncts,
 	correlatedAliasScope,
+	type DeferredJoin,
+	deferredJoins,
 	firstGroupKey,
 	hasClosedRootOccursAtRange,
 	jsonKeyColumn,
@@ -1603,14 +1605,42 @@ const compileRowsQuery = (
 	);
 };
 
+type Deferral = { readonly groups: ReadonlySet<number>; readonly joins: readonly DeferredJoin[] };
+
+const groupedColumn = (column: string) => sql`"aggregateGroups".${identifier(column)}`;
+
 type AggregateOrder = {
 	readonly column: string;
 	readonly kind: ScalarKind;
 	readonly direction: Order["direction"];
 };
 
+// Joins that only feed groups run after grouping when the other groups order every group alone: the
+// requested order reads none of their groups, and each of those groups would break ties only after
+// every other group, so the page can be chosen first and only its rows joined.
+const aggregateDeferral = (query: AggregateQuery, plan: PlannedScope): Deferral | undefined => {
+	const groups = query.output.groupBy ?? [];
+	const deferral = deferredJoins(query);
+	if (!deferral) {
+		return undefined;
+	}
+	const requested = new Set((query.output.orderBy ?? []).map((order) => order.key));
+	const breaking = groups.flatMap((group, index) => (requested.has(group.key) ? [] : [index]));
+	const lastKept = Math.max(-1, ...breaking.filter((index) => !deferral.groups.has(index)));
+	const ordered = groups.every((group, index) =>
+		deferral.groups.has(index)
+			? !requested.has(group.key) && index > lastKept
+			: expressionKind(group.expr, plan) !== "json" && !hasRuntimeOutputKind(group.expr, plan),
+	);
+	return ordered ? deferral : undefined;
+};
+
 // Group keys missing from the requested order break ties, so pages are stable and resumable.
-const aggregateOrders = (query: AggregateQuery, plan: PlannedScope): AggregateOrder[] => {
+const aggregateOrders = (
+	query: AggregateQuery,
+	plan: PlannedScope,
+	deferral: Deferral | undefined,
+): AggregateOrder[] => {
 	const groups = query.output.groupBy ?? [];
 	const requested = (query.output.orderBy ?? []).map((order): AggregateOrder => {
 		const groupIndex = groups.findIndex((group) => group.key === order.key);
@@ -1636,7 +1666,10 @@ const aggregateOrders = (query: AggregateQuery, plan: PlannedScope): AggregateOr
 	const ordered = new Set(requested.map((order) => order.column));
 	const tieBreakers = groups.flatMap((group, index): AggregateOrder[] => {
 		const kind = expressionKind(group.expr, plan);
-		return ordered.has(`g${index}v`) || kind === "json" || hasRuntimeOutputKind(group.expr, plan)
+		return ordered.has(`g${index}v`) ||
+			kind === "json" ||
+			hasRuntimeOutputKind(group.expr, plan) ||
+			deferral?.groups.has(index)
 			? []
 			: [{ kind, direction: "asc", column: `g${index}v` }];
 	});
@@ -1648,11 +1681,14 @@ const compileAggregateQuery = (
 	plan: PlannedScope,
 	orders: readonly AggregateOrder[],
 	cursor: undefined | readonly CursorValue[],
+	deferral: Deferral | undefined,
 ) => {
 	const ctx = rootContext(plan);
 	const groups = query.output.groupBy ?? [];
 	const groupColumns = groups.flatMap((group, index) =>
-		compileOutputColumns(group.expr, ctx, `g${index}v`, `g${index}k`),
+		deferral?.groups.has(index)
+			? []
+			: compileOutputColumns(group.expr, ctx, `g${index}v`, `g${index}k`),
 	);
 	const measureColumns = query.output.measures.map(
 		(measure, index) =>
@@ -1668,7 +1704,10 @@ const compileAggregateQuery = (
 		throw new Error("RyotQL grouped aggregate is missing a limit after validation");
 	}
 	let groupOrdinal = 1;
-	const groupOrdinals = groups.flatMap((group) => {
+	const groupOrdinals = groups.flatMap((group, index) => {
+		if (deferral?.groups.has(index)) {
+			return [];
+		}
 		const count = hasRuntimeOutputKind(group.expr, plan) ? 2 : 1;
 		return Array.from({ length: count }, () => groupOrdinal++);
 	});
@@ -1687,12 +1726,14 @@ const compileAggregateQuery = (
 				cursor,
 			)}`
 		: sql``;
-	return withCtes(
-		plan,
-		sql`
+	const deferred = new Set(deferral?.joins.map((join) => join.alias));
+	const joins = query.joins?.filter(
+		(join) => join.type === "jsonElements" || !deferred.has(join.table.alias),
+	);
+	const page = sql`
 		SELECT * FROM (
 			SELECT ${sql.join([...groupColumns, ...measureColumns], sql`, `)}
-			${querySetSql(query, ctx)}
+			${querySetSql({ ...query, joins: joins && Arr.isArrayNonEmpty(joins) ? joins : undefined }, ctx)}
 			GROUP BY ${sql.join(
 				groupOrdinals.map((ordinal) => sql.raw(String(ordinal))),
 				sql`, `,
@@ -1701,6 +1742,38 @@ const compileAggregateQuery = (
 		${after}
 		ORDER BY ${sql.join(ordering, sql`, `)}
 		LIMIT ${query.output.limit + 1}
+	`;
+	if (!deferral) {
+		return withCtes(plan, page);
+	}
+	const joined = deferral.joins.map(({ keys, alias }) => {
+		const table = lookupTable(plan, alias);
+		const onCtx: Context = { ...ctx, unjoined: new Set([table.sqlAlias]) };
+		const on = keys.map(
+			({ field, group, value }) =>
+				sql`${compileExpression({ field, type: "column", tableAlias: alias }, onCtx)} = ${
+					group === undefined ? compileExpression(value, ctx) : groupedColumn(`g${group}v`)
+				}`,
+		);
+		return sql`LEFT JOIN ${tableSource(plan, alias, table)} ${sql.raw(table.sqlAlias)} ON ${sql.join(on, sql` AND `)} ${sourceJoin(plan, table)}`;
+	});
+	const columns = [
+		...groups.flatMap((group, index) =>
+			deferral.groups.has(index)
+				? compileOutputColumns(group.expr, ctx, `g${index}v`, `g${index}k`)
+				: [sql`${groupedColumn(`g${index}v`)} AS ${identifier(`g${index}v`)}`],
+		),
+		...query.output.measures.map(
+			(_, index) => sql`${groupedColumn(`m${index}`)} AS ${identifier(`m${index}`)}`,
+		),
+	];
+	return withCtes(
+		plan,
+		sql`
+		SELECT ${sql.join(columns, sql`, `)}
+		FROM (${page}) "aggregateGroups"
+		${sql.join(joined, sql` `)}
+		ORDER BY ${sql.join(ordering, sql`, `)}
 	`,
 	);
 };
@@ -1875,7 +1948,8 @@ const executeAggregateQuery = Effect.fn("executeRyotQLAggregateQuery")(function*
 ) {
 	const plan = planQuery(query, executionScope);
 	const groups = query.output.groupBy ?? [];
-	const orders = groups.length === 0 ? [] : aggregateOrders(query, plan);
+	const deferral = aggregateDeferral(query, plan);
+	const orders = groups.length === 0 ? [] : aggregateOrders(query, plan, deferral);
 	const kinds = orders.map((order) => order.kind);
 	const directions = orders.map((order) => order.direction);
 	const ownerIdentity = yield* queryOwnerIdentity(executionScope, query);
@@ -1903,7 +1977,7 @@ const executeAggregateQuery = Effect.fn("executeRyotQLAggregateQuery")(function*
 	}
 	const rows = yield* executeSql(
 		executionScope,
-		compileAggregateQuery(query, plan, orders, cursor?.values),
+		compileAggregateQuery(query, plan, orders, cursor?.values, deferral),
 		queryName,
 		db,
 		budget,
@@ -1923,8 +1997,9 @@ const executeAggregateQuery = Effect.fn("executeRyotQLAggregateQuery")(function*
 	const items = returnedRows.map((row) =>
 		reconstructAggregateItem(row, groups, query.output.measures, plan),
 	);
-	const resumable = groups.every((_, index) =>
-		orders.some((order) => order.column === `g${index}v`),
+	const resumable = groups.every(
+		(_, index) =>
+			deferral?.groups.has(index) === true || orders.some((order) => order.column === `g${index}v`),
 	);
 	const last = hasMore && resumable ? returnedRows.at(-1) : undefined;
 	const nextCursor = last

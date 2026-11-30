@@ -6,8 +6,11 @@ import {
 	FoldOutput,
 	FoldRefresh,
 	FoldResult,
+	type FoldRollupBucket,
+	type FoldRollupRow,
 	FoldSubjectInput,
 } from "@ryot-app/contract/modules/events/folds";
+import type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 
 import type { ScriptHost } from "./core/script-host";
@@ -90,3 +93,20 @@ export const foldChangeImages = (changes: ReadonlyArray<FoldEventChange>) => ({
 		),
 	),
 });
+
+/**
+ * An event output's `rollups` entry for one row of `declaration`: each declared dimension and measure
+ * by name, and the bucket that places the row on a reporting day.
+ */
+export const foldRollupRow = <const Declaration extends PluginFoldRollup>(
+	declaration: Declaration,
+	row: {
+		readonly bucket: FoldRollupBucket;
+		readonly measures: {
+			readonly [Name in Declaration["measures"][number]["name"]]: null | number;
+		};
+		readonly dimensions: {
+			readonly [Name in Declaration["dimensions"][number]["name"]]: null | string;
+		};
+	},
+): Readonly<Record<string, FoldRollupRow>> => ({ [declaration.slug]: row });

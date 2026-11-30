@@ -7,6 +7,7 @@ export * from "@ryot-app/ryotql";
 export { JsonValue } from "@ryot-app/contract/schema/json";
 export { IsoDateString } from "@ryot-app/ryotql-recipes/codecs";
 export { withinPeriod } from "@ryot-app/ryotql-recipes/periods";
+export { rollupSource } from "@ryot-app/ryotql-recipes/rollups";
 export { librarySearchQuery } from "@ryot-app/ryotql-recipes/library-search";
 export { entityIdentitySelection } from "@ryot-app/ryotql-recipes/entity-identity";
 export {

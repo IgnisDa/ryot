@@ -1,7 +1,9 @@
 import type {
+	AggregateOutput,
 	AggregationSpec,
 	CorrelatedQuerySet,
 	Include,
+	Join,
 	NamedQuery,
 	Predicate,
 	ScalarExpression,
@@ -742,6 +744,115 @@ export const referencedGroups = (nodes: readonly Node[], scope: PlannedScope) =>
 	};
 	nodes.forEach(visit);
 	return keys;
+};
+
+const correlates = (node: Node): boolean => {
+	const { row, element, correlated } = operands(node);
+	return correlated !== undefined || [...row, ...element].some(correlates);
+};
+
+const aliasesOf = (node: Node) => {
+	const columns = new Map<string, Set<string>>();
+	collectColumns(node, columns);
+	return new Set(columns.keys());
+};
+
+/** A left join matched on its table's full primary key: each key field equals a group or a constant. */
+export type DeferredJoin = {
+	readonly alias: string;
+	readonly keys: readonly {
+		readonly field: string;
+		readonly value: ScalarExpression;
+		readonly group: number | undefined;
+	}[];
+};
+
+/**
+ * The left joins of a grouped aggregate that can follow its grouping, and the groups that read them;
+ * none unless another group remains to group by.
+ * Such a join matches at most one row by its table's full primary key, compared with group values or
+ * constants, so every row of a group matches the same row, and only groups read its fields: joining
+ * each group once yields the same groups and measures as joining every row.
+ */
+export const deferredJoins = (query: NamedQuery & { readonly output: AggregateOutput }) => {
+	const joins = query.joins ?? [];
+	const measures = query.output.measures.map((measure) => measure.aggregation);
+	const groups = (query.output.groupBy ?? []).map(({ expr }) => ({
+		expr,
+		aliases: aliasesOf(expr),
+	}));
+	const deferred = new Set(
+		joins.flatMap((join) => (join.type === "left" ? [join.table.alias] : [])),
+	);
+	const groupDeferred = (group: (typeof groups)[number]) =>
+		group.aliases.size > 0 && [...group.aliases].every((alias) => deferred.has(alias));
+	const keysOf = (join: Extract<Join, { readonly on: Predicate }>) => {
+		const keys: Array<DeferredJoin["keys"][number]> = [];
+		for (const predicate of conjuncts(join.on)) {
+			if (predicate.type !== "comparison" || predicate.operator !== "eq") {
+				return undefined;
+			}
+			const key = [
+				[predicate.left, predicate.right],
+				[predicate.right, predicate.left],
+			].find(
+				([own, value]) =>
+					own?.type === "column" &&
+					own.tableAlias === join.table.alias &&
+					value !== undefined &&
+					[...aliasesOf(value)].every((alias) => !deferred.has(alias)),
+			);
+			const [own, value] = key ?? [];
+			const group = groups.findIndex(
+				(candidate) =>
+					!groupDeferred(candidate) && stableStringify(candidate.expr) === stableStringify(value),
+			);
+			if (own?.type !== "column" || value === undefined || (group < 0 && readsRow(value))) {
+				return undefined;
+			}
+			keys.push({ value, field: own.field, group: group < 0 ? undefined : group });
+		}
+		const fields = new Set(keys.map(({ field }) => field));
+		const { primaryKey } = requireTable(join.table.table);
+		return primaryKey.length === fields.size && primaryKey.every((field) => fields.has(field))
+			? keys
+			: undefined;
+	};
+	let found: Array<DeferredJoin> = [];
+	let changed = true;
+	while (changed) {
+		changed = false;
+		found = [];
+		for (const join of joins) {
+			if (join.type !== "left" || !deferred.has(join.table.alias)) {
+				continue;
+			}
+			const { alias } = join.table;
+			const reads = [
+				...(query.where ? [query.where] : []),
+				...measures.flatMap(aggregationNodes),
+				...joins.flatMap((other) =>
+					other === join ? [] : [other.type === "jsonElements" ? other.expr : other.on],
+				),
+				...groups.flatMap((group) =>
+					groupDeferred(group) && !correlates(group.expr) ? [] : [group.expr],
+				),
+			];
+			const keys = reads.some((node) => aliasesOf(node).has(alias)) ? undefined : keysOf(join);
+			if (keys === undefined) {
+				deferred.delete(alias);
+				changed = true;
+			} else {
+				found.push({ keys, alias });
+			}
+		}
+	}
+	const deferredGroups = new Set(
+		groups.flatMap((group, index) => (groupDeferred(group) ? [index] : [])),
+	);
+	return found.length === 0 || deferredGroups.size === 0 || deferredGroups.size === groups.length
+		? undefined
+		: { joins: found, groups: deferredGroups };
 };
 
 export const planQuery = (

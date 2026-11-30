@@ -17,6 +17,7 @@ import { PluginPackageId, pluginPackageSegments } from "@ryot-app/contract/schem
 import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
 import { parseAppSchemaPropertiesSafe } from "@ryot-app/contract/schema/property-values";
 import type { SignalSchemaDefinition } from "@ryot-app/definitions/snapshot";
+import { stableStringify } from "@ryot-app/ts-utils/json";
 import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
 import { Cron, Effect, Result, Schema } from "effect";
 
@@ -378,6 +379,12 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 		const declaredEventSlugs = new Set(
 			manifest.entitySchemas.flatMap((schema) => schema.eventSchemas.map(({ slug }) => slug)),
 		);
+		const projectedEventSlugs = new Set(
+			manifest.entitySchemas.flatMap((schema) =>
+				schema.eventSchemas.flatMap(({ slug, projection }) => (projection ? [slug] : [])),
+			),
+		);
+		const rollupDeclarations = new Map<string, string>();
 		for (const entity of manifest.entitySchemas) {
 			for (const event of entity.eventSchemas) {
 				if (event.projection) {
@@ -404,6 +411,24 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 					if (!declaredEventSlugs.has(slug)) {
 						return yield* fail(`Entity fold input schema ${slug} is not declared`);
 					}
+				}
+				const rollups = entity.fold.rollups ?? [];
+				if (
+					rollups.length > 0 &&
+					!entity.fold.eventSchemaSlugs.some((slug) => projectedEventSlugs.has(slug))
+				) {
+					return yield* fail(
+						`Entity fold of ${entity.slug} declares rollups but folds no event schema with a projection`,
+					);
+				}
+				for (const rollup of rollups) {
+					const declaration = stableStringify({ rollup, scriptSlug: entity.fold.scriptSlug });
+					if ((rollupDeclarations.get(rollup.slug) ?? declaration) !== declaration) {
+						return yield* fail(
+							`Rollup ${rollup.slug} must be declared identically, with the same script, by every fold that declares it`,
+						);
+					}
+					rollupDeclarations.set(rollup.slug, declaration);
 				}
 				for (const read of entity.fold.entityProperties) {
 					const fields = manifest.entitySchemas.find(({ slug }) => slug === read.entitySchemaSlug)

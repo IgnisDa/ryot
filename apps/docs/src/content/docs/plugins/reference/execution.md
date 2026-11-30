@@ -121,8 +121,8 @@ writes.
 
 ## Folds
 
-Set `fold: { scriptSlug, eventSchemaSlugs, entityProperties }` on an entity schema to derive values
-from its subjects' events after each write that changes them.
+Set `fold: { scriptSlug, eventSchemaSlugs, entityProperties, rollups? }` on an entity schema to
+derive values from its subjects' events after each write that changes them.
 
 - An event of a listed slug belongs to its session when the session's schema folds that slug, and
   otherwise to its own entity.
@@ -190,6 +190,71 @@ A result whose outputs depend on the current time sets `refresh`: `{ date }` (`Y
 start of that day in the user's reporting time zone) or `{ instant }`. When it passes, the kernel
 folds the subject again with an empty change list.
 
+### Rollups
+
+A fold can store rows for aggregation alongside its projected events, so reports sum stored rows
+instead of reading every event's history. Declare each rollup in `fold.rollups`:
+
+```ts
+const activity = {
+  slug: "activity",
+  dimensions: [
+    { name: "kind", type: "string" },
+    { name: "entityId", type: "entity" },
+  ],
+  measures: [
+    { name: "minutes", type: "number" },
+    { name: "sessions", type: "count" },
+  ],
+} as const satisfies PluginFoldRollup;
+```
+
+- A fold declares at most `FOLD_LIMITS.rollups` rollups, each with at most
+  `FOLD_LIMITS.rollupDimensions` dimensions and 1 to `FOLD_LIMITS.rollupMeasures` measures. Names are
+  camelCase, distinct within the rollup, and not `at`, `day`, `rollup`, `eventId`, `pluginId` or
+  `subjectEntityId`.
+- The order of `dimensions` and `measures` fixes where each value is stored; changing a declaration
+  rebuilds the plugin's folds. Every fold of the plugin that declares a slug must declare it
+  identically, with the same script, and the fold must fold an event schema with a `projection`.
+- A projected event output carries at most one row per rollup in `rollups`, built with
+  `foldRollupRow(declaration, { bucket, dimensions, measures })` from
+  `@ryot-app/plugin-backend-sdk/folds`. Every declared name is required; dimensions are text of at
+  most `FOLD_LIMITS.rollupDimensionLength` UTF-16 code units or `null`, `number` measures are finite
+  or `null`, and `count` measures are non-negative integers.
+- `bucket` places the row on a reporting day: `{ date }` counts on that date, `{ instant }` on its day
+  in the user's reporting time zone (recomputed when the zone changes), and `null` only in reports
+  without a start or end.
+- Rows follow their event's projection: a replay replaces the subject's rows, an output without a
+  rollup it returned before drops that row, and a deleted event loses its rows.
+
+Read them with `rollupSource(declaration, alias, reference)` from `@ryot-app/plugin-kit/ryotql`. Its
+`table` is the `rollup` table, `where` selects the declaration's rows, `dimension(name)` and
+`measure(name)` are the stored values, `day` is the reporting day at UTC midnight (null when
+undated) and `at` the instant (null unless timed). `entity(name, alias)` left-joins the entity an
+`entity` dimension names. A grouped aggregate joins it only for the groups of the page it returns,
+instead of for every row, when it reads the entity's fields only in groups, its `orderBy` reads none
+of those groups, those groups come after every other group not in `orderBy`, and another group
+remains, such as the dimension itself. Otherwise it joins every row.
+
+```ts
+const rows = rollupSource(activity, "activity", reference);
+const titles = rows.entity("entityId", "title");
+const topTitles = aggregate(rows.table, {
+  limit: 10,
+  joins: [titles.join],
+  where: and(rows.where, gte(rows.day, periodStart), lt(rows.day, periodEnd)),
+  measures: [measure("minutes", { function: "sum", expr: rows.measure("minutes") })],
+  groupBy: [
+    field("entityId", rows.dimension("entityId")),
+    field("name", column(titles.table, "name")),
+  ],
+  orderBy: [measureDescending("minutes"), groupAscending("entityId")],
+});
+```
+
+`day` holds the reporting day in the owner's current reporting time zone, so compare it with dates of
+that zone.
+
 ### Fold changes and timing
 
 - A result's `changes` are applied before the fold runs once more for the subjects they changed;
@@ -199,7 +264,7 @@ folds the subject again with an empty change list.
   must give the same result however late it runs.
 - A failing fold never undoes the write; its subject reads as pending or failed until a fold
   succeeds.
-- Changing the fold script or a folded event schema replays every subject.
+- Changing the fold script, a folded event schema or a rollup declaration replays every subject.
 
 See [folds](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src/modules/derived-values/README.md)
 for the kernel side.

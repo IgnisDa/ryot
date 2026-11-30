@@ -3,8 +3,13 @@ import { expect } from "bun:test";
 import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
 import { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
 import { encodeEntitySourceReference } from "@ryot-app/contract/modules/ryotql/entity-source";
-import { EntityId, SavedViewId, UserId } from "@ryot-app/contract/schema/brands";
-import { collectionArguments, collectionMembersRecipe } from "@ryot-app/ryotql-recipes/collections";
+import { EntityId, PluginPackageId, SavedViewId, UserId } from "@ryot-app/contract/schema/brands";
+import { column, isNotNull, isNull, or, table } from "@ryot-app/ryotql";
+import {
+	collectionArguments,
+	collectionMembersAggregateRecipe,
+	collectionMembersRecipe,
+} from "@ryot-app/ryotql-recipes/collections";
 import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -106,30 +111,68 @@ const seed = Effect.gen(function* () {
 				{ id: "owner", name: "Owner", email: "owner@test.local" },
 				{ id: "other", name: "Other", email: "other@test.local" },
 			]);
+			yield* db.insert(tables.plugin).values([
+				{
+					id: "owned",
+					ownerId: "owner",
+					status: "inactive",
+					packageId: PluginPackageId.make("test/owned"),
+				},
+				{
+					id: "foreign",
+					ownerId: "other",
+					status: "inactive",
+					packageId: PluginPackageId.make("test/foreign"),
+				},
+			]);
 			yield* db.insert(tables.entity).values([
+				{
+					id: "o",
+					name: "Owned",
+					userId: "owner",
+					entitySchemaSlug: "item",
+					entitySchemaPluginId: "owned",
+				},
+				{
+					id: "f",
+					name: "Foreign",
+					userId: "owner",
+					entitySchemaSlug: "item",
+					entitySchemaPluginId: "foreign",
+				},
 				{ id: "a", name: "Alpha", userId: "owner", entitySchemaSlug: "root" },
 				{ id: "b", name: "Another", userId: "owner", entitySchemaSlug: "root" },
 				{ id: "c", name: "Beta", userId: "owner", entitySchemaSlug: "root" },
 				{ id: "shelf", name: "Shelf", userId: "owner", entitySchemaSlug: "collection" },
 			]);
-			yield* db.insert(tables.relationship).values([
-				{
-					userId: "owner",
-					id: "membership-a",
-					sourceEntityId: "a",
-					targetEntityId: "shelf",
-					properties: { rank: 1 },
-					relationshipSchemaSlug: "member-of",
-				},
-				{
-					userId: "owner",
-					id: "membership-b",
-					sourceEntityId: "b",
-					targetEntityId: "shelf",
-					properties: { rank: 2 },
-					relationshipSchemaSlug: "member-of",
-				},
-			]);
+			yield* db
+				.insert(tables.relationship)
+				.values([
+					{
+						userId: "owner",
+						id: "membership-a",
+						sourceEntityId: "a",
+						targetEntityId: "shelf",
+						properties: { rank: 1 },
+						relationshipSchemaSlug: "member-of",
+					},
+					{
+						userId: "owner",
+						id: "membership-b",
+						sourceEntityId: "b",
+						targetEntityId: "shelf",
+						properties: { rank: 2 },
+						relationshipSchemaSlug: "member-of",
+					},
+					...["o", "f"].map((sourceEntityId, index) => ({
+						sourceEntityId,
+						userId: "owner",
+						targetEntityId: "shelf",
+						properties: { rank: index + 5 },
+						id: `membership-${sourceEntityId}`,
+						relationshipSchemaSlug: "member-of",
+					})),
+				]);
 			yield* db
 				.insert(tables.savedView)
 				.values({
@@ -371,6 +414,55 @@ layer(database)((test) => {
 				orderRevision: first.orderRevision + 1,
 			});
 		}),
+	);
+
+	test.effect(
+		"groups collection members by type with their owner packages, as when every member joins its owner",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* RyotQLService;
+				const recipe = collectionMembersAggregateRecipe;
+				const owner = column(table("plugin", "collectionMemberOwnerPlugin"), "id");
+				const aggregateQuery = recipe.document.queries["aggregate"];
+				assert(aggregateQuery);
+				const run = (document: RyotQLDocument) =>
+					service
+						.executeForUser("owner", null, "kernel", {
+							source: { document, kind: "inline" },
+							arguments: collectionArguments("shelf"),
+						})
+						.pipe(
+							Effect.flatMap((response) =>
+								Effect.orDie(Effect.fromResult(recipe.decode(response))),
+							),
+						);
+				const grouped = yield* run(recipe.document);
+				expect(grouped).toEqual(
+					yield* run({
+						...recipe.document,
+						queries: {
+							aggregate: { ...aggregateQuery, where: or(isNull(owner), isNotNull(owner)) },
+						},
+					}),
+				);
+				expect(
+					grouped.items.map(({ count, ownerPluginId, ownerPackageId, entitySchemaSlug }) => ({
+						count,
+						ownerPluginId,
+						ownerPackageId,
+						entitySchemaSlug,
+					})),
+				).toEqual([
+					{ count: 1, ownerPackageId: null, entitySchemaSlug: "item", ownerPluginId: "foreign" },
+					{
+						count: 1,
+						ownerPluginId: "owned",
+						entitySchemaSlug: "item",
+						ownerPackageId: "test/owned",
+					},
+					{ count: 2, ownerPluginId: null, ownerPackageId: null, entitySchemaSlug: "root" },
+				]);
+			}),
 	);
 
 	test.effect("rejects source cycles before executing a materialized selection", () =>
