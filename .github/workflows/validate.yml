@@ -22,6 +22,7 @@ jobs:
       run-tests: ${{ steps.plan.outputs.run-tests }}
       run-website: ${{ steps.plan.outputs.run-website }}
       run-kubernetes: ${{ steps.plan.outputs.run-kubernetes }}
+      run-docs: ${{ steps.plan.outputs.run-docs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,8 +41,9 @@ jobs:
             let runTests = true;
             let runWebsite = true;
             let runKubernetes = true;
+            let runDocs = true;
             if (context.eventName === "workflow_dispatch") {
-              runWebsite = runTests = runKubernetes = process.env.FULL_VALIDATION === "true";
+              runWebsite = runTests = runKubernetes = runDocs = process.env.FULL_VALIDATION === "true";
             } else if (!context.ref.startsWith("refs/tags/")) {
               try {
                 const pullRequest = context.eventName === "pull_request";
@@ -56,6 +58,7 @@ jobs:
                 runTests = buildChanged || paths.some((path) => /^(kernel\/(backend|sandbox)|apps\/server|packages|plugins)\//.test(path));
                 runWebsite = buildChanged || paths.some((path) => /^(apps\/website|packages\/(testing|instance-contract|email-templates|ts-utils))\//.test(path));
                 runKubernetes = buildChanged || paths.some((path) => /^ci\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/.test(path));
+                runDocs = buildChanged || paths.some((path) => /^(apps\/docs|packages\/config)\//.test(path));
                 relevant = runTests || runKubernetes || paths.some((path) => /^kernel\/|^\.github\/workflows\/preview\.yml$/.test(path));
               } catch (error) {
                 core.warning(`Running full validation: ${error.message}`);
@@ -65,6 +68,7 @@ jobs:
             core.setOutput("run-tests", runTests);
             core.setOutput("run-website", runWebsite);
             core.setOutput("run-kubernetes", runKubernetes);
+            core.setOutput("run-docs", runDocs);
             if (relevant) {
               core.setOutput("build-version", execFileSync("git", ["describe", "--tags", "--always"], {
                 encoding: "utf8",
@@ -108,6 +112,20 @@ jobs:
         working-directory: apps/website
       - run: bun turbo --filter=@ryot-app/website check
       - run: bun turbo --filter=@ryot-app/website test test:e2e
+
+  validate-docs:
+    needs: plan
+    if: needs.plan.outputs.run-docs == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun turbo --filter=@ryot-app/docs check build
 
   image-candidates:
     needs: [plan, validate-chart, validate-catalog-references]

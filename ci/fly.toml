@@ -2,7 +2,11 @@ app = "ryot"
 primary_region = "ord"
 
 [build]
-image = "ignisda/ryot:latest"
+image = "ignisda/ryot:v11"
+
+[mounts]
+source = "ryot_storage"
+destination = "/home/ryot/storage"
 
 [http_service]
 internal_port = 8000
