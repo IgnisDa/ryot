@@ -13,6 +13,10 @@ import { BackupsService } from "#modules/backups/service";
 import { foldRefreshFrequentTask } from "#modules/derived-values/frequent-task";
 import type { FoldMarks } from "#modules/derived-values/marks";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
+import {
+	type ProviderAssetAdmission,
+	providerAssetBackfillTask,
+} from "#modules/entities/providers/asset-sync";
 import type { EntityGraphCollector } from "#modules/entities/retention/collector";
 import { entityGraphFrequentTask } from "#modules/entities/retention/frequent-task";
 import { WorkflowGarbageCollector } from "#modules/garbage-collection/workflows";
@@ -55,6 +59,7 @@ const frequentCronTasks: ReadonlyArray<
 		| SignalScheduleWorker
 		| ManagedAssetCollector
 		| NotificationAdmissions
+		| ProviderAssetAdmission
 		| OAuthConnectionsService
 		| UserBootstrapScheduling
 		| AutomationReconciliation
@@ -165,6 +170,7 @@ const frequentCronTasks: ReadonlyArray<
 	uploadsFrequentTask,
 	managedAssetsFrequentTask,
 	entityGraphFrequentTask,
+	providerAssetBackfillTask,
 	userBootstrapFrequentTask,
 	pluginInstallationFrequentTask,
 ];

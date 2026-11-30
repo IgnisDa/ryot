@@ -143,6 +143,7 @@ const makeHarness = (options: Harness = {}) => {
 				}),
 		}),
 		Layer.succeed(EntityImportWorkflowOperations, {
+			saveAssets: () => Effect.void,
 			processSandbox: () => Effect.die("unused"),
 			processRelatedPage: () => Effect.die("unused"),
 			resolveRelatedInputs: () => Effect.die("unused"),

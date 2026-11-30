@@ -1,16 +1,28 @@
 import { SandboxProviderId } from "@ryot-app/contract/schema/brands";
+import {
+	ascending,
+	column,
+	defineRecipe,
+	eq,
+	literal,
+	selectedField,
+	selectedRows,
+	table,
+} from "@ryot-app/ryotql";
 import { randomUuid } from "@ryot-app/testing/random";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import type { Client } from "~/fixtures/kernel";
 import {
 	createAuthenticatedClient,
 	enqueueProviderEntityImport,
+	executeRyotQLRecipe,
 	fakeProviderDetailsResult,
 	fakeProviderSearchResult,
 	getApiClient,
 	installTestProvider,
 	pollProviderEntityImportResult,
+	pollUntil,
 	providerSandboxSource,
 	replaceSandboxScriptCompiledRepresentation,
 	searchProviderEntities,
@@ -48,6 +60,23 @@ beforeAll(() =>
 					{ externalId: IMPORT_EXTERNAL_ID, title: "E2E Private Record One" },
 					{ metadata: [2], title: "E2E Private Record Two", externalId: "e2e-private-record-2" },
 				]),
+				assets: {
+					coverage: { status: "complete" },
+					assets: [
+						{
+							type: "remote",
+							purpose: "cover",
+							sourceId: "front",
+							url: "https://example.test/front.jpg",
+						},
+						{
+							type: "remote",
+							sourceId: "back",
+							purpose: "cover",
+							url: "https://example.test/back.jpg",
+						},
+					],
+				},
 				entitySchemas: [
 					{
 						icon: "file",
@@ -73,31 +102,50 @@ beforeAll(() =>
 afterAll(() => runPromise(uninstallTestProvider(provider)));
 
 describe("provider entity search", () => {
-	it.live("uses separate search and details scripts through one provider identity", () =>
-		Effect.gen(function* () {
-			const search = yield* searchProviderEntities(providerClient, {
-				page: 1,
-				pageSize: 5,
-				query: "test",
-				providerId: provider.providerId,
-			});
-			expect(search.providerId).toBe(provider.providerId);
-			expect(search.items).toEqual([
-				{ externalId: IMPORT_EXTERNAL_ID, title: "E2E Private Record One" },
-				{ metadata: [2], title: "E2E Private Record Two", externalId: "e2e-private-record-2" },
-			]);
-			const firstItem = search.items[0];
-			assertPresent(firstItem, "Expected the first search item");
-			expect(firstItem.externalId).toBe(IMPORT_EXTERNAL_ID);
+	it.live(
+		"imports a search result and publishes the provider's artwork on the imported entity",
+		() =>
+			Effect.gen(function* () {
+				const search = yield* searchProviderEntities(providerClient, {
+					page: 1,
+					pageSize: 5,
+					query: "test",
+					providerId: provider.providerId,
+				});
+				expect(search.providerId).toBe(provider.providerId);
+				expect(search.items).toEqual([
+					{ externalId: IMPORT_EXTERNAL_ID, title: "E2E Private Record One" },
+					{ metadata: [2], title: "E2E Private Record Two", externalId: "e2e-private-record-2" },
+				]);
+				const firstItem = search.items[0];
+				assertPresent(firstItem, "Expected the first search item");
+				expect(firstItem.externalId).toBe(IMPORT_EXTERNAL_ID);
 
-			const { jobId: importJobId } = yield* enqueueProviderEntityImport(providerClient, {
-				providerId: search.providerId,
-				externalId: firstItem.externalId,
-			});
-			const imported = yield* pollProviderEntityImportResult(providerClient, importJobId);
-			assertCompleted(imported, "import job");
-			expect(imported.data.name).toBe(IMPORTED_NAME);
-		}),
+				const { jobId: importJobId } = yield* enqueueProviderEntityImport(providerClient, {
+					providerId: search.providerId,
+					externalId: firstItem.externalId,
+				});
+				const imported = yield* pollProviderEntityImportResult(providerClient, importJobId);
+				assertCompleted(imported, "import job");
+				expect(imported.data.name).toBe(IMPORTED_NAME);
+				const assetTable = table("entityProviderAsset", "artwork");
+				const recipe = defineRecipe({
+					queries: {
+						assets: selectedRows(assetTable, {
+							orderBy: [ascending(column(assetTable, "position"))],
+							where: eq(column(assetTable, "entityId"), literal(imported.data.id)),
+							selection: { sourceId: selectedField(column(assetTable, "sourceId"), Schema.String) },
+						}),
+					},
+				});
+				const artwork = yield* pollUntil(
+					"provider artwork published",
+					executeRyotQLRecipe(providerClient, recipe, {}).pipe(
+						Effect.map(({ assets }) => (assets.items.length > 0 ? assets.items : null)),
+					),
+				);
+				expect(artwork).toEqual([{ sourceId: "front" }, { sourceId: "back" }]);
+			}),
 	);
 });
 

@@ -55,6 +55,7 @@ import {
 } from "#modules/entities/layer";
 import { TranslationsServiceLive } from "#modules/entities/localization/layer";
 import { EntityTranslationJobLive } from "#modules/entities/localization/translation-job";
+import { ProviderAssetAdmission } from "#modules/entities/providers/asset-sync";
 import { EntityImportJobLive } from "#modules/entities/providers/entity-import-job";
 import {
 	EntityEnrichmentServiceLive,
@@ -62,6 +63,7 @@ import {
 	EntityImportWorkflowOperationsProvidedLive,
 	EntityPopulationJobProvidedLive,
 	EntityPopulationLive,
+	ProviderAssetJobProvidedLive,
 	ProviderEntitySearchServiceLive,
 } from "#modules/entities/providers/layer";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
@@ -358,7 +360,9 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			FrequentCronJobLive.pipe(
-				Layer.provide(Layer.merge(EnrichmentRequests.layer, FoldMarks.layer)),
+				Layer.provide(
+					Layer.mergeAll(EnrichmentRequests.layer, FoldMarks.layer, ProviderAssetAdmission.layer),
+				),
 			),
 			NotificationDeliveryJobProvidedLive,
 			UserLifecycleJobProvidedLive.pipe(Layer.provide(PluginBootstrapEntitiesRuntimeLive)),
@@ -373,6 +377,7 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 				Layer.provide(Layer.merge(ExecutableArtifacts.layer, SandboxWorkflowDependenciesLive)),
 			),
 			EntityPopulationJobProvidedLive,
+			ProviderAssetJobProvidedLive,
 			EntityImportJobLive.pipe(
 				Layer.provide(
 					Layer.mergeAll(

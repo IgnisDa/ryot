@@ -35,8 +35,9 @@ import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 
+import { PROVIDER_INVENTORY_MAX_PAGES } from "./inventory";
 import { EntityImportWorkflowOperations } from "./operations-workflow";
-import { RELATED_PAGES_MAX_PAGES, runPopulationAttempt } from "./population-job";
+import { runPopulationAttempt } from "./population-job";
 
 const userId = UserId.make("relationship-owner");
 const bottle = EntitySchemaSlug.make("bottle");
@@ -172,6 +173,7 @@ const harness = Effect.fnUntraced(function* (
 		details: unknown,
 		handler: RelatedPageHandler = () => "fail",
 	): EntityImportWorkflowOperations["Service"] => ({
+		saveAssets: () => Effect.void,
 		completeProviderEntityImport: () => Effect.void,
 		processSandbox: () => Effect.succeed(completed(details)),
 		processProviderResolve: () => Effect.die("unexpected provider resolve"),
@@ -730,7 +732,7 @@ layer(
 				expect(error.kind).toBe("invalid-output");
 				expect(error.message).toBe("Related entity pages reached the page limit");
 
-				expect(yield* h.relatedRuns).toHaveLength(RELATED_PAGES_MAX_PAGES - 1);
+				expect(yield* h.relatedRuns).toHaveLength(PROVIDER_INVENTORY_MAX_PAGES - 1);
 				expect((yield* h.credits(anchor)).map(({ externalId }) => externalId)).toEqual([
 					"first",
 					"keep",

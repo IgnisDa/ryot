@@ -130,7 +130,7 @@ backend/providers/<provider slug path>/<operation>.sandbox.ts
 ```
 
 The path is the provider slug with `/` replacing `.`, and the basename is `details`, `search`,
-`search-options`, `related`, `resolve`, or `translate`. Other sandbox basenames in a provider directory are
+`search-options`, `related`, `assets`, `resolve`, or `translate`. Other sandbox basenames in a provider directory are
 provider-associated ordinary scripts.
 
 Search results return `details.nextPage` independently of an optional `details.totalItems`. Omit the
@@ -148,6 +148,21 @@ An entity schema may declare `refreshIntervalDays`, a positive integer. When a p
 that schema whose data is older than the interval, the kernel refreshes it from the provider, trying
 at most once per day. Without it, data refreshes only on request or through monitoring. Instance
 Admin can override the interval per schema.
+
+### Provider assets
+
+A provider can include `assets` on a details result or any child result. Each remote asset has a
+stable source ID, a purpose, and a URL, with optional language and rendition URLs. For a schema
+without a supplemental asset script, omission leaves prior assets alone and an empty list clears
+them.
+
+An `assets` script declares `assetInputs`, mapping supported root or child schema slugs to the
+canonical properties needed to address them. The script receives `externalId`, `entitySchemaSlug`,
+the selected `properties`, and a `continuation` that is null for the first page. It returns
+`{ assets, coverage }` using the same coverage contract as paged related groups. Details assets
+provide initial artwork and preferred source IDs. The full inventory replaces the published set
+after complete coverage. A failed, interrupted, or superseded refresh leaves the prior set visible.
+Imports queue asset work after writing metadata, so the inventory populates without a client read.
 
 ### Paged related groups
 

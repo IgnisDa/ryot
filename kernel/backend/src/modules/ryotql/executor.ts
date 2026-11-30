@@ -719,7 +719,11 @@ const userVisibilityCondition = (
 		const parentTable = identifier(policy.parentTable);
 		const parentColumn = qualifiedIdentifier(policy.parentTable, policy.parentColumn);
 		const parentOwnerColumn = qualifiedIdentifier(policy.parentTable, policy.parentOwnerColumn);
-		return sql`EXISTS (SELECT 1 FROM ${parentTable} WHERE ${parentColumn} = ${column} AND ${parentOwnerColumn} = ${scope.userId})`;
+		const owner = policy.includeGlobal
+			? sql`(${parentOwnerColumn} = ${scope.userId} OR ${parentOwnerColumn} IS NULL)`
+			: sql`${parentOwnerColumn} = ${scope.userId}`;
+		const parent = sql`EXISTS (SELECT 1 FROM ${parentTable} WHERE ${parentColumn} = ${column} AND ${owner})`;
+		return policy.where ? sql`${parent} AND (${sql.raw(policy.where)})` : parent;
 	}
 	const column = identifier(policy.column);
 	const owner = policy.includeGlobal
@@ -746,6 +750,22 @@ const pluginVisibilityCondition = (
 	const policy = table.policies.plugin;
 	if (!policy) {
 		throw deniedTable(table);
+	}
+	if (policy.type === "parentEntity") {
+		if (scope.entitySchemaSlugs.length === 0) {
+			return sql`false`;
+		}
+		const owner = ownedSlugsCondition(
+			"entity_schema_plugin_id",
+			"entity_schema_slug",
+			scope.entitySchemaSlugs,
+			scope.pluginId,
+		);
+		return sql`(${sql.raw(policy.where)}) AND EXISTS (
+			SELECT 1 FROM entity
+			WHERE entity.id = ${qualifiedIdentifier(table.relation, policy.column)}
+			  AND entity.user_id IS NULL AND ${owner}
+		)`;
 	}
 	if (policy.type === "schemaDefinition") {
 		let declared: readonly string[];

@@ -11,8 +11,10 @@ import { DomainWriteChecksLive } from "#modules/entities/write-context";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { RyotQLService } from "#modules/ryotql/service";
 import { ScriptExecutionServiceLive } from "#modules/scripts/layer";
+import { SandboxRepository } from "#modules/scripts/registry/repository";
 
 import { ProviderImportAdmission } from "./admission";
+import { ProviderAssetAdmission, ProviderAssetJobLive } from "./asset-sync";
 import { EntityEnrichmentService } from "./enrichment";
 import { EntityImportWorkflowOperationsLive } from "./operations-workflow";
 import { EntityPopulationJobLive } from "./population-job";
@@ -74,6 +76,18 @@ export const EntityImportWorkflowOperationsProvidedLive = EntityImportWorkflowOp
 	Layer.provide(Layer.mergeAll(ScriptExecutionServiceLive, DomainWriteChecksLive)),
 	Layer.provide(PluginRuntimeResolverLive),
 	Layer.provide(DefinitionRepository.layer),
+	Layer.provide(ProviderAssetAdmission.layer),
+);
+
+export const ProviderAssetJobProvidedLive = ProviderAssetJobLive.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			EntitiesRepositoryLive,
+			ScriptExecutionServiceLive,
+			PluginRuntimeResolverLive,
+			SandboxRepository.layer,
+		),
+	),
 );
 
 export const EntityPopulationJobProvidedLive = EntityPopulationJobLive.pipe(

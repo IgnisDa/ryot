@@ -22,6 +22,7 @@ export * from "./agent-scripts";
 export * from "./derived-values";
 export * from "./user-lifecycle";
 export * from "./sandbox-journal";
+export * from "./provider-assets";
 export * from "./client-artifacts";
 export * from "./transient-values";
 export * from "./migration-reports";

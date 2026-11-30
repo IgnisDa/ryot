@@ -248,6 +248,7 @@ const populationLayer = () =>
 					Effect.forEach(commitLabels(commit, payload.externalId), record, { discard: true }),
 				),
 				Layer.mock(EntityImportWorkflowOperations)({
+					saveAssets: () => Effect.void,
 					completeProviderEntityImport: () => Effect.void,
 					processProviderResolve: () => Effect.die("unexpected provider resolve"),
 					processSandbox: (_payload, _executionId, level) =>

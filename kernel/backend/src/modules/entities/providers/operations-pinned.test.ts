@@ -32,6 +32,7 @@ import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { makeWorkflowActivityEngine } from "#testing/effect";
 
+import { ProviderAssetAdmission } from "./asset-sync";
 import { makeProviderExecutionReads } from "./execution-reads";
 import {
 	EntityImportWorkflowOperations,
@@ -79,6 +80,7 @@ for (const scope of ["system", "user"] as const) {
 	const operations = EntityImportWorkflowOperationsLive.pipe(
 		Layer.provide(
 			Layer.mergeAll(
+				Layer.mock(ProviderAssetAdmission)({}),
 				DomainWriteChecksLive,
 				Layer.mock(ChangeSets)({}),
 				Layer.mock(ScriptExecutionService)({

@@ -99,6 +99,16 @@ target, requesting account, level and submission identity into a bounded handle,
 joins the queued request instead of starting another. All callers share population admission; see
 [entity enrichment](../enrichment/README.md). Automatic attempt IDs are described below.
 
+### Provider assets
+
+Provider assets are stored by entity and source ID. The population stamp publishes inline assets
+and queues supplemental asset work in the same transaction. Supplemental assets run under the
+provider's declared scope with a request token per entity. Pages stage in bounded transactions.
+The final transaction compares the request token, ranks and publishes the staged rows, and removes
+the prior published rows. Client reads see only published rows. Search and saved views can access
+a compact primary projection on the entity, backed by indexed primary rows. Gallery pages order by
+position and source ID. Provider assets follow the entity's read authority and deletion lifecycle.
+
 ### Paged related groups
 
 Every related-entity group and related-page result declares `coverage`: `complete`, `more` with a

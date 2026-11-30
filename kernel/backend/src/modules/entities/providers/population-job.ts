@@ -1,4 +1,5 @@
 import { mapDbErrorToSandbox, SandboxRunError, toSandboxRunError } from "@ryot-app/contract/errors";
+import type { ProviderAsset } from "@ryot-app/contract/modules/assets/schemas";
 import type { AutomationPopulationContext } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
 import type { EntityUpdatedReason } from "@ryot-app/contract/modules/live-updates/messages";
@@ -36,6 +37,7 @@ import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { makeJobKind } from "#platform/jobs/queue";
 import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
 
+import { consumeProviderInventory } from "./inventory";
 import { EntityImportWorkflowOperations } from "./operations-workflow";
 import {
 	commitPopulation,
@@ -52,11 +54,14 @@ import {
 	PopulationLevel,
 } from "./schemas";
 
-export const RELATED_PAGES_MAX_PAGES = 200;
-
 export type PopulationWritePayload = ProviderEntityPopulationPayload & {
 	readonly requestId: string;
 	readonly requestAttempt: number;
+};
+
+type AssetDetails = {
+	readonly entityId: EntityId;
+	readonly assets: undefined | readonly ProviderAsset[];
 };
 
 type SynchronizeOptions = {
@@ -70,6 +75,7 @@ type ValidatedEntityDetails = {
 	readonly checkedAt: string;
 	readonly properties: JsonValue;
 	readonly expectedChildEntitySchemaSlug?: string;
+	readonly assets: undefined | readonly ProviderAsset[];
 	readonly childEntities: ReadonlyArray<ProviderDetailsChildEntity>;
 	readonly relatedEntityGroups: ReadonlyArray<ProviderDetailsRelatedEntityGroup>;
 };
@@ -181,6 +187,7 @@ const validateEntityDetails = Effect.fn("validateEntityDetails")(function* (valu
 	);
 	return {
 		name: details.name,
+		assets: details.assets,
 		properties: details.properties,
 		checkedAt: (yield* DateTime.nowAsDate).toISOString(),
 		...(details.expectedChildEntitySchemaSlug
@@ -333,16 +340,30 @@ const stampRootPopulatedAt = Effect.fn("stampProviderRootPopulatedAt")(function*
 	population: AutomationPopulationContext,
 	options: SynchronizeOptions,
 	root: { readonly entityId: EntityId; readonly generation: string },
+	childAssets: readonly AssetDetails[],
 ) {
 	const requests = yield* EnrichmentRequests;
+	const operations = yield* EntityImportWorkflowOperations;
+	const items = [...childAssets, { assets: details.assets, entityId: root.entityId }];
 	const command = populationCommand(payload.command, ["root", "stamp"], population);
 	const result = yield* commitPopulation({
 		command,
 		owner: payload,
-		written: requests.recordBaseCheck(
-			payload.requestId,
-			DateTime.toDateUtc(DateTime.makeUnsafe(details.checkedAt)),
-		),
+		written: requests
+			.recordBaseCheck(
+				payload.requestId,
+				DateTime.toDateUtc(DateTime.makeUnsafe(details.checkedAt)),
+			)
+			.pipe(
+				Effect.andThen(
+					operations.saveAssets({
+						items,
+						cause: root.generation,
+						ownerId: writeUserId(payload),
+						requester: payload.command.accountUserId,
+					}),
+				),
+			),
 		changes: {
 			userId: writeUserId(payload),
 			globalEntities: [
@@ -373,6 +394,7 @@ const writeChildEntityScopes = Effect.fn("writeChildEntityScopes")(function* (
 	rootScope: ChildEntitySetScope,
 ) {
 	const pending: ChildEntitySetScope[] = [rootScope];
+	const assets: AssetDetails[] = [];
 	let scope: undefined | ChildEntitySetScope;
 	while ((scope = pending.shift()) !== undefined) {
 		if (!shouldWriteChildEntitySet(options, scope)) {
@@ -390,6 +412,7 @@ const writeChildEntityScopes = Effect.fn("writeChildEntityScopes")(function* (
 			if (!child) {
 				continue;
 			}
+			assets.push({ entityId: child.id, assets: childEntity.assets });
 			pending.push({
 				parentName: child.name,
 				parentEntityId: child.id,
@@ -405,6 +428,7 @@ const writeChildEntityScopes = Effect.fn("writeChildEntityScopes")(function* (
 			});
 		}
 	}
+	return assets;
 });
 
 const logSupersededRelatedGroup = (
@@ -527,50 +551,34 @@ const synchronizeRelatedGroup = Effect.fn("synchronizeRelatedGroup")(function* (
 	firstPage: RelatedPage,
 ) {
 	const kept = new Set<EntityId>();
-	const seenContinuations = new Set<string>();
-	let page = firstPage;
-	for (let pageIndex = 0; ; pageIndex += 1) {
-		if (page.coverage.status === "source-limited") {
-			return yield* new SandboxRunError({
-				kind: "invalid-output",
-				message: `Provider inventory ${run.group.relationshipSchemaSlug} is source-limited: ${page.coverage.reason}`,
-			});
-		}
-		const synchronized = yield* syncRelatedEntityGroupScope(
-			payload,
-			definitions,
-			run.entityId,
-			{ ...run.group, entities: page.entities },
-			run.index,
-			run.population,
-			{ pageIndex, generation: run.generation },
-		);
-		if (synchronized.superseded) {
-			yield* logSupersededRelatedGroup(run.entityId, run.group, run.index, pageIndex);
-			return "superseded" as const;
-		}
-		for (const id of synchronized.relatedEntityIds) {
-			kept.add(id);
-		}
-		if (page.coverage.status !== "more") {
-			break;
-		}
-		if (pageIndex + 1 >= RELATED_PAGES_MAX_PAGES) {
-			return yield* new SandboxRunError({
-				kind: "invalid-output",
-				message: "Related entity pages reached the page limit",
-			});
-		}
-		const continuation: JsonValue = page.coverage.continuation;
-		const continuationKey = stableStringify(continuation);
-		if (seenContinuations.has(continuationKey)) {
-			return yield* new SandboxRunError({
-				kind: "invalid-output",
-				message: "Related entity pages repeated a continuation without completing",
-			});
-		}
-		seenContinuations.add(continuationKey);
-		page = yield* fetchRelatedPage(payload, run, pageIndex + 1, continuation);
+	const completed = yield* consumeProviderInventory({
+		pageLabel: "Related entity pages",
+		firstPage: Effect.succeed(firstPage),
+		name: run.group.relationshipSchemaSlug,
+		nextPage: (continuation, index) => fetchRelatedPage(payload, run, index, continuation),
+		write: (page, pageIndex) =>
+			Effect.gen(function* () {
+				const synchronized = yield* syncRelatedEntityGroupScope(
+					payload,
+					definitions,
+					run.entityId,
+					{ ...run.group, entities: page.entities },
+					run.index,
+					run.population,
+					{ pageIndex, generation: run.generation },
+				);
+				if (synchronized.superseded) {
+					yield* logSupersededRelatedGroup(run.entityId, run.group, run.index, pageIndex);
+					return false;
+				}
+				for (const id of synchronized.relatedEntityIds) {
+					kept.add(id);
+				}
+				return true;
+			}),
+	});
+	if (!completed) {
+		return "superseded" as const;
 	}
 	return run.group.synchronization === "authoritative"
 		? yield* sweepRelatedGroup(payload, definitions, run, kept)
@@ -645,23 +653,33 @@ const synchronizeEntityGraph = Effect.fn("synchronizeEntityGraph")(function* (
 	const entity = yield* upsertRootEntity(payload, details, options, population);
 	const requests = yield* EnrichmentRequests;
 	yield* requests.attachEntity(requestId, entity.id);
-	yield* writeChildEntityScopes(payload, definitions, options, rootPreviouslyPopulated, {
-		scopeEntity,
-		parentName: entity.name,
-		parentEntityId: entity.id,
-		parentProperties: entity.properties,
-		parentExternalId: payload.externalId,
-		childEntities: details.childEntities,
-		parentEntitySchemaSlug: options.entitySchemaSlug,
-		parentEntitySchemaPluginId: entity.entitySchemaPluginId,
-		...(details.expectedChildEntitySchemaSlug
-			? { expectedChildEntitySchemaSlug: details.expectedChildEntitySchemaSlug }
-			: {}),
-	});
-	const stamped = yield* stampRootPopulatedAt(payload, details, population, options, {
-		entityId: entity.id,
-		generation: executionId,
-	});
+	const childAssets = yield* writeChildEntityScopes(
+		payload,
+		definitions,
+		options,
+		rootPreviouslyPopulated,
+		{
+			scopeEntity,
+			parentName: entity.name,
+			parentEntityId: entity.id,
+			parentProperties: entity.properties,
+			parentExternalId: payload.externalId,
+			childEntities: details.childEntities,
+			parentEntitySchemaSlug: options.entitySchemaSlug,
+			parentEntitySchemaPluginId: entity.entitySchemaPluginId,
+			...(details.expectedChildEntitySchemaSlug
+				? { expectedChildEntitySchemaSlug: details.expectedChildEntitySchemaSlug }
+				: {}),
+		},
+	);
+	const stamped = yield* stampRootPopulatedAt(
+		payload,
+		details,
+		population,
+		options,
+		{ entityId: entity.id, generation: executionId },
+		childAssets,
+	);
 	yield* publishPrimaryEntity(payload, stamped.id);
 	if (options.level === "base") {
 		return stamped;

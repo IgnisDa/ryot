@@ -14,6 +14,7 @@ const entityColumns = new Set([
 	"entitySchemaSlug",
 	"populationStatus",
 	"translationStatus",
+	"providerAssetPreview",
 	"entitySchemaPluginId",
 	"relatedPopulationStatus",
 ]);

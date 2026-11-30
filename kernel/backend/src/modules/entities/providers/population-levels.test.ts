@@ -171,6 +171,7 @@ const setup = Effect.gen(function* () {
 			input.executionId,
 		).pipe(
 			Effect.provideService(EntityImportWorkflowOperations, {
+				saveAssets: () => Effect.void,
 				processRelatedPage: () => Effect.die("unused"),
 				completeProviderEntityImport: () => Effect.void,
 				resolveRelatedInputs: () => Effect.die("unused"),

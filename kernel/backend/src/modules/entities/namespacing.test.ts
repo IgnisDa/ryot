@@ -1642,6 +1642,7 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 							ownsPopulation: () => Effect.succeed(true),
 						}),
 						Effect.provideService(EntityImportWorkflowOperations, {
+							saveAssets: () => Effect.void,
 							processRelatedPage: () => Effect.die("unused"),
 							completeProviderEntityImport: () => Effect.void,
 							resolveRelatedInputs: () => Effect.die("unused"),

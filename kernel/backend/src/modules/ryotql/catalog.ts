@@ -123,6 +123,7 @@ type TableBinding<Name extends CatalogTableName> = {
 
 type CatalogPluginPolicy =
 	| { readonly type: "eventDefinition" }
+	| { readonly where: string; readonly column: string; readonly type: "parentEntity" }
 	| {
 			readonly type: "schemaDefinition";
 			readonly kind: "event" | "entity" | "signal" | "relationship";
@@ -146,9 +147,11 @@ type CatalogUserPolicy =
 	  }
 	| {
 			readonly column: string;
+			readonly where?: string;
 			readonly type: "parentOwned";
 			readonly parentTable: string;
 			readonly parentColumn: string;
+			readonly includeGlobal?: boolean;
 			readonly parentOwnerColumn: string;
 	  };
 
@@ -346,6 +349,17 @@ const entity: TableBinding<"entity"> = {
 		providerCheckedAt: {
 			resolve: ({ sqlAlias }) =>
 				sql`(select max(request.base_checked_at) from entity_enrichment_request request where request.entity_id = ${sql.raw(`${sqlAlias}.id`)})`,
+		},
+		providerAssetPreview: {
+			resolve: ({ sqlAlias }) => sql`(
+				select jsonb_build_object(
+					'first', jsonb_agg(art.asset order by art.position) -> 0,
+					'byPurpose', jsonb_object_agg(art.purpose, art.asset)
+				)
+				from entity_provider_asset art
+				where art.entity_id = ${sql.raw(`${sqlAlias}.id`)} and art.published and art.is_primary
+				having count(*) > 0
+			)`,
 		},
 	},
 };
@@ -1232,6 +1246,29 @@ const backupRun: TableBinding<"backupRun"> = {
 	},
 };
 
+const entityProviderAsset: TableBinding<"entityProviderAsset"> = {
+	relation: "entity_provider_asset",
+	fields: {
+		asset: column("asset"),
+		purpose: column("purpose"),
+		position: column("position"),
+		entityId: column("entity_id"),
+		sourceId: column("source_id"),
+	},
+	policies: {
+		plugin: { where: "published", column: "entity_id", type: "parentEntity" },
+		user: {
+			parentColumn: "id",
+			where: "published",
+			type: "parentOwned",
+			column: "entity_id",
+			includeGlobal: true,
+			parentTable: "entity",
+			parentOwnerColumn: "user_id",
+		},
+	},
+};
+
 const entityTranslation: TableBinding<"entityTranslation"> = {
 	relation: "entity_translation",
 	policies: { admin: { type: "all" } },
@@ -1384,6 +1421,7 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	assistantToolCall,
 	pluginInstallation,
 	relationshipSchema,
+	entityProviderAsset,
 	integrationProvider,
 	notificationChannel,
 	agentScriptExecution,

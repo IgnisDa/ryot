@@ -14,6 +14,7 @@
 		"./modules/assets/uploads/intents": "./src/modules/assets/uploads/intents.ts",
 		"./modules/definitions/repository": "./src/modules/definitions/repository.ts",
 		"./modules/derived-values/marks": "./src/modules/derived-values/marks.ts",
+		"./modules/entities/providers/asset-repository": "./src/modules/entities/providers/asset-repository.ts",
 		"./modules/imports/capture-service": "./src/modules/imports/capture-service.ts",
 		"./modules/imports/execution-service": "./src/modules/imports/execution-service.ts",
 		"./modules/imports/ingestion.test-support": "./src/modules/imports/ingestion.test-support.ts",

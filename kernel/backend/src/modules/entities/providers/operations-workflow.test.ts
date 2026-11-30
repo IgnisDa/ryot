@@ -27,6 +27,7 @@ import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { DatabaseSession } from "#platform/db/session";
 import { makeWorkflowActivityEngine } from "#testing/effect";
 
+import { ProviderAssetAdmission } from "./asset-sync";
 import {
 	EntityImportWorkflowOperations,
 	EntityImportWorkflowOperationsLive,
@@ -53,6 +54,7 @@ const commits: Array<{ readonly changes: Changes; readonly command: DomainLifecy
 const operationsLayer = EntityImportWorkflowOperationsLive.pipe(
 	Layer.provide(
 		Layer.mergeAll(
+			Layer.mock(ProviderAssetAdmission)({}),
 			Layer.mock(DatabaseSession)({}),
 			Layer.mock(ScriptExecutionService)({}),
 			Layer.mock(PluginRuntimeResolver)({}),

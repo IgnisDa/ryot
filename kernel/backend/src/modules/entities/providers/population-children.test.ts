@@ -313,6 +313,7 @@ const rootPopulationLayer = Layer.unwrap(
 			workflowAccountsTestLayer,
 			Layer.mock(PluginRuntimeResolver)({}),
 			Layer.mock(EntityImportWorkflowOperations)({
+				saveAssets: () => Effect.void,
 				completeProviderEntityImport: () => Effect.void,
 				processProviderResolve: () => Effect.die("unexpected provider resolve"),
 				processSandbox: () =>
