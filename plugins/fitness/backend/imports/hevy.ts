@@ -1,4 +1,5 @@
 import { DateTime, Option, Result } from "@ryot-app/plugin-backend-sdk/effect";
+import { zonedWallClockToUtc } from "@ryot-app/plugin-backend-sdk/imports";
 
 import { poundsToKilograms } from "../../shared/workout-units";
 import { readCsvCell, readOptionalCsvNumber, readRequiredCsvCell } from "./csv";
@@ -131,10 +132,7 @@ const toIsoFromMmmDdYyyyMeridiem = (value: string) => {
 const parseHevyDate = (value: string, timezone: string) => {
 	const isoStr =
 		toIsoFromMmmDdYyyyMeridiem(value) ?? toIsoFromDdMmmYyyy(value) ?? toIsoFromMmmDdYyyy(value);
-	return DateTime.makeZoned(isoStr ?? value.replace(" ", "T"), {
-		timeZone: timezone,
-		adjustForTimeZone: true,
-	});
+	return zonedWallClockToUtc(isoStr ?? value.replace(" ", "T"), timezone);
 };
 
 const toWorkoutSet = (row: HevyRow): WorkoutImportSet => {

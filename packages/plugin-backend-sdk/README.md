@@ -43,6 +43,9 @@ Papa Parse's detection. Source-specific header aliases and field validation belo
 The compiler bundles the helper and uses the existing Papa Parse runtime import.
 `csvRecordEnds(bytes, eof)` frames complete records in a byte window, honoring quoted newlines,
 so a source activity can parse a bounded window and carry the remainder.
+`zonedWallClockToUtc(wallClock, timeZone)` from `imports` converts a source's local
+`YYYY-MM-DD[THH:mm[:ss]]` time to UTC, answering `Option.none()` for an invalid date or a time the
+zone skips; a repeated time resolves to its earlier instant.
 
 ## Sorted-run imports
 

@@ -1,4 +1,5 @@
 import { DateTime, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { zonedWallClockToUtc } from "@ryot-app/plugin-backend-sdk/imports";
 
 import { measurementMetricKey } from "../../shared/measurement-metrics";
 
@@ -50,25 +51,10 @@ const parseOpenScaleDate = (raw: string, timezone: string) => {
 	const value = raw.trim().replace(" ", "T");
 	const offset = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 	const local = value.replace(offset, "");
-	const wallClock = DateTime.make(local);
-	if (
-		Option.isNone(wallClock) ||
-		!DateTime.formatIso(wallClock.value).startsWith(local.split(".")[0] ?? local)
-	) {
-		return Option.none();
+	if (!offset.test(value)) {
+		return zonedWallClockToUtc(local, timezone);
 	}
-	if (offset.test(value)) {
-		return DateTime.make(value);
-	}
-	const zoned = DateTime.makeZoned(wallClock.value, {
-		timeZone: timezone,
-		adjustForTimeZone: true,
-		disambiguation: "earlier",
-	});
-	return Option.isSome(zoned) &&
-		DateTime.toDate(zoned.value).getTime() === wallClock.value.epochMilliseconds
-		? Option.some(DateTime.toUtc(zoned.value))
-		: Option.none();
+	return Option.isSome(zonedWallClockToUtc(local, "UTC")) ? DateTime.make(value) : Option.none();
 };
 
 export const adaptOpenScaleRow = (

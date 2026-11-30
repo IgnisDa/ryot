@@ -13,7 +13,7 @@ import { KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW } from "@ryot-app/contract/module
 import { SANDBOX_SCRATCH_MAX_BYTES } from "@ryot-app/contract/modules/scripts/wire";
 import { RelationshipKey } from "@ryot-app/contract/schema/brands";
 import { LocalMessage } from "@ryot-app/i18n/message";
-import { Effect, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { DateTime, Effect, Option, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	readArtifactRange,
 	type SandboxScratchChunk,
@@ -766,3 +766,28 @@ export const mergeSortedImportRunPages = Effect.fnUntraced(function* <
 	}
 	return { page, ordinal, leftPage, rightPage, leftOffset, advancedAt, rightOffset, done: false };
 });
+
+const wallClockPattern = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?$/;
+
+/**
+ * The instant a `YYYY-MM-DD[THH:mm[:ss[.SSS]]]` wall clock names in `timeZone`, or none for an
+ * invalid calendar date or a time the zone skips. A repeated time resolves to its earlier instant.
+ */
+export const zonedWallClockToUtc = (wallClock: string, timeZone: string) => {
+	const local = wallClockPattern.test(wallClock) ? DateTime.make(wallClock) : Option.none();
+	if (
+		Option.isNone(local) ||
+		!DateTime.formatIso(local.value).startsWith(wallClock.split(".")[0] ?? wallClock)
+	) {
+		return Option.none();
+	}
+	const zoned = DateTime.makeZoned(local.value, {
+		timeZone,
+		adjustForTimeZone: true,
+		disambiguation: "earlier",
+	});
+	return Option.isSome(zoned) &&
+		DateTime.toDate(zoned.value).getTime() === local.value.epochMilliseconds
+		? Option.some(DateTime.toUtc(zoned.value))
+		: Option.none();
+};

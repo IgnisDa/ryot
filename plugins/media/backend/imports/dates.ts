@@ -1,4 +1,5 @@
 import { DateTime, Option } from "@ryot-app/plugin-backend-sdk/effect";
+import { zonedWallClockToUtc } from "@ryot-app/plugin-backend-sdk/imports";
 
 import type { ImportMediaEvent } from "./schemas";
 
@@ -147,18 +148,11 @@ export const parseZonedDateTime = (value: string, formats: string[], timeZone: s
 			continue;
 		}
 		const iso = Option.match(
-			DateTime.makeZoned(
-				{
-					day: Number(captured.day),
-					year: Number(captured.year),
-					hour: Number(captured.hours),
-					month: Number(captured.month),
-					minute: Number(captured.minutes),
-					second: Number(captured.seconds),
-				},
-				{ timeZone, adjustForTimeZone: true },
+			zonedWallClockToUtc(
+				`${captured.year}-${captured.month}-${captured.day}T${captured.hours}:${captured.minutes}:${captured.seconds}`,
+				timeZone,
 			),
-			{ onNone: () => null, onSome: (zoned) => DateTime.formatIso(DateTime.toUtc(zoned)) },
+			{ onNone: () => null, onSome: (instant) => DateTime.formatIso(instant) },
 		);
 		if (iso) {
 			return iso;

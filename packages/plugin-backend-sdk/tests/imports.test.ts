@@ -1,10 +1,11 @@
 import { expect } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	genericImportChunkOperationIds,
 	genericImportChunkSchema,
 	genericImportKernelInputSchema,
+	zonedWallClockToUtc,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -212,3 +213,15 @@ it.effect(
 		}),
 	testTimeout,
 );
+
+const newYorkUtc = (wallClock: string) =>
+	Option.map(zonedWallClockToUtc(wallClock, "America/New_York"), DateTime.formatIso);
+
+it("converts zoned wall clocks to UTC and rejects skipped or invalid local times", () => {
+	expect(newYorkUtc("2026-06-01T08:00")).toEqual(Option.some("2026-06-01T12:00:00.000Z"));
+	expect(newYorkUtc("2026-06-01")).toEqual(Option.some("2026-06-01T04:00:00.000Z"));
+	expect(newYorkUtc("2026-11-01T01:30:00")).toEqual(Option.some("2026-11-01T05:30:00.000Z"));
+	expect(Option.isNone(newYorkUtc("2026-03-08T02:30:00"))).toBe(true);
+	expect(Option.isNone(newYorkUtc("2026-02-30T08:00:00"))).toBe(true);
+	expect(Option.isNone(newYorkUtc("2026-06-01T08:00:00Z"))).toBe(true);
+});

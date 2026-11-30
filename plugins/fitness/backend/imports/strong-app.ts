@@ -1,4 +1,5 @@
 import { DateTime, Duration, Option, Result } from "@ryot-app/plugin-backend-sdk/effect";
+import { zonedWallClockToUtc } from "@ryot-app/plugin-backend-sdk/imports";
 
 import { milesToKilometers, poundsToKilograms } from "../../shared/workout-units";
 import { readCsvCell, readOptionalCsvNumber, readRequiredCsvCell } from "./csv";
@@ -152,10 +153,7 @@ export const adaptStrongAppRows = (
 	const sourceIdentifier = sourceIdentifierForWorkout(firstRow);
 	const date = firstRow.date;
 	const sourceLabel = sourceLabelForWorkout(firstRow);
-	const startedAt = DateTime.makeZoned(date.replace(" ", "T"), {
-		timeZone: timezone,
-		adjustForTimeZone: true,
-	});
+	const startedAt = zonedWallClockToUtc(date.replace(" ", "T"), timezone);
 	if (Option.isNone(startedAt)) {
 		failures.push({
 			sourceLabel,
