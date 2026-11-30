@@ -135,11 +135,11 @@ describe("anime.myanimelist sandbox script", () => {
 						productionStatus: "Currently Airing",
 						sourceUrl: "https://myanimelist.net/anime/1/Source",
 						airingSchedule: [{ episode: 1, airingAt: "2024-01-05T00:00:00.000Z" }],
-						images: [
-							{ type: "remote", purpose: "cover", url: "https://img/l.jpg" },
-							{ type: "remote", purpose: "cover", url: "https://img/m.jpg" },
-						],
 					});
+					expect(result.assets).toMatchObject([
+						{ type: "remote", purpose: "cover", url: "https://img/l.jpg" },
+						{ type: "remote", purpose: "cover", url: "https://img/m.jpg" },
+					]);
 					expect(result.relatedEntityGroups?.[1]).toEqual({
 						direction: "outgoing",
 						synchronization: "authoritative",

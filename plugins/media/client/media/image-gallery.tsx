@@ -5,7 +5,9 @@ import {
 	collectManagedAssetLocators,
 	createRyotQuery,
 	ManagedAssetProvider,
-	useRyotQuery,
+	nextPageCursor,
+	paginationItems,
+	useRyotInfiniteQuery,
 } from "@ryot-app/plugin-client-sdk/react";
 import {
 	Badge,
@@ -19,8 +21,8 @@ import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from "react";
 
-import { mediaGalleryRecipe } from "../../shared/artwork-recipes";
-import type { MediaImage } from "../../shared/media-image";
+import { type MediaGalleryPage, mediaGalleryRecipe } from "../../shared/artwork-recipes";
+import { type MediaImage, mediaImagePurposes } from "../../shared/media-image";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaMessages } from "../messages";
 import { MediaDetailModal } from "./detail-modal";
@@ -28,6 +30,7 @@ import { imageRendition } from "./image";
 import {
 	type GalleryFilter,
 	galleryFilterImages,
+	type GalleryFilterOption,
 	galleryFilters,
 	galleryStep,
 	galleryTileAspect,
@@ -40,7 +43,14 @@ const SWIPE_THRESHOLD = 44;
 const DOT_LIMIT = 12;
 
 const GALLERY_PAGE_SIZE = 12;
+const FIRST_PAGE: null | string = null;
 const STRIP_RADIUS = 2;
+
+type GalleryQueryInput = {
+	readonly entityId: string;
+	readonly after: null | string;
+	readonly filter: GalleryFilter;
+};
 
 type GalleryProps = {
 	readonly name: string;
@@ -50,13 +60,17 @@ type GalleryProps = {
 	readonly triggerRef: RefObject<null | HTMLElement>;
 };
 
-const galleryQuery = createRyotQuery<{ readonly entityId: string }, readonly MediaImage[]>(
+const galleryQuery = createRyotQuery<GalleryQueryInput, MediaGalleryPage>(
 	({ input, client }) =>
 		client.data.query(
 			mediaGalleryRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
-			input,
+			{ entityId: input.entityId, ...(input.filter === "all" ? {} : { purpose: input.filter }) },
+			{ pages: { images: { limit: GALLERY_PAGE_SIZE, after: input.after ?? undefined } } },
 		),
-	{ cancelOnUnmount: true },
+	{
+		cancelOnUnmount: true,
+		entityWatch: ({ input }) => ({ visible: [], foreground: [input.entityId] }),
+	},
 );
 
 export function MediaEntityImageGallery(props: GalleryProps & { readonly entityId: string }) {
@@ -65,97 +79,26 @@ export function MediaEntityImageGallery(props: GalleryProps & { readonly entityI
 }
 
 export function MediaImageGallery(
-	props: GalleryProps & { readonly status?: ReactNode; readonly images: readonly MediaImage[] },
+	props: GalleryProps & { readonly images: readonly MediaImage[] },
 ) {
-	const text = useMediaMessages();
 	const [filter, setFilter] = useState<GalleryFilter>("all");
-	const [lightbox, setLightbox] = useState<number>();
-	const [tileLimit, setTileLimit] = useState(GALLERY_PAGE_SIZE);
-	const tileRef = useRef<null | HTMLElement>(null);
-	const gridRef = useRef<HTMLDivElement>(null);
+	const [limit, setLimit] = useState(GALLERY_PAGE_SIZE);
 	const visible = galleryFilterImages(props.images, filter);
-	const tiles = visible.slice(0, tileLimit);
-
-	const selectFilter = (next: GalleryFilter) => {
-		setFilter(next);
-		setTileLimit(GALLERY_PAGE_SIZE);
-		if (gridRef.current !== null) {
-			gridRef.current.scrollTop = 0;
-		}
-	};
-
 	return (
-		<ManagedAssetProvider assets={collectManagedAssetLocators(tiles)}>
-			<MediaDetailModal
-				contentRef={gridRef}
-				compact={props.compact}
-				onClose={props.onClose}
-				triggerRef={props.triggerRef}
-				title={text("property.images")}
-				safeAreaTop={props.safeAreaTop}
-				closeLabel={text("gallery.close")}
-				label={text("gallery.label", { name: props.name })}
-				toolbar={<GalleryFilterRow active={filter} images={props.images} onSelect={selectFilter} />}
-				headerAside={
-					props.status === undefined && (
-						<span className="font-ui text-[12px] text-text-muted">
-							{text("gallery.count", { count: visible.length })}
-						</span>
-					)
-				}
-				overlay={
-					lightbox === undefined ? null : (
-						<Modal
-							triggerRef={tileRef}
-							onClose={() => setLightbox(undefined)}
-							className="flex h-full w-full flex-col bg-bg"
-							label={text("gallery.position", { index: lightbox + 1, total: visible.length })}
-						>
-							<GalleryLightboxBody
-								images={visible}
-								index={lightbox}
-								name={props.name}
-								onSelect={setLightbox}
-								compact={props.compact}
-								safeAreaTop={props.safeAreaTop}
-								onClose={() => setLightbox(undefined)}
-							/>
-						</Modal>
-					)
-				}
-			>
-				{props.status}
-				<div className={clsx("grid gap-2.5", galleryTileColumns(filter, props.compact))}>
-					{tiles.map((image, index) => (
-						<button
-							type="button"
-							key={assetKey(image)}
-							aria-label={text("gallery.view-image", { index: index + 1 })}
-							className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
-							onClick={(event) => {
-								tileRef.current = event.currentTarget;
-								setLightbox(index);
-							}}
-						>
-							<AssetArtWell
-								monogram={props.name}
-								fit={galleryTileFit(filter)}
-								asset={imageRendition(image, "thumbnail")}
-								className={clsx("w-full", galleryTileAspect(filter))}
-							/>
-						</button>
-					))}
-				</div>
-				{tiles.length < visible.length && (
-					<div className="flex justify-center pt-4">
-						<LoadMoreButton
-							isFetchingNextPage={false}
-							onClick={() => setTileLimit(tileLimit + GALLERY_PAGE_SIZE)}
-						/>
-					</div>
-				)}
-			</MediaDetailModal>
-		</ManagedAssetProvider>
+		<GalleryView
+			{...props}
+			filter={filter}
+			images={visible}
+			total={visible.length}
+			isFetchingNextPage={false}
+			tiles={visible.slice(0, limit)}
+			filters={galleryFilters(props.images)}
+			onFilter={(next) => {
+				setFilter(next);
+				setLimit(GALLERY_PAGE_SIZE);
+			}}
+			onLoadMore={visible.length > limit ? () => setLimit(limit + GALLERY_PAGE_SIZE) : undefined}
+		/>
 	);
 }
 
@@ -172,29 +115,13 @@ function GalleryCloseButton(props: { readonly label: string; readonly onClick: (
 	);
 }
 
-function ActiveMediaEntityGallery(props: GalleryProps & { readonly entityId: string }) {
-	const text = useMediaMessages();
-	const query = useRyotQuery(galleryQuery, { entityId: props.entityId });
-	let status: ReactNode;
-	if (query.data === undefined) {
-		status = query.isError ? (
-			<StatusMessage tone="error" action={{ onClick: query.refetch, label: text("gallery.retry") }}>
-				{text("gallery.error")}
-			</StatusMessage>
-		) : (
-			<StatusMessage tone="pending">{text("gallery.loading")}</StatusMessage>
-		);
-	}
-	return <MediaImageGallery {...props} status={status} images={query.data ?? []} />;
-}
-
 function GalleryFilterRow(props: {
 	readonly active: GalleryFilter;
-	readonly images: readonly MediaImage[];
+	readonly filters: readonly GalleryFilterOption[];
 	readonly onSelect: (filter: GalleryFilter) => void;
 }) {
 	const text = useMediaMessages();
-	const filters = galleryFilters(props.images);
+	const { filters } = props;
 	if (filters.length === 0) {
 		return null;
 	}
@@ -285,21 +212,196 @@ function GalleryLightboxFooter(props: {
 	);
 }
 
+function ActiveMediaEntityGallery(props: GalleryProps & { readonly entityId: string }) {
+	const text = useMediaMessages();
+	const [filter, setFilter] = useState<GalleryFilter>("all");
+	const [limit, setLimit] = useState(GALLERY_PAGE_SIZE);
+	const query = useRyotInfiniteQuery(
+		galleryQuery,
+		{ filter, entityId: props.entityId },
+		{
+			initialPageParam: FIRST_PAGE,
+			getNextPageParam: nextPageCursor,
+			getPageInput: (input, after) => ({ ...input, after }),
+		},
+	);
+	const first = query.pages[0];
+	const count = (purpose: MediaImage["purpose"]) =>
+		first?.counts.find((entry) => entry.purpose === purpose)?.count ?? 0;
+	const authored = first?.authored ?? [];
+	const local = galleryFilterImages(authored, filter);
+	const remote = paginationItems(
+		query.pages,
+		(page) => page.items,
+		({ image }) => assetKey(image),
+	).map(({ image }) => image);
+	const images = [...local, ...remote];
+	const total =
+		local.length +
+		(filter === "all"
+			? mediaImagePurposes.reduce((sum, purpose) => sum + count(purpose), 0)
+			: count(filter));
+	const loadProviderPage = query.hasNextPage ? query.fetchNextPage : undefined;
+	let status: ReactNode;
+	if (query.isError) {
+		status = (
+			<StatusMessage tone="error" action={{ onClick: query.retry, label: text("gallery.retry") }}>
+				{text("gallery.error")}
+			</StatusMessage>
+		);
+	} else if (query.isPending) {
+		status = <StatusMessage tone="pending">{text("gallery.loading")}</StatusMessage>;
+	} else if (first?.counts.length === 0) {
+		return <MediaImageGallery {...props} images={authored} />;
+	}
+	return (
+		<GalleryView
+			{...props}
+			total={total}
+			filter={filter}
+			status={status}
+			images={images}
+			filters={galleryFilters(authored, count)}
+			isFetchingNextPage={query.isFetchingNextPage}
+			tiles={[...local.slice(0, limit), ...(local.length <= limit ? remote : [])]}
+			onFilter={(next) => {
+				setFilter(next);
+				setLimit(GALLERY_PAGE_SIZE);
+			}}
+			onLoadMore={
+				local.length > limit ? () => setLimit(limit + GALLERY_PAGE_SIZE) : loadProviderPage
+			}
+		/>
+	);
+}
+
+function GalleryView(
+	props: GalleryProps & {
+		readonly total: number;
+		readonly status?: ReactNode;
+		readonly filter: GalleryFilter;
+		readonly isFetchingNextPage: boolean;
+		readonly tiles: readonly MediaImage[];
+		readonly images: readonly MediaImage[];
+		readonly onLoadMore: undefined | (() => void);
+		readonly filters: readonly GalleryFilterOption[];
+		readonly onFilter: (filter: GalleryFilter) => void;
+	},
+) {
+	const text = useMediaMessages();
+	const [lightbox, setLightbox] = useState<number>();
+	const tileRef = useRef<null | HTMLElement>(null);
+	const gridRef = useRef<HTMLDivElement>(null);
+	const { tiles, filter, images } = props;
+
+	const selectFilter = (next: GalleryFilter) => {
+		props.onFilter(next);
+		if (gridRef.current !== null) {
+			gridRef.current.scrollTop = 0;
+		}
+	};
+
+	return (
+		<ManagedAssetProvider assets={collectManagedAssetLocators(tiles)}>
+			<MediaDetailModal
+				contentRef={gridRef}
+				compact={props.compact}
+				onClose={props.onClose}
+				triggerRef={props.triggerRef}
+				title={text("property.images")}
+				safeAreaTop={props.safeAreaTop}
+				closeLabel={text("gallery.close")}
+				label={text("gallery.label", { name: props.name })}
+				toolbar={
+					<GalleryFilterRow active={filter} filters={props.filters} onSelect={selectFilter} />
+				}
+				headerAside={
+					props.status === undefined && (
+						<span className="font-ui text-[12px] text-text-muted">
+							{text("gallery.count", { count: props.total })}
+						</span>
+					)
+				}
+				overlay={
+					lightbox === undefined ? null : (
+						<Modal
+							triggerRef={tileRef}
+							onClose={() => setLightbox(undefined)}
+							className="flex h-full w-full flex-col bg-bg"
+							label={text("gallery.position", { total: props.total, index: lightbox + 1 })}
+						>
+							<GalleryLightboxBody
+								images={images}
+								index={lightbox}
+								name={props.name}
+								total={props.total}
+								onSelect={setLightbox}
+								compact={props.compact}
+								loadNext={props.onLoadMore}
+								safeAreaTop={props.safeAreaTop}
+								onClose={() => setLightbox(undefined)}
+							/>
+						</Modal>
+					)
+				}
+			>
+				{props.status}
+				<div className={clsx("grid gap-2.5", galleryTileColumns(filter, props.compact))}>
+					{tiles.map((image, index) => (
+						<button
+							type="button"
+							key={assetKey(image)}
+							aria-label={text("gallery.view-image", { index: index + 1 })}
+							className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
+							onClick={(event) => {
+								tileRef.current = event.currentTarget;
+								setLightbox(index);
+							}}
+						>
+							<AssetArtWell
+								monogram={props.name}
+								fit={galleryTileFit(filter)}
+								asset={imageRendition(image, "thumbnail")}
+								className={clsx("w-full", galleryTileAspect(filter))}
+							/>
+						</button>
+					))}
+				</div>
+				{props.onLoadMore && (
+					<div className="flex justify-center pt-4">
+						<LoadMoreButton
+							onClick={props.onLoadMore}
+							isFetchingNextPage={props.isFetchingNextPage}
+						/>
+					</div>
+				)}
+			</MediaDetailModal>
+		</ManagedAssetProvider>
+	);
+}
+
 function GalleryLightboxBody(props: {
 	readonly name: string;
 	readonly index: number;
+	readonly total: number;
 	readonly compact: boolean;
 	readonly safeAreaTop: number;
 	readonly onClose: () => void;
 	readonly images: readonly MediaImage[];
 	readonly onSelect: (index: number) => void;
+	readonly loadNext: undefined | (() => void);
 }) {
 	const { index, images } = props;
 	const text = useMediaMessages();
 	const image = images[index];
 	const pointerStart = useRef<number>(undefined);
 
-	const step = (direction: 1 | -1) => props.onSelect(galleryStep(index, images.length, direction));
+	const step = (direction: 1 | -1) => {
+		if (direction === 1 && index === images.length - 1) {
+			props.loadNext?.();
+		}
+		props.onSelect(galleryStep(index, images.length, direction));
+	};
 
 	useShortcut("ArrowLeft", () => step(-1));
 	useShortcut("ArrowRight", () => step(1));
@@ -318,7 +420,7 @@ function GalleryLightboxBody(props: {
 			>
 				<div className="flex items-center gap-3">
 					<span className="font-ui font-medium text-[13px] text-text tabular-nums">
-						{text("gallery.counter", { index: index + 1, total: images.length })}
+						{text("gallery.counter", { index: index + 1, total: props.total })}
 					</span>
 					<Badge variant="outline">{text("gallery.purpose", { purpose: image.purpose })}</Badge>
 				</div>
@@ -366,7 +468,7 @@ function GalleryLightboxBody(props: {
 						type="button"
 						onClick={() => step(1)}
 						aria-label={text("gallery.next")}
-						disabled={index === images.length - 1}
+						disabled={index === props.total - 1}
 						className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-text disabled:opacity-40"
 					>
 						<AppIcon size={18} name="chevron-right" />

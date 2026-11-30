@@ -39,7 +39,6 @@ const buildSeason = (
 	const year = stringValue(season["year"]);
 	const releaseDate = year && /^\d{4}$/.test(year) ? `${year}-01-01` : null;
 	const seasonImages = collectImages([season["image"]], season["artwork"], "cover");
-	const [seasonImage] = seasonImages;
 	const childEntities = recordsValue(season["episodes"]).flatMap((episode) => {
 		const episodeIdValue = numberValue(episode["id"]);
 		if (episodeIdValue === null || episodeIdValue <= 0) {
@@ -76,12 +75,7 @@ const buildSeason = (
 		name: `Season ${seasonNumber}`,
 		entitySchemaSlug: "show-season",
 		expectedChildEntitySchemaSlug: "show-episode",
-		properties: {
-			releaseDate,
-			seasonNumber,
-			parentShowExternalId,
-			...(seasonImage ? { images: [seasonImage] } : {}),
-		},
+		properties: { releaseDate, seasonNumber, parentShowExternalId, images: seasonImages },
 	};
 };
 

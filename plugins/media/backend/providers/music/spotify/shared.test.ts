@@ -175,8 +175,10 @@ describe("music.spotify sandbox script", () => {
 						byVariousArtists: true,
 						publishDate: "2019-03-15",
 						sourceUrl: "https://open.spotify.com/track/t1",
-						images: [{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" }],
 					});
+					expect(result.assets).toMatchObject([
+						{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" },
+					]);
 					return undefined;
 				}),
 			),

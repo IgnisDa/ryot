@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
 import { Effect } from "@ryot-app/plugin-client-sdk/effect";
-import { waitFor } from "@testing-library/dom";
+import { getByRole, waitFor } from "@testing-library/dom";
 import { createRef } from "react";
 
 import type { MediaImage } from "../../shared/media-image";
@@ -11,7 +11,12 @@ import { rowsResult } from "../../tests/client/query-result-fixture";
 import { emptyShowOverview } from "../../tests/client/show/overview-fixture";
 import { decodeShowSummary } from "../../tests/client/show/summary-fixture";
 import { artworkSummaryFixture } from "../../tests/client/summary-fixture";
-import { clickRyotElement, mountRyotClient, pressRyotKey } from "../../tests/client/test-support";
+import {
+	clickRyotElement,
+	flushRyotClient,
+	mountRyotClient,
+	pressRyotKey,
+} from "../../tests/client/test-support";
 import { MediaImageGallery } from "./image-gallery";
 import {
 	MediaOverview,
@@ -50,7 +55,7 @@ const twelveImages = [
 ];
 
 const dialog = (name: string) => {
-	const found = Array.from(document.body.querySelectorAll('[role="dialog"]')).find(
+	const found = Array.from(document.body.querySelectorAll<HTMLElement>('[role="dialog"]')).find(
 		(element) => element.getAttribute("aria-label") === name,
 	);
 	if (found === undefined) {
@@ -108,26 +113,42 @@ afterEach(() => {
 });
 
 describe("MediaImageGallery", () => {
-	it("requests the gallery only after opening and mounts thumbnails in batches", () =>
+	it("requests provider artwork only after opening and loads the next page on demand", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {
 				const images = [
 					...twelveImages,
 					...Array.from({ length: 100 }, (_, index) => remote(index + 12, "cover")),
 				];
-				const galleryRequests: unknown[] = [];
+				const galleryCursors: (string | undefined)[] = [];
 				const { unmount, container } = mountRyotClient(
 					{
+						watchEntities: () => ({ update: () => undefined, dispose: () => undefined }),
 						query: (request) =>
 							Effect.sync(() => {
-								galleryRequests.push(request);
+								const after = request.pages?.["images"]?.after;
+								galleryCursors.push(after);
+								const offset = after === "gallery-next" ? 12 : 0;
 								return {
 									data: {
-										artwork: rowsResult([{ images }], {
-											limit: 1,
-											hasMore: false,
-											nextCursor: null,
-										}),
+										authored: rowsResult([], { limit: 1, hasMore: false, nextCursor: null }),
+										images: rowsResult(
+											images.slice(offset, offset + 12).map((image) => ({ image })),
+											{
+												limit: 12,
+												hasMore: offset === 0,
+												nextCursor: offset === 0 ? "gallery-next" : null,
+											},
+										),
+										counts: {
+											type: "aggregate",
+											pageInfo: { limit: 7, hasMore: false, nextCursor: null },
+											items: [
+												{ count: 9, purpose: "backdrop" },
+												{ count: 102, purpose: "cover" },
+												{ count: 1, purpose: "logo" },
+											],
+										},
 									},
 								};
 							}),
@@ -146,7 +167,7 @@ describe("MediaImageGallery", () => {
 				);
 
 				expect(railImages(container)).toHaveLength(2);
-				expect(galleryRequests).toHaveLength(0);
+				expect(galleryCursors).toHaveLength(0);
 
 				const trigger = Array.from(container.querySelectorAll("button")).find(
 					(element) => element.textContent === "View all images",
@@ -156,9 +177,15 @@ describe("MediaImageGallery", () => {
 				}
 				clickRyotElement(trigger);
 
+				yield* Effect.promise(() => flushRyotClient());
 				yield* Effect.promise(() => waitFor(() => expect(tiles()).toHaveLength(12)));
-				expect(galleryRequests).toHaveLength(1);
+				expect(galleryCursors).toEqual([undefined]);
 				expect(dialog("Dark images").textContent).toContain("112 images");
+
+				clickRyotElement(getByRole(dialog("Dark images"), "button", { name: "Load more" }));
+				yield* Effect.promise(() => flushRyotClient());
+				yield* Effect.promise(() => waitFor(() => expect(tiles()).toHaveLength(24)));
+				expect(galleryCursors).toEqual([undefined, "gallery-next"]);
 				unmount();
 			}),
 		));

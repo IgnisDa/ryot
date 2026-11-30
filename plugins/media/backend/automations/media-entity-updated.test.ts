@@ -112,7 +112,7 @@ it("emits independent status, publish-year, and anime-count signals for a popula
 it("uses the parent show and season context for episode facts", () =>
 	run(
 		input({
-			changedProperties: ["images"],
+			changedProperties: ["primaryArtworkSourceId"],
 			parentEntity: {
 				name: "Season 1",
 				properties: { seasonNumber: 1 },
@@ -287,9 +287,9 @@ it("requests no fold for title updates, which refold through their own content, 
 			execute(input({ rootPreviouslyPopulated: false })),
 			execute(
 				input({
-					changedProperties: ["images"],
 					after: { entitySchemaSlug: "show-episode" },
 					before: { entitySchemaSlug: "show-episode" },
+					changedProperties: ["primaryArtworkSourceId"],
 				}),
 			),
 		]).pipe(

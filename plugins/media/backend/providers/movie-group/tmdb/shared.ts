@@ -4,16 +4,15 @@ import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { numberValue, recordsValue, stringValue, type UnknownRecord } from "../../../lib/records";
+import { numberValue, recordsValue, stringValue } from "../../../lib/records";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
-	collectImages,
 	firstTranslationValue,
 	getLocalizedTmdbArtwork,
 	getTmdbAccessToken,
 	orderedTranslationCandidates,
 	parseTranslationLanguage,
-	tmdbArtworkInventory,
+	primaryTmdbArtwork,
 	tmdbGet,
 	tmdbLocalizedImages,
 	tmdbSearchDetails,
@@ -74,14 +73,11 @@ export const details = defineProvider({
 				});
 			}
 			const token = yield* getTmdbAccessToken(host);
-			const [collectionData, imagesData] = yield* Effect.all(
-				[
-					tmdbGet(host, `/collection/${input.externalId}`, { language: "en" }, token),
-					input.level === "base"
-						? Effect.succeed<UnknownRecord>({})
-						: tmdbArtworkInventory(host, `/collection/${input.externalId}`, "en", token),
-				],
-				{ concurrency: "unbounded" },
+			const collectionData = yield* tmdbGet(
+				host,
+				`/collection/${input.externalId}`,
+				{ language: "en" },
+				token,
 			);
 			const rawName = stringValue(collectionData["name"]);
 			if (!rawName) {
@@ -120,11 +116,9 @@ export const details = defineProvider({
 					parts: parts.length,
 					description: normalizePlainDescription(collectionData["overview"]),
 					sourceUrl: `https://www.themoviedb.org/collections/${input.externalId}-${name}`,
-					images: collectImages(
+					images: primaryTmdbArtwork(
 						collectionData["poster_path"],
 						collectionData["backdrop_path"],
-						imagesData["posters"],
-						imagesData["backdrops"],
 					),
 				},
 			};

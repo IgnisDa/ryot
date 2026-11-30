@@ -4,6 +4,7 @@ import { type ScriptHost, upsertedGlobalEntity } from "@ryot-app/plugin-backend-
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
 
+import assets from "./assets.sandbox";
 import details, { manifest as detailsManifest } from "./details.sandbox";
 import resolve, { manifest as resolveManifest } from "./resolve.sandbox";
 import search, { manifest as searchManifest } from "./search.sandbox";
@@ -104,10 +105,6 @@ describe("movie.tmdb sandbox script", () => {
 
 	it("keeps TMDB recommendations as related entities", () => {
 		const host = makeMovieHost({
-			images: {
-				posters: [{ file_path: "/poster-alt.jpg" }, { file_path: "/shared.jpg" }],
-				backdrops: [{ file_path: "/shared.jpg" }, { file_path: "/backdrop-alt.jpg" }],
-			},
 			appended: {
 				credits: { cast: [], crew: [] },
 				"watch/providers": { results: {} },
@@ -137,35 +134,10 @@ describe("movie.tmdb sandbox script", () => {
 		return Effect.runPromise(
 			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
 				Effect.map((result) => {
-					expect(result.properties).toMatchObject({
-						images: [
-							{
-								type: "remote",
-								purpose: "cover",
-								url: "https://image.tmdb.org/t/p/w500/poster.jpg",
-							},
-							{
-								type: "remote",
-								purpose: "cover",
-								url: "https://image.tmdb.org/t/p/w500/poster-alt.jpg",
-							},
-							{
-								type: "remote",
-								purpose: "cover",
-								url: "https://image.tmdb.org/t/p/w500/shared.jpg",
-							},
-							{
-								type: "remote",
-								purpose: "backdrop",
-								url: "https://image.tmdb.org/t/p/w780/backdrop.jpg",
-							},
-							{
-								type: "remote",
-								purpose: "backdrop",
-								url: "https://image.tmdb.org/t/p/w780/backdrop-alt.jpg",
-							},
-						],
-					});
+					expect(result.assets).toMatchObject([
+						image("cover", "/poster.jpg"),
+						image("backdrop", "/backdrop.jpg"),
+					]);
 					expect(result.relatedEntityGroups).toEqual([
 						{
 							entities: [],
@@ -342,9 +314,7 @@ describe("movie.tmdb sandbox script", () => {
 						requests.map(({ searchParams }) => searchParams.get("append_to_response")),
 					).toEqual([
 						"watch/providers,credits,recommendations",
-						null,
 						"watch/providers,credits,recommendations",
-						null,
 					]);
 					return undefined;
 				}),
@@ -352,57 +322,44 @@ describe("movie.tmdb sandbox script", () => {
 		);
 	});
 
-	it("filters and bounds the full artwork inventory by purpose", () => {
+	it("fetches the complete artwork inventory across languages and purposes", () => {
 		const requests: URL[] = [];
+		const posters = Array.from({ length: 200 }, (_, index) => ({
+			file_path: `/poster-${index}.jpg`,
+			iso_639_1: index % 2 === 0 ? "fr" : "de",
+		}));
 		const host = makeMovieHost(
 			{
-				movie: {
-					id: 1,
-					title: "Source",
-					poster_path: "/poster-main.jpg",
-					backdrop_path: "/backdrop-main.jpg",
-				},
+				movie: { id: 1, title: "Source" },
 				images: {
-					backdrops: [
-						{ iso_639_1: null, file_path: "/backdrop-none.jpg" },
-						{ iso_639_1: "de", file_path: "/backdrop-de.jpg" },
-					],
-					posters: [
-						{ iso_639_1: "fr", file_path: "/poster-fr.jpg" },
-						{ iso_639_1: null, file_path: "/poster-none.jpg" },
-						{ iso_639_1: "en", file_path: "/poster-main.jpg" },
-						...Array.from({ length: 200 }, (_, index) => ({
-							iso_639_1: null,
-							file_path: `/poster-${index}.jpg`,
-						})),
-					],
+					posters,
+					logos: [{ iso_639_1: "ja", file_path: "/logo.svg" }],
+					backdrops: [{ iso_639_1: null, file_path: "/backdrop.jpg" }],
 				},
 			},
 			requests,
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { level: "full", externalId: "1" }, host, execution).pipe(
-				Effect.map((result) => {
-					const imagesRequest = requests.find(({ pathname }) => pathname.endsWith("/images"));
-					expect(imagesRequest?.searchParams.get("include_image_language")).toBe("en,null");
-					expect(result.properties).toMatchObject({
-						images: [
-							{
-								...image("cover", "/poster-main.jpg"),
-								language: "en",
-								largeUrl: "https://image.tmdb.org/t/p/w780/poster-main.jpg",
-								thumbnailUrl: "https://image.tmdb.org/t/p/w185/poster-main.jpg",
-							},
-							image("cover", "/poster-fr.jpg"),
-							image("cover", "/poster-none.jpg"),
-							image("backdrop", "/backdrop-main.jpg"),
-							image("backdrop", "/backdrop-none.jpg"),
-							image("backdrop", "/backdrop-de.jpg"),
-						],
-					});
-					return undefined;
-				}),
-			),
+			Effect.gen(function* () {
+				const result = yield* runSandboxTestScript(
+					assets,
+					{ properties: {}, externalId: "1", continuation: null, entitySchemaSlug: "movie" },
+					host,
+					execution,
+				);
+				expect(result.coverage).toEqual({ status: "complete" });
+				expect(requests.map(({ pathname, search: query }) => [pathname, query])).toEqual([
+					["/3/movie/1/images", ""],
+				]);
+				expect(result.assets.map(({ sourceId }) => sourceId)).toEqual([
+					...posters.map(({ file_path }) => file_path),
+					"/backdrop.jpg",
+					"/logo.svg",
+				]);
+				expect(result.assets[0]).toMatchObject({ language: "fr", purpose: "cover" });
+				expect(result.assets[1]).toMatchObject({ language: "de", purpose: "cover" });
+				expect(result.assets.at(-1)).toMatchObject({ language: "ja", purpose: "logo" });
+			}),
 		);
 	});
 

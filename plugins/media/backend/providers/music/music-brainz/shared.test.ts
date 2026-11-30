@@ -123,12 +123,12 @@ describe("music.music-brainz sandbox script", () => {
 						},
 					]);
 					expect(result.properties).toEqual({
-						images: [],
 						duration: 245,
 						publishYear: 2001,
 						byVariousArtists: true,
 						sourceUrl: "https://musicbrainz.org/recording/r1",
 					});
+					expect(result.assets).toMatchObject([]);
 					return undefined;
 				}),
 			),

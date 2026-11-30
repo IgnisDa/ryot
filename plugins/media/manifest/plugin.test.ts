@@ -6,6 +6,7 @@ import {
 	CLIENT_API_VERSION,
 } from "@ryot-app/contract/modules/plugins/manifest";
 import { AuthoredEntityBrowserAddAction } from "@ryot-app/contract/modules/saved-views/schemas";
+import { providerOperationContracts } from "@ryot-app/plugin-backend-sdk/provider";
 import { assert } from "@ryot-app/testing/assert";
 import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
@@ -32,15 +33,6 @@ import {
 import { catalogMessage } from "../shared/messages.generated";
 import { mediaPlugin } from "./plugin";
 import { mediaSavedViews } from "./saved-views";
-
-const PROVIDER_OPERATIONS = new Set([
-	"search",
-	"details",
-	"related",
-	"resolve",
-	"translate",
-	"search-options",
-]);
 
 layer(BunFileSystem.layer)((test) => {
 	test.effect(
@@ -72,7 +64,7 @@ layer(BunFileSystem.layer)((test) => {
 					expect(files).toContain("details");
 					associatedScripts.push(
 						...files
-							.filter((file) => !PROVIDER_OPERATIONS.has(file))
+							.filter((file) => !Object.hasOwn(providerOperationContracts, file))
 							.map((file) => `${provider.slug}.${file}`),
 					);
 				}

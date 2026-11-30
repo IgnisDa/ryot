@@ -338,6 +338,7 @@ describe("podcast.itunes sandbox script", () => {
 					expect(result.expectedChildEntitySchemaSlug).toBe("podcast-episode");
 					expect(result.childEntities).toEqual([
 						{
+							assets: [],
 							externalId: "10",
 							name: "Earlier Episode",
 							entitySchemaSlug: "podcast-episode",
@@ -346,6 +347,7 @@ describe("podcast.itunes sandbox script", () => {
 								episodeNumber: 1,
 								description: null,
 								publishDate: "2020-01-01",
+								primaryArtworkSourceId: null,
 								parentPodcastExternalId: "p1",
 								airingAt: "2020-01-01T13:30:00.000Z",
 							},
@@ -354,6 +356,14 @@ describe("podcast.itunes sandbox script", () => {
 							externalId: "20",
 							name: "Later Episode",
 							entitySchemaSlug: "podcast-episode",
+							assets: [
+								{
+									type: "remote",
+									purpose: "cover",
+									url: "https://img/ep20.jpg",
+									sourceId: "https://img/ep20.jpg",
+								},
+							],
 							properties: {
 								runtime: 30,
 								episodeNumber: 2,
@@ -361,7 +371,7 @@ describe("podcast.itunes sandbox script", () => {
 								publishDate: "2020-01-02",
 								parentPodcastExternalId: "p1",
 								airingAt: "2020-01-02T00:00:00.000Z",
-								images: [{ type: "remote", purpose: "cover", url: "https://img/ep20.jpg" }],
+								primaryArtworkSourceId: "https://img/ep20.jpg",
 							},
 						},
 					]);

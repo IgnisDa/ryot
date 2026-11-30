@@ -1,18 +1,21 @@
+import { ProviderAssetRepository } from "@ryot-app/kernel-backend/modules/entities/providers/asset-repository";
 import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
 import { normalizeStoredTmdbArtwork } from "@ryot-app/media-plugin/backend/lib/vendors/tmdb-artwork";
 import {
-	curateProviderImages,
 	MediaImageListSchema,
 	MediaImageSchema,
+	providerArtworkAsset,
 } from "@ryot-app/media-plugin/shared/media-image";
 import { PLUGIN_PACKAGE_ID } from "@ryot-app/media-plugin/shared/plugin-identity";
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 
-const phase = "media artwork -> curated artwork";
+const phase = "media artwork -> provider asset inventory";
 const ArtworkRows = Schema.Array(
 	Schema.Struct({
 		id: Schema.String,
+		tmdb: Schema.Boolean,
+		episode: Schema.Boolean,
 		images: MediaImageListSchema,
 		localized: Schema.Record(Schema.String, MediaImageSchema),
 	}),
@@ -22,6 +25,7 @@ const decodeArtworkRows = Schema.decodeUnknownEffect(ArtworkRows);
 export const MediaArtworkCutoverLive = Layer.effectDiscard(
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
+		const repository = yield* ProviderAssetRepository;
 		yield* session.transaction(
 			Effect.gen(function* () {
 				const [completion] = yield* session.run((db) =>
@@ -59,11 +63,13 @@ export const MediaArtworkCutoverLive = Layer.effectDiscard(
 						break;
 					}
 					cursor = pageEnd.id;
+					yield* repository.registerBackfill(page.map(({ id }) => id));
 					const rows: typeof ArtworkRows.Type = yield* session
 						.run((db) =>
 							db.execute(
 								sql`
-					SELECT entity.id, entity.properties -> 'images' AS images, artwork.localized
+					SELECT entity.id, entity.entity_schema_slug IN ('show-episode', 'podcast-episode') AS episode, entity.properties -> 'images' AS images, artwork.localized,
+							provider.slug LIKE '%.tmdb' AS tmdb
 					FROM "entity" entity
 					JOIN "plugin" owner ON owner.id = entity.entity_schema_plugin_id
 					JOIN "sandbox_provider" provider ON provider.id = entity.provider_id
@@ -74,7 +80,6 @@ export const MediaArtworkCutoverLive = Layer.effectDiscard(
 							AND jsonb_typeof(translation.properties -> 'images' -> 0) = 'object'
 					) artwork
 					WHERE owner.package_id = ${PLUGIN_PACKAGE_ID} AND owner.owner_user_id IS NULL
-						AND provider.slug LIKE '%.tmdb'
 						AND (jsonb_typeof(entity.properties -> 'images') = 'array' OR artwork.localized <> '{}')
 						AND entity.id IN (SELECT jsonb_array_elements_text(${JSON.stringify(page.map(({ id }) => id))}::jsonb))
 				`,
@@ -82,30 +87,54 @@ export const MediaArtworkCutoverLive = Layer.effectDiscard(
 							),
 						)
 						.pipe(Effect.flatMap(decodeArtworkRows));
-					const patches = rows.map(({ id, images, localized }) => ({
-						id,
-						images:
-							images === null ? null : curateProviderImages(images.map(normalizeStoredTmdbArtwork)),
-						localized: Object.fromEntries(
-							Object.entries(localized).map(([language, image]) => [
-								language,
-								normalizeStoredTmdbArtwork(image),
-							]),
-						),
-					}));
+					const patches = rows.map(({ id, tmdb, images, episode, localized }) => {
+						const normalize = tmdb
+							? normalizeStoredTmdbArtwork
+							: (image: typeof MediaImageSchema.Type) => image;
+						const assets = (images ?? []).map(normalize).flatMap((image) => {
+							const asset = providerArtworkAsset(image);
+							return asset ? [asset] : [];
+						});
+						return {
+							id,
+							assets,
+							episode,
+							images: images?.filter((image) => image.type !== "remote") ?? null,
+							localized: Object.fromEntries(
+								Object.entries(localized).map(([language, image]) => [language, normalize(image)]),
+							),
+						};
+					});
 					const [updated] = yield* session.run((db) =>
 						db.execute<{ count: number }>(
 							sql`
 					WITH patch AS (
 						SELECT *
-						FROM jsonb_to_recordset(${JSON.stringify(patches)}::jsonb) AS row_patch(id text, images jsonb, localized jsonb)
+						FROM jsonb_to_recordset(${JSON.stringify(patches)}::jsonb) AS row_patch(id text, episode boolean, images jsonb, assets jsonb, localized jsonb)
+					), seeded AS (
+						INSERT INTO entity_provider_asset (entity_id, generation, source_id, position, asset, purpose, published, is_primary)
+						SELECT patch.id, 'details', artwork.asset ->> 'sourceId',
+							row_number() OVER (PARTITION BY patch.id ORDER BY artwork.ordinal) - 1,
+							artwork.asset, artwork.asset ->> 'purpose', true,
+							row_number() OVER (PARTITION BY patch.id, artwork.asset ->> 'purpose' ORDER BY artwork.ordinal) = 1
+						FROM patch CROSS JOIN LATERAL (
+							SELECT DISTINCT ON (source.asset ->> 'sourceId') source.asset, source.ordinal
+							FROM jsonb_array_elements(patch.assets) WITH ORDINALITY AS source(asset, ordinal)
+							ORDER BY source.asset ->> 'sourceId', source.ordinal
+						) artwork
+						ON CONFLICT DO NOTHING
 					), changed AS (
 						UPDATE "entity" entity
-						SET properties = jsonb_set(entity.properties, '{images}', patch.images),
+						SET properties = (CASE WHEN patch.images = '[]'::jsonb
+									THEN entity.properties - 'images'
+									ELSE jsonb_set(entity.properties, '{images}', patch.images) END)
+								|| CASE WHEN patch.episode
+									THEN jsonb_build_object('primaryArtworkSourceId', patch.assets -> 0 -> 'sourceId')
+									ELSE '{}'::jsonb END,
 							content_generation = entity.content_generation + 1
 						FROM patch
 						WHERE entity.id = patch.id AND patch.images IS NOT NULL
-							AND entity.properties -> 'images' IS DISTINCT FROM patch.images
+							AND (patch.images = '[]'::jsonb OR entity.properties -> 'images' IS DISTINCT FROM patch.images)
 						RETURNING entity.id, entity.content_generation
 					), translations AS (
 						UPDATE "entity_translation" translation
@@ -160,4 +189,4 @@ export const MediaArtworkCutoverLive = Layer.effectDiscard(
 			}),
 		);
 	}),
-);
+).pipe(Layer.provide(ProviderAssetRepository.layer));

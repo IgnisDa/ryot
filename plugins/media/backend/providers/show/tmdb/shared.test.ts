@@ -4,6 +4,7 @@ import { type ScriptHost, upsertedGlobalEntity } from "@ryot-app/plugin-backend-
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
 
+import assets from "./assets.sandbox";
 import details, { manifest as detailsManifest } from "./details.sandbox";
 import related, { manifest as relatedManifest } from "./related.sandbox";
 import resolve, { manifest as resolveManifest } from "./resolve.sandbox";
@@ -56,11 +57,6 @@ const makeTvHost = (id: string, fixtures: TvFixtures, requests: URL[] = []) =>
 		return httpSuccess(fixtures.other?.(requestUrl.pathname) ?? {});
 	});
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
-const image = (purpose: "cover" | "backdrop", path: string) => ({
-	purpose,
-	type: "remote",
-	url: `https://image.tmdb.org/t/p/${purpose === "cover" ? "w500" : "w780"}${path}`,
-});
 
 describe("show.tmdb sandbox script", () => {
 	it("keeps source original language canonical and leaves absent language unset", () =>
@@ -363,9 +359,7 @@ describe("show.tmdb sandbox script", () => {
 						requests.map(({ searchParams }) => searchParams.get("append_to_response")),
 					).toEqual([
 						"watch/providers,episode_groups,external_ids,credits,aggregate_credits,recommendations",
-						null,
 						"watch/providers,episode_groups,external_ids,credits,aggregate_credits,recommendations",
-						null,
 					]);
 					return undefined;
 				}),
@@ -487,59 +481,40 @@ describe("show.tmdb sandbox script", () => {
 		);
 	});
 
-	it("filters and bounds the full artwork inventory by purpose", () => {
-		const requests: URL[] = [];
-		const host = makeTvHost(
-			"1",
-			{
-				show: {
-					id: 1,
-					seasons: [],
-					name: "Source",
-					poster_path: "/poster-main.jpg",
-					backdrop_path: "/backdrop-main.jpg",
-				},
-				images: {
-					backdrops: [
-						{ iso_639_1: null, file_path: "/backdrop-none.jpg" },
-						{ iso_639_1: "de", file_path: "/backdrop-de.jpg" },
-					],
-					posters: [
-						{ iso_639_1: "fr", file_path: "/poster-fr.jpg" },
-						{ iso_639_1: null, file_path: "/poster-none.jpg" },
-						{ iso_639_1: "en", file_path: "/poster-main.jpg" },
-						...Array.from({ length: 200 }, (_, index) => ({
-							iso_639_1: null,
-							file_path: `/poster-${index}.jpg`,
-						})),
-					],
-				},
-			},
-			requests,
-		);
+	it("fetches a child episode's artwork independently of show details", () => {
+		const requested: string[] = [];
+		const host = makeHost((_method, url) => {
+			const request = new URL(url);
+			requested.push(request.pathname);
+			return httpSuccess({
+				stills: [
+					{ iso_639_1: null, file_path: "/one.jpg" },
+					{ iso_639_1: "fr", file_path: "/two.jpg" },
+					{ iso_639_1: "ja", file_path: "/three.jpg" },
+				],
+			});
+		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { level: "full", externalId: "1" }, host, execution).pipe(
-				Effect.map((result) => {
-					const imagesRequest = requests.find(({ pathname }) => pathname.endsWith("/images"));
-					expect(imagesRequest?.searchParams.get("include_image_language")).toBe("en,null");
-					expect(result.properties).toMatchObject({
-						images: [
-							{
-								...image("cover", "/poster-main.jpg"),
-								language: "en",
-								largeUrl: "https://image.tmdb.org/t/p/w780/poster-main.jpg",
-								thumbnailUrl: "https://image.tmdb.org/t/p/w185/poster-main.jpg",
-							},
-							image("cover", "/poster-fr.jpg"),
-							image("cover", "/poster-none.jpg"),
-							image("backdrop", "/backdrop-main.jpg"),
-							image("backdrop", "/backdrop-none.jpg"),
-							image("backdrop", "/backdrop-de.jpg"),
-						],
-					});
-					return undefined;
-				}),
-			),
+			Effect.gen(function* () {
+				const result = yield* runSandboxTestScript(
+					assets,
+					{
+						externalId: "11",
+						continuation: null,
+						entitySchemaSlug: "show-episode",
+						properties: { seasonNumber: 2, episodeNumber: 3, parentShowExternalId: "1" },
+					},
+					host,
+					execution,
+				);
+				expect(result.coverage).toEqual({ status: "complete" });
+				expect(requested).toEqual(["/3/tv/1/season/2/episode/3/images"]);
+				expect(result.assets.map(({ purpose, sourceId }) => [sourceId, purpose])).toEqual([
+					["/one.jpg", "still"],
+					["/two.jpg", "still"],
+					["/three.jpg", "still"],
+				]);
+			}),
 		);
 	});
 
@@ -569,43 +544,36 @@ describe("show.tmdb sandbox script", () => {
 			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
 				Effect.map((result) => {
 					expect(result).toMatchObject({
-						properties: {
-							images: [
-								{
-									type: "remote",
-									purpose: "cover",
-									url: "https://image.tmdb.org/t/p/w500/show.jpg",
-								},
-								{
-									type: "remote",
-									purpose: "backdrop",
-									url: "https://image.tmdb.org/t/p/w780/show-backdrop.jpg",
-								},
-							],
-						},
+						properties: {},
+						assets: [
+							{ type: "remote", purpose: "cover", url: "https://image.tmdb.org/t/p/w500/show.jpg" },
+							{
+								type: "remote",
+								purpose: "backdrop",
+								url: "https://image.tmdb.org/t/p/w780/show-backdrop.jpg",
+							},
+						],
 					});
 					expect(result.childEntities).toMatchObject([
 						{
-							properties: {
-								images: [
-									{
-										type: "remote",
-										purpose: "cover",
-										url: "https://image.tmdb.org/t/p/w500/season.jpg",
-									},
-								],
-							},
+							properties: {},
+							assets: [
+								{
+									type: "remote",
+									purpose: "cover",
+									url: "https://image.tmdb.org/t/p/w500/season.jpg",
+								},
+							],
 							childEntities: [
 								{
-									properties: {
-										images: [
-											{
-												type: "remote",
-												purpose: "still",
-												url: "https://image.tmdb.org/t/p/w300/still.jpg",
-											},
-										],
-									},
+									properties: {},
+									assets: [
+										{
+											type: "remote",
+											purpose: "still",
+											url: "https://image.tmdb.org/t/p/w300/still.jpg",
+										},
+									],
 								},
 							],
 						},
@@ -762,7 +730,7 @@ describe("show.tmdb sandbox script", () => {
 		return Effect.runPromise(
 			runSandboxTestScript(details, { externalId: "456" }, host, execution).pipe(
 				Effect.map((result) => {
-					expect(requests).toHaveLength(62);
+					expect(requests).toHaveLength(61);
 					expect(result.properties).toMatchObject({
 						episodeOrders: Array.from({ length: 60 }, (_, index) => ({
 							externalId: `order-${index}`,

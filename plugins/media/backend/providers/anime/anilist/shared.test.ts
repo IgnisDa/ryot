@@ -227,16 +227,17 @@ describe("anime.anilist sandbox script", () => {
 						productionStatus: "Not Yet Released",
 						sourceUrl: "https://anilist.co/anime/1/Source",
 						description: "Line one\\\nLine :spoiler[*two*]",
-						images: [
-							{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" },
-							{ type: "remote", purpose: "backdrop", url: "https://img/banner.jpg" },
-						],
+
 						airingSchedule: [
 							{ episode: 1, airingAt: "2023-11-14T22:13:20.000Z" },
 							{ episode: 2, airingAt: "2023-11-14T22:23:20.000Z" },
 							{ episode: 3, airingAt: "2023-11-14T22:33:20.000Z" },
 						],
 					});
+					expect(result.assets).toMatchObject([
+						{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" },
+						{ type: "remote", purpose: "backdrop", url: "https://img/banner.jpg" },
+					]);
 					expect(result.relatedEntityGroups?.[2]).toEqual({
 						direction: "outgoing",
 						synchronization: "authoritative",

@@ -86,7 +86,7 @@ it("declares the media automation input projections", () => {
 					"publishDate",
 				],
 				compareProperties: [
-					{ property: "images", equality: "unordered-array" },
+					{ equality: "json", property: "primaryArtworkSourceId" },
 					{ equality: "json", property: "airingAt" },
 					{ equality: "json", property: "publishDate" },
 					{ equality: "json", property: "episodeNumber" },

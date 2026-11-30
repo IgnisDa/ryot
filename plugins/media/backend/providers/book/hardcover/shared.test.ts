@@ -171,11 +171,11 @@ describe("book.hardcover sandbox script", () => {
 						description: "A book.",
 						publishDate: "2020-01-01",
 						sourceUrl: "https://hardcover.app/books/the-book",
-						images: [
-							{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" },
-							{ type: "remote", purpose: "cover", url: "https://img/alt.jpg" },
-						],
 					});
+					expect(result.assets).toMatchObject([
+						{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" },
+						{ type: "remote", purpose: "cover", url: "https://img/alt.jpg" },
+					]);
 					return undefined;
 				}),
 			),

@@ -272,6 +272,7 @@ const DETAIL_FIELDS = [
 	"cover.image_id",
 	"collections.id",
 	"artworks.image_id",
+	"screenshots.image_id",
 	"first_release_date",
 	"release_dates.date",
 	"involved_companies.porting",
@@ -470,14 +471,15 @@ export const details = defineProvider({
 							url: getImageUrl(coverImageId),
 						});
 					}
-					for (const artwork of asArray(game?.["artworks"])) {
-						const artworkImageId = stringValue(asRecord(artwork)?.["image_id"]);
-						if (artworkImageId) {
-							images.push({
-								type: "remote",
-								purpose: "artwork" as const,
-								url: getImageUrl(artworkImageId),
-							});
+					for (const { field, purpose } of [
+						{ field: "artworks", purpose: "artwork" },
+						{ field: "screenshots", purpose: "screenshot" },
+					]) {
+						for (const artwork of asArray(game?.[field])) {
+							const sourceId = stringValue(asRecord(artwork)?.["image_id"]);
+							if (sourceId) {
+								images.push({ purpose, type: "remote", url: getImageUrl(sourceId) });
+							}
 						}
 					}
 					const rawGenres = game?.["genres"];

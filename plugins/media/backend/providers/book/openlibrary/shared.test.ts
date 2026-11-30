@@ -112,19 +112,19 @@ describe("book.openlibrary sandbox script", () => {
 						publishYear: 1999,
 						description: "Desc.",
 						sourceUrl: "https://openlibrary.org/works/OL1W/The Work",
-						images: [
-							{
-								type: "remote",
-								purpose: "cover",
-								url: "https://covers.openlibrary.org/b/id/111-M.jpg?default=false",
-							},
-							{
-								type: "remote",
-								purpose: "cover",
-								url: "https://covers.openlibrary.org/b/id/222-M.jpg?default=false",
-							},
-						],
 					});
+					expect(result.assets).toMatchObject([
+						{
+							type: "remote",
+							purpose: "cover",
+							url: "https://covers.openlibrary.org/b/id/111-M.jpg?default=false",
+						},
+						{
+							type: "remote",
+							purpose: "cover",
+							url: "https://covers.openlibrary.org/b/id/222-M.jpg?default=false",
+						},
+					]);
 					return undefined;
 				}),
 			),

@@ -16,11 +16,10 @@ import { numberValue, recordsValue, stringValue, type UnknownRecord } from "../.
 import {
 	collectCompanies,
 	collectGenres,
-	collectImages,
 	collectPeople,
 	collectSuggestions,
 	collectWatchProviders,
-	tmdbArtworkInventory,
+	primaryTmdbArtwork,
 	tmdbGet,
 	type TmdbHost,
 } from "../../../lib/vendors/tmdb";
@@ -134,7 +133,6 @@ const buildSeason = (
 const buildDetailsResult = (
 	input: ProviderDetailsInput,
 	showData: UnknownRecord,
-	imagesData: UnknownRecord,
 	seasonDataList: readonly UnknownRecord[],
 	episodeOrders: readonly ShowEpisodeOrder[],
 ): ProviderDetailsResult => {
@@ -213,12 +211,7 @@ const buildDetailsResult = (
 			watchProviders: collectWatchProviders(watchProvidersData),
 			description: normalizePlainDescription(showData["overview"]),
 			sourceUrl: `https://www.themoviedb.org/tv/${input.externalId}`,
-			images: collectImages(
-				showData["poster_path"],
-				showData["backdrop_path"],
-				imagesData["posters"],
-				imagesData["backdrops"],
-			),
+			images: primaryTmdbArtwork(showData["poster_path"], showData["backdrop_path"]),
 		},
 		relatedEntityGroups: [
 			...(full
@@ -288,12 +281,12 @@ export const getTmdbShowDetails = (
 			input.level === "base"
 				? "watch/providers,episode_groups,external_ids"
 				: "watch/providers,episode_groups,external_ids,credits,aggregate_credits,recommendations";
-		const [showData, imagesData] = yield* Effect.all([
-			tmdbGet(host, `/tv/${input.externalId}`, { language, append_to_response: appended }, token),
-			input.level === "base"
-				? Effect.succeed<UnknownRecord>({})
-				: tmdbArtworkInventory(host, `/tv/${input.externalId}`, language, token),
-		]);
+		const showData = yield* tmdbGet(
+			host,
+			`/tv/${input.externalId}`,
+			{ language, append_to_response: appended },
+			token,
+		);
 		const episodeOrderListData = asRecord(showData["episode_groups"]) ?? {};
 		const listedSeasons = recordsValue(showData["seasons"]).flatMap((season) => {
 			const value = numberValue(season["season_number"]);
@@ -342,7 +335,7 @@ export const getTmdbShowDetails = (
 		);
 		const details = yield* Effect.try({
 			catch: toMediaSandboxError,
-			try: () => buildDetailsResult(input, showData, imagesData, seasonDataList, episodeOrders),
+			try: () => buildDetailsResult(input, showData, seasonDataList, episodeOrders),
 		});
 		const externalIds = asRecord(showData["external_ids"]);
 		const imdbId = stringValue(externalIds?.["imdb_id"]);

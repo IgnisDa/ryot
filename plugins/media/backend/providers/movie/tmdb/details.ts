@@ -14,11 +14,10 @@ import { numberValue, stringValue, type UnknownRecord } from "../../../lib/recor
 import {
 	collectCompanies,
 	collectGenres,
-	collectImages,
 	collectPeople,
 	collectSuggestions,
 	collectWatchProviders,
-	tmdbArtworkInventory,
+	primaryTmdbArtwork,
 	tmdbGet,
 	type TmdbHost,
 } from "../../../lib/vendors/tmdb";
@@ -26,7 +25,6 @@ import {
 const buildDetailsResult = (
 	input: ProviderDetailsInput,
 	movieData: UnknownRecord,
-	imagesData: UnknownRecord,
 ): ProviderDetailsResult => {
 	const full = input.level !== "base";
 	const creditsData = asRecord(movieData["credits"]) ?? {};
@@ -70,12 +68,7 @@ const buildDetailsResult = (
 			watchProviders: collectWatchProviders(watchProvidersData),
 			description: normalizePlainDescription(movieData["overview"]),
 			sourceUrl: `https://www.themoviedb.org/movie/${input.externalId}`,
-			images: collectImages(
-				movieData["poster_path"],
-				movieData["backdrop_path"],
-				imagesData["posters"],
-				imagesData["backdrops"],
-			),
+			images: primaryTmdbArtwork(movieData["poster_path"], movieData["backdrop_path"]),
 		},
 		relatedEntityGroups: [
 			...(full
@@ -151,25 +144,14 @@ export const getTmdbMovieDetails = (
 	}
 	const appended =
 		input.level === "base" ? "watch/providers" : "watch/providers,credits,recommendations";
-	return Effect.all(
-		[
-			tmdbGet(
-				host,
-				`/movie/${input.externalId}`,
-				{ language, append_to_response: appended },
-				token,
-			),
-			input.level === "base"
-				? Effect.succeed<UnknownRecord>({})
-				: tmdbArtworkInventory(host, `/movie/${input.externalId}`, language, token),
-		],
-		{ concurrency: "unbounded" },
+	return tmdbGet(
+		host,
+		`/movie/${input.externalId}`,
+		{ language, append_to_response: appended },
+		token,
 	).pipe(
-		Effect.flatMap(([movieData, imagesData]) =>
-			Effect.try({
-				catch: toMediaSandboxError,
-				try: () => buildDetailsResult(input, movieData, imagesData),
-			}),
+		Effect.flatMap((movieData) =>
+			Effect.try({ catch: toMediaSandboxError, try: () => buildDetailsResult(input, movieData) }),
 		),
 	);
 };

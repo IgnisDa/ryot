@@ -151,12 +151,12 @@ describe("visual-novel.vndb sandbox script", () => {
 						productionStatus: "Finished",
 						sourceUrl: "https://vndb.org/v17",
 						description: "A time-loop mystery.",
-						images: [
-							{ type: "remote", purpose: "cover", url: "https://i/cover.jpg" },
-							{ type: "remote", purpose: "screenshot", url: "https://i/shot1.jpg" },
-							{ type: "remote", purpose: "screenshot", url: "https://i/shot2.jpg" },
-						],
 					});
+					expect(result.assets).toMatchObject([
+						{ type: "remote", purpose: "cover", url: "https://i/cover.jpg" },
+						{ type: "remote", purpose: "screenshot", url: "https://i/shot1.jpg" },
+						{ type: "remote", purpose: "screenshot", url: "https://i/shot2.jpg" },
+					]);
 					return undefined;
 				}),
 			),

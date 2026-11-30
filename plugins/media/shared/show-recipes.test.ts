@@ -4,7 +4,6 @@ import { bindRecipe, rowsResult } from "@ryot-app/ryotql-recipes/test-utils";
 
 import { artworkSummaryFixture } from "../tests/client/summary-fixture";
 import { mediaGalleryRecipe } from "./artwork-recipes";
-import { mediaImagePurposes } from "./media-image";
 import {
 	showOrderEpisodesRecipe,
 	showOrderGroupCoverageRecipe,
@@ -568,11 +567,11 @@ describe("media show query recipes", () => {
 			"relatedPopulationStatus",
 			"providerName",
 			"description",
-			"imageCount",
-			"firstPreviewImage",
 			"image",
-			"secondPreviewImage",
 			"backdropPreviewImage",
+			"firstPreviewImage",
+			"secondPreviewImage",
+			"imageCount",
 			"isMonitored",
 			"isInMediaLibrary",
 			"isCustom",
@@ -882,19 +881,23 @@ describe("media show query recipes", () => {
 		).toBe("Failure");
 	});
 
-	it("decodes all seven image purposes for each locator type", () => {
+	it("reads provider artwork with a filter and retains authored images", () => {
 		const recipe = bindRecipe(mediaGalleryRecipe({ reference: { kind: "self" } }), {
+			purpose: "logo",
 			entityId: "show-1",
 		});
-		const images = mediaImagePurposes.flatMap((purpose) => [
-			{ purpose, type: "s3", key: `s3-${purpose}` },
-			{ purpose, type: "local", key: `local-${purpose}` },
-			{ purpose, type: "remote", url: `https://images.test/${purpose}.jpg` },
-		]);
-
-		expect(recipe.decode({ data: { artwork: showRows([{ images }]) } })).toMatchObject({
-			success: images,
-		});
+		const logo = { type: "remote", purpose: "logo", url: "https://images.test/logo.svg" };
+		const cover = { type: "local", purpose: "cover", key: "user-cover" };
+		const counts = [{ count: 1, purpose: "logo" }];
+		expect(
+			recipe.decode({
+				data: {
+					images: showRows([{ image: logo }]),
+					authored: showRows([{ images: [cover] }]),
+					counts: { ...showRows(counts), type: "aggregate" },
+				},
+			}),
+		).toMatchObject({ success: { counts, authored: [cover], items: [{ image: logo }] } });
 	});
 
 	it("reads show credits from the relationship side that points at the show", () => {

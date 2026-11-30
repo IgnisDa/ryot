@@ -9,15 +9,21 @@ type MediaImagePurpose = MediaImage["purpose"];
 export const galleryFilterImages = (images: readonly MediaImage[], filter: GalleryFilter) =>
 	filter === "all" ? images : images.filter((image) => image.purpose === filter);
 
-export const galleryFilters = (images: readonly MediaImage[]): readonly GalleryFilterOption[] => {
+export const galleryFilters = (
+	images: readonly MediaImage[],
+	providerCount: (purpose: MediaImagePurpose) => number = () => 0,
+): readonly GalleryFilterOption[] => {
 	const present = mediaImagePurposes.flatMap((filter) => {
-		const count = galleryFilterImages(images, filter).length;
+		const count = galleryFilterImages(images, filter).length + providerCount(filter);
 		return count === 0 ? [] : [{ count, filter }];
 	});
 	if (present.length < 2) {
 		return [];
 	}
-	return [{ filter: "all", count: images.length }, ...present];
+	return [
+		{ filter: "all", count: present.reduce((total, option) => total + option.count, 0) },
+		...present,
+	];
 };
 
 export const galleryTileFit = (filter: GalleryFilter) => (filter === "all" ? "contain" : "cover");

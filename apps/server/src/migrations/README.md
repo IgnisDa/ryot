@@ -28,11 +28,12 @@ Historical timestamps remain unchanged.
 
 ### Artwork cutover
 
-After legacy data is copied, the server curates stored TMDB provider artwork and assigns
-size-specific URLs using the Media plugin's artwork rules. User-authored images retain their
-stored order and contents. Cached Media image translations become localized primary artwork.
-The migration preserves matching translation overlays across canonical artwork changes and records
-completion in the same transaction.
+After legacy data is copied, the server moves stored Media provider URLs into the provider asset
+inventory and creates size-specific TMDB URLs. It retains managed images and user-authored
+artwork. Cached image translations become localized primary artwork, and matching translation
+overlays remain current across the property change. Existing populated entities whose providers
+declare a supplemental artwork inventory are registered for background backfill in the same
+transaction. The frequent job admits that backfill in batches.
 
 ### Populated gate
 

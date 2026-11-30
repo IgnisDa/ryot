@@ -1,9 +1,7 @@
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
-import { curateProviderImages } from "../../../../shared/media-image";
 import { getUserAllowNsfw } from "../../../lib/host";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { numberValue, recordsValue, stringValue, type UnknownRecord } from "../../../lib/records";
@@ -19,11 +17,10 @@ import {
 	getTmdbAccessToken,
 	orderedTranslationCandidates,
 	parseTranslationLanguage,
-	tmdbArtworkCandidates,
 	tmdbGet,
 	tmdbSearchDetails,
 } from "../../../lib/vendors/tmdb";
-import { getImageUrl } from "../../../lib/vendors/tmdb-artwork";
+import { getImageUrl, tmdbArtwork } from "../../../lib/vendors/tmdb-artwork";
 
 export const manifest = defineManifest({ name: "TMDB", kind: "provider", slug: "person.tmdb" });
 
@@ -140,14 +137,7 @@ export const details = defineProvider({
 			Effect.flatMap((token) =>
 				Effect.all(
 					[
-						tmdbGet(
-							host,
-							`/person/${input.externalId}`,
-							input.level === "base"
-								? { language: "en" }
-								: { language: "en", append_to_response: "images" },
-							token,
-						),
+						tmdbGet(host, `/person/${input.externalId}`, { language: "en" }, token),
 						tmdbGet(
 							host,
 							`/person/${input.externalId}/combined_credits`,
@@ -163,13 +153,7 @@ export const details = defineProvider({
 				if (!name) {
 					throw new Error("TMDB returned no name for this person");
 				}
-				const images = curateProviderImages(
-					tmdbArtworkCandidates(
-						personData["profile_path"],
-						"profile",
-						asRecord(personData["images"])?.["profiles"],
-					),
-				);
+				const profile = tmdbArtwork(personData["profile_path"], "profile");
 				const genderValue = numberValue(personData["gender"]);
 				const genders: Readonly<Record<number, string>> = {
 					2: "Male",
@@ -187,9 +171,9 @@ export const details = defineProvider({
 					name,
 					properties: {
 						gender,
-						images,
 						alternateNames,
 						website: stringValue(personData["homepage"]),
+						images: profile === undefined ? [] : [profile],
 						birthDate: stringValue(personData["birthday"]),
 						deathDate: stringValue(personData["deathday"]),
 						birthPlace: stringValue(personData["place_of_birth"]),

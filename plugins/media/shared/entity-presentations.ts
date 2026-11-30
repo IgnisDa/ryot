@@ -1,12 +1,16 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
 import {
+	add,
+	and,
 	ascending,
 	castText,
 	coalesce,
 	column,
 	concat,
 	conditional,
+	count,
 	eq,
+	first,
 	isNotNull,
 	jsonArrayCount,
 	jsonArrayFirst,
@@ -22,6 +26,7 @@ import {
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
 
+import { providerArtworkFor, providerArtworkOrder } from "./artwork-recipes";
 import { syncedEntityIdentitySelection, type Table } from "./entity-selections";
 import { type MediaImage, MediaImageAssetSchema, MediaImageSchema } from "./media-image";
 import { averageUserRating } from "./user-rating";
@@ -33,13 +38,28 @@ export const mediaArtworkPurpose = (slug: string): MediaImage["purpose"] => {
 	return slug === "company" ? "logo" : "cover";
 };
 
+const storedArtwork = (entity: Table, position: number) => {
+	const artwork = table("entityProviderAsset", `${entity.alias}Artwork`);
+	return first(artwork, {
+		select: column(artwork, "asset"),
+		orderBy: providerArtworkOrder(artwork),
+		where: and(
+			providerArtworkFor(artwork, entity),
+			eq(column(artwork, "position"), literal(position)),
+		),
+	});
+};
+
 export const mediaImageOfPurpose = (entity: Table, purpose: MediaImage["purpose"]) => {
 	const element = jsonElement();
-	return jsonArrayFirst(propertyJson(entity, "images"), {
-		select: element,
-		orderBy: [ascending(literal(0))],
-		where: eq(castText(jsonPath(element, "purpose")), literal(purpose)),
-	});
+	return coalesce(
+		jsonPath(column(entity, "providerAssetPreview"), "byPurpose", purpose),
+		jsonArrayFirst(propertyJson(entity, "images"), {
+			select: element,
+			orderBy: [ascending(literal(0))],
+			where: eq(castText(jsonPath(element, "purpose")), literal(purpose)),
+		}),
+	);
 };
 
 export const mediaLocalizedImageOfPurpose = (entity: Table, purpose: MediaImage["purpose"]) =>
@@ -55,7 +75,12 @@ export const mediaLocalizedImageOfPurpose = (entity: Table, purpose: MediaImage[
 export const preferredMediaImageExpression = (
 	entity: Table,
 	purpose: MediaImage["purpose"] = "cover",
-) => coalesce(mediaLocalizedImageOfPurpose(entity, purpose), propertyJson(entity, "images", 0));
+) =>
+	coalesce(
+		mediaLocalizedImageOfPurpose(entity, purpose),
+		jsonPath(column(entity, "providerAssetPreview"), "first"),
+		propertyJson(entity, "images", 0),
+	);
 
 export const mediaPresentationImageSelection = (
 	entity: Table,
@@ -67,25 +92,34 @@ export const mediaPresentationImageSelection = (
 	),
 });
 
-export const mediaDetailArtworkSelection = (entity: Table, purpose: MediaImage["purpose"]) => ({
-	imageCount: selectedField(jsonArrayCount(propertyJson(entity, "images")), Schema.Finite),
-	firstPreviewImage: selectedField(
-		propertyJson(entity, "images", 0),
-		Schema.NullOr(MediaImageSchema),
-	),
-	image: selectedField(
-		preferredMediaImageExpression(entity, purpose),
-		Schema.NullOr(MediaImageSchema),
-	),
-	secondPreviewImage: selectedField(
-		propertyJson(entity, "images", 1),
-		Schema.NullOr(MediaImageSchema),
-	),
-	backdropPreviewImage: selectedField(
-		mediaImageOfPurpose(entity, "backdrop"),
-		Schema.NullOr(MediaImageSchema),
-	),
-});
+export const mediaDetailArtworkSelection = (entity: Table, purpose: MediaImage["purpose"]) => {
+	const artwork = table("entityProviderAsset", `${entity.alias}Artwork`);
+	return {
+		image: selectedField(
+			preferredMediaImageExpression(entity, purpose),
+			Schema.NullOr(MediaImageSchema),
+		),
+		backdropPreviewImage: selectedField(
+			mediaImageOfPurpose(entity, "backdrop"),
+			Schema.NullOr(MediaImageSchema),
+		),
+		firstPreviewImage: selectedField(
+			coalesce(storedArtwork(entity, 0), propertyJson(entity, "images", 0)),
+			Schema.NullOr(MediaImageSchema),
+		),
+		secondPreviewImage: selectedField(
+			coalesce(storedArtwork(entity, 1), propertyJson(entity, "images", 1)),
+			Schema.NullOr(MediaImageSchema),
+		),
+		imageCount: selectedField(
+			add(
+				count(artwork, { where: providerArtworkFor(artwork, entity) }),
+				jsonArrayCount(propertyJson(entity, "images")),
+			),
+			Schema.Finite,
+		),
+	};
+};
 
 const withUnit = (media: Table, property: string, unit: string) => {
 	const value = castText(propertyNumber(media, property));

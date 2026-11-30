@@ -203,17 +203,14 @@ describe("show.tvdb sandbox script", () => {
 							externalId: "101",
 							entitySchemaSlug: "show-season",
 							expectedChildEntitySchemaSlug: "show-episode",
-							properties: {
-								seasonNumber: 1,
-								releaseDate: "2020-01-01",
-								parentShowExternalId: "1",
-								images: [{ url: "s1.jpg", type: "remote", purpose: "cover" }],
-							},
+							assets: [{ url: "s1.jpg", type: "remote", purpose: "cover", sourceId: "s1.jpg" }],
+							properties: { seasonNumber: 1, releaseDate: "2020-01-01", parentShowExternalId: "1" },
 							childEntities: [
 								{
 									name: "Pilot",
 									externalId: "11",
 									entitySchemaSlug: "show-episode",
+									assets: [{ url: "e1.jpg", type: "remote", purpose: "still", sourceId: "e1.jpg" }],
 									properties: {
 										runtime: 42,
 										seasonNumber: 1,
@@ -221,13 +218,14 @@ describe("show.tvdb sandbox script", () => {
 										description: "ov",
 										parentShowExternalId: "1",
 										publishDate: "2020-01-01",
+										primaryArtworkSourceId: "e1.jpg",
 										airingAt: "2020-01-02T03:00:00.000Z",
 										airingSourceUrl: "https://www.tvmaze.com/episodes/80",
 										airingConfirmedAt: stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
-										images: [{ url: "e1.jpg", type: "remote", purpose: "still" }],
 									},
 								},
 								{
+									assets: [],
 									externalId: "12",
 									name: "Episode 2",
 									entitySchemaSlug: "show-episode",
@@ -238,11 +236,13 @@ describe("show.tvdb sandbox script", () => {
 										description: null,
 										publishDate: null,
 										parentShowExternalId: "1",
+										primaryArtworkSourceId: null,
 									},
 								},
 							],
 						},
 						{
+							assets: [],
 							name: "Season 2",
 							externalId: "102",
 							entitySchemaSlug: "show-season",
@@ -250,6 +250,7 @@ describe("show.tvdb sandbox script", () => {
 							properties: { seasonNumber: 2, releaseDate: null, parentShowExternalId: "1" },
 							childEntities: [
 								{
+									assets: [],
 									name: "S2E1",
 									externalId: "21",
 									entitySchemaSlug: "show-episode",
@@ -260,11 +261,13 @@ describe("show.tvdb sandbox script", () => {
 										description: null,
 										publishDate: null,
 										parentShowExternalId: "1",
+										primaryArtworkSourceId: null,
 									},
 								},
 							],
 						},
 						{
+							assets: [],
 							name: "Season 3",
 							childEntities: [],
 							externalId: "103",
@@ -280,11 +283,11 @@ describe("show.tvdb sandbox script", () => {
 						description: null,
 						productionStatus: "Ended",
 						sourceUrl: "https://thetvdb.com/series/my-show",
-						images: [
-							{ type: "remote", url: "show.jpg", purpose: "cover" },
-							{ type: "remote", purpose: "artwork", url: "show-art.jpg" },
-						],
 					});
+					expect(result.assets).toMatchObject([
+						{ type: "remote", url: "show.jpg", purpose: "cover" },
+						{ type: "remote", purpose: "artwork", url: "show-art.jpg" },
+					]);
 					return undefined;
 				}),
 			),
@@ -334,7 +337,6 @@ describe("show.tvdb sandbox script", () => {
 					expect(result.childEntities).toEqual([]);
 					expect(result.expectedChildEntitySchemaSlug).toBe("show-season");
 					expect(result.properties).toEqual({
-						images: [],
 						totalSeasons: 0,
 						totalEpisodes: 0,
 						publishYear: 2015,
@@ -342,6 +344,7 @@ describe("show.tvdb sandbox script", () => {
 						description: "Localized Desc",
 						sourceUrl: "https://thetvdb.com/series/123",
 					});
+					expect(result.assets).toMatchObject([]);
 					expect(result.relatedEntityGroups).toEqual([
 						{
 							direction: "incoming",

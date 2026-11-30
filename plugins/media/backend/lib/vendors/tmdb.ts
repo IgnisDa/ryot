@@ -5,7 +5,6 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { canonicalLanguageCode } from "@ryot-app/plugin-kit/languages";
 
 import type { CreditRoleCode } from "../../../shared/credit-roles";
-import { curateProviderImages } from "../../../shared/media-image";
 import type { WatchProviderOffer } from "../../../shared/watch-provider";
 import type { MediaTrendingProviderOutput } from "../../contracts/workflows";
 import { mediaFailureMessage } from "../error-message";
@@ -80,44 +79,53 @@ const recordLanguage = (record: undefined | UnknownRecord) => {
 	return code === null ? undefined : canonicalTmdbLanguageCode(code);
 };
 
-export const tmdbArtworkCandidates = (
-	path: unknown,
-	purpose: TmdbImagePurpose,
-	alternatives?: unknown,
-) => {
-	const records = recordsValue(alternatives);
-	const primary = records.find((record) => record["file_path"] === path);
-	return [
-		tmdbArtwork(path, purpose, recordLanguage(primary)),
-		...records.map((record) => tmdbArtwork(record["file_path"], purpose, recordLanguage(record))),
-	].filter((image) => image !== undefined);
-};
+export const primaryTmdbArtwork = (posterPath: unknown, backdropPath: unknown) =>
+	[tmdbArtwork(posterPath, "cover"), tmdbArtwork(backdropPath, "backdrop")].filter(
+		(image) => image !== undefined,
+	);
 
-export const collectImages = (
-	posterPath: unknown,
-	backdropPath: unknown,
-	posters: unknown,
-	backdrops: unknown,
-) =>
-	curateProviderImages([
-		...tmdbArtworkCandidates(posterPath, "cover", posters),
-		...tmdbArtworkCandidates(backdropPath, "backdrop", backdrops),
-	]);
+export const tmdbTitleArtworkSections = [
+	["posters", "cover"],
+	["backdrops", "backdrop"],
+	["logos", "logo"],
+] as const;
 
-export const tmdbArtworkInventory = (
+export const tmdbArtworkInventory = Effect.fnUntraced(function* (
 	host: TmdbHost,
 	path: string,
-	language: string,
-	token: string,
-) => {
-	const { langCode } = parseTranslationLanguage(language);
-	return tmdbGet(
-		host,
-		`${path}/images`,
-		{ include_image_language: `${tmdbLanguageCode(langCode)},null` },
-		token,
-	);
-};
+	sections: ReadonlyArray<readonly [string, TmdbImagePurpose]>,
+) {
+	const token = yield* getTmdbAccessToken(host);
+	const resource = yield* tmdbGet(host, `${path}/images`, {}, token);
+	const assets = [];
+	for (const [section, purpose] of sections) {
+		const values = resource[section];
+		if (!Array.isArray(values)) {
+			return {
+				assets: [],
+				coverage: {
+					status: "source-limited" as const,
+					reason: `TMDB omitted the ${section} inventory`,
+				},
+			};
+		}
+		for (const value of values) {
+			const row = asRecord(value);
+			const image = tmdbArtwork(row?.["file_path"], purpose, recordLanguage(row ?? undefined));
+			if (image === undefined) {
+				return {
+					assets: [],
+					coverage: {
+						status: "source-limited" as const,
+						reason: `TMDB returned an invalid image in ${section}`,
+					},
+				};
+			}
+			assets.push(image);
+		}
+	}
+	return { assets, coverage: { status: "complete" as const } };
+});
 
 export const tmdbLocalizedImages = (
 	host: TmdbHost,

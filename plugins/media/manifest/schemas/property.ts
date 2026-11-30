@@ -67,6 +67,10 @@ const mediaImagesField = (description: string) =>
 		label: catalogMessage("property.images"),
 	}) satisfies AppPropertyDefinition<AuthoredSchemaText>;
 
+const primaryArtworkSourceId = stringField(
+	catalogMessage("property.image"),
+	"Provider identity of the episode's primary artwork",
+);
 const localizedArtwork = {
 	...mediaImageItem,
 	translatable: true,
@@ -263,6 +267,7 @@ const episodeAiringAt = {
 export const showEpisodePropertiesSchema: AuthoredAppSchema = {
 	fields: {
 		localizedArtwork,
+		primaryArtworkSourceId,
 		airingAt: episodeAiringAt,
 		images: mediaImagesField("Cover and promotional images for this episode"),
 		runtime: integerField(catalogMessage("property.runtime"), "Runtime in minutes"),
@@ -306,6 +311,7 @@ export const showEpisodePropertiesSchema: AuthoredAppSchema = {
 export const podcastEpisodePropertiesSchema: AuthoredAppSchema = {
 	fields: {
 		localizedArtwork,
+		primaryArtworkSourceId,
 		airingAt: episodeAiringAt,
 		images: mediaImagesField("Cover and promotional images for this episode"),
 		runtime: integerField(catalogMessage("property.runtime"), "Runtime in minutes"),

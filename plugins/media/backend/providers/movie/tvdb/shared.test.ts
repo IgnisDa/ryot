@@ -291,14 +291,12 @@ describe("movie.tvdb sandbox script", () => {
 		return Effect.runPromise(
 			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
 				Effect.map((result) => {
-					expect(result.properties).toMatchObject({
-						images: [
-							{ type: "remote", url: "http://a", purpose: "cover" },
-							{ type: "remote", url: "http://b", purpose: "artwork" },
-							{ type: "remote", url: "http://c", purpose: "backdrop" },
-							{ type: "remote", url: "http://d", purpose: "cover" },
-						],
-					});
+					expect(result.assets).toMatchObject([
+						{ type: "remote", url: "http://a", purpose: "cover" },
+						{ type: "remote", url: "http://b", purpose: "artwork" },
+						{ type: "remote", url: "http://c", purpose: "backdrop" },
+						{ type: "remote", url: "http://d", purpose: "cover" },
+					]);
 					return undefined;
 				}),
 			),

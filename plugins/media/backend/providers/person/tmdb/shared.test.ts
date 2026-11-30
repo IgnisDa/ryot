@@ -44,7 +44,6 @@ describe("person.tmdb sandbox script", () => {
 				name: "Creator",
 				also_known_as: [],
 				profile_path: "/main.jpg",
-				images: { profiles: [{ file_path: "/alt.jpg" }, { file_path: "/main.jpg" }] },
 			});
 		});
 
@@ -57,11 +56,6 @@ describe("person.tmdb sandbox script", () => {
 								type: "remote",
 								purpose: "profile",
 								url: "https://image.tmdb.org/t/p/h632/main.jpg",
-							},
-							{
-								type: "remote",
-								purpose: "profile",
-								url: "https://image.tmdb.org/t/p/h632/alt.jpg",
 							},
 						],
 					},

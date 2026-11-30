@@ -369,13 +369,21 @@ describe("podcast.listennotes sandbox script", () => {
 							externalId: "ep-1",
 							name: "Episode One",
 							entitySchemaSlug: "podcast-episode",
+							assets: [
+								{
+									type: "remote",
+									purpose: "cover",
+									url: "https://img/ep1.jpg",
+									sourceId: "https://img/ep1.jpg",
+								},
+							],
 							properties: {
 								runtime: 60,
 								episodeNumber: 1,
 								publishDate: "2020-01-01",
 								description: "First episode.",
 								airingAt: "2020-01-01T00:00:00.000Z",
-								images: [{ type: "remote", purpose: "cover", url: "https://img/ep1.jpg" }],
+								primaryArtworkSourceId: "https://img/ep1.jpg",
 							},
 						},
 					]);
@@ -412,8 +420,10 @@ describe("podcast.listennotes sandbox script", () => {
 						description: "A great show.",
 						unlinkedCreators: [{ name: "Acme Media", roleCode: "publisher" }],
 						sourceUrl: "https://www.listennotes.com/podcasts/My Podcast-pod-1",
-						images: [{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" }],
 					});
+					expect(result.assets).toMatchObject([
+						{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" },
+					]);
 					return undefined;
 				}),
 			),

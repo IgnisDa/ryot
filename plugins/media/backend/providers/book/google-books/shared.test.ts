@@ -167,11 +167,11 @@ describe("book.google-books sandbox script", () => {
 							{ name: "Author A", roleCode: "author" },
 							{ name: "Pub", roleCode: "publisher" },
 						],
-						images: [
-							{ type: "remote", purpose: "cover", url: "https://img/t.jpg" },
-							{ type: "remote", purpose: "cover", url: "https://img/s.jpg" },
-						],
 					});
+					expect(result.assets).toMatchObject([
+						{ type: "remote", purpose: "cover", url: "https://img/t.jpg" },
+						{ type: "remote", purpose: "cover", url: "https://img/s.jpg" },
+					]);
 					expect(result.relatedEntityGroups).toEqual([
 						{
 							direction: "outgoing",

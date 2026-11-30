@@ -2,6 +2,7 @@ import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 
+import { withProviderArtwork } from "../../../lib/provider-artwork";
 import { createYoutubeMusicClient } from "../../../lib/vendors/youtube-music";
 import { buildTrackDetails } from "./shared";
 
@@ -14,8 +15,9 @@ export const manifest = defineManifest({
 export default defineProvider({
 	manifest,
 	operation: "details",
-	run: (input, host) =>
+	run: withProviderArtwork((input, host) =>
 		createYoutubeMusicClient(host, "en").pipe(
 			Effect.flatMap((client) => buildTrackDetails(client, input.externalId)),
 		),
+	),
 });

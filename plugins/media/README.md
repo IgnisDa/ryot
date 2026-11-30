@@ -51,8 +51,8 @@ Idle missing data is not actively loading. Translation failures keep available t
 offer a separate translation retry using the user's trusted language preference.
 
 Shared Media recipes choose one image for cards, credits, recommendations, seasons, and episodes.
-Detail summaries add an image count and a preview of at most three images. The gallery reads its
-catalog when opened and mounts thumbnails in batches. The lightbox uses a large rendition for the
+Detail summaries add an image count and a preview of at most three images. The gallery reads
+provider artwork by cursor and purpose when opened and mounts thumbnails in batches. The lightbox uses a large rendition for the
 selected image and shows a short strip of nearby thumbnails on desktop. Each surface registers
 only its own managed locators. Home airing tiles prefer episode stills, then backdrops, then covers.
 The Client SDK owns locator resolution and expiry. The UI SDK owns image rendering and fallbacks.
@@ -275,12 +275,12 @@ name within each offer kind.
 
 TMDB movie and show `details` honour the population `level`. `/movie/{id}` and `/tv/{id}` carry
 `append_to_response` for watch providers (and, for shows, episode groups) at `base`, adding credits
-and recommendations at `full`; `base` returns no credit or recommendation groups. Images stay a
-separate `/images` call only for full details, with the canonical language and untagged images.
-Base population uses the provider's primary artwork paths. TMDB keeps up to three covers and three
-backdrops per title and up to four person profiles, preserving the provider's ordering and
-deduplicating by file path. Show seasons are fetched through `/tv/{id}` appends,
-at most 20 seasons per request.
+and recommendations at `full`; `base` returns no credit or recommendation groups. Both levels emit the primary artwork with the details result. A background asset sync fetches all
+TMDB artwork available through the movie, show, collection, person, company, season, and episode image
+endpoints, with source language tags and sized rendition URLs. TMDB source IDs are file paths.
+Media saves each distinct image and uses the details response to prefer the provider's primary
+artwork. The episode change detector compares the primary artwork's source ID. Show seasons are
+fetched through `/tv/{id}` appends, at most 20 seasons per request.
 
 Title-side incoming creator inventories own authoritative credit metadata. Person and company
 catalogs discover links additively, preserving richer title-owned roles, characters, and billing order.

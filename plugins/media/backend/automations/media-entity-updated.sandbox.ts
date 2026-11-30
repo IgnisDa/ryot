@@ -25,7 +25,7 @@ export const manifest = defineManifest({
 				"publishDate",
 			],
 			compareProperties: [
-				{ property: "images", equality: "unordered-array" },
+				{ equality: "json", property: "primaryArtworkSourceId" },
 				{ equality: "json", property: "airingAt" },
 				{ equality: "json", property: "publishDate" },
 				{ equality: "json", property: "episodeNumber" },
@@ -152,7 +152,7 @@ export default defineAutomation({
 							oldName: before.name,
 						});
 					}
-					if (source.changedProperties.includes("images")) {
+					if (source.changedProperties.includes("primaryArtworkSourceId")) {
 						emit("media.episode.images.changed", `${after.id}:images`, episodeProperties);
 					}
 					if (after.entitySchemaSlug === "show-episode") {

@@ -98,8 +98,10 @@ describe("manga.manga-updates sandbox script", () => {
 						description: "A story",
 						productionStatus: "Ongoing",
 						sourceUrl: "https://www.mangaupdates.com/series/source",
-						images: [{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" }],
 					});
+					expect(result.assets).toMatchObject([
+						{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" },
+					]);
 					expect(result.relatedEntityGroups?.[1]).toEqual({
 						direction: "outgoing",
 						synchronization: "authoritative",

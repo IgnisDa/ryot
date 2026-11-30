@@ -161,8 +161,10 @@ describe("audiobook.audible sandbox script", () => {
 						description: "Line one\\\nLine two",
 						sourceUrl: "https://www.audible.com/pd/mixed-book",
 						unlinkedCreators: [{ name: "No Asin", roleCode: "author" }],
-						images: [{ type: "remote", purpose: "cover", url: "https://img/big.jpg" }],
 					});
+					expect(result.assets).toMatchObject([
+						{ type: "remote", purpose: "cover", url: "https://img/big.jpg" },
+					]);
 					expect(result.relatedEntityGroups?.[3]).toEqual({
 						direction: "outgoing",
 						synchronization: "authoritative",
