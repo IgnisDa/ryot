@@ -203,17 +203,6 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 		pluginId,
 		propertiesSchema: stampAppSchema(pluginId, definition.propertiesSchema),
 	})),
-	providerOperations: manifest.scripts.flatMap((script) =>
-		script.kind === "provider"
-			? [
-					{
-						scriptSlug: script.slug,
-						providerSlug: script.providerSlug,
-						operation: script.providerOperation,
-					},
-				]
-			: [],
-	),
 	relationshipSchemas: manifest.relationshipSchemas.map(({ projection, ...definition }) => ({
 		...definition,
 		pluginId,
@@ -227,6 +216,21 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 		workflowScriptSlug:
 			manifest.workflows.find(({ slug }) => slug === source.workflowSlug)?.scriptSlug ?? null,
 	})),
+	providerOperations: manifest.scripts.flatMap((script) =>
+		script.kind === "provider"
+			? [
+					{
+						scriptSlug: script.slug,
+						providerSlug: script.providerSlug,
+						operation: script.providerOperation,
+						optionsSchema:
+							script.providerOperation === "search" && script.searchOptionsSchema
+								? stampAppSchema(pluginId, script.searchOptionsSchema)
+								: null,
+					},
+				]
+			: [],
+	),
 	entitySchemas: manifest.entitySchemas.map(({ browse, ...definition }) => ({
 		...definition,
 		pluginId,

@@ -20,8 +20,6 @@ import {
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer } from "effect";
 
-import { DefinitionCatalog } from "#modules/definitions/catalog";
-import { userPluginQuery } from "#modules/definitions/catalog-relations";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
@@ -39,7 +37,7 @@ export class SignalScheduleRepository extends Context.Service<SignalScheduleRepo
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const catalogs = yield* DefinitionCatalog;
+			const plugin = schema.userPlugin;
 			const schedule = schema.definitionSignalSchedule;
 			const evaluation = schema.signalScheduleEvaluation;
 			const change = schema.dataChange;
@@ -83,20 +81,12 @@ export class SignalScheduleRepository extends Context.Service<SignalScheduleRepo
 				);
 
 			/**
-			 * The current targets of the installations `installations` selects: each schedule in the
-			 * active revision of a listed, effective plugin, for an active user with an active subscription
-			 * to its signal, whose entitlement the deployment's `entitlements` hold.
+			 * The current targets `targets` selects: each schedule in the active revision of a listed,
+			 * effective plugin, for an active user with an active subscription to its signal, whose
+			 * entitlement the deployment's `entitlements` hold.
 			 */
-			const currentTargets = Effect.fn("SignalScheduleRepository.currentTargets")(function* (
-				installations: SQL,
-				entitlements: Entitlements,
-			) {
-				const plugin = userPluginQuery(
-					(yield* catalogs.listUserPlugins(installations)).filter(
-						({ isListed, isDefinitionEffective }) => isListed && isDefinitionEffective,
-					),
-				).as("user_plugin");
-				return new QueryBuilder()
+			const currentTargets = (targets: SQL | undefined, entitlements: Entitlements) =>
+				new QueryBuilder()
 					.select({
 						slug: schedule.slug,
 						dueAt: schedule.dueAt,
@@ -131,15 +121,19 @@ export class SignalScheduleRepository extends Context.Service<SignalScheduleRepo
 						),
 					)
 					.where(
-						or(
-							isNull(schedule.entitlement),
-							entitlements.length === 0
-								? undefined
-								: inArray(schedule.entitlement, [...entitlements]),
+						and(
+							eq(plugin.isListed, true),
+							eq(plugin.isDefinitionEffective, true),
+							targets,
+							or(
+								isNull(schedule.entitlement),
+								entitlements.length === 0
+									? undefined
+									: inArray(schedule.entitlement, [...entitlements]),
+							),
 						),
 					)
 					.as("target");
-			});
 
 			/**
 			 * Lists the current targets that need evaluating: those whose next known occurrence is due by
@@ -153,8 +147,10 @@ export class SignalScheduleRepository extends Context.Service<SignalScheduleRepo
 				readonly after: null | SignalScheduleCursor;
 			}) {
 				const { after, limit } = input;
-				const target = yield* currentTargets(
-					after === null ? sql`true` : sql`i.user_id >= ${after.userId}`,
+				const target = currentTargets(
+					after === null
+						? undefined
+						: sql`(${plugin.userId}, ${plugin.pluginId}, ${schedule.slug}) > (${after.userId}, ${after.pluginId}, ${after.slug})`,
 					input.entitlements,
 				);
 				const stale = or(
@@ -174,22 +170,7 @@ export class SignalScheduleRepository extends Context.Service<SignalScheduleRepo
 								eq(evaluation.scheduleSlug, target.slug),
 							),
 						)
-						.where(
-							and(
-								or(stale, lte(evaluation.nextDueAt, input.now)),
-								after === null
-									? undefined
-									: or(
-											gt(target.userId, after.userId),
-											and(eq(target.userId, after.userId), gt(target.pluginId, after.pluginId)),
-											and(
-												eq(target.userId, after.userId),
-												eq(target.pluginId, after.pluginId),
-												gt(target.slug, after.slug),
-											),
-										),
-							),
-						)
+						.where(or(stale, lte(evaluation.nextDueAt, input.now)))
 						.orderBy(asc(target.userId), asc(target.pluginId), asc(target.slug))
 						.limit(limit),
 				);
@@ -277,8 +258,8 @@ export class SignalScheduleRepository extends Context.Service<SignalScheduleRepo
 					readonly snapshot: string;
 					readonly entitlements: Entitlements;
 				}) {
-					const target = yield* currentTargets(
-						sql`i.user_id in (select ${evaluation.userId} from ${evaluation} where ${lt(evaluation.evaluatedAt, input.before)})`,
+					const target = currentTargets(
+						sql`${plugin.userId} in (select ${evaluation.userId} from ${evaluation} where ${lt(evaluation.evaluatedAt, input.before)})`,
 						input.entitlements,
 					);
 					yield* session.run((db) =>
@@ -349,7 +330,5 @@ export class SignalScheduleRepository extends Context.Service<SignalScheduleRepo
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(DefinitionCatalog.layer),
-	);
+	static readonly layer = Layer.effect(this, this.make);
 }

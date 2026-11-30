@@ -424,9 +424,11 @@ layer(testLayer(false))((test) => {
 				}
 				const statements = recordedStatements(spans);
 				expect({
-					userPlugins: statements.filter((text) => text.includes("from plugin_installation i")),
 					pins: statements.filter((text) =>
 						text.includes('from "plugin_revision" inner join "plugin"'),
+					),
+					userPlugins: statements.filter((text) =>
+						text.includes('from "user_plugin" inner join "user"'),
 					),
 					configLocks: (yield* log.transactions)
 						.slice(transactions)
@@ -2072,7 +2074,9 @@ layer(testLayer(false))((test) => {
 					nextCommand(input),
 				).pipe(Effect.withTracer(makeRecordingTracer(spans)));
 				expect(
-					recordedStatements(spans).filter((text) => text.includes("from plugin_installation i")),
+					recordedStatements(spans).filter((text) =>
+						text.includes('from "user_plugin" inner join "user"'),
+					),
 				).toHaveLength(2);
 			}),
 		testTimeout,

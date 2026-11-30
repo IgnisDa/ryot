@@ -163,7 +163,7 @@ Client page compositions are derived from restored compiled artifacts and curren
 Private plugin backups contain no authoring source. Manifest configuration, integration settings and the user assistant provider key may be redacted. Managed assets use content-addressed locators.
 
 Account restore retains user-owned canonical data, relationships, event facts, and required snapshot
-dependencies. Enrichment requests, generated translations, and job and workflow state are not exported.
+dependencies. Enrichment requests, generated translations, resolved user plugins, and job and workflow state are not exported.
 Snapshot translation overlays supplied by an archive bind their source generation to the destination
 entity's current canonical generation. Dependencies have no related-completion stamp; foreground
 interest rechecks them lazily. The archive version remains 1.

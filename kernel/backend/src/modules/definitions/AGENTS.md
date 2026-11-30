@@ -3,3 +3,4 @@
 - Resolve precedence and effectiveness per read in `DefinitionCatalog`; cache only immutable revision rows and kernel definitions. A sandbox run's host calls share one `RunUserPlugins` snapshot; write paths pass their `WriteScope` to share one reading per preparation or transaction. Mutate kernel definitions only under the plugin ingestion lock.
 - Kernel ownership uses `pluginId: null`; `kernelDefinitionSource` from `@ryot-app/definitions/kernel-definitions` is source zero, not a synthetic plugin.
 - Add a definition reader only when it owns policy; otherwise use `DefinitionRepository` or its ownership-scoped projections.
+- Never write `user_plugin` directly; change its rule in the `user_plugin_resolved` view and keep its writers within the locking described in the plugins README.

@@ -16,11 +16,9 @@ import type {
 	DefinitionCatalog,
 	PluginScope,
 	UserCatalog,
-	UserPlugin,
 } from "./catalog";
 
 const catalogRelationNames = [
-	"user_plugin",
 	"user_entity_schema",
 	"user_event_schema",
 	"user_signal_schema",
@@ -48,33 +46,12 @@ const optionalText = (key: string, column: string) =>
 	sql<null | string>`(k.row ->> ${key})`.as(column);
 const literal = <T extends null | string>(key: string, column: string) =>
 	sql<T>`(k.row ->> ${key})`.as(column);
-const flag = (key: string, column: string) => sql<boolean>`(k.row ->> ${key})::boolean`.as(column);
 const integer = (key: string, column: string) =>
 	sql<number>`(k.row ->> ${key})::integer`.as(column);
 const json = <T>(key: string, column: string) =>
 	sql<T>`nullif(k.row -> ${key}, 'null'::jsonb)`.as(column);
 const textArray = (key: string, column: string) =>
 	sql<ReadonlyArray<string>>`array(select jsonb_array_elements_text(k.row -> ${key}))`.as(column);
-
-export const userPluginQuery = (plugins: ReadonlyArray<UserPlugin>) =>
-	new QueryBuilder()
-		.select({
-			userId: text("userId", "user_id"),
-			pluginId: text("pluginId", "plugin_id"),
-			isHidden: flag("isHidden", "is_hidden"),
-			isListed: flag("isListed", "is_listed"),
-			scope: literal<PluginScope>("scope", "scope"),
-			sortOrder: integer("sortOrder", "sort_order"),
-			isExecutable: flag("isExecutable", "is_executable"),
-			installationId: text("installationId", "installation_id"),
-			ownerUserId: optionalText("ownerUserId", "owner_user_id"),
-			health: literal<UserPlugin["health"]>("health", "health"),
-			packageId: literal<PluginPackageId>("packageId", "package_id"),
-			activeRevisionId: text("activeRevisionId", "active_revision_id"),
-			configRevisionId: optionalText("configRevisionId", "config_revision_id"),
-			isDefinitionEffective: flag("isDefinitionEffective", "is_definition_effective"),
-		})
-		.from(elements(plugins));
 
 const executable = () => ({
 	id: text("id", "id"),
@@ -302,9 +279,6 @@ const catalogRelations = (
 		scoped.flatMap(({ userId, catalog }) =>
 			rows(catalog).map((row) => Object.assign({}, row, { userId })),
 		);
-	add("user_plugin", () =>
-		parenthesized(userPluginQuery(scoped.flatMap(({ catalog }) => catalog.plugins))),
-	);
 	add("user_entity_schema", () =>
 		definitionRelation(
 			"definition_entity_schema",

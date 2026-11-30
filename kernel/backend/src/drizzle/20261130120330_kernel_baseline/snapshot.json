@@ -1301,6 +1301,20 @@
 		},
 		{
 			"statementType": "create_table",
+			"statementTarget": ["table", "public", "user_plugin"],
+			"writes": [
+				"s|tbl|public.user_plugin",
+				"n|tbl|public.user_plugin",
+				"e|tbl|public.user_plugin",
+				"n|rel|public.user_plugin",
+				"n|type|public.user_plugin",
+				"n|rel|public.user_plugin_pkey",
+				"n|rel|public.user_plugin_user_id_plugin_id_unique"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
 			"statementTarget": ["table", "public", "verification"],
 			"writes": [
 				"s|tbl|public.verification",
@@ -4098,6 +4112,32 @@
 				"n|tbl|public.user_lifecycle_operation",
 				"n|sch|public",
 				"n|col|public.user_lifecycle_operation.user_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "user_plugin", "user_plugin_plugin_id_idx"],
+			"writes": [
+				"s|idx|public.user_plugin_plugin_id_idx",
+				"n|idx|public.user_plugin_plugin_id_idx",
+				"e|idx|public.user_plugin_plugin_id_idx",
+				"n|rel|public.user_plugin_plugin_id_idx"
+			],
+			"reads": ["n|tbl|public.user_plugin", "n|sch|public", "n|col|public.user_plugin.plugin_id"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "user_plugin", "user_plugin_active_revision_id_idx"],
+			"writes": [
+				"s|idx|public.user_plugin_active_revision_id_idx",
+				"n|idx|public.user_plugin_active_revision_id_idx",
+				"e|idx|public.user_plugin_active_revision_id_idx",
+				"n|rel|public.user_plugin_active_revision_id_idx"
+			],
+			"reads": [
+				"n|tbl|public.user_plugin",
+				"n|sch|public",
+				"n|col|public.user_plugin.active_revision_id"
 			]
 		},
 		{
@@ -6938,6 +6978,84 @@
 		},
 		{
 			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "user_plugin"],
+			"writes": [
+				"s|fk|public.user_plugin.user_plugin_user_id_user_id_fkey",
+				"n|fk|public.user_plugin.user_plugin_user_id_user_id_fkey",
+				"e|fk|public.user_plugin.user_plugin_user_id_user_id_fkey",
+				"n|con|public.user_plugin.user_plugin_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.user_plugin",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.user_plugin.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "user_plugin"],
+			"writes": [
+				"s|fk|public.user_plugin.user_plugin_plugin_id_plugin_id_fkey",
+				"n|fk|public.user_plugin.user_plugin_plugin_id_plugin_id_fkey",
+				"e|fk|public.user_plugin.user_plugin_plugin_id_plugin_id_fkey",
+				"n|con|public.user_plugin.user_plugin_plugin_id_plugin_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.user_plugin",
+				"n|sch|public",
+				"n|tbl|public.plugin",
+				"n|sch|public",
+				"n|col|public.user_plugin.plugin_id",
+				"n|col|public.plugin.id",
+				"e|uniqueness|public.plugin.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "user_plugin"],
+			"writes": [
+				"s|fk|public.user_plugin.user_plugin_active_revision_id_plugin_revision_id_fkey",
+				"n|fk|public.user_plugin.user_plugin_active_revision_id_plugin_revision_id_fkey",
+				"e|fk|public.user_plugin.user_plugin_active_revision_id_plugin_revision_id_fkey",
+				"n|con|public.user_plugin.user_plugin_active_revision_id_plugin_revision_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.user_plugin",
+				"n|sch|public",
+				"n|tbl|public.plugin_revision",
+				"n|sch|public",
+				"n|col|public.user_plugin.active_revision_id",
+				"n|col|public.plugin_revision.id",
+				"e|uniqueness|public.plugin_revision.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "user_plugin"],
+			"writes": [
+				"s|fk|public.user_plugin.user_plugin_installation_fk",
+				"n|fk|public.user_plugin.user_plugin_installation_fk",
+				"e|fk|public.user_plugin.user_plugin_installation_fk",
+				"n|con|public.user_plugin.user_plugin_installation_fk"
+			],
+			"reads": [
+				"n|tbl|public.user_plugin",
+				"n|sch|public",
+				"n|tbl|public.plugin_installation",
+				"n|sch|public",
+				"n|col|public.user_plugin.installation_id",
+				"n|col|public.user_plugin.user_id",
+				"n|col|public.plugin_installation.id",
+				"n|col|public.plugin_installation.user_id",
+				"e|uniqueness|public.plugin_installation.id.user_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "workflow_step"],
 			"writes": [
 				"s|fk|public.workflow_step.workflow_step_9KAI5HOPHafJ_fkey",
@@ -7365,6 +7483,7 @@
 			"isRlsEnabled": false,
 			"entityType": "tables"
 		},
+		{ "schema": "public", "name": "user_plugin", "isRlsEnabled": false, "entityType": "tables" },
 		{ "schema": "public", "name": "verification", "isRlsEnabled": false, "entityType": "tables" },
 		{
 			"schema": "public",
@@ -11124,6 +11243,19 @@
 			"type": "text",
 			"typeSchema": null,
 			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "definition_provider_operation",
+			"name": "options_schema",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": false,
 			"dimensions": 0,
 			"default": null,
 			"generated": null,
@@ -20157,6 +20289,188 @@
 		},
 		{
 			"schema": "public",
+			"table": "user_plugin",
+			"name": "owner_user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "config_revision_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "is_hidden",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "is_listed",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "sort_order",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "is_executable",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "installation_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "is_definition_effective",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "scope",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "package_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "health",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "plugin_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "active_revision_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
 			"table": "verification",
 			"name": "id",
 			"type": "text",
@@ -24588,6 +24902,48 @@
 		},
 		{
 			"schema": "public",
+			"table": "user_plugin",
+			"name": "user_plugin_plugin_id_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "plugin_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"concurrently": false,
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "user_plugin_active_revision_id_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "active_revision_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"concurrently": false,
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
 			"table": "verification",
 			"name": "verification_identifier_idx",
 			"nameExplicit": true,
@@ -26566,6 +26922,58 @@
 		},
 		{
 			"schema": "public",
+			"table": "user_plugin",
+			"name": "user_plugin_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "user_plugin_plugin_id_plugin_id_fkey",
+			"nameExplicit": false,
+			"columns": ["plugin_id"],
+			"schemaTo": "public",
+			"tableTo": "plugin",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "user_plugin_active_revision_id_plugin_revision_id_fkey",
+			"nameExplicit": false,
+			"columns": ["active_revision_id"],
+			"schemaTo": "public",
+			"tableTo": "plugin_revision",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "user_plugin_installation_fk",
+			"nameExplicit": true,
+			"columns": ["installation_id", "user_id"],
+			"schemaTo": "public",
+			"tableTo": "plugin_installation",
+			"columnsTo": ["id", "user_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
 			"table": "workflow_step",
 			"name": "workflow_step_9KAI5HOPHafJ_fkey",
 			"nameExplicit": false,
@@ -27339,6 +27747,14 @@
 		},
 		{
 			"schema": "public",
+			"table": "user_plugin",
+			"name": "user_plugin_pkey",
+			"columns": ["installation_id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
 			"table": "verification",
 			"name": "verification_pkey",
 			"columns": ["id"],
@@ -27702,6 +28118,15 @@
 			"name": "saved_view_user_slug_unique",
 			"nameExplicit": true,
 			"columns": ["user_id", "slug"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "user_plugin",
+			"name": "user_plugin_user_id_plugin_id_unique",
+			"nameExplicit": true,
+			"columns": ["user_id", "plugin_id"],
 			"nullsNotDistinct": false,
 			"entityType": "uniques"
 		},

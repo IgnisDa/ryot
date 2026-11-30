@@ -24,6 +24,7 @@ import type {
 	SavedViewRenderer,
 	SavedViewSubject,
 } from "@ryot-app/contract/modules/saved-views/schemas";
+import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
 import type { Entitlement } from "@ryot-app/contract/schema/entitlement";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
@@ -44,7 +45,8 @@ import {
 	unique,
 } from "drizzle-orm/pg-core";
 
-import { pluginRevision } from "./core";
+import { user } from "./auth";
+import { plugin, pluginInstallation, pluginRevision } from "./core";
 
 export type StoredExportHelp = { readonly steps?: ReadonlyArray<Message> } & Omit<
 	NonNullable<PluginImportSource["exportHelp"]>,
@@ -295,6 +297,7 @@ export const definitionProviderOperation = snakeCase.table(
 		scriptSlug: text().notNull(),
 		providerSlug: text().notNull(),
 		pluginRevisionId: text().notNull(),
+		optionsSchema: jsonb().$type<AppSchema>(),
 	},
 	(table) => [
 		primaryKey({ columns: [table.pluginRevisionId, table.providerSlug, table.operation] }),
@@ -303,5 +306,42 @@ export const definitionProviderOperation = snakeCase.table(
 			columns: [table.pluginRevisionId, table.providerSlug],
 			foreignColumns: [definitionProvider.pluginRevisionId, definitionProvider.slug],
 		}).onDelete("cascade"),
+	],
+);
+
+/** Each user's resolved installations, maintained from their inputs by triggers; never written directly. */
+export const userPlugin = snakeCase.table(
+	"user_plugin",
+	{
+		ownerUserId: text(),
+		configRevisionId: text(),
+		isHidden: boolean().notNull(),
+		isListed: boolean().notNull(),
+		sortOrder: integer().notNull(),
+		isExecutable: boolean().notNull(),
+		installationId: text().primaryKey(),
+		isDefinitionEffective: boolean().notNull(),
+		scope: text().$type<"user" | "system">().notNull(),
+		packageId: text().$type<PluginPackageId>().notNull(),
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		health: text().$type<(typeof pluginInstallation.$inferSelect)["health"]>().notNull(),
+		pluginId: text()
+			.notNull()
+			.references(() => plugin.id, { onDelete: "cascade" }),
+		activeRevisionId: text()
+			.notNull()
+			.references(() => pluginRevision.id, { onDelete: "cascade" }),
+	},
+	(table) => [
+		foreignKey({
+			name: "user_plugin_installation_fk",
+			columns: [table.installationId, table.userId],
+			foreignColumns: [pluginInstallation.id, pluginInstallation.userId],
+		}).onDelete("cascade"),
+		unique("user_plugin_user_id_plugin_id_unique").on(table.userId, table.pluginId),
+		index("user_plugin_plugin_id_idx").on(table.pluginId),
+		index("user_plugin_active_revision_id_idx").on(table.activeRevisionId),
 	],
 );

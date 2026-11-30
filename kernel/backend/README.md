@@ -23,12 +23,14 @@ event, and relationship properties are validated before persistence. Account pre
 canonical user-row schema and atomic validated patches; Better Auth sessions neither own nor expose
 those preferences.
 
-`DefinitionCatalog` resolves precedence and effectiveness in memory from installations and persisted
-`definition_*` rows, caching only immutable revision rows and kernel definitions; pinned declarations
-are read from those revision rows. A write's preparation and each of its transactions read a user's
-installed plugins once, under their `WritePreparation` or `WriteTransaction`. SQL readers receive a
-resolved catalog as `user_*` relations prefixed to their statement. `DefinitionRepository` is the
-common reader; event and relationship readers add ownership-scoped
+`DefinitionCatalog` reads each user's resolved plugins from the trigger-maintained `user_plugin`
+table (see [user plugin state](src/modules/plugins/README.md#user-plugin-state)) and resolves
+definition precedence and effectiveness in memory from them and persisted `definition_*` rows,
+caching only immutable revision rows and kernel definitions; pinned declarations are read from those
+revision rows. A write's preparation and each of its transactions read a user's installed plugins
+once, under their `WritePreparation` or `WriteTransaction`. SQL readers join `user_plugin` directly
+and receive the rest of the resolved catalog as `user_*` relations prefixed to their statement.
+`DefinitionRepository` is the common reader; event and relationship readers add ownership-scoped
 projections. Definitions contain stable plugin identity and local slugs, not user/domain records.
 Signal definitions select formatters while kernel formatters remain kernel-owned. Revision rows are
 immutable, enforced by a startup-installed database trigger.

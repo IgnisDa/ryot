@@ -19,8 +19,12 @@ export const statementTriggers = (trigger: {
 	readonly function: string;
 	readonly tables: ReadonlyArray<string>;
 	readonly body: (event: TriggerEvent) => string;
+	readonly events?: ReadonlyArray<TriggerEvent["event"]>;
 }) =>
 	events.flatMap((event) => {
+		if (trigger.events && !trigger.events.includes(event.event)) {
+			return [];
+		}
 		const fn = `${trigger.function}_${event.event}`;
 		return [
 			`create or replace function ${fn}() returns trigger language plpgsql set search_path from current as $$

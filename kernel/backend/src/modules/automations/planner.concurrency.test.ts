@@ -143,7 +143,8 @@ const counted = (spans: ReadonlyArray<Tracer.Span>) => ({
 	exclusive: countStatements(spans, "pg_advisory_xact_lock("),
 	shared: countStatements(spans, "pg_advisory_xact_lock_shared("),
 	catalog:
-		countStatements(spans, 'from "plugin"') + countStatements(spans, "from plugin_installation i"),
+		countStatements(spans, 'from "plugin"') +
+		countStatements(spans, 'from "user_plugin" inner join "user"'),
 });
 
 describe("LifecyclePlanner independent PostgreSQL transactions", () => {

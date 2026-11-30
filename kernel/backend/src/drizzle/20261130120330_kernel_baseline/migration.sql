@@ -409,6 +409,7 @@ CREATE TABLE "definition_provider_operation" (
 	"script_slug" text NOT NULL,
 	"provider_slug" text,
 	"plugin_revision_id" text,
+	"options_schema" jsonb,
 	CONSTRAINT "definition_provider_operation_pkey" PRIMARY KEY("plugin_revision_id","provider_slug","operation")
 );
 --> statement-breakpoint
@@ -1417,6 +1418,24 @@ CREATE TABLE "user_lifecycle_operation" (
 	"status" text DEFAULT 'pending' NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "user_plugin" (
+	"owner_user_id" text,
+	"config_revision_id" text,
+	"is_hidden" boolean NOT NULL,
+	"is_listed" boolean NOT NULL,
+	"sort_order" integer NOT NULL,
+	"is_executable" boolean NOT NULL,
+	"installation_id" text PRIMARY KEY,
+	"is_definition_effective" boolean NOT NULL,
+	"scope" text NOT NULL,
+	"package_id" text NOT NULL,
+	"user_id" text NOT NULL,
+	"health" text NOT NULL,
+	"plugin_id" text NOT NULL,
+	"active_revision_id" text NOT NULL,
+	CONSTRAINT "user_plugin_user_id_plugin_id_unique" UNIQUE("user_id","plugin_id")
+);
+--> statement-breakpoint
 CREATE TABLE "verification" (
 	"id" text PRIMARY KEY,
 	"value" text NOT NULL,
@@ -1624,6 +1643,8 @@ CREATE INDEX "transient_value_expires_at_idx" ON "transient_value" ("expires_at"
 CREATE INDEX "upload_intent_deadline_idx" ON "upload_intent" ("deadline");--> statement-breakpoint
 CREATE INDEX "user_lifecycle_operation_user_id_idx" ON "user_lifecycle_operation" ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "user_lifecycle_operation_user_active_unique" ON "user_lifecycle_operation" ("user_id") WHERE "status" in ('pending', 'running');--> statement-breakpoint
+CREATE INDEX "user_plugin_plugin_id_idx" ON "user_plugin" ("plugin_id");--> statement-breakpoint
+CREATE INDEX "user_plugin_active_revision_id_idx" ON "user_plugin" ("active_revision_id");--> statement-breakpoint
 CREATE INDEX "verification_identifier_idx" ON "verification" ("identifier");--> statement-breakpoint
 CREATE INDEX "workflow_execution_execution_id_idx" ON "workflow_execution" ("execution_id");--> statement-breakpoint
 CREATE INDEX "workflow_execution_root_idx" ON "workflow_execution" ("root_workflow_name","root_execution_id");--> statement-breakpoint
@@ -1771,4 +1792,8 @@ ALTER TABLE "signal_schedule_delivery" ADD CONSTRAINT "signal_schedule_delivery_
 ALTER TABLE "signal_schedule_evaluation" ADD CONSTRAINT "signal_schedule_evaluation_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "signal_schedule_evaluation" ADD CONSTRAINT "signal_schedule_evaluation_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "two_factor" ADD CONSTRAINT "two_factor_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "user_plugin" ADD CONSTRAINT "user_plugin_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "user_plugin" ADD CONSTRAINT "user_plugin_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "user_plugin" ADD CONSTRAINT "user_plugin_active_revision_id_plugin_revision_id_fkey" FOREIGN KEY ("active_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "user_plugin" ADD CONSTRAINT "user_plugin_installation_fk" FOREIGN KEY ("installation_id","user_id") REFERENCES "plugin_installation"("id","user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "workflow_step" ADD CONSTRAINT "workflow_step_9KAI5HOPHafJ_fkey" FOREIGN KEY ("workflow_name","execution_id") REFERENCES "workflow_execution"("workflow_name","execution_id") ON DELETE CASCADE;

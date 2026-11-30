@@ -70,10 +70,21 @@ inactive or removed plugins render `message.unavailable`.
 
 ## User plugin state
 
-`DefinitionCatalog` reads a user's installations, their plugins, and the configuration revisions they
-pin in one statement and derives listing, definition effectiveness, and executability in memory, so
-every writer, including backup restore and one-time migrations, is observed without triggers.
+`user_plugin` stores each user's resolved installations: listing, definition effectiveness,
+executability, and the configuration revision they run with. The `user_plugin_resolved` view is the
+rule. Statement triggers on `plugin_installation`, `plugin`, and `plugin_config_revision` refresh the
+affected rows through `ryot_refresh_user_plugin`, and deletes cascade, so every writer, including
+backup restore and one-time migrations, is observed. Boot refreshes and analyzes every row, which
+repairs stored rows when a release changes the rule. Account disablement is not stored; readers join
+`"user"`.
 Listed plugins include hidden and installing installations, but exclude incompatible ones.
+
+A refresh sees its own transaction's writes and those other transactions committed before it ran,
+not their uncommitted ones, so writers that change different inputs of one installation never run
+concurrently: installation writers hold the user's ingestion key exclusively, or the shared key
+while changing only the installation rows they update; system package writers hold the global key
+exclusively, and private package writers their owner's key. A new writer of these tables follows the
+same locking.
 Catalog operations resolve one `listPluginsAvailableToUser` snapshot and thread it through multi-row
 work rather than rereading different catalog states. `listOperationsAvailableToUser` combines one
 executable snapshot with a batched operation-script metadata read at its pinned revision IDs for the

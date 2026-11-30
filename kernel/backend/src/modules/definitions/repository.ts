@@ -511,6 +511,7 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 										operation: definition.operation,
 										scriptSlug: definition.scriptSlug,
 										providerSlug: definition.providerSlug,
+										optionsSchema: definition.optionsSchema,
 									})),
 								),
 						);
