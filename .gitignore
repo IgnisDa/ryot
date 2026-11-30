@@ -39,8 +39,8 @@ ryot-vite-*
 .nitro
 .cache
 docs/site
-apps/docs/.vitepress/dist
-apps/docs/.vitepress/cache
+apps/docs/dist
+apps/docs/.astro
 .worktrees
 .wxt
 web-ext.config.ts

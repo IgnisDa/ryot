@@ -1,0 +1,197 @@
+---
+import { LinkButton } from "@astrojs/starlight/components";
+
+const { data } = Astro.locals.starlightRoute.entry;
+const { tagline, actions = [], title = data.title } = data.hero ?? {};
+const shelf = [
+	{ call: "01", text: "Install Ryot", href: "/getting-started/installation" },
+	{ call: "02", text: "Import your history", href: "/importing/overview" },
+	{ call: "03", href: "/integrations/overview", text: "Connect your media server" },
+	{ call: "04", text: "Build your own plugin", href: "/plugins/authoring/quick-start" },
+];
+---
+
+<section class="ryot-hero not-content">
+	<div class="inner">
+		<div class="copy">
+			<p class="kicker">Ryot documentation</p>
+			<h1 id="_top" data-page-title set:html={title} />
+			{tagline && <p class="tagline" set:html={tagline} />}
+			{
+				actions.length > 0 && (
+					<div class="actions">
+						{actions.map(({ link, text, variant, icon }) => (
+							<LinkButton href={link} variant={variant} icon={icon?.name}>
+								{text}
+							</LinkButton>
+						))}
+					</div>
+				)
+			}
+		</div>
+		<div class="card" aria-label="Popular starting points">
+			<div class="card-head">
+				<span class="call">R-11</span>
+				<span>Start here</span>
+			</div>
+			<ol>
+				{
+					shelf.map((item) => (
+						<li>
+							<span class="call">{item.call}</span>
+							<a href={item.href}>{item.text}</a>
+						</li>
+					))
+				}
+			</ol>
+		</div>
+	</div>
+</section>
+
+<style>
+	.ryot-hero {
+		--row: 2.25rem;
+		margin-inline: calc(50% - 50vw);
+		margin-top: calc(-1 * var(--sl-content-pad-x));
+		padding: clamp(2.5rem, 6vw, 5rem) max(5vw, 1rem) clamp(3rem, 7vw, 6rem);
+		background: var(--ryot-green);
+		color: var(--ryot-on-green);
+	}
+
+	.inner {
+		display: grid;
+		gap: clamp(2rem, 5vw, 5rem);
+		align-items: center;
+		max-width: var(--sl-content-width);
+		margin-inline: auto;
+	}
+
+	.copy {
+		display: grid;
+		gap: 1.25rem;
+	}
+
+	.kicker {
+		margin: 0;
+		font: 700 0.875rem/1 var(--ryot-type);
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--ryot-manila);
+	}
+
+	h1 {
+		margin: 0;
+		font: 800 clamp(2.5rem, 1.5rem + 3.5vw, 4.25rem) / 1 var(--ryot-cond);
+		color: var(--ryot-on-green);
+	}
+
+	.tagline {
+		margin: 0;
+		max-width: 34em;
+		font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.3125rem);
+		line-height: 1.5;
+		color: #e3ece5;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 1rem;
+		margin-top: 0.5rem;
+	}
+
+	.actions :global(.sl-link-button) {
+		margin: 0;
+	}
+
+	.actions :global(.sl-link-button.primary) {
+		background: var(--ryot-card);
+		border-color: var(--ryot-card);
+		color: var(--ryot-card-ink);
+	}
+
+	.actions :global(.sl-link-button.secondary),
+	.actions :global(.sl-link-button.minimal) {
+		border-color: var(--ryot-green-muted);
+		color: var(--ryot-on-green);
+	}
+
+	.card {
+		position: relative;
+		max-width: 30rem;
+		padding: 1rem 1.25rem 2.5rem;
+		border-radius: 3px;
+		background:
+			linear-gradient(var(--ryot-red), var(--ryot-red)) 0 calc(1rem + var(--row)) / 100% 2px
+				no-repeat,
+			repeating-linear-gradient(
+					transparent 0 calc(var(--row) - 1px),
+					var(--ryot-blue) calc(var(--row) - 1px) var(--row)
+				)
+				0 calc(1rem + var(--row) + 2px) / 100% calc(100% - 3.5rem - var(--row)) no-repeat,
+			var(--ryot-card);
+		color: var(--ryot-card-ink);
+		font: 400 1.0625rem / var(--row) var(--ryot-type);
+		box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+		transform: rotate(-1.2deg);
+	}
+
+	.card::after {
+		content: "";
+		position: absolute;
+		left: 50%;
+		bottom: 0.875rem;
+		width: 15px;
+		height: 15px;
+		margin-left: -7.5px;
+		border-radius: 50%;
+		background: var(--ryot-green);
+	}
+
+	.card-head {
+		display: flex;
+		gap: 1.5rem;
+		height: var(--row);
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	ol {
+		margin: 2px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		display: flex;
+		gap: 1.5rem;
+		height: var(--row);
+	}
+
+	.call {
+		color: var(--ryot-card-muted);
+	}
+
+	li a {
+		color: var(--ryot-card-ink);
+		text-decoration: none;
+	}
+
+	li a:hover {
+		text-decoration: underline;
+		text-decoration-color: var(--ryot-red);
+		text-underline-offset: 0.2em;
+	}
+
+	@media (min-width: 50rem) {
+		.inner {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		}
+
+		.card {
+			justify-self: end;
+			width: 100%;
+		}
+	}
+</style>

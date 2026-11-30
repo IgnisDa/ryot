@@ -12,7 +12,7 @@
 		"**/dist/**",
 		"**/.wxt/**",
 		"**/build/**",
-		"**/.vitepress/**",
+		"**/.astro/**",
 		"kernel/sandbox/native/**",
 		"apps/frontend/app/styles/*.css",
 		"kernel/sandbox/protocol-fixtures/**",

@@ -10,7 +10,7 @@
 			"env": ["RYOT_VERSION"],
 			"outputLogs": "errors-only",
 			"dependsOn": ["^build", "messages"],
-			"outputs": ["out/**", "dist/**", "build/**", ".vitepress/dist/**"]
+			"outputs": ["out/**", "dist/**", "build/**"]
 		},
 		"check": {
 			"outputLogs": "errors-only",

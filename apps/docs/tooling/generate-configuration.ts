@@ -1,4 +1,4 @@
-import { renderConfigReference } from "@ryot-app/config/reference";
+import { buildConfigReference } from "@ryot-app/config/reference";
 import { stampAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
 import { mapAppSchemaText } from "@ryot-app/contract/schema/property-schema";
 import { emptyCatalogRegistry, registerCatalog } from "@ryot-app/i18n/catalog";
@@ -9,7 +9,7 @@ import { appConfigDefinition } from "@ryot-app/kernel-backend/platform/config/de
 import { loadKernelCatalog } from "@ryot-app/kernel-messages/catalog";
 import { readPluginArchive } from "@ryot-app/plugin-archive";
 import { readShippedPlugins } from "@ryot-app/server/tooling/shipped-plugins";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 await Effect.runPromise(
 	Effect.gen(function* () {
@@ -37,11 +37,11 @@ await Effect.runPromise(
 				),
 			};
 		});
+		const json = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: "\t" }))(
+			buildConfigReference(appConfigDefinition, plugins),
+		);
 		yield* Effect.promise(() =>
-			Bun.write(
-				new URL("../src/includes/app-backend-config-schema.md", import.meta.url),
-				renderConfigReference(appConfigDefinition, plugins),
-			),
+			Bun.write(new URL("../src/data/configuration.json", import.meta.url), `${json}\n`),
 		);
 	}),
 );

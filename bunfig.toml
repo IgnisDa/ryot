@@ -15,14 +15,14 @@ ignorePatterns = [
 	"**/build/**",
 	"**/.expo/**",
 	"**/android/**",
-	"**/.vitepress/**",
+	"**/.astro/**",
 	"**/.react-router/**",
 	"kernel/sandbox/native/**",
 	"ci/helm/ryot/templates/**",
 	"apps/frontend/app/styles/*.css",
 	"kernel/client/src/routeTree.gen.ts",
 	"kernel/sandbox/protocol-fixtures/**",
-	"apps/docs/src/includes/app-backend-config-schema.md",
+	"apps/docs/src/data/configuration.json",
 ]
 
 [[fmt.overrides]]

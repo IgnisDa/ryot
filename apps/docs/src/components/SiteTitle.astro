@@ -1,0 +1,39 @@
+---
+const { siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a href={siteTitleHref} class="brand">
+	<span class="mark" aria-hidden="true"></span>
+	<span translate="no">Ryot</span>
+	<span class="docs">Docs</span>
+</a>
+
+<style>
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		font: 800 1.625rem/1 var(--ryot-cond);
+		color: var(--ryot-on-green);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.mark {
+		width: 1.75rem;
+		height: 1.75rem;
+		flex: none;
+		background: currentColor;
+		mask: url("/icon.png") center / contain no-repeat;
+	}
+
+	.docs {
+		padding: 0.25rem 0.5rem;
+		border-radius: 3px;
+		background: var(--ryot-manila);
+		color: var(--ryot-manila-ink);
+		font: 700 0.75rem/1 var(--ryot-type);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+</style>
