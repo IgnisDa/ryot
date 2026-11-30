@@ -23,7 +23,7 @@ In your OIDC provider, you will need to set the redirect URL to
 
 Once these are set, restart your Ryot instance and you should be able to see the button to
 "Continue with OpenID Connect" on the authentication pages. New users will have their
-username set to their email address. This can be changed later in the profile settings.
+username set to their email address.
 
 You can set `USERS_DISABLE_LOCAL_AUTH=true` to disable local authentication and only allow
 users to authenticate using OIDC. When OIDC is enabled and local authentication is

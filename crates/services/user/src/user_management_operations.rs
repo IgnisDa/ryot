@@ -51,9 +51,6 @@ pub async fn update_user(
         .ok_or_else(|| anyhow!("User not found"))?;
     let mut extra_information = db_user.extra_information.clone().unwrap_or_default();
     let mut user_obj = db_user.into_active_model();
-    if let Some(n) = input.username {
-        user_obj.name = ActiveValue::Set(n);
-    }
     if let Some(l) = input.lot {
         user_obj.lot = ActiveValue::Set(l);
     }

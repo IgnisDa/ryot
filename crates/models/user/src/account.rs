@@ -77,7 +77,6 @@ pub struct UserTwoFactorInformation {
 pub struct UpdateUserInput {
     pub user_id: String,
     pub lot: Option<UserLot>,
-    pub username: Option<String>,
     pub is_disabled: Option<bool>,
     #[graphql(secret)]
     pub admin_access_token: Option<String>,
