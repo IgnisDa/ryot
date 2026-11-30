@@ -972,7 +972,12 @@ export const mediaEpisodicRecipes = <
 						entityId(parent, input.entityId),
 					),
 					selection: {
-						...consumptionTotalsSelection(watchEvent, consumptionScope, "minutes"),
+						...consumptionTotalsSelection({
+							unit: "minutes",
+							event: watchEvent,
+							scope: consumptionScope,
+							reference: input.reference,
+						}),
 						historyEventCount: selectedField(
 							count(
 								historyEvent,

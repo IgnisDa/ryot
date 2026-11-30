@@ -38,13 +38,6 @@ export {
 	propertyNumber,
 	propertyBoolean,
 } from "@ryot-app/ryotql-recipes/properties";
-export {
-	ProjectionProcessing,
-	projectionProcessing,
-	projectionStatusMeasures,
-	projectionProcessingState,
-} from "@ryot-app/ryotql-recipes/projection-status";
-
 export type {
 	Join,
 	OrderBy,
@@ -58,6 +51,20 @@ export type {
 	ScalarExpression,
 	AggregateOrdering,
 } from "@ryot-app/contract/modules/ryotql/authored";
+
+export {
+	foldedEvent,
+	foldedEvents,
+	eventProcessing,
+	type FoldRouting,
+	type FoldCoverage,
+	foldStatusMeasures,
+	ProjectionProcessing,
+	foldBacklogPredicate,
+	projectionProcessing,
+	projectionProcessingState,
+	projectionProcessingMeasures,
+} from "@ryot-app/ryotql-recipes/projection-status";
 
 export {
 	reportingWindow,

@@ -20,8 +20,8 @@ import {
 	table,
 } from "@ryot-app/ryotql";
 import {
+	foldStatusMeasures,
 	projectionProcessingState,
-	projectionStatusMeasures,
 } from "@ryot-app/ryotql-recipes/projection-status";
 import { randomUuid } from "@ryot-app/testing/random";
 import { Effect, Result } from "effect";
@@ -46,12 +46,10 @@ import {
 import { testPluginEntitySchema } from "./test-plugin";
 
 const eventProjectionsRecipe = (() => {
-	const event = table("event", "settledEvent");
+	const backlog = table("foldBacklog", "settledBacklog");
 	return defineRecipe({
 		map: ({ processing }) => Result.succeed(projectionProcessingState(processing)),
-		queries: {
-			processing: selectedAggregate(event, { measures: projectionStatusMeasures(event) }),
-		},
+		queries: { processing: selectedAggregate(backlog, { measures: foldStatusMeasures(backlog) }) },
 	});
 })();
 

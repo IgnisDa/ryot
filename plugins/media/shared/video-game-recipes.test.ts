@@ -22,6 +22,7 @@ import {
 } from "@ryot-app/plugin-kit/ryotql";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 
+import { mediaFolds } from "./media-schema-slugs";
 import { videoGameRecipes } from "./video-game-recipes";
 
 const SUMMARY_RECIPE = bindRecipe(videoGameRecipes.summaryRecipe({ reference: { kind: "self" } }), {
@@ -123,7 +124,11 @@ describe("media video game query recipes", () => {
 			}),
 		);
 		expect(fieldExpr(TOTALS, "totals", "consumptionProcessing")).toEqual<unknown>(
-			projectionProcessing(event, scope),
+			projectionProcessing({
+				events: { from: event, where: scope },
+				alias: "consumptionTotalsEventBacklog",
+				routing: { folds: mediaFolds, reference: { kind: "self" } },
+			}),
 		);
 	});
 

@@ -32,10 +32,7 @@ import {
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
 } from "../../shared/lifecycle-expressions";
-import {
-	mediaFoldEventSchemaSlugs,
-	mediaLibraryMemberEntitySchemaSlugs,
-} from "../../shared/media-schema-slugs";
+import { mediaFoldEventSchemaSlugs, mediaFolds } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
 import { ProgressCompletion } from "./events";
 
@@ -70,10 +67,6 @@ export const mediaFoldSubjectRecipe = (() => {
 		},
 	});
 })();
-const mediaFolds = mediaLibraryMemberEntitySchemaSlugs.map((entitySchemaSlug) => ({
-	entitySchemaSlug,
-	eventSchemaSlugs: mediaFoldEventSchemaSlugs,
-}));
 
 const sourceRun = (event: ReturnType<typeof table>) =>
 	castText(jsonPath(column(event, "properties"), "sourceRun"));

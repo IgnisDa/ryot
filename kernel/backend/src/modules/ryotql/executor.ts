@@ -622,6 +622,20 @@ const literalList = (values: readonly ScalarExpression[]): undefined | SqlFragme
 		: undefined;
 };
 
+const membershipOperator = (values: readonly ScalarExpression[], ctx: Context): SqlFragment => {
+	const [only, ...rest] = values;
+	if (only !== undefined && rest.length === 0) {
+		return sql`= ${compileExpression(only, ctx)}`;
+	}
+	const list = literalList(values);
+	return list
+		? sql`= ANY(${list})`
+		: sql`IN (${sql.join(
+				values.map((value) => compileExpression(value, ctx)),
+				sql`, `,
+			)})`;
+};
+
 const compilePredicate = (predicate: Predicate, ctx: Context, total = false): SqlFragment => {
 	if (predicate.type === "exists") {
 		return compileExists(predicate, ctx);
@@ -698,13 +712,7 @@ const compilePredicate = (predicate: Predicate, ctx: Context, total = false): Sq
 					)})`;
 		return total ? sql`COALESCE(${jsonMembership}, false)` : jsonMembership;
 	}
-	const list = literalList(membership.values);
-	const comparison = list
-		? sql`${compileExpression(membership.expr, ctx)} = ANY(${list})`
-		: sql`${compileExpression(membership.expr, ctx)} IN (${sql.join(
-				membership.values.map((value) => compileExpression(value, ctx)),
-				sql`, `,
-			)})`;
+	const comparison = sql`${compileExpression(membership.expr, ctx)} ${membershipOperator(membership.values, ctx)}`;
 	return total &&
 		(expressionNullable(membership.expr, ctx) ||
 			membership.values.some((value) => expressionNullable(value, ctx)))

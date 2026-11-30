@@ -1,3 +1,4 @@
+import { projectionKeyValues } from "@ryot-app/contract/modules/plugins/manifest";
 import { stampRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
 import { PluginId } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
@@ -9,9 +10,10 @@ import { isolatedDatabaseLayer } from "@ryot-app/kernel-backend/testing/isolated
 import { seedPluginRevision } from "@ryot-app/kernel-backend/testing/plugin-revision";
 import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 import type { AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
-import { Effect, Layer, Result } from "effect";
+import { DateTime, Effect, Layer, Result } from "effect";
 
 import { mediaEntitySchemas } from "../manifest/schemas/entity";
+import { builtinRelationshipSchemas } from "../manifest/schemas/relationship";
 import {
 	librarySummaryKind,
 	librarySummaryProperties,
@@ -268,10 +270,12 @@ export const executeRecipe = <Success, Parameters extends AuthoredAppSchema>(
 	user: MediaUser,
 	recipe: Recipe<Success, Parameters>,
 	argumentsValue: Recipe.Arguments<Recipe<Success, Parameters>>,
+	pages?: { readonly [query: string]: { readonly limit: number; readonly after?: string } },
 ) =>
 	Effect.gen(function* () {
 		const service = yield* RyotQLService;
 		const response = yield* service.executeForUser(user, null, "plugin", {
+			...(pages === undefined ? {} : { pages }),
 			arguments: argumentsValue,
 			source: { kind: "inline", document: stampRyotQLDocument("media", recipe.document) },
 		});
@@ -283,6 +287,9 @@ const derivedValueKey = [
 	tables.derivedValue.kind,
 	tables.derivedValue.targetId,
 ];
+
+const libraryKeys = builtinRelationshipSchemas().find(({ slug }) => slug === "in-media-library")
+	?.projection?.keys;
 
 export const storeLibrarySummary = (
 	user: MediaUser,
@@ -297,6 +304,12 @@ export const storeLibrarySummary = (
 			subjectEntityId: entityId,
 			pluginRevisionId: "media-revision",
 		};
+		const { sortAt, filterKey } = projectionKeyValues(libraryKeys, value);
+		const keys = {
+			filterKey,
+			targetSchemaSlug: "in-media-library",
+			sortAt: sortAt === null ? null : DateTime.toDateUtc(DateTime.makeUnsafe(sortAt)),
+		};
 		yield* session.run((db) =>
 			Effect.all([
 				db
@@ -307,18 +320,20 @@ export const storeLibrarySummary = (
 					.insert(tables.derivedValue)
 					.values({
 						...row,
+						...keys,
 						value,
 						kind: "relationship",
 						targetId: linkId(user, entityId, "in-media-library"),
 					})
-					.onConflictDoUpdate({ set: { value }, target: derivedValueKey }),
+					.onConflictDoUpdate({ set: { value, ...keys }, target: derivedValueKey }),
 			]),
 		);
 	});
 
 /**
  * Marks the fold subject `entityId` as a background-lane write leaves it while its fold job is queued,
- * or as a failed job leaves it, keeping its stored summary.
+ * or as a failed job leaves it, keeping its stored summary; a title that never folded gets the row the
+ * first such write creates.
  */
 export const markLibrarySummary = (
 	user: MediaUser,
@@ -328,9 +343,36 @@ export const markLibrarySummary = (
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
 		yield* session.run((db) =>
-			db.execute(
-				`update derived_value set status = '${status}' where user_id = '${user}' and kind = 'subject' and target_id = '${entityId}'`,
-			),
+			db
+				.insert(tables.derivedValue)
+				.values({
+					status,
+					value: {},
+					userId: user,
+					kind: "subject",
+					targetId: entityId,
+					pluginId: mediaPluginId,
+					subjectEntityId: entityId,
+					pluginRevisionId: "media-revision",
+				})
+				.onConflictDoUpdate({ set: { status }, target: derivedValueKey }),
+		);
+	});
+
+/** Records an unfinished rebuild of the user's Media folds, or removes it. */
+export const recordLibraryRebuild = (user: MediaUser, status: null | "failed" | "pending") =>
+	Effect.gen(function* () {
+		const session = yield* DatabaseSession;
+		yield* session.run((db) =>
+			status === null
+				? db.execute(`delete from derived_rebuild where user_id = '${user}'`)
+				: db
+						.insert(tables.derivedRebuild)
+						.values({ status, userId: user, pluginId: mediaPluginId })
+						.onConflictDoUpdate({
+							set: { status },
+							target: [tables.derivedRebuild.userId, tables.derivedRebuild.pluginId],
+						}),
 		);
 	});
 

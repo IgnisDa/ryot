@@ -4,16 +4,24 @@ import {
 	ascending,
 	column,
 	countAll,
+	countIf,
 	defineRecipe,
 	descending,
 	entitySchemaPredicate,
 	eq,
+	exists,
+	foldBacklogPredicate,
+	foldStatusMeasures,
 	inArray,
 	isNotNull,
+	isNull,
 	IsoDateString,
+	join,
 	latestEventField,
 	literal,
 	parameters,
+	type ProjectionProcessing,
+	projectionProcessingState,
 	propertyJson,
 	propertyNumber,
 	type Recipe,
@@ -35,7 +43,7 @@ import {
 	type Table,
 } from "./entity-selections";
 import { episodicEpisodeSelection } from "./episodic-recipes";
-import { joinedLibraryLink, librarySummary } from "./library-summary";
+import { librarySummary, storedLibraryProjection } from "./library-summary";
 import {
 	type EpisodicKindConfig,
 	EpisodicLifecycleStateSchema,
@@ -76,6 +84,46 @@ const isOneOf = (expression: Parameters<typeof inArray>[0], values: readonly str
 		values.map((value) => literal(value)),
 	);
 
+const mediaTypesParameter = {
+	type: "enum-array",
+	label: catalogMessage("query-parameter.media-types"),
+	description: "Restrict the library to these media types",
+	choices: { kind: "static", values: builtinMediaEntitySchemaSlugs.map((value) => ({ value })) },
+} as const;
+
+/**
+ * The user's titles whose stored library summary is in one of `states`, most recent lifecycle activity
+ * first. A title lists only once it has folded; until then it has no stored summary.
+ */
+const storedLibraryList = (
+	reference: PluginIdentityReference,
+	states: Parameters<typeof inArray>[1],
+) => {
+	const projection = table("relationshipProjection", "listProjection");
+	const link = table("relationship", "listLibrary");
+	const entity = table("entity", "entity");
+	return {
+		entity,
+		projection,
+		state: column(projection, "filterKey"),
+		lastActivityAt: column(projection, "sortKey"),
+		summary: librarySummary(storedLibraryProjection(projection)),
+		orderBy: [
+			descending(column(projection, "sortKey")),
+			descending(column(projection, "subjectEntityId")),
+		],
+		joins: [
+			join("inner", link, eq(column(link, "id"), column(projection, "relationshipId"))),
+			join("inner", entity, eq(column(entity, "id"), column(projection, "subjectEntityId"))),
+		],
+		where: and(
+			schemaOwnerPredicate(projection, "relationshipSchemaPluginId", reference),
+			eq(column(projection, "relationshipSchemaSlug"), literal("in-media-library")),
+			inArray(column(projection, "filterKey"), states),
+		),
+	};
+};
+
 /**
  * In-library shows or podcasts in one of `states`, most recent lifecycle activity first, each with
  * its library summary's next episode. `latestActivityAt` is the latest aggregate lifecycle signal,
@@ -87,19 +135,11 @@ export const episodicByLifecycleStateRecipe = (input: {
 }) => {
 	const inputParameters = parameters({
 		fields: {
+			mediaTypes: mediaTypesParameter,
 			entityId: {
 				type: "string",
 				description: "entityId for this selection",
 				label: catalogMessage("query-parameter.entity"),
-			},
-			mediaTypes: {
-				type: "enum-array",
-				label: catalogMessage("query-parameter.media-types"),
-				description: "Restrict the library to these media types",
-				choices: {
-					kind: "static",
-					values: builtinMediaEntitySchemaSlugs.map((value) => ({ value })),
-				},
 			},
 			states: {
 				type: "enum-array",
@@ -121,13 +161,8 @@ export const episodicByLifecycleStateRecipe = (input: {
 			},
 		},
 	});
-	const entity = table("entity", "entity");
-	const library = libraryLinkJoin(entity, "listLibrary", "in-media-library");
-	const summary = librarySummary(joinedLibraryLink(library.link), {
-		entity,
-		kind: input.config,
-		alias: "listSummary",
-	});
+	const library = storedLibraryList(input.reference, inputParameters.list("states"));
+	const { entity } = library;
 	const nextEpisode = table("entity", "listNextUp");
 	return defineRecipe({
 		parameters: inputParameters.schema,
@@ -140,18 +175,18 @@ export const episodicByLifecycleStateRecipe = (input: {
 				})),
 			}),
 		queries: {
-			items: selectedRows(entity, {
+			items: selectedRows(library.projection, {
 				limit: 100,
-				joins: [library.join],
-				orderBy: [descending(summary.lastActivityAt), descending(column(entity, "id"))],
+				joins: library.joins,
+				orderBy: library.orderBy,
 				selection: {
 					...listedMediaSelection(entity),
-					state: selectedField(summary.lifecycleState, EpisodicLifecycleStateSchema),
-					latestActivityAt: selectedField(summary.lastActivityAt, Schema.NullOr(IsoDateString)),
+					state: selectedField(library.state, EpisodicLifecycleStateSchema),
+					latestActivityAt: selectedField(library.lastActivityAt, Schema.NullOr(IsoDateString)),
 				},
 				where: and(
+					library.where,
 					entitySchemaPredicate(entity, input.config.parentSchemaSlug, input.reference),
-					inArray(summary.lifecycleState, inputParameters.list("states")),
 					inputParameters.whenSet(
 						"mediaTypes",
 						inArray(column(entity, "entitySchemaSlug"), inputParameters.list("mediaTypes")),
@@ -165,7 +200,7 @@ export const episodicByLifecycleStateRecipe = (input: {
 					nextUp: selectedInclude(nextEpisode, {
 						limit: 1,
 						orderBy: [ascending(column(nextEpisode, "id"))],
-						where: eq(column(nextEpisode, "id"), summary.nextUpEpisodeId),
+						where: eq(column(nextEpisode, "id"), library.summary.nextUpEpisodeId),
 						selection: {
 							...episodicEpisodeSelection(
 								nextEpisode,
@@ -198,15 +233,7 @@ export const flatByLifecycleStateRecipe = (input: {
 }) => {
 	const inputParameters = parameters({
 		fields: {
-			mediaTypes: {
-				type: "enum-array",
-				label: catalogMessage("query-parameter.media-types"),
-				description: "Restrict the library to these media types",
-				choices: {
-					kind: "static",
-					values: builtinMediaEntitySchemaSlugs.map((value) => ({ value })),
-				},
-			},
+			mediaTypes: mediaTypesParameter,
 			states: {
 				type: "enum-array",
 				validation: { required: true },
@@ -227,26 +254,21 @@ export const flatByLifecycleStateRecipe = (input: {
 			},
 		},
 	});
-	const entity = table("entity", "entity");
-	const library = libraryLinkJoin(entity, "listLibrary", "in-media-library");
-	const summary = librarySummary(joinedLibraryLink(library.link), {
-		entity,
-		kind: "flat",
-		alias: "listSummary",
-	});
+	const library = storedLibraryList(input.reference, inputParameters.list("states"));
+	const { entity } = library;
 	const lifecycle = mediaLifecycleExpressions(entity, "listLifecycle");
 	return defineRecipe({
 		parameters: inputParameters.schema,
 		map: ({ items }) => Result.succeed(items),
 		queries: {
-			items: selectedRows(entity, {
+			items: selectedRows(library.projection, {
 				limit: 100,
-				joins: [library.join],
-				orderBy: [descending(summary.lastActivityAt), descending(column(entity, "id"))],
+				joins: library.joins,
+				orderBy: library.orderBy,
 				where: and(
+					library.where,
 					schemaOwnerPredicate(entity, "entitySchemaPluginId", input.reference),
 					isOneOf(column(entity, "entitySchemaSlug"), flatMediaSchemaSlugs),
-					inArray(summary.lifecycleState, inputParameters.list("states")),
 					inputParameters.whenSet(
 						"mediaTypes",
 						inArray(column(entity, "entitySchemaSlug"), inputParameters.list("mediaTypes")),
@@ -254,8 +276,8 @@ export const flatByLifecycleStateRecipe = (input: {
 				),
 				selection: {
 					...listedMediaSelection(entity),
-					state: selectedField(summary.lifecycleState, MediaLifecycleStateSchema),
-					latestActivityAt: selectedField(summary.lastActivityAt, Schema.NullOr(IsoDateString)),
+					state: selectedField(library.state, MediaLifecycleStateSchema),
+					latestActivityAt: selectedField(library.lastActivityAt, Schema.NullOr(IsoDateString)),
 					progressPercent: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
 					position: selectedField(
 						latestPositionField(entity, (event) => propertyJson(event, "position")),
@@ -286,6 +308,62 @@ export const libraryMediaCountRecipe = (reference: PluginIdentityReference) => {
 		},
 	});
 };
+/**
+ * The titles a library list cannot show yet: builtin titles whose library link has no stored summary
+ * while their fold is pending or failed, and the plugin's unfinished rebuild, which stands for titles
+ * it has not reached.
+ */
+const unlistedLibraryTitles = (reference: PluginIdentityReference) => {
+	const mediaTypes = parameters({ fields: { mediaTypes: mediaTypesParameter } });
+	const backlog = table("foldBacklog", "unlistedBacklog");
+	const title = table("entity", "unlistedTitle");
+	const library = libraryLinkJoin(title, "unlistedLibrary", "in-media-library");
+	const stored = table("relationshipProjection", "unlistedProjection");
+	return selectedAggregate(backlog, {
+		measures: {
+			...foldStatusMeasures(backlog),
+			rebuilds: countIf(isNull(column(backlog, "entityId"))),
+			titles: countIf(isNotNull(column(backlog, "entityId"))),
+		},
+		where: foldBacklogPredicate(backlog, {
+			reference,
+			covers: (subject) =>
+				subject === undefined
+					? and()
+					: exists(title, {
+							joins: [
+								library.join,
+								join(
+									"left",
+									stored,
+									eq(column(stored, "relationshipId"), column(library.link, "id")),
+								),
+							],
+							where: and(
+								eq(column(title, "id"), subject),
+								schemaOwnerPredicate(title, "entitySchemaPluginId", reference),
+								isOneOf(column(title, "entitySchemaSlug"), builtinMediaEntitySchemaSlugs),
+								mediaTypes.whenSet(
+									"mediaTypes",
+									inArray(column(title, "entitySchemaSlug"), mediaTypes.list("mediaTypes")),
+								),
+								isNull(column(stored, "relationshipId")),
+							),
+						}),
+		}),
+	});
+};
+
+/**
+ * `titles` counts the titles waiting on their first fold; while `rebuilding`, a rebuild has not reached
+ * every title yet, so more may be missing.
+ */
+export type LibraryListProcessing = {
+	readonly titles: number;
+	readonly rebuilding: boolean;
+	readonly state: ProjectionProcessing;
+};
+
 export const libraryByLifecycleStateRecipe = (reference: PluginIdentityReference) => {
 	const flat = flatByLifecycleStateRecipe({ reference });
 	const show = episodicByLifecycleStateRecipe({ reference, config: showEpisodicKindConfig });
@@ -296,7 +374,17 @@ export const libraryByLifecycleStateRecipe = (reference: PluginIdentityReference
 			flat: lifecycleItems(flat),
 			show: lifecycleItems(show),
 			podcast: lifecycleItems(podcast),
+			processing: unlistedLibraryTitles(reference),
 		},
+		map: ({ processing, ...lists }) =>
+			Result.succeed({
+				...lists,
+				processing: {
+					titles: processing.titles ?? 0,
+					rebuilding: (processing.rebuilds ?? 0) > 0,
+					state: projectionProcessingState(processing),
+				} satisfies LibraryListProcessing,
+			}),
 	});
 };
 const lifecycleItems = <Success, const Parameters extends AuthoredAppSchema>(

@@ -14,6 +14,11 @@ export type WorkoutSetMeasurements = Schema.Schema.Type<typeof WorkoutSetMeasure
 
 export const exerciseFoldEventSchemaSlugs = ["workout-set"] as const;
 
+/** The exercise fold over its workout sets. */
+export const fitnessFolds = [
+	{ entitySchemaSlug: "exercise", eventSchemaSlugs: exerciseFoldEventSchemaSlugs },
+];
+
 export const personalBestTypes = [
 	"time",
 	"pace",

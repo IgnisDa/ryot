@@ -8,7 +8,10 @@ import {
 	type FoldSubjectInput,
 	type FoldSubjectOutput,
 } from "@ryot-app/contract/modules/events/folds";
-import type { PluginProjectionKeys } from "@ryot-app/contract/modules/plugins/manifest";
+import {
+	type PluginProjectionKeys,
+	projectionKeyValues,
+} from "@ryot-app/contract/modules/plugins/manifest";
 import type { PluginId, UserId } from "@ryot-app/contract/schema/brands";
 import { AutomationExecutionId, EntityId } from "@ryot-app/contract/schema/brands";
 import { JsonValue } from "@ryot-app/contract/schema/json";
@@ -17,7 +20,7 @@ import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-val
 import { TimeZone } from "@ryot-app/contract/schema/time-zone";
 import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { sql } from "drizzle-orm";
-import { Array as Arr, Context, DateTime, Effect, Layer, Option, Schema } from "effect";
+import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { lifecycleActor, rootLifecycleCommand } from "#modules/automations/lifecycle/command";
@@ -320,23 +323,13 @@ export class Folds extends Context.Service<Folds>()(
 						const value = yield* Schema.decodeUnknownEffect(JsonValue)(properties).pipe(
 							Effect.mapError(invalid),
 						);
-						const key = (field: string | undefined) => {
-							const stored = field === undefined ? undefined : properties[field];
-							return typeof stored === "string" ? stored : null;
-						};
 						return {
 							kind,
 							value,
 							subjectEntityId,
 							targetId: output.id,
 							schemaSlug: target.schemaSlug,
-							filterKey: key(target.keys?.filter),
-							sortAt: Option.getOrNull(
-								Option.map(
-									Schema.decodeUnknownOption(Schema.DateTimeUtcFromString)(key(target.keys?.sort)),
-									DateTime.formatIso,
-								),
-							),
+							...projectionKeyValues(target.keys, properties),
 						} satisfies OutputRow;
 					}),
 				);

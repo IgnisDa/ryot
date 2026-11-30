@@ -158,8 +158,11 @@ explicit library-membership scope.
 
 Cross-schema home recipes live in `shared/`; `manifest/query-recipes.ts` owns saved-view data sources.
 
-- `lifecycle-list-recipes.ts` lists library media by current state and recent activity, with the
-  library summary's next-up episode and flat progress.
+- `lifecycle-list-recipes.ts` lists library media by stored state and recent activity, with the
+  library summary's next-up episode and flat progress. A title lists once it has folded; the list
+  reports how many library titles it cannot show yet because their first fold is pending or failed,
+  and whether a rebuild of the Media folds is running, during which that count is only a lower
+  bound. The home screen shows that as one note above its rails.
 - `discovery-recipes.ts` selects suggestions from the latest completion that still has suggestions
   and interleaves the latest per-schema trending ranks. Both exclude known NSFW entries.
 - Collection recommendations (`collectionPages.recommendations`) rank every title that collection
@@ -170,7 +173,7 @@ Cross-schema home recipes live in `shared/`; `manifest/query-recipes.ts` owns sa
 - `upcoming-recipes.ts` feeds the home Upcoming rail from four sources: unwatched regular show and
   podcast episodes of in-progress, caught-up or monitored titles; anime airings after the latest
   watched episode for in-progress or monitored anime; and monitored, incomplete flat releases
-  (anime premieres included). States come from the library summary. Dates use server-local today through the typed `daysAhead` argument in the account reporting
+  (anime premieres included). States come from the stored library summary, so a title that has not folded follows only through monitoring. Dates use server-local today through the typed `daysAhead` argument in the account reporting
   timezone; anime airings use that civil-midnight instant window, excluding the
   provider's UTC-midnight premiere entry that the release source already lists. Undated items
   never appear, and stored dates are shown without waiting on provider freshness. Each source
@@ -772,10 +775,10 @@ and the fold's value.
 Podcast its aired, upcoming, completed and in-progress regular-episode counts, next-up episode and
 next release (the instant, else the date, of its first upcoming regular episode). The fold returns that
 release as its refresh time, so the title refolds when the episode arrives. `librarySummary` in
-`shared/library-summary.ts` is the one reader: lists, cards and Upcoming read the stored summary once
-the title has folded, even while `pending` or `failed`, and compute it live only for a title that never
-folded or is outside the library. Browse and signal schedules read only the stored summary, since a
-schedule cannot read the clock.
+`shared/library-summary.ts` is the one reader. Lists, Upcoming, browse and signal schedules read only
+the stored summary, even while `pending` or `failed`; the `in-media-library` projection declares
+`lifecycleState` and `lastActivityAt` as its keys, so library lists filter and page by index. Title
+presentations also compute it live for a title that never folded or is outside the library.
 
 **Coverage completions.** The fold replays history in order, resetting coverage at each cycle boundary.
 A new Show or Podcast completion needs a terminal production status (`Ended`, `Canceled` or
@@ -981,14 +984,15 @@ index serves. `shared/analytics-recipes.ts` builds static Analytics documents fr
 Client queries pass stable typed arguments from `reportingArguments(selection)`; execution binds
 the server clock and account reporting timezone to resolve windows and grouping expressions:
 
-- `mediaAnalyticsSummaryRecipe` is one document: processing from the projection status of consumption
-  events, the undated count from `dateUnknown` source rows, and per period the per-media-type measures with distinct titles and active days, global
+- `mediaAnalyticsSummaryRecipe` is one document: processing from the fold backlog of the titles whose
+  consumption it covers, the undated count from `dateUnknown` source rows, and per period the per-media-type measures with distinct titles and active days, global
   active days, and per-type reviews (rated count and average, on the review's own date, for Media
   entities only). Previous-period queries remain in the document; their predicates disable them
   without comparison, for all-time ranges, and for daily consistency reads. The summary and trend decoders read the bound selection from a plugin projection and
   expose `previous: null` when no comparison period applies, while an enabled empty comparison
   retains its empty report. Processing is pending
-  while any consumption event's subject is pending and failed when its fold failed.
+  while the fold of a title with consumption in scope, or an unfinished rebuild of the Media folds, is
+  pending, and failed when one failed. A title's activity reads its processing the same way.
 - `mediaAnalyticsTrendRecipe` groups by one local calendar bucket per row (date-only evidence keeps
   its UTC calendar date) for the current and optional previous period, optionally for one media type.
   The contract's bucket limit bounds rows, so there is no client windowing. The daily heatmap reuses

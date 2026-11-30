@@ -150,8 +150,11 @@ export const builtinRelationshipSchemas = (): BuiltinRelationshipSchema[] => [
 		sourceEntitySchemaSlug: null,
 		propertiesSchema: { fields: {} },
 		targetEntitySchemaSlug: "media-library",
-		projection: { propertiesSchema: librarySummaryPropertiesSchema },
 		name: catalogMessage("relationship-schema.in-media-library.name"),
+		projection: {
+			propertiesSchema: librarySummaryPropertiesSchema,
+			keys: { sort: "lastActivityAt", filter: "lifecycleState" },
+		},
 	},
 	{
 		keyed: true,

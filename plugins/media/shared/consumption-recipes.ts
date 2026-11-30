@@ -37,6 +37,7 @@ import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 import { CALENDAR_DATE_TOLERANCE_DAYS } from "./consumption";
 import type { ConsumptionMeasureUnit } from "./consumption-allocation";
 import { consumptionEventSlugs } from "./consumption-projection";
+import { mediaFolds } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 
 type Table = Parameters<typeof column>[0];
@@ -88,24 +89,29 @@ export const consumptionPeriod = (event: Table, period: ReportingWindow) => {
 	);
 };
 
-export const mediaConsumptionTotalsSelection = (entity: Table, unit: ConsumptionMeasureUnit) => {
+export const mediaConsumptionTotalsSelection = (
+	entity: Table,
+	unit: ConsumptionMeasureUnit,
+	reference: PluginIdentityReference,
+) => {
 	const event = table("event", "consumptionTotalsEvent");
 	const scope = and(
 		eq(column(event, "entityId"), column(entity, "id")),
 		eq(column(event, "eventSchemaPluginId"), column(entity, "entitySchemaPluginId")),
 		consumptionRows(event),
 	);
-	return consumptionTotalsSelection(event, scope, unit);
+	return consumptionTotalsSelection({ unit, event, scope, reference });
 };
 
-export const consumptionTotalsSelection = (
-	event: Table,
-	scope: ReturnType<typeof and>,
-	unit: ConsumptionMeasureUnit,
-) => {
+export const consumptionTotalsSelection = (input: {
+	readonly event: Table;
+	readonly unit: ConsumptionMeasureUnit;
+	readonly scope: ReturnType<typeof and>;
+	readonly reference: PluginIdentityReference;
+}) => {
+	const { unit, event, scope } = input;
 	const ready = and(scope, consumptionReady(event));
 	return {
-		consumptionProcessing: selectedField(projectionProcessing(event, scope), ProjectionProcessing),
 		consumedAmount: selectedField(
 			sum(event, consumptionAmount(event, unit), { where: ready }),
 			NullableNumber,
@@ -122,6 +128,14 @@ export const consumptionTotalsSelection = (
 				where: and(ready, eq(castBoolean(consumptionValue(event, unit, "missing")), literal(true))),
 			}),
 			Schema.Finite,
+		),
+		consumptionProcessing: selectedField(
+			projectionProcessing({
+				alias: `${event.alias}Backlog`,
+				events: { from: event, where: scope },
+				routing: { folds: mediaFolds, reference: input.reference },
+			}),
+			ProjectionProcessing,
 		),
 	};
 };

@@ -2286,7 +2286,7 @@ layer(makeServiceLayer())((test) => {
 		});
 
 	test.effect(
-		"folds argument toggles to constants and binds a list as one array",
+		"folds argument toggles to constants, compares a one-member list by equality and binds a longer list as one array",
 		() =>
 			Effect.gen(function* () {
 				const narrow = yield* statementFor({ slugs: ["a"], everything: false });
@@ -2295,8 +2295,11 @@ layer(makeServiceLayer())((test) => {
 				expect(narrow).not.toContain("::boolean");
 				expect(narrow).toContain("CASE WHEN false THEN");
 				expect(narrow).toContain("t0.name = $");
-				expect(narrow).toMatch(/t0\."entity_schema_slug" = ANY\(\$\d+::text\[\]\)/);
-				expect(yield* statementFor({ everything: false, slugs: ["a", "b", "c"] })).toBe(narrow);
+				expect(narrow).toMatch(/t0\."entity_schema_slug" = \$\d+/);
+				expect(narrow).not.toContain("ANY(");
+				const listed = yield* statementFor({ everything: false, slugs: ["a", "b", "c"] });
+				expect(listed).toMatch(/t0\."entity_schema_slug" = ANY\(\$\d+::text\[\]\)/);
+				expect(yield* statementFor({ everything: false, slugs: ["a", "b"] })).toBe(listed);
 				expect(wide).not.toContain("::boolean");
 				expect(wide).toContain("CASE WHEN true THEN");
 				expect(wide).not.toContain("t0.name =");

@@ -1,6 +1,6 @@
 import type { Message } from "@ryot-app/i18n/message";
 import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
-import { Result, Schema, SchemaGetter } from "effect";
+import { DateTime, Option, Result, Schema, SchemaGetter } from "effect";
 
 import { PluginPackageId, SignalSchemaSlug } from "../../schema/brands";
 import { Entitlement } from "../../schema/entitlement";
@@ -350,6 +350,26 @@ export const PluginProjectionKeys = strictStruct({
 });
 
 export type PluginProjectionKeys = Schema.Schema.Type<typeof PluginProjectionKeys>;
+
+/** The key columns stored with validated projection properties; an absent or invalid key is null. */
+export const projectionKeyValues = (
+	keys: undefined | PluginProjectionKeys,
+	properties: Readonly<Record<string, unknown>>,
+) => {
+	const text = (field: string | undefined) => {
+		const value = field === undefined ? undefined : properties[field];
+		return typeof value === "string" ? value : null;
+	};
+	return {
+		filterKey: text(keys?.filter),
+		sortAt: Option.getOrNull(
+			Option.map(
+				Schema.decodeUnknownOption(Schema.DateTimeUtcFromString)(text(keys?.sort)),
+				DateTime.formatIso,
+			),
+		),
+	};
+};
 
 export const PluginRelationshipProjection = strictStruct({
 	propertiesSchema: PluginAppSchema,

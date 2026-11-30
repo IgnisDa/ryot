@@ -57,11 +57,6 @@ export const librarySummaryPropertiesSchema = {
 			label: catalogMessage("property.next-episode"),
 			description: "The episode the user watches next",
 		},
-		lifecycleState: {
-			type: "string" as const,
-			label: catalogMessage("property.status"),
-			description: "Lifecycle state computed from the user's history",
-		},
 		upcomingEpisodes: {
 			type: "number" as const,
 			label: catalogMessage("property.upcoming-episodes"),
@@ -86,6 +81,15 @@ export const librarySummaryPropertiesSchema = {
 			type: "number" as const,
 			label: catalogMessage("property.in-progress-episodes"),
 			description: "Aired regular episodes the user is partway through",
+		},
+		lifecycleState: {
+			type: "enum" as const,
+			label: catalogMessage("property.status"),
+			description: "Lifecycle state computed from the user's history",
+			choices: {
+				kind: "static" as const,
+				values: EpisodicLifecycleStateSchema.literals.map((value) => ({ value })),
+			},
 		},
 		nextRelease: {
 			type: "object" as const,
@@ -116,7 +120,7 @@ const SummaryRowSchema = {
 	nextUpEpisodeId: Schema.NullOr(Schema.String),
 };
 
-export type LibrarySummaryKind = "flat" | "other" | EpisodicKindConfig;
+type LibrarySummaryKind = "flat" | "other" | EpisodicKindConfig;
 
 const flatSlugs = new Set<string>(flatMediaSchemaSlugs);
 
@@ -293,18 +297,26 @@ export const libraryMembershipValue = (
 	});
 };
 
-/** How a query reaches a title's `in-media-library` link: one it joins, or the title's own. */
-type LibraryLink = (read: (membership: Table) => ScalarExpression) => ScalarExpression;
+/**
+ * How a query reaches the projection of a title's `in-media-library` link: from a link it joins, from
+ * a stored projection it reads, or from the title's own link.
+ */
+type LibraryLink = (read: (projection: ScalarExpression) => ScalarExpression) => ScalarExpression;
 
 export const joinedLibraryLink =
 	(membership: Table): LibraryLink =>
 	(read) =>
-		read(membership);
+		read(column(membership, "projection"));
+
+export const storedLibraryProjection =
+	(projection: Table): LibraryLink =>
+	(read) =>
+		read(column(projection, "value"));
 
 export const ownLibraryLink =
 	(entity: Table): LibraryLink =>
 	(read) =>
-		libraryMembershipValue(entity, read);
+		libraryMembershipValue(entity, (membership) => read(column(membership, "projection")));
 
 /** Builds a summary whose every field is `field` of the summary that `pick` reads that field from. */
 const summaryFields = (
@@ -334,24 +346,21 @@ type SummaryFieldProperty<Name extends keyof SummaryFields> = SummaryFields[Name
 
 /** A field of the summary a link stores, as the fold wrote it, such as a date in the text it was stored as. */
 const librarySummaryField = <Name extends keyof SummaryFields>(
-	membership: Table,
+	projection: ScalarExpression,
 	name: Name,
 	key?: SummaryFieldProperty<Name>,
-) => {
-	const projection = column(membership, "projection");
-	return key === undefined ? jsonPath(projection, name) : jsonPath(projection, name, key);
-};
+) => (key === undefined ? jsonPath(projection, name) : jsonPath(projection, name, key));
 
 export const storedLibrarySummaryValue = <Name extends keyof SummaryFields>(
 	link: LibraryLink,
 	name: Name,
 	key?: SummaryFieldProperty<Name>,
-) => link((membership) => librarySummaryField(membership, name, key));
+) => link((projection) => librarySummaryField(projection, name, key));
 
 /** The summary a link stores; every field is null before the title's first fold. */
-const storedSummary = (membership: Table): Summary => {
+const storedSummary = (projection: ScalarExpression): Summary => {
 	const read = <Name extends keyof SummaryFields>(name: Name, key?: SummaryFieldProperty<Name>) =>
-		librarySummaryField(membership, name, key);
+		librarySummaryField(projection, name, key);
 	return {
 		releaseDate: castDate(read("releaseDate")),
 		lifecycleState: castText(read("lifecycleState")),
@@ -380,7 +389,7 @@ export const librarySummary = (
 	computed?: { readonly entity: Table; readonly alias: string; readonly kind: LibrarySummaryKind },
 ): Summary => {
 	const stored = (pick: (summary: Summary) => ScalarExpression) =>
-		link((membership) => pick(storedSummary(membership)));
+		link((projection) => pick(storedSummary(projection)));
 	if (computed === undefined) {
 		return summaryFields(stored);
 	}

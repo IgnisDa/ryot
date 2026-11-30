@@ -1037,6 +1037,12 @@
 	"home.first-run.description": "Bring in what you have watched, read, and played, or add your first title.",
 	"home.first-run.import": "Import your history",
 	"home.first-run.title": "Start your media library",
+	"home.library-processing.failed": "Some titles could not be processed and are not listed.",
+	"home.library-processing.pending": {
+		"message": "{count, plural, one {# title is} other {# titles are}} still processing and not listed yet.",
+		"description": "Note above the Media home library rails. {count} is the number of library titles that are not listed until they finish processing."
+	},
+	"home.library-processing.rebuilding": "Your library is still processing. Some titles may not be listed yet.",
 	"home.loading": "Loading your media",
 	"home.more-caption": {
 		"message": "{caption} · +{count, number} more",

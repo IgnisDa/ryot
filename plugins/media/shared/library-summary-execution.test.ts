@@ -1,10 +1,13 @@
 import { expect } from "bun:test";
 
 import {
+	and,
 	ascending,
 	column,
 	defineRecipe,
+	descending,
 	inArray,
+	isNotNull,
 	literal,
 	selectedField,
 	selectedRows,
@@ -27,9 +30,13 @@ import {
 	mediaReference,
 	type MediaUser,
 	moveAiring,
+	recordLibraryRebuild,
 	utcDay,
 } from "../tests/media-database";
+import { libraryLinkJoin } from "./entity-selections";
 import {
+	joinedLibraryLink,
+	librarySummary,
 	librarySummaryKind,
 	librarySummaryRefresh,
 	librarySummarySourceRecipe,
@@ -43,7 +50,12 @@ import {
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
 } from "./lifecycle-expressions";
-import { episodicByLifecycleStateRecipe } from "./lifecycle-list-recipes";
+import {
+	episodicByLifecycleStateRecipe,
+	flatByLifecycleStateRecipe,
+	libraryByLifecycleStateRecipe,
+} from "./lifecycle-list-recipes";
+import { flatMediaSchemaSlugs } from "./media-schema-slugs";
 import { podcastRecipes } from "./podcast-recipes";
 import { showRecipes } from "./show-recipes";
 
@@ -183,6 +195,135 @@ const watch = (
 	}));
 
 const hours = (count: number) => new Date(Date.now() + count * 3_600_000);
+
+type ListKind = Kind | "flat";
+type State = (typeof states)[number];
+
+/** A folded title's library list as it read before lists used stored summaries, live until folded. */
+const liveListRecipe = (kind: ListKind, listed: readonly State[]) => {
+	const entity = table("entity", "entity");
+	const library = libraryLinkJoin(entity, "liveLibrary", "in-media-library");
+	const summary = librarySummary(joinedLibraryLink(library.link), {
+		entity,
+		alias: "liveSummary",
+		kind: kind === "flat" ? "flat" : kinds[kind],
+	});
+	const slugs = kind === "flat" ? flatMediaSchemaSlugs : [kind];
+	return defineRecipe({
+		queries: {
+			items: selectedRows(entity, {
+				limit: 100,
+				joins: [library.join],
+				orderBy: [descending(summary.lastActivityAt), descending(column(entity, "id"))],
+				selection: {
+					id: selectedField(column(entity, "id"), Schema.String),
+					state: selectedField(summary.lifecycleState, Schema.String),
+					latestActivityAt: selectedField(summary.lastActivityAt, Schema.NullOr(Schema.String)),
+				},
+				where: and(
+					isNotNull(column(library.link, "projection")),
+					inArray(
+						column(entity, "entitySchemaSlug"),
+						slugs.map((slug) => literal(slug)),
+					),
+					inArray(
+						summary.lifecycleState,
+						listed.map((state) => literal(state)),
+					),
+				),
+			}),
+		},
+	});
+};
+
+const liveList = (kind: ListKind, listed: readonly State[]) =>
+	Effect.map(executeRecipe("owner", liveListRecipe(kind, listed), {}), ({ items }) => items.items);
+
+type ListPage = {
+	readonly pageInfo: { readonly nextCursor: null | string };
+	readonly items: ReadonlyArray<{
+		readonly id: string;
+		readonly state: string;
+		readonly latestActivityAt: null | string;
+	}>;
+};
+
+const asPage = (result: ListPage) => result;
+
+/** One page of a stored library list. */
+const storedPage = (
+	user: MediaUser,
+	kind: ListKind,
+	listed: readonly State[],
+	items: { readonly limit: number; readonly after?: string },
+) => {
+	const argumentsValue = { states: [...listed] };
+	return kind === "flat"
+		? Effect.map(
+				executeRecipe(
+					user,
+					flatByLifecycleStateRecipe({ reference: mediaReference }),
+					argumentsValue,
+					{ items },
+				),
+				asPage,
+			)
+		: Effect.map(
+				executeRecipe(
+					user,
+					episodicByLifecycleStateRecipe({ config: kinds[kind], reference: mediaReference }),
+					argumentsValue,
+					{ items },
+				),
+				asPage,
+			);
+};
+
+/** Every page of a stored library list, `limit` titles at a time. */
+const storedList = (
+	kind: ListKind,
+	listed: readonly State[],
+	limit: number,
+	user: MediaUser = "owner",
+) =>
+	Effect.gen(function* () {
+		const items: Array<ListPage["items"][number]> = [];
+		let after: string | undefined;
+		do {
+			const result = yield* storedPage(user, kind, listed, {
+				limit,
+				...(after === undefined ? {} : { after }),
+			});
+			items.push(
+				...result.items.map(({ id, state, latestActivityAt }) => ({ id, state, latestActivityAt })),
+			);
+			after = result.pageInfo.nextCursor ?? undefined;
+		} while (after !== undefined);
+		return items;
+	});
+
+/** Which of `ids` a stored list shows, in its order. */
+const listedOf = (ids: readonly string[], kind: ListKind, listed: readonly State[]) =>
+	Effect.map(storedList(kind, listed, 100), (items) =>
+		items.flatMap(({ id }) => (ids.includes(id) ? [id] : [])),
+	);
+
+const unlisted = (mediaTypes?: readonly ("book" | "show" | "movie")[]) =>
+	Effect.map(
+		executeRecipe("owner", libraryByLifecycleStateRecipe(mediaReference), {
+			states: [...states],
+			...(mediaTypes === undefined ? {} : { mediaTypes: [...mediaTypes] }),
+		}),
+		({ processing }) => processing,
+	);
+
+/** The owner's `slug` lifecycle event on `entityId`, `days` after today. */
+const signal = (slug: string, entityId: string, days: number): MediaEvent => ({
+	slug,
+	entityId,
+	occurredAt: utcDay(days),
+	id: `${slug}:owner:${entityId}`,
+});
 
 layer(mediaDatabaseLayer("media_library_summary"), { excludeTestServices: true })((test) => {
 	test.effect(
@@ -441,7 +582,7 @@ layer(mediaDatabaseLayer("media_library_summary"), { excludeTestServices: true }
 	);
 
 	test.effect(
-		"presents the stored summary while it is pending or failed, and the live one until a title first folds",
+		"presents the stored summary while it is pending or failed and the live one until a title first folds, which lists it",
 		() =>
 			Effect.gen(function* () {
 				yield* insertEpisodicTitle("queued", "show", [
@@ -461,8 +602,9 @@ layer(mediaDatabaseLayer("media_library_summary"), { excludeTestServices: true }
 						inProgressEpisodes: 0,
 					},
 				]);
-				expect(yield* expectNextUpLive("owner", "show", "queued")).toBe("queued-e2");
+				expect(yield* listedOf(["queued"], "show", states)).toEqual([]);
 				yield* foldLibrarySummary("owner", "queued", "show");
+				expect(yield* expectNextUpLive("owner", "show", "queued")).toBe("queued-e2");
 				yield* insertEvents(watch("complete", "queued", ["queued-e2"], -5));
 				for (const status of ["pending", "failed"] as const) {
 					yield* markLibrarySummary("owner", "queued", status);
@@ -535,6 +677,146 @@ layer(mediaDatabaseLayer("media_library_summary"), { excludeTestServices: true }
 						inProgressEpisodes: 0,
 					},
 				]);
+			}),
+	);
+
+	test.effect(
+		"lists folded titles by their stored summaries exactly as the live summaries listed them, for every state set and page size",
+		() =>
+			Effect.gen(function* () {
+				const films = [
+					"film-started-1",
+					"film-started-2",
+					"film-queued",
+					"film-fresh-1",
+					"film-fresh-2",
+					"film-done",
+					"film-paused",
+				];
+				yield* insertEntities(films.map((id) => ({ id, slug: "movie" })));
+				yield* insertEpisodicTitle("series-watching", "show", [
+					{ days: -10, id: "series-watching-e1" },
+					{ days: -5, id: "series-watching-e2" },
+				]);
+				yield* insertEpisodicTitle("series-tied", "show", [
+					{ days: -10, id: "series-tied-e1" },
+					{ days: -5, id: "series-tied-e2" },
+				]);
+				yield* insertEpisodicTitle("series-caught", "show", [
+					{ days: -10, id: "series-caught-e1" },
+					{ days: 5, id: "series-caught-e2" },
+				]);
+				yield* insertEpisodicTitle("series-new", "show", [{ days: -10, id: "series-new-e1" }]);
+				const shows = ["series-watching", "series-tied", "series-caught", "series-new"];
+				yield* linkToLibrary("owner", "in-media-library", [...films, ...shows]);
+				yield* insertEvents([
+					signal("progress", "film-started-1", -3),
+					signal("progress", "film-started-2", -3),
+					signal("backlog", "film-queued", -5),
+					signal("complete", "film-done", -1),
+					signal("on_hold", "film-paused", -2),
+					...watch("complete", "series-watching", ["series-watching-e1"], -3),
+					...watch("complete", "series-tied", ["series-tied-e1"], -3),
+					...watch("complete", "series-caught", ["series-caught-e1"], -4),
+				]);
+				for (const id of films) {
+					yield* foldLibrarySummary("owner", id, "movie");
+				}
+				for (const id of shows) {
+					yield* foldLibrarySummary("owner", id, "show");
+				}
+				const stateSets: ReadonlyArray<readonly State[]> = [
+					...states.map((state) => [state]),
+					["in_progress", "on_hold"],
+					states,
+				];
+				for (const kind of ["flat", "show"] as const) {
+					for (const listed of stateSets) {
+						const expected = yield* liveList(kind, listed);
+						for (const limit of [1, 2, 100]) {
+							expect(yield* storedList(kind, listed, limit)).toEqual([...expected]);
+						}
+					}
+				}
+				expect(yield* storedList("flat", states, 100)).toEqual([
+					{ id: "film-done", state: "complete", latestActivityAt: utcDay(-1).toISOString() },
+					{ state: "on_hold", id: "film-paused", latestActivityAt: utcDay(-2).toISOString() },
+					{
+						id: "film-started-2",
+						state: "in_progress",
+						latestActivityAt: utcDay(-3).toISOString(),
+					},
+					{
+						id: "film-started-1",
+						state: "in_progress",
+						latestActivityAt: utcDay(-3).toISOString(),
+					},
+					{ state: "backlog", id: "film-queued", latestActivityAt: utcDay(-5).toISOString() },
+					{ id: "film-fresh-2", state: "untracked", latestActivityAt: null },
+					{ id: "film-fresh-1", state: "untracked", latestActivityAt: null },
+				]);
+				expect(yield* storedList("flat", states, 100, "other")).toEqual([]);
+			}),
+	);
+
+	test.effect(
+		"keeps a pending or failed title under its stored summary and counts titles that never folded without listing them",
+		() =>
+			Effect.gen(function* () {
+				yield* insertEntities([
+					{ id: "kept", slug: "movie" },
+					{ id: "fresh", slug: "movie" },
+					{ id: "loose", slug: "movie" },
+					{ id: "novel", slug: "book" },
+				]);
+				yield* linkToLibrary("owner", "in-media-library", ["kept", "fresh", "novel"]);
+				yield* insertEvents([signal("progress", "kept", -2)]);
+				yield* foldLibrarySummary("owner", "kept", "movie");
+				yield* insertEvents([signal("backlog", "kept", -1)]);
+				const titles = ["kept", "fresh", "loose", "novel"];
+				for (const status of ["pending", "failed"] as const) {
+					yield* markLibrarySummary("owner", "kept", status);
+					expect(
+						(yield* storedList("flat", ["in_progress"], 100)).find(({ id }) => id === "kept"),
+					).toEqual({
+						id: "kept",
+						state: "in_progress",
+						latestActivityAt: utcDay(-2).toISOString(),
+					});
+					expect(yield* listedOf(titles, "flat", ["backlog"])).toEqual([]);
+					expect(yield* unlisted()).toEqual({ titles: 0, state: "ready", rebuilding: false });
+				}
+
+				yield* markLibrarySummary("owner", "fresh", "pending");
+				yield* markLibrarySummary("owner", "loose", "pending");
+				expect(yield* listedOf(titles, "flat", states)).toEqual(["kept"]);
+				expect(yield* unlisted()).toEqual({ titles: 1, state: "pending", rebuilding: false });
+
+				yield* markLibrarySummary("owner", "novel", "failed");
+				expect(yield* listedOf(titles, "flat", states)).toEqual(["kept"]);
+				expect(yield* unlisted()).toEqual({ titles: 2, state: "failed", rebuilding: false });
+				expect(yield* unlisted(["movie"])).toEqual({
+					titles: 1,
+					state: "pending",
+					rebuilding: false,
+				});
+				expect(yield* unlisted(["book"])).toEqual({
+					titles: 1,
+					state: "failed",
+					rebuilding: false,
+				});
+
+				for (const status of ["pending", "failed"] as const) {
+					yield* recordLibraryRebuild("owner", status);
+					expect(yield* unlisted(["show"])).toEqual({ titles: 0, state: status, rebuilding: true });
+					expect(yield* unlisted(["movie"])).toEqual({
+						titles: 1,
+						rebuilding: true,
+						state: status === "failed" ? "failed" : "pending",
+					});
+				}
+				yield* recordLibraryRebuild("owner", null);
+				expect(yield* unlisted(["show"])).toEqual({ titles: 0, state: "ready", rebuilding: false });
 			}),
 	);
 });

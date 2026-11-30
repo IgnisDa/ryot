@@ -194,7 +194,7 @@ describe("Media analytics recipes", () => {
 		);
 		expect(report.previous).toEqual<unknown>(previous);
 	});
-	it("applies each period before aggregation and reads processing from event projections", () => {
+	it("applies each period before aggregation and reads processing from the fold backlog", () => {
 		const { queries } = bindRecipe(
 			mediaAnalyticsSummaryRecipe({ reference: input.reference }),
 			{ ...reportingArguments(selection) },
@@ -208,7 +208,8 @@ describe("Media analytics recipes", () => {
 		for (const name of ["currentTypes", "currentReviews", "currentActiveDays"]) {
 			expect(JSON.stringify(queries[name])).not.toContain("projectionStatus");
 		}
-		expect(queries["processing"]?.from.table).toBe("event");
+		expect(queries["processing"]?.from.table).toBe("foldBacklog");
+		expect(JSON.stringify(queries["processing"])).not.toContain("projectionStatus");
 		expect(JSON.stringify(queries["undated"])).not.toContain("projection");
 		expect(queries["currentReviews"]?.output).toEqual<unknown>(
 			objectContaining({

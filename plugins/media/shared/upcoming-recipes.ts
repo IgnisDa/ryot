@@ -54,7 +54,7 @@ import {
 	syncedEntityIdentitySelection,
 	type Table,
 } from "./entity-selections";
-import { joinedLibraryLink, librarySummary, type LibrarySummaryKind } from "./library-summary";
+import { joinedLibraryLink, librarySummary } from "./library-summary";
 import {
 	episodeDisplayStateExpression,
 	episodeReleaseCandidates,
@@ -110,16 +110,12 @@ const WINDOW_EPISODE_LIMIT = 100;
 const WINDOW_TITLE_LIMIT = 1000;
 const inDateWindow = (date: ScalarExpression) =>
 	and(gte(castDate(date), reportingToday), lte(castDate(date), lastDay));
-const followed = (entity: Table, alias: string, kind: LibrarySummaryKind) => {
+const followed = (entity: Table, alias: string) => {
 	const library = libraryLinkJoin(entity, `${alias}Library`, "in-media-library");
 	return {
 		join: library.join,
 		monitored: libraryLinkExists(entity, `${alias}Monitoring`, "media-monitoring"),
-		lifecycleState: librarySummary(joinedLibraryLink(library.link), {
-			kind,
-			entity,
-			alias: `${alias}Summary`,
-		}).lifecycleState,
+		lifecycleState: librarySummary(joinedLibraryLink(library.link)).lifecycleState,
 	};
 };
 
@@ -127,7 +123,7 @@ const windowEpisodes = (config: EpisodicKindConfig, input: UpcomingInput) => {
 	const alias = `upcoming${config.kind}`;
 	const parent = table("entity", alias);
 	const episode = table("entity", `${alias}Episode`);
-	const follow = followed(parent, alias, config);
+	const follow = followed(parent, alias);
 	const scope = episodicEpisodeQuery(config, parent, episode, `${alias}Episode`, "any");
 	return {
 		parent,
@@ -275,7 +271,7 @@ const animeWindow = (
 
 const animeTitles = (input: UpcomingInput) => {
 	const anime = table("entity", "upcomingAnime");
-	const follow = followed(anime, "upcomingAnime", "flat");
+	const follow = followed(anime, "upcomingAnime");
 	const entry = jsonElement();
 	const airingAt = castDate(jsonPath(entry, "airingAt"));
 	const inWindow = animeWindow(anime, entry, airingAt, input);
@@ -327,7 +323,7 @@ const animeTitles = (input: UpcomingInput) => {
 
 const releaseTitles = (input: UpcomingInput) => {
 	const entity = table("entity", "upcomingRelease");
-	const follow = followed(entity, "upcomingRelease", "flat");
+	const follow = followed(entity, "upcomingRelease");
 	const date = occursAt(entity);
 	return selectedRows(entity, {
 		limit: TITLE_LIMIT,

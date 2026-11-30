@@ -16,6 +16,9 @@ import {
 	defineRecipe,
 	descending,
 	eq,
+	foldBacklogPredicate,
+	foldedEvents,
+	foldStatusMeasures,
 	groupAscending,
 	gt,
 	isNotNull,
@@ -29,7 +32,6 @@ import {
 	or,
 	parameters,
 	projectionProcessingState,
-	projectionStatusMeasures,
 	reportingGroupingExpression,
 	reportingParameterFields,
 	reportingParameters,
@@ -63,6 +65,7 @@ import {
 	mediaTypeJoin,
 } from "./consumption-recipes";
 import type { Table } from "./entity-selections";
+import { mediaFolds } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 import { reviewRating } from "./user-rating";
 
@@ -260,6 +263,7 @@ export const mediaAnalyticsSummaryRecipe = (structural: {
 	const current = periodSummary(input, resolved.current, "current");
 	const previous = periodSummary(input, resolved.previous, "previous");
 	const processing = table("event", "processingEvent");
+	const backlog = table("foldBacklog", "processingBacklog");
 	const undated = table("event", "undatedEvent");
 	return defineRecipe({
 		parameters: args.schema,
@@ -289,10 +293,6 @@ export const mediaAnalyticsSummaryRecipe = (structural: {
 			currentActiveDays: current.activeDays,
 			previousActiveDays: previous.activeDays,
 			selection: reportingSelection(structural.reference),
-			processing: selectedAggregate(processing, {
-				measures: projectionStatusMeasures(processing),
-				where: and(consumptionScope(processing, input), consumptionRows(processing)),
-			}),
 			undated: selectedAggregate(undated, {
 				measures: { count: countAll },
 				where: and(
@@ -300,6 +300,19 @@ export const mediaAnalyticsSummaryRecipe = (structural: {
 					consumptionRows(undated),
 					contains(column(undated, "properties"), literal({ dateUnknown: true })),
 				),
+			}),
+			processing: selectedAggregate(backlog, {
+				measures: foldStatusMeasures(backlog),
+				where: foldBacklogPredicate(backlog, {
+					reference: input.reference,
+					covers: foldedEvents(
+						{
+							from: processing,
+							where: and(consumptionScope(processing, input), consumptionRows(processing)),
+						},
+						{ folds: mediaFolds, reference: input.reference },
+					),
+				}),
 			}),
 		},
 	});

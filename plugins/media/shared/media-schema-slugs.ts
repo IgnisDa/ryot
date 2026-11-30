@@ -97,6 +97,12 @@ export const mediaFoldEventSchemaSlugs = [
 	"review",
 ] as const;
 
+/** The fold every library member schema declares, over the Media history event schemas. */
+export const mediaFolds = mediaLibraryMemberEntitySchemaSlugs.map((entitySchemaSlug) => ({
+	entitySchemaSlug,
+	eventSchemaSlugs: mediaFoldEventSchemaSlugs,
+}));
+
 export const mediaLibraryEligibleEntitySchemaSlugs = [
 	"media-library",
 	...mediaLibraryMemberEntitySchemaSlugs,

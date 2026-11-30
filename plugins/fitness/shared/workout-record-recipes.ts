@@ -35,6 +35,7 @@ import { type ExerciseKind, exerciseKindSchema } from "./exercise-kinds";
 import { catalogMessage } from "./messages.generated";
 import {
 	exerciseFoldEventSchemaSlugs,
+	fitnessFolds,
 	type PersonalBest,
 	personalBestTypes,
 } from "./workout-records";
@@ -70,10 +71,6 @@ const candidateExpressions: Record<
 };
 
 const candidateExpression = (event: Table, type: PersonalBest) => candidateExpressions[type](event);
-
-const fitnessFolds = [
-	{ entitySchemaSlug: "exercise", eventSchemaSlugs: exerciseFoldEventSchemaSlugs },
-];
 
 const self = { kind: "self" } as const;
 const event = table("event", "workoutRecord");
