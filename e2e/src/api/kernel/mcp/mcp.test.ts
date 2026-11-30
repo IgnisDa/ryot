@@ -24,7 +24,10 @@ import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { getApiUrl, getFrontendUrl } from "~/support/harness-target";
 
-const Registration = Schema.Struct({ client_id: Schema.String });
+const Registration = Schema.Struct({
+	client_id: Schema.String,
+	client_secret: Schema.optional(Schema.String),
+});
 const Redirect = Schema.Struct({ url: Schema.String });
 const Tools = Schema.Struct({
 	result: Schema.Struct({
@@ -168,24 +171,32 @@ describe("MCP Streamable HTTP", () => {
 			}),
 	);
 
-	it.live(
-		"registers a public OAuth client, requires consent, exchanges an MCP token and calls tools",
-		() =>
-			Effect.gen(function* () {
+	for (const authMethod of ["none", "client_secret_post"]) {
+		it.live(
+			`registers an OAuth client using ${authMethod}, requires consent and calls MCP tools`,
+			Effect.fnUntraced(function* () {
 				const owner = yield* createAuthenticatedClient();
 				const pending = yield* prepareOAuth(getApiUrl());
 				const registered = yield* postJson(`${getApiUrl()}/auth/oauth2/register`, {
 					response_types: ["code"],
 					client_name: "E2E MCP Client",
-					token_endpoint_auth_method: "none",
+					token_endpoint_auth_method: authMethod,
 					redirect_uris: ["https://client.example/callback"],
 					grant_types: ["authorization_code", "refresh_token"],
-					scope: "openid email profile offline_access ryot:read ryot:write ryot:write:unattended",
 				});
 				expect(registered.status).toBe(201);
-				const { client_id } = yield* Schema.decodeUnknownEffect(Registration)(
+				const { client_id, client_secret } = yield* Schema.decodeUnknownEffect(Registration)(
 					yield* Effect.promise(() => registered.json()),
 				);
+				const client: Record<string, string> = { client_id };
+				if (authMethod === "none") {
+					expect(client_secret).toBeUndefined();
+				} else {
+					client.client_secret = requirePresent(
+						client_secret,
+						"Registration omitted client secret",
+					);
+				}
 				const authorize = new URL(pending.authorizationUrl);
 				authorize.searchParams.set("client_id", client_id);
 				authorize.searchParams.set("redirect_uri", "https://client.example/callback");
@@ -254,7 +265,7 @@ describe("MCP Streamable HTTP", () => {
 						headers: { "content-type": "application/x-www-form-urlencoded" },
 						body: new URLSearchParams({
 							code,
-							client_id,
+							...client,
 							grant_type: "authorization_code",
 							code_verifier: pending.codeVerifier,
 							redirect_uri: "https://client.example/callback",
@@ -289,7 +300,7 @@ describe("MCP Streamable HTTP", () => {
 						method: "POST",
 						headers: { "content-type": "application/x-www-form-urlencoded" },
 						body: new URLSearchParams({
-							client_id,
+							...client,
 							grant_type: "refresh_token",
 							resource: getMcpOAuthResource(pending.frontendOrigin),
 							refresh_token: requirePresent(
@@ -333,7 +344,7 @@ describe("MCP Streamable HTTP", () => {
 						method: "POST",
 						headers: { "content-type": "application/x-www-form-urlencoded" },
 						body: new URLSearchParams({
-							client_id,
+							...client,
 							grant_type: "refresh_token",
 							resource: getMcpOAuthResource(pending.frontendOrigin),
 							refresh_token: requirePresent(
@@ -345,5 +356,6 @@ describe("MCP Streamable HTTP", () => {
 				);
 				expect(revoked.status).toBe(400);
 			}),
-	);
+		);
+	}
 });

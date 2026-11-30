@@ -159,16 +159,10 @@ const makeHarness = Effect.fn(function* () {
 });
 
 it.live(
-	"registers only public clients, verifies consent display and requires a fresh consent ceremony",
+	"verifies consent display and requires a fresh consent ceremony",
 	() =>
 		Effect.gen(function* () {
 			const { send, cookie, register, authorize } = yield* makeHarness();
-			expect(
-				(yield* send("/oauth2/register", {
-					redirect_uris: [callback],
-					token_endpoint_auth_method: "client_secret_basic",
-				})).status,
-			).toBe(400);
 			expect((yield* register("unknown")).status).toBe(400);
 			const registered = yield* register("ryot:read offline_access");
 			expect(registered.status).toBe(201);

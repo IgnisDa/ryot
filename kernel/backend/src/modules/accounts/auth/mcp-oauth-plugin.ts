@@ -52,24 +52,11 @@ export const mcpOAuthPlugin = (origin: string): BetterAuthPlugin => ({
 	hooks: {
 		before: [
 			{
-				matcher: (ctx) =>
-					ctx.path === "/oauth2/register" ||
-					ctx.path === "/oauth2/authorize" ||
-					ctx.path === "/oauth2/create-client",
+				matcher: (ctx) => ctx.path === "/oauth2/authorize" || ctx.path === "/oauth2/create-client",
 				// oxlint-disable-next-line effecttsgo/async-function -- Better Auth middleware is Promise-native.
 				handler: createAuthMiddleware(async (ctx) => {
 					if (ctx.path === "/oauth2/create-client") {
 						throw new APIError("FORBIDDEN", { error: "access_denied" });
-					}
-					if (ctx.path === "/oauth2/register") {
-						if (Reflect.get(ctx.body ?? {}, "token_endpoint_auth_method") !== "none") {
-							throw new APIError("BAD_REQUEST", {
-								error: "invalid_client_metadata",
-								error_description:
-									"Only public clients may register (token_endpoint_auth_method: none).",
-							});
-						}
-						return undefined;
 					}
 					const state = await getOAuthProviderState();
 					const requestPath = ctx.request

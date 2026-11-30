@@ -239,7 +239,7 @@ describe("OAuth protocol enforcement", () => {
 		}),
 	);
 
-	it.live("advertises registration and rejects confidential dynamic clients", () =>
+	it.live("advertises registration and rejects machine-to-machine grants", () =>
 		Effect.gen(function* () {
 			const apiUrl = getApiUrl();
 			const discoveryResponse = yield* webRequest(
@@ -256,8 +256,8 @@ describe("OAuth protocol enforcement", () => {
 					method: "POST",
 					headers: { "content-type": "application/json" },
 					body: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({
+						grant_types: ["client_credentials"],
 						token_endpoint_auth_method: "client_secret_basic",
-						redirect_uris: ["https://client.example/callback"],
 					}),
 				},
 			);
