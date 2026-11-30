@@ -16,7 +16,7 @@ const handedOffSentence =
 
 layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 	test.effect(
-		"stages absent watches and reviews on provider parents of enabled users and clears only their parents' population",
+		"stages absent watches and reviews on provider parents, including disabled users', and clears only their parents' population",
 		() =>
 			withReservedConnection((connection) =>
 				Effect.gen(function* () {
@@ -92,6 +92,18 @@ layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 						{
 							...parent,
 							kind: "seen",
+							userId: "user-d",
+							recordId: "seen-disabled",
+							event: {
+								eventSchemaSlug: "complete",
+								occurredAt: "2024-04-03T00:00:00.000Z",
+								episode: { type: "show", seasonNumber: 2, episodeNumber: 1 },
+								properties: { dateUnknown: true, sourceRun: "seen:seen-disabled" },
+							},
+						},
+						{
+							...parent,
+							kind: "seen",
 							userId: "user-a",
 							recordId: "seen-progress",
 							event: userAEvents.seenProgress,
@@ -157,16 +169,16 @@ layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 							code: "review-episode-handed-off",
 						},
 						{
-							count: 3,
+							count: 2,
 							phase: "seen -> event",
 							code: "seen-episode-absent",
-							keys: ["seen-custom", "seen-disabled", "seen-dropped"],
+							keys: ["seen-custom", "seen-dropped"],
 						},
 						{
-							count: 4,
+							count: 5,
 							phase: "seen -> event",
 							code: "seen-episode-handed-off",
-							keys: ["seen-b", "seen-c", "seen-complete", "seen-progress"],
+							keys: ["seen-b", "seen-c", "seen-complete", "seen-disabled", "seen-progress"],
 						},
 					]);
 					expect(

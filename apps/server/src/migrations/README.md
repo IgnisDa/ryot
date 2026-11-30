@@ -217,13 +217,13 @@ Seen-history copying and description normalization each defer their table's non-
 ### History handoff
 
 A watch of a show or podcast episode missing from the parent's stored episode list cannot become an
-episode event. For a global provider parent and an enabled user, a completed or in-progress watch, or
-a review naming an absent episode or season, is staged instead: the seen and review phases write one
-Media history event per legacy row to `legacy_history_handoff` (watches keep `sourceRun: seen:<id>`),
-report it as `seen-episode-handed-off`, `review-episode-handed-off` or `review-season-handed-off`, and
-clear the parent's `populated_at`, in the phase's transaction. Dropped and on-hold rows stay
+episode event. For a global provider parent, a completed or in-progress watch, or a review naming an
+absent episode or season, is staged instead, including for disabled users: the seen and review phases
+write one Media history event per legacy row to `legacy_history_handoff` (watches keep
+`sourceRun: seen:<id>`), report it as `seen-episode-handed-off`, `review-episode-handed-off` or
+`review-season-handed-off`, and clear the parent's `populated_at`, in the phase's transaction. Dropped and on-hold rows stay
 `seen-episode-absent`, since an imported progress event would sort after their status event and
-reopen the title; custom parents and disabled users keep the `*-absent` codes too.
+reopen the title; custom parents keep the `*-absent` codes too.
 
 The table outlives the legacy tables. Once the server listens and the import workflows are registered,
 `history-handoff.ts` builds each user's Media history document from the staged rows (by parent, then
@@ -231,9 +231,11 @@ watches before reviews, then legacy ID), split at title boundaries within the up
 admits one `media-history` import run per part. That import populates each parent at `base` level,
 which creates the provider's missing episodes without announcing them, and writes the events through
 the normal import lifecycle; an episode the provider also lacks becomes an issue in the run's report.
-Once no user waits, the phase `history handoff -> import runs` reports the run count and the users
-disabled, deleted or without a resolvable Media history source, and drops the table. Migration-only
-mode leaves the table for the next normal start.
+Once no enabled user waits, the phase `history handoff -> import runs` reports the run count and the
+users disabled, deleted or without a resolvable Media history source, and removes every staged row
+except disabled users'. Those wait for the first start after the user is enabled; the table is dropped
+once no rows remain. A start whose only staged users are disabled logs them and reports nothing.
+Migration-only mode leaves the table for the next normal start.
 
 Each part's SHA-256 is its run's admission key, and its prefix names the file
 (`media-history-<sha256 prefix>.json`). A part whose key already admitted a run is skipped before
@@ -243,15 +245,15 @@ start while the other users are admitted.
 
 | Code                                     | Phase                                                        | Meaning                                                                                                                                               | Per-record detail |
 | ---------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `seen-episode-absent`                    | `seen -> event`                                              | The watched position is not in the parent's stored episode list, and the parent is custom, the user disabled, or the row dropped or on hold.          | yes               |
+| `seen-episode-absent`                    | `seen -> event`                                              | The watched position is not in the parent's stored episode list, and the parent is custom or the row dropped or on hold.                              | yes               |
 | `seen-episode-handed-off`                | `seen -> event`                                              | The watched position is not in the parent's stored episode list; the watch was staged for its user's Media history import run.                        | yes               |
 | `seen-episode-ambiguous`                 | `seen -> event`                                              | Several stored episodes claim the watched position.                                                                                                   | yes               |
 | `seen-episode-malformed`                 | `seen -> event`                                              | The legacy row stored no usable episode number.                                                                                                       | yes               |
 | `seen-consumed-on-dropped`               | `seen -> event`                                              | A legacy source list had distinct values over the item length or source count limits; detail lists stored and kept values.                            | yes               |
-| `review-episode-absent`                  | `review -> event`                                            | The reviewed position is not in the parent's stored episode list, and the parent is custom or the user disabled.                                      | yes               |
+| `review-episode-absent`                  | `review -> event`                                            | The reviewed position is not in the parent's stored episode list, and the parent is custom.                                                           | yes               |
 | `review-episode-handed-off`              | `review -> event`                                            | The reviewed position is not in the parent's stored episode list; the review was staged for its user's Media history import run.                      | yes               |
 | `review-episode-ambiguous`               | `review -> event`                                            | Several stored episodes claim the reviewed position.                                                                                                  | yes               |
-| `review-season-absent`                   | `review -> event`                                            | The reviewed season is not in the show's stored season list, and the show is custom or the user disabled.                                             | yes               |
+| `review-season-absent`                   | `review -> event`                                            | The reviewed season is not in the show's stored season list, and the show is custom.                                                                  | yes               |
 | `review-season-handed-off`               | `review -> event`                                            | The reviewed season is not in the show's stored season list; the review was staged for its user's Media history import run.                           | yes               |
 | `review-season-ambiguous`                | `review -> event`                                            | Several stored seasons claim the reviewed season number.                                                                                              | yes               |
 | `review-consumption-shared`              | `seen review -> review consumption`                          | Several seen rows named one review; the latest finished row's event became its `consumptionEventId` and this row stays unlinked.                      | yes               |
@@ -320,12 +322,14 @@ For enrichment, verify positive `entity.content_generation` values, empty `entit
 
 For the history handoff, after migration-only mode compare `legacy_history_handoff` with the
 `seen-episode-handed-off`, `review-episode-handed-off` and `review-season-handed-off` details: one
-row per detail, none for disabled users, custom parents, or dropped and on-hold rows, and no event
-for any staged row. Each staged parent must have `populated_at IS NULL`, and no other parent may lose
-it. A second migration-only run must leave the rows unchanged. After normal startup with Media
-providers configured, each user with staged rows has `media-history` import runs whose file names
-match their documents, the table is gone, and the `history handoff -> import runs` row counts those
-runs; another restart admits nothing. Check that a handed-off watch landed on the episode the
+row per detail, including disabled users' rows, none for custom parents or dropped and on-hold rows,
+and no event for any staged row. Each staged parent must have `populated_at IS NULL`, and no other
+parent may lose it. A second migration-only run must leave the rows unchanged. After normal startup
+with Media providers configured, each enabled user with staged rows has `media-history` import runs
+whose file names match their documents, only disabled users' rows remain (the table is gone when
+there are none), and the `history handoff -> import runs` row counts those runs; another restart
+admits nothing. Enable a disabled user with staged rows and restart: that user's runs are admitted
+and the table is dropped once no rows remain. Check that a handed-off watch landed on the episode the
 provider supplied, and that positions the provider lacks appear in the run's issues. Without a TMDB
 access token, startup must keep the table and log the deferral.
 

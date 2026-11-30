@@ -13,10 +13,10 @@ export const episodeLocatorSql = (alias: string) => `CASE WHEN ${alias}.kind = '
 	ELSE jsonb_build_object('type', 'podcast', 'episodeNumber', ${alias}.requested_episode::numeric) END`;
 
 // `candidates` yields `legacy_record_id`, `user_id`, `parent_entity_id` and a Media history `event`
-// for records whose parent lacks the episode or season they name. Those on a global provider parent of
-// an enabled user stay in `stagedTable` for the phase's reports and in the handoff table until their
-// import runs are admitted. Clearing `populated_at` makes that import's population an initial one,
-// which fetches the parent's current episode list from its provider.
+// for records whose parent lacks the episode or season they name. Those on a global provider parent
+// stay in `stagedTable` for the phase's reports and in the handoff table until their import runs are
+// admitted; a disabled user's runs wait until the user is enabled. Clearing `populated_at` makes that
+// import's population an initial one, which fetches the parent's current episode list from its provider.
 export const buildHistoryHandoffStagingSql = (input: {
 	candidates: string;
 	stagedTable: string;
@@ -45,8 +45,7 @@ export const buildHistoryHandoffStagingSql = (input: {
 	FROM (${input.candidates}) candidate
 	INNER JOIN "entity" parent ON parent.id = candidate.parent_entity_id
 		AND parent.user_id IS NULL AND parent.external_id IS NOT NULL
-	INNER JOIN "sandbox_provider" provider ON provider.id = parent.provider_id
-	INNER JOIN "user" owner ON owner.id = candidate.user_id AND owner.disabled_at IS NULL;
+	INNER JOIN "sandbox_provider" provider ON provider.id = parent.provider_id;
 
 	INSERT INTO "${historyHandoffTable}" (
 		"legacy_kind", "legacy_record_id", "user_id", "plugin_id", "parent_entity_id", "title",

@@ -48,7 +48,7 @@ const decodeDocument = (part: undefined | HistoryPart) =>
 layer(Layer.provideMerge(AuthRepository.layer, legacyDatabaseLayer("legacy_history_handoff")))(
 	(test) => {
 		test.effect(
-			"admits each user's history under its parts' hashes across failures, deferrals and restarts, and drops the staging once no user waits",
+			"admits each user's history under its parts' hashes across failures, deferrals and restarts, keeps disabled users' rows until they are enabled, and drops the staging once no rows remain",
 			() =>
 				withReservedConnection((connection) =>
 					Effect.gen(function* () {
@@ -68,6 +68,13 @@ layer(Layer.provideMerge(AuthRepository.layer, legacyDatabaseLayer("legacy_histo
 						const stagingPresent = () =>
 							connection.execute(
 								`SELECT to_regclass('"legacy_history_handoff"') IS NOT NULL AS "present"`,
+								[],
+								undefined,
+							);
+
+						const stagedUsers = () =>
+							connection.execute(
+								`SELECT DISTINCT "user_id" AS "userId" FROM "legacy_history_handoff" ORDER BY "user_id"`,
 								[],
 								undefined,
 							);
@@ -111,25 +118,42 @@ layer(Layer.provideMerge(AuthRepository.layer, legacyDatabaseLayer("legacy_histo
 						const resumed: Array<{ userId: string; part: HistoryPart }> = [];
 						yield* handOff(resumed, admittedOrNot("source-unavailable"));
 						expect(resumed.map(({ userId }) => userId)).toEqual(["user-a", "user-b"]);
-						expect(yield* stagingPresent()).toEqual([{ present: false }]);
-						expect(yield* handoffReports()).toEqual([
+						expect(yield* stagedUsers()).toEqual([{ userId: "user-c" }, { userId: "user-d" }]);
+						const firstReports = [
 							{ count: 1, message: "Media history import run(s) hold handed-off records" },
 							{
-								count: 1,
+								count: 2,
 								message:
-									"user(s) disabled or deleted before admission keep their handed-off records unimported",
+									"disabled user(s) keep their handed-off records staged until they are enabled and the server restarts",
 							},
 							{
 								count: 1,
 								message:
 									"user(s) without the Media history import keep their handed-off records unimported",
 							},
+						];
+						expect(yield* handoffReports()).toEqual(firstReports);
+
+						const stillDisabled: Array<{ userId: string; part: HistoryPart }> = [];
+						yield* handOff(stillDisabled, () => "admitted");
+						expect(stillDisabled).toEqual([]);
+						expect(yield* stagedUsers()).toEqual([{ userId: "user-c" }, { userId: "user-d" }]);
+						expect(yield* handoffReports()).toEqual(firstReports);
+
+						yield* connection.executeRaw(`UPDATE "user" SET "disabled_at" = NULL`, []);
+						const enabled: Array<{ userId: string; part: HistoryPart }> = [];
+						yield* handOff(enabled, () => "admitted");
+						expect(enabled.map(({ userId }) => userId)).toEqual(["user-c", "user-d"]);
+						expect(yield* stagingPresent()).toEqual([{ present: false }]);
+						expect(yield* handoffReports()).toEqual([
+							...firstReports,
+							{ count: 2, message: "Media history import run(s) hold handed-off records" },
 						]);
 
 						const restarted: Array<{ userId: string; part: HistoryPart }> = [];
 						yield* handOff(restarted, () => "admitted");
 						expect(restarted).toEqual([]);
-						expect(yield* handoffReports()).toHaveLength(3);
+						expect(yield* handoffReports()).toHaveLength(4);
 					}),
 				),
 		);

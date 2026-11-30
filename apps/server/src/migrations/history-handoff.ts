@@ -172,13 +172,18 @@ export const handOffLegacyHistory = Effect.gen(function* () {
 	const admission = yield* LegacyHistoryAdmission;
 	const users = yield* AuthRepository;
 	let runs = 0;
-	let skippedUsers = 0;
+	let deletedUsers = 0;
 	let unavailableUsers = 0;
 	let waitingUsers = 0;
+	const disabledUserIds: string[] = [];
 	for (const userId of userIds) {
 		const user = yield* users.findUserById(userId).pipe(Effect.orDie);
-		if (user?.disabledAt !== null) {
-			skippedUsers++;
+		if (!user) {
+			deletedUsers++;
+			continue;
+		}
+		if (user.disabledAt !== null) {
+			disabledUserIds.push(userId);
 			continue;
 		}
 		const currentUser = {
@@ -217,22 +222,47 @@ export const handOffLegacyHistory = Effect.gen(function* () {
 		);
 		return;
 	}
+	if (disabledUserIds.length === userIds.length) {
+		yield* Effect.logInfo(
+			`Handed-off legacy history of ${disabledUserIds.length} disabled user(s) stays staged until they are enabled; restart the server after enabling them to admit their Media history imports`,
+		);
+		return;
+	}
 	const elapsedSeconds = ((yield* Clock.currentTimeMillis) - startedAtMs) / 1000;
 	yield* withReservedConnection((connection) =>
 		Effect.gen(function* () {
 			const reportSequence = yield* getLatestReportSequence(connection);
+			yield* connection.execute(
+				`DROP TABLE IF EXISTS "_history_handoff_disabled_users"`,
+				[],
+				undefined,
+			);
+			yield* connection.execute(
+				`CREATE TEMP TABLE "_history_handoff_disabled_users" AS SELECT unnest($1::text[]) AS "user_id"`,
+				[disabledUserIds],
+				undefined,
+			);
 			yield* connection.executeRaw(
 				`DO $$
 				DECLARE started_at timestamptz := clock_timestamp() - make_interval(secs => ${elapsedSeconds});
 				BEGIN
 					${buildReportSql(handoffPhase, [
 						{ count: String(runs), message: "Media history import run(s) hold handed-off records" },
-						...(skippedUsers > 0
+						...(disabledUserIds.length > 0
 							? [
 									{
-										count: String(skippedUsers),
+										count: String(disabledUserIds.length),
 										message:
-											"user(s) disabled or deleted before admission keep their handed-off records unimported",
+											"disabled user(s) keep their handed-off records staged until they are enabled and the server restarts",
+									},
+								]
+							: []),
+						...(deletedUsers > 0
+							? [
+									{
+										count: String(deletedUsers),
+										message:
+											"user(s) deleted before admission keep their handed-off records unimported",
 									},
 								]
 							: []),
@@ -246,7 +276,12 @@ export const handOffLegacyHistory = Effect.gen(function* () {
 								]
 							: []),
 					])}
-					DROP TABLE "${historyHandoffTable}";
+					DELETE FROM "${historyHandoffTable}"
+					WHERE "user_id" NOT IN (SELECT "user_id" FROM "_history_handoff_disabled_users");
+					IF NOT EXISTS (SELECT 1 FROM "${historyHandoffTable}") THEN
+						DROP TABLE "${historyHandoffTable}";
+					END IF;
+					DROP TABLE "_history_handoff_disabled_users";
 				END $$;`,
 				[],
 			);
