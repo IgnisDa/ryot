@@ -376,38 +376,42 @@ const InputRequired = Schema.Struct({
 	}),
 });
 
+const callSessionless = (
+	request: Effect.Success<ReturnType<typeof makeHarness>>["request"],
+	tool: { readonly name: string; readonly arguments: unknown },
+	capabilities: Readonly<Record<string, unknown>>,
+	extra: { requestState?: string; inputResponses?: unknown } = {},
+) =>
+	request(
+		"tools/call",
+		"confirm-bob",
+		undefined,
+		{
+			...tool,
+			_meta: {
+				"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+				"io.modelcontextprotocol/clientCapabilities": capabilities,
+			},
+			...extra,
+		},
+		1,
+		{ "mcp-name": tool.name, "mcp-method": "tools/call", "mcp-protocol-version": "2026-07-28" },
+	).pipe(Effect.flatMap((response) => Effect.promise(() => response.text())));
+
 it.live(
 	"returns sessionless write confirmations as input requests and resumes the same execution",
 	() =>
 		Effect.gen(function* () {
 			const { calls, request } = yield* makeHarness();
-			const call = (capabilities: Readonly<Record<string, unknown>>, extra = {}) =>
-				request(
-					"tools/call",
-					"confirm-bob",
-					undefined,
-					{
-						name: "execute",
-						arguments: { code: "return 1;" },
-						_meta: {
-							"io.modelcontextprotocol/protocolVersion": "2026-07-28",
-							"io.modelcontextprotocol/clientCapabilities": capabilities,
-						},
-						...extra,
-					},
-					1,
-					{
-						"mcp-name": "execute",
-						"mcp-method": "tools/call",
-						"mcp-protocol-version": "2026-07-28",
-					},
-				).pipe(Effect.flatMap((response) => Effect.promise(() => response.text())));
+			const tool = { name: "execute", arguments: { code: "return 1;" } };
 			const required = yield* Schema.decodeEffect(Schema.fromJsonString(InputRequired))(
-				yield* call({ elicitation: { form: {} } }),
+				yield* callSessionless(request, tool, { elicitation: { form: {} } }),
 			).pipe(Effect.orDie);
 			const { requestState, inputRequests } = required.result;
 			expect(inputRequests).toEqual({ "write-0": { method: "elicitation/create" } });
-			const resumed = yield* call(
+			const resumed = yield* callSessionless(
+				request,
+				tool,
 				{ elicitation: { form: {} } },
 				{ requestState, inputResponses: { "write-0": { content: {}, action: "accept" } } },
 			);
@@ -416,8 +420,36 @@ it.live(
 				`mcp:${requestState}`,
 				`mcp:${requestState}`,
 			]);
-			expect(yield* call({})).toContain('\\"decision\\":\\"unavailable\\"');
+			expect(yield* callSessionless(request, tool, {})).toContain(
+				'\\"decision\\":\\"unavailable\\"',
+			);
 		}).pipe(Effect.scoped),
+);
+
+it.live("waits for sessionless approval before publishing a page", () =>
+	Effect.gen(function* () {
+		const published: (string | undefined)[] = [];
+		const { request } = yield* makeHarness(({ idempotencyKey }) =>
+			Effect.sync(() => {
+				published.push(idempotencyKey);
+				return { state: "completed", result: { truncated: false, value: "published" } };
+			}),
+		);
+		const tool = { name: "page_publish", arguments: { pageId: "page", expectedDraftRevision: 8 } };
+		const capabilities = { elicitation: { form: {} } };
+		const { result } = yield* Schema.decodeEffect(Schema.fromJsonString(InputRequired))(
+			yield* callSessionless(request, tool, capabilities),
+		);
+		expect(result.inputRequests).toEqual({ call: { method: "elicitation/create" } });
+		expect(published).toEqual([]);
+
+		const resumed = yield* callSessionless(request, tool, capabilities, {
+			requestState: result.requestState,
+			inputResponses: { call: { content: {}, action: "accept" } },
+		});
+		expect(resumed).toContain("published");
+		expect(published).toEqual(["mcp:" + result.requestState]);
+	}).pipe(Effect.scoped),
 );
 
 for (const action of ["cancel", "terminate"] as const) {

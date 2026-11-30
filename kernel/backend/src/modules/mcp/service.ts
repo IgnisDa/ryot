@@ -179,33 +179,39 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 									),
 								);
 								const { confirm, pending, requestState } = yield* mcpConfirmation;
-								if (requiresCallConfirmation(tool, authorization.writeAccess)) {
-									if (confirm === null) {
-										return yield* badRequest(confirmationUnavailable);
+								const outcome = yield* Effect.gen(function* () {
+									if (requiresCallConfirmation(tool, authorization.writeAccess)) {
+										if (confirm === null) {
+											return yield* badRequest(confirmationUnavailable);
+										}
+										if (!(yield* confirm("call", { kind: "tool", tool: tool.name }, args))) {
+											return yield* badRequest(changeDeclined);
+										}
 									}
-									if (!(yield* confirm("call", { kind: "tool", tool: tool.name }, args))) {
-										return yield* badRequest(changeDeclined);
-									}
-								}
-								const outcome = yield* tools.call({
-									headers,
-									resource,
-									name: tool.name,
-									arguments: args,
-									idempotencyKey: `mcp:${requestState}`,
-									confirm:
-										confirm === null
-											? null
-											: {
-													settle: () => Effect.void,
-													authorize: (write) =>
-														confirm(
-															`write-${write.index}`,
-															{ kind: "capability", capability: write.capability },
-															write.input,
-														).pipe(Effect.map(writeDecision)),
-												},
-								});
+									return yield* tools.call({
+										headers,
+										resource,
+										name: tool.name,
+										arguments: args,
+										idempotencyKey: `mcp:${requestState}`,
+										confirm:
+											confirm === null
+												? null
+												: {
+														settle: () => Effect.void,
+														authorize: (write) =>
+															confirm(
+																`write-${write.index}`,
+																{ kind: "capability", capability: write.capability },
+																write.input,
+															).pipe(Effect.map(writeDecision)),
+													},
+									});
+								}).pipe(
+									Effect.catchTag("AgentRunSuspended", () =>
+										Effect.succeed({ state: "suspended" as const }),
+									),
+								);
 								if (outcome.state === "suspended") {
 									return new McpSchema.InputRequired({ requestState, inputRequests: pending });
 								}
@@ -220,9 +226,6 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 									],
 								});
 							}).pipe(
-								Effect.catchTag("AgentRunSuspended", (): Effect.Effect<McpSchema.InputRequired> =>
-									Effect.die("MCP confirmation suspended outside an input request"),
-								),
 								Effect.catch((error) =>
 									messages
 										.errorForModel(error)
