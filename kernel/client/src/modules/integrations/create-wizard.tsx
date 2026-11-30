@@ -14,6 +14,7 @@ import {
 import { Cause, Effect, Match } from "effect";
 import { useReducer, useState } from "react";
 
+import { useTrackEvent } from "#/modules/analytics/provider";
 import { useOAuthConnect } from "#/modules/integrations/oauth-connect";
 import {
 	createIntegrationBody,
@@ -77,6 +78,7 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 	};
 	const uploadFile = useSchemaFileUpload();
 	const uploadAsset = useSchemaAssetUpload();
+	const trackEvent = useTrackEvent();
 	const create = useRyotMutation(createIntegrationMutation);
 	const [failure, setFailure] = useState<undefined | IntegrationSaveFailure>();
 	const [state, dispatch] = useReducer(wizardReducer, undefined, createWizardState);
@@ -95,6 +97,7 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 				yield* create.mutateEffect(createIntegrationBody({ values, provider })).pipe(
 					Effect.tap(() =>
 						Effect.sync(() => {
+							trackEvent("Create Integration", { provider: provider.reference.slug });
 							props.onCreated();
 							props.onClose();
 						}),

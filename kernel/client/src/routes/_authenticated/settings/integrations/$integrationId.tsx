@@ -20,6 +20,7 @@ import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { Cause, Effect, Option } from "effect";
 import { useRef, useState } from "react";
 
+import { useTrackEvent } from "#/modules/analytics/provider";
 import { AuthService } from "#/modules/auth/service";
 import { demoProtectionMessage } from "#/modules/demo-protection";
 import { IntegrationDetailView } from "#/modules/integrations/integration-detail-view";
@@ -174,6 +175,7 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 		getNextPageParam: (page, limit) =>
 			page.pageInfo.hasMore ? limit + INTEGRATION_RUNS_PAGE_SIZE : null,
 	});
+	const trackEvent = useTrackEvent();
 	const update = useRyotMutation(updateIntegrationMutation);
 	const remove = useRyotMutation(deleteIntegrationMutation);
 	const providerNames = integrationProviderNames(providers.data ?? [], t);
@@ -207,6 +209,11 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 						}),
 					})
 					.pipe(
+						Effect.tap(() =>
+							Effect.sync(() =>
+								trackEvent("Update Integration", { provider: integration.provider }),
+							),
+						),
 						Effect.catchCause((cause) =>
 							Effect.sync(() => setSaveDetail(integrationSaveFailure(Cause.squash(cause)).detail)),
 						),

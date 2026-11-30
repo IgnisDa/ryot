@@ -22,6 +22,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import { BackupsApi } from "#/api/backups";
 import { KernelHostServices } from "#/host-services";
+import { useTrackEvent } from "#/modules/analytics/provider";
 import { AuthService } from "#/modules/auth/service";
 import {
 	BACKUP_LOAD_ERROR,
@@ -154,6 +155,7 @@ function BackupsStandard() {
 		getNextPageParam: nextPageCursor,
 		getPageInput: (_, after: string | undefined) => after,
 	});
+	const trackEvent = useTrackEvent();
 	const createMutation = useRyotMutation(createBackupMutation);
 	const deleteMutation = useRyotMutation(deleteBackupMutation);
 	const { scope, runtime } = Route.useRouteContext();
@@ -191,7 +193,10 @@ function BackupsStandard() {
 				if (live !== undefined) {
 					return;
 				}
-				yield* createMutation.mutateEffect().pipe(Effect.ignoreCause);
+				yield* createMutation.mutateEffect().pipe(
+					Effect.tap(() => Effect.sync(() => trackEvent("Create Backup"))),
+					Effect.ignoreCause,
+				);
 			}),
 		);
 	};

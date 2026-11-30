@@ -8,11 +8,11 @@ import { useEffect, useMemo } from "react";
 
 import { PluginsApi } from "#/api/plugins";
 import { KernelRyotProvider } from "#/api/ryot-client-provider";
+import { AnalyticsProvider } from "#/modules/analytics/provider";
 import { protectedRouteGuard } from "#/modules/auth/route-gates";
 import { AuthService } from "#/modules/auth/service";
 import { BackgroundSubmissionsProvider } from "#/modules/background-submissions/tray";
 import { EntitlementsProvider } from "#/modules/entitlements/context";
-import { loadEntitlements } from "#/modules/entitlements/service";
 import { EntityWatchService } from "#/modules/entity-watches/service";
 import { AuthenticatedMessages } from "#/modules/i18n/authenticated-messages";
 import { usePageTitle } from "#/modules/navigation/page-title";
@@ -23,6 +23,7 @@ import { ClientPageDocumentProvider } from "#/modules/pages/documents/state";
 import { ClientPageDocumentHost } from "#/modules/pages/runtime/document-host";
 import { PluginCatalogProvider } from "#/modules/plugins/catalog/provider";
 import { PluginCatalogService } from "#/modules/plugins/catalog/service";
+import { loadPublicSettings } from "#/modules/server/public-settings";
 import { AuthenticatedShell } from "#/modules/shell/authenticated-shell";
 import { ClientStorage } from "#/persistence/storage";
 
@@ -42,12 +43,12 @@ export const Route = createFileRoute("/_authenticated")({
 	loader: ({ context, location, abortController }) =>
 		context.runtime.runPromise(
 			Effect.gen(function* () {
-				const [catalog, navigation, rememberedPluginId, entitlements] = yield* Effect.all(
+				const [catalog, navigation, rememberedPluginId, settings] = yield* Effect.all(
 					[
 						Effect.flatMap(PluginCatalogService, (service) => service.load(context.ryot)),
 						Effect.flatMap(NavigationService, (service) => service.load(context.ryot)),
 						Effect.flatMap(ClientStorage, (service) => service.getLastWorkspace(context.scope)),
-						loadEntitlements(context.server),
+						loadPublicSettings(context.server),
 					],
 					{ concurrency: "unbounded" },
 				);
@@ -62,7 +63,7 @@ export const Route = createFileRoute("/_authenticated")({
 						throw redirect({ replace: true, href: pluginPath(selected.packageId) });
 					}
 				}
-				return { catalog, navigation, entitlements, rememberedPluginId };
+				return { catalog, settings, navigation, rememberedPluginId };
 			}),
 			{ signal: abortController.signal },
 		),
@@ -115,7 +116,8 @@ function AuthenticatedLoadError() {
 }
 
 function AuthenticatedLayout() {
-	const { catalog, navigation, entitlements, rememberedPluginId } = Route.useLoaderData();
+	const { catalog, settings, navigation, rememberedPluginId } = Route.useLoaderData();
+	const { entitlements } = settings;
 	const { ryot, i18n, scope, runtime, ryotClients, hostServices } = Route.useRouteContext();
 	const { userId, serverUrl } = scope;
 	const session = runtime.runSync(AuthService).session(serverUrl).getSnapshot();
@@ -178,10 +180,17 @@ function AuthenticatedLayout() {
 								isPro={isEntitled(entitlements, "pro")}
 								initialRememberedPluginId={rememberedPluginId}
 							>
-								<ClientPageDocumentProvider>
-									<ClientPageDocumentHost />
-									<Outlet />
-								</ClientPageDocumentProvider>
+								<AnalyticsProvider
+									userId={userId}
+									runtime={runtime}
+									serverUrl={serverUrl}
+									settings={settings.umami}
+								>
+									<ClientPageDocumentProvider>
+										<ClientPageDocumentHost />
+										<Outlet />
+									</ClientPageDocumentProvider>
+								</AnalyticsProvider>
 							</AuthenticatedShell>
 						</BackgroundSubmissionsProvider>
 					</AuthenticatedMessages>
