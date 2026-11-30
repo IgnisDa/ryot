@@ -1,0 +1,83 @@
+---
+title: Workspaces and the sidebar
+description: Switch between apps and choose what appears in your sidebar.
+sidebar:
+  label: Workspaces and sidebar
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+The sidebar is how you get around Ryot. It shows one app at a time, called a **workspace**, plus
+the things you use everywhere: search, Ryo, your saved views and your collections. You can reorder
+and hide most of it.
+
+On a phone, open the sidebar with the menu button at the top of the screen.
+
+## What is in the sidebar
+
+From top to bottom:
+
+| Part                   | What it does                                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Workspace switcher** | Shows the current app, such as **Media**. Select it to switch to another app.                               |
+| **Search**             | Opens the [command center](/concepts/search).                                                               |
+| **Ask Ryo**            | Opens [Ryo](/concepts/ryo), the assistant.                                                                  |
+| **Views**              | **Home** and the views of the current workspace, such as **All Shows** or **All Workouts**.                 |
+| **Saved Views**        | Views that do not belong to one app: **All Collections**, **Calendar**, **Analytics** and views you create. |
+| **Collections**        | Your [collections](/concepts/collections). Select **+** to create one.                                      |
+| Your name              | Opens **Settings**.                                                                                         |
+
+When a section has more than seven entries, Ryot shows the first seven and a
+**Show _N_ more** button.
+
+## Switch workspaces
+
+Select the workspace switcher at the top of the sidebar and pick an app. Each entry lists the first
+few views of that app so you can tell them apart. The **Views** section and the **Home** page change
+to match the app you picked.
+
+On a computer you can also press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>
+(<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> on a Mac) to open the switcher.
+
+## Customize the sidebar
+
+<Steps>
+
+1. Open the workspace switcher and select **Customize sidebar…**. You can also hover the
+   **Views** or **Saved Views** heading and select **Edit**, or search for "Customize sidebar" in the
+   [command center](/concepts/search).
+2. Drag the handle next to an entry to move it up or down.
+3. Turn off the switch next to anything you do not want to see.
+4. Select **Save changes** (**Save** on a phone).
+
+</Steps>
+
+You can customize three sections:
+
+- **Workspaces**: the order of apps in the switcher, and which ones are shown. At least one
+  workspace must stay visible.
+- **Views**: the views of the current workspace. **Home** is always shown.
+- **Saved Views**: built-in views such as **Calendar** and any views you created.
+
+Collections are always shown and are not part of sidebar customization. Your changes are saved to
+your account, so they apply on every device.
+
+Hiding a view only removes it from the sidebar. It does not delete the view or any items in it.
+
+## Keyboard shortcuts
+
+On a computer:
+
+| Shortcut                                                       | Action                      |
+| -------------------------------------------------------------- | --------------------------- |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd>                      | Open the command center     |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>J</kbd>                      | Ask Ryo                     |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> | Open the workspace switcher |
+
+## Troubleshooting
+
+**A workspace is missing from the switcher.**
+It may be hidden. Open **Customize sidebar…** and turn it back on, or check **Settings → Plugins**.
+
+**"No workspaces enabled"**
+Every app on your account is hidden or unavailable. Open **Settings → Plugins** and show at least one.

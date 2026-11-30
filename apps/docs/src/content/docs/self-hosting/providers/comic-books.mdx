@@ -1,0 +1,42 @@
+---
+title: Comic books
+description: Set up Metron so Ryot can search for comic books, series and creators.
+sidebar:
+  order: 3
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Ryot finds comic books on [Metron](https://metron.cloud), an online comics database.
+Metron's API signs in with an ordinary Metron account, so Ryot needs that account's username and
+password.
+
+## Metron
+
+<Steps>
+
+1. Create an account on [Metron](https://metron.cloud). Consider making a separate account just for
+   Ryot, since its password is stored on your server.
+2. Add the account's username and password to your server and restart Ryot:
+
+   ```yaml title="docker-compose.yml"
+   environment:
+     - RYOT_PLUGIN__RYOT__MEDIA__METRON_USERNAME=your-username
+     - RYOT_PLUGIN__RYOT__MEDIA__METRON_PASSWORD=your-password
+   ```
+
+</Steps>
+
+Both variables are required. Metron is the only comic book provider, so without it you can only
+add comic books as [custom media](/apps/media/custom-media).
+
+### Without Metron
+
+- Comic books, comic book series and their creators cannot be searched.
+- Comic books already added from Metron stay, but cannot be refreshed.
+
+## Troubleshooting
+
+**"Metron couldn't complete the search"**
+Metron rejected the sign-in. Check that you can sign in to the Metron website with the same
+username and password.

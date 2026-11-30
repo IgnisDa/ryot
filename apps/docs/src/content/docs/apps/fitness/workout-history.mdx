@@ -1,0 +1,103 @@
+---
+title: Review and edit workouts
+description: Look back at past workouts, repeat them, correct sets and times, and delete workouts you do not want.
+sidebar:
+  label: Review and edit workouts
+  order: 3
+---
+
+import { Badge, Steps } from "@astrojs/starlight/components";
+
+Every saved workout keeps its exercises, sets, timings and records. You can look back at any of
+them, repeat one, or fix it if something was logged wrong.
+
+## Browse your workouts
+
+Open **All Workouts** in the sidebar. Each workout shows its duration, sets, volume and any
+personal records, compared with the previous time you did the same workout or template.
+
+The summary at the top covers the last 7 days, 30 days, 90 days or 12 months. It shows how many
+workouts you did, your weekly streak, your active time and your personal-best awards.
+
+Use **Filters** to find workouts by start date, exercises, number of sets, personal records, template
+or collection. See [Views](/concepts/views) for searching and filtering, and
+[Analytics](/concepts/analytics) for longer-term charts.
+
+## A workout's page
+
+Open a workout to see:
+
+- When it started and ended, its **Active duration** and **Elapsed duration**, sets, reps and
+  volume.
+- The **Session flow**: the order you did your exercises in, with planned rest.
+- Each exercise with every set you **Performed**, its planned rest and any **Records** you set, such
+  as a heaviest weight or best estimated one-rep max.
+- Your attachments and notes.
+
+**Active duration** is the time you trained, not counting pauses. **Elapsed duration** is simply the
+time from start to end. Ryot shows elapsed time when the active time is unknown, which happens with
+some imports.
+
+## Repeat a workout
+
+Select **Repeat workout** to start a new workout with the same exercises and sets. See
+[Log a workout](/apps/fitness/workouts).
+
+## Edit a past workout
+
+<Steps>
+
+1. Open the workout and select **Edit**.
+2. Change sets, numbers, set types, exercises or their order. Untick a set to remove it.
+3. Select **Save changes**.
+
+</Steps>
+
+Your personal bests are recalculated after you save. Editing keeps the workout's original start
+and end times.
+
+When editing an old workout:
+
+- Sets you leave unticked are removed when you save.
+- You can remove existing notes, photos and videos. Adding or changing them needs
+  [Pro](/self-hosting/pro-key).
+- Replacing one exercise with another needs Pro.
+
+## Fix a workout's time
+
+If you forgot to finish a workout, or logged it on the wrong day, correct its times without touching
+the sets.
+
+<Steps>
+
+1. Open the workout and choose **Adjust time** from **More workout actions**.
+2. Change the **Start time** and **End time**.
+3. For the active duration, choose **Keep** to leave it, **Set** to enter it in seconds, or
+   **Clear** to mark it unknown.
+4. Select **Save time correction**.
+
+</Steps>
+
+## Other actions
+
+**More workout actions** also has:
+
+- **Create template** <Badge text="Pro" variant="caution" />: save this workout as a reusable
+  template. See [Templates](/apps/fitness/templates).
+- **Add to collection**: add the workout to one of your [collections](/concepts/collections).
+- **Delete workout**: permanently delete the workout and its sets. Exercises, templates and
+  measurements you logged separately are kept, and your personal bests are recalculated. This
+  cannot be undone.
+
+## Troubleshooting
+
+**"This workout changed. Close and reopen Adjust time to load the saved version."**
+The workout was changed somewhere else while you were correcting it. Close the form, open it again
+and redo your change.
+
+**"Updating records…" stays for a while.**
+Ryot is recalculating personal bests after a change. The workout's numbers are already saved; the
+records appear once processing finishes.
+
+**"Deletion could not be confirmed."**
+The connection dropped while deleting. Select **Retry deletion** to check and finish safely.

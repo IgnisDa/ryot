@@ -1,0 +1,246 @@
+---
+title: Integrations
+description: Keep Ryot in step with the apps and servers you already use, automatically, with webhook, scheduled and push integrations.
+sidebar:
+  order: 1
+  label: Overview
+---
+
+import { Aside, Badge, Card, CardGrid, LinkCard, Steps } from "@astrojs/starlight/components";
+
+An integration connects Ryot to another app so your library stays up to date without you lifting a
+finger: what you watch in Plex, read in Komga or play on Spotify shows up in Ryot on its own.
+Integrations run on your Ryot server, either when the other app sends something or on a schedule.
+
+To bring over your past history in one go, use an [import](/importing/overview) instead. Many people
+do both: import their history once, then add an integration for everything after that.
+
+## The three kinds
+
+Every integration works in one of three ways. Ryot shows the kind as a badge next to each
+integration.
+
+<CardGrid>
+  <Card title="Webhook (sink)" icon="download">
+    The other app sends each play to Ryot as it happens. Ryot gives you a private address (a webhook
+    URL) to paste into the other app.
+  </Card>
+  <Card title="Scheduled (yank)" icon="clock">
+    Ryot checks the other app regularly, every five minutes by default, and brings across what is
+    new.
+  </Card>
+  <Card title="Push" icon="external">
+    Ryot sends changes out to the other app, such as adding a movie to Radarr when you add it to a
+    collection.
+  </Card>
+</CardGrid>
+
+## Connect a service
+
+<Steps>
+
+1. Open **Settings → Integrations** and select **Connect a service**.
+2. Under **Choose a service**, pick the app. Services that need something set up on your server
+   first say so in the list.
+3. Under **Provide the details**, fill in what the app needs, such as its address and an API key.
+   Below that, **How Ryot syncs it** holds the [common settings](#common-settings).
+4. Select **Continue**, check the summary under **Review and connect**, then select **Connect**.
+5. For a webhook integration, open it from the list under **Connected** and copy its **Webhook
+   URL** into the other app. The page for each service explains where.
+
+</Steps>
+
+Each service's page below has the exact steps and what it needs.
+
+### Common settings
+
+Every integration has these settings under **How Ryot syncs it**:
+
+| Setting                          | What it does                                                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Disabled**                     | Pauses this integration. It keeps its settings but stops processing.                                           |
+| **Name**                         | An optional name, handy when you have two of the same kind.                                                    |
+| **Disable on continuous errors** | Turns the integration off by itself after it keeps failing. See [When things go wrong](#when-things-go-wrong). |
+| **Minimum progress**             | Progress below this percentage is ignored. Default 2.                                                          |
+| **Maximum progress**             | Progress above this percentage counts as finished. Default 95.                                                 |
+
+The progress settings let you ignore an accidental few seconds of playback, and treat a movie as
+watched when you skip the end credits. Push integrations and the Data webhook do not have them.
+
+## Manage your integrations
+
+- **Sync now:** select **Sync all** above your integrations to run every active scheduled
+  integration right away. Webhook and push integrations already react as things happen.
+- **Pause one integration:** open it, turn on **Disabled** and select **Save changes**.
+- **Pause everything:** turn on **Pause integrations** at the top of the page. This stops all
+  integration processing for your account until you turn it off again.
+- **See what it did:** open an integration to see its **Recent runs**. Each run opens a report like an
+  [import report](/importing/overview#read-the-import-report), with what was added and anything that
+  failed.
+- **Delete:** open the integration, select **Integration actions** and then **Delete integration**.
+  It stops syncing and its settings are removed. Anything it already added stays in your library.
+
+## When things go wrong
+
+A run fails when Ryot cannot finish it, for example because the other app is unreachable or a token
+has expired. Single records that could not be matched do not fail the run; they show up as issues
+in its report.
+
+With **Disable on continuous errors** turned on (it is off by default), Ryot turns the integration
+off by itself after its last five runs have all failed, and sends you a notification that it was
+disabled. Set up a [notification channel](/concepts/notifications) to receive it. Fix the cause,
+then turn off **Disabled** to start again. Cancelled runs do not count as failures.
+
+While an integration, or all integrations, are paused, webhooks that arrive are recorded as failed
+runs ("Integration paused") and their data is not added.
+
+## Sink integrations
+
+Sink integrations are shown with a **Webhook** badge. The other app sends data to Ryot at a private
+address that looks like this:
+
+```txt
+https://<your-ryot-address>/_i/<secret-token>
+```
+
+<Aside type="caution" title="Keep webhook URLs private">
+  The random token at the end of the address is the only thing that protects it. Anyone with the URL
+  can add data to your account. If one leaks, delete the integration and create a new one.
+</Aside>
+
+- Ryot accepts webhook bodies sent as `application/json` or `multipart/form-data`, and rejects other
+  content types.
+- If an integration still needs setup on the server when a webhook arrives, Ryot holds the delivery
+  for up to seven days and processes it once setup is complete. Its report shows **Waiting for
+  setup** and what is missing. After seven days the delivery expires; fix the setup and send it
+  again. Held deliveries do not count as failures.
+
+<CardGrid>
+  <LinkCard
+    title="Plex Sink"
+    description="Record what you watch on Plex as you watch it."
+    href="/integrations/plex-sink"
+  />
+  <LinkCard
+    title="Jellyfin Sink"
+    description="Record what you watch on Jellyfin as you watch it."
+    href="/integrations/jellyfin-sink"
+  />
+  <LinkCard
+    title="Emby"
+    description="Record what you watch on Emby as you watch it."
+    href="/integrations/emby"
+  />
+  <LinkCard
+    title="Kodi"
+    description="Record movies and episodes you play in Kodi."
+    href="/integrations/kodi"
+  />
+  <LinkCard
+    title="Ryot Browser Extension"
+    description="Record what you watch on streaming sites. Pro."
+    href="/integrations/ryot-browser-extension"
+  />
+  <LinkCard
+    title="Data webhook"
+    description="Send Ryot's general JSON format from your own scripts."
+    href="/importing/data-json#send-a-webhook"
+  />
+</CardGrid>
+
+## Yank integrations
+
+Yank integrations are shown with a **Scheduled** badge. Ryot checks each active one every five
+minutes by default. Your administrator can change this with `SCHEDULER_FREQUENT_CRON_JOBS_SCHEDULE`
+(see [Configuration](/self-hosting/configuration)). A scheduled check skips an integration until its
+setup is complete.
+
+<CardGrid>
+  <LinkCard
+    title="Plex Yank"
+    description="Record watched items and mirror owned copies from Plex."
+    href="/integrations/plex-yank"
+  />
+  <LinkCard
+    title="Jellyfin inventory"
+    description="Mirror the movies and episodes you own on Jellyfin."
+    href="/integrations/jellyfin-inventory"
+  />
+  <LinkCard
+    title="Emby inventory"
+    description="Mirror the movies and episodes you own on Emby."
+    href="/integrations/emby-inventory"
+  />
+  <LinkCard
+    title="Audiobookshelf"
+    description="Keep in-progress audiobooks, ebooks and podcasts in step."
+    href="/integrations/audiobookshelf"
+  />
+  <LinkCard
+    title="Komga"
+    description="Keep in-progress comics, manga and books in step."
+    href="/integrations/komga"
+  />
+  <LinkCard
+    title="AniList"
+    description="Follow your AniList anime and manga list. Pro."
+    href="/integrations/anilist"
+  />
+  <LinkCard
+    title="Spotify"
+    description="Record songs you finish on Spotify. Pro."
+    href="/integrations/spotify"
+  />
+  <LinkCard
+    title="YouTube Music"
+    description="Record songs from your YouTube Music history. Pro."
+    href="/integrations/youtube-music"
+  />
+</CardGrid>
+
+## Push integrations
+
+Push integrations are shown with a **Push** badge. They act when something changes in your Ryot
+library. Push integrations have no run history; if the other app cannot be reached, the change is
+not sent again.
+
+<CardGrid>
+  <LinkCard
+    title="Radarr"
+    description="Send movies you add to chosen collections to Radarr."
+    href="/integrations/radarr"
+  />
+  <LinkCard
+    title="Sonarr"
+    description="Send shows you add to chosen collections to Sonarr."
+    href="/integrations/sonarr"
+  />
+  <LinkCard
+    title="Jellyfin Push"
+    description="Mark movies and shows as played in Jellyfin when you finish them in Ryot. Pro."
+    href="/integrations/jellyfin-push"
+  />
+</CardGrid>
+
+## Pro integrations
+
+These integrations need [Ryot Pro](/self-hosting/pro-key):
+
+- [Ryot Browser Extension](/integrations/ryot-browser-extension) <Badge text="Pro" variant="caution" />
+- [AniList](/integrations/anilist) <Badge text="Pro" variant="caution" />
+- [Spotify](/integrations/spotify) <Badge text="Pro" variant="caution" />
+- [YouTube Music](/integrations/youtube-music) <Badge text="Pro" variant="caution" />
+- [Jellyfin Push](/integrations/jellyfin-push) <Badge text="Pro" variant="caution" />
+
+## Troubleshooting
+
+**A service says "Set … on your server."** The integration needs a key or token that only the
+server administrator can set. The page for that service names it; see
+[Configuration](/self-hosting/configuration) for how to set it. Then select **Check setup again**.
+
+**Nothing arrives from a webhook integration.** Open the integration and check **Recent runs**. If
+there are no runs at all, the other app is not reaching Ryot: check the webhook URL and that the
+other app can reach your Ryot address. If runs show issues, open them to see why.
+
+**A scheduled integration shows "Never synced".** Select **Sync all**, then open the integration and
+check its latest run.

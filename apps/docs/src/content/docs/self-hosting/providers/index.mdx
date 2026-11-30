@@ -1,0 +1,117 @@
+---
+title: Metadata providers
+description: Which metadata providers work out of the box, which need credentials, and what each one unlocks.
+sidebar:
+  label: Overview
+  order: 0
+---
+
+import { Aside, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+The Media app gets titles, artwork, cast and episodes from online databases called **providers**.
+Many work out of the box. Others ask you to register for a free API key first, which you add to your
+server once and everyone on it can then use.
+
+These pages are for the person who runs the Ryot server. If someone else runs yours, ask them to
+add the providers you need.
+
+## What works without setup
+
+These need no credentials:
+
+| Provider                       | Used for                    |
+| ------------------------------ | --------------------------- |
+| OpenLibrary                    | Books                       |
+| AniList                        | Anime and manga             |
+| MangaUpdates                   | Manga                       |
+| Audible                        | Audiobooks                  |
+| iTunes                         | Podcasts                    |
+| MusicBrainz, YouTube Music     | Music                       |
+| VNDB                           | Visual novels               |
+| TVmaze                         | Air times for show episodes |
+| Free Exercise DB (Fitness app) | Exercises                   |
+
+## What needs credentials
+
+| Provider     | Unlocks                                                                                   | Guide                                                        |
+| ------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| TMDB         | Movies, shows, trending, "Where to watch", and matching for many imports and integrations | [Movies and shows](/self-hosting/providers/movies-and-shows) |
+| TVDB         | Movies and shows from TVDB                                                                | [Movies and shows](/self-hosting/providers/movies-and-shows) |
+| Hardcover    | Books and book series from Hardcover, and Hardcover imports                               | [Books](/self-hosting/providers/books)                       |
+| Google Books | Books from Google Books                                                                   | [Books](/self-hosting/providers/books)                       |
+| Metron       | Comic books and comic book series                                                         | [Comic books](/self-hosting/providers/comic-books)           |
+| MyAnimeList  | Anime and manga from MyAnimeList, and MyAnimeList imports                                 | [Anime and manga](/self-hosting/providers/anime-and-manga)   |
+| Listen Notes | Podcasts from Listen Notes                                                                | [Podcasts](/self-hosting/providers/podcasts)                 |
+| IGDB         | Video games and collections from IGDB, and IGDB imports                                   | [Video games](/self-hosting/providers/video-games)           |
+| GiantBomb    | Video games from GiantBomb, and Grouvee imports                                           | [Video games](/self-hosting/providers/video-games)           |
+| Spotify      | Music from Spotify, Spotify imports and the Spotify integration                           | [Music](/self-hosting/providers/music)                       |
+| Trakt        | Importing a Trakt profile or public list                                                  | [Trakt](/self-hosting/providers/trakt)                       |
+
+<Aside type="tip" title="Start with TMDB">
+  If you set up only one provider, make it TMDB. Without it there is no way to search for movies and
+  shows unless you also set up TVDB, and many imports and integrations, such as Plex, Jellyfin,
+  Emby, Kodi, Trakt, IMDb, Netflix and the browser extension, use TMDB to recognise what you
+  watched.
+</Aside>
+
+The [AniList integration](/integrations/anilist), which syncs your AniList lists, needs its own
+AniList app. Its guide covers the setup.
+
+## How to add credentials
+
+Each guide ends with one or two environment variables. Add them to the `ryot` service, then restart
+Ryot:
+
+```yaml title="docker-compose.yml" ins={4-5}
+services:
+  ryot:
+    environment:
+      - RYOT_PLUGIN__RYOT__MEDIA__TMDB_ACCESS_TOKEN=your-token
+      - RYOT_PLUGIN__RYOT__MEDIA__TVDB_API_KEY=your-key
+```
+
+Every Media variable starts with `RYOT_PLUGIN__RYOT__MEDIA__`. The full list is in
+[Configuration](/self-hosting/configuration). Keys and secrets are hidden wherever Ryot shows its
+configuration.
+
+## What people see when a provider is missing
+
+The provider still appears in the search window, but searching it shows "TMDB isn't configured on
+this server" (with that provider's name) and names the setting an administrator needs to add. Other
+providers for the same type keep working.
+
+Titles that were already added from that provider stay in everyone's library, but cannot be
+refreshed until the credentials are back.
+
+## Guides
+
+<CardGrid>
+  <LinkCard
+    title="Movies and shows"
+    description="TMDB and TVDB."
+    href="/self-hosting/providers/movies-and-shows"
+  />
+  <LinkCard
+    title="Books"
+    description="Hardcover and Google Books."
+    href="/self-hosting/providers/books"
+  />
+  <LinkCard title="Comic books" description="Metron." href="/self-hosting/providers/comic-books" />
+  <LinkCard
+    title="Anime and manga"
+    description="MyAnimeList."
+    href="/self-hosting/providers/anime-and-manga"
+  />
+  <LinkCard title="Podcasts" description="Listen Notes." href="/self-hosting/providers/podcasts" />
+  <LinkCard
+    title="Video games"
+    description="IGDB and GiantBomb."
+    href="/self-hosting/providers/video-games"
+  />
+  <LinkCard title="Music" description="Spotify." href="/self-hosting/providers/music" />
+  <LinkCard
+    title="Trakt"
+    description="Trakt profile and list imports."
+    href="/self-hosting/providers/trakt"
+  />
+</CardGrid>

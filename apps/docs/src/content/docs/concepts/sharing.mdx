@@ -1,0 +1,126 @@
+---
+title: Share pages with a link
+description: Publish a read-only page of a collection, saved view or custom page that anyone with the link can open.
+sidebar:
+  label: Sharing
+  badge:
+    text: Pro
+    variant: caution
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Sharing turns a collection, a saved view or one of your own [pages](/concepts/pages) into a read-only
+web page. Anyone with the link can open it without a Ryot account, and nobody can change your data
+through it. Ryot calls each shared page a **publication**.
+
+Creating publications and links, editing and refreshing them needs [Ryot Pro](/self-hosting/pro-key).
+Without Pro, links you already created keep working, and you can still preview, revoke links, stop
+sharing and delete.
+
+## Share a collection or saved view
+
+<Steps>
+
+1. Open the collection or saved view, open its menu and choose **Share**.
+2. Check the **Title**. Turn on **Show my name to visitors** if you want your name on the page.
+3. Pick a **Mode** (see [Live or snapshot](#live-or-snapshot)).
+4. Choose **Publish and create link**.
+5. Copy the link, or use your phone's share sheet. **The link is shown only once.**
+
+</Steps>
+
+Visitors see the items and their details, but never your activity, ratings or other collections.
+
+Choose **Share** again later to see the publication's status, manage its links, or choose
+**Preview as visitor** to see exactly what visitors see.
+
+## Live or snapshot
+
+|                          | **Live**                                   | **Snapshot**                                      |
+| ------------------------ | ------------------------------------------ | ------------------------------------------------- |
+| What visitors see        | Your current data, every time they open it | Results frozen at the moment you published        |
+| How much                 | Everything, with **Load more**             | Only the first page of results                    |
+| Search, filters, sorting | Available                                  | Not available                                     |
+| Opening individual items | Available                                  | Not available                                     |
+| Updating it              | Automatic                                  | Choose **Refresh** in **Settings → Publications** |
+
+Pick **Snapshot** when you want a page to stay exactly as it is, for example a "Best of 2026" list.
+A snapshot must fit within the server's size limit (about 2 MB); a large collection may only work as
+**Live**.
+
+## Manage links
+
+Each publication can have several links, so you can give different people their own link and revoke
+one without affecting the others.
+
+Open **Settings → Publications** (or choose **Share** on the collection or view) and:
+
+- **Add a link:** choose **New link**, fill in **Who is it for?** (for example "Family"), optionally
+  set **Expires on**, then choose **Create link**. Copy it right away; it is shown only once.
+- **See activity:** each link shows when it was created, when it expires and when it was last opened.
+- **Revoke a link:** choose **Revoke** next to it. People using that link lose access; other links keep
+  working.
+
+## Share a custom page
+
+You can also share a [page](/concepts/pages) you built yourself or with [Ryo](/concepts/ryo).
+
+<Steps>
+
+1. Open **Settings → Publications** and choose **New publication**.
+2. Under **Page**, choose one of your published pages.
+3. Enter a **Title**, an optional **Description**, and choose whether to show your name.
+4. Pick a **Mode**.
+5. Give each of the page's arguments a value. Turn on **Visitors can change** for any argument you
+   want visitors to set themselves (not available for snapshots).
+6. Choose **Publish**, then create a link.
+
+</Steps>
+
+After saving a page in a Ryo conversation, you can also choose **Share** right there.
+
+<Aside type="caution" title="Think before letting visitors change arguments">
+  A custom page reads your data with whatever values visitors choose. Ryot marks risky arguments:
+  **Visitors could read any of your items by ID** and **Visitors could enter any text**. Leave those
+  locked unless you are comfortable with anyone who has the link reading that data.
+</Aside>
+
+## Change or stop sharing
+
+In **Settings → Publications**, each publication offers:
+
+- **Preview**: open it as a visitor would see it.
+- **Refresh**: republish with current data and the latest page code. Use this to update a snapshot.
+- **Edit**: change the title, mode or arguments, then choose **Save and republish**.
+- **Stop sharing**: every link stops working immediately. A stopped publication cannot be shared
+  again; create a new one instead.
+- **Delete**: remove the publication and all its links for good.
+
+## What the status means
+
+A publication shows **Ready** when visitors can open it. **Needs attention** means something it
+depends on has changed:
+
+- **source is unavailable**: the collection or saved view was deleted or can no longer be shared.
+- **page is unavailable**: the custom page was deleted or unpublished.
+- **a page dependency is unavailable**: an app or plugin the page needs is missing.
+- **check the bound arguments**: an argument value no longer fits the page.
+- **snapshot exceeds the server size limit**: switch to **Live** or share fewer items.
+
+## Troubleshooting
+
+**A visitor sees "Link needed" or is asked to open the link again.**
+Visiting through a link starts a session that lasts about an hour. After that, the visitor must open
+the full link you sent them again. Make sure they copied all of it, including the part after `#`.
+
+**A visitor sees "Link expired" or "Link revoked".**
+Create a new link for them under **Manage links**.
+
+**Everyone sees "Sharing disabled".**
+The server administrator has turned sharing off with `SERVER_DISABLE_PUBLICATIONS`. Your
+publications are kept and work again when it is turned back on. See
+[Configuration](/self-hosting/configuration).
+
+**Do backups include my shared pages?**
+Backups include your publications but not their links. After restoring a backup, create new links.

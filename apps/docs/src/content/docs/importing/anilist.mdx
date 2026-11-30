@@ -1,0 +1,52 @@
+---
+title: AniList
+description: Import your AniList anime and manga lists, progress, scores, reviews, favorites and custom lists from a GDPR data download.
+sidebar:
+  order: 10
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Bring over your AniList anime and manga lists in one go: each entry's status, how far you got
+(episodes, or chapters and volumes), your score and notes, your written reviews, your favorites and
+your custom lists. AniList does not include a watch history in the download, so Ryot records where
+you are now, not each episode you watched along the way.
+
+<Aside type="tip">
+  Want Ryot to follow your AniList list from now on? Set up the [AniList
+  integration](/integrations/anilist) as well. It keeps your current progress in step but does not
+  bring over scores, notes or custom lists, so run this import first.
+</Aside>
+
+## Before you start
+
+- You need the GDPR data download from AniList (a `.json` file).
+- You need to know the timezone your AniList account uses, so dates come across correctly.
+- Your Ryot server needs a TMDB access token, like every media import. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your lists
+
+<Steps>
+
+1. Sign in to AniList and open your [account settings](https://anilist.co/settings/account).
+2. Under **GDPR Data Download**, select **Download** and save the `.json` file.
+3. In Ryot, open **Settings → Import data**, select **Start an import** and choose **AniList**.
+4. Upload the file under **AniList export** and pick your **Timezone**.
+5. Select **Continue**, then **Start import**.
+
+</Steps>
+
+## What gets imported
+
+| In AniList                                             | In Ryot                                           |
+| ------------------------------------------------------ | ------------------------------------------------- |
+| Episode, chapter and volume progress                   | Your current position in each anime or manga      |
+| Watching/Reading, Completed, Planning, Paused, Dropped | In progress, Completed, Backlog, On hold, Dropped |
+| Score and notes                                        | A review; scores are already out of 100           |
+| Written reviews                                        | Reviews, with the summary above the text          |
+| Favorites                                              | A **Favorite** collection                         |
+| Custom lists                                           | Collections with the same name, created if needed |
+
+Completed entries get a completion with an unknown date, because the download does not say when you
+finished.

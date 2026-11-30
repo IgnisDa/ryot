@@ -1,0 +1,121 @@
+---
+title: What are plugins?
+description: What plugins add to Ryot, the difference between system and private plugins, and how Ryot keeps them in check.
+sidebar:
+  label: What are plugins?
+---
+
+import { Aside, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+Ryot on its own does not know what a movie, a book or a squat is. **Plugins** teach it. Almost
+everything you track in Ryot comes from a plugin: [Media](/apps/media) and [Fitness](/apps/fitness)
+are plugins too. You can also install plugins made by other people, or build your own.
+
+In the app, a plugin usually shows up as a **workspace**: its own area of the sidebar that you pick
+from the [workspace switcher](/concepts/sidebar). Ryot also calls plugins **apps**.
+
+## What a plugin can add
+
+A plugin can bring any mix of these:
+
+| What                    | Example from the built-in plugins                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| Kinds of items          | Movie, Show and Book; Exercise and Workout                                             |
+| History for those items | Watching an episode, logging a set, taking a measurement                               |
+| Links between items     | The episodes of a show, the exercises in a workout                                     |
+| Screens                 | A workspace home, item pages, editors such as the workout logger                       |
+| Views                   | **All Workouts**, **All Shows** and the other views in the sidebar                     |
+| Ways to add items       | Searching online sources for metadata, [imports](/importing/overview) from other apps  |
+| Integrations            | Scrobbling from Plex or Jellyfin, see [Integrations](/integrations/overview)           |
+| Actions                 | **Log measurement**, which its screens, [Ryo](/concepts/ryo) and AI tools can run      |
+| Settings                | Its own section under **Settings → Plugin preferences**                                |
+| Extras                  | Calendar entries, analytics sections, notifications, automations that react to changes |
+
+## System plugins and private plugins
+
+Every plugin on your account is one of two kinds. **Settings → Plugins** shows which is which.
+
+|                         | System plugins                                     | Private plugins                                                |
+| ----------------------- | -------------------------------------------------- | -------------------------------------------------------------- |
+| Examples                | Media, Fitness                                     | Anything you install yourself                                  |
+| Where they come from    | Shipped with the Ryot server                       | A `.zip` archive you upload                                    |
+| Who can use them        | Everyone on the server                             | Only your account                                              |
+| Installing and updating | Automatic: they update when the server is upgraded | You do it, from **Settings → Plugins**                         |
+| What you can do         | Hide or show them, change their preferences        | Hide, configure, update or uninstall them                      |
+| Needs Pro               | No                                                 | Installing and updating need [Ryot Pro](/self-hosting/pro-key) |
+
+See [Install a private plugin](/plugins/installing) for the steps.
+
+## How Ryot keeps plugins in check
+
+A plugin is code, so it helps to know what Ryot does and does not protect you from.
+
+**What Ryot does:**
+
+- **Screens run in an isolated frame.** A plugin's screens cannot see the rest of the Ryot app,
+  your login session or your browser's storage. They can only ask Ryot to do things through a fixed
+  set of requests, such as "run this query" or "run this action".
+- **Server-side code runs in a sandbox.** Each run starts in a fresh, isolated JavaScript engine
+  with no direct access to files, the database or the network. Everything it does goes through
+  Ryot, which limits how long it runs, how much memory it uses and how many requests it makes. In
+  the official Docker image, the operating system locks the sandbox down as well.
+- **Ryot checks every change.** A plugin does not write to the database. It hands Ryot the changes
+  it wants to make, and Ryot checks them against the plugin's own data types and the permissions
+  of the person it is running for, then saves all of them or none of them.
+- **Your local network is off limits by default.** Plugins cannot reach addresses on your home or
+  office network unless the server administrator allows them, see
+  [Private network access](/self-hosting/configuration#private-network-access).
+- **You review before you install.** Ryot checks an archive before installing it, then shows you the
+  plugin's name, version, package ID and every action it can perform, marked **Read-only**,
+  **Changes data** or **Can delete data**.
+
+**What Ryot does not do:**
+
+- **It does not limit a plugin to "its own" data.** A plugin you install works with your account's
+  access. It can read all of your data in Ryot, change and delete it, and contact any server on the
+  internet.
+- **It does not verify who made a plugin.** A plugin's name and package ID are labels its author
+  chose, not proof of who published it.
+
+So install a private plugin only when you trust the person who made it, just as you would with a
+browser extension.
+
+<Aside type="tip" title="Several people on one server?">
+  Each person's private plugins are visible only to them. If people who do not trust each other
+  share a server, the administrator can also run each person's plugin code in separate processes
+  with the `SANDBOX_PER_USER_SIDECARS` setting, see [Configuration](/self-hosting/configuration).
+</Aside>
+
+## Plugin or page?
+
+A [page](/concepts/pages) is a lighter way to add a screen of your own. Choose the one that fits:
+
+- **Use a page** when you want one screen built on the data you already have, such as a dashboard
+  of this month's workouts. Ryo can write it for you, and you never need to install anything.
+- **Use a plugin** when you want to track a new kind of thing, add several screens, import from
+  another app, connect a service or add your own settings.
+
+## Next steps
+
+<CardGrid>
+  <LinkCard
+    title="Install a private plugin"
+    description="Add a plugin to your account from a .zip archive."
+    href="/plugins/installing"
+  />
+  <LinkCard
+    title="Build your first plugin"
+    description="Make, build and install a small working plugin."
+    href="/plugins/authoring/quick-start"
+  />
+  <LinkCard
+    title="How plugins work"
+    description="The parts of a plugin, explained for developers."
+    href="/plugins/authoring/how-plugins-work"
+  />
+  <LinkCard
+    title="Plugin reference"
+    description="The complete rules and limits for plugin authors."
+    href="/plugins/reference"
+  />
+</CardGrid>

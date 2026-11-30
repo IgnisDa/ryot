@@ -1,0 +1,49 @@
+---
+title: MyAnimeList
+description: Import your MyAnimeList anime and manga lists, progress, scores and status into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over your MyAnimeList anime list, manga list or both: each entry's status, how many episodes
+or chapters (and volumes) you got through, your score, and your start and finish dates. Ryot records
+your current position, not a separate entry for every episode.
+
+## Before you start
+
+- You need the anime export, the manga export, or both, from MyAnimeList. They download as `.xml.gz`
+  files; you can upload them as they are or after unzipping them to `.xml`.
+- Your Ryot server needs a MyAnimeList client ID, because Ryot looks each title up on MyAnimeList.
+  See [Anime and manga](/self-hosting/providers/anime-and-manga).
+- Your Ryot server also needs a TMDB access token, like every media import. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your lists
+
+<Steps>
+
+1. Sign in to MyAnimeList and open the [export page](https://myanimelist.net/panel.php?go=export).
+2. Export your anime list and your manga list, and save both files.
+3. In Ryot, open **Settings → Import data**, select **Start an import** and choose **MyAnimeList**.
+4. Upload your files under **Anime export** and **Manga export**. You need at least one of them.
+5. Select **Continue**, then **Start import**.
+
+</Steps>
+
+## What gets imported
+
+| In MyAnimeList                              | In Ryot                                          |
+| ------------------------------------------- | ------------------------------------------------ |
+| Episodes watched, chapters and volumes read | Your current position in each title              |
+| Watching / Reading                          | In progress                                      |
+| Completed                                   | Completed, on your finish date when there is one |
+| Plan to Watch / Plan to Read                | Backlog                                          |
+| On-Hold                                     | On hold                                          |
+| Dropped                                     | Dropped                                          |
+| Score                                       | A review; a 10 becomes 100                       |
+
+## Troubleshooting
+
+**Every title fails to load details.** Check that the MyAnimeList client ID is set on your server.

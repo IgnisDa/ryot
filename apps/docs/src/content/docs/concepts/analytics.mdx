@@ -1,0 +1,62 @@
+---
+title: Analytics
+description: Charts and tables of your activity over any period, with comparisons.
+---
+
+import { Badge } from "@astrojs/starlight/components";
+
+**Analytics** turns your activity into charts: how much you watched, read and played, or how often
+and how hard you trained. Open it from **Saved Views** in the sidebar.
+
+## Sections
+
+Each app adds its own section. Use the tabs at the top to switch between **Media** and **Fitness**.
+Each section offers its own charts, and some offer extra tabs such as Fitness **Rankings**.
+
+Some charts can switch between **Chart** and **Table**, and some let you select a bar or point to
+see the records behind it.
+
+## Choose a date range
+
+Use the controls at the top of the page:
+
+- **Range**: the period to look at. The default is **Last 30 days**.
+- **Compare**: **Previous period** shows how the range compares with the period just before it.
+  Choose **Off** to hide the comparison.
+- **Group by**: **Auto**, **Day**, **Week**, **Month** or **Year**. When a range is too long for the
+  chosen grouping, Ryot groups by a larger unit and tells you so.
+
+These ranges are available to everyone:
+
+- **Last 7 days** and **Last 30 days**
+- **This week** and **Previous week**
+
+These need Pro <Badge text="Pro" variant="caution" />:
+
+- **Last 90 days** and **Last 365 days**
+- **This month**, **Previous month**, **This year** and **Previous year**
+- **All time**
+- **Custom dates**, where you pick a **Start date** and **End date** and select **Apply dates**
+
+## Time zone and weeks
+
+Analytics uses your **Reporting time zone** to decide which day an activity belongs to, and your
+**First day of the week** for weekly ranges. The time zone is shown under the controls. Select
+**Change** to open [Preferences](/concepts/preferences).
+
+## Save a report as an image <Badge text="Pro" variant="caution" />
+
+Select **Save image** to save the current report as a picture you can share. If Ryot says the
+report is too large, select fewer rows or a smaller report first.
+
+## Troubleshooting
+
+**"No analytics available"**
+None of the apps on your account report analytics. Check that Media or Fitness is shown in
+**Settings → Plugins**.
+
+**A range option or Save image is greyed out.**
+It needs Pro. See [Pro key](/self-hosting/pro-key).
+
+**Numbers look shifted by a day.**
+Check your **Reporting time zone** in [Preferences](/concepts/preferences).

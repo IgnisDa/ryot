@@ -1,0 +1,79 @@
+---
+title: AniList
+description: Have Ryot follow your AniList anime and manga list, keeping status and progress in step.
+sidebar:
+  badge:
+    text: Pro
+    variant: caution
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+The AniList integration has Ryot check your AniList account regularly and copy across the current
+state of your anime and manga lists: status, episode or chapter and volume progress, rewatch count,
+and start and finish dates. This integration needs [Ryot Pro](/self-hosting/pro-key).
+
+It follows your list from now on. Scores, notes and custom lists are not synced; bring those over
+once with the [AniList import](/importing/anilist), ideally before you connect this integration.
+
+## Before you start
+
+Your server administrator needs to register Ryot with AniList once:
+
+<Steps>
+
+1. Open [AniList developer settings](https://anilist.co/settings/developer) and create a client.
+2. Set its redirect URL to exactly:
+
+   ```txt
+   <FRONTEND_URL>/api/oauth-connections/providers/ryot/media/anilist/callback
+   ```
+
+   Replace `<FRONTEND_URL>` with the value of `FRONTEND_URL` on your Ryot server.
+
+3. Set `RYOT_PLUGIN__RYOT__MEDIA__ANILIST_CLIENT_ID` and
+   `RYOT_PLUGIN__RYOT__MEDIA__ANILIST_CLIENT_SECRET` on the Ryot server to the client's ID and
+   secret, and restart Ryot.
+
+</Steps>
+
+The server also needs Ryot Pro and a TMDB access token. See
+[Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **AniList**.
+2. Under **AniList account**, select **Connect** and approve Ryot in the AniList window that opens.
+   If nothing opens, allow pop-ups for Ryot.
+3. Turn off **Sync anime** or **Sync manga** if you only want one of them.
+4. Select **Continue**, then **Connect**.
+
+</Steps>
+
+<Aside type="caution" title="Full account access">
+  AniList does not offer limited permissions, so connecting gives Ryot full access to your AniList
+  account. Ryot only reads your lists.
+</Aside>
+
+## What gets synced
+
+- Each entry's status, your episode progress (anime) or chapter and volume progress (manga), how
+  many times you rewatched or reread it, and any start or finish dates AniList has. Dates that are
+  only partly filled in stay partly filled in.
+- The first check records where you are now. It does not create a history of past episodes or
+  completions.
+- Later changes in AniList update Ryot. A check where nothing changed adds nothing.
+- Removing an entry from AniList does not remove anything from Ryot.
+
+## Troubleshooting
+
+**Checks start failing after a year.** AniList connections last one year and cannot be renewed
+automatically. Open the integration and select **Connect again** under **AniList account**.
+
+**"This service isn't set up for connecting on this server."** The AniList client ID or secret is
+missing on the server. See [Before you start](#before-you-start).
+
+**A large list takes a while to come across.** Ryot stays under AniList's limit of 30 requests a
+minute, shared between this integration and looking up anime and manga details.

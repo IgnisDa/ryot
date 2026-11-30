@@ -1,0 +1,31 @@
+---
+title: Podcasts
+description: Set up Listen Notes as a second podcast provider alongside iTunes.
+sidebar:
+  order: 5
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+The iTunes podcast directory works without any setup. Add [Listen Notes](https://www.listennotes.com)
+if you want a second podcast catalogue to search.
+
+## Listen Notes
+
+<Steps>
+
+1. Create a [Listen Notes](https://www.listennotes.com) account.
+2. Sign up for the Listen Notes podcast API and copy your API key.
+3. Add it to your server and restart Ryot:
+
+   ```yaml title="docker-compose.yml"
+   environment:
+     - RYOT_PLUGIN__RYOT__MEDIA__LISTENNOTES_API_KEY=your-api-key
+   ```
+
+</Steps>
+
+### Without Listen Notes
+
+Podcasts cannot be searched on Listen Notes, and podcasts already added from it cannot be refreshed.
+iTunes keeps working.

@@ -1,0 +1,45 @@
+---
+title: Jellyfin inventory
+description: Have Ryot keep a list of the movies and episodes on your Jellyfin server as owned copies.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Jellyfin inventory has Ryot check your Jellyfin server regularly and record every movie and episode
+on it as an owned copy in Ryot, with details such as resolution, HDR and audio format. It does not
+record what you watch; use [Jellyfin Sink](/integrations/jellyfin-sink) for that.
+
+## Before you start
+
+- You need your Jellyfin server's address, reachable from your Ryot server.
+- You need a Jellyfin API key. An administrator can create one in the Jellyfin dashboard under
+  **API Keys**.
+- You need the ID of the Jellyfin user whose libraries Ryot should read. In the Jellyfin dashboard,
+  open **Users** and select the user; the ID is the `userId` value in the page address.
+- Your Ryot server needs a TMDB access token. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose
+   **Jellyfin inventory**.
+2. Enter the Jellyfin address under **Base URL**, the user ID under **Server user ID** and the key
+   under **API key**.
+3. Select **Continue**, then **Connect**.
+
+</Steps>
+
+## What gets synced
+
+Every movie and episode the user can see becomes an owned copy of that title in Ryot, one per file
+version, with its technical details. Ryot treats Jellyfin as the source of truth: when a file is
+removed from Jellyfin, its owned copy is removed from Ryot after the next check that finishes
+without any issues.
+
+## Troubleshooting
+
+**"Inventory item is missing a media match, episode coordinates, or media versions".** Jellyfin has
+no TMDB, TVDB or IMDb match for the item, or the episode has no season and episode number. Use
+**Identify** in Jellyfin to fix it.

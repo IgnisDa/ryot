@@ -1,0 +1,147 @@
+---
+title: How Ryot works
+description: The handful of ideas behind Ryot, from apps and items to views and collections.
+sidebar:
+  label: How Ryot works
+---
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+Ryot is built from a few simple ideas. Once you know them, every screen in the app makes sense,
+whether you are logging a movie or a workout.
+
+## The short version
+
+1. **Apps** teach Ryot about a kind of thing, such as media or fitness.
+2. Each thing you track is an **item**: a movie, a book, an exercise, a workout.
+3. Items you care about are in **your library**.
+4. Everything you do with an item is kept as **activity**, so nothing is lost.
+5. **Views** and **collections** help you find and organize items.
+6. **Pages**, **Ryo**, **reminders** and **notifications** build on top of all of this.
+
+## Apps add what you can track
+
+Ryot on its own does not know what a movie or a squat is. **Apps** (also called **plugins**) add
+that knowledge. Each app brings:
+
+- **Item types**, such as Movie, Show and Book, or Exercise and Workout.
+- A **workspace**: its own home page and views in the sidebar.
+- Ways to fill your library: providers to search, importers and integrations.
+
+Two apps ship with Ryot: [Media](/apps/media) and [Fitness](/apps/fitness). You can see the apps on
+your account in **Settings → Plugins**, and hide one you do not use. People who write code can
+[build their own](/plugins/overview).
+
+## Items: the things you track
+
+Every movie, episode, book, person, exercise and workout is an **item**. Each item has its own
+page with its details, your activity and anything else the app shows, such as episodes or personal
+bests.
+
+Items come from two places:
+
+- **Providers**: online databases such as TMDB, OpenLibrary or IGDB. Ryot copies the details and
+  artwork for you.
+- **You**: when no provider has what you want, you can create a custom item yourself.
+
+See [Add items](/concepts/adding-items).
+
+## Your library
+
+Your **library** is the set of items you have chosen to keep track of. Adding a title to your Media
+library, for example, makes it show up in your views, on your home page and in search. Items you
+only came across, such as an actor in a movie's cast, are not in your library until you add them.
+
+Every account has its own private library. Other people on the same server cannot see it unless
+you share something on purpose.
+
+## Activity: everything you did
+
+Each time you do something with an item, Ryot records it as **activity**: finishing a book,
+watching an episode, updating your progress, rating a game or completing a workout. Activity is
+kept as a full history, not just a status, so you can see that you watched a film three times and
+when.
+
+Your history drives the rest of Ryot: the **Continue** and **Your activity** sections on home
+pages, the [calendar](/concepts/calendar), [analytics](/concepts/analytics) and your stats.
+[Imports](/importing/overview) and [integrations](/integrations/overview) add activity for you.
+If something was recorded wrong, see [Correcting media history](/apps/media/history-correction).
+
+## Finding and organizing
+
+<CardGrid>
+  <LinkCard
+    title="Views"
+    description="Lists of items with search, filters and sorting, such as All Movies."
+    href="/concepts/views"
+  />
+  <LinkCard
+    title="Collections"
+    description="Lists you make yourself, like a watchlist, with items from any app."
+    href="/concepts/collections"
+  />
+  <LinkCard
+    title="Search and the command center"
+    description="Find any item or jump to any page from one box."
+    href="/concepts/search"
+  />
+  <LinkCard
+    title="Workspaces and the sidebar"
+    description="Switch apps and choose what appears in your sidebar."
+    href="/concepts/sidebar"
+  />
+</CardGrid>
+
+## Seeing your history
+
+<CardGrid>
+  <LinkCard
+    title="Calendar"
+    description="Upcoming episodes, releases and past workouts by month."
+    href="/concepts/calendar"
+  />
+  <LinkCard
+    title="Analytics"
+    description="Charts of your activity over any date range."
+    href="/concepts/analytics"
+  />
+</CardGrid>
+
+## Going further
+
+<CardGrid>
+  <LinkCard
+    title="Reminders"
+    description="Get reminded about an item at a time you choose."
+    href="/concepts/reminders"
+  />
+  <LinkCard
+    title="Notifications"
+    description="Choose where Ryot sends reminders and alerts."
+    href="/concepts/notifications"
+  />
+  <LinkCard
+    title="Pages"
+    description="Build your own dashboards and reports. Pro."
+    href="/concepts/pages"
+  />
+  <LinkCard
+    title="Ryo"
+    description="Ask questions about your data or have Ryo make changes. Pro."
+    href="/concepts/ryo"
+  />
+</CardGrid>
+
+## Words you will see
+
+| Word       | What it means                                                                      |
+| ---------- | ---------------------------------------------------------------------------------- |
+| App/plugin | An add-on that teaches Ryot about a kind of thing. Media and Fitness are apps.     |
+| Workspace  | An app's area in the sidebar, with its own home page and views.                    |
+| Item       | One thing you track: a movie, a book, an exercise, a workout.                      |
+| Provider   | An online database Ryot gets item details from, such as TMDB.                      |
+| Library    | The items you chose to keep track of.                                              |
+| Activity   | The history of what you did with your items.                                       |
+| View       | A list of items with its own search, filters and layout.                           |
+| Collection | A list of items you put together yourself.                                         |
+| Pro        | Extra features available on Ryot Cloud or with a [Pro key](/self-hosting/pro-key). |

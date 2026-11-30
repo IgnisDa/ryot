@@ -1,0 +1,46 @@
+---
+title: MediaTracker
+description: Import your MediaTracker movies, shows, books, audiobooks and games, with watch history, ratings and lists.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over your [MediaTracker](https://github.com/bonukai/MediaTracker) library: movies, shows,
+video games, books and audiobooks, with every seen date, your ratings, each item's status and your
+lists.
+
+## Before you start
+
+- You need your MediaTracker server's address, reachable from your Ryot server.
+- You need a MediaTracker application token.
+- Your Ryot server needs a TMDB access token. Games are looked up on IGDB, so add Twitch credentials
+  too if you have games. See [Movies and shows](/self-hosting/providers/movies-and-shows) and
+  [Video games](/self-hosting/providers/video-games).
+
+## Import your library
+
+<Steps>
+
+1. Sign in to MediaTracker and open **Application tokens**.
+2. Give the new token a name, add it and copy it.
+3. In Ryot, open **Settings → Import data**, select **Start an import** and choose
+   **MediaTracker**.
+4. Enter your MediaTracker address under **Server URL** and the token under **API key**.
+5. Select **Continue**, then **Start import**.
+
+</Steps>
+
+## What gets imported
+
+| In MediaTracker    | In Ryot                                           |
+| ------------------ | ------------------------------------------------- |
+| Seen history       | Each watch, read or play, with its date           |
+| Seen episodes      | Those episodes marked watched                     |
+| Rating             | A review; 5 stars become 100                      |
+| **Watchlist** list | Backlog                                           |
+| Other lists        | Collections with the same name, created if needed |
+
+Movies and shows are matched by TMDB ID, games by IGDB ID, audiobooks by Audible ID and books by
+Open Library ID. Items without the right ID are listed in the import report.
