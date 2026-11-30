@@ -488,8 +488,20 @@ CREATE TABLE "derived_change" (
 	CONSTRAINT "derived_change_pkey" PRIMARY KEY("subject_entity_id","user_id","event_id")
 );
 --> statement-breakpoint
+CREATE TABLE "derived_rebuild" (
+	"revision" integer DEFAULT 0 NOT NULL,
+	"status" text NOT NULL,
+	"user_id" text,
+	"plugin_id" text,
+	CONSTRAINT "derived_rebuild_pkey" PRIMARY KEY("user_id","plugin_id"),
+	CONSTRAINT "derived_rebuild_status_check" CHECK ("status" in ('pending', 'failed'))
+);
+--> statement-breakpoint
 CREATE TABLE "derived_value" (
+	"sort_at" timestamp(3) with time zone,
+	"filter_key" text,
 	"refresh_at" timestamp(3) with time zone,
+	"target_schema_slug" text,
 	"target_id" text,
 	"plugin_revision_id" text NOT NULL,
 	"refresh_on" date,
@@ -1521,6 +1533,8 @@ CREATE INDEX "definition_saved_view_slug_idx" ON "definition_saved_view" ("slug"
 CREATE INDEX "definition_signal_schema_slug_idx" ON "definition_signal_schema" ("slug");--> statement-breakpoint
 CREATE INDEX "derived_value_subject_idx" ON "derived_value" ("subject_entity_id","user_id");--> statement-breakpoint
 CREATE INDEX "derived_value_refresh_idx" ON "derived_value" ("refresh_at") WHERE "refresh_at" is not null;--> statement-breakpoint
+CREATE INDEX "derived_value_key_idx" ON "derived_value" ("user_id","plugin_id","target_schema_slug","filter_key","sort_at" DESC NULLS LAST,"subject_entity_id" collate "C" desc,"target_id" collate "C") WHERE "kind" = 'relationship';--> statement-breakpoint
+CREATE INDEX "derived_value_unsettled_idx" ON "derived_value" ("user_id","plugin_id") WHERE "kind" = 'subject' and "status" <> 'ready';--> statement-breakpoint
 CREATE INDEX "entity_user_schema_name_idx" ON "entity" ("user_id","entity_schema_slug","name");--> statement-breakpoint
 CREATE INDEX "entity_external_id_idx" ON "entity" ("external_id");--> statement-breakpoint
 CREATE INDEX "entity_provider_id_idx" ON "entity" ("provider_id");--> statement-breakpoint
@@ -1693,6 +1707,8 @@ ALTER TABLE "definition_signal_schedule" ADD CONSTRAINT "definition_signal_sched
 ALTER TABLE "definition_signal_schema" ADD CONSTRAINT "definition_signal_schema_kHnAff4N3xqs_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_change" ADD CONSTRAINT "derived_change_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_change" ADD CONSTRAINT "derived_change_subject_entity_id_entity_id_fkey" FOREIGN KEY ("subject_entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_rebuild" ADD CONSTRAINT "derived_rebuild_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_rebuild" ADD CONSTRAINT "derived_rebuild_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_value" ADD CONSTRAINT "derived_value_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_value" ADD CONSTRAINT "derived_value_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_value" ADD CONSTRAINT "derived_value_subject_entity_id_entity_id_fkey" FOREIGN KEY ("subject_entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint

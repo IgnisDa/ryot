@@ -28,6 +28,9 @@ export class PluginValidationError extends Schema.TaggedError<
 >()("PluginValidationError", { issues: Schema.Array(Schema.String) }) {}
 
 const reservedPluginPublisher = "ryot";
+
+// Filter keys are stored in a btree index, whose entries must stay well under PostgreSQL's limit.
+const PROJECTION_FILTER_KEY_MAX_LENGTH = 256;
 const fail = (issue: string) => new PluginValidationError({ issues: [issue] });
 
 const assertSlug = (kind: string, slug: string) =>
@@ -423,6 +426,27 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 					relationship.projection,
 					relationship.propertiesSchema,
 				);
+				const { keys, propertiesSchema } = relationship.projection;
+				const field = (name: string) =>
+					Object.hasOwn(propertiesSchema.fields, name) ? propertiesSchema.fields[name] : undefined;
+				const filter = keys === undefined ? undefined : field(keys.filter);
+				const boundedFilter =
+					filter?.type === "enum"
+						? filter.choices.kind === "static" &&
+							filter.choices.values.every(
+								({ value }) => value.length <= PROJECTION_FILTER_KEY_MAX_LENGTH,
+							)
+						: filter?.type === "string" &&
+							(filter.validation?.maxLength ?? Number.POSITIVE_INFINITY) <=
+								PROJECTION_FILTER_KEY_MAX_LENGTH;
+				if (
+					keys !== undefined &&
+					(keys.filter === keys.sort || !boundedFilter || field(keys.sort)?.type !== "datetime")
+				) {
+					return yield* fail(
+						`Relationship projection keys of ${relationship.slug} must name a filter field that is a static enum or a string with a maxLength of at most ${PROJECTION_FILTER_KEY_MAX_LENGTH}, and a different datetime sort field`,
+					);
+				}
 			}
 		}
 		for (const hook of manifest.hooks) {

@@ -343,6 +343,21 @@ export const PluginProjection = strictStruct({ propertiesSchema: PluginAppSchema
 
 export type PluginProjection = Schema.Schema.Type<typeof PluginProjection>;
 
+/** Projection fields the kernel stores as typed columns, so lists filter and order links by them. */
+export const PluginProjectionKeys = strictStruct({
+	sort: Schema.NonEmptyString,
+	filter: Schema.NonEmptyString,
+});
+
+export type PluginProjectionKeys = Schema.Schema.Type<typeof PluginProjectionKeys>;
+
+export const PluginRelationshipProjection = strictStruct({
+	propertiesSchema: PluginAppSchema,
+	keys: Schema.optional(PluginProjectionKeys),
+});
+
+export type PluginRelationshipProjection = Schema.Schema.Type<typeof PluginRelationshipProjection>;
+
 export const PluginEventSchema = strictStruct({
 	name: ManifestText,
 	slug: pluginManifestSlug,
@@ -445,10 +460,10 @@ export const PluginRelationshipSchema = strictStruct({
 	slug: pluginManifestSlug,
 	propertiesSchema: PluginAppSchema,
 	keyed: Schema.optional(Schema.Literal(true)),
-	projection: Schema.optional(PluginProjection),
 	sourceEntitySchemaSlug: Schema.NullOr(Schema.String),
 	targetEntitySchemaSlug: Schema.NullOr(Schema.String),
 	retention: Schema.optional(PluginRelationshipRetention),
+	projection: Schema.optional(PluginRelationshipProjection),
 	userWritePolicy: Schema.optional(PluginRelationshipUserWritePolicy),
 });
 

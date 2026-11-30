@@ -582,8 +582,7 @@ const expressionNullable = (expr: ScalarExpression, ctx: Context): boolean => {
 		const table = lookupTable(ctx.scope, expr.tableAlias);
 		const field = resolveCatalogField(table.table, expr.field, ctx.scope.execution);
 		return (
-			table.joinedNullable ||
-			(!table.table.primaryKey.includes(expr.field) && (field?.nullable ?? true))
+			table.joinedNullable || (field?.nullable ?? !table.table.primaryKey.includes(expr.field))
 		);
 	}
 	return true;
@@ -1533,15 +1532,24 @@ const pagedRoot = (
 	if (groups.size === plan.groups.size + plan.firsts.size || root.table.primaryKey.length === 0) {
 		return undefined;
 	}
-	const keys = root.table.primaryKey.map((field) =>
-		compileExpression({ field, type: "column", tableAlias: query.from.alias }, ctx),
-	);
+	const columns = root.table.primaryKey.map((field): ScalarExpression => ({
+		field,
+		type: "column",
+		tableAlias: query.from.alias,
+	}));
+	const keys = columns.map((column) => compileExpression(column, ctx));
 	const names = keys.map((_, index) => identifier(`k${index}`));
 	const alias = sql.raw(root.sqlAlias);
+	const onPage = columns.some((column) => expressionNullable(column, ctx))
+		? sql`EXISTS (SELECT 1 FROM "ryotqlPage" page_key WHERE ${sql.join(
+				keys.map((key, index) => sql`${key} IS NOT DISTINCT FROM page_key.${names[index]}`),
+				sql` AND `,
+			)})`
+		: sql`(${sql.join(keys, sql`, `)}) IN (SELECT ${sql.join(names, sql`, `)} FROM "ryotqlPage")`;
 	return {
 		rootSource: sql`(
 			SELECT ${alias}.* FROM ${tableSource(plan, query.from.alias, root)} ${alias}
-			WHERE (${sql.join(keys, sql`, `)}) IN (SELECT ${sql.join(names, sql`, `)} FROM "ryotqlPage")
+			WHERE ${onPage}
 			OFFSET 0
 		)`,
 		cte: sql`"ryotqlPage" AS MATERIALIZED (

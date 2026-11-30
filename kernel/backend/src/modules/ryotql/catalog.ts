@@ -452,6 +452,52 @@ const eventScope: TableBinding<"eventScope"> = {
 	},
 };
 
+const relationshipProjection: TableBinding<"relationshipProjection"> = {
+	relation: "derived_value",
+	policies: {
+		user: {
+			type: "owned",
+			column: "user_id",
+			includeGlobal: false,
+			where: "kind = 'relationship'",
+		},
+	},
+	fields: {
+		value: column("value"),
+		sortKey: column("sort_at"),
+		filterKey: column("filter_key"),
+		relationshipId: column("target_id"),
+		subjectEntityId: column("subject_entity_id"),
+		relationshipSchemaPluginId: column("plugin_id"),
+		relationshipSchemaSlug: column("target_schema_slug"),
+	},
+};
+
+const foldBacklogSource: CatalogSource = (context) => ({
+	ctes: noCtes,
+	from: sql`(select s.user_id, s.plugin_id, s.target_id as entity_id, s.status from ${context.source} s
+		union all select r.user_id, r.plugin_id, null, r.status from derived_rebuild r
+		where r.user_id = ${context.userId})`,
+});
+
+const foldBacklog: TableBinding<"foldBacklog"> = {
+	relation: "derived_value",
+	source: foldBacklogSource,
+	fields: {
+		status: column("status"),
+		pluginId: column("plugin_id"),
+		entityId: column("entity_id"),
+	},
+	policies: {
+		user: {
+			type: "owned",
+			column: "user_id",
+			includeGlobal: false,
+			where: "kind = 'subject' and status <> 'ready'",
+		},
+	},
+};
+
 const relationshipSource: CatalogSource = (context) => {
 	if (!context.fields.has("projection")) {
 		return { ctes: noCtes, from: context.source };
@@ -1400,6 +1446,7 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	importRun,
 	savedView,
 	eventScope,
+	foldBacklog,
 	publication,
 	eventSchema,
 	integration,
@@ -1430,6 +1477,7 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	notificationDelivery,
 	assistantConversation,
 	migrationReportDetail,
+	relationshipProjection,
 	userLifecycleOperation,
 	sandboxProviderOperation,
 	notificationSubscription,

@@ -46,8 +46,22 @@ const FoldJobLive = registerJobHandler(FoldJob, ({ userId, entityIds }, job) =>
 	}),
 );
 
-const FoldRebuildJobLive = registerJobHandler(FoldRebuildJob, (payload) =>
-	Effect.flatMap(Folds, (folds) => folds.rebuild(payload)),
+/** A rebuild's last failed attempt marks it failed unless another rebuild of it is queued. */
+const FoldRebuildJobLive = registerJobHandler(FoldRebuildJob, (payload, job) =>
+	Effect.gen(function* () {
+		const session = yield* DatabaseSession;
+		const marks = yield* FoldMarks.make;
+		const folds = yield* Folds;
+		yield* folds
+			.rebuild(payload)
+			.pipe(
+				Effect.tapError(() =>
+					job.attempt >= FoldRebuildJob.maxAttempts
+						? session.transaction(marks.failRebuilds(job.id)).pipe(Effect.ignore)
+						: Effect.void,
+				),
+			);
+	}),
 );
 
 export const FoldJobsLive = Layer.merge(FoldJobLive, FoldRebuildJobLive).pipe(

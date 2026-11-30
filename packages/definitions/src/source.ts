@@ -175,10 +175,18 @@ const materializeBrowse = (
 	),
 });
 
-const stampProjection = (pluginId: string, projection: undefined | PluginProjection) =>
+const stampProjection = <Projection extends PluginProjection>(
+	pluginId: string,
+	projection: undefined | Projection,
+) =>
 	projection === undefined
 		? {}
-		: { projection: { propertiesSchema: stampAppSchema(pluginId, projection.propertiesSchema) } };
+		: {
+				projection: {
+					...projection,
+					propertiesSchema: stampAppSchema(pluginId, projection.propertiesSchema),
+				},
+			};
 
 export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) => ({
 	providers: manifest.providers.map(({ slug, rootEntitySchemaSlug }) => ({

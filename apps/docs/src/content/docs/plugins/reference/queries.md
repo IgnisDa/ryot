@@ -70,6 +70,10 @@ builders and helpers, not application recipes.
   `undefined`. Use that for disabled comparisons instead of always-false predicates.
 - Read projection status from `eventStream` rows when a stream key covers the scope, since one stream
   row stands for all of its events.
+- Read fold progress from the `foldBacklog` table: one `pending` or `failed` row per `entityId` whose
+  fold has not settled, keyed with its `pluginId`, and one row with a null `entityId` while a rebuild of
+  that plugin's folds has not reached every entity. That row is `failed` once the rebuild has given up,
+  and stays until the next rebuild of the plugin.
 - Shared reporting recipes import the neutral helpers from `@ryot-app/plugin-kit/schema` and take the
   `ResolvedReportingSelection` that the client query resolved with the supplied clock during
   execution.

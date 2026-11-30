@@ -28,7 +28,10 @@ import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
 import type { Entitlement } from "@ryot-app/contract/schema/entitlement";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { DefinitionProjection } from "@ryot-app/definitions/snapshot";
+import type {
+	DefinitionProjection,
+	DefinitionRelationshipProjection,
+} from "@ryot-app/definitions/snapshot";
 import type { Message } from "@ryot-app/i18n/message";
 import { generateId } from "better-auth";
 import { sql } from "drizzle-orm";
@@ -117,9 +120,9 @@ export const definitionRelationshipSchema = snakeCase.table(
 		...definitionColumns(),
 		sourceEntitySchemaSlug: text(),
 		targetEntitySchemaSlug: text(),
-		projection: jsonb().$type<DefinitionProjection>(),
 		propertiesSchema: jsonb().$type<AppSchema>().notNull(),
 		retention: text().$type<PluginRelationshipRetention>(),
+		projection: jsonb().$type<DefinitionRelationshipProjection>(),
 		userWritePolicy: text().$type<PluginRelationshipUserWritePolicy>(),
 		pluginRevisionId: text().references(() => pluginRevision.id, { onDelete: "cascade" }),
 	},

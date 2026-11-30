@@ -55,6 +55,15 @@ export const catalogTables = {
 			runId: { kind: "text", nullable: false },
 		},
 	},
+	foldBacklog: {
+		primaryKey: ["pluginId", "entityId"],
+		visibility: { user: { pluginReadable: true } },
+		fields: {
+			status: { kind: "text", nullable: false },
+			entityId: { kind: "text", nullable: true },
+			pluginId: { kind: "text", nullable: false },
+		},
+	},
 	migrationReportDetail: {
 		primaryKey: ["seq"],
 		visibility: { admin: true },
@@ -230,6 +239,19 @@ export const catalogTables = {
 			signalSchemaSlug: { kind: "text", nullable: false },
 			signalSchemaPluginId: { kind: "text", nullable: true },
 			userId: { kind: "text", nullable: false, access: "admin" },
+		},
+	},
+	relationshipProjection: {
+		primaryKey: ["relationshipId"],
+		visibility: { user: { pluginReadable: true } },
+		fields: {
+			value: { kind: "json", nullable: false },
+			sortKey: { kind: "date", nullable: true },
+			filterKey: { kind: "text", nullable: true },
+			relationshipId: { kind: "text", nullable: false },
+			subjectEntityId: { kind: "text", nullable: false },
+			relationshipSchemaSlug: { kind: "text", nullable: false },
+			relationshipSchemaPluginId: { kind: "text", nullable: false },
 		},
 	},
 	userLifecycleOperation: {

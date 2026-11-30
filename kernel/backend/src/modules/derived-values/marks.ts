@@ -13,6 +13,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { Array as Arr, Context, DateTime, Duration, Effect, Layer, Schema } from "effect";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
+import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
 import { DatabaseSession } from "#platform/db/session";
 import { writeState, type WriteTransaction } from "#platform/db/write-transaction";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
@@ -142,6 +143,15 @@ export const FoldRebuildJob = makeJobKind("fold-rebuild", {
 
 export const foldJobKey = (subject: FoldSubject) => `${subject.userId}:${subject.entityId}`;
 
+type Rebuild = { readonly userId: UserId; readonly pluginId: PluginId };
+
+const rebuildKey = (rebuild: Rebuild) => `${rebuild.userId}:${rebuild.pluginId}`;
+
+const rebuildsSql = (rebuilds: ReadonlyArray<Rebuild>) =>
+	sql`(select distinct r."userId", r."pluginId" from jsonb_to_recordset(${JSON.stringify(
+		rebuilds,
+	)}::jsonb) as r("userId" text, "pluginId" text))`;
+
 /** Subjects of one fold for one user share a run. */
 export const foldRunKey = ({ subject, declaration }: ResolvedFold) =>
 	`${subject.userId}:${declaration.pluginId}:${declaration.scriptSlug}`;
@@ -250,6 +260,8 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 			const session = yield* DatabaseSession;
 			const catalog = yield* DefinitionCatalog;
 			const jobs = yield* JobQueue.make;
+			const publishUpdated = (userId: UserId) =>
+				publishDerivedDataUpdated(userId).pipe(Effect.provideService(DatabaseSession, session));
 			const requireTransaction = session.requireTransaction.pipe(
 				Effect.mapError(() => new DbError({ message: "Folds require an active transaction" })),
 			);
@@ -683,6 +695,75 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				);
 			});
 
+			/**
+			 * Rebuilds plugins' folds for users: their subjects replay and read as pending until they fold
+			 * again, and each rebuild is recorded until it has queued every subject it discovers. The
+			 * subjects' entities are locked before their rows, each in ID order, as writers lock them.
+			 */
+			const queueRebuilds = Effect.fn("FoldMarks.queueRebuilds")(function* (
+				rebuilds: ReadonlyArray<Rebuild>,
+			) {
+				yield* requireTransaction;
+				if (rebuilds.length === 0) {
+					return;
+				}
+				const input = rebuildsSql(rebuilds);
+				yield* session.run((db) =>
+					db.execute(sql`select 1 from entity where id in (
+						select d.subject_entity_id from derived_value d
+						join ${input} r on d.user_id = r."userId" and d.plugin_id = r."pluginId"
+						where d.kind = 'subject'
+					) order by id for no key update`),
+				);
+				yield* session.run((db) =>
+					db.execute(sql`update derived_value v set status = 'pending', replay = true,
+						revision = v.revision + 1
+					from (select d.user_id, d.kind, d.target_id from derived_value d
+						join ${input} r on d.user_id = r."userId" and d.plugin_id = r."pluginId"
+						where d.kind = 'subject'
+						order by d.user_id, d.target_id for update of d) s
+					where v.user_id = s.user_id and v.kind = s.kind and v.target_id = s.target_id`),
+				);
+				yield* session.run((db) =>
+					db.execute(sql`insert into derived_rebuild (user_id, plugin_id, status)
+						select r."userId", r."pluginId", 'pending' from ${input} r order by 1, 2
+						on conflict (user_id, plugin_id)
+						do update set status = 'pending', revision = derived_rebuild.revision + 1`),
+				);
+				for (const rebuild of rebuilds) {
+					yield* jobs.enqueue(FoldRebuildJob, rebuild, {
+						userId: rebuild.userId,
+						key: rebuildKey(rebuild),
+					});
+				}
+				for (const userId of new Set(rebuilds.map((rebuild) => rebuild.userId))) {
+					yield* publishUpdated(userId);
+				}
+			});
+
+			/**
+			 * Marks failed each recorded rebuild whose job, other than `runningJobId`, is neither queued nor
+			 * running: its last attempt failed, or the backend stopped during it.
+			 */
+			const failRebuilds = Effect.fn("FoldMarks.failRebuilds")(function* (
+				runningJobId: null | string,
+			) {
+				yield* requireTransaction;
+				const failed = yield* session.run((db) =>
+					db.execute<{ userId: string }>(
+						sql`update derived_rebuild b set status = 'failed'
+						where b.status = 'pending' and not exists (select 1 from job j
+							where j.kind = ${FoldRebuildJob.name} and j.key = b.user_id || ':' || b.plugin_id
+								and j.status in ('queued', 'running') and j.id is distinct from ${runningJobId})
+						returning b.user_id as "userId"`,
+						"objects",
+					),
+				);
+				for (const userId of new Set(failed.map((row) => row.userId))) {
+					yield* publishUpdated(UserId.make(userId));
+				}
+			});
+
 			const queueUserRebuilds = Effect.fn("FoldMarks.queueUserRebuilds")(function* (
 				userId: UserId,
 			) {
@@ -693,14 +774,9 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 						schema.isEffective && schema.fold && schema.pluginId !== null ? [schema.pluginId] : [],
 					),
 				);
-				for (const id of [...pluginIds].sort()) {
-					const pluginId = PluginId.make(id);
-					yield* jobs.enqueue(
-						FoldRebuildJob,
-						{ userId, pluginId },
-						{ userId, key: `${userId}:${pluginId}` },
-					);
-				}
+				yield* queueRebuilds(
+					[...pluginIds].sort().map((id) => ({ userId, pluginId: PluginId.make(id) })),
+				);
 			});
 
 			/**
@@ -728,10 +804,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 					return;
 				}
 				if (row.replay) {
-					yield* jobs.enqueue(FoldRebuildJob, input, {
-						userId: input.userId,
-						key: `${input.userId}:${input.pluginId}`,
-					});
+					yield* queueRebuilds([input]);
 					return;
 				}
 				yield* session.run((db) =>
@@ -750,6 +823,8 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				declarations,
 				markSubjects,
 				queuePending,
+				failRebuilds,
+				queueRebuilds,
 				entityChanged,
 				queueResolved,
 				queueRefreshes,

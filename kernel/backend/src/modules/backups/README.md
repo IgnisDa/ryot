@@ -99,10 +99,10 @@ fan-out. Snapshot metadata is applied only to rows allocated by this restore.
 
 Event archives contain source rows and their schema-backed properties, including the events folds
 wrote. Restore remaps typed references, drops [event references](../events/README.md#event-references)
-whose event is not in the archive, and queues a `fold-rebuild` job for each restored plugin, in the
-data transaction, instead of trusting archived calculations; completed restore does not mean completed
-folds. Unavailable plugins, configuration and artifacts do not gain authority or become ready through
-restore.
+whose event is not in the archive, and [rebuilds the folds](../derived-values/README.md#revisions-and-replays)
+of each restored plugin in the data transaction instead of trusting archived calculations; completed
+restore does not mean completed folds. Unavailable plugins, configuration and artifacts do not gain
+authority or become ready through restore.
 
 `fold-values.ndjson` carries each subject's fold value, which only the plugin can read. Restore stores it
 as an `absorbed` row with a map of every archived entity and event ID it found in the value, alone or

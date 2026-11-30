@@ -16,6 +16,7 @@ import { Context, DateTime, Deferred, Effect, Exit, Fiber, Layer, Ref, Stream } 
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
+import { FoldMarks } from "#modules/derived-values/marks";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { DatabaseSession } from "#platform/db/session";
@@ -229,6 +230,7 @@ const dependencies = Layer.unwrap(
 ).pipe(Layer.provide(revisionDatabaseLayer));
 
 const operationsLayer = RestoreBackupOperationsLive.pipe(
+	Layer.provideMerge(FoldMarks.layer),
 	Layer.provideMerge(dependencies),
 	Layer.provide(BunFileSystem.layer),
 	Layer.provide(

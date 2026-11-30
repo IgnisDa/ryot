@@ -99,11 +99,27 @@ it again.
 ## Revisions and replays
 
 A revision install compares each plugin's fold signature (each fold's script hash and folded event
-schema definitions, plus projected relationship schemas) with every revision the user's rows were
-folded under. A difference, or a user with no folded rows, queues a `fold-rebuild`; otherwise the rows
-move to the active revision as they are. Restoring a backup always rebuilds. A rebuild discovers
-subjects from the plugin's events and projected relationships in pages of 500 and queues background
-replays.
+schema definitions, plus projected relationship schemas with their keys) with every revision the
+user's rows were folded under. A difference, or a user with no folded rows, rebuilds the plugin's folds
+for the user; otherwise the rows move to the active revision as they are. Restoring a backup, enabling
+a disabled user and the legacy data migration always rebuild.
+
+`FoldMarks.queueRebuilds` is the only way to start rebuilds. In the caller's transaction it locks the
+subjects' entities and then their subject rows, each in one sorted statement as writers lock them,
+marks the rows `pending` for a replay with a new revision, records each rebuild in `derived_rebuild`
+(`pending`, with a revision each new rebuild bumps) and queues a `fold-rebuild` job per user and
+plugin. The job discovers subjects from the plugin's events, projected relationships and existing
+subject rows in pages of 500 and queues background replays; a subject row whose entity the plugin no
+longer folds is settled `ready` as it is. The page that finds no more subjects deletes the record if no
+later rebuild replaced it.
+
+A recorded rebuild fails when no job of it is left to run, which `FoldMarks.failRebuilds` decides
+from the job table: it marks `failed` every `pending` record with no queued or running `fold-rebuild`
+job under its key. A job's last failed attempt calls it, excluding itself, so a newer rebuild queued
+meanwhile keeps the record pending; the frequent cron calls it for attempts the backend stopped during,
+which the worker's startup sweep fails without running their handler. Queuing, failing, completing a
+rebuild and settling its unfolded rows publish the derived-data-updated hint at commit, and
+`derived_rebuild` writes record data changes like `derived_value` writes.
 
 ## Storage and reads
 
@@ -112,7 +128,17 @@ fold-only `value_version`, `replay` and its refresh time), one row per event or 
 and transient `absorbed` rows, each with its subject and writing revision. `derived_change` holds each
 subject's change list until a fold consumes it.
 
+A relationship output also stores its relationship schema slug and, when the schema's projection
+declares `keys: { filter, sort }`, the validated value's filter property as `filter_key` and its sort
+property as `sort_at`; a key whose property is absent is null, so it matches no filter and sorts last.
+`derived_value_key_idx` orders them by user, plugin, schema, filter key, sort key descending, subject
+descending and relationship, and `derived_value_unsettled_idx` holds the subject rows that are not
+`ready`.
+
 RyotQL exposes `event.projection` and `event.projectionStatus`: `ready` once the subject has folded,
 `pending` while it waits, `failed` after a failed fold, and `none` without a declared projection.
+`relationshipProjection` reads relationship outputs with their keys, so a list filters and pages by the
+key index, and `foldBacklog` lists the user's `pending` and `failed` subjects plus one row with a null
+`entityId` for each recorded rebuild, which stands for the subjects it has not queued yet.
 Backups export subject fold state in `fold-values.ndjson`; restore and merge remap its IDs through
 absorbed state before refolding, and projections are rebuilt.
