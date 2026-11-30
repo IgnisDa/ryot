@@ -1,13 +1,11 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
 import {
 	and,
-	castText,
 	column,
 	entityIdentitySelection,
 	eq,
 	exists,
 	join,
-	jsonPath,
 	literal,
 	selectedField,
 	type SelectedRow,
@@ -37,12 +35,6 @@ export const syncedEntityIdentitySelection = (entity: Table) => ({
 	...entityIdentitySelection(entity),
 	...entitySyncSelection(entity),
 });
-
-type PropertyPath =
-	Parameters<typeof jsonPath> extends readonly [unknown, ...infer Path] ? Path : never;
-
-export const propertyText = (entity: Table, ...path: PropertyPath) =>
-	castText(jsonPath(column(entity, "properties"), ...path));
 
 export type LibraryLinkSlug = "in-media-library" | "media-monitoring";
 

@@ -10,6 +10,7 @@ import {
 	executeRyotqlRecipe,
 	literal,
 	parameters,
+	propertyText,
 	schemaOwnerPredicate,
 	selectedField,
 	selectedOptionalRow,
@@ -17,7 +18,6 @@ import {
 	table,
 } from "@ryot-app/plugin-backend-sdk/ryotql";
 
-import { propertyText } from "../../shared/entity-selections";
 import { mediaReviewConsumptionSlugs } from "../../shared/media-review-operations";
 import { catalogMessage } from "../../shared/messages.generated";
 
