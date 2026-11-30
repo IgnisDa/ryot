@@ -24,6 +24,16 @@ export const RemoteAssetLocator = Schema.Struct({
 });
 export type RemoteAssetLocator = typeof RemoteAssetLocator.Type;
 
+export const ProviderAsset = Schema.Struct({
+	...RemoteAssetLocator.fields,
+	purpose: Schema.NonEmptyString,
+	sourceId: Schema.NonEmptyString,
+	largeUrl: Schema.optionalKey(Schema.String),
+	language: Schema.optionalKey(Schema.String),
+	thumbnailUrl: Schema.optionalKey(Schema.String),
+});
+export type ProviderAsset = typeof ProviderAsset.Type;
+
 export const ManagedAssetLocator = Schema.Union([LocalAssetLocator, S3AssetLocator]);
 export type ManagedAssetLocator = typeof ManagedAssetLocator.Type;
 

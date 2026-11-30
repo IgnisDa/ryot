@@ -9,7 +9,7 @@ const ProviderEntityPropertyKeys = Schema.Array(Schema.NonEmptyString).pipe(
 	Schema.check(Schema.makeFilter((keys) => new Set(keys).size === keys.length)),
 );
 
-export const ProviderTranslationInputs = nonEmptyRecord(ProviderEntityPropertyKeys);
+export const ProviderEntityInputs = nonEmptyRecord(ProviderEntityPropertyKeys);
 
 const ProviderRelatedGroup = Schema.Struct({
 	relationshipSchemaSlug: Schema.NonEmptyString,

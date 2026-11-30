@@ -19,7 +19,7 @@ import {
 import { PageOperationAuthority } from "../pages/identity";
 import { SandboxExecutionMetadata } from "../plugins/execution-metadata";
 import { AuthoredAppSchema } from "../plugins/manifest-text";
-import { ProviderRelatedInputs, ProviderTranslationInputs } from "../plugins/provider-inputs";
+import { ProviderEntityInputs, ProviderRelatedInputs } from "../plugins/provider-inputs";
 import { SandboxBoundaryReason } from "./boundary-reason";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "./wire";
 
@@ -43,9 +43,10 @@ export const SandboxScriptMetadata = Schema.Struct({
 	slug: Schema.optional(Schema.String),
 	kind: Schema.optional(SandboxScriptKind),
 	activity: Schema.optional(Schema.Literal(true)),
+	assetInputs: Schema.optional(ProviderEntityInputs),
 	relatedInputs: Schema.optional(ProviderRelatedInputs),
+	translationInputs: Schema.optional(ProviderEntityInputs),
 	capabilities: Schema.optional(Schema.Array(Schema.String)),
-	translationInputs: Schema.optional(ProviderTranslationInputs),
 	runtimeImports: SandboxExecutionMetadata.fields.runtimeImports,
 	searchOptionsSchema: Schema.optional(Schema.toType(AuthoredAppSchema)),
 	requiredPluginConfigKeys: Schema.optional(Schema.Array(Schema.String)),
@@ -96,8 +97,9 @@ export const SandboxScriptManifest = Schema.Union([
 	Schema.Struct({
 		...SandboxScriptManifestFields,
 		kind: Schema.Literal("provider"),
+		assetInputs: Schema.optional(ProviderEntityInputs),
 		relatedInputs: Schema.optional(ProviderRelatedInputs),
-		translationInputs: Schema.optional(ProviderTranslationInputs),
+		translationInputs: Schema.optional(ProviderEntityInputs),
 		searchOptionsSchema: Schema.optional(Schema.toType(AuthoredAppSchema)),
 	}),
 ]);

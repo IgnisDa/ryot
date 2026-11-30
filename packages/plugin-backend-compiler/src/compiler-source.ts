@@ -499,6 +499,7 @@ const inspectScriptDefinition = (
 		providerOperation === "search" ||
 		providerOperation === "search-options" ||
 		providerOperation === "related" ||
+		providerOperation === "assets" ||
 		providerOperation === "resolve" ||
 		providerOperation === "translate";
 	return {

@@ -85,6 +85,13 @@ export const declaredScriptMetadata = (script: PluginScript): PluginScriptMetada
 			translationInputs: script.translationInputs,
 		};
 	}
+	if (script.providerOperation === "assets") {
+		return {
+			...provider,
+			assetInputs: script.assetInputs,
+			providerOperation: script.providerOperation,
+		};
+	}
 	if (script.providerOperation === "related") {
 		return {
 			...provider,

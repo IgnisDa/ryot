@@ -1,3 +1,4 @@
+import { ProviderAsset } from "@ryot-app/contract/modules/assets/schemas";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppChoice } from "@ryot-app/contract/schema/property-schema";
 import {
@@ -176,11 +177,22 @@ export const providerRelatedResultSchema = strictStruct({
 	entities: Schema.Array(providerDetailsRelatedEntitySchema),
 });
 
+const providerAssetsInputSchema = strictStruct({
+	externalId: trimmedNonEmptyString,
+	entitySchemaSlug: trimmedNonEmptyString,
+	continuation: providerContinuationSchema,
+	properties: Schema.Record(Schema.String, jsonValueSchema),
+});
+export const providerAssetsResultSchema = strictStruct({
+	assets: Schema.Array(ProviderAsset),
+	coverage: providerInventoryCoverageSchema,
+});
 export type ProviderDetailsChildEntity = {
 	readonly name: string;
 	readonly externalId: string;
 	readonly properties: JsonValue;
 	readonly entitySchemaSlug: string;
+	readonly assets?: undefined | readonly ProviderAsset[];
 	readonly expectedChildEntitySchemaSlug?: string | undefined;
 	readonly childEntities?: undefined | readonly ProviderDetailsChildEntity[];
 };
@@ -193,6 +205,7 @@ export const providerDetailsChildEntitySchema: Schema.Codec<
 		externalId: Schema.String,
 		properties: jsonValueSchema,
 		entitySchemaSlug: Schema.String,
+		assets: Schema.optional(Schema.Array(ProviderAsset)),
 		expectedChildEntitySchemaSlug: Schema.optional(Schema.String),
 		childEntities: Schema.optional(Schema.Array(providerDetailsChildEntitySchema)),
 	}),
@@ -200,6 +213,7 @@ export const providerDetailsChildEntitySchema: Schema.Codec<
 export const providerDetailsResultSchema = strictStruct({
 	name: Schema.String,
 	properties: jsonValueSchema,
+	assets: Schema.optional(Schema.Array(ProviderAsset)),
 	expectedChildEntitySchemaSlug: Schema.optional(Schema.String),
 	childEntities: Schema.optional(Schema.Array(providerDetailsChildEntitySchema)),
 	relatedEntityGroups: Schema.optional(Schema.Array(providerDetailsRelatedEntityGroupSchema)),
@@ -225,6 +239,7 @@ export const providerTranslateResultSchema = strictStruct({
 
 export const providerOperationContracts = {
 	search: { input: providerSearchInputSchema, output: providerSearchResultSchema },
+	assets: { input: providerAssetsInputSchema, output: providerAssetsResultSchema },
 	details: { input: providerDetailsInputSchema, output: providerDetailsResultSchema },
 	related: { input: providerRelatedInputSchema, output: providerRelatedResultSchema },
 	resolve: { input: providerResolveInputSchema, output: providerResolveResultSchema },

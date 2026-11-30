@@ -154,6 +154,17 @@ export const validateSandboxEntry = Effect.fn("validateSandboxEntry")(function* 
 	}
 	if (
 		extracted.manifest.kind === "provider" &&
+		(inspection.providerOperation === "assets") !== (extracted.manifest.assetInputs !== undefined)
+	) {
+		return yield* sandboxCompilationFailure([
+			pluginBackendCompilerDiagnostic(
+				"RYOT_MANIFEST",
+				"Only asset providers must declare assetInputs",
+			),
+		]);
+	}
+	if (
+		extracted.manifest.kind === "provider" &&
 		inspection.providerOperation !== "related" &&
 		extracted.manifest.relatedInputs !== undefined
 	) {

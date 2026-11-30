@@ -52,7 +52,7 @@ import { SandboxExecutionMetadata } from "./execution-metadata";
 import { AuthoredAppSchema, type AuthoredSchemaText, ManifestText } from "./manifest-text";
 import { pluginConfigEnvironmentKey } from "./plugin-config";
 import { presentationDeclarationIssue } from "./presentation";
-import { ProviderRelatedInputs, ProviderTranslationInputs } from "./provider-inputs";
+import { ProviderEntityInputs, ProviderRelatedInputs } from "./provider-inputs";
 import {
 	AuthoredEventSchemaReference,
 	AuthoredRelationshipSchemaReference,
@@ -630,6 +630,7 @@ export const PluginProviderOperation = Schema.Literals([
 	"search",
 	"search-options",
 	"related",
+	"assets",
 	"resolve",
 	"translate",
 ]);
@@ -691,7 +692,7 @@ export const PluginScript = Schema.Union([
 			...PluginScriptFields,
 			kind: Schema.Literal("provider"),
 			providerSlug: sandboxManifestSlug,
-			translationInputs: ProviderTranslationInputs,
+			translationInputs: ProviderEntityInputs,
 			providerOperation: Schema.Literal("translate"),
 		}),
 		strictStruct({
@@ -700,6 +701,13 @@ export const PluginScript = Schema.Union([
 			providerSlug: sandboxManifestSlug,
 			providerOperation: Schema.Literal("related"),
 			relatedInputs: Schema.optional(ProviderRelatedInputs),
+		}),
+		strictStruct({
+			...PluginScriptFields,
+			kind: Schema.Literal("provider"),
+			providerSlug: sandboxManifestSlug,
+			assetInputs: ProviderEntityInputs,
+			providerOperation: Schema.Literal("assets"),
 		}),
 		strictStruct({
 			...PluginScriptFields,
@@ -1608,9 +1616,13 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 		);
 	};
 	for (const script of providerScripts) {
+		const entityInputs =
+			"translationInputs" in script
+				? script.translationInputs
+				: "assetInputs" in script && script.assetInputs;
 		if (
-			script.providerOperation === "translate" &&
-			!Object.entries(script.translationInputs).every(([schemaSlug, keys]) =>
+			entityInputs &&
+			!Object.entries(entityInputs).every(([schemaSlug, keys]) =>
 				declaresProperties(schemaSlug, keys),
 			)
 		) {

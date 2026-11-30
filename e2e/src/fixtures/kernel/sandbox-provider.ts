@@ -11,6 +11,7 @@ import {
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { readPluginArchive } from "@ryot-app/plugin-archive";
 import type {
+	providerAssetsResultSchema,
 	ProviderDetailsResult,
 	ProviderRelatedResult,
 	ProviderResolveResult,
@@ -80,14 +81,6 @@ type TestProviderDeclaration = {
 	readonly provider: NonNullable<TestPluginManifestInput["providers"]>[number];
 };
 
-type ProviderOperationResult =
-	| ProviderSearchResult
-	| ProviderDetailsResult
-	| ProviderResolveResult
-	| ProviderSearchOptionsResult
-	| Readonly<Record<string, ProviderRelatedResult>>
-	| Readonly<Record<string, ProviderTranslateResult>>;
-
 type TestProviderPlugin = {
 	client: Client;
 	scope?: "system";
@@ -96,6 +89,15 @@ type TestProviderPlugin = {
 	entitySchemas?: PluginManifest["entitySchemas"];
 	relationshipSchemas?: PluginManifest["relationshipSchemas"];
 };
+
+type ProviderOperationResult =
+	| ProviderSearchResult
+	| ProviderDetailsResult
+	| ProviderResolveResult
+	| ProviderSearchOptionsResult
+	| typeof providerAssetsResultSchema.Type
+	| Readonly<Record<string, ProviderRelatedResult>>
+	| Readonly<Record<string, ProviderTranslateResult>>;
 
 type TestProviderSpec = {
 	slug?: string;
@@ -111,6 +113,7 @@ type TestProviderSpec = {
 	searchOptionsSchema?: AuthoredAppSchema;
 	information?: PluginProviderInformation;
 	searchOptions?: ProviderSearchOptionsResult;
+	assets?: typeof providerAssetsResultSchema.Type;
 	relatedPageHttpCalls?: Readonly<Record<string, HttpCalls>>;
 	relatedPages?: Readonly<Record<string, ProviderRelatedResult>>;
 	translationInputs?: Readonly<Record<string, readonly string[]>>;
@@ -148,6 +151,9 @@ const testProviderDeclaration = (input: TestProviderSpec): TestProviderDeclarati
 	if (input.resolve) {
 		operations.push({ operation: "resolve", result: input.resolve });
 	}
+	if (input.assets) {
+		operations.push({ operation: "assets", result: input.assets });
+	}
 	if (input.relatedPages) {
 		operations.push({ operation: "related", result: input.relatedPages });
 	}
@@ -176,6 +182,13 @@ const testProviderDeclaration = (input: TestProviderSpec): TestProviderDeclarati
 				translationInputs: input.translationInputs ?? { [input.rootEntitySchemaSlug]: [] },
 			};
 		}
+		if (operation === "assets") {
+			return {
+				...script,
+				providerOperation: operation,
+				assetInputs: { [input.rootEntitySchemaSlug]: [] },
+			};
+		}
 		if (operation === "search") {
 			return {
 				...script,
@@ -198,6 +211,7 @@ const testProviderDeclaration = (input: TestProviderSpec): TestProviderDeclarati
 					name: script.name,
 					slug: script.slug,
 					operation: script.providerOperation,
+					...(script.providerOperation === "assets" ? { assetInputs: script.assetInputs } : {}),
 					...(script.providerOperation === "related" && input.relatedPageHttpCalls !== undefined
 						? { relatedPageHttpCalls: input.relatedPageHttpCalls }
 						: {}),
@@ -482,18 +496,11 @@ export function providerSandboxSource(input: {
 	readonly operation: ProviderOperation;
 	readonly result: ProviderOperationResult;
 	readonly searchOptionsSchema?: AuthoredAppSchema;
+	readonly assetInputs?: Readonly<Record<string, readonly string[]>>;
 	readonly relatedPageHttpCalls?: Readonly<Record<string, HttpCalls>>;
 	readonly translationInputs?: Readonly<Record<string, readonly string[]>>;
 }) {
-	const resultSchemaByOperation = {
-		search: "providerSearchResultSchema",
-		details: "providerDetailsResultSchema",
-		related: "providerRelatedResultSchema",
-		resolve: "providerResolveResultSchema",
-		translate: "providerTranslateResultSchema",
-		"search-options": "providerSearchOptionsResultSchema",
-	} as const satisfies Record<ProviderOperation, string>;
-	const resultSchema = resultSchemaByOperation[input.operation];
+	const resultSchema = `providerOperationContracts[${sourceLiteral(input.operation)}].output`;
 	const isTranslate = input.operation === "translate";
 	const isRelated = input.operation === "related";
 	const decoded = (name: string, schema: string) => `const ${name} = Schema.decodeSync(${schema})(
@@ -501,15 +508,12 @@ export function providerSandboxSource(input: {
 );`;
 	let declarations = decoded("result", resultSchema);
 	if (isRelated) {
-		declarations = decoded("pages", "Schema.Record(Schema.String, providerRelatedResultSchema)");
+		declarations = decoded("pages", `Schema.Record(Schema.String, ${resultSchema})`);
 		if (input.relatedPageHttpCalls !== undefined) {
 			declarations += `\nconst pageHttpCalls: Readonly<Record<string, { readonly url: string; readonly count: number }>> = ${sourceLiteral(input.relatedPageHttpCalls)};`;
 		}
 	} else if (isTranslate) {
-		declarations = decoded(
-			"translations",
-			"Schema.Record(Schema.String, providerTranslateResultSchema)",
-		);
+		declarations = decoded("translations", `Schema.Record(Schema.String, ${resultSchema})`);
 	}
 	let run: string;
 	if (input.executionFailure !== undefined) {
@@ -556,13 +560,14 @@ export function providerSandboxSource(input: {
 	const source = `
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider, ${isTranslate ? "providerTranslateResultSchema" : resultSchema} } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProvider, providerOperationContracts } from "@ryot-app/plugin-backend-sdk/provider";
 
 export const manifest = defineManifest({
   kind: "provider",
   name: ${sourceLiteral(input.name)},
   slug: ${sourceLiteral(input.slug)},
 ${searchOptionsSchema}
+${input.assetInputs === undefined ? "" : `assetInputs: ${sourceLiteral(input.assetInputs)},`}
 ${input.translationInputs === undefined ? "" : `translationInputs: ${sourceLiteral(input.translationInputs)},`}
 });
 
@@ -590,6 +595,12 @@ export default defineProvider({
 			...metadata,
 			providerOperation: input.operation,
 			translationInputs: input.translationInputs ?? {},
+		});
+	} else if (input.operation === "assets") {
+		providerMetadataBySource.set(source, {
+			...metadata,
+			providerOperation: input.operation,
+			assetInputs: input.assetInputs ?? {},
 		});
 	} else {
 		providerMetadataBySource.set(source, { ...metadata, providerOperation: input.operation });
