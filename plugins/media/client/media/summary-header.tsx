@@ -18,6 +18,7 @@ import { ImageTintOverlay, useImageTint } from "@ryot-app/plugin-ui-sdk/tint";
 import clsx from "clsx";
 import { Fragment, useState } from "react";
 
+import { isMediaMonitorable } from "../../shared/media-schema-slugs";
 import { MediaEntityEditAction } from "../entity-editor/edit-action";
 import { useMediaMessages } from "../messages";
 import { MediaLogActivityButton } from "./activity-log/button";
@@ -324,7 +325,7 @@ function MediaLibraryStrip(props: {
 				key={`collections:${media.id}`}
 				collections={media.collections}
 			/>
-			{media.providerName === null ? null : (
+			{media.providerName === null || !isMediaMonitorable(media.schemaSlug) ? null : (
 				<MediaMonitoringControl
 					entityId={media.id}
 					monitored={media.isMonitored}

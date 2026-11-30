@@ -54,6 +54,7 @@ it.live(
 			const query = createRyotQuery(() =>
 				Effect.sync(() =>
 					decodeFlatSummary(fixtureSummaryRecipe, {
+						schemaSlug: "movie",
 						isMonitored: monitored,
 						isInMediaLibrary: inLibrary,
 					}),
@@ -106,7 +107,7 @@ it.live(
 			const background = createTestBackgroundSubmissions();
 			const mounted = mountRyotClient(
 				background.adapter,
-				<Header media={decodeFlatSummary(fixtureSummaryRecipe)} />,
+				<Header media={decodeFlatSummary(fixtureSummaryRecipe, { schemaSlug: "movie" })} />,
 			);
 			try {
 				const control = getByRole(mounted.container, "button", { name: "Monitor" });

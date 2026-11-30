@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import { RyotClientError } from "@ryot-app/plugin-client-sdk";
 import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { fireEvent, getByRole, queryByRole, waitFor } from "@testing-library/dom";
+import { fireEvent, getByRole, queryByRole, queryByTitle, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
@@ -152,4 +152,29 @@ it.live(
 			}
 		}),
 	testTimeout,
+);
+
+const monitorControl = (schemaSlug: string) => {
+	const mounted = mountRyotClient(
+		{},
+		<MediaSummaryHeader
+			compact={false}
+			settled={undefined}
+			detail={headerDetail}
+			artwork={{ aspect: "poster" }}
+			media={decodeFlatSummary(fixtureSummaryRecipe, { schemaSlug })}
+		/>,
+	);
+	try {
+		return queryByTitle(mounted.container, "Keep provider details up to date");
+	} finally {
+		mounted.unmount();
+	}
+};
+
+it.live("offers monitoring only for media types the provider can monitor", () =>
+	Effect.sync(() => {
+		expect(monitorControl("movie")).not.toBeNull();
+		expect(monitorControl("movie-group")).toBeNull();
+	}),
 );

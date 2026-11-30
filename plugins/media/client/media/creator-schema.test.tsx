@@ -87,7 +87,10 @@ describe("creator detail screen", () => {
 	});
 
 	it("keeps monitoring, media library, collections and reviews on a rail without status or logging", () => {
-		const { unmount, container } = renderBody();
+		const { unmount, container } = renderBody(
+			undefined,
+			readyState({ ...creatorSummaryRow, schemaSlug: "person" }),
+		);
 		const text = container.textContent;
 
 		expect(text).toContain("Monitor");

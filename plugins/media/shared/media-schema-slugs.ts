@@ -23,6 +23,15 @@ export const builtinMediaEntitySchemaSlugs = [
 	"visual-novel",
 ] as const;
 
+export const mediaMonitorableEntitySchemaSlugs = [
+	"company",
+	"person",
+	...builtinMediaEntitySchemaSlugs,
+] as const;
+
+export const isMediaMonitorable = (entitySchemaSlug: string) =>
+	mediaMonitorableEntitySchemaSlugs.some((slug) => slug === entitySchemaSlug);
+
 export const mediaOwnableEntitySchemaSlugs = [
 	...builtinMediaEntitySchemaSlugs,
 	"show-episode",

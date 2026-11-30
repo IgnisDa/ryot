@@ -20,14 +20,8 @@ import {
 } from "@ryot-app/plugin-backend-sdk/ryotql";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
-import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
+import { mediaMonitorableEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
-
-const mediaMonitorableEntitySchemaSlugs = [
-	"company",
-	"person",
-	...builtinMediaEntitySchemaSlugs,
-] as const;
 
 const providerBackedFilter = (entity: ReturnType<typeof table>) =>
 	and(
