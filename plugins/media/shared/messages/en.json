@@ -79,7 +79,7 @@
 		"description": "Label of a consumed item. {position} is a short position such as Ch 3. {verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"activity.list-state": {
-		"message": "{state, select, backlog {Backlog} dropped {Dropped} on_hold {On hold} complete {Complete} in_progress {In progress} other {Backlog}}",
+		"message": "{state, select, backlog {Backlog} dropped {Dropped} on_hold {On hold} complete {Completed} in_progress {In progress} other {Backlog}}",
 		"description": "Status of a media item in the user's list. {state} is the status."
 	},
 	"activity.loading": "Loading activity…",
@@ -486,7 +486,7 @@
 		"message": "Custom",
 		"description": "Source of titles the user created instead of importing from a provider."
 	},
-	"browse.status.backlog": "Planned",
+	"browse.status.backlog": "Backlog",
 	"browse.status.caught-up": {
 		"message": "Caught up",
 		"description": "Tracking status of a show or podcast whose released episodes are all consumed."
@@ -869,7 +869,7 @@
 		"description": "Status of a media item the user plans to consume later."
 	},
 	"event-schema.complete.name": {
-		"message": "Complete",
+		"message": "Completed",
 		"description": "Name of a record that the user finished a media item; adjective used as a label."
 	},
 	"event-schema.dropped.name": {
@@ -885,7 +885,7 @@
 		"description": "Name of a snapshot of an anime or manga list entry reported by an external list service."
 	},
 	"event-schema.on-hold.name": {
-		"message": "On Hold",
+		"message": "On hold",
 		"description": "Status of a media item the user paused and may continue later."
 	},
 	"event-schema.progress.name": {
@@ -2619,7 +2619,7 @@
 	"summary.error-load-title": "Unable to load these details",
 	"summary.less": { "message": "Less", "description": "Button that collapses a long description." },
 	"summary.lifecycle": {
-		"message": "{state, select, on_hold {On hold} dropped {Dropped} complete {Complete} backlog {In backlog} untracked {Not tracked} in_progress {In progress} caught_up {Caught up} other {Not tracked}}",
+		"message": "{state, select, on_hold {On hold} dropped {Dropped} complete {Completed} backlog {Backlog} untracked {Not tracked} in_progress {In progress} caught_up {Caught up} other {Not tracked}}",
 		"description": "Status of a title in the user's library. {state} is the status."
 	},
 	"summary.loading-detail": "Fetching the latest details.",

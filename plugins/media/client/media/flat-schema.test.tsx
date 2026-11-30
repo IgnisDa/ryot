@@ -287,7 +287,7 @@ describe("flat media detail screen", () => {
 			(["untracked", "backlog", "in_progress", "on_hold", "dropped", "complete"] as const).map(
 				(state) => fixtureSchema.lifecycleLabel(testMediaText, { state }),
 			),
-		).toEqual(["Not tracked", "In backlog", "In progress", "On hold", "Dropped", "Complete"]);
+		).toEqual(["Not tracked", "Backlog", "In progress", "On hold", "Dropped", "Completed"]);
 	});
 
 	it("renders the status rail progress bar only while the item is in progress", () => {
