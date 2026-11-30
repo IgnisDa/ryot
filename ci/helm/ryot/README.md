@@ -31,7 +31,7 @@ The chart creates one Ryot `Deployment`, a `Service`, optional `Ingress`, `Confi
 
 ## Runtime requirements
 
-Platform requirements are in [Deployment](../../../apps/docs/src/deployment.md#plugin-runtime-requirements). Kubernetes Restricted Pod Security is incompatible because the launcher needs `allowPrivilegeEscalation`; `RuntimeDefault` seccomp does not require privileged pods.
+Platform requirements are in [Deployment](../../../apps/docs/src/content/docs/self-hosting/deployment.mdx#plugin-runtime-requirements). Kubernetes Restricted Pod Security is incompatible because the launcher needs `allowPrivilegeEscalation`; `RuntimeDefault` seccomp does not require privileged pods.
 
 The Ryot container requests `500m` CPU and `1Gi` memory for scheduling; these are not ceilings. The chart sets no CPU, memory, or PID limits. Sandbox memory admission sizes from visible host/platform memory.
 
@@ -100,7 +100,7 @@ Sensitive values are sourced from chart-managed or existing Kubernetes secrets, 
 | `DATABASE_URL`              | bundled or `externalDatabase.url` | `externalDatabase.existingSecret`        |
 | Provider credentials        | `secretEnv`                       | `secretEnvFrom`                          |
 
-Provider tokens and client secrets must use `secretEnv` or `secretEnvFrom`, not `config.extraEnv`. The latter is rendered into a `ConfigMap` and is only for non-sensitive settings. See the [Ryot configuration docs](https://docs.ryot.io/configuration.html).
+Provider tokens and client secrets must use `secretEnv` or `secretEnvFrom`, not `config.extraEnv`. The latter is rendered into a `ConfigMap` and is only for non-sensitive settings. See the [Ryot configuration docs](https://docs.ryot.io/self-hosting/configuration.html).
 
 ```yaml
 secretEnv:
@@ -192,5 +192,5 @@ Keep credentials in secrets. Set `FILE_STORAGE_S3_REGION` if your provider requi
 Startup probes allow 30 minutes for migration by default. Increase
 `startupProbe.failureThreshold` for larger upgrades, and give Helm's `--timeout` at least as
 much time. Readiness checks PostgreSQL; liveness checks the HTTP listener independently.
-Follow the [migration guide](../../../apps/docs/src/migration.md) for the rewrite upgrade.
+Follow the [migration guide](../../../apps/docs/src/content/docs/self-hosting/upgrading/index.mdx) for the rewrite upgrade.
 Published charts default to the exact application release tag they were packaged for.

@@ -1,6 +1,6 @@
 # Contributing To Ryot
 
-The [contribution guide](apps/docs/src/contributing.md) explains how to set up
+The [contribution guide](apps/docs/src/content/docs/community/contributing.md) explains how to set up
 the project and validate changes.
 
 ## Contributor License Agreement

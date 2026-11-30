@@ -75,12 +75,12 @@ account, so changes to tracked data are visible to other visitors.
 
 ## Installation
 
-Follow the [installation guide](https://docs.ryot.io/) to deploy Ryot. Container
+Follow the [installation guide](https://docs.ryot.io/getting-started/installation.html) to deploy Ryot. Container
 images are available from [Docker Hub](https://hub.docker.com/r/ignisda/ryot) and
 [GitHub Container Registry](https://ghcr.io/ignisda/ryot).
 
 Upgrading from an earlier major release? Follow the
-[migration guide](https://docs.ryot.io/migration.html).
+[migration guide](https://docs.ryot.io/self-hosting/upgrading.html).
 
 ## Technical Overview
 

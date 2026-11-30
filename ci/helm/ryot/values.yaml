@@ -39,7 +39,7 @@ config:
   usersAllowRegistration: true
   # -- Extra NON-sensitive environment variables, added to the ConfigMap.
   # Use this only for options that are safe in plaintext, e.g. DISABLE_TELEMETRY
-  # or feature flags from https://docs.ryot.io/configuration.html
+  # or feature flags from https://docs.ryot.io/self-hosting/configuration.html
   # Provider access tokens and client IDs/secrets are sensitive - put them in
   # `secretEnv` / `secretEnvFrom` below, NOT here.
   # Example:

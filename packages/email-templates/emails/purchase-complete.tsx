@@ -30,8 +30,8 @@ const PurchaseCompleteEmail = (props: PurchaseCompleteEmailProps) =>
 				{props.details.kind === "self_hosted" ? (
 					<>
 						Your Pro Key is <strong>{props.details.key}</strong>. Please follow{" "}
-						<Link href="https://docs.ryot.io#upgrading-to-pro">these</Link> instructions to
-						install/upgrade Ryot with your key.
+						<Link href="https://docs.ryot.io/self-hosting/pro-key.html#activate-pro">these</Link>{" "}
+						instructions to install/upgrade Ryot with your key.
 					</>
 				) : (
 					<>
