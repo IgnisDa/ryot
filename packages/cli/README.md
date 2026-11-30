@@ -25,7 +25,7 @@ Generated modules are not committed; run this step before type-checking plugin s
 This command works from a clean checkout before kernel catalog generation.
 `ryot plugin build` leaves the module out of the compiler sources and passes the compiled English
 catalog to both compilers, which generate the builder themselves (see
-[Messages](../plugin-kit/README.md#messages)).
+[Messages](../../apps/docs/src/content/docs/plugins/reference/messages.md#the-generated-builder)).
 
 `ryot plugin build` additionally requires every manifest display text, including property schema
 labels, hints and choice labels and the search options schemas of compiled provider scripts, to

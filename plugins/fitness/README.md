@@ -1,7 +1,7 @@
 # Fitness Plugin
 
 `shared/plugin-identity.ts` declares `ryot/fitness`. Generic authoring rules belong to the
-[Plugin Kit](../../packages/plugin-kit/README.md). Domain recipes and operation schemas live in
+[plugin authoring reference](../../apps/docs/src/content/docs/plugins/reference/index.mdx). Domain recipes and operation schemas live in
 `shared/` so client and sandbox code use the same contracts through neutral imports.
 
 Workout details load metadata plus cursor-paged exercises, sets, and previous-session sets; totals

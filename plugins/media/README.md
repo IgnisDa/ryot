@@ -2,7 +2,7 @@
 
 Media owns its schemas, relationships, views, providers, operations, and lifecycle hooks.
 `shared/plugin-identity.ts` declares `ryot/media`. Generic authoring and execution contracts belong to
-the [Plugin Kit](../../packages/plugin-kit/README.md); provider declarations identify their root
+the [plugin authoring reference](../../apps/docs/src/content/docs/plugins/reference/index.mdx); provider declarations identify their root
 entity schema, while saved views reference client renderers rather than sandbox scripts.
 
 ## Client

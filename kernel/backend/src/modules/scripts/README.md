@@ -45,7 +45,7 @@ projections see earlier validated patches in hook order. Current-state RyotQL ca
 trigger-time data. Missing, incompatible, non-JSON, oversized, or invalid input fails closed before
 execution. Invocation bounds include trusted fields after projection, independently of batch item
 chunking. Author-facing projection shapes are in the
-[Plugin Kit](../../../../../packages/plugin-kit/README.md#execution-authority).
+[plugin authoring reference](../../../../../apps/docs/src/content/docs/plugins/reference/lifecycle-hooks.md#input-projections).
 
 An unrecorded mutable call ends the current invocation unless it settles inline. The workflow
 dispatches it through its owner, journals typed results, and replays. Recorded calls reuse results.
@@ -183,7 +183,7 @@ resources, not host calls.
 
 User-subject definition reads pin only the caller's own declarations; visible foreign definitions
 remain current. Entity, event, and schema reads use RyotQL. Before policies receive
-only the [policy-safe surface](../../../../../packages/plugin-kit/README.md#lifecycle-hooks).
+only the [policy-safe surface](../../../../../apps/docs/src/content/docs/plugins/reference/lifecycle-hooks.md#before-hooks).
 
 Hidden unfinished installations may execute only their dispatched initializer under an exact current
 installation/activation binding, `installing` health, `isInitialized = false`, account ownership, and

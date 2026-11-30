@@ -12,7 +12,7 @@ Availability describes persisted entity data and is shared for the entity. Relat
 
 The `details` provider input is `{ externalId, level? }`; `level` is `base` or `full` and defaults to `full`. Provider data is authoritative. The kernel does not supply existing properties to `details` or preserve omitted old property keys when it writes provider data.
 
-A `base` population writes the root entity and child entities and publishes that data before related data is fetched. A `full` population waits for all related pages and required authoritative sweeps before it marks related data complete. Each page is written as it arrives, so clients can see partial relationships while the full population is still running. A full population does not report related availability complete if a page or required sweep has not finished successfully. Provider pagination is described in the [plugin authoring guide](../../../../../../packages/plugin-kit/README.md#paged-related-groups).
+A `base` population writes the root entity and child entities and publishes that data before related data is fetched. A `full` population waits for all related pages and required authoritative sweeps before it marks related data complete. Each page is written as it arrives, so clients can see partial relationships while the full population is still running. A full population does not report related availability complete if a page or required sweep has not finished successfully. Provider pagination is described in the [plugin authoring reference](../../../../../../apps/docs/src/content/docs/plugins/reference/package-layout.md#paged-related-groups).
 
 ## Translation inputs and freshness
 

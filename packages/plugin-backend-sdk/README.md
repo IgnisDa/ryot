@@ -30,7 +30,7 @@ takes a `run` that returns `{ output, changes? }`.
 The runtime retains a private call journal only for the unfinished step, then atomically saves its
 checkpoint and discards completed step receipts. Calls within that step must remain deterministic.
 Body failures retain their boundary reason and external delivery ambiguity; checkpoints do not make
-an uncertain external action safe to retry. See the [authoring guide](../plugin-kit/README.md#checkpoint-workflows).
+an uncertain external action safe to retry. See the [authoring reference](../../apps/docs/src/content/docs/plugins/reference/execution.md#checkpoint-workflows).
 
 Shared plugin sources use the environment-neutral `@ryot-app/plugin-kit/effect` shim. It does not
 export `Effect`; import the sandbox Effect surface in backend-only sources.
@@ -106,7 +106,7 @@ capability vocabulary; kernel requirements/execution-policy records must exhaust
 Host calls only read. An operation returns `{ output, changes? }`; `changes` is a `ChangeSet`
 (the `ChangeSet` type from `core`, built with `rootEntity`, `existingEntity` and `upsertedGlobalEntity`)
 that the kernel commits after the run in one database transaction. Its parts and per-writer authority
-are listed in the [plugin authoring guide](../plugin-kit/README.md#change-sets); `CHANGE_SET_LIMITS`
+are listed in the [plugin authoring reference](../../apps/docs/src/content/docs/plugins/reference/data-contracts.md#change-sets); `CHANGE_SET_LIMITS`
 holds their bounds. Any validation, authority, or commit failure leaves the entire change set
 unchanged. File uploads are separate.
 `events.baselines` accepts up to 100 distinct entity IDs and their `eventScope` revisions. These
