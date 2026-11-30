@@ -1,7 +1,8 @@
 # Ryo
 
 Ryo is the little flame that lives in Ryot. Ask it questions about your data, have it make changes or
-let it build a custom page. Ryo does not require Pro.
+let it build a custom page. Sending messages requires [Ryot Pro](./pro-key.md). You can read existing
+conversations without Pro.
 
 Open Ryo with **Ask Ryo** in the sidebar or with Cmd+J (Ctrl+J on Windows and Linux). It opens beside
 the page you are on, or as a sheet on phones, so you never lose your place. In the command center,
@@ -10,8 +11,8 @@ working, waiting for your approval or stuck on an error.
 
 ## Connect a provider
 
-If your server has a default provider, you can start chatting immediately. Otherwise, open
-**Settings → Ryo** and enter your OpenAI-compatible provider's base URL, model name and API key.
+With Pro and a server default provider, you can start chatting immediately. To use your own provider,
+open **Settings → Ryo** and enter your OpenAI-compatible provider's base URL, model name and API key.
 Your provider may charge for usage. Your personal settings override the server default.
 
 When updating your settings, leave the API key empty to keep your saved key. **Remove my provider**
