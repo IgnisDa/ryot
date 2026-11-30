@@ -18,9 +18,6 @@ export const paddleSecret = "website-e2e-paddle";
 export const polarSecret = "website-e2e-polar";
 
 const cwd = fileURLToPath(new URL("../../..", import.meta.url));
-const cli = fileURLToPath(
-	new URL("./bin.cjs", import.meta.resolve("@react-router/serve/package.json")),
-);
 
 export const startWebsite = Effect.fn(function* (
 	input: { instance?: { origin: string; adminToken: string } } = {},
@@ -72,7 +69,7 @@ export const startWebsite = Effect.fn(function* (
 	});
 	const child = yield* Effect.acquireRelease(
 		Effect.sync(() =>
-			Bun.spawn([process.execPath, "--no-orphans", cli, "./build/server/index.js"], {
+			Bun.spawn([process.execPath, "--no-orphans", "server.ts"], {
 				cwd,
 				stdin: "ignore",
 				stdout: "inherit",

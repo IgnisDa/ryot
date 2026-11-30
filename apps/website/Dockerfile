@@ -27,7 +27,8 @@ COPY --from=runtime-deps /app/ ./
 COPY --from=pruner /app/out/full/packages ./packages
 WORKDIR /app/apps/website
 COPY --from=builder /app/apps/website/build ./build
+COPY apps/website/server.ts ./server.ts
 COPY apps/website/app/drizzle/migrations app/drizzle/migrations
 RUN mkdir tmp && chown ryot:ryot tmp
 USER ryot
-CMD ["bun", "--bun", "run", "react-router-serve", "./build/server/index.js"]
+CMD ["bun", "server.ts"]
