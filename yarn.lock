@@ -6333,22 +6333,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-router/express@npm:7.18.4":
-  version: 7.18.4
-  resolution: "@react-router/express@npm:7.18.4"
-  dependencies:
-    "@react-router/node": "npm:7.18.4"
-  peerDependencies:
-    express: ^4.17.1 || ^5
-    react-router: 7.18.4
-    typescript: ^5.1.0 || ^6.0.0
-  peerDependenciesMeta:
-    typescript:
-      optional: true
-  checksum: 10/4ce468f5029b856a8cde366e0ad33a4807c82aa8d8b42a0c2a6e70b59f66aa9bfb7687f74a1c1df5371a9a3507c868edb4ad92992ad2dc881ac3252bea64d0bb
-  languageName: node
-  linkType: hard
-
 "@react-router/fs-routes@npm:7.18.4":
   version: 7.18.4
   resolution: "@react-router/fs-routes@npm:7.18.4"
@@ -6376,26 +6360,6 @@ __metadata:
     typescript:
       optional: true
   checksum: 10/17f5b0535c999c3d01a01bdb77f948a1e6681c5cbdca1d9e9b6077b49007798be16a554abfc165b4af4751bda5516d14660e2181f3e69d428ab59a640a7b8227
-  languageName: node
-  linkType: hard
-
-"@react-router/serve@npm:7.18.4":
-  version: 7.18.4
-  resolution: "@react-router/serve@npm:7.18.4"
-  dependencies:
-    "@mjackson/node-fetch-server": "npm:^0.2.0"
-    "@react-router/express": "npm:7.18.4"
-    "@react-router/node": "npm:7.18.4"
-    compression: "npm:^1.8.1"
-    express: "npm:^4.19.2"
-    get-port: "npm:5.1.1"
-    morgan: "npm:^1.10.1"
-    source-map-support: "npm:^0.5.21"
-  peerDependencies:
-    react-router: 7.18.4
-  bin:
-    react-router-serve: bin.js
-  checksum: 10/d3a9030130dbbce2ee96a72d53f9d14168c7aa520f1c321f8111fde8557834f8a4d58dc8f758ab627fafc08a84253e482ad7058f854eec073530caead470f533
   languageName: node
   linkType: hard
 
@@ -7199,6 +7163,7 @@ __metadata:
     "@isaacs/ttlcache": "npm:2.1.4"
     "@marsidev/react-turnstile": "npm:1.4.2"
     "@mdx-js/rollup": "npm:3.1.1"
+    "@mjackson/node-fetch-server": "npm:0.2.0"
     "@paddle/paddle-js": "npm:1.6.2"
     "@paddle/paddle-node-sdk": "npm:3.6.0"
     "@polar-sh/sdk": "npm:1.0.0"
@@ -7208,7 +7173,6 @@ __metadata:
     "@react-router/dev": "npm:7.18.4"
     "@react-router/fs-routes": "npm:7.18.4"
     "@react-router/node": "npm:7.18.4"
-    "@react-router/serve": "npm:7.18.4"
     "@ryot/generated": "workspace:*"
     "@ryot/graphql": "workspace:*"
     "@ryot/transactional": "workspace:*"
@@ -7222,11 +7186,13 @@ __metadata:
     "@unkey/api": "npm:2.3.0"
     class-variance-authority: "npm:0.7.1"
     clsx: "npm:2.1.1"
+    compression: "npm:1.8.1"
     dayjs: "npm:1.11.19"
     drizzle-kit: "npm:0.31.9"
     drizzle-orm: "npm:0.45.1"
     embla-carousel-autoplay: "npm:8.6.0"
     embla-carousel-react: "npm:8.6.0"
+    express: "npm:4.21.2"
     graphql: "npm:16.12.0"
     graphql-request: "npm:7.4.0"
     humanize-duration-ts: "npm:2.1.1"
@@ -7234,6 +7200,7 @@ __metadata:
     isbot: "npm:5.1.35"
     lodash: "npm:4.17.23"
     lucide-react: "npm:0.563.0"
+    morgan: "npm:1.10.1"
     next-themes: "npm:0.4.6"
     nodemailer: "npm:8.0.1"
     openid-client: "npm:6.8.2"
@@ -10657,7 +10624,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"compression@npm:1.8.1, compression@npm:^1.8.1":
+"compression@npm:1.8.1":
   version: 1.8.1
   resolution: "compression@npm:1.8.1"
   dependencies:
@@ -12707,7 +12674,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"express@npm:4.21.2, express@npm:^4.19.2":
+"express@npm:4.21.2":
   version: 4.21.2
   resolution: "express@npm:4.21.2"
   dependencies:
@@ -13299,13 +13266,6 @@ __metadata:
   version: 3.2.0
   resolution: "get-port-please@npm:3.2.0"
   checksum: 10/0bf6b28a7065a13b9ddfff5673380b508345a2a82dd6b3efc8e8f50b5fc2f0bd1f33bba57cc8ea17889fe3b6442bfb7de92f2196c2dcbb58c73709ce65033c7b
-  languageName: node
-  linkType: hard
-
-"get-port@npm:5.1.1":
-  version: 5.1.1
-  resolution: "get-port@npm:5.1.1"
-  checksum: 10/0162663ffe5c09e748cd79d97b74cd70e5a5c84b760a475ce5767b357fb2a57cb821cee412d646aa8a156ed39b78aab88974eddaa9e5ee926173c036c0713787
   languageName: node
   linkType: hard
 
@@ -16512,7 +16472,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"morgan@npm:1.10.1, morgan@npm:^1.10.1":
+"morgan@npm:1.10.1":
   version: 1.10.1
   resolution: "morgan@npm:1.10.1"
   dependencies:

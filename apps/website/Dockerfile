@@ -27,7 +27,8 @@ RUN useradd -m -u 1001 ryot
 WORKDIR /home/ryot
 COPY --from=website-builder --chown=ryot:ryot /app/apps/website/node_modules ./node_modules
 COPY --from=website-builder --chown=ryot:ryot /app/apps/website/package.json ./package.json
+COPY --from=website-builder --chown=ryot:ryot /app/apps/website/server.mjs ./server.mjs
 COPY --from=website-builder --chown=ryot:ryot /app/apps/website/build ./build
 COPY --chown=ryot:ryot apps/website/app/drizzle/migrations app/drizzle/migrations
 USER ryot
-CMD ["sh", "-c", "mkdir -p tmp && exec npx react-router-serve ./build/server/index.js"]
+CMD ["sh", "-c", "mkdir -p tmp && exec node server.mjs"]
