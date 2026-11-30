@@ -1,119 +1,51 @@
-import { CheckCircle } from "lucide-react";
 import { Form } from "react-router";
 import { withQuery } from "ufo";
 
-import { SectionHeader } from "~/components/SectionHeader";
-import { Button } from "~/components/ui/button";
-import { Card, CardContent } from "~/components/ui/card";
-import { Input } from "~/components/ui/input";
-import { LoadingSpinner } from "~/components/ui/loading-spinner";
-import { Textarea } from "~/components/ui/textarea";
 import { TurnstileWidget } from "~/components/ui/turnstile";
+import { discordUrl, githubUrl } from "~/lib/general";
 
 type ContactSectionProps = {
-	isLoading: boolean;
-	query: { contactSubmission: boolean };
-	contactSubmissionTurnstileToken: string;
-	configData?: { turnstileSiteKey: string };
-	setContactSubmissionTurnstileToken: (token: string) => void;
+	submitted: boolean;
+	turnstileToken: string;
+	turnstileSiteKey?: string;
+	setTurnstileToken: (token: string) => void;
 };
 
-export const ContactSection = (props: ContactSectionProps) => {
-	let content: React.ReactNode;
-	if (props.query.contactSubmission) {
-		content = (
-			<Card className="max-w-2xl mx-auto border-2 rounded-xl">
-				<CardContent className="p-8 text-center">
-					<CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
-					<h3 className="text-xl font-semibold text-foreground mb-2">Message Sent Successfully!</h3>
-					<p className="text-muted-foreground">
-						Your message has been submitted. We'll get back to you soon!
-					</p>
-				</CardContent>
-			</Card>
-		);
-	} else if (props.isLoading || !props.configData) {
-		content = (
-			<Card className="max-w-2xl mx-auto border-2 rounded-xl">
-				<CardContent className="p-8 text-center">
-					<LoadingSpinner message="Loading contact form..." />
-				</CardContent>
-			</Card>
-		);
-	} else {
-		content = (
-			<Card className="max-w-2xl mx-auto border-2 rounded-xl">
-				<CardContent className="p-8">
-					<Form
-						method="POST"
-						className="space-y-6"
-						action={withQuery(".?index", { intent: "contactSubmission" })}
-					>
-						<div>
-							<label
-								htmlFor="contact-email"
-								className="block mb-2 text-sm font-medium text-foreground"
-							>
-								Email
-							</label>
-							<Input
-								required
-								type="email"
-								name="email"
-								id="contact-email"
-								placeholder="your@email.com"
-							/>
-						</div>
-						<div>
-							<label
-								htmlFor="contact-message"
-								className="block mb-2 text-sm font-medium text-foreground"
-							>
-								Message
-							</label>
-							<Textarea
-								rows={6}
-								required
-								name="message"
-								id="contact-message"
-								placeholder="Tell us how we can help you..."
-							/>
-						</div>
+export const ContactSection = (props: ContactSectionProps) => (
+	<aside id="contact" className="contact" aria-labelledby="contact-title">
+		<h3 id="contact-title">Something else?</h3>
+		{props.submitted ? (
+			<p role="status">
+				<b>Message sent.</b> We'll reply to the address you gave.
+			</p>
+		) : (
+			<>
+				<p className="small">
+					Billing, bugs or a plugin idea. Messages go to the person who builds Ryot.
+				</p>
+				<Form method="POST" action={withQuery(".?index", { intent: "contactSubmission" })}>
+					<label htmlFor="contact-email">Your email</label>
+					<input required type="email" name="email" id="contact-email" autoComplete="email" />
+					<label htmlFor="contact-message">Message</label>
+					<textarea required name="message" id="contact-message" />
+					{props.turnstileSiteKey ? (
 						<TurnstileWidget
-							siteKey={props.configData.turnstileSiteKey}
-							onSuccess={props.setContactSubmissionTurnstileToken}
-							onError={() => props.setContactSubmissionTurnstileToken("")}
-							onExpire={() => props.setContactSubmissionTurnstileToken("")}
+							siteKey={props.turnstileSiteKey}
+							onSuccess={props.setTurnstileToken}
+							onError={() => props.setTurnstileToken("")}
+							onExpire={() => props.setTurnstileToken("")}
 						/>
-						<input
-							type="hidden"
-							name="turnstileToken"
-							value={props.contactSubmissionTurnstileToken}
-						/>
-						<Button
-							type="submit"
-							className="w-full"
-							disabled={!props.contactSubmissionTurnstileToken}
-						>
-							Send Message
-						</Button>
-					</Form>
-				</CardContent>
-			</Card>
-		);
-	}
-	return (
-		<section id="contact" className="py-20 bg-muted/30">
-			<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-				<SectionHeader
-					maxWidth="max-w-2xl"
-					subtitle="Get in Touch"
-					title="Have Questions? We're Here to Help"
-					description="Whether you need technical support, have feature requests, or want to learn more about Ryot, we'd love to hear from you."
-				/>
-
-				{content}
-			</div>
-		</section>
-	);
-};
+					) : null}
+					<input type="hidden" name="turnstileToken" value={props.turnstileToken} />
+					<button type="submit" className="btn btn-ink" disabled={!props.turnstileToken}>
+						Send message
+					</button>
+				</Form>
+			</>
+		)}
+		<p className="small">
+			Or ask in <a href={discordUrl}>Discord</a>, or open an issue on <a href={githubUrl}>GitHub</a>
+			.
+		</p>
+	</aside>
+);

@@ -1,18 +1,18 @@
 import { Effect } from "effect";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router";
 import { match } from "ts-pattern";
 
-import { LoadingSpinner } from "~/components/ui/loading-spinner";
 import { RegistrationSection } from "~/features/account/RegistrationSection";
 import { beginOidcSignIn, sendLoginCode, verifyLoginCode } from "~/features/account/sign-in.server";
-import Pricing from "~/features/billing/Pricing";
+import { PricingSection } from "~/features/billing/Pricing";
 import { ContactSection } from "~/features/contact/ContactSection";
 import { submitContact } from "~/features/contact/submission.server";
-import { CommunitySection } from "~/features/marketing/CommunitySection";
-import { FeaturesSection } from "~/features/marketing/FeaturesSection";
 import { HeroSection } from "~/features/marketing/HeroSection";
-import { TestimonialsSection } from "~/features/marketing/TestimonialsSection";
+import { HistorySection, HostingSection } from "~/features/marketing/HostingSections";
+import { FitnessSection, MediaSection, PluginsSection } from "~/features/marketing/ProductSections";
+import { QuestionsSection } from "~/features/marketing/QuestionsSection";
+import { RyoSection } from "~/features/marketing/RyoSection";
 import { useConfigData } from "~/lib/general";
 import { fromPromise } from "~/server/effect.server";
 import { getActionIntent } from "~/server/forms.server";
@@ -35,48 +35,48 @@ export const action = ({ request }: Route.ActionArgs) =>
 		),
 	);
 
+const subscribeToNothing = () => () => {};
+
 export default function Page() {
 	const [searchParams] = useSearchParams();
-	const { isLoading, data: configData } = useConfigData();
+	// "/" is prerendered without a query string, so query-driven states must wait for hydration.
+	const isHydrated = useSyncExternalStore(
+		subscribeToNothing,
+		() => true,
+		() => false,
+	);
+	const { data: configData } = useConfigData();
+	const [loginOtpTurnstileToken, setLoginOtpTurnstileToken] = useState("");
+	const [contactTurnstileToken, setContactTurnstileToken] = useState("");
 
-	const query = {
-		email: searchParams.get("email") ?? undefined,
-		contactSubmission: searchParams.get("contactSubmission") === "true",
-	};
-
-	const [loginOtpTurnstileToken, setLoginOtpTurnstileToken] = useState<string>("");
-	const [contactSubmissionTurnstileToken, setContactSubmissionTurnstileToken] =
-		useState<string>("");
+	const query = { email: isHydrated ? (searchParams.get("email") ?? undefined) : undefined };
 
 	return (
 		<>
 			<HeroSection />
-			<FeaturesSection />
-			<TestimonialsSection />
+			<MediaSection />
+			<FitnessSection />
+			<PluginsSection />
+			<RyoSection />
+			<HistorySection />
+			<HostingSection />
+			<PricingSection configData={configData} />
+			<QuestionsSection
+				contact={
+					<ContactSection
+						turnstileToken={contactTurnstileToken}
+						setTurnstileToken={setContactTurnstileToken}
+						turnstileSiteKey={configData?.turnstileSiteKey}
+						submitted={isHydrated && searchParams.get("contactSubmission") === "true"}
+					/>
+				}
+			/>
 			<RegistrationSection
 				query={query}
-				isLoading={isLoading}
 				configData={configData}
 				loginOtpTurnstileToken={loginOtpTurnstileToken}
 				setLoginOtpTurnstileToken={setLoginOtpTurnstileToken}
 			/>
-			{isLoading || !configData ? (
-				<section className="py-20">
-					<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-						<LoadingSpinner size="lg" message="Loading pricing..." />
-					</div>
-				</section>
-			) : (
-				<Pricing prices={configData.prices} isLoggedIn={configData.isLoggedIn} />
-			)}
-			<ContactSection
-				query={query}
-				isLoading={isLoading}
-				configData={configData}
-				contactSubmissionTurnstileToken={contactSubmissionTurnstileToken}
-				setContactSubmissionTurnstileToken={setContactSubmissionTurnstileToken}
-			/>
-			<CommunitySection />
 		</>
 	);
 }

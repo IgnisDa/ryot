@@ -21,15 +21,13 @@ websiteTest((test) => {
 				yield* fromPromise(() => page.goto(`${website.origin}/me`));
 				yield* fromPromise(() => page.waitForURL("**/#start-here"));
 				const registration = page.locator("#start-here");
-				yield* fromPromise(() => registration.getByPlaceholder("Enter your email").fill(email));
+				yield* fromPromise(() => registration.getByLabel("Email", { exact: true }).fill(email));
 				yield* fromPromise(() =>
-					registration.getByRole("button", { name: "Start Your Free Trial" }).click(),
+					registration.getByRole("button", { name: "Email me a sign-in code" }).click(),
 				);
 				const code = yield* readLoginCode(website.inbox, email);
 				yield* fromPromise(() => registration.locator("input[name=otpCode]").fill(code));
-				yield* fromPromise(() =>
-					registration.getByRole("button", { name: "Verify login code" }).click(),
-				);
+				yield* fromPromise(() => registration.getByRole("button", { name: "Verify code" }).click());
 				yield* fromPromise(() => page.waitForURL("**/me"));
 				yield* fromPromise(() => page.getByRole("button", { name: "Sign out" }).click());
 				yield* fromPromise(() => page.waitForURL("**/#start-here"));
@@ -40,7 +38,7 @@ websiteTest((test) => {
 	);
 
 	test.effect(
-		"hands the selected Self Hosted plan to checkout and shows the paid plan",
+		"hands the selected self-hosted plan to checkout and shows the paid plan",
 		() =>
 			Effect.gen(function* () {
 				const website = yield* startWebsite();
@@ -60,9 +58,9 @@ websiteTest((test) => {
 				);
 				yield* fromPromise(() => page.goto(`${website.origin}/me`));
 				yield* fromPromise(() =>
-					page.getByRole("button", { exact: true, name: "Self Hosted" }).click(),
+					page.getByRole("button", { exact: true, name: "Self-hosted" }).click(),
 				);
-				yield* fromPromise(() => page.getByRole("button", { name: "Choose this" }).last().click());
+				yield* fromPromise(() => page.getByRole("button", { name: "Choose lifetime" }).click());
 				const checkoutData = yield* fromPromise(() =>
 					page.locator("body[data-paddle-checkout]").getAttribute("data-paddle-checkout"),
 				);

@@ -1,134 +1,151 @@
-import { REGEXP_ONLY_DIGITS } from "input-otp";
-import { PlayIcon } from "lucide-react";
+import { OTPInput, OTPInputContext, REGEXP_ONLY_DIGITS } from "input-otp";
+import { useContext } from "react";
 import { Form, Link } from "react-router";
 import { $path } from "safe-routes";
 import { withQuery } from "ufo";
 
-import { SectionHeader } from "~/components/SectionHeader";
-import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "~/components/ui/input-otp";
-import { LoadingSpinner } from "~/components/ui/loading-spinner";
+import { CardStack, IndexCardHead } from "~/components/IndexCard";
 import { TurnstileWidget } from "~/components/ui/turnstile";
-
-import { GoogleLogo } from "./GoogleLogo";
+import type { ConfigData } from "~/lib/config";
+import { demoUrl } from "~/lib/general";
 
 type RegistrationSectionProps = {
-	isLoading: boolean;
+	configData?: ConfigData;
 	query: { email?: string };
 	loginOtpTurnstileToken: string;
 	setLoginOtpTurnstileToken: (token: string) => void;
-	configData?: { isLoggedIn: boolean; turnstileSiteKey: string };
 };
 
-export const RegistrationSection = (props: RegistrationSectionProps) => {
-	let content: React.ReactNode;
-	if (props.isLoading || !props.configData) {
-		content = <LoadingSpinner message="Loading registration form..." />;
-	} else if (props.configData.isLoggedIn) {
-		content = (
-			<Link to={$path("/me")}>
-				<Button size="lg" className="text-base px-8">
-					<PlayIcon size={16} className="mr-2" />
-					Get started
-				</Button>
-			</Link>
-		);
-	} else {
-		content = (
-			<>
-				<Form
-					method="POST"
-					className="flex flex-col sm:flex-row gap-4 justify-center"
-					action={withQuery(".?index", {
-						intent: props.query.email ? "registerWithEmail" : "sendLoginCode",
-					})}
-				>
-					{props.query.email ? (
-						<>
-							<input readOnly name="email" type="hidden" value={props.query.email} />
-							<InputOTP
-								maxLength={6}
-								name="otpCode"
-								className="justify-center"
-								pattern={REGEXP_ONLY_DIGITS}
-							>
-								<InputOTPGroup>
-									<InputOTPSlot index={0} />
-									<InputOTPSlot index={1} />
-									<InputOTPSlot index={2} />
-									<InputOTPSlot index={3} />
-									<InputOTPSlot index={4} />
-									<InputOTPSlot index={5} />
-								</InputOTPGroup>
-							</InputOTP>
-							<Button size="lg" type="submit" className="text-base px-8">
-								Verify login code
-							</Button>
-						</>
-					) : (
-						<>
-							<input type="hidden" name="turnstileToken" value={props.loginOtpTurnstileToken} />
-							<Input
-								type="email"
-								name="email"
-								className="max-w-lg flex-1"
-								placeholder="Enter your email"
-							/>
-							<Button
-								size="lg"
-								type="submit"
-								className="text-base px-8"
-								disabled={!props.loginOtpTurnstileToken}
-							>
-								Start Your Free Trial
-							</Button>
-							<TurnstileWidget
-								onSuccess={props.setLoginOtpTurnstileToken}
-								siteKey={props.configData.turnstileSiteKey}
-								onError={() => props.setLoginOtpTurnstileToken("")}
-								onExpire={() => props.setLoginOtpTurnstileToken("")}
-							/>
-						</>
-					)}
-				</Form>
-				<p className="text-xs">OR</p>
-				<Form method="POST" action={withQuery(".?index", { intent: "registerWithOidc" })}>
-					<Button
-						size="lg"
-						variant="outline"
-						className="text-base px-8 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 hover:text-gray-900"
-					>
-						<GoogleLogo className="w-5 h-5 mr-2" />
-						Sign in with Google
-					</Button>
-				</Form>
-				<p className="text-sm text-muted-foreground">
-					No credit card required • 14-day free trial • Cancel anytime
-				</p>
-				<p className="text-xs text-muted-foreground">
-					Sign up to get started with Ryot.{" "}
-					<Link to={$path("/terms")} className="underline underline-offset-2">
-						Terms &amp; Conditions
-					</Link>
-				</p>
-			</>
-		);
-	}
+const otpSlots = [0, 1, 2, 3, 4, 5];
+
+const OtpSlot = (props: { index: number }) => {
+	const slot = useContext(OTPInputContext).slots[props.index];
 	return (
-		<section id="start-here" className="py-20 bg-muted/30">
-			<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-				<SectionHeader
-					maxWidth="max-w-2xl"
-					subtitle="Get Started Today"
-					title="Upgrade Your Tracking Experience"
-					description="Ready to take control of your personal data and gain meaningful
-							insights into your life? Start your free trial today and see the
-							difference Ryot can make."
-				/>
-				<div className="mt-8" />
-				<div className="max-w-sm mx-auto space-y-4">{content}</div>
-			</div>
-		</section>
+		<span className="otp-slot" data-active={slot.isActive ? "" : undefined}>
+			{slot.char}
+			{slot.hasFakeCaret ? <span aria-hidden="true" className="otp-caret" /> : null}
+		</span>
 	);
 };
+
+const CodeForm = (props: { email: string }) => (
+	<Form
+		method="POST"
+		className="join-body"
+		action={withQuery(".?index", { intent: "registerWithEmail" })}
+	>
+		<input readOnly name="email" type="hidden" value={props.email} />
+		<label htmlFor="signup-code">Code sent to {props.email}</label>
+		<OTPInput
+			name="otpCode"
+			id="signup-code"
+			containerClassName="otp"
+			maxLength={otpSlots.length}
+			pattern={REGEXP_ONLY_DIGITS}
+		>
+			{otpSlots.map((index) => (
+				<OtpSlot key={index} index={index} />
+			))}
+		</OTPInput>
+		<div className="acts">
+			<button type="submit" className="btn btn-ink">
+				Verify code
+			</button>
+		</div>
+	</Form>
+);
+
+const EmailForm = (props: RegistrationSectionProps) => (
+	<>
+		<Form
+			method="POST"
+			className="join-body"
+			action={withQuery(".?index", { intent: "sendLoginCode" })}
+		>
+			<input type="hidden" name="turnstileToken" value={props.loginOtpTurnstileToken} />
+			<label htmlFor="signup-email">Email</label>
+			<input
+				required
+				type="email"
+				name="email"
+				id="signup-email"
+				autoComplete="email"
+				placeholder="you@example.com"
+			/>
+			{props.configData ? (
+				<TurnstileWidget
+					onSuccess={props.setLoginOtpTurnstileToken}
+					siteKey={props.configData.turnstileSiteKey}
+					onError={() => props.setLoginOtpTurnstileToken("")}
+					onExpire={() => props.setLoginOtpTurnstileToken("")}
+				/>
+			) : null}
+			<div className="acts">
+				<button type="submit" className="btn btn-ink" disabled={!props.loginOtpTurnstileToken}>
+					Email me a sign-in code
+				</button>
+				<button type="submit" form="google-sign-in" className="btn btn-line">
+					Continue with Google
+				</button>
+			</div>
+			<p className="fine">
+				By signing up you agree to the <Link to={$path("/terms")}>terms</Link>.
+			</p>
+		</Form>
+		<Form
+			method="POST"
+			id="google-sign-in"
+			action={withQuery(".?index", { intent: "registerWithOidc" })}
+		/>
+	</>
+);
+
+const SignedIn = () => (
+	<div className="join-body">
+		<p>You're signed in.</p>
+		<div className="acts">
+			<Link to={$path("/me")} className="btn btn-ink">
+				Go to your account
+			</Link>
+		</div>
+	</div>
+);
+
+const RegistrationCard = (props: RegistrationSectionProps) => {
+	if (props.configData?.isLoggedIn) {
+		return <SignedIn />;
+	}
+	if (props.query.email) {
+		return <CodeForm email={props.query.email} />;
+	}
+	return <EmailForm {...props} />;
+};
+
+export const RegistrationSection = (props: RegistrationSectionProps) => (
+	<section id="start-here" className="closing">
+		<div className="wrap">
+			<div className="start">
+				<div className="hero-copy">
+					<h2>Start your free trial</h2>
+					<p className="lede">
+						Sign in with an email code or Google, then choose a Cloud plan or a self-hosted key.
+						Cancel any time.
+					</p>
+					<p className="small">
+						Prefer to look around first? <a href={demoUrl}>Try the demo</a>.
+					</p>
+				</div>
+				<CardStack variant="join">
+					<article className="card" aria-label="Sign-up card">
+						<IndexCardHead
+							call={"005.3\nRYO"}
+							kind="Ryot account"
+							title={props.configData?.isLoggedIn ? "Member" : "New member"}
+						/>
+						<RegistrationCard {...props} />
+					</article>
+				</CardStack>
+			</div>
+		</div>
+	</section>
+);
