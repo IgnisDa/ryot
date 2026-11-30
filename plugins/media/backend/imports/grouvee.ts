@@ -12,11 +12,12 @@ import {
 	createOnHoldEvent,
 	createProgressEvent,
 	createReviewEvent,
+	eventWindow,
 	finalizeEntityGroups,
 	normalizeLifecycleStatus,
 	normalizeRating,
 } from "./helpers";
-import type { ImportMediaEvent, MediaImportAdapterFailure } from "./schemas";
+import type { MediaImportAdapterFailure } from "./schemas";
 
 const GrouveeDateEntry = Schema.Struct({
 	date_started: Schema.optional(Schema.NullOr(Schema.String)),
@@ -104,13 +105,7 @@ export const adaptGrouveeCsv = (
 			itemIndex,
 		);
 		let hasExplicitCompletion = false;
-		let eventCount = 0;
-		const pushEvent = (event: ImportMediaEvent) => {
-			if (eventCount >= eventStart && eventCount < eventStart + eventLimit) {
-				group.events.push(event);
-			}
-			eventCount++;
-		};
+		const { nextOffset, push: pushEvent } = eventWindow(group.events, eventStart, eventLimit);
 		let lastOccurredAt: string | undefined;
 		for (const entry of parseDateEntries(row["dates"] ?? "")) {
 			if (!entry.date_finished) {
@@ -168,7 +163,7 @@ export const adaptGrouveeCsv = (
 		if (review) {
 			pushEvent(review);
 		}
-		nextEventOffset = eventStart + eventLimit < eventCount ? eventStart + eventLimit : 0;
+		nextEventOffset = nextOffset();
 	}
 	return {
 		failures,

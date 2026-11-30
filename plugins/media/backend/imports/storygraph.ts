@@ -14,9 +14,11 @@ import {
 	createReviewEvent,
 	finalizeEntityGroups,
 	isLifecycleAlias,
+	nextEventOffset,
 	normalizeLifecycleStatus,
 	normalizeRating,
 	normalizeReadCount,
+	readCountCompletions,
 	splitCommaList,
 } from "./helpers";
 import type { MediaImportAdapterFailure } from "./schemas";
@@ -31,6 +33,7 @@ export const adaptStorygraphCsv = (
 	assertRequiredHeaders(headers, ["Title", "ISBN/UID", "Read Status"], "StoryGraph");
 	const failures: MediaImportAdapterFailure[] = [];
 	const groupMap = new Map<string, ImportMediaEntityGroupBuilder>();
+	let nextOffset = 0;
 	for (let itemIndex = 0; itemIndex < rows.length; itemIndex++) {
 		const row = rows[itemIndex];
 		if (!row) {
@@ -68,18 +71,11 @@ export const adaptStorygraphCsv = (
 		const completedOn = parseDateWithFormat(row["Last Date Read"] ?? "", "YYYY/MM/DD");
 		const occurredAt = completedOn ?? importedAt;
 		const readCount = normalizeReadCount(row["Read Count"] ?? "");
-		for (let index = eventStart; index < Math.min(readCount, eventStart + eventLimit); index++) {
-			group.events.push(
-				createCompleteEvent({
-					occurredAt,
-					dateUnknown: !completedOn || index !== readCount - 1,
-					...(completedOn && index === readCount - 1
-						? { calendarDate: completedOn.slice(0, 10) }
-						: {}),
-				}),
-			);
-		}
-		if (eventStart + eventLimit < readCount) {
+		group.events.push(
+			...readCountCompletions(readCount, completedOn, occurredAt, eventStart, eventLimit),
+		);
+		nextOffset = nextEventOffset(eventStart, eventLimit, readCount);
+		if (nextOffset) {
 			continue;
 		}
 		if (lifecycleStatus === "complete" && readCount === 0) {
@@ -116,6 +112,7 @@ export const adaptStorygraphCsv = (
 	return {
 		failures,
 		totalItems: rows.length,
+		nextEventOffset: nextOffset,
 		entityGroups: finalizeEntityGroups(groupMap.values()),
 	};
 };

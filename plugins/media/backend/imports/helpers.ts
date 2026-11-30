@@ -149,6 +149,50 @@ export const createCompleteEvent = (input: {
 	},
 });
 
+/** Events per source item that one source activity emits; later events continue on the next run. */
+export const IMPORT_EVENT_WINDOW = 128;
+
+/** The event offset where an item with `total` events continues, or 0 once its window covers them. */
+export const nextEventOffset = (start: number, limit: number, total: number) =>
+	start + limit < total ? start + limit : 0;
+
+/** Collects into `events` only the pushed events inside the `[start, start + limit)` window. */
+export const eventWindow = (events: ImportMediaEvent[], start: number, limit: number) => {
+	let count = 0;
+	return {
+		nextOffset: () => nextEventOffset(start, limit, count),
+		push: (event: ImportMediaEvent) => {
+			if (count >= start && count < start + limit) {
+				events.push(event);
+			}
+			count++;
+		},
+	};
+};
+
+/** The windowed completions of a book read `readCount` times; only the last carries `completedOn`. */
+export const readCountCompletions = (
+	readCount: number,
+	completedOn: null | string,
+	occurredAt: string,
+	start: number,
+	limit: number,
+) => {
+	const events: ImportMediaEvent[] = [];
+	for (let index = start; index < Math.min(readCount, start + limit); index++) {
+		events.push(
+			createCompleteEvent({
+				occurredAt,
+				dateUnknown: completedOn === null || index !== readCount - 1,
+				...(completedOn && index === readCount - 1
+					? { calendarDate: completedOn.slice(0, 10) }
+					: {}),
+			}),
+		);
+	}
+	return events;
+};
+
 export const createReviewEvent = (input: {
 	occurredAt: string;
 	isSpoiler?: boolean;

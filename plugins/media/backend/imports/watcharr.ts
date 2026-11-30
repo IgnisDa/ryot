@@ -7,6 +7,7 @@ import {
 	createDroppedEvent,
 	createProgressEvent,
 	createReviewEvent,
+	eventWindow,
 	finalizeEntityGroups,
 	normalizeRating,
 } from "./helpers";
@@ -157,13 +158,7 @@ export const adaptWatcharrExportBatch = (
 		groups.set(key, group);
 		const activities = item.activity ?? [];
 		const episodeDates = episodeWatchDates(activities);
-		let eventCount = 0;
-		const pushEvent = (event: ImportMediaEvent) => {
-			if (eventCount >= eventStart && eventCount < eventStart + eventLimit) {
-				group.events.push(event);
-			}
-			eventCount++;
-		};
+		const { nextOffset, push: pushEvent } = eventWindow(group.events, eventStart, eventLimit);
 		let latest: string | undefined;
 		let hasHistory = false;
 
@@ -236,7 +231,7 @@ export const adaptWatcharrExportBatch = (
 		) {
 			group.collectionMemberships.push({ collectionName: "Pinned" });
 		}
-		nextEventOffset = eventStart + eventLimit < eventCount ? eventStart + eventLimit : 0;
+		nextEventOffset = nextOffset();
 	}
 
 	return {

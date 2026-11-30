@@ -14,9 +14,11 @@ import {
 	createReviewEvent,
 	finalizeEntityGroups,
 	isLifecycleAlias,
+	nextEventOffset,
 	normalizeLifecycleStatus,
 	normalizeRating,
 	normalizeReadCount,
+	readCountCompletions,
 	splitCommaList,
 	toTitleCaseWords,
 } from "./helpers";
@@ -42,6 +44,7 @@ export const adaptGoodreadsCsv = (
 	assertRequiredHeaders(headers, ["Title", "ISBN13", "Bookshelves"], "Goodreads");
 	const failures: MediaImportAdapterFailure[] = [];
 	const groupMap = new Map<string, ImportMediaEntityGroupBuilder>();
+	let nextOffset = 0;
 	for (let itemIndex = 0; itemIndex < rows.length; itemIndex++) {
 		const row = rows[itemIndex];
 		if (!row) {
@@ -108,18 +111,11 @@ export const adaptGoodreadsCsv = (
 		}
 		const fallbackOccurredAt = completedOn ?? importedAt;
 		const readCount = normalizeReadCount(row["Read Count"] ?? "");
-		for (let index = eventStart; index < Math.min(readCount, eventStart + eventLimit); index++) {
-			group.events.push(
-				createCompleteEvent({
-					occurredAt: fallbackOccurredAt,
-					dateUnknown: completedOn === null || index !== readCount - 1,
-					...(completedOn && index === readCount - 1
-						? { calendarDate: completedOn.slice(0, 10) }
-						: {}),
-				}),
-			);
-		}
-		if (eventStart + eventLimit < readCount) {
+		group.events.push(
+			...readCountCompletions(readCount, completedOn, fallbackOccurredAt, eventStart, eventLimit),
+		);
+		nextOffset = nextEventOffset(eventStart, eventLimit, readCount);
+		if (nextOffset) {
 			continue;
 		}
 		if (lifecycleStatus === "complete" && readCount === 0) {
@@ -156,6 +152,7 @@ export const adaptGoodreadsCsv = (
 	return {
 		failures,
 		totalItems: rows.length,
+		nextEventOffset: nextOffset,
 		entityGroups: finalizeEntityGroups(groupMap.values()),
 	};
 };

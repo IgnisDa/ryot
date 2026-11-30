@@ -1,6 +1,7 @@
 import { Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 
 import { MediaHistoryItem } from "../../shared/media-history";
+import { nextEventOffset } from "./helpers";
 import type {
 	ImportMediaEntityGroup,
 	ImportMediaEvent,
@@ -16,7 +17,7 @@ export const adaptMediaHistoryBatch = (
 ) => {
 	const failures: MediaImportAdapterFailure[] = [];
 	const entityGroups: ImportMediaEntityGroup[] = [];
-	let nextEventOffset = 0;
+	let nextOffset = 0;
 	for (const [itemIndex, row] of rows.entries()) {
 		const decoded = decodeMediaHistoryItem(row);
 		if (Result.isFailure(decoded)) {
@@ -40,7 +41,7 @@ export const adaptMediaHistoryBatch = (
 				entitySchemaSlug: item.entitySchemaSlug,
 			},
 		});
-		nextEventOffset = eventStart + eventLimit < item.events.length ? eventStart + eventLimit : 0;
+		nextOffset = nextEventOffset(eventStart, eventLimit, item.events.length);
 	}
-	return { failures, entityGroups, nextEventOffset, totalItems: rows.length };
+	return { failures, entityGroups, totalItems: rows.length, nextEventOffset: nextOffset };
 };

@@ -4,6 +4,7 @@ import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/wor
 import { collectMediaCsv } from "./collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
 import { adaptGrouveeCsv } from "./grouvee";
+import { IMPORT_EVENT_WINDOW } from "./helpers";
 
 export const manifest = defineManifest({
 	kind: "script",
@@ -18,6 +19,6 @@ export default defineActivity({
 	output: MediaSourceOutput,
 	run: (input) =>
 		collectMediaCsv("grouvee", input, (text, eventOffset) =>
-			adaptGrouveeCsv(text, input.importedAt, eventOffset, 128),
+			adaptGrouveeCsv(text, input.importedAt, eventOffset, IMPORT_EVENT_WINDOW),
 		).pipe(Effect.map((output) => ({ output }))),
 });
