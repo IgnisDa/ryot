@@ -27,7 +27,7 @@ export const uploadInputSchema = ({
 	},
 });
 
-export const timezoneInputField = ({ hint, label }: FieldText) => ({
+const timezoneInputField = ({ hint, label }: FieldText) => ({
 	hint,
 	label,
 	position: 1,

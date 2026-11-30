@@ -114,9 +114,9 @@ export const countLabel = (
 
 export type Tone = "record" | MetricDeltaTone;
 
-export type DescribeDelta = (delta: MetricDelta) => ReturnType<typeof metricDeltaDisplay>;
-
 type ListSet = WorkoutListItem["sets"][number];
+
+type DescribeDelta = (delta: MetricDelta) => ReturnType<typeof metricDeltaDisplay>;
 
 const setRank = (set: ListSet) => [
 	set.oneRm ?? -1,

@@ -471,7 +471,6 @@ export const writeImportCapture = Effect.fnUntraced(function* (
 	return yield* writeScratchChunks(chunks);
 });
 
-/** Reads a whole granted capture artifact. */
 export const readImportCapture = Effect.fnUntraced(function* (key: string) {
 	let bytes = new Uint8Array();
 	for (let offset = 0; ;) {
@@ -490,7 +489,6 @@ export const readImportCapture = Effect.fnUntraced(function* (key: string) {
 	}
 });
 
-/** Encodes records as newline-terminated JSON lines. */
 export const importRecordSerializer = <Type, Encoded>(record: Schema.Codec<Type, Encoded>) => {
 	const encode = Schema.encodeEffect(Schema.fromJsonString(record));
 	return (records: ReadonlyArray<Type>) =>

@@ -39,7 +39,6 @@ import { ImportSourceStateStore } from "./runtime/source-state-store";
 import { ImportRunError } from "./runtime/workflow-errors";
 import { ImportWorkflowPinning } from "./workflow-pinning";
 
-/** The integration an ingestion run was admitted for. */
 export type IntegrationIngestionSource = {
 	readonly userId: UserId;
 	readonly pluginInstallationId: null | string;
