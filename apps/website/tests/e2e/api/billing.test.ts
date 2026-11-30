@@ -62,7 +62,9 @@ websiteTest((test) => {
 					const page = yield* webRequest(new URL("/me", website.origin), {
 						headers: { Cookie: cookie },
 					});
-					expect(yield* Effect.promise(() => page.text())).toContain("Self Hosted");
+					const accountPage = yield* Effect.promise(() => page.text());
+					expect(accountPage).toContain("Self-hosted");
+					expect(accountPage).not.toContain("Choose a plan");
 
 					const renewal = yield* deliver(website.origin, renewalDelivery);
 					expect(renewal.status).toBe(200);
@@ -89,9 +91,7 @@ websiteTest((test) => {
 					const afterCancellation = yield* webRequest(new URL("/me", website.origin), {
 						headers: { Cookie: cookie },
 					});
-					expect(yield* Effect.promise(() => afterCancellation.text())).toContain(
-						"Choose Your Perfect Plan",
-					);
+					expect(yield* Effect.promise(() => afterCancellation.text())).toContain("Choose a plan");
 				}
 			}),
 		testTimeout,
