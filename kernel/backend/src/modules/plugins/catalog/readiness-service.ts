@@ -8,7 +8,10 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { OAuthConnectionsRepository } from "#modules/oauth-connections/repository";
 
 import { ImportSourceCatalog } from "./import-sources";
-import { IntegrationProviderCatalog } from "./integration-providers";
+import {
+	IntegrationProviderCatalog,
+	type ResolvedIntegrationProvider,
+} from "./integration-providers";
 
 export class IngestionReadinessError extends Schema.TaggedError<
 	IngestionReadinessError,
@@ -99,13 +102,16 @@ export class IngestionReadinessService extends Context.Service<IngestionReadines
 					readonly installationId: string;
 					readonly acceptedPlan?: IngestionPlan;
 					readonly integrationId?: IntegrationId;
+					readonly resolved?: ResolvedIntegrationProvider;
 					readonly settings?: Readonly<Record<string, unknown>>;
 				}) {
-					const resolved = yield* integrations.resolveOwnedForUser(
-						input.userId,
-						input.providerSlug,
-						input.installationId,
-					);
+					const resolved =
+						input.resolved ??
+						(yield* integrations.resolveOwnedForUser(
+							input.userId,
+							input.providerSlug,
+							input.installationId,
+						));
 					if (!resolved?.script) {
 						return yield* new IngestionReadinessError({
 							message: "Integration provider operation is unavailable",

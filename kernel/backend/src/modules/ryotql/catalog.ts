@@ -364,10 +364,12 @@ const entity: TableBinding<"entity"> = {
 	},
 };
 
+// A user's declarations all match that user's events, and repeating the user match in the join makes
+// the planner treat it as a filter that leaves one row.
 const projectionDeclarations = (userId: null | string) => sql`
-	select distinct d.user_id, d.plugin_id, d.entity_schema_slug, d.slug
+	select ${userId === null ? sql`d.user_id, ` : sql``}d.plugin_id, d.entity_schema_slug, d.slug
 	from user_event_schema d where d.is_effective and d.projection is not null
-	and ${userId === null ? sql`true` : sql`d.user_id = ${userId}`}`;
+	${userId === null ? sql`` : sql`and d.user_id = ${userId}`}`;
 
 /** A fold output's status: failed with its subject's last fold job, pending while one is queued or before the output exists. */
 const derivedStatus = (value: string, subject: string) =>
@@ -397,8 +399,8 @@ const eventSource: CatalogSource = (context) => {
 						(coalesce(p.subject_entity_id, e.entity_id), coalesce(p.subject_entity_id, e.session_entity_id))
 					order by f.status = 'failed' desc limit 1) f on true
 				left join entity subject on subject.id = e.entity_id
-				left join ${declarations} d on d.user_id = e.user_id and d.entity_schema_slug = subject.entity_schema_slug
-					and d.plugin_id is not distinct from e.event_schema_plugin_id and d.slug = e.event_schema_slug`
+				left join ${declarations} d on ${context.userId === null ? sql`d.user_id = e.user_id and ` : sql``}d.entity_schema_slug = subject.entity_schema_slug
+					and coalesce(d.plugin_id, '') = coalesce(e.event_schema_plugin_id, '') and d.slug = e.event_schema_slug`
 					: sql``
 			}
 		)`,

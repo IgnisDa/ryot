@@ -610,7 +610,7 @@ for (const [size, installationId] of [
 						references: [custom(`custom-${(size - 1).toString().padStart(2, "0")}`)],
 					});
 					const statements = yield* (yield* StatementLog).lastTransaction;
-					expect(statements).toHaveLength(8);
+					expect(statements).toHaveLength(6);
 					expect(statements[0]).toContain("pg_advisory_xact_lock_shared");
 					expect(statements[1]).toContain("pg_advisory_xact_lock(hashtext(");
 					const admissions = statements.filter((statement) => statement.includes('from "user"'));
@@ -620,7 +620,8 @@ for (const [size, installationId] of [
 					expect(
 						statements.filter(
 							(statement) =>
-								statement.startsWith("select") && statement.includes('from "saved_view" '),
+								statement.startsWith("select") &&
+								statement.includes('from "user_saved_view_effective" '),
 						),
 					).toHaveLength(1);
 					expect(
@@ -634,7 +635,7 @@ for (const [size, installationId] of [
 					const before = yield* stored;
 					yield* service.reorder(user, { installationId, references: result.references });
 					const unchangedStatements = yield* (yield* StatementLog).lastTransaction;
-					expect(unchangedStatements).toHaveLength(6);
+					expect(unchangedStatements).toHaveLength(4);
 					expect(
 						unchangedStatements.filter((statement) => statement.includes('from "user"')),
 					).toEqual(admissions);

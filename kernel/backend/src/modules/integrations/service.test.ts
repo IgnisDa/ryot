@@ -721,6 +721,7 @@ describe("prepareYankRuns", () => {
 								userId: yankIntegration.userId,
 								integrationId: yankIntegration.id,
 								installationId: "example-installation-id",
+								resolved: { script: null, provider: registeredYank },
 							},
 						})),
 					);

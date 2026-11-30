@@ -1,22 +1,19 @@
 import {
-	builtinSavedViewId,
 	builtinSavedViewReference,
-	definitionOwner,
 	type SavedViewReference,
 } from "@ryot-app/contract/modules/plugins/references";
 import type { ListedSavedView } from "@ryot-app/contract/modules/saved-views/schemas";
 import { SavedViewId, type UserId } from "@ryot-app/contract/schema/brands";
 import type { DisplayText } from "@ryot-app/i18n/message";
-import { and, eq, getTableColumns, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer } from "effect";
 
-import { DefinitionCatalog } from "#modules/definitions/catalog";
-import { builtinSavedViewRevision } from "#modules/definitions/catalog-relations";
 import { DatabaseSession } from "#platform/db/session";
 import { compareNullableText } from "#platform/order";
 import * as schema from "#schema/tables/combined";
+import { userSavedViewEffective } from "#schema/user-catalog";
 
 import type { SavedViewReorderPlan } from "./reorder";
 
@@ -197,66 +194,12 @@ export class SavedViewsRepository extends Context.Service<SavedViewsRepository>(
 				return row ?? null;
 			});
 
-			const catalogs = yield* DefinitionCatalog;
-
 			const listEffective = Effect.fn("SavedViewsRepository.listEffective")(function* (
 				userId: UserId,
 			) {
-				const catalog = yield* catalogs.forUser(userId);
-				const custom = yield* session.run((db) =>
-					db
-						.select({ ...getTableColumns(schema.savedView), packageId: schema.plugin.packageId })
-						.from(schema.savedView)
-						.leftJoin(
-							schema.pluginInstallation,
-							eq(schema.pluginInstallation.id, schema.savedView.pluginInstallationId),
-						)
-						.leftJoin(schema.plugin, eq(schema.plugin.id, schema.pluginInstallation.pluginId))
-						.where(eq(schema.savedView.userId, userId)),
+				const rows: ReadonlyArray<ListedSavedViewRow> = yield* session.run((db) =>
+					db.select().from(userSavedViewEffective).where(eq(userSavedViewEffective.userId, userId)),
 				);
-				const overrides = yield* session.run((db) =>
-					db
-						.select()
-						.from(schema.savedViewOverride)
-						.where(eq(schema.savedViewOverride.userId, userId)),
-				);
-				const installations = new Map(
-					catalog.plugins.map((plugin) => [plugin.pluginId, plugin.installationId]),
-				);
-				const rows: Array<ListedSavedViewRow> = [
-					...custom.map((row) =>
-						Object.assign(row, { pluginId: null, isBuiltin: false, defaultSortOrder: null }),
-					),
-					...catalog.savedViews.map((view) => {
-						const override = overrides.find(
-							(entry) => entry.slug === view.slug && entry.pluginId === view.pluginId,
-						);
-						return {
-							userId,
-							createdAt: null,
-							updatedAt: null,
-							isBuiltin: true,
-							slug: view.slug,
-							name: view.name,
-							icon: view.icon,
-							sort: view.sort,
-							filter: view.filter,
-							pluginId: view.pluginId,
-							renderer: view.renderer,
-							settings: view.settings,
-							packageId: view.packageId,
-							arguments: view.arguments,
-							dataSources: view.dataSources,
-							defaultSortOrder: view.sortOrder,
-							isHidden: override?.isHidden ?? false,
-							sortOrder: override?.sortOrder ?? view.sortOrder,
-							revision: builtinSavedViewRevision(view.id, override?.revision ?? 0),
-							id: builtinSavedViewId(userId, definitionOwner(view.pluginId), view.slug),
-							pluginInstallationId:
-								view.pluginId === null ? null : (installations.get(view.pluginId) ?? null),
-						};
-					}),
-				];
 				return rows;
 			});
 
@@ -597,7 +540,5 @@ export class SavedViewsRepository extends Context.Service<SavedViewsRepository>(
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(DefinitionCatalog.layer),
-	);
+	static readonly layer = Layer.effect(this, this.make);
 }

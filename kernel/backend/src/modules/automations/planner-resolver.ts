@@ -242,24 +242,18 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 						: (yield* catalogs.userPlugins(userId, transaction)).filter(
 								({ isExecutable, isAccountDisabled }) => isExecutable && !isAccountDisabled,
 							);
-				const revisions = yield* catalogs.revisions(
+				const revisionOf = yield* catalogs.revisions(
 					plugins.map(({ activeRevisionId }) => activeRevisionId),
 				);
 				return [...plugins]
 					.sort((left, right) => (left.pluginId < right.pluginId ? -1 : 1))
-					.flatMap((plugin) => {
-						const revision = revisions.get(plugin.activeRevisionId);
-						return revision
-							? [
-									{
-										...revision.sections,
-										id: plugin.pluginId,
-										pluginRevisionId: plugin.activeRevisionId,
-										pluginConfigRevisionId: plugin.configRevisionId,
-									},
-								]
-							: [];
-					});
+					.map((plugin) =>
+						Object.assign({}, revisionOf(plugin.activeRevisionId).sections, {
+							id: plugin.pluginId,
+							pluginRevisionId: plugin.activeRevisionId,
+							pluginConfigRevisionId: plugin.configRevisionId,
+						}),
+					);
 			});
 			// `lockCatalogUncached` holds the `plugin-config:` advisory locks and the `for share` rows on
 			// `plugin` and `plugin_installation` for the rest of the transaction, so no other transaction

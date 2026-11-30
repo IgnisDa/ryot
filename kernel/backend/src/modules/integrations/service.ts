@@ -601,35 +601,33 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				const active = yield* entitlements.current;
 				const resolvedByUser = new Map<
 					UserId,
-					Effect.Success<ReturnType<typeof providerCatalog.listResolvedForUser>>
+					null | Effect.Success<ReturnType<typeof providerCatalog.listResolvedForUser>>
 				>();
 
 				for (const integration of integrations) {
 					if (integration.pluginInstallationId === null) {
 						continue;
 					}
-					const disableIntegrations = yield* repository.getUserDisableIntegrations({
-						userId: integration.userId,
-					});
-					if (disableIntegrations) {
-						continue;
-					}
-
 					let resolved = resolvedByUser.get(integration.userId);
-					if (!resolved) {
-						resolved = yield* providerCatalog.listResolvedForUser(integration.userId);
+					if (resolved === undefined) {
+						resolved = (yield* repository.getUserDisableIntegrations({
+							userId: integration.userId,
+						}))
+							? null
+							: yield* providerCatalog.listResolvedForUser(integration.userId);
 						resolvedByUser.set(integration.userId, resolved);
 					}
-					const registered = resolved.find(
+					const registered = resolved?.find(
 						({ provider }) =>
 							provider.slug === integration.provider &&
 							provider.installationId === integration.pluginInstallationId,
-					)?.provider;
-					if (!registered || !isEntitled(active, registered.entitlement)) {
+					);
+					if (!registered || !isEntitled(active, registered.provider.entitlement)) {
 						continue;
 					}
 					const evaluated = yield* readiness
 						.evaluateIntegration({
+							resolved: registered,
 							userId: integration.userId,
 							integrationId: integration.id,
 							providerSlug: integration.provider,

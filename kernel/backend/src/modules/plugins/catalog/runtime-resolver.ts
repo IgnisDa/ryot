@@ -25,15 +25,12 @@ import { stableStringify } from "@ryot-app/ts-utils/json";
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { Cache, Context, Duration, Effect, Exit, Layer, Schema } from "effect";
 
-import {
-	type CatalogSandboxProvider,
-	DefinitionCatalog,
-	type UserPlugin,
-} from "#modules/definitions/catalog";
+import { DefinitionCatalog, type UserPlugin } from "#modules/definitions/catalog";
 import { referenceWhere } from "#platform/db/definition-owner";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 import * as schema from "#schema/tables/combined";
+import { userSandboxProvider } from "#schema/user-catalog";
 
 import { PluginConfigRevisions } from "../configuration/revisions";
 import {
@@ -676,24 +673,23 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 					}),
 				);
 			});
-			const querySchemaProviders = Effect.fn(function* (
-				userId: UserId,
-				filter: (provider: CatalogSandboxProvider) => boolean = () => true,
-			) {
-				const { providers } = yield* catalogs.sandboxProviders(yield* catalogs.forUser(userId));
-				const rows = providers
-					.filter(filter)
-					.map((provider) => ({
-						id: provider.id,
-						slug: provider.slug,
-						name: provider.name,
-						pluginId: provider.pluginId,
-						createdAt: provider.createdAt,
-						updatedAt: provider.updatedAt,
-						pluginScope: provider.pluginScope,
-						information: provider.information,
-						rootEntitySchemaSlug: provider.rootEntitySchemaSlug,
-					}));
+			const querySchemaProviders = Effect.fn(function* (userId: UserId, filter: SQL | undefined) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({
+							id: userSandboxProvider.id,
+							slug: userSandboxProvider.slug,
+							name: userSandboxProvider.name,
+							pluginId: userSandboxProvider.pluginId,
+							createdAt: userSandboxProvider.createdAt,
+							updatedAt: userSandboxProvider.updatedAt,
+							pluginScope: userSandboxProvider.pluginScope,
+							information: userSandboxProvider.information,
+							rootEntitySchemaSlug: userSandboxProvider.rootEntitySchemaSlug,
+						})
+						.from(userSandboxProvider)
+						.where(and(eq(userSandboxProvider.userId, userId), filter)),
+				);
 				return rows
 					.map((row) => ({
 						provider: { ...row, id: SandboxProviderId.make(row.id) },
@@ -709,18 +705,23 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				userId: UserId,
 				id: SandboxProviderId,
 			) {
-				const [row] = yield* querySchemaProviders(userId, (provider) => provider.id === id);
+				const [row] = yield* querySchemaProviders(userId, eq(userSandboxProvider.id, id));
 				return row?.provider ?? null;
 			});
 			const findProviderAvailableToUserByReference = Effect.fn(function* (
 				userId: UserId,
 				reference: DeclarationReference,
 			) {
+				const pluginId = definitionOwnerPluginId(reference.owner);
+				if (pluginId === null) {
+					return null;
+				}
 				const [row] = yield* querySchemaProviders(
 					userId,
-					(provider) =>
-						provider.slug === reference.slug &&
-						provider.pluginId === definitionOwnerPluginId(reference.owner),
+					and(
+						eq(userSandboxProvider.slug, reference.slug),
+						eq(userSandboxProvider.pluginId, pluginId),
+					),
 				);
 				return row?.provider ?? null;
 			});

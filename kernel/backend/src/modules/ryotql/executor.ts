@@ -1,4 +1,3 @@
-import type { DbError } from "@ryot-app/contract/errors";
 import { RyotQLBadRequest } from "@ryot-app/contract/modules/ryotql/contract";
 import type {
 	AggregateMeasure,
@@ -25,11 +24,6 @@ import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { DateTime, Effect, Option, Schema } from "effect";
 
-import {
-	type CatalogRelationName,
-	referencedCatalogRelations,
-	withCatalogRelations,
-} from "#modules/definitions/catalog-relations";
 import { pinnedDefinitionSource } from "#modules/definitions/read-context";
 import { mapDatabaseErrors } from "#platform/db/errors";
 import { HmacSigner } from "#platform/storage/hmac-signer";
@@ -1703,23 +1697,14 @@ type RyotQLResultBudget = { remainingBytes: number; readonly limitBytes: number 
 const boundedQuery = (query: SqlFragment, remainingBytes: number) =>
 	sql`WITH "ryotqlRows" AS MATERIALIZED (SELECT "ryotqlQuery".*, row_number() OVER () AS "ryotqlOrdinal" FROM (${query}) AS "ryotqlQuery"), "ryotqlSize" AS (SELECT coalesce(sum(octet_length(to_jsonb("ryotqlRows")::text)), 0) AS "ryotqlBytes" FROM "ryotqlRows") SELECT "ryotqlRows".*, "ryotqlSize"."ryotqlBytes" FROM "ryotqlSize" LEFT JOIN "ryotqlRows" ON "ryotqlSize"."ryotqlBytes" <= ${remainingBytes} ORDER BY "ryotqlRows"."ryotqlOrdinal"`;
 
-export type CatalogRelationLoader = (
-	names: ReadonlySet<string>,
-) => Effect.Effect<ReadonlyArray<readonly [CatalogRelationName, SqlFragment]>, DbError>;
-
 const executeSql = Effect.fn("executeRyotQLSql")(function* (
 	_executionScope: RyotQLExecutionScope,
 	query: SqlFragment,
 	queryName: string,
 	db: EffectPgDatabase,
 	budget: undefined | RyotQLResultBudget,
-	catalogRelations: CatalogRelationLoader,
 ) {
-	const bounded = budget === undefined ? query : boundedQuery(query, budget.remainingBytes);
-	const statementQuery = withCatalogRelations(
-		yield* catalogRelations(referencedCatalogRelations(pgDialect.sqlToQuery(bounded).sql)),
-		bounded,
-	);
+	const statementQuery = budget === undefined ? query : boundedQuery(query, budget.remainingBytes);
 	const { sql: statement } = pgDialect.sqlToQuery(statementQuery);
 	yield* Effect.logTrace("RyotQL SQL generated").pipe(
 		Effect.annotateLogs({ queryName, sql: statement }),
@@ -1871,7 +1856,6 @@ const executeAggregateQuery = Effect.fn("executeRyotQLAggregateQuery")(function*
 	queryName: string,
 	db: EffectPgDatabase,
 	budget: undefined | RyotQLResultBudget,
-	catalogRelations: CatalogRelationLoader,
 ) {
 	const plan = planQuery(query, executionScope);
 	const groups = query.output.groupBy ?? [];
@@ -1907,7 +1891,6 @@ const executeAggregateQuery = Effect.fn("executeRyotQLAggregateQuery")(function*
 		queryName,
 		db,
 		budget,
-		catalogRelations,
 	);
 	if (groups.length === 0) {
 		const items = rows.map((row) =>
@@ -1966,7 +1949,6 @@ const executeOutput = Effect.fnUntraced(function* (
 	queryName: string,
 	db: EffectPgDatabase,
 	budget: undefined | RyotQLResultBudget,
-	catalogRelations: CatalogRelationLoader,
 ) {
 	if (query.output.type === "aggregate") {
 		return yield* executeAggregateQuery(
@@ -1975,7 +1957,6 @@ const executeOutput = Effect.fnUntraced(function* (
 			queryName,
 			db,
 			budget,
-			catalogRelations,
 		);
 	}
 	const rowsQuery = { ...query, output: query.output };
@@ -2012,7 +1993,6 @@ const executeOutput = Effect.fnUntraced(function* (
 		queryName,
 		db,
 		budget,
-		catalogRelations,
 	);
 	const { limit } = rowsQuery.output.pagination;
 	const hasMore = rows.length > limit;
@@ -2071,24 +2051,16 @@ export const executeNamedQuery = Effect.fn("executeRyotQLNamedQuery")(function* 
 	queryName: string,
 	db: EffectPgDatabase,
 	budget: undefined | RyotQLResultBudget,
-	catalogRelations: CatalogRelationLoader,
 ) {
 	const query = foldQuery(bound);
 	if (!hasClosedRootOccursAtRange(query)) {
-		return yield* executeOutput(executionScope, query, queryName, db, budget, catalogRelations);
+		return yield* executeOutput(executionScope, query, queryName, db, budget);
 	}
 	// Postgres underestimates joins through library memberships by orders of magnitude and would start
 	// there, visiting every row the date range is meant to rule out.
 	yield* db.execute(sql`SET LOCAL join_collapse_limit = 1`);
 	yield* db.execute(sql`SET LOCAL from_collapse_limit = 1`);
-	const result = yield* executeOutput(
-		executionScope,
-		query,
-		queryName,
-		db,
-		budget,
-		catalogRelations,
-	);
+	const result = yield* executeOutput(executionScope, query, queryName, db, budget);
 	yield* db.execute(sql`SET LOCAL join_collapse_limit TO DEFAULT`);
 	yield* db.execute(sql`SET LOCAL from_collapse_limit TO DEFAULT`);
 	return result;
@@ -2104,7 +2076,6 @@ export const executeSubjectSet = Effect.fn("executeRyotQLSubjectSet")(function* 
 	subjectAlias: string,
 	limit: number,
 	db: EffectPgDatabase,
-	catalogRelations: CatalogRelationLoader,
 ) {
 	const query = foldRowsQuery(bound);
 	const plan = planQuery(query, executionScope);
@@ -2121,7 +2092,6 @@ export const executeSubjectSet = Effect.fn("executeRyotQLSubjectSet")(function* 
 		"subjects",
 		db,
 		undefined,
-		catalogRelations,
 	);
 	return rows.map((row, index) => ({ rank: index + 1, entityId: String(row["entity_id"]) }));
 });

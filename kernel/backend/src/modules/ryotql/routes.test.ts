@@ -137,7 +137,6 @@ const routesLayer = (entitlements: Entitlements) =>
 								signalSchemas: [],
 								importSources: [],
 								calendarSources: [],
-								revisions: new Map(),
 								relationshipSchemas: [],
 								integrationProviders: [],
 							}),

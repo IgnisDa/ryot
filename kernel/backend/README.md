@@ -28,8 +28,9 @@ table (see [user plugin state](src/modules/plugins/README.md#user-plugin-state))
 definition precedence and effectiveness in memory from them and persisted `definition_*` rows,
 caching only immutable revision rows and kernel definitions; pinned declarations are read from those
 revision rows. A write's preparation and each of its transactions read a user's installed plugins
-once, under their `WritePreparation` or `WriteTransaction`. SQL readers join `user_plugin` directly
-and receive the rest of the resolved catalog as `user_*` relations prefixed to their statement.
+once, under their `WritePreparation` or `WriteTransaction`. SQL readers, RyotQL among them, read the
+committed catalog from `user_plugin` and the `user_*` views over it and the `definition_*` rows (see
+[catalog views](src/modules/plugins/README.md#catalog-views)).
 `DefinitionRepository` is the common reader; event and relationship readers add ownership-scoped
 projections. Definitions contain stable plugin identity and local slugs, not user/domain records.
 Signal definitions select formatters while kernel formatters remain kernel-owned. Revision rows are

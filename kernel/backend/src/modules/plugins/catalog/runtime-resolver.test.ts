@@ -29,8 +29,6 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect, Result, type Tracer } from "effect";
 
-import { DefinitionCatalog } from "#modules/definitions/catalog";
-import { loadCatalogRelations, withCatalogRelations } from "#modules/definitions/catalog-relations";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -1215,12 +1213,18 @@ describe("provider eligibility", () => {
 					Effect.succeed(reason),
 				),
 			);
-		const catalog = yield* DefinitionCatalog;
-		const { providers, operations } = yield* catalog.sandboxProviders(
-			yield* catalog.forUser(owner),
+		const session = yield* DatabaseSession;
+		const { rows: listed } = yield* session.run((db) =>
+			db.execute(
+				sql`select from user_sandbox_provider where user_id = ${owner} and id = ${providerId}`,
+			),
 		);
-		const listed = providers.filter(({ id }) => id === providerId);
-		const providerOperations = operations.filter((row) => row.providerId === providerId);
+		const providerOperations = yield* session.run((db) =>
+			db.execute<{ operation: string }>(
+				sql`select operation from user_sandbox_provider_operation where user_id = ${owner} and provider_id = ${providerId}`,
+				"objects",
+			),
+		);
 		return {
 			listed: listed.length === 1,
 			details: yield* outcome(runtime.resolveDetailsScript(providerId)),
@@ -1413,39 +1417,20 @@ describe("normalized provider definitions", () => {
 
 	const providerViews = Effect.fn(function* () {
 		const session = yield* DatabaseSession;
-		const catalog = yield* DefinitionCatalog;
-		const views = yield* Effect.forEach([owner, other], (userId) =>
-			Effect.gen(function* () {
-				const relations = yield* loadCatalogRelations(
-					catalog,
-					userId,
-					new Set(["user_sandbox_provider", "user_sandbox_provider_operation"]),
-				);
-				return {
-					providers: yield* session.run((db) =>
-						db.execute<ProviderRow>(
-							withCatalogRelations(
-								relations,
-								sql`select user_id, id, plugin_id, slug, plugin_scope, root_entity_schema_slug from user_sandbox_provider`,
-							),
-							"objects",
-						),
-					),
-					operations: yield* session.run((db) =>
-						db.execute<OperationRow>(
-							withCatalogRelations(
-								relations,
-								sql`select user_id, provider_id, plugin_id, operation, options_schema from user_sandbox_provider_operation`,
-							),
-							"objects",
-						),
-					),
-				};
-			}),
-		);
+		const users = [owner, other];
 		return {
-			providers: views.flatMap(({ providers }) => providers),
-			operations: views.flatMap(({ operations }) => operations),
+			providers: yield* session.run((db) =>
+				db.execute<ProviderRow>(
+					sql`select user_id, id, plugin_id, slug, plugin_scope, root_entity_schema_slug from user_sandbox_provider where user_id in ${users}`,
+					"objects",
+				),
+			),
+			operations: yield* session.run((db) =>
+				db.execute<OperationRow>(
+					sql`select user_id, provider_id, plugin_id, operation, options_schema from user_sandbox_provider_operation where user_id in ${users}`,
+					"objects",
+				),
+			),
 		};
 	});
 

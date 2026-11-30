@@ -12,8 +12,6 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
 
-import { DefinitionCatalog } from "#modules/definitions/catalog";
-import { loadCatalogRelations, withCatalogRelations } from "#modules/definitions/catalog-relations";
 import { OAuthConnectionsRepository } from "#modules/oauth-connections/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -744,25 +742,14 @@ layer(services)((test) => {
 				});
 				expect(ready.pins.pluginConfigRevisionId).toBe(configured.activeConfigRevisionId);
 				const session = yield* DatabaseSession;
-				const catalog = yield* DefinitionCatalog;
-				const readProjection = Effect.gen(function* () {
-					const relations = yield* loadCatalogRelations(
-						catalog,
-						owner,
-						new Set(["user_integration_provider"]),
-					);
-					return yield* session.run((db) =>
-						db.execute<{ metadata: unknown }>(
-							withCatalogRelations(
-								relations,
-								sql`select ${sql.raw(ingestionReadinessMetadataSql("user_integration_provider"))} as metadata
-									from user_integration_provider
-									where slug = ${input.providerSlug} and installation_id = ${input.installationId}`,
-							),
-							"objects",
-						),
-					);
-				});
+				const readProjection = session.run((db) =>
+					db.execute<{ metadata: unknown }>(
+						sql`select ${sql.raw(ingestionReadinessMetadataSql("user_integration_provider"))} as metadata
+							from user_integration_provider
+							where user_id = ${owner} and slug = ${input.providerSlug} and installation_id = ${input.installationId}`,
+						"objects",
+					),
+				);
 				const [projection] = yield* readProjection;
 				expect(projection?.metadata).toEqual(ready.provider.readinessMetadata);
 				expect(projection?.metadata).not.toHaveProperty("configSchema");

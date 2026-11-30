@@ -17,7 +17,6 @@ import { it, layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
 import { DateTime, Effect, Result } from "effect";
 
-import { DefinitionCatalog } from "#modules/definitions/catalog";
 import {
 	clientArtifactMatches,
 	ClientArtifactsRepository,
@@ -658,10 +657,12 @@ describe("plugin repository revisions", () => {
 					const session = yield* DatabaseSession;
 					const initialPackage = revisionPackage();
 					const first = yield* installRevisionPackage(initialPackage);
-					const catalog = yield* DefinitionCatalog;
-					const providerOperations = Effect.map(
-						Effect.flatMap(catalog.forUser(owner), catalog.sandboxProviders),
-						({ operations }) => operations,
+					const providerOperations = session.run((db) =>
+						db.execute<{ operation: string; providerId: string; optionsSchema: unknown }>(
+							sql`select provider_id as "providerId", operation, options_schema as "optionsSchema"
+								from user_sandbox_provider_operation where user_id = ${owner} order by provider_id, operation`,
+							"objects",
+						),
 					);
 					const old = yield* providerOperations;
 					yield* installRevisionPackage(

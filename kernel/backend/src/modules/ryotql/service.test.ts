@@ -111,11 +111,8 @@ const emptyCatalog = (userId: string): UserCatalog => ({
 	eventSchemas: [],
 	entitySchemas: [],
 	signalSchemas: [],
-	importSources: [],
 	calendarSources: [],
-	revisions: new Map(),
 	relationshipSchemas: [],
-	integrationProviders: [],
 });
 
 const makeServiceLayer = (
@@ -142,19 +139,18 @@ const makeServiceLayer = (
 			Layer.mock(DefinitionCatalog)({
 				userPlugins: () => Effect.succeed([]),
 				forUser: (userId) => Effect.succeed(emptyCatalog(userId)),
-				allUsers: () => Effect.succeed({ users: [], kernel: emptyCatalog("") }),
-				sandboxProviders: () => Effect.succeed({ providers: [], operations: [] }),
 				revision: () =>
 					Effect.succeed({
 						...emptyCatalog(""),
-						providers: [],
-						providerOperations: [],
 						sections: {
 							hooks: [],
 							scripts: [],
+							workflows: [],
 							signalSchemas: [],
 							client: undefined,
 							queries: undefined,
+							oauthProviders: undefined,
+							configSchema: { fields: {} },
 							userSettingsSchema: undefined,
 						},
 					}),

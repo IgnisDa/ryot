@@ -25,7 +25,8 @@ Every run verifies compiled SHA-256 and package identity across manifest, plugin
 projection, and resolves persisted authority once, when it reserves admission; that outcome covers every host call
 of the run, inline durable settlement included. Durable host calls dispatched outside the run resolve it again.
 The run's host calls also share one `RunUserPlugins` snapshot of its user's installed plugins, read on first use;
-SQL that joins `user_plugin`, including RyotQL statements, reads the committed table instead.
+SQL, including RyotQL statements and the import, integration, sandbox provider, and saved-view catalogs,
+reads the committed `user_plugin` table and catalog views instead.
 Like the job reference, it is provided around each bound host call, because host calls reach the
 catalog through RyotQL, the plugin runtime resolver and message catalogs, which HTTP shares; writes
 share their readings through their write scope instead (see [change sets](../changes/README.md#locks-and-identities)).

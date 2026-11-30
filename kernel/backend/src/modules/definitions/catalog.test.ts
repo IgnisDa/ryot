@@ -1,15 +1,17 @@
 import { expect } from "bun:test";
 
 import { fixtureManifest, testPluginPackageId } from "@ryot-app/contract/testing";
+import { assert } from "@ryot-app/testing/assert";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { stableStringify } from "@ryot-app/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, inArray, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { insertPluginRevision } from "#modules/plugins/test-support";
-import { postMigrationStatements } from "#platform/db/post-migration";
+import { postMigrationStatements, preMigrationStatements } from "#platform/db/post-migration";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
@@ -206,14 +208,93 @@ const userPlugins = Effect.fn(function* (userId: string) {
 });
 
 const sandboxProviderCount = Effect.fn(function* (world: World) {
-	const catalogs = yield* DefinitionCatalog;
-	const { providers } = yield* catalogs.sandboxProviders(yield* catalogs.forUser(world.userId));
-	return providers.filter(({ pluginId }) => pluginId === world.pluginId).length;
+	const { rows } = yield* (yield* DatabaseSession).run((db) =>
+		db.execute(
+			sql`select from user_sandbox_provider where user_id = ${world.userId} and plugin_id = ${world.pluginId}`,
+		),
+	);
+	return rows.length;
 });
 
 const pluginEntitySchemaCount = Effect.fn(function* (world: World) {
 	const catalog = yield* (yield* DefinitionCatalog).forUser(world.userId);
 	return catalog.entitySchemas.filter(({ pluginId }) => pluginId === world.pluginId).length;
+});
+
+/** Definitions of every catalog relation in a revision, or in the kernel when it is null. */
+const insertDefinitions = Effect.fn(function* (
+	revisionId: null | string,
+	key: string,
+	provider?: { readonly id: string },
+) {
+	const session = yield* DatabaseSession;
+	const id = (name: string) => `${name}-${revisionId ?? "kernel"}-${key}`;
+	const slug = (name: string) => (revisionId === null ? `${name}-${key}` : name);
+	const name = `'{"key":"test.name"}'::jsonb`;
+	const revision = revisionId === null ? sql`null` : sql`${revisionId}`;
+	const entity = revisionId === null ? id("root") : null;
+	yield* session.run((db) =>
+		Effect.gen(function* () {
+			if (entity !== null) {
+				yield* db.execute(sql`insert into definition_entity_schema (id, slug, position, name, icon, merge_identity_properties, properties_schema)
+					values (${entity}, ${slug("root")}, 0, ${sql.raw(name)}, 'box', '{}', '{"fields":{}}')`);
+			}
+			yield* db.execute(sql`insert into definition_event_schema (id, slug, position, name, properties_schema, entity_schema_id)
+				select ${id("event")}, ${slug("event")}, 0, ${sql.raw(name)}, '{"fields":{}}', e.id
+				from definition_entity_schema e where e.plugin_revision_id is not distinct from ${revision} and e.slug = ${slug("root")}`);
+			yield* db.execute(sql`insert into definition_relationship_schema (id, slug, position, name, properties_schema, source_entity_schema_slug, plugin_revision_id)
+				values (${id("declared")}, ${slug("declared")}, 0, ${sql.raw(name)}, '{"fields":{}}', ${slug("root")}, ${revision}),
+					(${id("undeclared")}, ${slug("undeclared")}, 1, ${sql.raw(name)}, '{"fields":{}}', 'ghost', ${revision})`);
+			yield* db.execute(sql`insert into definition_signal_schema (id, slug, position, name, properties_schema, notification_hook_slug, catalog_state, audience_policy, plugin_revision_id)
+				values (${id("actor")}, ${slug("actor")}, 0, ${sql.raw(name)}, '{"fields":{}}', 'hook', 'active', '{"kind":"actor"}', ${revision}),
+					(${id("related")}, ${slug("related")}, 1, ${sql.raw(name)}, '{"fields":{}}', 'hook', 'active',
+						jsonb_build_object('kind', 'related_users', 'subjectSide', 'source', 'relationshipSchemaSlug', ${slug("declared")}::text), ${revision}),
+					(${id("orphan")}, ${slug("orphan")}, 2, ${sql.raw(name)}, '{"fields":{}}', 'hook', 'active',
+						jsonb_build_object('kind', 'related_users', 'subjectSide', 'source', 'relationshipSchemaSlug', ${slug("undeclared")}::text), ${revision})`);
+			yield* db.execute(sql`insert into definition_saved_view (id, slug, position, name, icon, sort_order, settings, renderer, plugin_revision_id)
+				values (${id("view")}, ${slug("view")}, 0, ${sql.raw(name)}, 'box', 3, '{}', '{"kind":"kernel","name":"entity-browser"}', ${revision})`);
+			if (revisionId === null || provider === undefined) {
+				return;
+			}
+			yield* db.execute(sql`insert into definition_calendar_source (id, slug, position, name, icon, start_at, query, subject, precision, plugin_revision_id)
+				values (${id("calendar")}, 'calendar', 0, ${sql.raw(name)}, 'box', 'start', '{}', '{}', 'date', ${revisionId})`);
+			yield* db.execute(sql`insert into sandbox_script (id, slug, name, content_hash, compiled_code, metadata, provider_id, plugin_revision_id)
+				values (${id("script")}, 'search', 'search', ${id("script")}, '', '{"kind":"provider","providerOperation":"search"}', ${provider.id}, ${revisionId})`);
+			yield* db.execute(sql`insert into definition_provider_operation (plugin_revision_id, provider_slug, operation, script_slug, options_schema)
+				values (${revisionId}, 'provider', 'search', 'search', '{"fields":{}}')`);
+			yield* db.execute(sql`insert into definition_import_source (id, slug, position, name, description, workflow_slug, workflow_script_slug, input_schema, required_plugin_config_keys, plugin_revision_id)
+				values (${id("import")}, 'import', 0, ${sql.raw(name)}, ${sql.raw(name)}, 'import', 'search', '{"fields":{}}', '{}', ${revisionId})`);
+			yield* db.execute(sql`insert into definition_integration_provider (id, slug, position, name, description, lot, script_slug, settings_schema, plugin_revision_id)
+				values (${id("integration")}, 'integration', 0, ${sql.raw(name)}, ${sql.raw(name)}, 'yank', 'search', '{"fields":{}}', ${revisionId})`);
+		}),
+	);
+});
+
+const sorted = (rows: ReadonlyArray<object>) => rows.map(stableStringify).sort();
+
+const definitionKeyColumns = `id, user_id as "userId", plugin_id as "pluginId", is_effective as "isEffective"`;
+
+const definitionKeys = (
+	userId: string,
+	rows: ReadonlyArray<{
+		readonly id: string;
+		readonly isEffective: boolean;
+		readonly pluginId: null | string;
+	}>,
+) =>
+	rows.map((row) => ({ userId, id: row.id, pluginId: row.pluginId, isEffective: row.isEffective }));
+
+const viewRows = Effect.fn(function* (
+	relation: string,
+	columns: string,
+	userIds: ReadonlyArray<string>,
+) {
+	const { rows } = yield* (yield* DatabaseSession).run((db) =>
+		db.execute(
+			sql`select ${sql.raw(columns)} from ${sql.identifier(relation)} where user_id in ${userIds}`,
+		),
+	);
+	return sorted(rows);
 });
 
 layer(
@@ -506,6 +587,46 @@ layer(
 	);
 
 	test.effect(
+		"drops the catalog views and their triggers for schema migrations and restores them after",
+		() =>
+			Effect.gen(function* () {
+				const world = yield* createWorld("system");
+				const { installationId } = yield* installConfigured(world);
+				const session = yield* DatabaseSession;
+				const relations = session.run((db) =>
+					db.execute(
+						sql`select to_regclass('user_entity_schema')::text as view, to_regclass('user_plugin_resolved')::text as rule`,
+						"objects",
+					),
+				);
+				for (const statement of preMigrationStatements) {
+					yield* session.run((db) => db.execute(sql.raw(statement)));
+				}
+				const storedSortOrder = session.run((db) =>
+					db
+						.select({ sortOrder: tables.userPlugin.sortOrder })
+						.from(tables.userPlugin)
+						.where(eq(tables.userPlugin.installationId, installationId)),
+				);
+				expect(yield* relations).toEqual([{ view: null, rule: null }]);
+				yield* setInstallation(installationId, { sortOrder: 5 });
+				expect(yield* storedSortOrder).toEqual([{ sortOrder: 0 }]);
+				for (const statement of postMigrationStatements) {
+					yield* session.run((db) => db.execute(sql.raw(statement)));
+				}
+				expect(yield* relations).toEqual([
+					{ view: "user_entity_schema", rule: "user_plugin_resolved" },
+				]);
+				expect(yield* storedSortOrder).toEqual([{ sortOrder: 5 }]);
+				yield* setInstallation(installationId, { sortOrder: 6 });
+				expect(yield* storedSortOrder).toEqual([{ sortOrder: 6 }]);
+				expect(yield* storedDifferences()).toEqual([]);
+				expect(yield* sandboxProviderCount(world)).toBe(1);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"never lists another user's private plugin",
 		() =>
 			Effect.gen(function* () {
@@ -515,6 +636,139 @@ layer(
 				yield* install(world, intruder);
 				expect(yield* storedDifferences()).toEqual([]);
 				expect(yield* userPlugins(intruder)).toEqual([]);
+			}),
+		testTimeout,
+	);
+	test.effect(
+		"catalog views hold the definitions the in-memory catalog resolves and every executable declaration",
+		() =>
+			Effect.gen(function* () {
+				const catalogs = yield* DefinitionCatalog;
+				const session = yield* DatabaseSession;
+				const system = yield* createWorld("system");
+				const owned = yield* createWorld("user");
+				const providerOf = Effect.fn(function* (world: World) {
+					const [provider] = yield* session.run((db) =>
+						db
+							.select({ id: tables.sandboxProvider.id })
+							.from(tables.sandboxProvider)
+							.where(eq(tables.sandboxProvider.pluginId, world.pluginId)),
+					);
+					assert(provider);
+					return provider;
+				});
+				const systemProvider = yield* providerOf(system);
+				const ownedProvider = yield* providerOf(owned);
+				yield* insertDefinitions(null, system.key);
+				yield* insertDefinitions(system.revisionIds[0], system.key, systemProvider);
+				yield* insertDefinitions(owned.revisionIds[0], owned.key, ownedProvider);
+				yield* catalogs.replaceKernel;
+				const disabled = `disabled-${system.key}`;
+				const uninstalled = `uninstalled-${system.key}`;
+				yield* insertUser(disabled);
+				yield* insertUser(uninstalled);
+				yield* session.run((db) =>
+					db.update(tables.user).set({ disabledAt: epoch }).where(eq(tables.user.id, disabled)),
+				);
+				const systemInstallation = (yield* installConfigured(system)).installationId;
+				const sharedInstallation = yield* install(system, owned.userId);
+				yield* setInstallation(yield* install(system, disabled), { health: "installing" });
+				const ownedInstallation = (yield* installConfigured(owned)).installationId;
+				const users = [system.userId, owned.userId, disabled, uninstalled];
+				const resolved = yield* Effect.forEach(users, (userId) =>
+					Effect.map(catalogs.forUser(userId), (catalog) => ({ userId, catalog })),
+				);
+				const expected = (
+					rows: (
+						userId: string,
+						catalog: (typeof resolved)[number]["catalog"],
+					) => ReadonlyArray<object>,
+				) => sorted(resolved.flatMap(({ userId, catalog }) => rows(userId, catalog)));
+				expect(yield* viewRows("user_entity_schema", definitionKeyColumns, users)).toEqual(
+					expected((userId, catalog) => definitionKeys(userId, catalog.entitySchemas)),
+				);
+				expect(yield* viewRows("user_event_schema", definitionKeyColumns, users)).toEqual(
+					expected((userId, catalog) => definitionKeys(userId, catalog.eventSchemas)),
+				);
+				expect(yield* viewRows("user_relationship_schema", definitionKeyColumns, users)).toEqual(
+					expected((userId, catalog) => definitionKeys(userId, catalog.relationshipSchemas)),
+				);
+				expect(yield* viewRows("user_signal_schema", definitionKeyColumns, users)).toEqual(
+					expected((userId, catalog) => definitionKeys(userId, catalog.signalSchemas)),
+				);
+				expect(
+					yield* viewRows("user_calendar_source_effective", definitionKeyColumns, users),
+				).toEqual(expected((userId, catalog) => definitionKeys(userId, catalog.calendarSources)));
+				expect(
+					yield* viewRows(
+						"user_saved_view_effective",
+						`slug, user_id as "userId", plugin_id as "pluginId", plugin_installation_id as "installationId"`,
+						users,
+					),
+				).toEqual(
+					expected((userId, catalog) =>
+						catalog.savedViews.map((view) => ({
+							userId,
+							slug: view.slug,
+							pluginId: view.pluginId,
+							installationId:
+								catalog.plugins.find(({ pluginId }) => pluginId === view.pluginId)
+									?.installationId ?? null,
+						})),
+					),
+				);
+				const executable = `id, user_id as "userId", plugin_id as "pluginId", installation_id as "installationId"`;
+				const executables = [
+					{ world: system, userId: system.userId, installationId: systemInstallation },
+					{ world: system, userId: owned.userId, installationId: sharedInstallation },
+					{ world: owned, userId: owned.userId, installationId: ownedInstallation },
+				];
+				const declarations = (name: string) =>
+					sorted([
+						...executables.map(({ world, userId, installationId }) => ({
+							userId,
+							installationId,
+							pluginId: world.pluginId,
+							id: `${name}-${world.revisionIds[0]}-${world.key}`,
+						})),
+						...users.map((userId) => ({
+							userId,
+							pluginId: null,
+							installationId: null,
+							id: `kernel:data-json:${userId}`,
+						})),
+					]);
+				expect(yield* viewRows("user_import_source", executable, users)).toEqual(
+					declarations("import"),
+				);
+				expect(yield* viewRows("user_integration_provider", executable, users)).toEqual(
+					declarations("integration"),
+				);
+				const providers = executables.map(({ world, userId, installationId }) => ({
+					userId,
+					installationId,
+					pluginId: world.pluginId,
+					id: world === system ? systemProvider.id : ownedProvider.id,
+				}));
+				expect(yield* viewRows("user_sandbox_provider", executable, users)).toEqual(
+					sorted(providers),
+				);
+				expect(
+					yield* viewRows(
+						"user_sandbox_provider_operation",
+						`provider_id as "providerId", user_id as "userId", operation, options_schema as "optionsSchema"`,
+						users,
+					),
+				).toEqual(
+					sorted(
+						providers.map(({ id, userId }) => ({
+							userId,
+							providerId: id,
+							operation: "search",
+							optionsSchema: { fields: {} },
+						})),
+					),
+				);
 			}),
 		testTimeout,
 	);

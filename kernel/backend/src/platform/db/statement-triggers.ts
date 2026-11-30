@@ -10,21 +10,30 @@ const events = [
 
 export type TransitionTable = TriggerEvent["rows"][number];
 
-type TriggerEvent = (typeof events)[number];
-
-// PostgreSQL allows transition tables only on single-event triggers without a column list, so each
-// event gets its own function and, on every table, its own trigger.
-export const statementTriggers = (trigger: {
+export type StatementTriggers = {
 	readonly trigger: string;
 	readonly function: string;
 	readonly tables: ReadonlyArray<string>;
 	readonly body: (event: TriggerEvent) => string;
 	readonly events?: ReadonlyArray<TriggerEvent["event"]>;
-}) =>
-	events.flatMap((event) => {
-		if (trigger.events && !trigger.events.includes(event.event)) {
-			return [];
-		}
+};
+
+type TriggerEvent = (typeof events)[number];
+
+const triggerEvents = (trigger: StatementTriggers) =>
+	events.filter((event) => !trigger.events || trigger.events.includes(event.event));
+
+export const dropStatementTriggers = (trigger: StatementTriggers) =>
+	triggerEvents(trigger).flatMap((event) =>
+		trigger.tables.map(
+			(table) => `drop trigger if exists ${trigger.trigger}_${event.event} on ${table}`,
+		),
+	);
+
+// PostgreSQL allows transition tables only on single-event triggers without a column list, so each
+// event gets its own function and, on every table, its own trigger.
+export const statementTriggers = (trigger: StatementTriggers) =>
+	triggerEvents(trigger).flatMap((event) => {
 		const fn = `${trigger.function}_${event.event}`;
 		return [
 			`create or replace function ${fn}() returns trigger language plpgsql set search_path from current as $$
