@@ -26,11 +26,11 @@
     <a href="https://demo.ryot.io/demo" target="_blank">Live Demo</a> •
     <a href="https://docs.ryot.io" target="_blank">Documentation</a> •
     <a href="https://discord.gg/D9XTg2a7R8" target="_blank">Discord</a> •
-    <a href="https://ryot.io/features" target="_blank">Pro Features</a>
+    <a href="https://ryot.io/#pricing" target="_blank">Pro Features</a>
 </p>
 
 <p align="center">
-  <img src="apps/website/public/cta-image.png" alt="Ryot Dashboard" width="700">
+  <img src="apps/website/public/screenshots/media-home.jpg" alt="Ryot Media home" width="700">
 </p>
 
 ## What is Ryot?
@@ -64,8 +64,8 @@ See the supported [imports](https://docs.ryot.io/importing/overview.html) and
 - Review progress through detailed history and graphs
 
 <p align="center">
-  <img src="apps/website/public/features/measurements-graph.png" alt="Measurement progress graph" width="250">
-  <img src="apps/website/public/features/exercise-dataset.png" alt="Exercise database" width="250">
+  <img src="apps/website/public/screenshots/exercise.jpg" alt="Exercise progress" width="400">
+  <img src="apps/website/public/screenshots/phone-workout.jpg" alt="Workout on iPhone" width="150">
 </p>
 
 ## Demo
@@ -98,7 +98,7 @@ See the [architecture map](docs/architecture/README.md) for system boundaries an
 ## Pro Version
 
 Ryot Pro adds profile sharing, personalized recommendations, enhanced collections,
-and more. [Explore Pro features](https://ryot.io/features).
+and more. [Explore Pro features](https://ryot.io/#pricing).
 
 ## Contributing
 

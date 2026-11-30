@@ -7,7 +7,7 @@ Ryot verifies `SERVER_PRO_KEY` through its hosted verification service.
 Ryot sends the key to `https://ryot.io/api/pro-key/verify`. It checks the result and any expiry date, then
 caches the result in the server process.
 
-The cache lasts one hour and is cleared at server restart. [Pro features](https://ryot.io/features)
+The cache lasts one hour and is cleared at server restart. [Pro features](https://ryot.io/#pricing)
 can remain active for up to one hour after a subscription expires.
 
 ## Failure behavior
