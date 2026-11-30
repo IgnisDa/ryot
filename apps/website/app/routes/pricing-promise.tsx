@@ -1,27 +1,23 @@
-import { ShieldCheck } from "lucide-react";
+import { Link } from "react-router";
+import { $path } from "safe-routes";
+import { withFragment } from "ufo";
 
-import { SectionHeader } from "~/components/SectionHeader";
-import { Card } from "~/components/ui/card";
+import { CardStack, IndexCard } from "~/components/IndexCard";
 
 export const meta = () => {
-	return [{ title: "Pricing Promise | Ryot" }];
+	return [{ title: "Pricing promise | Ryot" }];
 };
 
 export default function Page() {
 	return (
-		<section className="py-10 lg:py-20 bg-muted/30">
-			<div className="max-w-4xl mx-auto px-4">
-				<SectionHeader
-					as="h1"
-					icon={ShieldCheck}
-					badgeVariant="secondary"
-					subtitle="Pricing Promise"
-					title="Our pricing promise"
-					description="Ryot's prices will go up over time. Yours won't."
-				/>
-
-				<Card>
-					<div className="p-6 sm:p-10 space-y-6 text-lg text-muted-foreground leading-relaxed">
+		<section className="page">
+			<div className="wrap">
+				<div className="page-head">
+					<h1 className="page-title">Our pricing promise</h1>
+					<p className="lede">Ryot's prices will go up over time. Yours won't.</p>
+				</div>
+				<div className="split">
+					<div className="prose">
 						<p>
 							Subscribe today and you keep the rate you signed up at, for as long as your
 							subscription stays active. That applies to every future price change. We don't move
@@ -41,8 +37,27 @@ export default function Page() {
 							We'd rather charge new customers more than break a deal with the people who backed us
 							first.
 						</p>
+						<p>
+							<Link className="btn btn-ink" to={withFragment($path("/"), "pricing")}>
+								See current prices
+							</Link>
+						</p>
 					</div>
-				</Card>
+					<CardStack variant="on-page">
+						<IndexCard
+							title="In short"
+							call={"338.52\nPRI"}
+							kind="Pricing promise"
+							label="The pricing promise in short"
+							rows={[
+								["Active plan", "Keeps its rate through every price change"],
+								["Lifetime key", "Yours for good"],
+								["Plan lapses", "You come back at the current price"],
+								["Payment fails", "Email us and we'll keep your rate"],
+							]}
+						/>
+					</CardStack>
+				</div>
 			</div>
 		</section>
 	);
