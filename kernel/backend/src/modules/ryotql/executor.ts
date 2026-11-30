@@ -16,11 +16,7 @@ import type {
 import { isJsonValue } from "@ryot-app/contract/schema/json";
 import { canAccessCatalogTable, resolveCatalogField } from "@ryot-app/ryotql/catalog";
 import { scalarExpressionKind, type ScalarKind } from "@ryot-app/ryotql/expression-kind";
-import type {
-	ExpandedInclude,
-	ExpandedNamedQuery,
-	ExpandedRowsOutput,
-} from "@ryot-app/ryotql/validator";
+import type { ExpandedInclude, ExpandedNamedQuery } from "@ryot-app/ryotql/validator";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
@@ -45,6 +41,7 @@ import {
 	type RyotQLExecutionScope,
 	sourceJoinAlias,
 } from "./catalog";
+import { foldQuery, foldRowsQuery, type RowsQuery } from "./folding";
 import {
 	type AliasScope,
 	childScope,
@@ -68,7 +65,6 @@ type SqlFragment = ReturnType<typeof sql>;
 type AggregateQuery = NamedQuery & { readonly output: AggregateOutput };
 type CastTarget = Extract<ScalarExpression, { type: "cast" }>["target"];
 type Order = { readonly expr: ScalarExpression; readonly direction: "asc" | "desc" };
-type RowsQuery = Omit<ExpandedNamedQuery, "output"> & { readonly output: ExpandedRowsOutput };
 type Context = {
 	readonly fused: boolean;
 	readonly hoisted: boolean;
@@ -616,6 +612,23 @@ const likePattern = (
 	return sql`(${leading} || ${escaped} || ${"%"})`;
 };
 
+const listTypes = { string: "text[]", boolean: "boolean[]", number: "double precision[]" };
+
+// A list of literals binds as one array, so the statement text does not depend on its length.
+const literalList = (values: readonly ScalarExpression[]): undefined | SqlFragment => {
+	const [first] = values;
+	const type = first?.type === "literal" ? typeof first.value : undefined;
+	if (type !== "string" && type !== "number" && type !== "boolean") {
+		return undefined;
+	}
+	const items = values.flatMap((value) =>
+		value.type === "literal" && typeof value.value === type ? [value.value] : [],
+	);
+	return items.length === values.length
+		? sql`${sql.param(items)}::${sql.raw(listTypes[type])}`
+		: undefined;
+};
+
 const compilePredicate = (predicate: Predicate, ctx: Context, total = false): SqlFragment => {
 	if (predicate.type === "exists") {
 		return compileExists(predicate, ctx);
@@ -680,16 +693,25 @@ const compilePredicate = (predicate: Predicate, ctx: Context, total = false): Sq
 		return sql`false`;
 	}
 	if (expressionKind(membership.expr, ctx.scope) === "json") {
-		const jsonMembership = sql`${compileJsonValue(membership.expr, ctx)} IN (${sql.join(
-			membership.values.map((value) => compileJsonValue(value, ctx)),
-			sql`, `,
-		)})`;
+		const literals = membership.values.flatMap((value) =>
+			value.type === "literal" && value.value !== null ? [JSON.stringify(value.value)] : [],
+		);
+		const jsonMembership =
+			literals.length === membership.values.length
+				? sql`${compileJsonValue(membership.expr, ctx)} = ANY(${sql.param(literals)}::jsonb[])`
+				: sql`${compileJsonValue(membership.expr, ctx)} IN (${sql.join(
+						membership.values.map((value) => compileJsonValue(value, ctx)),
+						sql`, `,
+					)})`;
 		return total ? sql`COALESCE(${jsonMembership}, false)` : jsonMembership;
 	}
-	const comparison = sql`${compileExpression(membership.expr, ctx)} IN (${sql.join(
-		membership.values.map((value) => compileExpression(value, ctx)),
-		sql`, `,
-	)})`;
+	const list = literalList(membership.values);
+	const comparison = list
+		? sql`${compileExpression(membership.expr, ctx)} = ANY(${list})`
+		: sql`${compileExpression(membership.expr, ctx)} IN (${sql.join(
+				membership.values.map((value) => compileExpression(value, ctx)),
+				sql`, `,
+			)})`;
 	return total &&
 		(expressionNullable(membership.expr, ctx) ||
 			membership.values.some((value) => expressionNullable(value, ctx)))
@@ -1141,7 +1163,8 @@ const expressionOrderSql = (orders: readonly Order[], ctx: Context) =>
 			const collation =
 				expressionKind(order.expr, ctx.scope) === "text" ? sql` COLLATE "C"` : sql``;
 			const direction = order.direction === "asc" ? sql`ASC` : sql`DESC`;
-			return sql`${expression}${collation} ${direction} NULLS LAST`;
+			const nulls = expressionNullable(order.expr, ctx) ? sql` NULLS LAST` : sql``;
+			return sql`${expression}${collation} ${direction}${nulls}`;
 		}),
 		sql`, `,
 	);
@@ -2044,12 +2067,13 @@ const executeOutput = Effect.fnUntraced(function* (
 
 export const executeNamedQuery = Effect.fn("executeRyotQLNamedQuery")(function* (
 	executionScope: RyotQLExecutionScope,
-	query: ExpandedNamedQuery,
+	bound: ExpandedNamedQuery,
 	queryName: string,
 	db: EffectPgDatabase,
 	budget: undefined | RyotQLResultBudget,
 	catalogRelations: CatalogRelationLoader,
 ) {
+	const query = foldQuery(bound);
 	if (!hasClosedRootOccursAtRange(query)) {
 		return yield* executeOutput(executionScope, query, queryName, db, budget, catalogRelations);
 	}
@@ -2076,12 +2100,13 @@ export const executeNamedQuery = Effect.fn("executeRyotQLNamedQuery")(function* 
  */
 export const executeSubjectSet = Effect.fn("executeRyotQLSubjectSet")(function* (
 	executionScope: Extract<RyotQLExecutionScope, { type: "user" }>,
-	query: Omit<ExpandedNamedQuery, "output"> & { readonly output: ExpandedRowsOutput },
+	bound: RowsQuery,
 	subjectAlias: string,
 	limit: number,
 	db: EffectPgDatabase,
 	catalogRelations: CatalogRelationLoader,
 ) {
+	const query = foldRowsQuery(bound);
 	const plan = planQuery(query, executionScope);
 	const orders = appendPrimaryKeyOrders(query, plan, query.output.orderBy);
 	const ctx = rootContext(plan);

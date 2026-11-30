@@ -1471,7 +1471,7 @@ CREATE INDEX "assistant_tool_output_turn_idx" ON "assistant_tool_output" ("turn_
 CREATE INDEX "assistant_turn_conversation_created_idx" ON "assistant_turn" ("conversation_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "assistant_turn_active_unique" ON "assistant_turn" ("conversation_id") WHERE "status" in ('queued', 'running', 'awaiting-approval', 'awaiting-input');--> statement-breakpoint
 CREATE INDEX "automation_run_reconciliation_idx" ON "automation_run" ("status","next_attempt_at","queued_at","id");--> statement-breakpoint
-CREATE INDEX "automation_run_history_idx" ON "automation_run" ("execution_user_id","queued_at" DESC NULLS LAST,"id" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "automation_run_history_idx" ON "automation_run" ("execution_user_id","queued_at","id" collate "C");--> statement-breakpoint
 CREATE INDEX "automation_run_trigger_idx" ON "automation_run" ("trigger_id");--> statement-breakpoint
 CREATE INDEX "automation_run_plugin_idx" ON "automation_run" ("plugin_id");--> statement-breakpoint
 CREATE INDEX "automation_run_revision_idx" ON "automation_run" ("plugin_revision_id");--> statement-breakpoint
@@ -1526,21 +1526,21 @@ CREATE INDEX "event_entity_id_idx" ON "event" ("entity_id");--> statement-breakp
 CREATE INDEX "event_event_schema_plugin_id_idx" ON "event" ("event_schema_plugin_id");--> statement-breakpoint
 CREATE INDEX "event_session_entity_id_idx" ON "event" ("session_entity_id");--> statement-breakpoint
 CREATE INDEX "event_properties_idx" ON "event" USING gin ("properties");--> statement-breakpoint
-CREATE INDEX "event_user_entity_schema_order_idx" ON "event" ("user_id","entity_id","event_schema_slug","occurred_at" DESC NULLS LAST,"created_at" DESC NULLS LAST,"id" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "event_user_schema_occurred_at_idx" ON "event" ("user_id","event_schema_plugin_id","event_schema_slug","occurred_at");--> statement-breakpoint
+CREATE INDEX "event_user_entity_schema_order_idx" ON "event" ("user_id","entity_id","event_schema_slug","occurred_at","created_at","id" collate "C");--> statement-breakpoint
+CREATE INDEX "event_user_schema_occurred_at_idx" ON "event" ("user_id","event_schema_plugin_id","event_schema_slug","occurred_at","created_at","id" collate "C");--> statement-breakpoint
 CREATE INDEX "event_user_session_entity_schema_idx" ON "event" ("user_id","session_entity_id","entity_id","event_schema_slug");--> statement-breakpoint
-CREATE INDEX "event_user_session_order_idx" ON "event" ("user_id","session_entity_id","occurred_at" DESC NULLS LAST,"created_at" DESC NULLS LAST,"id" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "event_user_session_order_idx" ON "event" ("user_id","session_entity_id","occurred_at","created_at","id" collate "C");--> statement-breakpoint
 CREATE INDEX "event_reference_referenced_event_id_idx" ON "event_reference" ("referenced_event_id");--> statement-breakpoint
 CREATE INDEX "idempotency_key_created_at_idx" ON "idempotency_key" ("created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "import_item_payload_ordinal_unique" ON "import_item" ("run_id","phase","ordinal") WHERE "kind" = 'payload';--> statement-breakpoint
 CREATE UNIQUE INDEX "import_item_batch_ordinal_unique" ON "import_item" ("run_id","ordinal") WHERE "kind" = 'batch';--> statement-breakpoint
 CREATE INDEX "import_run_block_deadline_idx" ON "import_run" ("block_deadline") WHERE "status" = 'blocked';--> statement-breakpoint
-CREATE INDEX "import_run_user_id_created_at_idx" ON "import_run" ("user_id","created_at" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "import_run_integration_id_created_at_idx" ON "import_run" ("integration_id","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "import_run_user_id_created_at_idx" ON "import_run" ("user_id","created_at");--> statement-breakpoint
+CREATE INDEX "import_run_integration_id_created_at_idx" ON "import_run" ("integration_id","created_at");--> statement-breakpoint
 CREATE INDEX "import_run_plugin_installation_id_idx" ON "import_run" ("plugin_installation_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "import_run_integration_active_unique" ON "import_run" ("integration_id") WHERE "integration_lot" = 'yank' and "status" in ('pending', 'blocked', 'running', 'cancelling');--> statement-breakpoint
 CREATE UNIQUE INDEX "import_run_admission_key_unique" ON "import_run" ("user_id","source","admission_key");--> statement-breakpoint
-CREATE INDEX "integration_user_id_created_at_idx" ON "integration" ("user_id","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "integration_user_id_created_at_idx" ON "integration" ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "integration_user_id_provider_idx" ON "integration" ("user_id","provider");--> statement-breakpoint
 CREATE INDEX "integration_plugin_installation_id_idx" ON "integration" ("plugin_installation_id");--> statement-breakpoint
 CREATE INDEX "integration_lot_is_disabled_idx" ON "integration" ("lot","is_disabled");--> statement-breakpoint
@@ -1555,9 +1555,9 @@ CREATE INDEX "managed_asset_check_after_idx" ON "managed_asset" ("check_after") 
 CREATE INDEX "managed_asset_retired_at_idx" ON "managed_asset" ("retired_at") WHERE "retired_at" is not null;--> statement-breakpoint
 CREATE INDEX "migration_report_detail_report_seq_seq_idx" ON "migration_report_detail" ("report_seq","seq");--> statement-breakpoint
 CREATE UNIQUE INDEX "notification_source_idx" ON "notification" ("user_id","source_key");--> statement-breakpoint
-CREATE INDEX "notification_owner_idx" ON "notification" ("user_id","created_at" DESC NULLS LAST,"id");--> statement-breakpoint
+CREATE INDEX "notification_owner_idx" ON "notification" ("user_id","created_at","id" collate "C");--> statement-breakpoint
 CREATE INDEX "notification_source_run_idx" ON "notification" ("source_run_id");--> statement-breakpoint
-CREATE INDEX "notification_channel_user_id_created_at_idx" ON "notification_channel" ("user_id","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "notification_channel_user_id_created_at_idx" ON "notification_channel" ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "notification_channel_user_id_is_disabled_idx" ON "notification_channel" ("user_id","is_disabled");--> statement-breakpoint
 CREATE UNIQUE INDEX "notification_delivery_channel_idx" ON "notification_delivery" ("notification_id","channel_id");--> statement-breakpoint
 CREATE INDEX "notification_delivery_claim_idx" ON "notification_delivery" ("status","claimed_at");--> statement-breakpoint

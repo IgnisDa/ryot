@@ -34,7 +34,7 @@ export const notificationChannel = snakeCase.table(
 			.generatedAlwaysAs(sql`platform_specifics->>'kind'`),
 	},
 	(table) => [
-		index("notification_channel_user_id_created_at_idx").on(table.userId, table.createdAt.desc()),
+		index("notification_channel_user_id_created_at_idx").on(table.userId, table.createdAt),
 		index("notification_channel_user_id_is_disabled_idx").on(table.userId, table.isDisabled),
 	],
 );
@@ -58,7 +58,7 @@ export const notification = snakeCase.table(
 	},
 	(table) => [
 		uniqueIndex("notification_source_idx").on(table.userId, table.sourceKey),
-		index("notification_owner_idx").on(table.userId, table.createdAt.desc(), table.id),
+		index("notification_owner_idx").on(table.userId, table.createdAt, sql`${table.id} collate "C"`),
 		index("notification_source_run_idx").on(table.sourceRunId),
 		check(
 			"notification_state_check",

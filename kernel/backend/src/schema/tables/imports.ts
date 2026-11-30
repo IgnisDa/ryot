@@ -72,7 +72,7 @@ export const integration = snakeCase.table(
 			.$defaultFn(() => /* @__PURE__ */ generateId()),
 	},
 	(table) => [
-		index("integration_user_id_created_at_idx").on(table.userId, table.createdAt.desc()),
+		index("integration_user_id_created_at_idx").on(table.userId, table.createdAt),
 		index("integration_user_id_provider_idx").on(table.userId, table.provider),
 		index("integration_plugin_installation_id_idx").on(table.pluginInstallationId),
 		index("integration_lot_is_disabled_idx").on(table.lot, table.isDisabled),
@@ -174,11 +174,8 @@ export const importRun = snakeCase.table(
 			"import_run_expiry_check",
 			sql`(${table.status} = 'expired') = (${table.expiryReason} is not null)`,
 		),
-		index("import_run_user_id_created_at_idx").on(table.userId, table.createdAt.desc()),
-		index("import_run_integration_id_created_at_idx").on(
-			table.integrationId,
-			table.createdAt.desc(),
-		),
+		index("import_run_user_id_created_at_idx").on(table.userId, table.createdAt),
+		index("import_run_integration_id_created_at_idx").on(table.integrationId, table.createdAt),
 		index("import_run_plugin_installation_id_idx").on(table.pluginInstallationId),
 		uniqueIndex("import_run_integration_active_unique")
 			.on(table.integrationId)

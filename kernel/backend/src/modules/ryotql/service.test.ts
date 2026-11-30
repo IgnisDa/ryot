@@ -70,6 +70,7 @@ import {
 import { allCollectionsRecipe } from "@ryot-app/ryotql-recipes/collections";
 import { navigationRecipe } from "@ryot-app/ryotql-recipes/navigation";
 import { pluginClientCatalogRecipe } from "@ryot-app/ryotql-recipes/plugin-client-catalog";
+import { parameters } from "@ryot-app/ryotql/authoring";
 import { assert } from "@ryot-app/testing/assert";
 import { anyOf } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
@@ -794,7 +795,7 @@ layer(makeServiceLayer())((test) => {
 				expect(statements[2]).toMatch(/"user_id" = \$\d+ OR "user_id" IS NULL/);
 				expect(statements[2]).not.toContain("COUNT(*)");
 				expect(statements[2]).not.toContain("OFFSET");
-				expect(statements[2]).toContain('t0."id" COLLATE "C" ASC NULLS LAST');
+				expect(statements[2]).toMatch(/t0\."id" COLLATE "C" ASC\s+LIMIT/);
 			});
 		},
 		testTimeout,
@@ -2204,7 +2205,11 @@ layer(makeServiceLayer())((test) => {
 							field("concat", concat(column(entity, "name"), literal(" suffix"))),
 							field(
 								"conditional",
-								conditional(eq(literal(true), literal(true)), literal("yes"), literal("no")),
+								conditional(
+									eq(column(entity, "name"), literal("yes")),
+									literal("yes"),
+									literal("no"),
+								),
 							),
 							field("title", titleCase(column(entity, "name"))),
 							field("kebab", kebabCase(column(entity, "name"))),
@@ -2236,6 +2241,98 @@ layer(makeServiceLayer())((test) => {
 				expect(statement?.match(/regexp_replace\(/g)?.length).toBeGreaterThanOrEqual(4);
 			});
 		},
+		testTimeout,
+	);
+});
+
+layer(makeServiceLayer())((test) => {
+	const entity = table("entity", "entity");
+	const input = parameters({
+		fields: {
+			everything: {
+				type: "boolean",
+				defaultValue: false,
+				label: "Everything",
+				description: "Read every row",
+			},
+			slugs: {
+				label: "Slugs",
+				type: "enum-array",
+				validation: { required: true },
+				description: "Schema slugs to read",
+				choices: { kind: "static", values: [{ value: "a" }, { value: "b" }, { value: "c" }] },
+			},
+		},
+	});
+	const everything = eq(input.value("everything"), literal(true));
+	const document = {
+		parameters: input.schema,
+		queries: {
+			entities: rows(entity, {
+				fields: [field("label", conditional(everything, literal("all"), column(entity, "name")))],
+				where: and(
+					or(everything, eq(column(entity, "name"), literal("shown"))),
+					inArray(column(entity, "entitySchemaSlug"), input.list("slugs")),
+				),
+			}),
+		},
+	};
+	const statementFor = (values: { readonly slugs: string[]; readonly everything: boolean }) =>
+		Effect.gen(function* () {
+			const service = yield* RyotQLService;
+			yield* service.executeForUser("user-1", null, "kernel", {
+				arguments: values,
+				source: { document, kind: "inline" },
+			});
+			const statement = (yield* (yield* RecordedStatements).statements).at(-1);
+			assert(statement);
+			return statement;
+		});
+
+	test.effect(
+		"folds argument toggles to constants and binds a list as one array",
+		() =>
+			Effect.gen(function* () {
+				const narrow = yield* statementFor({ slugs: ["a"], everything: false });
+				const wide = yield* statementFor({ everything: true, slugs: ["a", "b", "c"] });
+
+				expect(narrow).not.toContain("::boolean");
+				expect(narrow).toContain("CASE WHEN false THEN");
+				expect(narrow).toContain("t0.name = $");
+				expect(narrow).toMatch(/t0\."entity_schema_slug" = ANY\(\$\d+::text\[\]\)/);
+				expect(yield* statementFor({ everything: false, slugs: ["a", "b", "c"] })).toBe(narrow);
+				expect(wide).not.toContain("::boolean");
+				expect(wide).toContain("CASE WHEN true THEN");
+				expect(wide).not.toContain("t0.name =");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"sorts nulls last only for nullable order expressions",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* RyotQLService;
+				yield* service.executeForUser("user-1", null, "kernel", {
+					source: {
+						kind: "inline",
+						document: {
+							queries: {
+								entities: rows(entity, {
+									fields: [field("id", column(entity, "id"))],
+									orderBy: [
+										descending(column(entity, "createdAt")),
+										descending(column(entity, "populatedAt")),
+									],
+								}),
+							},
+						},
+					},
+				});
+				const statement = (yield* (yield* RecordedStatements).statements).at(-1);
+				assert(statement);
+				expect(statement).toMatch(/t0\."created_at" DESC, t0\."populated_at" DESC NULLS LAST/);
+			}),
 		testTimeout,
 	);
 });
@@ -2360,7 +2457,7 @@ layer(
 				expect(statements[2]).toContain("ROW_NUMBER() OVER");
 				expect(statements[2]).toContain("jsonb_build_object");
 				expect(statements[2]).toMatch(
-					/ORDER BY (s\d+_)t1\.name COLLATE "C" ASC NULLS LAST, \1t1\."id" COLLATE "C" ASC NULLS LAST, \1t0\."id" COLLATE "C" ASC NULLS LAST/,
+					/ORDER BY (s\d+_)t1\.name COLLATE "C" ASC, \1t1\."id" COLLATE "C" ASC, \1t0\."id" COLLATE "C" ASC\s+LIMIT/,
 				);
 				const courses = response.data["courses"];
 				if (courses?.type !== "rows") {
@@ -2607,13 +2704,13 @@ layer(makeServiceLayer())((test) => {
 				);
 				expect(statement?.match(/LEFT JOIN LATERAL/g)).toHaveLength(1);
 				expect(statement).toMatch(
-					/ORDER BY t0\."id" COLLATE "C" ASC NULLS LAST, t1\."ordinal" ASC NULLS LAST\s+LIMIT \$\d+/,
+					/ORDER BY t0\."id" COLLATE "C" ASC, t1\."ordinal" ASC\s+LIMIT \$\d+/,
 				);
 				expect(statement).toMatch(
-					/ORDER BY (s\d+_)t0\."id" COLLATE "C" ASC NULLS LAST, \1t1\."ordinal" ASC NULLS LAST\s+LIMIT \$\d+/,
+					/ORDER BY (s\d+_)t0\."id" COLLATE "C" ASC, \1t1\."ordinal" ASC NULLS LAST\s+LIMIT \$\d+/,
 				);
 				expect(statement).toMatch(
-					/ORDER BY (s\d+_)t0\."id" COLLATE "C" ASC NULLS LAST, \1t1\."ordinal" ASC NULLS LAST LIMIT 1/,
+					/ORDER BY (s\d+_)t0\."id" COLLATE "C" ASC, \1t1\."ordinal" ASC LIMIT 1/,
 				);
 			});
 		},

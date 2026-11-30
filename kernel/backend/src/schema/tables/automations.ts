@@ -158,8 +158,8 @@ export const automationRun = snakeCase.table(
 		),
 		index("automation_run_history_idx").on(
 			table.executionUserId,
-			table.queuedAt.desc(),
-			table.id.desc(),
+			table.queuedAt,
+			sql`${table.id} collate "C"`,
 		),
 		index("automation_run_trigger_idx").on(table.triggerId),
 		index("automation_run_plugin_idx").on(table.pluginId),
