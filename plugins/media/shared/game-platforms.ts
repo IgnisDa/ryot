@@ -51,7 +51,6 @@ const platforms = nameCatalog({
 		["macOS", "Mac"],
 		["Mac OS", "Mac"],
 		["Apple Mac", "Mac"],
-		["SteamOS", "Steam Deck"],
 		["PS1", "PlayStation"],
 		["PSX", "PlayStation"],
 		["PS2", "PlayStation 2"],
