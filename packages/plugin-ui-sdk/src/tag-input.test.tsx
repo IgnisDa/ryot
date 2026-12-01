@@ -7,7 +7,11 @@ import { useState } from "react";
 import { render } from "./i18n.test-support";
 import { TagInput } from "./tag-input";
 
-function Tags(props: { readonly maxItems?: number; readonly initial?: readonly string[] }) {
+function Tags(props: {
+	readonly maxItems?: number;
+	readonly initial?: readonly string[];
+	readonly suggestions?: readonly string[];
+}) {
 	const [values, setValues] = useState<readonly string[]>(props.initial ?? []);
 	return (
 		<>
@@ -16,6 +20,7 @@ function Tags(props: { readonly maxItems?: number; readonly initial?: readonly s
 				onChange={setValues}
 				maxItems={props.maxItems}
 				removeIcon={<span>x</span>}
+				suggestions={props.suggestions}
 				placeholder={testText("Add a source")}
 			/>
 			<output>{values.join("|")}</output>
@@ -59,5 +64,20 @@ describe("TagInput", () => {
 	it("disables the input at the item limit", () => {
 		render(<Tags maxItems={2} initial={["A", "B"]} />);
 		expect(screen.getByPlaceholderText("Add a source")).toHaveProperty("disabled", true);
+	});
+
+	it("toggles suggestions ignoring case and disables the rest at the item limit", () => {
+		render(<Tags maxItems={2} initial={["kindle"]} suggestions={["Kindle", "Print", "Audible"]} />);
+		fireEvent.click(screen.getByRole("button", { name: "Print" }));
+		expect(screen.getByRole("status").textContent).toBe("kindle|Print");
+		expect(screen.getByRole("button", { name: "Audible" })).toHaveProperty("disabled", true);
+		fireEvent.click(screen.getByRole("button", { name: "Kindle" }));
+		expect(screen.getByRole("status").textContent).toBe("Print");
+	});
+
+	it("replaces the single value with the chosen suggestion", () => {
+		render(<Tags maxItems={1} initial={["PC"]} suggestions={["PC", "Steam Deck"]} />);
+		fireEvent.click(screen.getByRole("button", { name: "Steam Deck" }));
+		expect(screen.getByRole("status").textContent).toBe("Steam Deck");
 	});
 });

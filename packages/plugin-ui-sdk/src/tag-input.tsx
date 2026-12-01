@@ -3,7 +3,7 @@ import { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 
-import { Chip } from "./chips";
+import { Chip, ChipButton } from "./chips";
 import { TextField } from "./text-field";
 
 export function TagInput(props: {
@@ -16,11 +16,25 @@ export function TagInput(props: {
 	readonly placeholder?: Text | undefined;
 	readonly removeLabel?: (value: string) => Text;
 	readonly "aria-describedby"?: string | undefined;
+	/** Values offered as toggles; with `maxItems` of one, choosing one replaces the value. */
+	readonly suggestions?: undefined | readonly string[];
 	readonly onChange: (values: readonly string[]) => void;
 }) {
 	const t = useT();
 	const [text, setText] = useState("");
 	const full = props.maxItems !== undefined && props.values.length >= props.maxItems;
+	const single = props.maxItems === 1;
+	const selected = (suggestion: string) =>
+		props.values.some((value) => value.toLowerCase() === suggestion.toLowerCase());
+	const toggle = (suggestion: string) => {
+		if (selected(suggestion)) {
+			props.onChange(
+				props.values.filter((value) => value.toLowerCase() !== suggestion.toLowerCase()),
+			);
+		} else {
+			props.onChange(single ? [suggestion] : [...props.values, suggestion]);
+		}
+	};
 	const commit = () => {
 		const value = text.trim();
 		setText("");
@@ -74,6 +88,20 @@ export function TagInput(props: {
 				aria-describedby={props["aria-describedby"]}
 				onChange={(event) => setText(event.currentTarget.value)}
 			/>
+			{props.suggestions === undefined || props.suggestions.length === 0 ? null : (
+				<div className="flex flex-wrap gap-1.5">
+					{props.suggestions.map((suggestion) => (
+						<ChipButton
+							key={suggestion}
+							pressed={selected(suggestion)}
+							onClick={() => toggle(suggestion)}
+							disabled={full && !single && !selected(suggestion)}
+						>
+							{Text(suggestion)}
+						</ChipButton>
+					))}
+				</div>
+			)}
 		</div>
 	);
 }
