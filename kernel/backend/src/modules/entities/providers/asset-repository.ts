@@ -30,7 +30,7 @@ export class ProviderAssetRepository extends Context.Service<ProviderAssetReposi
 					db.execute<{ id: string }>(
 						sql`
 						select entity.id from entity ${declarations}
-						where entity.id in (select jsonb_array_elements_text(${JSON.stringify(entityIds)}::jsonb))
+						where entity.id = any(${sql.param(entityIds)}::text[])
 					`,
 						"objects",
 					),
@@ -44,7 +44,7 @@ export class ProviderAssetRepository extends Context.Service<ProviderAssetReposi
 					insert into entity_provider_asset_sync (entity_id)
 					select entity.id from entity ${declarations}
 					where entity.populated_at is not null and entity.external_id is not null
-						and entity.id in (select jsonb_array_elements_text(${JSON.stringify(entityIds)}::jsonb))
+						and entity.id = any(${sql.param(entityIds)}::text[])
 					on conflict do nothing
 				`,
 						)
