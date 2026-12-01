@@ -482,32 +482,6 @@
 		},
 		{
 			"statementType": "create_table",
-			"statementTarget": ["table", "public", "derived_rebuild"],
-			"writes": [
-				"s|tbl|public.derived_rebuild",
-				"n|tbl|public.derived_rebuild",
-				"e|tbl|public.derived_rebuild",
-				"n|rel|public.derived_rebuild",
-				"n|type|public.derived_rebuild",
-				"n|rel|public.derived_rebuild_pkey"
-			],
-			"reads": ["n|sch|public"]
-		},
-		{
-			"statementType": "create_table",
-			"statementTarget": ["table", "public", "derived_rollup"],
-			"writes": [
-				"s|tbl|public.derived_rollup",
-				"n|tbl|public.derived_rollup",
-				"e|tbl|public.derived_rollup",
-				"n|rel|public.derived_rollup",
-				"n|type|public.derived_rollup",
-				"n|rel|public.derived_rollup_pkey"
-			],
-			"reads": ["n|sch|public"]
-		},
-		{
-			"statementType": "create_table",
 			"statementTarget": ["table", "public", "derived_value"],
 			"writes": [
 				"s|tbl|public.derived_value",
@@ -1327,20 +1301,6 @@
 		},
 		{
 			"statementType": "create_table",
-			"statementTarget": ["table", "public", "user_plugin"],
-			"writes": [
-				"s|tbl|public.user_plugin",
-				"n|tbl|public.user_plugin",
-				"e|tbl|public.user_plugin",
-				"n|rel|public.user_plugin",
-				"n|type|public.user_plugin",
-				"n|rel|public.user_plugin_pkey",
-				"n|rel|public.user_plugin_user_id_plugin_id_unique"
-			],
-			"reads": ["n|sch|public"]
-		},
-		{
-			"statementType": "create_table",
 			"statementTarget": ["table", "public", "verification"],
 			"writes": [
 				"s|tbl|public.verification",
@@ -1545,7 +1505,8 @@
 				"n|tbl|public.automation_run",
 				"n|sch|public",
 				"n|col|public.automation_run.execution_user_id",
-				"n|col|public.automation_run.queued_at"
+				"n|col|public.automation_run.queued_at",
+				"n|col|public.automation_run.id"
 			]
 		},
 		{
@@ -2048,40 +2009,6 @@
 		},
 		{
 			"statementType": "create_index",
-			"statementTarget": ["index", "public", "derived_rollup", "derived_rollup_day_idx"],
-			"writes": [
-				"s|idx|public.derived_rollup_day_idx",
-				"n|idx|public.derived_rollup_day_idx",
-				"e|idx|public.derived_rollup_day_idx",
-				"n|rel|public.derived_rollup_day_idx"
-			],
-			"reads": [
-				"n|tbl|public.derived_rollup",
-				"n|sch|public",
-				"n|col|public.derived_rollup.user_id",
-				"n|col|public.derived_rollup.plugin_id",
-				"n|col|public.derived_rollup.rollup",
-				"n|col|public.derived_rollup.day"
-			]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": ["index", "public", "derived_rollup", "derived_rollup_subject_idx"],
-			"writes": [
-				"s|idx|public.derived_rollup_subject_idx",
-				"n|idx|public.derived_rollup_subject_idx",
-				"e|idx|public.derived_rollup_subject_idx",
-				"n|rel|public.derived_rollup_subject_idx"
-			],
-			"reads": [
-				"n|tbl|public.derived_rollup",
-				"n|sch|public",
-				"n|col|public.derived_rollup.subject_entity_id",
-				"n|col|public.derived_rollup.user_id"
-			]
-		},
-		{
-			"statementType": "create_index",
 			"statementTarget": ["index", "public", "derived_value", "derived_value_subject_idx"],
 			"writes": [
 				"s|idx|public.derived_value_subject_idx",
@@ -2109,41 +2036,6 @@
 				"n|tbl|public.derived_value",
 				"n|sch|public",
 				"n|col|public.derived_value.refresh_at"
-			]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": ["index", "public", "derived_value", "derived_value_key_idx"],
-			"writes": [
-				"s|idx|public.derived_value_key_idx",
-				"n|idx|public.derived_value_key_idx",
-				"e|idx|public.derived_value_key_idx",
-				"n|rel|public.derived_value_key_idx"
-			],
-			"reads": [
-				"n|tbl|public.derived_value",
-				"n|sch|public",
-				"n|col|public.derived_value.user_id",
-				"n|col|public.derived_value.plugin_id",
-				"n|col|public.derived_value.target_schema_slug",
-				"n|col|public.derived_value.filter_key",
-				"n|col|public.derived_value.sort_at"
-			]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": ["index", "public", "derived_value", "derived_value_unsettled_idx"],
-			"writes": [
-				"s|idx|public.derived_value_unsettled_idx",
-				"n|idx|public.derived_value_unsettled_idx",
-				"e|idx|public.derived_value_unsettled_idx",
-				"n|rel|public.derived_value_unsettled_idx"
-			],
-			"reads": [
-				"n|tbl|public.derived_value",
-				"n|sch|public",
-				"n|col|public.derived_value.user_id",
-				"n|col|public.derived_value.plugin_id"
 			]
 		},
 		{
@@ -2551,7 +2443,8 @@
 				"n|col|public.event.entity_id",
 				"n|col|public.event.event_schema_slug",
 				"n|col|public.event.occurred_at",
-				"n|col|public.event.created_at"
+				"n|col|public.event.created_at",
+				"n|col|public.event.id"
 			]
 		},
 		{
@@ -2569,8 +2462,7 @@
 				"n|col|public.event.user_id",
 				"n|col|public.event.event_schema_plugin_id",
 				"n|col|public.event.event_schema_slug",
-				"n|col|public.event.occurred_at",
-				"n|col|public.event.created_at"
+				"n|col|public.event.occurred_at"
 			]
 		},
 		{
@@ -2606,7 +2498,8 @@
 				"n|col|public.event.user_id",
 				"n|col|public.event.session_entity_id",
 				"n|col|public.event.occurred_at",
-				"n|col|public.event.created_at"
+				"n|col|public.event.created_at",
+				"n|col|public.event.id"
 			]
 		},
 		{
@@ -3022,7 +2915,8 @@
 				"n|tbl|public.notification",
 				"n|sch|public",
 				"n|col|public.notification.user_id",
-				"n|col|public.notification.created_at"
+				"n|col|public.notification.created_at",
+				"n|col|public.notification.id"
 			]
 		},
 		{
@@ -4211,32 +4105,6 @@
 		},
 		{
 			"statementType": "create_index",
-			"statementTarget": ["index", "public", "user_plugin", "user_plugin_plugin_id_idx"],
-			"writes": [
-				"s|idx|public.user_plugin_plugin_id_idx",
-				"n|idx|public.user_plugin_plugin_id_idx",
-				"e|idx|public.user_plugin_plugin_id_idx",
-				"n|rel|public.user_plugin_plugin_id_idx"
-			],
-			"reads": ["n|tbl|public.user_plugin", "n|sch|public", "n|col|public.user_plugin.plugin_id"]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": ["index", "public", "user_plugin", "user_plugin_active_revision_id_idx"],
-			"writes": [
-				"s|idx|public.user_plugin_active_revision_id_idx",
-				"n|idx|public.user_plugin_active_revision_id_idx",
-				"e|idx|public.user_plugin_active_revision_id_idx",
-				"n|rel|public.user_plugin_active_revision_id_idx"
-			],
-			"reads": [
-				"n|tbl|public.user_plugin",
-				"n|sch|public",
-				"n|col|public.user_plugin.active_revision_id"
-			]
-		},
-		{
-			"statementType": "create_index",
 			"statementTarget": ["index", "public", "verification", "verification_identifier_idx"],
 			"writes": [
 				"s|idx|public.verification_identifier_idx",
@@ -5158,101 +5026,6 @@
 				"n|tbl|public.entity",
 				"n|sch|public",
 				"n|col|public.derived_change.subject_entity_id",
-				"n|col|public.entity.id",
-				"e|uniqueness|public.entity.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "derived_rebuild"],
-			"writes": [
-				"s|fk|public.derived_rebuild.derived_rebuild_user_id_user_id_fkey",
-				"n|fk|public.derived_rebuild.derived_rebuild_user_id_user_id_fkey",
-				"e|fk|public.derived_rebuild.derived_rebuild_user_id_user_id_fkey",
-				"n|con|public.derived_rebuild.derived_rebuild_user_id_user_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.derived_rebuild",
-				"n|sch|public",
-				"n|tbl|public.user",
-				"n|sch|public",
-				"n|col|public.derived_rebuild.user_id",
-				"n|col|public.user.id",
-				"e|uniqueness|public.user.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "derived_rebuild"],
-			"writes": [
-				"s|fk|public.derived_rebuild.derived_rebuild_plugin_id_plugin_id_fkey",
-				"n|fk|public.derived_rebuild.derived_rebuild_plugin_id_plugin_id_fkey",
-				"e|fk|public.derived_rebuild.derived_rebuild_plugin_id_plugin_id_fkey",
-				"n|con|public.derived_rebuild.derived_rebuild_plugin_id_plugin_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.derived_rebuild",
-				"n|sch|public",
-				"n|tbl|public.plugin",
-				"n|sch|public",
-				"n|col|public.derived_rebuild.plugin_id",
-				"n|col|public.plugin.id",
-				"e|uniqueness|public.plugin.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "derived_rollup"],
-			"writes": [
-				"s|fk|public.derived_rollup.derived_rollup_user_id_user_id_fkey",
-				"n|fk|public.derived_rollup.derived_rollup_user_id_user_id_fkey",
-				"e|fk|public.derived_rollup.derived_rollup_user_id_user_id_fkey",
-				"n|con|public.derived_rollup.derived_rollup_user_id_user_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.derived_rollup",
-				"n|sch|public",
-				"n|tbl|public.user",
-				"n|sch|public",
-				"n|col|public.derived_rollup.user_id",
-				"n|col|public.user.id",
-				"e|uniqueness|public.user.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "derived_rollup"],
-			"writes": [
-				"s|fk|public.derived_rollup.derived_rollup_plugin_id_plugin_id_fkey",
-				"n|fk|public.derived_rollup.derived_rollup_plugin_id_plugin_id_fkey",
-				"e|fk|public.derived_rollup.derived_rollup_plugin_id_plugin_id_fkey",
-				"n|con|public.derived_rollup.derived_rollup_plugin_id_plugin_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.derived_rollup",
-				"n|sch|public",
-				"n|tbl|public.plugin",
-				"n|sch|public",
-				"n|col|public.derived_rollup.plugin_id",
-				"n|col|public.plugin.id",
-				"e|uniqueness|public.plugin.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "derived_rollup"],
-			"writes": [
-				"s|fk|public.derived_rollup.derived_rollup_subject_entity_id_entity_id_fkey",
-				"n|fk|public.derived_rollup.derived_rollup_subject_entity_id_entity_id_fkey",
-				"e|fk|public.derived_rollup.derived_rollup_subject_entity_id_entity_id_fkey",
-				"n|con|public.derived_rollup.derived_rollup_subject_entity_id_entity_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.derived_rollup",
-				"n|sch|public",
-				"n|tbl|public.entity",
-				"n|sch|public",
-				"n|col|public.derived_rollup.subject_entity_id",
 				"n|col|public.entity.id",
 				"e|uniqueness|public.entity.id"
 			]
@@ -7168,84 +6941,6 @@
 		},
 		{
 			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "user_plugin"],
-			"writes": [
-				"s|fk|public.user_plugin.user_plugin_user_id_user_id_fkey",
-				"n|fk|public.user_plugin.user_plugin_user_id_user_id_fkey",
-				"e|fk|public.user_plugin.user_plugin_user_id_user_id_fkey",
-				"n|con|public.user_plugin.user_plugin_user_id_user_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.user_plugin",
-				"n|sch|public",
-				"n|tbl|public.user",
-				"n|sch|public",
-				"n|col|public.user_plugin.user_id",
-				"n|col|public.user.id",
-				"e|uniqueness|public.user.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "user_plugin"],
-			"writes": [
-				"s|fk|public.user_plugin.user_plugin_plugin_id_plugin_id_fkey",
-				"n|fk|public.user_plugin.user_plugin_plugin_id_plugin_id_fkey",
-				"e|fk|public.user_plugin.user_plugin_plugin_id_plugin_id_fkey",
-				"n|con|public.user_plugin.user_plugin_plugin_id_plugin_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.user_plugin",
-				"n|sch|public",
-				"n|tbl|public.plugin",
-				"n|sch|public",
-				"n|col|public.user_plugin.plugin_id",
-				"n|col|public.plugin.id",
-				"e|uniqueness|public.plugin.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "user_plugin"],
-			"writes": [
-				"s|fk|public.user_plugin.user_plugin_active_revision_id_plugin_revision_id_fkey",
-				"n|fk|public.user_plugin.user_plugin_active_revision_id_plugin_revision_id_fkey",
-				"e|fk|public.user_plugin.user_plugin_active_revision_id_plugin_revision_id_fkey",
-				"n|con|public.user_plugin.user_plugin_active_revision_id_plugin_revision_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.user_plugin",
-				"n|sch|public",
-				"n|tbl|public.plugin_revision",
-				"n|sch|public",
-				"n|col|public.user_plugin.active_revision_id",
-				"n|col|public.plugin_revision.id",
-				"e|uniqueness|public.plugin_revision.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "user_plugin"],
-			"writes": [
-				"s|fk|public.user_plugin.user_plugin_installation_fk",
-				"n|fk|public.user_plugin.user_plugin_installation_fk",
-				"e|fk|public.user_plugin.user_plugin_installation_fk",
-				"n|con|public.user_plugin.user_plugin_installation_fk"
-			],
-			"reads": [
-				"n|tbl|public.user_plugin",
-				"n|sch|public",
-				"n|tbl|public.plugin_installation",
-				"n|sch|public",
-				"n|col|public.user_plugin.installation_id",
-				"n|col|public.user_plugin.user_id",
-				"n|col|public.plugin_installation.id",
-				"n|col|public.plugin_installation.user_id",
-				"e|uniqueness|public.plugin_installation.id.user_id"
-			]
-		},
-		{
-			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "workflow_step"],
 			"writes": [
 				"s|fk|public.workflow_step.workflow_step_9KAI5HOPHafJ_fkey",
@@ -7442,13 +7137,6 @@
 			"entityType": "tables"
 		},
 		{ "schema": "public", "name": "derived_change", "isRlsEnabled": false, "entityType": "tables" },
-		{
-			"schema": "public",
-			"name": "derived_rebuild",
-			"isRlsEnabled": false,
-			"entityType": "tables"
-		},
-		{ "schema": "public", "name": "derived_rollup", "isRlsEnabled": false, "entityType": "tables" },
 		{ "schema": "public", "name": "derived_value", "isRlsEnabled": false, "entityType": "tables" },
 		{ "schema": "public", "name": "entity", "isRlsEnabled": false, "entityType": "tables" },
 		{
@@ -7680,7 +7368,6 @@
 			"isRlsEnabled": false,
 			"entityType": "tables"
 		},
-		{ "schema": "public", "name": "user_plugin", "isRlsEnabled": false, "entityType": "tables" },
 		{ "schema": "public", "name": "verification", "isRlsEnabled": false, "entityType": "tables" },
 		{
 			"schema": "public",
@@ -11448,19 +11135,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "definition_provider_operation",
-			"name": "options_schema",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
 			"table": "definition_relationship_schema",
 			"name": "keyed",
 			"type": "boolean",
@@ -11553,6 +11227,19 @@
 		{
 			"schema": "public",
 			"table": "definition_relationship_schema",
+			"name": "projection",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "definition_relationship_schema",
 			"name": "properties_schema",
 			"type": "jsonb",
 			"typeSchema": null,
@@ -11568,19 +11255,6 @@
 			"table": "definition_relationship_schema",
 			"name": "retention",
 			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "definition_relationship_schema",
-			"name": "projection",
-			"type": "jsonb",
 			"typeSchema": null,
 			"notNull": false,
 			"dimensions": 0,
@@ -12176,659 +11850,9 @@
 		},
 		{
 			"schema": "public",
-			"table": "derived_rebuild",
-			"name": "revision",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "0",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rebuild",
-			"name": "status",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rebuild",
-			"name": "user_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rebuild",
-			"name": "plugin_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "day",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "rollup",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "target_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "dimension1",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "dimension2",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "dimension3",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "dimension4",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure1",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure2",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure3",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure4",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure5",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure6",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure7",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure8",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure9",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure10",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure11",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure12",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure13",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure14",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure15",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure16",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure17",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure18",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure19",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure20",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure21",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure22",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure23",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure24",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure25",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure26",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure27",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure28",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure29",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure30",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure31",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "measure32",
-			"type": "double precision",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "user_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "plugin_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "subject_entity_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_value",
-			"name": "filter_key",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_value",
-			"name": "sort_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
 			"table": "derived_value",
 			"name": "refresh_at",
 			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_value",
-			"name": "target_schema_slug",
-			"type": "text",
 			"typeSchema": null,
 			"notNull": false,
 			"dimensions": 0,
@@ -21136,188 +20160,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "user_plugin",
-			"name": "owner_user_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "config_revision_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "is_hidden",
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "is_listed",
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "sort_order",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "is_executable",
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "installation_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "is_definition_effective",
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "scope",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "package_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "user_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "health",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "plugin_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "active_revision_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
 			"table": "verification",
 			"name": "id",
 			"type": "text",
@@ -21929,17 +20771,11 @@
 				{
 					"value": "queued_at",
 					"isExpression": false,
-					"asc": true,
+					"asc": false,
 					"nullsFirst": false,
 					"opclass": null
 				},
-				{
-					"value": "\"id\" collate \"C\"",
-					"isExpression": true,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
+				{ "value": "id", "isExpression": false, "asc": false, "nullsFirst": false, "opclass": null }
 			],
 			"isUnique": false,
 			"where": null,
@@ -22571,70 +21407,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "derived_rollup",
-			"name": "derived_rollup_day_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "plugin_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "rollup",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{ "value": "day", "isExpression": false, "asc": true, "nullsFirst": false, "opclass": null }
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "derived_rollup_subject_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "subject_entity_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
 			"table": "derived_value",
 			"name": "derived_value_subject_idx",
 			"nameExplicit": true,
@@ -22677,97 +21449,6 @@
 			],
 			"isUnique": false,
 			"where": "\"refresh_at\" is not null",
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
-			"table": "derived_value",
-			"name": "derived_value_key_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "plugin_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "target_schema_slug",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "filter_key",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "sort_at",
-					"isExpression": false,
-					"asc": false,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "\"subject_entity_id\" collate \"C\" desc",
-					"isExpression": true,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "\"target_id\" collate \"C\"",
-					"isExpression": true,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": "\"kind\" = 'relationship'",
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
-			"table": "derived_value",
-			"name": "derived_value_unsettled_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "plugin_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": "\"kind\" = 'subject' and \"status\" <> 'ready'",
 			"with": "",
 			"method": "btree",
 			"concurrently": false,
@@ -23433,24 +22114,18 @@
 				{
 					"value": "occurred_at",
 					"isExpression": false,
-					"asc": true,
+					"asc": false,
 					"nullsFirst": false,
 					"opclass": null
 				},
 				{
 					"value": "created_at",
 					"isExpression": false,
-					"asc": true,
+					"asc": false,
 					"nullsFirst": false,
 					"opclass": null
 				},
-				{
-					"value": "\"id\" collate \"C\"",
-					"isExpression": true,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
+				{ "value": "id", "isExpression": false, "asc": false, "nullsFirst": false, "opclass": null }
 			],
 			"isUnique": false,
 			"where": null,
@@ -23489,20 +22164,6 @@
 				{
 					"value": "occurred_at",
 					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "created_at",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "\"id\" collate \"C\"",
-					"isExpression": true,
 					"asc": true,
 					"nullsFirst": false,
 					"opclass": null
@@ -23580,24 +22241,18 @@
 				{
 					"value": "occurred_at",
 					"isExpression": false,
-					"asc": true,
+					"asc": false,
 					"nullsFirst": false,
 					"opclass": null
 				},
 				{
 					"value": "created_at",
 					"isExpression": false,
-					"asc": true,
+					"asc": false,
 					"nullsFirst": false,
 					"opclass": null
 				},
-				{
-					"value": "\"id\" collate \"C\"",
-					"isExpression": true,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
+				{ "value": "id", "isExpression": false, "asc": false, "nullsFirst": false, "opclass": null }
 			],
 			"isUnique": false,
 			"where": null,
@@ -23748,7 +22403,7 @@
 				{
 					"value": "created_at",
 					"isExpression": false,
-					"asc": true,
+					"asc": false,
 					"nullsFirst": false,
 					"opclass": null
 				}
@@ -23776,7 +22431,7 @@
 				{
 					"value": "created_at",
 					"isExpression": false,
-					"asc": true,
+					"asc": false,
 					"nullsFirst": false,
 					"opclass": null
 				}
@@ -23881,7 +22536,7 @@
 				{
 					"value": "created_at",
 					"isExpression": false,
-					"asc": true,
+					"asc": false,
 					"nullsFirst": false,
 					"opclass": null
 				}
@@ -24248,17 +22903,11 @@
 				{
 					"value": "created_at",
 					"isExpression": false,
-					"asc": true,
+					"asc": false,
 					"nullsFirst": false,
 					"opclass": null
 				},
-				{
-					"value": "\"id\" collate \"C\"",
-					"isExpression": true,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
+				{ "value": "id", "isExpression": false, "asc": true, "nullsFirst": false, "opclass": null }
 			],
 			"isUnique": false,
 			"where": null,
@@ -24304,7 +22953,7 @@
 				{
 					"value": "created_at",
 					"isExpression": false,
-					"asc": true,
+					"asc": false,
 					"nullsFirst": false,
 					"opclass": null
 				}
@@ -25904,48 +24553,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "user_plugin",
-			"name": "user_plugin_plugin_id_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "plugin_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "user_plugin_active_revision_id_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "active_revision_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
 			"table": "verification",
 			"name": "verification_identifier_idx",
 			"nameExplicit": true,
@@ -26621,71 +25228,6 @@
 			"schema": "public",
 			"table": "derived_change",
 			"name": "derived_change_subject_entity_id_entity_id_fkey",
-			"nameExplicit": false,
-			"columns": ["subject_entity_id"],
-			"schemaTo": "public",
-			"tableTo": "entity",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rebuild",
-			"name": "derived_rebuild_user_id_user_id_fkey",
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rebuild",
-			"name": "derived_rebuild_plugin_id_plugin_id_fkey",
-			"nameExplicit": false,
-			"columns": ["plugin_id"],
-			"schemaTo": "public",
-			"tableTo": "plugin",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "derived_rollup_user_id_user_id_fkey",
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "derived_rollup_plugin_id_plugin_id_fkey",
-			"nameExplicit": false,
-			"columns": ["plugin_id"],
-			"schemaTo": "public",
-			"tableTo": "plugin",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "derived_rollup_subject_entity_id_entity_id_fkey",
 			"nameExplicit": false,
 			"columns": ["subject_entity_id"],
 			"schemaTo": "public",
@@ -27989,58 +26531,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "user_plugin",
-			"name": "user_plugin_user_id_user_id_fkey",
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "user_plugin_plugin_id_plugin_id_fkey",
-			"nameExplicit": false,
-			"columns": ["plugin_id"],
-			"schemaTo": "public",
-			"tableTo": "plugin",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "user_plugin_active_revision_id_plugin_revision_id_fkey",
-			"nameExplicit": false,
-			"columns": ["active_revision_id"],
-			"schemaTo": "public",
-			"tableTo": "plugin_revision",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "user_plugin",
-			"name": "user_plugin_installation_fk",
-			"nameExplicit": true,
-			"columns": ["installation_id", "user_id"],
-			"schemaTo": "public",
-			"tableTo": "plugin_installation",
-			"columnsTo": ["id", "user_id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
 			"table": "workflow_step",
 			"name": "workflow_step_9KAI5HOPHafJ_fkey",
 			"nameExplicit": false,
@@ -28105,22 +26595,6 @@
 			"table": "derived_change",
 			"name": "derived_change_pkey",
 			"columns": ["subject_entity_id", "user_id", "event_id"],
-			"nameExplicit": false,
-			"entityType": "pks"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rebuild",
-			"name": "derived_rebuild_pkey",
-			"columns": ["user_id", "plugin_id"],
-			"nameExplicit": false,
-			"entityType": "pks"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rollup",
-			"name": "derived_rollup_pkey",
-			"columns": ["user_id", "target_id", "rollup"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},
@@ -28830,14 +27304,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "user_plugin",
-			"name": "user_plugin_pkey",
-			"columns": ["installation_id"],
-			"nameExplicit": false,
-			"entityType": "pks"
-		},
-		{
-			"schema": "public",
 			"table": "verification",
 			"name": "verification_pkey",
 			"columns": ["id"],
@@ -29206,15 +27672,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "user_plugin",
-			"name": "user_plugin_user_id_plugin_id_unique",
-			"nameExplicit": true,
-			"columns": ["user_id", "plugin_id"],
-			"nullsNotDistinct": false,
-			"entityType": "uniques"
-		},
-		{
-			"schema": "public",
 			"table": "client_page_composition",
 			"name": "client_page_composition_composition_hash_key",
 			"nameExplicit": false,
@@ -29383,13 +27840,6 @@
 			"table": "definition_integration_provider",
 			"name": "definition_integration_provider_script_check",
 			"value": "(\"lot\" = 'push') = (\"script_slug\" is null)",
-			"entityType": "checks"
-		},
-		{
-			"schema": "public",
-			"table": "derived_rebuild",
-			"name": "derived_rebuild_status_check",
-			"value": "\"status\" in ('pending', 'failed')",
 			"entityType": "checks"
 		},
 		{
