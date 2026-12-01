@@ -35,6 +35,60 @@ fails only its own task. This budget only covers plugins, not Ryot as a whole.
 Ryot runs two imports at a time and queues the rest, so one person importing a large library does
 not hold everyone else up. Change this with `SANDBOX_IMPORT_CONCURRENCY`.
 
+### PostgreSQL memory
+
+PostgreSQL's defaults assume a machine with several gigabytes of memory. In a small database
+container they make it plan around cache that is not there, which can lead to slow queries. If you
+limit the database container's memory, size PostgreSQL to that limit. These are starting points,
+not measured optima.
+
+| Container memory | `shared_buffers` | `effective_cache_size` | `maintenance_work_mem` | `work_mem` |
+| ---------------- | ---------------- | ---------------------- | ---------------------- | ---------- |
+| 512 MiB          | 128MB            | 256MB                  | 32MB                   | 4MB        |
+| 768 MiB          | 192MB            | 384MB                  | 48MB                   | 4MB        |
+| 1 GiB            | 256MB            | 512MB                  | 64MB                   | 4MB        |
+| 2 GiB            | 512MB            | 1GB                    | 128MB                  | 8MB        |
+
+- `shared_buffers` is about 25% of the container's memory. The default is 128MB.
+- `effective_cache_size` tells the planner how much data the operating system can cache. Use 50% to
+  75% of the container's memory and never more than the container has. The default is 4GB.
+- `work_mem` is the memory each sort or hash step of a query may use, so one query can use several
+  times it. Ryot opens 11 database connections by default, plus 3 for each unit you add to
+  `SANDBOX_WORKER_CONCURRENCY`. Keep `work_mem` multiplied by that many connections well inside
+  the memory left after `shared_buffers`.
+- `maintenance_work_mem` applies to index builds and vacuuming, and each autovacuum worker can use
+  it.
+- On SSD or NVMe storage, also set `random_page_cost=1.1`. Leave it at its default of 4 on spinning
+  disks.
+
+Ryot already turns off `jit` and sets the time zone to UTC on its own connections, so do not set
+them in PostgreSQL.
+
+Pass the settings to `postgres` in the database service of your Docker Compose file. This example
+is for a 768 MiB container:
+
+```yaml title="docker-compose.yml"
+services:
+  ryot-db:
+    image: postgres:18-alpine
+    mem_limit: 768m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=192MB
+      - -c
+      - effective_cache_size=384MB
+      - -c
+      - maintenance_work_mem=48MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - random_page_cost=1.1
+```
+
+Keep the other `ryot-db` settings from the [installation guide](/getting-started/installation),
+then run `docker compose up -d` to recreate the database container with the new settings.
+
 ### Plugin runtime requirements
 
 Ryot's plugins run inside a sandbox that depends on the Linux kernel's Landlock and seccomp

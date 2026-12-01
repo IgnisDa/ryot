@@ -61,13 +61,17 @@ type PersistedScript = { readonly source: string } & Omit<NormalizedPluginScript
 const retainedScriptExecution = (now: Date) => sql<boolean>`(exists (
 	select 1 from ${schema.automationRun} r
 	where r.sandbox_script_id = ${schema.sandboxScript.id}
-	or (r.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
-		and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${now}))
+) or exists (
+	select 1 from ${schema.automationRun} r
+	where r.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
+	and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${now})
+) or exists (
+	select 1 from ${schema.sandboxWorkflowReference} w
+	where w.script_id = ${schema.sandboxScript.id}
 ) or exists (
 	select 1 from ${schema.sandboxWorkflowReference} w
 	join ${schema.sandboxScript} pinned on pinned.id = w.script_id
-	where w.script_id = ${schema.sandboxScript.id}
-	or pinned.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
+	where pinned.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
 ))`;
 
 type LoadedPluginRevision = PluginRevision & {
