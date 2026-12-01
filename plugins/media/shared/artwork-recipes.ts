@@ -19,7 +19,7 @@ import {
 	table,
 	type TableReference,
 } from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import { type PluginIdentityReference, staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { entityId } from "./entity-selections";
 import {
@@ -43,8 +43,8 @@ const galleryParameters = parameters({
 		purpose: {
 			type: "enum",
 			label: catalogMessage("property.purpose"),
+			choices: staticChoices(mediaImagePurposes),
 			description: "Limit gallery results to this artwork purpose",
-			choices: { kind: "static", values: mediaImagePurposes.map((value) => ({ value })) },
 		},
 	},
 });

@@ -3,6 +3,7 @@ import type {
 	AuthoredAppSchema,
 	ManifestText,
 } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { creditRoleCodes } from "../../shared/credit-roles";
 import { librarySummaryPropertiesSchema } from "../../shared/library-summary";
@@ -33,9 +34,9 @@ const creditRelationshipName: Record<"show-episode" | MediaCreatorCreditSlug, Ma
 
 const roleCodesField = {
 	type: "enum-array" as const,
+	choices: staticChoices(creditRoleCodes),
 	label: catalogMessage("property.role-codes"),
 	description: "Standard roles derived by the provider rather than named by it",
-	choices: { kind: "static" as const, values: creditRoleCodes.map((value) => ({ value })) },
 };
 
 type BuiltinRelationshipSchema = {

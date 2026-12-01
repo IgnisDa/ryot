@@ -32,7 +32,11 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import type { AuthoredAppSchema, PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import {
+	type AuthoredAppSchema,
+	type PluginIdentityReference,
+	staticChoices,
+} from "@ryot-app/plugin-kit/schema";
 
 import { MediaPosition } from "./consumption";
 import { mediaPresentationImageSelection } from "./entity-presentations";
@@ -87,8 +91,8 @@ const isOneOf = (expression: Parameters<typeof inArray>[0], values: readonly str
 const mediaTypesParameter = {
 	type: "enum-array",
 	label: catalogMessage("query-parameter.media-types"),
+	choices: staticChoices(builtinMediaEntitySchemaSlugs),
 	description: "Restrict the library to these media types",
-	choices: { kind: "static", values: builtinMediaEntitySchemaSlugs.map((value) => ({ value })) },
 } as const;
 
 /**
