@@ -9,6 +9,13 @@ import {
 } from "@ryot-app/plugin-ui-sdk";
 import { resolveDateTimeInput, toDateTimeInput } from "@ryot-app/plugin-ui-sdk/datetime";
 
+import {
+	type MediaActivityDetailKey,
+	mediaActivityDetailKeysFor,
+	MediaActivityDetails,
+	type MediaActivityDetailsPatch,
+	mediaActivityDetailsPatch,
+} from "../../../shared/activity-details";
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
 import { MediaPosition, mediaPositionError, sameMediaPosition } from "../../../shared/consumption";
 import type { EpisodeLifecycleState } from "../../../shared/lifecycle-expressions";
@@ -49,16 +56,17 @@ export type ActivityEpisode = {
 export type MediaActivityLogger =
 	| { readonly family: "show" | "podcast"; readonly copy: MediaActivityLogCopy }
 	| {
-			readonly family: "flat";
-			readonly timePrimary?: boolean;
-			readonly copy: MediaActivityLogCopy;
-			readonly progressUnit?: MediaActivityLogUnit;
-	  }
-	| {
 			readonly itemContext?: true;
 			readonly family: "positional";
 			readonly copy: MediaActivityLogCopy;
 			readonly units: readonly [MediaPosition["unit"], ...MediaPosition["unit"][]];
+	  }
+	| {
+			readonly family: "flat";
+			readonly copy: MediaActivityLogCopy;
+			readonly progressUnit?: MediaActivityLogUnit;
+			/** Details shown in the sheet itself rather than behind More details. */
+			readonly prominentDetails?: readonly MediaActivityDetailKey[];
 	  };
 
 export type ActivityDraft = DurationDraft & {
@@ -70,12 +78,14 @@ export type ActivityDraft = DurationDraft & {
 	readonly intent: ActivityIntent;
 	readonly when: ActivityWhenKind;
 	readonly status: MediaActivityStatus;
+	readonly platform: readonly string[];
 	readonly position: number | undefined;
 	readonly consumedOn: readonly string[];
 	readonly time: null | ActivityTimeDraft;
 	readonly amountUnit: "unit" | "percent";
 	readonly progressMode: "amount" | "started";
 	readonly positionUnit: undefined | MediaPosition["unit"];
+	readonly completionExtent: MediaActivityDetails["completionExtent"];
 };
 
 type MediaActivityStatus = (typeof mediaActivityStatuses)[number];
@@ -220,10 +230,12 @@ export const initialActivityDraft = (
 		when: "now",
 		positionUnit,
 		...durationDraft(undefined),
+		platform: [],
 		startedDay: "",
 		consumedOn: [],
 		finishedDay: today,
 		amountUnit: "percent",
+		completionExtent: undefined,
 		progressMode: progress > 0 ? "amount" : "started",
 		intent: INTENT_ORDER[logger.family][0] ?? "finished",
 		amount: progress > 0 ? String(Math.round(progress)) : "30",
@@ -342,10 +354,7 @@ export const activityDraftErrors = (input: {
 			errors.when = when;
 		}
 	}
-	if (
-		(draft.intent === "finished" || draft.intent === "progress") &&
-		parseDuration(draft) === null
-	) {
+	if (activityDetailKeys(draft, context).includes("timeSpent") && parseDuration(draft) === null) {
 		errors.time = text("log.error.duration");
 	}
 	if (draft.intent === "progress" && logger.family === "flat" && draft.progressMode === "amount") {
@@ -391,6 +400,46 @@ export const activityDraftErrors = (input: {
 
 export const hasActivityErrors = (errors: ActivityDraftErrors) => Object.keys(errors).length > 0;
 
+const intentEvent = (draft: ActivityDraft) => {
+	if (draft.intent === "status") {
+		return draft.status;
+	}
+	if (draft.intent === "progress") {
+		return "progress";
+	}
+	return draft.item === undefined ? "complete" : "item-complete";
+};
+
+/** The details the draft's record declares; an episode batch records only where it was consumed. */
+export const activityDetailKeys = (
+	draft: ActivityDraft,
+	context: MediaActivityLogContext,
+): readonly MediaActivityDetailKey[] =>
+	draft.intent === "episode"
+		? ["consumedOn"]
+		: mediaActivityDetailKeysFor(context.schemaSlug, intentEvent(draft));
+
+/** The details the draft records, leaving out empty ones and those its record does not declare. */
+const draftDetails = (
+	draft: ActivityDraft,
+	keys: readonly MediaActivityDetailKey[],
+): MediaActivityDetails => {
+	const timeSpent = parseDuration(draft);
+	const platform = draft.platform[0]?.trim() ?? "";
+	return {
+		...(keys.includes("consumedOn") && draft.consumedOn.length > 0
+			? { consumedOn: draft.consumedOn }
+			: {}),
+		...(keys.includes("timeSpent") && timeSpent !== undefined && timeSpent !== null
+			? { timeSpent }
+			: {}),
+		...(keys.includes("platform") && platform !== "" ? { platform } : {}),
+		...(keys.includes("completionExtent") && draft.completionExtent !== undefined
+			? { completionExtent: draft.completionExtent }
+			: {}),
+	};
+};
+
 const whenDraft = (draft: ActivityDraft): ActivityWhenDraft => {
 	if (draft.when === "date" && draft.time !== null) {
 		const { time } = draft;
@@ -424,14 +473,17 @@ export const activityEntryDraft = (input: {
 	readonly episodeEntityIds: readonly string[];
 }): ActivityEntryDraft => {
 	const { draft, entityId } = input;
-	const source = draft.consumedOn.length === 0 ? {} : { consumedOn: draft.consumedOn };
+	const recorded = draftDetails(draft, activityDetailKeys(draft, input.context));
+	const details = Object.keys(recorded).length === 0 ? {} : { details: recorded };
 	if (draft.intent === "status") {
-		return { entityId, kind: "status", status: draft.status };
+		return { ...details, entityId, kind: "status", status: draft.status };
 	}
 	if (draft.intent === "episode") {
 		return {
-			...source,
 			kind: "episodes",
+			...(recorded.consumedOn === undefined
+				? {}
+				: { details: { consumedOn: recorded.consumedOn } }),
 			when: whenDraft(draft),
 			parentEntityId: entityId,
 			episodeEntityIds: input.episodeEntityIds,
@@ -446,13 +498,11 @@ export const activityEntryDraft = (input: {
 		const percent = pages
 			? undefined
 			: draftProgressPercent(draft, activityUnitTotal(input.logger, input.context));
-		const timeSpent = parseDuration(draft);
 		return {
-			...source,
+			...details,
 			entityId,
 			kind: "progress",
 			when: whenDraft(draft),
-			...(timeSpent === undefined || timeSpent === null ? {} : { timeSpent }),
 			...(pages ? { progressPages: Number(draft.amount) } : {}),
 			...(input.logger.family === "positional" && draft.position !== undefined
 				? {
@@ -470,14 +520,7 @@ export const activityEntryDraft = (input: {
 				: {}),
 		};
 	}
-	const timeSpent = parseDuration(draft);
-	return {
-		...source,
-		entityId,
-		kind: "complete",
-		when: whenDraft(draft),
-		...(timeSpent === undefined || timeSpent === null ? {} : { timeSpent }),
-	};
+	return { ...details, entityId, kind: "complete", when: whenDraft(draft) };
 };
 
 export const resolveActivityWhen = (
@@ -809,21 +852,6 @@ export const activityRuntimeHint = (
 		? text("log.runtime-hint-empty")
 		: text("log.runtime-hint", { runtime: formatDuration(formatters, runtime * 60, "minute") });
 
-export const consumedOnSuggestions = (userList: unknown, history: readonly string[]) => {
-	const own = Array.isArray(userList)
-		? userList.filter((value): value is string => typeof value === "string")
-		: [];
-	const seen = new Set<string>();
-	return [...own, ...history].filter((value) => {
-		const key = value.toLowerCase();
-		if (seen.has(key)) {
-			return false;
-		}
-		seen.add(key);
-		return true;
-	});
-};
-
 export type ActivityEditIntent = Extract<ActivityIntent, "episode" | "finished" | "progress">;
 
 const numberProperty = (ref: MediaActivityEventRef, key: string) => {
@@ -837,8 +865,12 @@ const storedPosition = (ref: MediaActivityEventRef) =>
 export const parsePositionNumber = (unit: MediaPosition["unit"], text: string) =>
 	(unit === "episodes" ? WHOLE_NUMBER : DECIMAL_NUMBER).test(text) ? Number(text) : undefined;
 
+/** A text property as a list: a list's text elements, a text value alone, or nothing. */
 const textListProperty = (ref: MediaActivityEventRef, key: string) => {
 	const value = ref.properties[key];
+	if (typeof value === "string") {
+		return [value];
+	}
 	return Array.isArray(value)
 		? value.filter((item): item is string => typeof item === "string")
 		: [];
@@ -885,6 +917,7 @@ export const activityEditDraft = (input: {
 		positionUnit:
 			input.intent === "progress" ? (stored?.unit ?? base.positionUnit) : base.positionUnit,
 		...durationDraft(minutes),
+		platform: textListProperty(ref, "platform"),
 		consumedOn: textListProperty(ref, "consumedOn"),
 		finishedDay: calendarDate ?? dayOf(ref.occurredAt),
 		amountUnit: pages === undefined ? "percent" : "unit",
@@ -892,6 +925,11 @@ export const activityEditDraft = (input: {
 		amount: amount === undefined ? base.amount : String(amount),
 		when: ref.properties["dateUnknown"] === true ? "unknown" : "date",
 		progressMode: percent === undefined && pages === undefined ? "started" : "amount",
+		completionExtent: Option.getOrUndefined(
+			Schema.decodeUnknownOption(MediaActivityDetails.fields.completionExtent)(
+				ref.properties["completionExtent"],
+			),
+		),
 		time:
 			calendarDate === undefined && ref.properties["dateUnknown"] !== true
 				? {
@@ -959,6 +997,15 @@ const editWhen = (
 	};
 };
 
+const activityDetailsPatch = (
+	draft: ActivityDraft,
+	initial: ActivityDraft,
+	context: MediaActivityLogContext,
+): MediaActivityDetailsPatch => {
+	const keys = activityDetailKeys(draft, context);
+	return mediaActivityDetailsPatch(draftDetails(initial, keys), draftDetails(draft, keys));
+};
+
 /** The fields the edit changed, or `undefined` when nothing differs from the stored record. */
 export const activityEditPatch = (input: {
 	readonly submittedAt: string;
@@ -1015,17 +1062,11 @@ export const activityEditPatch = (input: {
 			patch.when = when;
 		}
 	}
-	if (
-		(draft.intent === "finished" || draft.intent === "progress") &&
-		(draft.hours !== initial.hours || draft.minutes !== initial.minutes)
-	) {
-		patch.timeSpent = parseDuration(draft) ?? null;
-	}
-	if (
-		draft.consumedOn.length !== initial.consumedOn.length ||
-		draft.consumedOn.some((value, index) => value !== initial.consumedOn[index])
-	) {
-		patch.consumedOn = draft.consumedOn.length === 0 ? null : draft.consumedOn;
+	{
+		const details = activityDetailsPatch(draft, initial, input.context);
+		if (Object.keys(details).length > 0) {
+			patch.details = details;
+		}
 	}
 	return Object.keys(patch).length === 0 ? undefined : patch;
 };

@@ -54,7 +54,7 @@ const videoGameOverview = (
 
 const videoGameFields = {
 	gameType: "Port",
-	timeToBeat: { hastily: 600, normally: 900, completely: 1500 },
+	timeToBeat: { mainStory: 600, mainAndExtras: 900, completionist: 1500 },
 	platformReleases: [
 		{ name: "PlayStation 5", releaseDate: "2022-02-25", releaseRegion: "Worldwide" },
 		{ name: "PC" },
@@ -73,8 +73,8 @@ const renderBody = (
 	overview: ReturnType<typeof videoGameOverview> = videoGameOverview(),
 ) => renderMediaScreenBody(videoGameSchema, videoGameSummary(overrides), overview);
 
-const presentationData = (timeToBeatNormally: null | number) =>
-	decodeFlatPresentation(videoGameRecipes, { timeToBeatNormally, schemaSlug: "video-game" });
+const presentationData = (timeToBeatMainAndExtras: null | number) =>
+	decodeFlatPresentation(videoGameRecipes, { timeToBeatMainAndExtras, schemaSlug: "video-game" });
 
 afterEach(() => {
 	document.body.innerHTML = "";
@@ -91,7 +91,7 @@ describe("video game schema", () => {
 		]);
 		expect(
 			videoGameSummaryFacts(
-				videoGameSummary({ gameType: null, timeToBeat: { hastily: 600 } }),
+				videoGameSummary({ gameType: null, timeToBeat: { mainStory: 600 } }),
 				testMediaCopy,
 			),
 		).toEqual([]);
@@ -171,7 +171,7 @@ describe("video game schema", () => {
 		const { unmount, container } = renderBody();
 
 		expect(container.textContent).toContain("How long to beat");
-		expect(container.textContent).toContain("Rushed");
+		expect(container.textContent).toContain("Main + extras");
 		expect(container.textContent).toContain("10h");
 		expect(container.textContent).toContain("25h");
 		expect(container.textContent).toContain("Platforms");
@@ -191,7 +191,7 @@ describe("video game schema", () => {
 	});
 
 	it("reads the time to beat on rows and hints how much was played", () => {
-		const data = presentationData(videoGameFields.timeToBeat.normally);
+		const data = presentationData(videoGameFields.timeToBeat.mainAndExtras);
 
 		expect(videoGamePresentationFacts(data, testMediaCopy)).toEqual(["15h"]);
 		expect(videoGamePresentationFacts(presentationData(null), testMediaCopy)).toEqual([]);

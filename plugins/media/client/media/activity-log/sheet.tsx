@@ -4,8 +4,6 @@ import {
 	paginationItems,
 	useDisplayText,
 	useFormatters,
-	usePluginIdentity,
-	usePluginUserSettings,
 	useRyotInfiniteQuery,
 	useRyotQuery,
 	useRyotSchedule,
@@ -14,10 +12,8 @@ import {
 import {
 	ActionForm,
 	Button,
-	Chip,
 	DateTimeField,
 	Dialog,
-	DurationField,
 	Field,
 	FieldMessage,
 	RadioGroup,
@@ -26,7 +22,6 @@ import {
 	StatusMessage,
 	Stepper,
 	Switch,
-	TagInput,
 	TextField,
 } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
@@ -34,12 +29,6 @@ import clsx from "clsx";
 import { type RefObject, useEffect, useMemo, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
-import {
-	CONSUMED_ON_ITEM_LIMIT,
-	CONSUMED_ON_SOURCES_LIMIT,
-	consumedOnSettingKey,
-} from "../../../shared/consumed-on-settings";
-import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { type MediaText, useMediaMessages } from "../../messages";
 import {
 	ActivitySeasonSelector,
@@ -48,6 +37,7 @@ import {
 	PodcastEpisodes,
 	ShowEpisodes,
 } from "../episode-picker";
+import { ActivityDetailFields } from "./details";
 import {
 	activityLogContextQuery,
 	type ActivityLogSubmission,
@@ -61,7 +51,6 @@ import {
 	type ActivityEpisode,
 	activityIntents,
 	activityPositionTotal,
-	activityRuntimeHint,
 	activityStatusNote,
 	activityStatusOptions,
 	type ActivityTimeDraft,
@@ -70,7 +59,6 @@ import {
 	addActivityTime,
 	BACKFILL_LIMIT,
 	backfillSummary,
-	consumedOnSuggestions,
 	convertedAmount,
 	defaultSeasonNumber,
 	draftProgressPercent,
@@ -131,7 +119,6 @@ type Body = {
 	readonly backfill: boolean;
 	readonly draft: ActivityDraft;
 	readonly logger: MediaActivityLogger;
-	readonly suggestions: readonly string[];
 	readonly onSelect: (id: string) => void;
 	readonly pager: undefined | EpisodePager;
 	readonly seasonNumber: number | undefined;
@@ -183,57 +170,6 @@ export function MediaActivityLogSheet(props: {
 		);
 	}
 	return <ActivityLogDialog {...props} context={result.data} name={result.data.name} />;
-}
-
-export function SourceField(props: {
-	readonly value: readonly string[];
-	readonly logger: MediaActivityLogger;
-	readonly suggestions: readonly string[];
-	readonly onChange: (value: readonly string[]) => void;
-}) {
-	const displayText = useDisplayText();
-	const text = useMediaMessages();
-	const selected = (suggestion: string) =>
-		props.value.some((value) => value.toLowerCase() === suggestion.toLowerCase());
-	const full = props.value.length >= CONSUMED_ON_SOURCES_LIMIT;
-	const toggle = (suggestion: string) =>
-		props.onChange(
-			selected(suggestion)
-				? props.value.filter((value) => value.toLowerCase() !== suggestion.toLowerCase())
-				: [...props.value, suggestion],
-		);
-	return (
-		<div className="flex flex-col gap-2">
-			<Field optional label={text("log.source.label", { verb: props.logger.copy.verb })}>
-				{(control) => (
-					<TagInput
-						{...control}
-						values={props.value}
-						onChange={props.onChange}
-						maxLength={CONSUMED_ON_ITEM_LIMIT}
-						maxItems={CONSUMED_ON_SOURCES_LIMIT}
-						removeIcon={<AppIcon name="x" size={14} />}
-						placeholder={text("log.source.placeholder")}
-					/>
-				)}
-			</Field>
-			{props.suggestions.length === 0 ? null : (
-				<div className="flex flex-wrap gap-1.5">
-					{props.suggestions.map((suggestion) => (
-						<button
-							type="button"
-							key={suggestion}
-							onClick={() => toggle(suggestion)}
-							aria-pressed={selected(suggestion)}
-							disabled={full && !selected(suggestion)}
-						>
-							<Chip checked={selected(suggestion)} label={displayText(suggestion)} />
-						</button>
-					))}
-				</div>
-			)}
-		</div>
-	);
 }
 
 export function PositionProgress(props: {
@@ -546,6 +482,53 @@ function ActivityLogDialog(props: ActivityLogDialogProps) {
 	return render(undefined);
 }
 
+function ActivityLogFields(props: Body) {
+	const { draft, today, logger, context } = props;
+	const text = useMediaMessages();
+	const errors = activityDraftErrors({ text, draft, today, logger, context });
+	return (
+		<>
+			{draft.intent === "episode" ? <EpisodeStep {...props} /> : null}
+			{draft.intent === "progress" && logger.family === "positional" ? (
+				<PositionProgress
+					draft={draft}
+					logger={logger}
+					context={context}
+					error={errors.position}
+					onChange={props.onChange}
+				/>
+			) : null}
+			{draft.intent === "progress" && logger.family === "flat" ? (
+				<FlatProgress
+					draft={draft}
+					logger={logger}
+					context={context}
+					error={errors.percent}
+					onChange={props.onChange}
+				/>
+			) : null}
+			{draft.intent === "status" ? (
+				<StatusPicker draft={draft} logger={logger} context={context} onChange={props.onChange} />
+			) : (
+				<WhenField
+					today={today}
+					draft={draft}
+					logger={logger}
+					error={errors.when}
+					onChange={props.onChange}
+				/>
+			)}
+			<ActivityDetailFields
+				draft={draft}
+				logger={logger}
+				context={context}
+				timeError={errors.time}
+				onChange={props.onChange}
+			/>
+		</>
+	);
+}
+
 function useEarlierEpisodes(props: {
 	readonly entityId: string;
 	readonly episodeId: string | undefined;
@@ -729,98 +712,6 @@ function EpisodeStep(props: Body) {
 	);
 }
 
-function ActivityLogFields(props: Body) {
-	const { draft, today, logger, context } = props;
-	const text = useMediaMessages();
-	const formatters = useFormatters();
-	const errors = activityDraftErrors({ text, draft, today, logger, context });
-	const [details, setDetails] = useState(false);
-	const finished = draft.intent === "finished";
-	const timePrimary = logger.family === "flat" && logger.timePrimary === true;
-	return (
-		<>
-			{draft.intent === "episode" ? <EpisodeStep {...props} /> : null}
-			{draft.intent === "progress" && logger.family === "positional" ? (
-				<PositionProgress
-					draft={draft}
-					logger={logger}
-					context={context}
-					error={errors.position}
-					onChange={props.onChange}
-				/>
-			) : null}
-			{draft.intent === "progress" && logger.family === "flat" ? (
-				<FlatProgress
-					draft={draft}
-					logger={logger}
-					context={context}
-					error={errors.percent}
-					onChange={props.onChange}
-				/>
-			) : null}
-			{draft.intent === "status" ? (
-				<StatusPicker draft={draft} logger={logger} context={context} onChange={props.onChange} />
-			) : null}
-			{finished || draft.intent === "episode" || draft.intent === "progress" ? (
-				<WhenField
-					today={today}
-					draft={draft}
-					logger={logger}
-					error={errors.when}
-					onChange={props.onChange}
-				/>
-			) : null}
-			{finished && timePrimary ? (
-				<DurationField
-					value={draft}
-					error={errors.time}
-					onChange={props.onChange}
-					label={text("log.time-played")}
-					hint={activityRuntimeHint(text, formatters, null)}
-				/>
-			) : null}
-			{draft.intent === "progress" ? (
-				<DurationField
-					value={draft}
-					error={errors.time}
-					onChange={props.onChange}
-					label={text("log.time-cumulative")}
-					hint={text("log.time-cumulative-hint")}
-				/>
-			) : null}
-			{draft.intent === "status" ? null : (
-				<SourceField
-					logger={logger}
-					value={draft.consumedOn}
-					suggestions={props.suggestions}
-					onChange={(consumedOn) => props.onChange({ consumedOn })}
-				/>
-			)}
-			{finished && !timePrimary ? (
-				<div className="flex flex-col gap-3">
-					<Button
-						variant="link"
-						className="self-start"
-						aria-expanded={details}
-						onClick={() => setDetails(!details)}
-					>
-						{details ? text("log.details-hide") : text("log.details-show")}
-					</Button>
-					{details ? (
-						<DurationField
-							value={draft}
-							error={errors.time}
-							onChange={props.onChange}
-							label={text("property.time-spent")}
-							hint={activityRuntimeHint(text, formatters, context.runtime)}
-						/>
-					) : null}
-				</div>
-			) : null}
-		</>
-	);
-}
-
 function ActivityLogForm(
 	props: ActivityLogDialogProps & {
 		readonly episodeId: string | undefined;
@@ -840,12 +731,6 @@ function ActivityLogForm(
 	const [backfill, setBackfill] = useState(true);
 	const patch = (next: Partial<ActivityDraft>) => setDraft((current) => ({ ...current, ...next }));
 	const locked = log.isSending;
-	const settings = usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
-	const settingKey = consumedOnSettingKey(context.schemaSlug);
-	const suggestions = consumedOnSuggestions(
-		settingKey === undefined ? undefined : settings.data?.[settingKey],
-		context.consumedOn,
-	);
 
 	const selected =
 		pager === undefined
@@ -951,7 +836,6 @@ function ActivityLogForm(
 						selected={selected}
 						onBackfill={setBackfill}
 						onSelect={props.onSelect}
-						suggestions={suggestions}
 						onSeason={props.onSeason}
 						seasonNumber={seasonNumber}
 					/>

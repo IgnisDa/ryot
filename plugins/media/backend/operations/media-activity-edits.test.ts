@@ -237,7 +237,7 @@ describe("media activity update", () => {
 					episodeParents: { "episode-1": "show-1" },
 				});
 				const result = yield* update(
-					{ timeSpent: 20, episodeEntityId: "episode-1" },
+					{ details: { timeSpent: 20 }, episodeEntityId: "episode-1" },
 					host,
 					episodeSnapshot,
 				);
@@ -281,7 +281,11 @@ describe("media activity update", () => {
 				});
 				expect(
 					updateItem(
-						yield* update({ timeSpent: 20, episodeEntityId: "episode-1" }, host, episodeSnapshot),
+						yield* update(
+							{ details: { timeSpent: 20 }, episodeEntityId: "episode-1" },
+							host,
+							episodeSnapshot,
+						),
 					).patch,
 				).toEqual({ properties: { remove: [], set: { timeSpent: 20 } } });
 			}),
@@ -370,8 +374,7 @@ describe("media activity update", () => {
 				expect(
 					yield* update(
 						{
-							timeSpent: 95,
-							consumedOn: null,
+							details: { timeSpent: 95, consumedOn: null },
 							when: {
 								kind: "date",
 								startedOn: "2026-03-04T12:00:00.000Z",
@@ -467,7 +470,7 @@ describe("media activity update", () => {
 					disallowed: ["event-1"],
 					events: [{ ...event, id: "event-1", properties: {} }],
 				});
-				expect(yield* rejection(update({ consumedOn: ["Plex"] }, host))).toEqual(
+				expect(yield* rejection(update({ details: { consumedOn: ["Plex"] } }, host))).toEqual(
 					catalogMessage("rejection.record.activity-only-edit"),
 				);
 			}),
@@ -479,7 +482,7 @@ describe("media activity update", () => {
 		() =>
 			Effect.gen(function* () {
 				const { host, documents } = recordingHost({ events: [movieCompletion] });
-				yield* update({ consumedOn: ["Plex"] }, host);
+				yield* update({ details: { consumedOn: ["Plex"] } }, host);
 				const nodes = ryotqlDocumentNodes(documents[0]?.queries["allowed"]);
 				for (const slug of ["complete", "progress", "dropped", "on_hold", "backlog"]) {
 					expect(nodes).toContainEqual({ value: slug, type: "literal" });
@@ -511,13 +514,13 @@ describe("media activity update", () => {
 			submittedAt,
 			eventId: "event-1",
 			submissionId: "submission",
-			patch: { consumedOn: ["Plex"] },
+			patch: { details: { consumedOn: ["Plex"] } },
 		};
 		expect(decode(valid)._tag).toBe("Success");
 		for (const invalid of [
 			{ ...valid, entityId: "movie-2" },
-			{ ...valid, patch: { entityId: "movie-2", consumedOn: ["Plex"] } },
-			{ ...valid, patch: { consumedOn: ["Plex"], sessionEntityId: "show-2" } },
+			{ ...valid, patch: { entityId: "movie-2", details: { consumedOn: ["Plex"] } } },
+			{ ...valid, patch: { sessionEntityId: "show-2", details: { consumedOn: ["Plex"] } } },
 			{ ...valid, patch: {} },
 			{ ...valid, expected: { ...expected, kind: "fields" } },
 		]) {
@@ -535,7 +538,7 @@ describe("media activity update", () => {
 	it.live.each([
 		{
 			name: "a source on backlog",
-			patch: { consumedOn: ["Kindle"] },
+			patch: { details: { consumedOn: ["Kindle"] } },
 			event: { entitySchemaSlug: "book", eventSchemaSlug: "backlog" },
 			reason: catalogMessage("rejection.activity.field-locked", { field: "consumedOn" }),
 		},
@@ -605,9 +608,15 @@ describe("media activity update", () => {
 						{ when: { kind: "unknown" } },
 					],
 					[{ entitySchemaSlug: "book", eventSchemaSlug: "dropped" }, { when: { kind: "unknown" } }],
-					[{ eventSchemaSlug: "progress", entitySchemaSlug: "show-episode" }, { timeSpent: 20 }],
+					[
+						{ eventSchemaSlug: "progress", entitySchemaSlug: "show-episode" },
+						{ details: { timeSpent: 20 } },
+					],
 					[{ entitySchemaSlug: "book", eventSchemaSlug: "dropped" }, { progressPercent: 40 }],
-					[{ entitySchemaSlug: "show", eventSchemaSlug: "on_hold" }, { timeSpent: 20 }],
+					[
+						{ entitySchemaSlug: "show", eventSchemaSlug: "on_hold" },
+						{ details: { timeSpent: 20 } },
+					],
 					[
 						{ eventSchemaSlug: "progress", entitySchemaSlug: "podcast-episode" },
 						{ progressPercent: null },
@@ -631,7 +640,7 @@ describe("media activity update", () => {
 				const { host } = recordingHost({
 					events: [{ ...movieCompletion, properties: { legacyRating: 3 } }],
 				});
-				expect(yield* rejection(update({ consumedOn: ["Plex"] }, host))).toEqual(
+				expect(yield* rejection(update({ details: { consumedOn: ["Plex"] } }, host))).toEqual(
 					catalogMessage("rejection.record.uneditable"),
 				);
 			}),
@@ -643,7 +652,7 @@ describe("media activity update", () => {
 		() =>
 			Effect.gen(function* () {
 				const { host } = recordingHost({ events: [] });
-				yield* rejection(update({ consumedOn: ["Plex"] }, host));
+				yield* rejection(update({ details: { consumedOn: ["Plex"] } }, host));
 			}),
 		testTimeout,
 	);

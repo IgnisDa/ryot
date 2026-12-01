@@ -4,6 +4,7 @@ import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
+import { canonicalGamePlatform } from "../../../../shared/game-platforms";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { stringValue } from "../../../lib/records";
@@ -31,8 +32,8 @@ const buildPlatformReleases = (platforms: unknown) => {
 		return null;
 	}
 	const releases = platforms.flatMap((platform) => {
-		const name = stringValue(asRecord(platform)?.["name"]);
-		return name ? [{ name }] : [];
+		const name = canonicalGamePlatform(stringValue(asRecord(platform)?.["name"]) ?? "");
+		return name === null ? [] : [{ name }];
 	});
 	return releases.length > 0 ? releases : null;
 };

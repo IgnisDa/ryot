@@ -2,6 +2,7 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { foldChangeImages, type FoldEventChange } from "@ryot-app/plugin-backend-sdk/folds";
 import { jsonValueEquals } from "@ryot-app/plugin-kit/schema";
 
+import { recordsPlatforms } from "../../shared/activity-details";
 import { isPositional } from "../../shared/media-schema-slugs";
 import { consumptionContributions } from "./consumption";
 import {
@@ -130,7 +131,8 @@ export const replayMediaHistory = Effect.fn("replayMediaHistory")(function* <E, 
  * Folds a subject's whole history, or with `changes` only the runs they touch:
  *
  * - Each touched entity replays from the completion before its earliest change to the present, plus
- *   touched source runs in full. A changed explicit completion of a positional title decides whether
+ *   touched source runs in full. A completion closes only its own platform's run, so an entity that
+ *   records platforms replays its whole history. A changed explicit completion of a positional title decides whether
  *   every earlier progress completes, so that replay starts at the previous explicit completion.
  * - An episodic subject's coverage spans every episode, so it replays in full unless `keepsCoverage`
  *   shows the change cannot alter its coverage completions.
@@ -176,7 +178,7 @@ export const foldMediaHistory = Effect.fn("foldMediaHistory")(function* <E, R>(
 			touched.some((event) => isPositional(event.entitySchemaSlug)) &&
 			touched.some((event) => event.eventSchemaSlug === "complete" && isUnsourced(event));
 		const start =
-			oldest === undefined
+			oldest === undefined || touched.some((event) => recordsPlatforms(event.entitySchemaSlug))
 				? undefined
 				: (yield* input.reads.completions({ entityId, until: oldest.occurredAt }))
 						.filter(

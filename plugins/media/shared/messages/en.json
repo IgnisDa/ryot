@@ -529,7 +529,10 @@
 	},
 	"choice.anilist": "AniList",
 	"choice.automatic-browser-region": "Automatic (browser region)",
+	"choice.completionist": "Completionist",
 	"choice.list": "List",
+	"choice.main-and-extras": "Main + extras",
+	"choice.main-story": "Main story",
 	"collection-page.recommendations.label": {
 		"message": "Recommendations",
 		"description": "Label of a collection page listing recommended media; plural noun."
@@ -1215,6 +1218,7 @@
 		"description": "{verb} is what the user does with the media: read, play, watch or listen. {count} is the most earlier episodes that can be marked together."
 	},
 	"log.close": "Close log activity",
+	"log.completion-extent.unrecorded": "Not recorded",
 	"log.details-hide": "Hide details",
 	"log.details-show": "More details",
 	"log.edit.close": "Close edit activity",
@@ -1308,6 +1312,7 @@
 	"log.load.failed": "Unable to load this item.",
 	"log.load.not-loggable": "This item can't be logged.",
 	"log.more-options": "More logging options",
+	"log.platform.placeholder": "Console, PC or device",
 	"log.position.hint": {
 		"message": "earlier {unit, select, episodes {episodes} chapters {chapters} volumes {volumes} other {episodes}} count as {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}",
 		"description": "Hint under the position field. {verb} is what the user does with the media: read, play, watch or listen. {unit} is the unit of position."
@@ -1375,6 +1380,8 @@
 		"message": "Keeps your progress at {percent, number, ::percent .##}.",
 		"description": "{percent} is the current progress, formatted as a percentage."
 	},
+	"log.storefront.label": "Where did you get it?",
+	"log.storefront.placeholder": "Store or format",
 	"log.submit.episode": {
 		"message": "Mark {code} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}",
 		"description": "{code} is the episode code. {verb} is what the user does with the media: read, play, watch or listen."
@@ -1435,7 +1442,10 @@
 	},
 	"log.time-cumulative": "Cumulative time spent",
 	"log.time-cumulative-hint": "Total time in this consumption run, not time since the last update.",
-	"log.time-played": "Time played",
+	"log.time-spent": {
+		"message": "{verb, select, play {Time played} read {Time spent} watch {Time spent} listen {Time spent} other {Time spent}}",
+		"description": "Label of the field for how long a completion took. {verb} is what the user does with the media; play shows time played, anything else time spent."
+	},
 	"log.title": "Log activity",
 	"log.unit.label": {
 		"message": "{unit, select, episodes {Episode} chapters {Chapter} volumes {Volume} other {Episode}}",
@@ -1730,6 +1740,7 @@
 	"property.collections-hint-2": "Collection IDs synchronized to Sonarr",
 	"property.compilation": "Compilation",
 	"property.completed-date": "Completed Date",
+	"property.completion-extent": "How much you finished",
 	"property.completionist-minutes": "Completionist (minutes)",
 	"property.consumed-item": "Consumed item",
 	"property.consumed-on": "Consumed on",
@@ -1810,6 +1821,7 @@
 	"property.list-url-hint": "Public Trakt list URL",
 	"property.listen-notes-api-key": "Listen Notes API key",
 	"property.listen-notes-api-key-hint": "API key used to access Listen Notes metadata",
+	"property.main-and-extras-minutes": "Main + extras (minutes)",
 	"property.main-story-minutes": "Main story (minutes)",
 	"property.manga-export": "Manga export",
 	"property.manga-export-hint": "MyAnimeList manga export",
@@ -1838,6 +1850,8 @@
 	"property.next-airing": "Next airing",
 	"property.aired-episodes": "Aired episodes",
 	"property.completed-episodes": "Completed episodes",
+	"property.platform": "Platform",
+	"property.platform-hint": "A platform you play on.",
 	"property.upcoming-episodes": "Upcoming episodes",
 	"property.in-progress-episodes": "Episodes in progress",
 	"property.next-episode": "Next episode",
@@ -1904,7 +1918,6 @@
 	"property.roles": "Roles",
 	"property.root-folder-path": "Root folder path",
 	"property.runtime": "Runtime",
-	"property.rushed-minutes": "Rushed (minutes)",
 	"property.season-number": "Season number",
 	"property.server-url": "Server URL",
 	"property.server-url-hint": "Jellyfin server URL",
@@ -2265,6 +2278,10 @@
 	"refresh.running": "Refreshing",
 	"refresh.running-label": "Refreshing provider data",
 	"rejection.activity.cannot-complete-directly": "This media type cannot be completed directly.",
+	"rejection.activity.detail-unsupported": {
+		"message": "This record can't hold {field, select, platform {a platform} completionExtent {how much was finished} timeSpent {time spent} consumedOn {where it was consumed} other {that detail}}.",
+		"description": "Shown when a log or edit records a detail this kind of record does not hold. {field} names the detail: the platform, how much of a game was finished, time spent, or where it was consumed."
+	},
 	"rejection.activity.entity-not-found": "This media item no longer exists.",
 	"rejection.activity.episode-move-other-parent": {
 		"message": "Records can only move to another episode of the same {parent, select, show {show} podcast {podcast} other {podcast}}.",
@@ -2275,8 +2292,8 @@
 	"rejection.activity.episode-unavailable": "That episode isn't available.",
 	"rejection.activity.episodes-unsupported": "Episodes can only be logged on shows and podcasts.",
 	"rejection.activity.field-locked": {
-		"message": "{field, select, timeSpent {Time spent} startedOn {A start date} dateUnknown {An unknown date} consumedOn {Where it was consumed} progress {Progress} other {Progress}} can't be changed on this record.",
-		"description": "Shown when an edit changes a field this kind of record does not allow changing. {field} names the field: time spent, a start date, an unknown date, the place the item was consumed, or progress. Each choice begins the sentence."
+		"message": "{field, select, timeSpent {Time spent} startedOn {A start date} dateUnknown {An unknown date} consumedOn {Where it was consumed} platform {The platform} completionExtent {How much was finished} progress {Progress} other {Progress}} can't be changed on this record.",
+		"description": "Shown when an edit changes a field this kind of record does not allow changing. {field} names the field: time spent, a start date, an unknown date, the place the item was consumed, the platform, how much of a game was finished, or progress. Each choice begins the sentence."
 	},
 	"rejection.activity.no-progress": "This media type has no progress.",
 	"rejection.activity.nothing-to-change": "Nothing to change on this record.",
@@ -2727,10 +2744,12 @@
 	"user-setting.consumed-on.podcast-hint": "Sources suggested when you log podcast activity.",
 	"user-setting.consumed-on.show": "Where you consume: Show",
 	"user-setting.consumed-on.show-hint": "Sources suggested when you log show activity.",
-	"user-setting.consumed-on.video-game": "Where you consume: Video game",
-	"user-setting.consumed-on.video-game-hint": "Sources suggested when you log video game activity.",
+	"user-setting.consumed-on.video-game": "Stores and formats: Video game",
+	"user-setting.consumed-on.video-game-hint": "Stores and formats suggested when you log video game activity.",
 	"user-setting.consumed-on.visual-novel": "Where you consume: Visual novel",
 	"user-setting.consumed-on.visual-novel-hint": "Sources suggested when you log visual novel activity.",
+	"user-setting.platforms.video-game": "Your platforms: Video game",
+	"user-setting.platforms.video-game-hint": "Platforms suggested when you log video game activity.",
 	"video-game.original-of": {
 		"message": "{kind, select, DLC {DLC for {name}} Mod {Mod of {name}} Port {Port of {name}} Remake {Remake of {name}} Edition {Edition of {name}} Remaster {Remaster of {name}} Expansion {Expansion of {name}} Expanded_Game {Expanded game of {name}} Standalone_Expansion {Standalone expansion of {name}} related {Related to {name}} other {Related to {name}}}",
 		"description": "Heading of the game a video game derives from. {kind} is how it derives, with spaces in its name replaced by underscores, and {name} is the title of the original."
@@ -2738,10 +2757,6 @@
 	"video-game.original-of-custom": {
 		"message": "{kind} of {name}",
 		"description": "Heading of the game a video game derives from, for a kind of relation only the provider names. {kind} is that kind as the provider wrote it and {name} is the title of the original."
-	},
-	"video-game.pace": {
-		"message": "{pace, select, hastily {Rushed} normally {Main story} completely {Completionist} other {Main story}}",
-		"description": "Label of how long a game takes at one pace of play. {pace} is the pace."
 	},
 	"video-game.platforms": "Platforms",
 	"video-game.related": {

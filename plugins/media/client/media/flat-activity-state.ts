@@ -1,7 +1,6 @@
 import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
 import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
 
-import { consumedOnLabel } from "../../shared/consumed-on";
 import type {
 	MediaFlatActivityEvent,
 	MediaFlatActivityMediaEvent,
@@ -55,6 +54,15 @@ export type MediaFlatActivitySummary = {
 	readonly amount: { readonly total: number; readonly missing: number };
 };
 
+export type MediaFlatActivityProgressRow<Extra> = ActivityAnchor & {
+	readonly extra: Extra;
+	readonly type: "progress";
+	readonly percent: number | undefined;
+	readonly run?: MediaActivityProgressRun;
+	readonly events: readonly MediaActivityEventRef[];
+	readonly position: MediaFlatActivityMediaEvent["position"];
+};
+
 export type MediaFlatActivityRow<Subject, Extra = unknown> =
 	| MediaActivityLibraryRow
 	| MediaFlatActivityItemRow
@@ -64,16 +72,6 @@ export type MediaFlatActivityRow<Subject, Extra = unknown> =
 	| MediaFlatActivityProgressRow<Extra>
 	| MediaFlatActivitySnapshotRow<Extra>
 	| MediaActivityBeatRow<MediaFlatActivityBeat>;
-
-export type MediaFlatActivityProgressRow<Extra> = ActivityAnchor & {
-	readonly extra: Extra;
-	readonly type: "progress";
-	readonly source: string | undefined;
-	readonly percent: number | undefined;
-	readonly run?: MediaActivityProgressRun;
-	readonly events: readonly MediaActivityEventRef[];
-	readonly position: MediaFlatActivityMediaEvent["position"];
-};
 
 type MediaFlatActivitySnapshotRow<Extra> = ActivityAnchor & {
 	readonly extra: Extra;
@@ -117,7 +115,6 @@ const parentRow = <Subject, Extra>(
 			type: "progress",
 			position: event.position,
 			events: [eventRef(event)],
-			source: consumedOnLabel(event.consumedOn),
 			percent: event.progressPercent ?? undefined,
 		};
 	}
@@ -146,6 +143,12 @@ const latestProgressPercent = (rows: readonly MediaFlatActivityRow<unknown>[]) =
 	return latest?.percent;
 };
 
+/** Records on different platforms are separate playthroughs, so their rows never merge. */
+const samePlaythrough = (
+	current: { readonly events: readonly MediaActivityEventRef[] },
+	next: { readonly events: readonly MediaActivityEventRef[] },
+) => current.events[0]?.properties["platform"] === next.events[0]?.properties["platform"];
+
 export const mergeFlatRuns =
 	<Subject, Extra>(
 		sameTarget: (
@@ -158,11 +161,14 @@ export const mergeFlatRuns =
 		next: MediaFlatActivityRow<Subject, Extra>,
 	): undefined | MediaFlatActivityRow<Subject, Extra> => {
 		if (current.type === "progress" && next.type === "progress") {
-			return sameTarget(current, next) ? mergeProgressRuns(current, next) : undefined;
+			return sameTarget(current, next) && samePlaythrough(current, next)
+				? mergeProgressRuns(current, next)
+				: undefined;
 		}
 		return current.type === "completion" &&
 			next.type === "progress" &&
-			current.dateKey === next.dateKey
+			current.dateKey === next.dateKey &&
+			samePlaythrough(current, next)
 			? absorbProgressRun(current, next)
 			: undefined;
 	};

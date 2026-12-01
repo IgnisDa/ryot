@@ -18,7 +18,6 @@ import { manifest as googleBooksSearchManifest } from "../backend/providers/book
 import { manifest as igdbSearchOptionsManifest } from "../backend/providers/video-game/igdb/search-options.sandbox";
 import { manifest as igdbSearchManifest } from "../backend/providers/video-game/igdb/search.sandbox";
 import { manifest as monitoringTargetsManifest } from "../backend/workflows/media-monitoring-targets.sandbox";
-import { consumedOnSettingKeys } from "../shared/consumed-on-settings";
 import { consumptionRollup } from "../shared/consumption-rollup";
 import {
 	isMediaChildEntitySchemaSlug,
@@ -32,6 +31,7 @@ import {
 	mediaLibraryMemberEntitySchemaSlugs,
 } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
+import { consumedOnSettingKeys, platformSettingKeys } from "../shared/remembered-lists";
 import { mediaPlugin } from "./plugin";
 import { mediaSavedViews } from "./saved-views";
 
@@ -1087,9 +1087,9 @@ it("edits credits from media, membership from groups, and children under a fixed
 	}
 });
 
-it("declares viewing country, upcoming controls, and one bounded where-you-consume list per media type", () => {
+it("declares viewing country, upcoming controls, and bounded where-you-consume and platform lists", () => {
 	const fields = new Map(Object.entries(mediaPlugin.userSettingsSchema.fields));
-	const keys = Object.values(consumedOnSettingKeys);
+	const keys = [...Object.values(consumedOnSettingKeys), ...Object.values(platformSettingKeys)];
 	expect(sortBy([...fields.keys()], (key) => key)).toEqual(
 		sortBy(
 			["allowNsfw", "upcomingDaysAhead", "upcomingOnePerTitle", "viewingRegion", ...keys],
@@ -1126,7 +1126,7 @@ it("declares viewing country, upcoming controls, and one bounded where-you-consu
 			choice,
 		);
 	}
-	expect(new Set([...fields.values()].map(({ position }) => position)).size).toBe(15);
+	expect(new Set([...fields.values()].map(({ position }) => position)).size).toBe(16);
 	for (const key of keys) {
 		expect(fields.get(key)).toMatchObject({
 			type: "array",
@@ -1136,6 +1136,10 @@ it("declares viewing country, upcoming controls, and one bounded where-you-consu
 	}
 	expect(fields.get("consumedOnVideoGame")).toMatchObject({
 		label: catalogMessage("user-setting.consumed-on.video-game"),
+		defaultValue: ["Steam", "PlayStation Store", "Xbox Store", "Nintendo eShop", "GOG", "Physical"],
+	});
+	expect(fields.get("platformsVideoGame")).toMatchObject({
+		label: catalogMessage("user-setting.platforms.video-game"),
 		defaultValue: ["PC", "PlayStation 5", "Xbox Series X|S", "Nintendo Switch", "Steam Deck"],
 	});
 	expect(fields.get("consumedOnMovie")).toMatchObject({

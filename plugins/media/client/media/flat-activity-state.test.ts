@@ -39,6 +39,20 @@ const allRows = (view: MediaFlatSchemaActivityView): readonly MediaFlatSchemaRow
 const labelsOf = (view: MediaFlatSchemaActivityView) =>
 	allRows(view).map((row) => fixtureSchema.activityRowLabel(testMediaCopy, row));
 
+const progressOn = (id: string, platform: string) => ({
+	...flatProgressEventRow,
+	id,
+	properties: { platform },
+});
+
+const rowsFor = (...platforms: readonly string[]) =>
+	allRows(
+		viewOf({
+			collectionEvents: [],
+			events: platforms.map((platform, index) => progressOn(`progress-${index}`, platform)),
+		}),
+	);
+
 describe("flat media activity state", () => {
 	it("keeps repeated item occurrences independent and preserves calendar and unknown dates", () => {
 		const view = viewOf({
@@ -97,12 +111,9 @@ describe("flat media activity state", () => {
 		expect(labelsOf(view)).toEqual<unknown>(arrayContaining(["Put on hold", "Stopped the item"]));
 	});
 
-	it("carries the consumption source on progress rows only", () => {
-		const progress = allRows(viewOf()).find((row) => row.type === "progress");
-
-		assert(progress?.type === "progress");
-		expect(progress.source).toBe("Jellyfin");
-		expect(progress.percent).toBe(42);
+	it("merges same-day progress on one platform and keeps another platform's apart", () => {
+		expect(rowsFor("PC", "PC")).toHaveLength(1);
+		expect(rowsFor("PC", "Steam Deck")).toHaveLength(2);
 	});
 
 	it("folds a same-day progress run into the completion it led to", () => {

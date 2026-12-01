@@ -61,27 +61,27 @@ const manga: MediaActivityLogger = {
 const show: MediaActivityLogger = { copy, family: "show" };
 const podcast: MediaActivityLogger = { copy, family: "podcast" };
 
+const noRecentValues = (limit: number) => ({
+	items: [],
+	type: "aggregate",
+	pageInfo: { limit, hasMore: false, nextCursor: null },
+});
+
 const context = (overrides: Record<string, unknown> = {}) =>
 	Result.getOrThrow(
 		bindRecipe(mediaActivityLogContextRecipe({ reference: { kind: "self" } }), {
 			entityId: "entity-1",
 		}).decode({
 			data: {
+				recentPlatforms: noRecentValues(5),
+				recentConsumedOn: noRecentValues(5),
+				entityPlatforms: noRecentValues(10),
+				entityConsumedOn: noRecentValues(10),
 				target: rowsResult([contextTarget(overrides)], {
 					limit: 1,
 					hasMore: false,
 					nextCursor: null,
 				}),
-				recentConsumedOn: {
-					items: [],
-					type: "aggregate",
-					pageInfo: { limit: 5, hasMore: false, nextCursor: null },
-				},
-				entityConsumedOn: {
-					items: [],
-					type: "aggregate",
-					pageInfo: { limit: 10, hasMore: false, nextCursor: null },
-				},
 			},
 		}),
 	);
@@ -389,11 +389,10 @@ describe("entries", () => {
 	it("builds Finished with sources and time", () => {
 		expect(entry({})).toEqual({ kind: "complete", entityId: "entity-1", when: { kind: "now" } });
 		expect(entry({ hours: "1", minutes: "5", when: "unknown", consumedOn: ["Plex"] })).toEqual({
-			timeSpent: 65,
 			kind: "complete",
-			consumedOn: ["Plex"],
 			entityId: "entity-1",
 			when: { kind: "unknown" },
+			details: { timeSpent: 65, consumedOn: ["Plex"] },
 		});
 		expect(
 			entry({ when: "date", startedDay: "2026-10-17", finishedDay: "2026-10-19" }),
@@ -529,16 +528,22 @@ describe("entries", () => {
 			kind: "progress",
 			entityId: "entity-1",
 			when: { kind: "now" },
-			consumedOn: ["Crunchyroll"],
+			details: { consumedOn: ["Crunchyroll"] },
 			position: { position: 13, unit: "episodes" },
 		});
 	});
 
 	it("builds status and episodes", () => {
-		expect(entry({ intent: "status", status: "dropped", consumedOn: ["ignored"] })).toEqual({
+		expect(entry({ intent: "status", status: "backlog", consumedOn: ["ignored"] })).toEqual({
+			kind: "status",
+			status: "backlog",
+			entityId: "entity-1",
+		});
+		expect(entry({ intent: "status", status: "dropped", consumedOn: ["Plex"] })).toEqual({
 			kind: "status",
 			status: "dropped",
 			entityId: "entity-1",
+			details: { consumedOn: ["Plex"] },
 		});
 		expect(
 			entry(
@@ -917,7 +922,7 @@ describe("activity edits", () => {
 			}),
 		).toEqual({ position: { position: 3.5, unit: "volumes" } });
 		expect(edit({ record, intent: "finished", change: { minutes: "1.75" } })).toEqual({
-			timeSpent: 61.75,
+			details: { timeSpent: 61.75 },
 		});
 	});
 	it("sends nothing when the draft still matches the stored record", () => {
@@ -1000,7 +1005,7 @@ describe("activity edits", () => {
 				change: { hours: "", minutes: "", consumedOn: [] },
 				record: stored({ timeSpent: 95, consumedOn: ["Plex"] }),
 			}),
-		).toEqual({ timeSpent: null, consumedOn: null });
+		).toEqual({ details: { timeSpent: null, consumedOn: null } });
 	});
 
 	it("edits a percent, or a position on positional media", () => {
@@ -1078,7 +1083,7 @@ describe("activity edits", () => {
 					submittedAt: submittedAt(9),
 					draft: { ...initial, consumedOn: ["Kindle", "Libby"] },
 				});
-				expect(patch).toEqual({ consumedOn: ["Kindle", "Libby"] });
+				expect(patch).toEqual({ details: { consumedOn: ["Kindle", "Libby"] } });
 				if (patch === undefined) {
 					throw new Error("Expected a source patch");
 				}
@@ -1089,7 +1094,7 @@ describe("activity edits", () => {
 					submissionId: "submission-1",
 					expected: eventPrecondition(record, mediaActivityPatchableKeys),
 				});
-				expect(encoded.patch).toEqual({ consumedOn: ["Kindle", "Libby"] });
+				expect(encoded.patch).toEqual({ details: { consumedOn: ["Kindle", "Libby"] } });
 				expect(encoded.expected.properties).toEqual(record.properties);
 				expect(encoded.expected.absentProperties).toContain("progressPercent");
 			}),

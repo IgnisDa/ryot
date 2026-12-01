@@ -207,7 +207,7 @@ describe("activity row menu", () => {
 					label: { key: "log.edit.title" },
 					input: {
 						eventId: "media-complete",
-						patch: { consumedOn: ["Plex"] },
+						patch: { details: { consumedOn: ["Plex"] } },
 						expected: snapshot(flatCompletionEventRow, properties),
 					},
 				});
@@ -247,7 +247,7 @@ describe("activity row menu", () => {
 				yield* eventually(() => expect(background.requests).toHaveLength(1));
 				expect(background.requests[0]?.input).toMatchObject({
 					eventId: "media-complete",
-					patch: { consumedOn: ["Plex"] },
+					patch: { details: { consumedOn: ["Plex"] } },
 					expected: snapshot(flatCompletionEventRow, properties),
 				});
 			}),

@@ -25,10 +25,10 @@ const includeRows = (items: readonly Record<string, unknown>[]) => ({
 	pageInfo: { limit: 100, hasMore: false },
 });
 
-const aggregateRows = (consumedOn: readonly string[]) => ({
+const aggregateRows = (values: readonly string[]) => ({
 	type: "aggregate" as const,
 	pageInfo: { limit: 10, hasMore: false, nextCursor: null },
-	items: consumedOn.map((value) => ({ consumedOn: value, lastUsedAt: "2026-03-01T00:00:00.000Z" })),
+	items: values.map((value) => ({ value, lastUsedAt: "2026-03-01T00:00:00.000Z" })),
 });
 
 const targetRow = (overrides: Record<string, unknown> = {}) => ({
@@ -43,6 +43,7 @@ const targetRow = (overrides: Record<string, unknown> = {}) => ({
 	state: "untracked",
 	schemaSlug: "movie",
 	progressPercent: null,
+	platformReleases: null,
 	seasons: includeRows([]),
 	showNextUp: includeRows([]),
 	podcastNextUp: includeRows([]),
@@ -56,11 +57,14 @@ const decodeContext = (
 	target: undefined | Record<string, unknown>,
 	entityConsumedOn: readonly string[] = [],
 	recentConsumedOn: readonly string[] = [],
+	platforms: readonly string[] = [],
 ) =>
 	bindRecipe(mediaActivityLogContextRecipe({ reference: reference }), {
 		entityId: "entity-1",
 	}).decode({
 		data: {
+			recentPlatforms: aggregateRows([]),
+			entityPlatforms: aggregateRows(platforms),
 			entityConsumedOn: aggregateRows(entityConsumedOn),
 			recentConsumedOn: aggregateRows(recentConsumedOn),
 			target: rows(target === undefined ? [] : [target]),
@@ -137,6 +141,22 @@ describe("media activity log context recipe", () => {
 			decodeContext(targetRow(), ["Netflix", "Plex"], ["Plex", "Hulu", "Netflix"]),
 		);
 		expect(context?.consumedOn).toEqual(["Netflix", "Plex", "Hulu"]);
+	});
+
+	it("lists released platforms once and recorded platforms apart from them", () => {
+		const context = Result.getOrThrow(
+			decodeContext(
+				targetRow({
+					schemaSlug: "video-game",
+					platformReleases: [{ name: "PC" }, { name: "PC", releaseRegion: "Europe" }],
+				}),
+				[],
+				[],
+				["Steam Deck"],
+			),
+		);
+		expect(context?.releasePlatforms).toEqual(["PC"]);
+		expect(context?.platforms).toEqual(["Steam Deck"]);
 	});
 
 	it("returns position, percent and the show's next-up episode with its seasons", () => {

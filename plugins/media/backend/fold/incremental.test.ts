@@ -220,6 +220,27 @@ const movie: Generator = (next, id, occurredAt) => {
 	};
 };
 
+const game: Generator = (next, id, occurredAt) => {
+	const slug =
+		(["progress", "progress", "progress", "complete", "dropped"] as const)[next(5)] ?? "progress";
+	const platform = [undefined, "PC", "PlayStation 5"][next(3)];
+	return {
+		...base(id, occurredAt, {
+			entityId: "game",
+			sessionEntityId: null,
+			entitySchemaSlug: "video-game",
+		}),
+		eventSchemaSlug: slug,
+		properties: {
+			...(next(6) === 0 ? { sourceRun: "import" } : {}),
+			...(platform === undefined ? {} : { platform }),
+			consumptionBasis: { unit: "minutes" },
+			...(slug === "progress" ? { progressPercent: [30, 60, 100][next(3)] ?? 100 } : {}),
+			...(next(2) === 0 ? { timeSpent: 60 * (1 + next(10)) } : {}),
+		},
+	};
+};
+
 const anime: Generator = (next, id, occurredAt) => {
 	const slug = (["progress", "progress", "complete"] as const)[next(3)] ?? "progress";
 	return {
@@ -405,6 +426,11 @@ describe("incremental media history", () => {
 			kind: "a movie",
 			generate: movie,
 			subject: { id: "movie", terminal: false, episodic: false, entitySchemaSlug: "movie" },
+		},
+		{
+			generate: game,
+			kind: "a game's concurrent playthroughs",
+			subject: { id: "game", terminal: false, episodic: false, entitySchemaSlug: "video-game" },
 		},
 		{
 			generate: anime,

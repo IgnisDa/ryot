@@ -85,8 +85,8 @@ export const videoGameRecipes = mediaFlatRecipes({
 	activityEventFields: () => ({}),
 	extraOverviewQueries: videoGameRelatedOverviewQueries,
 	presentationFields: (entity) => ({
-		timeToBeatNormally: selectedField(
-			propertyNumber(entity, "timeToBeat", "normally"),
+		timeToBeatMainAndExtras: selectedField(
+			propertyNumber(entity, "timeToBeat", "mainAndExtras"),
 			Schema.NullOr(Schema.Finite),
 		),
 	}),

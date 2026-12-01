@@ -60,18 +60,18 @@ export const videoGameSummaryFacts = (
 	game: VideoGameSummary,
 	{ text, formatters }: MediaCopy,
 ): readonly MediaSummaryFact[] => {
-	const normally = game.timeToBeat?.normally ?? undefined;
+	const mainAndExtras = game.timeToBeat?.mainAndExtras ?? undefined;
 	return [
 		...(game.gameType === null
 			? []
 			: [{ icon: "gamepad-2", value: game.gameType, label: text("property.type") }]),
-		...(normally === undefined
+		...(mainAndExtras === undefined
 			? []
 			: [
 					{
 						icon: "hourglass",
 						label: text("fact.time-to-beat"),
-						value: formatDuration(formatters, normally * 60, "minute"),
+						value: formatDuration(formatters, mainAndExtras * 60, "minute"),
 					},
 				]),
 	];
@@ -105,9 +105,9 @@ export const videoGamePresentationFacts = (
 	game: VideoGamePresentation,
 	{ formatters }: MediaCopy,
 ) =>
-	game.timeToBeatNormally === null
+	game.timeToBeatMainAndExtras === null
 		? []
-		: [formatDuration(formatters, game.timeToBeatNormally * 60, "minute")];
+		: [formatDuration(formatters, game.timeToBeatMainAndExtras * 60, "minute")];
 
 export const videoGameSchema = defineFlatMediaSchema({
 	recipes: videoGameRecipes,
@@ -119,8 +119,12 @@ export const videoGameSchema = defineFlatMediaSchema({
 	group: { actionLabel: catalogMessage("group.view-collection") },
 	overviewLoadingDetail: catalogMessage("overview.loading.video-game"),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "play", kind: "video_game" }),
-	logActivity: { family: "flat", timePrimary: true, copy: { verb: "play", kind: "video_game" } },
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
+	logActivity: {
+		family: "flat",
+		copy: { verb: "play", kind: "video_game" },
+		prominentDetails: ["platform", "consumedOn", "timeSpent", "completionExtent"],
+	},
 	creditCopy: {
 		people: catalogMessage("credits.cast-credits"),
 		notice: catalogMessage("credits.notice.video-game"),
