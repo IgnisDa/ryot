@@ -1,8 +1,4 @@
-import {
-	REMINDER_MESSAGE_MAX_LENGTH,
-	ReminderConflict,
-	ReminderInvalid,
-} from "@ryot-app/contract/modules/reminders/schemas";
+import { ReminderConflict, ReminderInvalid } from "@ryot-app/contract/modules/reminders/schemas";
 import type { EntityId } from "@ryot-app/contract/schema/brands";
 import { deviceTimeZone } from "@ryot-app/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-app/i18n/format";
@@ -216,7 +212,6 @@ export function ReminderEditor(props: {
 								rows={3}
 								autoFocus
 								value={message}
-								maxLength={REMINDER_MESSAGE_MAX_LENGTH}
 								onChange={(event) => setMessage(event.currentTarget.value)}
 								placeholder={t(kernelMessage("client.reminders.editor.message-placeholder"))}
 							/>

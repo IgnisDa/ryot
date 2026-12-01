@@ -64,7 +64,7 @@ export const mediaCopySpecification = (value: keyof typeof specificationLabels) 
 	specificationLabels[value];
 
 const DateOnly = Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/));
-const ChannelLayout = Schema.NonEmptyString.check(Schema.isMaxLength(64));
+const ChannelLayout = Schema.NonEmptyString;
 
 export const MediaCopyDetails = Schema.Struct({
 	is3d: Schema.optionalKey(Schema.Boolean),
@@ -150,7 +150,7 @@ export const mediaCopyFields = {
 	),
 	audioChannels: {
 		type: "string",
-		validation: { minLength: 1, maxLength: 64 },
+		validation: { minLength: 1 },
 		description: "Source-reported channel layout",
 		label: catalogMessage("ownership.audio-channels"),
 	},

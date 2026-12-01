@@ -26,6 +26,7 @@ import { RadioGroup } from "../radio-group";
 import { SegmentedControl } from "../segmented-control";
 import { MultiSelect, Select } from "../select";
 import { Switch } from "../switch";
+import { TagInput } from "../tag-input";
 import { FieldMessage, TextField } from "../text-field";
 import { SchemaAssetField } from "./asset/field";
 import type { SchemaAssetUpload } from "./asset/upload";
@@ -869,6 +870,24 @@ function NodeControl(props: NodeProps) {
 					choices={(value === "" || zones.includes(value) ? zones : [value, ...zones]).map(
 						(zone) => ({ value: zone, label: formatDisplayText(t, zone) }),
 					)}
+				/>
+			);
+		}
+		case "suggested": {
+			const list = property.type === "array";
+			const single = value === "" ? [] : [value];
+			return (
+				<TagInput
+					aria-label={field.label}
+					suggestions={field.suggestions}
+					removeIcon={context.icons.remove}
+					maxItems={list ? property.validation?.maxItems : 1}
+					onChange={(values) => props.onChange(list ? [...values] : (values[0] ?? ""))}
+					values={
+						list
+							? arrayValue(props.value).filter((item): item is string => typeof item === "string")
+							: single
+					}
 				/>
 			);
 		}

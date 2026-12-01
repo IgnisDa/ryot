@@ -13,7 +13,6 @@ import {
 } from "../../shared/exercise-kinds";
 import { useExerciseLabels, useFitnessMessages } from "../messages";
 import {
-	maxPickerPresets,
 	type PickerFilters,
 	type PickerPreset,
 	type PickerSort,
@@ -35,7 +34,6 @@ const optionChoices = (
 
 export function PresetForm(props: {
 	readonly name: string;
-	readonly used: number;
 	readonly canSave: boolean;
 	readonly nameError: boolean;
 	readonly onSave: () => void;
@@ -46,14 +44,13 @@ export function PresetForm(props: {
 	return (
 		<Card className="grid gap-2.5 p-3">
 			<Field
+				hint={text("client.presets.hint")}
 				label={text("client.presets.name")}
 				error={props.nameError ? text("client.presets.name-error") : undefined}
-				hint={text("client.presets.hint", { used: props.used, max: maxPickerPresets })}
 			>
 				{(control) => (
 					<TextField
 						{...control}
-						maxLength={80}
 						value={props.name}
 						onChange={(event) => props.onName(event.currentTarget.value)}
 					/>
@@ -77,7 +74,6 @@ export function PickerToolbar({
 }: {
 	readonly search: string;
 	readonly sort: PickerSort;
-	readonly presetsFull: boolean;
 	readonly activePresetId: string;
 	readonly filters: PickerFilters;
 	readonly canWritePresets: boolean;
@@ -114,7 +110,6 @@ export function PickerToolbar({
 				</span>
 				<TextField
 					type="search"
-					maxLength={512}
 					ref={searchRef}
 					autoComplete="off"
 					value={props.search}
@@ -232,8 +227,8 @@ export function PickerToolbar({
 							{
 								key: "save",
 								onSelect: props.onSavePreset,
+								disabled: !props.canWritePresets,
 								label: text("client.presets.save-current"),
-								disabled: !props.canWritePresets || props.presetsFull,
 							},
 							...(appliedPreset === undefined
 								? []

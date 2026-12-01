@@ -95,15 +95,6 @@ export type MediaFlatSchemaActivityView<Extra = unknown> = MediaFlatActivityView
 	Extra
 >;
 
-export type MediaOverviewRail = {
-	readonly key: string;
-	/** A plain string is provider text, shown as written. */
-	readonly title: string | LocalMessage;
-	readonly items: readonly (MediaSavedViewPresentationSubject & {
-		readonly isInMediaLibrary: boolean;
-	})[];
-};
-
 export type MediaFlatActivityResult<Extra = unknown> = {
 	readonly truncated: boolean;
 	readonly completionCount: number;
@@ -111,6 +102,23 @@ export type MediaFlatActivityResult<Extra = unknown> = {
 	readonly consumedAmount: null | number;
 	readonly events: readonly MediaFlatActivityEvent<Extra>[];
 	readonly consumptionProcessing: "ready" | "failed" | "pending";
+};
+
+export type MediaOverviewRail = {
+	readonly key: string;
+	/** A plain string is provider text, shown as written. */
+	readonly title: string | LocalMessage;
+	readonly items: readonly (MediaSavedViewPresentationSubject & {
+		readonly isInMediaLibrary: boolean;
+	})[];
+	/** Opens the whole list when the rail shows only its first page. */
+	readonly action?:
+		| undefined
+		| ((context: {
+				readonly compact: boolean;
+				readonly entityId: string;
+				readonly safeAreaTop: number;
+		  }) => ReactNode);
 };
 
 export type MediaFlatSchemaDescriptor<
@@ -434,6 +442,7 @@ export const defineFlatMediaSchema = <
 								items={rail.items}
 								title={rail.title}
 								aspect={() => descriptor.aspect}
+								action={rail.action?.({ compact, entityId, safeAreaTop })}
 							/>
 						))}
 					</>

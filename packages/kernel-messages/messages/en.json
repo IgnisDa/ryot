@@ -579,28 +579,15 @@
 	"client.collections.editor.error.name-taken": "You already have a collection with this name.",
 	"client.collections.editor.error.save-failed": "The collection could not be saved. Try again.",
 	"client.collections.editor.error.stale": "This collection changed elsewhere. Close and reopen it.",
-	"client.collections.editor.error.too-many-fields": {
-		"message": "Collections can have at most {max, number} fields.",
-		"description": "{max} is the field limit."
-	},
 	"client.collections.editor.field": {
 		"message": "Field {position, number}",
 		"description": "{position} is the field's place in the list, starting at 1."
 	},
-	"client.collections.editor.field-error.choices": {
-		"message": "Enter at least one unique choice per line, each at most {max, number} characters.",
-		"description": "{max} is the choice length limit."
-	},
+	"client.collections.editor.field-error.choices": "Enter at least one unique choice per line.",
 	"client.collections.editor.field-error.default-value": "The default value doesn't fit this field.",
-	"client.collections.editor.field-error.description": {
-		"message": "Descriptions are at most {max, number} characters.",
-		"description": "{max} is the description length limit."
-	},
 	"client.collections.editor.field-error.key": "This field can't be kept; remove it and add it again.",
-	"client.collections.editor.field-error.label": {
-		"message": "Enter a label of at most {max, number} characters.",
-		"description": "{max} is the label length limit."
-	},
+	"client.collections.editor.field-error.label": "Enter a label.",
+	"client.collections.editor.field-error.suggestions": "Enter unique suggestions, one per line.",
 	"client.collections.editor.label": "Label",
 	"client.collections.editor.load-title": "Edit collection",
 	"client.collections.editor.member-fields": "Member fields",
@@ -610,6 +597,8 @@
 		"message": "Remove field {position, number}",
 		"description": "{position} is the field's place in the list, starting at 1."
 	},
+	"client.collections.editor.suggestions": "Suggestions",
+	"client.collections.editor.suggestions-hint": "One per line. Other values are still accepted.",
 	"client.collections.editor.required": "Required",
 	"client.collections.editor.save": "Save collection",
 	"client.collections.editor.title-edit": {

@@ -2,7 +2,7 @@ import { Result } from "@ryot-app/plugin-client-sdk/effect";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 
 import { showRecipes } from "../../../shared/show-recipes";
-import { rowsResult } from "../query-result-fixture";
+import { headlineTotals, rowsResult } from "../query-result-fixture";
 
 const showActivityFixtureRecipe = bindRecipe(
 	showRecipes.activityRecipe({ reference: { kind: "self" } }),
@@ -257,6 +257,11 @@ export const decodeShowActivity = (input: ActivityRows = {}) => {
 				totals: activityRows(
 					[
 						{
+							...headlineTotals(
+								(input.coverage ?? [specialsSeasonRow, regularSeasonRow]).filter(
+									(season) => season["seasonNumber"] !== 0,
+								),
+							),
 							consumedAmount: 116,
 							historyEventCount: 0,
 							unknownAmountCount: 0,

@@ -131,6 +131,9 @@ const decodeActivity = (
 			collectionEvents: activityRows(input.collectionEvents ?? []),
 			totals: activityRows([
 				{
+					episodeTotal: 0,
+					watchedTotal: 0,
+					upcomingTotal: 0,
 					consumedAmount: 66,
 					historyEventCount: 0,
 					unknownAmountCount: 0,

@@ -86,6 +86,8 @@
 	"user-setting.platforms.video-game": "As suas plataformas: Videojogo",
 	"user-setting.platforms.video-game-hint": "Plataformas sugeridas ao registar atividade de videojogo.",
 	"video-game.related": "Relacionados",
+	"video-game.derivatives-close": "Fechar jogos relacionados",
+	"video-game.derivatives-title": "Jogos relacionados",
 	"activity.beat-backlog": "Adicionado à lista para depois",
 	"activity.beat-on-hold": "Colocado em espera",
 	"activity.completions-label": "{verb, select, read {Leituras} play {Jogadas} watch {Visualizações} listen {Audições} other {Leituras}}",
@@ -538,8 +540,6 @@
 	"log.backfill-detail": "{codes} · especiais nunca incluídos",
 	"log.backfill-detail-more": "{codes} e mais {count, number} · especiais nunca incluídos",
 	"log.backfill-label": "{count, plural, one {Marcar também # episódio anterior {verb, select, read {não lido} play {não jogado} watch {não visto} listen {não ouvido} other {não lido}}} other {Marcar também # episódios anteriores {verb, select, read {não lidos} play {não jogados} watch {não vistos} listen {não ouvidos} other {não lidos}}}}",
-	"log.backfill.switch": "Marcar episódios anteriores",
-	"log.backfill.title": "Marcar também episódios anteriores",
 	"plugin.name": "Mídia",
 	"primitives.progress": "Progresso",
 	"property.compilation": "Compilação",
@@ -1355,6 +1355,5 @@
 	"video-game.relation-plural": "{kind, select, DLC {DLC} Mod {Modificações} Port {Adaptações} Remake {Recriações} Edition {Edições} Remaster {Remasterizações} Expansion {Expansões} Expanded_Game {Jogos expandidos} Standalone_Expansion {Expansões independentes} other {Relacionados}}",
 	"video-game.release-date-region": "{date} · {region}",
 	"video-game.time-to-beat": "Tempo para concluir",
-	"watch.offer": "{offer, select, buy {Comprar} rent {Alugar} free {Gratuito} stream {Streaming} ads {Gratuito com anúncios} other {Streaming}}",
-	"log.backfill.too-many": "Mais de {count, number} episódios anteriores estão {verb, select, read {por ler} play {por jogar} watch {por ver} listen {por ouvir} other {por ler}}, pelo que não é possível marcar nenhum deles em conjunto. Marque-os em grupos mais pequenos."
+	"watch.offer": "{offer, select, buy {Comprar} rent {Alugar} free {Gratuito} stream {Streaming} ads {Gratuito com anúncios} other {Streaming}}"
 }

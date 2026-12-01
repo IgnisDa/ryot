@@ -229,16 +229,13 @@ describe("exercise note operations", () => {
 	);
 
 	it.effect(
-		"rejects blank and oversized note text",
+		"rejects blank note text and out-of-range ratings",
 		() =>
 			Effect.gen(function* () {
 				const decode = Schema.decodeUnknownEffect(ExerciseNoteCreateInput);
 				yield* Effect.flip(decode({ text: "   ", exerciseId: "exercise-1" }));
-				yield* Effect.flip(decode({ text: "a".repeat(2001), exerciseId: "exercise-1" }));
 				yield* Effect.flip(decode({ rating: 101, text: "Note", exerciseId: "exercise-1" }));
-				expect(
-					(yield* decode({ exerciseId: "exercise-1", text: ` ${"a".repeat(2000)} ` })).text,
-				).toHaveLength(2000);
+				expect((yield* decode({ text: " Note ", exerciseId: "exercise-1" })).text).toBe("Note");
 			}),
 		testTimeout,
 	);

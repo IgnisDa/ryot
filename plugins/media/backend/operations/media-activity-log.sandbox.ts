@@ -22,7 +22,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-backend-sdk/ryotql";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+import { EntityId, rememberValues } from "@ryot-app/plugin-kit/schema";
 
 import {
 	mediaActivityDetailKeys,
@@ -45,11 +45,7 @@ import {
 } from "../../shared/media-activity-operations";
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
-import {
-	rememberedDetails,
-	rememberedListSettingKey,
-	rememberValues,
-} from "../../shared/remembered-lists";
+import { rememberedDetails, rememberedListSettingKey } from "../../shared/remembered-lists";
 
 const EPISODE_MEMBERSHIP_PAGE_SIZE = 100;
 

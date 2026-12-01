@@ -1211,12 +1211,6 @@
 		"message": "{count, plural, one {Also mark # earlier {verb, select, read {unread} play {unplayed} watch {unwatched} listen {unlistened} other {unread}} episode} other {Also mark # earlier {verb, select, read {unread} play {unplayed} watch {unwatched} listen {unlistened} other {unread}} episodes}}",
 		"description": "{verb} is what the user does with the media: read, play, watch or listen. {count} is the number of earlier episodes."
 	},
-	"log.backfill.switch": "Mark earlier episodes",
-	"log.backfill.title": "Also mark earlier episodes",
-	"log.backfill.too-many": {
-		"message": "More than {count, number} earlier episodes are {verb, select, read {unread} play {unplayed} watch {unwatched} listen {unlistened} other {unread}}, so none can be marked together. Mark them in smaller steps.",
-		"description": "{verb} is what the user does with the media: read, play, watch or listen. {count} is the most earlier episodes that can be marked together."
-	},
 	"log.close": "Close log activity",
 	"log.completion-extent.unrecorded": "Not recorded",
 	"log.details-hide": "Hide details",
@@ -2763,6 +2757,8 @@
 		"message": "Related",
 		"description": "Name of a relation between two video games when the provider gives no more specific kind."
 	},
+	"video-game.derivatives-close": "Close related games",
+	"video-game.derivatives-title": "Related games",
 	"video-game.relation-plural": {
 		"message": "{kind, select, DLC {DLC} Mod {Mods} Port {Ports} Remake {Remakes} Edition {Editions} Remaster {Remasters} Expansion {Expansions} Expanded_Game {Expanded games} Standalone_Expansion {Standalone expansions} other {Related}}",
 		"description": "Heading of the video games related to one by a kind of relation. {kind} is the kind, with spaces in its name replaced by underscores."

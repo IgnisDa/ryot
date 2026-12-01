@@ -1,8 +1,4 @@
-import {
-	ACCOUNT_NAME_MAX_LENGTH,
-	API_KEY_MAX_EXPIRY_DAYS,
-	API_KEY_NAME_MAX_LENGTH,
-} from "@ryot-app/contract/modules/account/schemas";
+import { API_KEY_MAX_EXPIRY_DAYS } from "@ryot-app/contract/modules/account/schemas";
 import { TimeZone } from "@ryot-app/contract/schema/time-zone";
 import { webRequest } from "@ryot-app/testing/web-request";
 import { Clock, Effect, Schema } from "effect";
@@ -42,7 +38,7 @@ describe("user settings", () => {
 			});
 			expect(info.status).toBe(200);
 			expect(yield* Effect.promise(() => info.json())).toMatchObject({ name: "Renée 新" });
-			for (const name of ["", "   ", "x".repeat(ACCOUNT_NAME_MAX_LENGTH + 1), null]) {
+			for (const name of ["", "   ", null]) {
 				const response = yield* webRequest(`${getApiUrl()}/account/name`, {
 					method: "PATCH",
 					body: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({ name }),
@@ -120,7 +116,6 @@ describe("user settings", () => {
 
 			for (const payload of [
 				{ name: "   ", expiresInDays: null },
-				{ expiresInDays: null, name: "x".repeat(API_KEY_NAME_MAX_LENGTH + 1) },
 				{ name: "Key", expiresInDays: 0 },
 				{ name: "Key", expiresInDays: API_KEY_MAX_EXPIRY_DAYS + 1 },
 				{ name: "Key", expiresInDays: 1.5 },

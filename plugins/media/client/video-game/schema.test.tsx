@@ -15,6 +15,7 @@ import {
 	decodeFlatSummary,
 	FLAT_SUMMARY_INPUT,
 } from "../../tests/client/flat-media/summary-fixture";
+import { rowsResult } from "../../tests/client/query-result-fixture";
 import { renderMediaScreenBody } from "../../tests/client/screen-fixture";
 import { mountRyotClient } from "../../tests/client/test-support";
 import { testMediaCopy } from "../../tests/client/test-text";
@@ -36,6 +37,7 @@ const relatedRow = (id: string, name: string, kind: null | string) => ({
 
 const videoGameOverview = (
 	related: {
+		readonly moreDerivatives?: boolean;
 		readonly originals?: readonly Record<string, unknown>[];
 		readonly derivatives?: readonly Record<string, unknown>[];
 	} = {},
@@ -47,7 +49,11 @@ const videoGameOverview = (
 			data: {
 				...flatOverviewData(),
 				originals: flatOverviewRows(related.originals ?? []),
-				derivatives: flatOverviewRows(related.derivatives ?? []),
+				derivatives: rowsResult(related.derivatives ?? [], {
+					limit: 60,
+					hasMore: related.moreDerivatives === true,
+					nextCursor: related.moreDerivatives === true ? "derivatives-cursor" : null,
+				}),
 			},
 		}),
 	);
@@ -156,6 +162,21 @@ describe("video game schema", () => {
 		expect(bare.container.textContent).not.toContain("Remakes");
 		expect(bare.container.textContent).not.toContain("Port of Skyrim");
 		bare.unmount();
+	});
+
+	it("offers the whole list of derived games only when the overview holds their first page", () => {
+		const derivatives = [relatedRow("g-1", "Dawnguard", "DLC"), relatedRow("g-2", "Mod", "Mod")];
+		const actions = (moreDerivatives: boolean) =>
+			videoGameOverviewRails(videoGameOverview({ derivatives, moreDerivatives })).map(
+				(rail) => rail.action !== undefined,
+			);
+		expect(actions(true)).toEqual([true, false]);
+		expect(actions(false)).toEqual([false, false]);
+		const body = renderBody({}, videoGameOverview({ derivatives, moreDerivatives: true }));
+		expect(
+			[...body.container.querySelectorAll("button")].map((button) => button.textContent),
+		).toContain("View all");
+		body.unmount();
 	});
 
 	it("titles the credits for games and names the group a collection", () => {

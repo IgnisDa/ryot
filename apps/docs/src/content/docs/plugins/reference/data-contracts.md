@@ -104,6 +104,11 @@ and page settings. Sandbox manifests write the literal `{ key }`.
 - A choice of countries or other regions is `{ value: "DE", kind: "region" }` with an ISO 3166-1
   alpha-2 or UN M49 code and no label. Forms name it in the viewer's locale and list region choices,
   sorted by that name, after the other choices.
+- A `string` field may list `suggestions`: raw values forms offer while still accepting any text.
+  Use it instead of an `enum` when the values are not a closed set.
+- Keep length and count validation for real constraints of the value, such as a protocol format.
+  User-authored text and lists need none: every property document is bounded by one kernel size
+  limit, and the kernel rejects larger writes.
 - Kernel building blocks such as `imagesField` or `reviewPropertyFields` bring their own kernel
   messages.
 - `ryot plugin build` and installation reject keys missing from the source catalog, and kernel

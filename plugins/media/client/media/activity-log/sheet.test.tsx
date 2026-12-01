@@ -1576,7 +1576,7 @@ const earlierPage = (page: number, length = 100) =>
 	Array.from({ length }, (_, index) => earlierRow(1, page * 100 + index + 1));
 
 it.live(
-	"disables the earlier toggle past the 499 episode cap",
+	"backfills every earlier episode, in submissions the kernel can write at once",
 	() =>
 		Effect.gen(function* () {
 			const mounted = mountLog({
@@ -1585,55 +1585,20 @@ it.live(
 			});
 			try {
 				const dialog = yield* openLog(mounted);
-				yield* eventually(() =>
-					expect(getByText(dialog, /More than 499 earlier episodes are unwatched/)).toBeDefined(),
-				);
-				expect(mounted.queries.filter((name) => name === "earlier")).toHaveLength(5);
-				const toggle = getByRole(dialog, "switch", { name: "Mark earlier episodes" });
-				expect(toggle.hasAttribute("disabled")).toBe(true);
-				expect(toggle.getAttribute("aria-checked")).toBe("false");
-				press(dialog, "Mark S2·E5 watched");
-				yield* submitted(mounted);
-				expect(mounted.requests).toMatchObject([
-					{ input: { entry: { episodeEntityIds: ["s2e5"] } } },
-				]);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"backfills up to 499 earlier episodes across several pages",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: show,
-				fake: showFake({
-					earlier: {
-						s2e5: [0, 1, 2, 3, 4].map((page) => earlierPage(page, page === 4 ? 99 : 100)),
-					},
-				}),
-			});
-			try {
-				const dialog = yield* openLog(mounted);
 				const submit = yield* Effect.promise(() =>
-					waitFor(() => getByRole(dialog, "button", { name: "Mark 500 episodes watched" })),
+					waitFor(() => getByRole(dialog, "button", { name: "Mark 601 episodes watched" })),
 				);
+				expect(mounted.queries.filter((name) => name === "earlier")).toHaveLength(6);
 				clickRyotElement(submit);
-				yield* submitted(mounted);
-				expect(mounted.queries.filter((name) => name === "earlier")).toHaveLength(5);
-				expect(mounted.requests).toEqual<unknown>([
-					operation({
-						kind: "episodes",
-						when: { kind: "now" },
-						parentEntityId: "entity-1",
-						episodeEntityIds: [
-							...Array.from({ length: 499 }, (_, index) => `s1e${index + 1}`),
-							"s2e5",
-						],
-					}),
+				yield* eventually(() => expect(mounted.requests).toHaveLength(2));
+				const earlier = Array.from({ length: 600 }, (_, index) => `s1e${index + 1}`);
+				expect(mounted.requests).toMatchObject([
+					{ input: { entry: { kind: "episodes", episodeEntityIds: earlier.slice(0, 500) } } },
+					{
+						input: {
+							entry: { kind: "episodes", episodeEntityIds: [...earlier.slice(500), "s2e5"] },
+						},
+					},
 				]);
 			} finally {
 				mounted.view.unmount();

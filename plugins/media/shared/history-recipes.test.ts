@@ -42,6 +42,9 @@ describe("complete activity history recipes", () => {
 			},
 			totals: rows([
 				{
+					episodeTotal: 0,
+					watchedTotal: 0,
+					upcomingTotal: 0,
 					consumedAmount: 0,
 					completionCount: 0,
 					historyEventCount: 0,
@@ -61,6 +64,9 @@ describe("complete activity history recipes", () => {
 						...data,
 						totals: rows([
 							{
+								episodeTotal: 0,
+								watchedTotal: 0,
+								upcomingTotal: 0,
 								consumedAmount: 0,
 								completionCount: 0,
 								historyEventCount: 1,
@@ -97,6 +103,9 @@ describe("complete activity history recipes", () => {
 						},
 						totals: rows([
 							{
+								episodeTotal: 0,
+								watchedTotal: 0,
+								upcomingTotal: 0,
 								consumedAmount: 0,
 								completionCount: 0,
 								historyEventCount: 2,
@@ -131,6 +140,9 @@ describe("complete activity history recipes", () => {
 						},
 						totals: rows([
 							{
+								episodeTotal: 0,
+								watchedTotal: 0,
+								upcomingTotal: 0,
 								consumedAmount: 0,
 								completionCount: 0,
 								historyEventCount: 0,

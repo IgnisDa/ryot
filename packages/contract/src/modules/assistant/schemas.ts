@@ -88,11 +88,7 @@ export const AssistantConversationStatus = Schema.Literals([
 	"failed",
 ]);
 export type AssistantConversationStatus = typeof AssistantConversationStatus.Type;
-export const ASSISTANT_CONVERSATION_TITLE_MAX_LENGTH = 60;
-export const AssistantConversationTitle = Schema.Trim.check(
-	Schema.isMinLength(1),
-	Schema.isMaxLength(ASSISTANT_CONVERSATION_TITLE_MAX_LENGTH),
-);
+export const AssistantConversationTitle = Schema.Trim.check(Schema.isMinLength(1));
 export const AssistantConversation = strictStruct({
 	title: Schema.String,
 	revision: Schema.Int,

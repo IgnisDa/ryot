@@ -10,20 +10,13 @@ export const TwoFactorStatus = Schema.Struct({
 
 export type TwoFactorStatus = typeof TwoFactorStatus.Type;
 
-export const ACCOUNT_NAME_MAX_LENGTH = 100;
-
-export const AccountName = Schema.Trim.check(
-	Schema.isMinLength(1),
-	Schema.isMaxLength(ACCOUNT_NAME_MAX_LENGTH),
-);
-
-export const API_KEY_NAME_MAX_LENGTH = 32;
+export const AccountName = Schema.Trim.check(Schema.isMinLength(1));
 
 export const API_KEY_MAX_EXPIRY_DAYS = 365;
 
 export const CreateApiKeyBody = Schema.Struct({
 	writeAccess: WriteAccess,
-	name: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(API_KEY_NAME_MAX_LENGTH)),
+	name: Schema.Trim.check(Schema.isMinLength(1)),
 	expiresInDays: Schema.NullOr(
 		Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: API_KEY_MAX_EXPIRY_DAYS })),
 	),

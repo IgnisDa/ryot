@@ -1,6 +1,5 @@
 import {
 	type AnswerAssistantQuestionBody,
-	ASSISTANT_CONVERSATION_TITLE_MAX_LENGTH,
 	type AssistantApprovalDecision,
 	AssistantError,
 	AssistantMessagePart,
@@ -50,11 +49,13 @@ const pendingStatus = (
 };
 const interruptedResult: AgentToolResult = { truncated: false, value: { interrupted: true } };
 const fail = (code: AssistantError["reason"]["code"]) => new AssistantError({ reason: { code } });
+/** Characters of the first message a conversation's derived title keeps. */
+const derivedTitleLength = 60;
 export const conversationTitle = (text: string) => {
 	const title = text.replaceAll(/\s+/g, " ").trim();
-	return title.length <= ASSISTANT_CONVERSATION_TITLE_MAX_LENGTH
+	return title.length <= derivedTitleLength
 		? title
-		: `${title.slice(0, ASSISTANT_CONVERSATION_TITLE_MAX_LENGTH - 1).trimEnd()}…`;
+		: `${title.slice(0, derivedTitleLength - 1).trimEnd()}…`;
 };
 export class AssistantRepository extends Context.Service<AssistantRepository>()(
 	"@ryot-app/kernel-backend/modules/assistant/repository/AssistantRepository",

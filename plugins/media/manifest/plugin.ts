@@ -56,12 +56,7 @@ import { MediaUserDataInput, MediaUserDataOutput } from "../shared/media-user-da
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import { mediaPresentationDeclaration } from "../shared/presentation-sources";
-import {
-	ACTIVITY_DETAIL_TEXT_LIMIT,
-	consumedOnSettingKeys,
-	platformSettingKeys,
-	REMEMBERED_LIST_LIMIT,
-} from "../shared/remembered-lists";
+import { consumedOnSettingKeys, platformSettingKeys } from "../shared/remembered-lists";
 import {
 	DEFAULT_UPCOMING_DAYS_AHEAD,
 	MAX_UPCOMING_DAYS_AHEAD,
@@ -258,14 +253,12 @@ const rememberedListSettingField = (input: {
 	type: "array" as const,
 	position: input.position,
 	defaultValue: input.defaults,
-	validation: { maxItems: REMEMBERED_LIST_LIMIT },
 	description: `${input.description} suggested when the user logs ${input.noun} activity.`,
 	items: {
 		hint: input.itemHint,
 		label: input.itemLabel,
 		type: "string" as const,
 		description: "One remembered value.",
-		validation: { maxLength: ACTIVITY_DETAIL_TEXT_LIMIT },
 	},
 });
 

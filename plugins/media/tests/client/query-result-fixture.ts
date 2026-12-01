@@ -50,3 +50,14 @@ export const malformedQueryResult = <Data>() =>
 
 export const transportErrorQueryResult = <Data>() =>
 	errorQueryResult<Data>(new RyotClientError({ reason: "transport" }));
+
+/** The headline totals an episodic activity recipe aggregates over the given coverage rows. */
+export const headlineTotals = (coverage: readonly Record<string, unknown>[]) => {
+	const sum = (key: string) =>
+		coverage.reduce((total, row) => total + (typeof row[key] === "number" ? row[key] : 0), 0);
+	return {
+		episodeTotal: sum("episodeTotal"),
+		watchedTotal: sum("watchedTotal"),
+		upcomingTotal: sum("upcomingTotal"),
+	};
+};

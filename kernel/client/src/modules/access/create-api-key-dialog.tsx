@@ -1,4 +1,3 @@
-import { API_KEY_NAME_MAX_LENGTH } from "@ryot-app/contract/modules/account/schemas";
 import type { WriteAccess } from "@ryot-app/contract/oauth";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
@@ -113,7 +112,6 @@ export function CreateApiKeyDialog(props: {
 							value={name}
 							ref={nameRef}
 							autoComplete="off"
-							maxLength={API_KEY_NAME_MAX_LENGTH}
 							onChange={(event) => setName(event.target.value)}
 							placeholder={t(kernelMessage("client.access.create.name-placeholder"))}
 						/>

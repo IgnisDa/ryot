@@ -1,7 +1,6 @@
 import { Schema, SchemaGetter } from "@ryot-app/plugin-kit/effect";
 
 import { nameCatalog } from "./name-catalog";
-import { ACTIVITY_DETAIL_TEXT_LIMIT } from "./remembered-lists";
 
 const platforms = nameCatalog({
 	names: [
@@ -105,14 +104,8 @@ export const knownGamePlatform = (value: string) => platforms.resolve(value)?.na
 
 /** A platform name, decoded to its catalog spelling. */
 export const GamePlatform = Schema.String.pipe(
-	Schema.decodeTo(
-		Schema.String.pipe(
-			Schema.check(Schema.isMinLength(1)),
-			Schema.check(Schema.isMaxLength(ACTIVITY_DETAIL_TEXT_LIMIT)),
-		),
-		{
-			encode: SchemaGetter.transform((value) => value),
-			decode: SchemaGetter.transform((value) => canonicalGamePlatform(value) ?? ""),
-		},
-	),
+	Schema.decodeTo(Schema.String.pipe(Schema.check(Schema.isMinLength(1))), {
+		encode: SchemaGetter.transform((value) => value),
+		decode: SchemaGetter.transform((value) => canonicalGamePlatform(value) ?? ""),
+	}),
 );

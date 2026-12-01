@@ -1,3 +1,4 @@
+import { readCursorPages } from "@ryot-app/plugin-client-sdk";
 import { Array, Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { createRyotQuery, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
 import { Select } from "@ryot-app/plugin-ui-sdk";
@@ -38,10 +39,30 @@ export const reviewLinksQuery = createRyotQuery<
 	Effect.forEach(
 		Array.chunksOf(input.eventIds, MEDIA_REVIEW_LINK_LIMIT),
 		(eventIds) =>
-			client.data.query(
-				mediaReviewLinksRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
-				{ eventIds },
-			),
+			Effect.gen(function* () {
+				const recipe = mediaReviewLinksRecipe({
+					reference: client.pluginIdentity(PLUGIN_PACKAGE_ID),
+				});
+				let occurrences: MediaReviewLinks["occurrences"] = [];
+				const reviews = yield* readCursorPages((after) =>
+					client.data
+						.query(
+							recipe,
+							{ eventIds },
+							{ pages: { reviews: { after, limit: MEDIA_REVIEW_LINK_LIMIT } } },
+						)
+						.pipe(
+							Effect.map((page) => {
+								occurrences = page.occurrences;
+								return {
+									items: page.reviews,
+									pageInfo: { nextCursor: page.nextReviews, hasMore: page.nextReviews !== null },
+								};
+							}),
+						),
+				);
+				return { occurrences, reviews: reviews.items };
+			}),
 		{ concurrency: 4 },
 	).pipe(
 		Effect.map((chunks) => ({

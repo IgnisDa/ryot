@@ -1087,7 +1087,7 @@ it("edits credits from media, membership from groups, and children under a fixed
 	}
 });
 
-it("declares viewing country, upcoming controls, and bounded where-you-consume and platform lists", () => {
+it("declares viewing country, upcoming controls, and unbounded where-you-consume and platform lists", () => {
 	const fields = new Map(Object.entries(mediaPlugin.userSettingsSchema.fields));
 	const keys = [...Object.values(consumedOnSettingKeys), ...Object.values(platformSettingKeys)];
 	expect(sortBy([...fields.keys()], (key) => key)).toEqual(
@@ -1128,11 +1128,8 @@ it("declares viewing country, upcoming controls, and bounded where-you-consume a
 	}
 	expect(new Set([...fields.values()].map(({ position }) => position)).size).toBe(16);
 	for (const key of keys) {
-		expect(fields.get(key)).toMatchObject({
-			type: "array",
-			validation: { maxItems: 30 },
-			items: { type: "string", validation: { maxLength: 100 } },
-		});
+		expect(fields.get(key)).toMatchObject({ type: "array", items: { type: "string" } });
+		expect(fields.get(key)).not.toHaveProperty("validation");
 	}
 	expect(fields.get("consumedOnVideoGame")).toMatchObject({
 		label: catalogMessage("user-setting.consumed-on.video-game"),

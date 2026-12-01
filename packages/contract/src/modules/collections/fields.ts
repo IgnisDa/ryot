@@ -18,17 +18,14 @@ export const CollectionFieldType = Schema.Literals([
 
 export type CollectionFieldType = typeof CollectionFieldType.Type;
 
-export const collectionFieldLimits = {
-	fields: 50,
-	choices: 100,
-	labelLength: 100,
-	choiceLength: 100,
-	descriptionLength: 500,
-} as const;
-
 const choiceFieldTypes: ReadonlySet<CollectionFieldType> = new Set(["choice", "multi-choice"]);
 
 export const hasCollectionFieldChoices = (type: CollectionFieldType) => choiceFieldTypes.has(type);
+
+const suggestionFieldTypes: ReadonlySet<CollectionFieldType> = new Set(["text", "text-list"]);
+
+export const hasCollectionFieldSuggestions = (type: CollectionFieldType) =>
+	suggestionFieldTypes.has(type);
 
 export const CollectionField = strictStruct({
 	label: Schema.String,
@@ -37,6 +34,7 @@ export const CollectionField = strictStruct({
 	key: Schema.optional(Schema.String),
 	description: Schema.optional(Schema.String),
 	choices: Schema.optional(Schema.Array(Schema.String)),
+	suggestions: Schema.optional(Schema.Array(Schema.String)),
 	defaultValue: Schema.optional(
 		Schema.Union([Schema.String, Schema.Finite, Schema.Boolean, Schema.Array(Schema.String)]),
 	),
@@ -54,11 +52,15 @@ export const reservedCollectionFieldKeys: ReadonlySet<string> = new Set([
 	"constructor",
 ]);
 
-const textListItem = {
-	type: "string",
+const suggestionsOf = (field: KeyedCollectionField) =>
+	field.suggestions === undefined ? {} : { suggestions: field.suggestions };
+
+const textListItem = (field: KeyedCollectionField) => ({
 	description: "Item",
+	type: "string" as const,
+	...suggestionsOf(field),
 	label: kernelMessage("definition.property.item"),
-} as const;
+});
 
 const stringDefault = (value: CollectionField["defaultValue"]) =>
 	typeof value === "string" ? { defaultValue: value } : {};
@@ -84,12 +86,17 @@ const fieldProperties: Record<
 	(field: KeyedCollectionField, base: ReturnType<typeof fieldBase>) => AppPropertyDefinition
 > = {
 	date: (field, base) => ({ ...base, type: "date", ...stringDefault(field.defaultValue) }),
-	text: (field, base) => ({ ...base, type: "string", ...stringDefault(field.defaultValue) }),
 	datetime: (field, base) => ({ ...base, type: "datetime", ...stringDefault(field.defaultValue) }),
+	text: (field, base) => ({
+		...base,
+		type: "string",
+		...suggestionsOf(field),
+		...stringDefault(field.defaultValue),
+	}),
 	"text-list": (field, base) => ({
 		...base,
 		type: "array",
-		items: textListItem,
+		items: textListItem(field),
 		...stringArrayDefault(field.defaultValue),
 	}),
 	choice: (field, base) => ({
@@ -139,38 +146,45 @@ export const normalizeCollectionField = (field: CollectionField): CollectionFiel
 		...(field.choices === undefined
 			? {}
 			: { choices: field.choices.map((choice) => choice.trim()) }),
+		...(field.suggestions === undefined
+			? {}
+			: { suggestions: field.suggestions.map((suggestion) => suggestion.trim()) }),
 		...(field.defaultValue === undefined ? {} : { defaultValue: field.defaultValue }),
 	};
 };
 
+/** Issues of a list of distinct non-blank values, which `required` lists need and others may omit. */
+const listIssues = (
+	values: undefined | ReadonlyArray<string>,
+	rule: "absent" | "optional" | "required",
+	path: (...segments: ReadonlyArray<string>) => ReadonlyArray<string>,
+) => {
+	if (values === undefined) {
+		return rule === "required" ? [path()] : [];
+	}
+	if (rule === "absent" || values.length === 0 || new Set(values).size !== values.length) {
+		return [path()];
+	}
+	return values.flatMap((value, index) => (value === "" ? [path(String(index))] : []));
+};
+
 const collectionFieldIssues = (field: CollectionField, index: number) => {
-	const path = (...segments: ReadonlyArray<string>) => ["fields", String(index), ...segments];
-	const issues: Array<ReadonlyArray<string>> = [];
-	if (field.label === "" || field.label.length > collectionFieldLimits.labelLength) {
-		issues.push(path("label"));
-	}
-	if ((field.description?.length ?? 0) > collectionFieldLimits.descriptionLength) {
-		issues.push(path("description"));
-	}
-	const choices = field.choices;
-	if (hasCollectionFieldChoices(field.type)) {
-		if (
-			!choices ||
-			choices.length === 0 ||
-			choices.length > collectionFieldLimits.choices ||
-			new Set(choices).size !== choices.length
-		) {
-			issues.push(path("choices"));
-		}
-		for (const [choiceIndex, choice] of (choices ?? []).entries()) {
-			if (choice === "" || choice.length > collectionFieldLimits.choiceLength) {
-				issues.push(path("choices", String(choiceIndex)));
-			}
-		}
-	} else if (choices !== undefined) {
-		issues.push(path("choices"));
-	}
-	return issues;
+	const path =
+		(...head: ReadonlyArray<string>) =>
+		(...segments: ReadonlyArray<string>) => ["fields", String(index), ...head, ...segments];
+	return [
+		...(field.label === "" ? [path("label")()] : []),
+		...listIssues(
+			field.choices,
+			hasCollectionFieldChoices(field.type) ? "required" : "absent",
+			path("choices"),
+		),
+		...listIssues(
+			field.suggestions,
+			hasCollectionFieldSuggestions(field.type) ? "optional" : "absent",
+			path("suggestions"),
+		),
+	];
 };
 
 const collectionFieldDefaultIssues = (field: KeyedCollectionField, index: number) => {
@@ -188,8 +202,7 @@ export const keyedCollectionFieldIssues = (
 	fields: ReadonlyArray<KeyedCollectionField>,
 	isAcceptedKey: (key: string) => boolean = () => true,
 ) => {
-	const issues: Array<ReadonlyArray<string>> =
-		fields.length > collectionFieldLimits.fields ? [["fields"]] : [];
+	const issues: Array<ReadonlyArray<string>> = [];
 	const keys = new Set<string>();
 	for (const [index, field] of fields.entries()) {
 		issues.push(...collectionFieldIssues(field, index));
@@ -214,7 +227,10 @@ const isNormalizedCollectionField = (field: KeyedCollectionField) => {
 	return (
 		normalized.label === field.label &&
 		normalized.description === field.description &&
-		(normalized.choices ?? []).every((choice, index) => choice === field.choices?.[index])
+		(normalized.choices ?? []).every((choice, index) => choice === field.choices?.[index]) &&
+		(normalized.suggestions ?? []).every(
+			(suggestion, index) => suggestion === field.suggestions?.[index],
+		)
 	);
 };
 

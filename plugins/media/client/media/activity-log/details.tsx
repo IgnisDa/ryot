@@ -14,11 +14,8 @@ import {
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import {
-	ACTIVITY_DETAIL_TEXT_LIMIT,
-	CONSUMED_ON_SOURCES_LIMIT,
+	rememberedDetailSuggestions,
 	rememberedListSettingKey,
-	rememberedSuggestions,
-	uniqueIgnoringCase,
 } from "../../../shared/remembered-lists";
 import { useMediaCopy } from "../../messages";
 import { completionExtentChoices } from "../activity-details";
@@ -98,14 +95,14 @@ export function ActivityDetailFields(props: {
 						{...control}
 						maxItems={1}
 						values={draft.platform}
-						maxLength={ACTIVITY_DETAIL_TEXT_LIMIT}
 						removeIcon={<AppIcon name="x" size={14} />}
 						placeholder={text("log.platform.placeholder")}
 						onChange={(platform) => props.onChange({ platform })}
-						suggestions={uniqueIgnoringCase([
-							...context.releasePlatforms,
-							...rememberedSuggestions(remembered("platform"), context.platforms),
-						])}
+						suggestions={rememberedDetailSuggestions({
+							history: context.platforms,
+							catalog: context.releasePlatforms,
+							remembered: remembered("platform"),
+						})}
 					/>
 				)}
 			</Field>
@@ -120,14 +117,15 @@ export function ActivityDetailFields(props: {
 					<TagInput
 						{...control}
 						values={draft.consumedOn}
-						maxItems={CONSUMED_ON_SOURCES_LIMIT}
-						maxLength={ACTIVITY_DETAIL_TEXT_LIMIT}
 						removeIcon={<AppIcon name="x" size={14} />}
 						onChange={(consumedOn) => props.onChange({ consumedOn })}
-						suggestions={rememberedSuggestions(remembered("consumedOn"), context.consumedOn)}
 						placeholder={
 							storefront ? text("log.storefront.placeholder") : text("log.source.placeholder")
 						}
+						suggestions={rememberedDetailSuggestions({
+							history: context.consumedOn,
+							remembered: remembered("consumedOn"),
+						})}
 					/>
 				)}
 			</Field>
