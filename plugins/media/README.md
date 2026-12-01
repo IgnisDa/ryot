@@ -764,9 +764,11 @@ entityProperties }` over its history schemas. `entityProperties` names what the 
 `airingAt`, `publishDate` and `episodeNumber`. An episode with a parent session belongs to the parent's
 fold, and a sessionless special to its own.
 
-`backend/media-fold.sandbox.ts` reads the subject, its history and, for a Show or Podcast, its required
-episodes through the static recipes in `backend/fold/recipes.ts`, routing events with
-`foldSubjectEventPredicate`. `backend/fold/history.ts` derives automatic completions and
+`backend/media-fold.sandbox.ts` reads, once per run and for all its subjects, the subjects, their
+library links and summaries, and for replaying subjects their histories (packed into pages by event
+count) and, where the replay judges a coverage completion, a Show's or Podcast's required episodes,
+through the static recipes in `backend/fold/recipes.ts`, routing events with
+`foldSubjectEventPredicate`; incremental reads stay per subject. `backend/fold/history.ts` derives automatic completions and
 `backend/fold/consumption.ts` allocates consumption contributions. Each run returns the completions to
 change, one contribution per consumption event with its `consumption` rollup row, the library summary
 of each `in-media-library` link, and the fold's value.

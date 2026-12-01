@@ -154,16 +154,19 @@ export default defineScript({
   output: FoldOutput,
   run: foldSubjects({
     value: ExerciseRecordsValue,
-    replay: ({ subjectEntityId }, host) => replay(subjectEntityId, host),
+    load: ({ replaying }, host) => readSets(replaying, host),
+    replay: ({ subjectEntityId }, host, sets) => replay(sets.get(subjectEntityId) ?? []),
     update: ({ value, changes, subjectEntityId }, host) =>
       update(value, changes, subjectEntityId, host),
   }),
 });
 ```
 
-`foldSubjects({ value, replay, update })` from `@ryot-app/plugin-backend-sdk/folds` decodes each
-stored and absorbed value with `value`, failing the run on one that does not decode. It calls
-`replay` when there is no value or `changes` is `null`, and `update` otherwise. `absorbed` holds the
+`foldSubjects({ value, load, replay, update })` from `@ryot-app/plugin-backend-sdk/folds` decodes each
+stored and absorbed value with `value`, failing the run on one that does not decode. It calls `load`
+once per run with `{ subjectEntityIds, replaying }`, where `replaying` holds the decoded subjects that
+replay, and passes its result to every handler. It calls `replay` when there is no value or `changes`
+is `null`, and `update` otherwise. `absorbed` holds the
 values of subjects merged or restored into this one, with `ids` mapping their old entity and event
 IDs to new ones.
 
@@ -179,10 +182,16 @@ IDs to new ones.
 
 - Incremental results must equal a full replay of the same history, so keep in `value` what an
   update needs to resume.
-- Read history with `foldSubjectEventPredicate(event, { subject, eventSchemaSlugs, folds })` and
+- Read history with `foldSubjectEventPredicate(event, { subjects, eventSchemaSlugs, folds })` and
   `foldEventImageSelection(event, entity)` from `@ryot-app/plugin-kit/ryotql`. They route and shape
-  events as the kernel does (ISO UTC timestamps). Use them in a static recipe with bounds as
-  parameters.
+  events as the kernel does (ISO UTC timestamps). Use them in a static recipe with the subject list
+  and bounds as parameters. A read over several subjects also selects
+  `foldEventSubjectSelection(event, folds)`, and `foldSubjectRows(subjectEntityIds, rows)` from
+  `@ryot-app/plugin-backend-sdk/ryotql` groups its rows under each subject they belong to.
+- Do not page one query over every subject: each page would scan every subject's events again. Count
+  each replaying subject's events in one query, then pass the counts to `readFoldSubjects` from
+  `@ryot-app/plugin-backend-sdk/folds`. It reads together the subjects whose rows share a page, and
+  alone each with more than a page.
 
 ### Time-dependent results
 

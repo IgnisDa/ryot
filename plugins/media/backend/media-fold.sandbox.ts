@@ -1,14 +1,20 @@
 import { readAllPages, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Array, Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	type FoldEventChange,
 	FoldInput,
 	FoldOutput,
+	type FoldRun,
 	foldSubjects,
 	type FoldValueResult,
+	readFoldSubjects,
 } from "@ryot-app/plugin-backend-sdk/folds";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
+import {
+	executeRyotqlRecipe,
+	foldSubjectRows,
+	type Recipe,
+} from "@ryot-app/plugin-backend-sdk/ryotql";
 
 import { consumptionEventSlugs } from "../shared/consumption-projection";
 import {
@@ -18,12 +24,13 @@ import {
 	librarySummarySourceRecipe,
 } from "../shared/library-summary";
 import { absorbFoldValues, MediaFoldValue } from "./fold/history";
-import { foldMediaHistory } from "./fold/incremental";
+import { foldMediaHistory, replayReadsInventory } from "./fold/incremental";
 import {
 	mediaFoldEpisodicRecipes,
 	mediaFoldEventsRecipe,
 	mediaFoldLibraryLinksRecipe,
-	mediaFoldSubjectRecipe,
+	mediaFoldSubjectsRecipe,
+	pageSize,
 } from "./fold/recipes";
 import { MediaSandboxError } from "./lib/failures";
 
@@ -34,6 +41,135 @@ export const manifest = defineManifest({
 });
 
 const terminalStatuses = new Set(["ended", "canceled", "cancelled"]);
+
+type EventFilter = {
+	readonly from?: string;
+	readonly until?: string;
+	readonly entityId?: string;
+	readonly runs?: ReadonlyArray<string>;
+	readonly slugs?: ReadonlyArray<string>;
+};
+
+const eventsPage = (
+	host: ScriptHost,
+	subjectEntityIds: ReadonlyArray<string>,
+	filter: EventFilter,
+	after: string | undefined,
+) =>
+	executeRyotqlRecipe(
+		host.executeRyotql,
+		mediaFoldEventsRecipe,
+		{ ...filter, subjectEntityIds },
+		{ pages: { events: { after } } },
+	);
+
+type Subject = Recipe.Success<typeof mediaFoldSubjectsRecipe>[number];
+
+const episodicOf = ({ entitySchemaSlug }: Subject) =>
+	mediaFoldEpisodicRecipes.find(({ config }) => config.parentSchemaSlug === entitySchemaSlug);
+
+const historySubject = (subject: Subject) => ({
+	id: subject.id,
+	episodic: episodicOf(subject) !== undefined,
+	terminal:
+		subject.productionStatus !== null &&
+		terminalStatuses.has(subject.productionStatus.trim().toLowerCase()),
+});
+
+const subjectInventory = (
+	host: ScriptHost,
+	episodic: (typeof mediaFoldEpisodicRecipes)[number],
+	subjectEntityId: string,
+) =>
+	readAllPages((after) =>
+		executeRyotqlRecipe(
+			host.executeRyotql,
+			episodic.inventory,
+			{ subjectEntityId },
+			{ pages: { episodes: { after } } },
+		),
+	).pipe(Effect.map((episodes) => episodes.map(({ id }) => id)));
+
+/**
+ * The run's subjects, every subject's library links and summary, and for those that replay their
+ * histories and, where the replay reads it, their episode inventories.
+ */
+const loadRun = ({ replaying, subjectEntityIds }: FoldRun<MediaFoldValue>, host: ScriptHost) =>
+	Effect.gen(function* () {
+		const rows = yield* executeRyotqlRecipe(host.executeRyotql, mediaFoldSubjectsRecipe, {
+			subjectEntityIds,
+			replaying: replaying.map(({ subjectEntityId }) => subjectEntityId),
+		});
+		const subjects = new Map(rows.map((row) => [row.id, row]));
+		const history = yield* readFoldSubjects({
+			pageSize,
+			loadPage: (ids, after) => eventsPage(host, ids, {}, after),
+			counts: rows.map(({ id, events }) => ({ id, count: events })),
+		});
+		const links = Array.groupBy(
+			yield* readAllPages((after) =>
+				executeRyotqlRecipe(
+					host.executeRyotql,
+					mediaFoldLibraryLinksRecipe,
+					{ subjectEntityIds },
+					{ pages: { links: { after } } },
+				),
+			),
+			({ subjectEntityId }) => subjectEntityId,
+		);
+		const kinds = new Map<ReturnType<typeof librarySummaryKind>, ReadonlyArray<string>>();
+		for (const { id, entitySchemaSlug } of rows) {
+			if (Object.hasOwn(links, id)) {
+				const kind = librarySummaryKind(entitySchemaSlug);
+				kinds.set(kind, [...(kinds.get(kind) ?? []), id]);
+			}
+		}
+		const summaries = yield* Effect.forEach([...kinds], ([kind, entityIds]) =>
+			executeRyotqlRecipe(host.executeRyotql, librarySummarySourceRecipe({ kind }), { entityIds }),
+		);
+		const judging = yield* Effect.filter(replaying, ({ value, absorbed, subjectEntityId }) => {
+			const subject = subjects.get(subjectEntityId);
+			if (subject === undefined || episodicOf(subject) === undefined) {
+				return Effect.succeed(false);
+			}
+			const { renameId, value: previous } = absorbFoldValues(
+				value ?? { occurrences: [] },
+				absorbed,
+			);
+			return replayReadsInventory(
+				{ renameId, previous, subject: historySubject(subject) },
+				history.get(subjectEntityId) ?? [],
+			);
+		});
+		const inventories = new Map<string, ReadonlyArray<string>>();
+		for (const episodic of mediaFoldEpisodicRecipes) {
+			const ids = judging.flatMap(({ subjectEntityId }) => {
+				const subject = subjects.get(subjectEntityId);
+				return subject !== undefined && episodicOf(subject) === episodic ? [subjectEntityId] : [];
+			});
+			if (ids.length > 0) {
+				for (const { id, episodes } of yield* executeRyotqlRecipe(
+					host.executeRyotql,
+					episodic.inventories,
+					{ subjectEntityIds: ids },
+				)) {
+					inventories.set(
+						id,
+						episodes.pageInfo.hasMore
+							? yield* subjectInventory(host, episodic, id)
+							: episodes.items.map((episode) => episode.id),
+					);
+				}
+			}
+		}
+		return {
+			links,
+			history,
+			subjects,
+			inventories,
+			summaries: new Map(summaries.flat().map((summary) => [summary.id, summary])),
+		};
+	});
 
 const foldSubject = (
 	input: {
@@ -46,55 +182,45 @@ const foldSubject = (
 		}>;
 	},
 	host: ScriptHost,
+	run: Effect.Success<ReturnType<typeof loadRun>>,
 ) =>
 	Effect.gen(function* () {
 		const subjectEntityId = input.subjectEntityId;
-		const subject = yield* executeRyotqlRecipe(host.executeRyotql, mediaFoldSubjectRecipe, {
-			subjectEntityId,
-		});
+		const subject = run.subjects.get(subjectEntityId);
 		if (!subject) {
 			return yield* new MediaSandboxError({ message: "Fold subject is unavailable" });
 		}
-		const events = (filter: {
-			readonly from?: string;
-			readonly until?: string;
-			readonly entityId?: string;
-			readonly runs?: ReadonlyArray<string>;
-			readonly slugs?: ReadonlyArray<string>;
-		}) =>
-			readAllPages((after) =>
-				executeRyotqlRecipe(
-					host.executeRyotql,
-					mediaFoldEventsRecipe,
-					{ ...filter, subjectEntityId },
-					{ pages: { events: { after } } },
-				),
+		const ownRows = <Row extends Parameters<typeof foldSubjectRows>[1][number]>(
+			rows: ReadonlyArray<Row>,
+		) => foldSubjectRows([subjectEntityId], rows).get(subjectEntityId) ?? [];
+		const events = (filter: EventFilter) =>
+			readAllPages((after) => eventsPage(host, [subjectEntityId], filter, after)).pipe(
+				Effect.map(ownRows),
 			);
-		const episodic = mediaFoldEpisodicRecipes.find(
-			({ config }) => config.parentSchemaSlug === subject.entitySchemaSlug,
-		);
-		const productionStatus = subject.properties["productionStatus"];
+		const episodic = episodicOf(subject);
 		const { renameId, value: previous } = absorbFoldValues(
 			input.value ?? { occurrences: [] },
 			input.absorbed,
 		);
+		const inventory = run.inventories.get(subjectEntityId);
 		const derived = yield* foldMediaHistory({
 			previous,
 			renameId,
 			changes: input.changes,
-			subject: {
-				id: subjectEntityId,
-				episodic: episodic !== undefined,
-				terminal:
-					typeof productionStatus === "string" &&
-					terminalStatuses.has(productionStatus.trim().toLowerCase()),
-			},
+			subject: historySubject(subject),
 			reads: {
-				history: events({}),
 				runs: ({ runs, entityId }) => events({ runs, entityId, slugs: consumptionEventSlugs }),
 				completions: ({ until, entityId }) => events({ until, entityId, slugs: ["complete"] }),
+				history:
+					input.changes === null
+						? Effect.succeed(run.history.get(subjectEntityId) ?? [])
+						: events({}),
 				entity: ({ from, entityId }) =>
 					events({ entityId, slugs: consumptionEventSlugs, ...(from === null ? {} : { from }) }),
+				inventory:
+					inventory !== undefined || episodic === undefined
+						? Effect.succeed(inventory ?? [])
+						: subjectInventory(host, episodic, subjectEntityId),
 				uncovered: ({ excluded }) =>
 					episodic === undefined
 						? Effect.succeed(true)
@@ -106,33 +232,12 @@ const foldSubject = (
 					executeRyotqlRecipe(
 						host.executeRyotql,
 						mediaFoldEventsRecipe,
-						{ from, excluded, subjectEntityId, slugs: consumptionEventSlugs },
+						{ from, excluded, slugs: consumptionEventSlugs, subjectEntityIds: [subjectEntityId] },
 						{ pages: { events: { limit } } },
-					).pipe(Effect.map(({ items }) => items)),
-				inventory:
-					episodic === undefined
-						? Effect.succeed([])
-						: readAllPages((after) =>
-								executeRyotqlRecipe(
-									host.executeRyotql,
-									episodic.inventory,
-									{ subjectEntityId },
-									{ pages: { episodes: { after } } },
-								),
-							).pipe(Effect.map((episodes) => episodes.map(({ id }) => id))),
+					).pipe(Effect.map(({ items }) => ownRows(items))),
 			},
 		});
-		const links = yield* executeRyotqlRecipe(host.executeRyotql, mediaFoldLibraryLinksRecipe, {
-			subjectEntityId,
-		});
-		const [summary] =
-			links.length === 0
-				? []
-				: yield* executeRyotqlRecipe(
-						host.executeRyotql,
-						librarySummarySourceRecipe({ kind: librarySummaryKind(subject.entitySchemaSlug) }),
-						{ entityIds: [subjectEntityId] },
-					);
+		const summary = run.summaries.get(subjectEntityId);
 		const properties = summary
 			? librarySummaryProperties(summary)
 			: { lifecycleState: "untracked" };
@@ -142,7 +247,10 @@ const foldSubject = (
 			value: derived.value,
 			changes: derived.changes,
 			events: derived.contributions,
-			relationships: links.map((relationshipId) => ({ properties, relationshipId })),
+			relationships: (run.links[subjectEntityId] ?? []).map(({ id }) => ({
+				properties,
+				relationshipId: id,
+			})),
 		} satisfies FoldValueResult<MediaFoldValue>;
 	});
 
@@ -151,8 +259,9 @@ export default defineScript({
 	input: FoldInput,
 	output: FoldOutput,
 	run: foldSubjects({
+		load: loadRun,
 		update: foldSubject,
 		value: MediaFoldValue,
-		replay: (subject, host) => foldSubject({ ...subject, changes: null }, host),
+		replay: (subject, host, run) => foldSubject({ ...subject, changes: null }, host, run),
 	}),
 });

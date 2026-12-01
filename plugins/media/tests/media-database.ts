@@ -183,11 +183,12 @@ export const insertEpisodicTitle = (
 		readonly season?: number;
 		readonly airingAt?: Date;
 	}>,
+	properties: Record<string, unknown> = {},
 ) =>
 	Effect.gen(function* () {
 		const seasons = [...new Set(items.map(({ season }) => season ?? 1))];
 		yield* insertEntities([
-			{ id: parent, slug: kind },
+			{ id: parent, slug: kind, properties },
 			...(kind === "show"
 				? seasons.map((season) => ({
 						slug: "show-season",

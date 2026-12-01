@@ -31,10 +31,12 @@ not fit fail the fold.
 - `changes`: at most 500 `EventChange` items naming existing entities. These fold-owned events skip
   before-policies and after-hooks.
 
-`foldSubjects` (`@ryot-app/plugin-backend-sdk/folds`) builds a run from `replay` and `update` handlers
-and a value schema that decodes stored values strictly. `foldSubjectEventPredicate` and
-`foldEventImageSelection` (`@ryot-app/ryotql-recipes/fold-events`) read a subject's events with the
-kernel's routing and image shape.
+`foldSubjects` (`@ryot-app/plugin-backend-sdk/folds`) builds a run from a `load` that reads once for
+the run's subjects, `replay` and `update` handlers, and a value schema that decodes stored values
+strictly. `foldSubjectEventPredicate` and `foldEventImageSelection`
+(`@ryot-app/ryotql-recipes/fold-events`) read a list of subjects' events with the kernel's routing and
+image shape; `foldEventSubjectSelection` and `foldSubjectRows` group them by subject, and
+`readFoldSubjects` packs subjects into pages by their event counts.
 
 With a change list the fold returns only outputs that changed; the kernel deletes the outputs of
 deleted events and departed links, upserts the rest, and skips unchanged rows. A returned event output

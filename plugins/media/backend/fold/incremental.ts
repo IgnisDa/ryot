@@ -84,18 +84,41 @@ const recordedOf = (events: Iterable<HistoryEvent>) => {
 	return recorded;
 };
 
+const deriveReplay = <E, R>(
+	{ subject, previous, renameId }: Omit<HistoryInput<E, R>, "reads">,
+	events: ReadonlyArray<HistoryEvent>,
+	inventory: MediaHistoryReads<E, R>["inventory"],
+) =>
+	deriveHistory({
+		events,
+		subject,
+		previous,
+		inventory,
+		recorded: recordedOf(events),
+		...(renameId === undefined ? {} : { renameId }),
+	});
+
+/** Whether replaying `events` judges a coverage completion, so that it reads the inventory. */
+export const replayReadsInventory = Effect.fn("replayReadsInventory")(function* (
+	input: Omit<HistoryInput<never, never>, "reads">,
+	events: ReadonlyArray<HistoryEvent>,
+) {
+	let read = false;
+	yield* deriveReplay(
+		input,
+		events,
+		Effect.sync(() => {
+			read = true;
+			return [];
+		}),
+	);
+	return read;
+});
+
 export const replayMediaHistory = Effect.fn("replayMediaHistory")(function* <E, R>(
 	input: HistoryInput<E, R>,
 ) {
-	const events = yield* input.reads.history;
-	const derived = yield* deriveHistory({
-		events,
-		subject: input.subject,
-		previous: input.previous,
-		recorded: recordedOf(events),
-		inventory: input.reads.inventory,
-		...(input.renameId === undefined ? {} : { renameId: input.renameId }),
-	});
+	const derived = yield* deriveReplay(input, yield* input.reads.history, input.reads.inventory);
 	return {
 		value: derived.value,
 		changes: derived.changes,

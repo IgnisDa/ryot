@@ -4,8 +4,10 @@ import {
 	ascending,
 	coalesce,
 	column,
+	count,
 	defineRecipe,
 	eq,
+	foldEventSubjectSelection,
 	foldSubjectEventPredicate,
 	gt,
 	gte,
@@ -16,6 +18,7 @@ import {
 	lte,
 	not,
 	or,
+	type ParameterExpression,
 	parameters,
 	type Predicate,
 	propertyDate,
@@ -40,7 +43,7 @@ import {
 	personalBestTypes,
 } from "./workout-records";
 
-const workoutRecordPageSize = 100;
+export const workoutRecordPageSize = 100;
 const unorderedLast = 2147483647;
 
 /** Sets after `from` whose personal-best candidate may lie in one of `bounds`; callers recheck by kind. */
@@ -84,8 +87,30 @@ const exerciseParameter = {
 	label: catalogMessage("query-parameter.exercise"),
 } as const;
 
-const recordRows = (exerciseId: ScalarExpression, range?: Predicate) =>
+const recordSelection = {
+	id: selectedField(column(event, "id"), EventId),
+	occurredAt: selectedField(column(event, "occurredAt"), IsoDateString),
+	sessionEntityId: selectedField(column(event, "sessionEntityId"), Schema.String),
+	reps: selectedField(propertyNumber(event, "reps"), Schema.NullOr(Schema.Finite)),
+	exerciseKind: selectedField(propertyText(event, "exerciseKind"), exerciseKindSchema),
+	weight: selectedField(propertyNumber(event, "weight"), Schema.NullOr(Schema.Finite)),
+	setOrder: selectedField(propertyNumber(event, "setOrder"), Schema.NullOr(Schema.Finite)),
+	duration: selectedField(propertyNumber(event, "duration"), Schema.NullOr(Schema.Finite)),
+	distance: selectedField(propertyNumber(event, "distance"), Schema.NullOr(Schema.Finite)),
+	startedAt: selectedField(propertyDate(workout, "startedAt"), Schema.NullOr(IsoDateString)),
+	exerciseOrder: selectedField(
+		propertyNumber(event, "exerciseOrder"),
+		Schema.NullOr(Schema.Finite),
+	),
+};
+
+const recordRows = <Selection extends typeof recordSelection>(
+	exerciseIds: ParameterExpression | readonly ScalarExpression[],
+	selection: Selection,
+	range?: Predicate,
+) =>
 	selectedRows(event, {
+		selection,
 		limit: workoutRecordPageSize,
 		joins: [
 			join("inner", exercise, eq(column(event, "entityId"), column(exercise, "id"))),
@@ -105,37 +130,68 @@ const recordRows = (exerciseId: ScalarExpression, range?: Predicate) =>
 			schemaOwnerPredicate(workout, "entitySchemaPluginId", self),
 			foldSubjectEventPredicate(event, {
 				folds: fitnessFolds,
-				subject: exerciseId,
+				subjects: exerciseIds,
 				eventSchemaSlugs: exerciseFoldEventSchemaSlugs,
 			}),
 			eq(column(exercise, "entitySchemaSlug"), literal("exercise")),
 			eq(column(workout, "entitySchemaSlug"), literal("workout")),
 			...(range === undefined ? [] : [range]),
 		),
-		selection: {
-			id: selectedField(column(event, "id"), EventId),
-			occurredAt: selectedField(column(event, "occurredAt"), IsoDateString),
-			sessionEntityId: selectedField(column(event, "sessionEntityId"), Schema.String),
-			reps: selectedField(propertyNumber(event, "reps"), Schema.NullOr(Schema.Finite)),
-			exerciseKind: selectedField(propertyText(event, "exerciseKind"), exerciseKindSchema),
-			weight: selectedField(propertyNumber(event, "weight"), Schema.NullOr(Schema.Finite)),
-			setOrder: selectedField(propertyNumber(event, "setOrder"), Schema.NullOr(Schema.Finite)),
-			duration: selectedField(propertyNumber(event, "duration"), Schema.NullOr(Schema.Finite)),
-			distance: selectedField(propertyNumber(event, "distance"), Schema.NullOr(Schema.Finite)),
-			startedAt: selectedField(propertyDate(workout, "startedAt"), Schema.NullOr(IsoDateString)),
-			exerciseOrder: selectedField(
-				propertyNumber(event, "exerciseOrder"),
-				Schema.NullOr(Schema.Finite),
-			),
-		},
 	});
 
+const exercisesParameter = {
+	type: "array",
+	validation: { required: true },
+	description: "Exercise Ids for this selection",
+	label: catalogMessage("query-parameter.exercises"),
+	items: {
+		type: "string",
+		description: "Exercise Id",
+		label: catalogMessage("query-parameter.exercise"),
+	},
+} as const;
+
+/** How many sets each exercise has, an upper bound on what `workoutRecordsRecipe` reads of it. */
+export const workoutRecordCountsRecipe = (() => {
+	const inputParameters = parameters({ fields: { exerciseIds: exercisesParameter } });
+	return defineRecipe({
+		parameters: inputParameters.schema,
+		map: ({ exercises }) => Result.succeed(exercises.items),
+		queries: {
+			exercises: selectedRows(exercise, {
+				limit: workoutRecordPageSize,
+				orderBy: [ascending(column(exercise, "id"))],
+				where: inArray(column(exercise, "id"), inputParameters.list("exerciseIds")),
+				selection: {
+					id: selectedField(column(exercise, "id"), Schema.String),
+					count: selectedField(
+						count(event, {
+							where: foldSubjectEventPredicate(event, {
+								folds: fitnessFolds,
+								subjects: [column(exercise, "id")],
+								eventSchemaSlugs: exerciseFoldEventSchemaSlugs,
+							}),
+						}),
+						Schema.Int,
+					),
+				},
+			}),
+		},
+	});
+})();
+
+/** The exercises' sets, each with the exercises it belongs to, in record order and pages of up to 100. */
 export const workoutRecordsRecipe = (() => {
-	const inputParameters = parameters({ fields: { exerciseId: exerciseParameter } });
+	const inputParameters = parameters({ fields: { exerciseIds: exercisesParameter } });
 	return defineRecipe({
 		parameters: inputParameters.schema,
 		map: ({ records }) => Result.succeed(records),
-		queries: { records: recordRows(inputParameters.value("exerciseId")) },
+		queries: {
+			records: recordRows(inputParameters.list("exerciseIds"), {
+				...recordSelection,
+				...foldEventSubjectSelection(event, fitnessFolds),
+			}),
+		},
 	});
 })();
 
@@ -191,7 +247,8 @@ export const workoutRecordRangeRecipe = (() => {
 		map: ({ records }) => Result.succeed(records),
 		queries: {
 			records: recordRows(
-				inputParameters.value("exerciseId"),
+				[inputParameters.value("exerciseId")],
+				recordSelection,
 				and(
 					gte(column(event, "occurredAt"), inputParameters.value("from")),
 					inputParameters.whenSet(
@@ -212,7 +269,7 @@ export const workoutRecordRangeRecipe = (() => {
 	});
 })();
 
-export type WorkoutRecordSet = Recipe.Success<typeof workoutRecordsRecipe>["items"][number];
+export type WorkoutRecordSet = Recipe.Success<typeof workoutRecordRangeRecipe>["items"][number];
 
 export const WorkoutRecordPosition = Schema.Tuple([
 	Schema.String,

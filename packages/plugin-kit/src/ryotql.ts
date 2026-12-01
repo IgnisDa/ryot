@@ -20,17 +20,12 @@ export {
 	reportingTimeZone,
 } from "@ryot-app/ryotql/authoring";
 export {
-	type FoldDeclarations,
-	foldEventImageSelection,
-	foldSubjectEventPredicate,
-} from "@ryot-app/ryotql-recipes/fold-events";
-
-export {
 	eventIsAfter,
 	latestEventField,
 	eventOrderAscending,
 	eventOrderDescending,
 } from "@ryot-app/ryotql-recipes/event-expressions";
+
 export {
 	property,
 	propertyDate,
@@ -39,6 +34,12 @@ export {
 	propertyNumber,
 	propertyBoolean,
 } from "@ryot-app/ryotql-recipes/properties";
+export {
+	type FoldDeclarations,
+	foldEventImageSelection,
+	foldSubjectEventPredicate,
+	foldEventSubjectSelection,
+} from "@ryot-app/ryotql-recipes/fold-events";
 export type {
 	Join,
 	OrderBy,
@@ -51,6 +52,7 @@ export type {
 	FieldSelection,
 	ScalarExpression,
 	AggregateOrdering,
+	ParameterExpression,
 } from "@ryot-app/contract/modules/ryotql/authored";
 
 export {

@@ -396,8 +396,9 @@ belongs to the [kernel client](../../kernel/client/README.md#ios-live-activities
   every set; `backend/exercise-records.ts` updates from a change list instead, keeping the bests
   before the earliest change and reading only later sets whose candidate lies between the maximum
   there and the largest changed candidate (none when no changed set sets a best). It replays when an
-  added set's workout is missing. Both reads are static recipes in `shared/workout-record-recipes.ts`
-  routed by `foldSubjectEventPredicate`. A value stays visible while its revision is active; pending
+  added set's workout is missing. A run counts the sets of its replaying exercises and reads them
+  packed into pages. Both reads are static recipes in `shared/workout-record-recipes.ts` routed by
+  `foldSubjectEventPredicate`. A value stays visible while its revision is active; pending
   or failed status is shown until processing finishes.
 
 Domain recipes author static documents with typed flat parameters. Factories configure plugin

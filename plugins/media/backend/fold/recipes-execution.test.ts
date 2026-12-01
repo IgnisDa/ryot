@@ -5,6 +5,7 @@ import { PluginRevisionId } from "@ryot-app/contract/schema/brands";
 import { RyotQLService } from "@ryot-app/kernel-backend/modules/ryotql/service";
 import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
 import * as tables from "@ryot-app/kernel-backend/schema/tables/combined";
+import { foldSubjectRows } from "@ryot-app/plugin-backend-sdk/ryotql";
 import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Result } from "effect";
@@ -69,9 +70,9 @@ const seed = Effect.gen(function* () {
 });
 
 const ids = (
-	argumentsValue: Omit<Recipe.Arguments<typeof mediaFoldEventsRecipe>, "subjectEntityId">,
+	argumentsValue: Omit<Recipe.Arguments<typeof mediaFoldEventsRecipe>, "subjectEntityIds">,
 ) =>
-	read({ ...argumentsValue, subjectEntityId: "show" }).pipe(
+	read({ ...argumentsValue, subjectEntityIds: ["show"] }).pipe(
 		Effect.map((events) => events.map(({ id }) => id)),
 	);
 
@@ -96,13 +97,25 @@ const read = (argumentsValue: Recipe.Arguments<typeof mediaFoldEventsRecipe>) =>
 		return Result.getOrThrow(mediaFoldEventsRecipe.decode(response)).items;
 	});
 
+const subjectEvents = (subjectEntityIds: ReadonlyArray<string>) =>
+	read({ subjectEntityIds }).pipe(
+		Effect.map((events) =>
+			Object.fromEntries(
+				[...foldSubjectRows(subjectEntityIds, events)].map(([subject, rows]) => [
+					subject,
+					rows.map(({ id }) => id),
+				]),
+			),
+		),
+	);
+
 layer(Layer.effectDiscard(seed).pipe(Layer.provideMerge(mediaDatabaseLayer("media_fold_events"))))(
 	(test) => {
 		test.effect(
 			"reads a subject's fold events as the kernel routes them, with ISO timestamps and the completion each projection records",
 			() =>
 				Effect.gen(function* () {
-					const events = yield* read({ subjectEntityId: "show" });
+					const events = yield* read({ subjectEntityIds: ["show"] });
 					expect(events.map(({ id }) => id)).toEqual<unknown>([
 						"episode-complete",
 						"show-in-library-session",
@@ -121,9 +134,29 @@ layer(Layer.effectDiscard(seed).pipe(Layer.provideMerge(mediaDatabaseLayer("medi
 						subject: "show",
 					});
 					expect(
-						(yield* read({ subjectEntityId: "other-show" })).map(({ id }) => id),
+						(yield* read({ subjectEntityIds: ["other-show"] })).map(({ id }) => id),
 					).toEqual<unknown>(["show-in-other-session"]);
 				}),
+		);
+
+		test.effect("groups one read over several subjects as reading each subject alone", () =>
+			Effect.gen(function* () {
+				const subjects = ["episode", "other-show", "show"];
+				expect(yield* subjectEvents(subjects)).toEqual<unknown>({
+					...(yield* subjectEvents(["episode"])),
+					...(yield* subjectEvents(["other-show"])),
+					...(yield* subjectEvents(["show"])),
+				});
+				expect(yield* subjectEvents(subjects)).toEqual<unknown>({
+					episode: ["episode-alone"],
+					"other-show": ["show-in-other-session"],
+					show: ["episode-complete", "show-in-library-session", "show-progress"],
+				});
+				expect(yield* subjectEvents(["show", libraryId("owner")])).toEqual<unknown>({
+					[libraryId("owner")]: ["show-in-library-session"],
+					show: ["episode-complete", "show-in-library-session", "show-progress"],
+				});
+			}),
 		);
 
 		test.effect("narrows the subject's events by each set parameter", () =>
