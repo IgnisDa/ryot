@@ -10,6 +10,8 @@ import { PLUGIN_PACKAGE_ID } from "@ryot-app/media-plugin/shared/plugin-identity
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 
+import { bulkTransactionSettingsSql, disableOccursAtSql, enableOccursAtSql } from "./bulk-load";
+
 const phase = "media artwork -> provider asset inventory";
 const ArtworkRows = Schema.Array(
 	Schema.Struct({
@@ -45,6 +47,9 @@ export const MediaArtworkCutoverLive = Layer.effectDiscard(
 					return yield* Effect.void;
 				}
 
+				for (const statement of [bulkTransactionSettingsSql, disableOccursAtSql]) {
+					yield* session.run((db) => db.execute(sql.raw(statement)));
+				}
 				let cursor: null | string = null;
 				let count = 0;
 				for (;;) {
@@ -52,8 +57,11 @@ export const MediaArtworkCutoverLive = Layer.effectDiscard(
 						db.execute<{ id: string }>(
 							sql`
 					SELECT id FROM "entity"
-					${cursor === null ? sql`` : sql`WHERE id > ${cursor}`}
-					ORDER BY id LIMIT 500
+					WHERE ${cursor === null ? sql`TRUE` : sql`id > ${cursor}`}
+						AND ((populated_at IS NOT NULL AND external_id IS NOT NULL)
+							OR jsonb_typeof(properties -> 'images') = 'array'
+							OR EXISTS (SELECT 1 FROM "entity_translation" translation WHERE translation.entity_id = entity.id))
+					ORDER BY id LIMIT 5000
 				`,
 							"objects",
 						),
@@ -165,6 +173,7 @@ export const MediaArtworkCutoverLive = Layer.effectDiscard(
 					count += updated.count;
 				}
 
+				yield* session.run((db) => db.execute(sql.raw(enableOccursAtSql)));
 				yield* session.run((db) =>
 					db.execute(sql`
 				UPDATE "entity_translation" translation

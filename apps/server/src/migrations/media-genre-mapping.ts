@@ -76,7 +76,7 @@ const migrateGenres = Effect.fn("migrateGenres")(function* (
 				WHERE entity.entity_schema_plugin_id = $1
 					AND (metadata.source = 'custom' OR EXISTS (SELECT 1 FROM _populated_metadata_ids populated WHERE populated.id = metadata.id::text))
 					AND ($2::text IS NULL OR metadata.id::text > $2)
-				ORDER BY metadata.id::text LIMIT 250
+				ORDER BY metadata.id::text LIMIT 5000
 			)
 			SELECT batch.id::text AS id, batch.title, batch.source::text AS source, batch.user_id AS "userId",
 				batch.entity_schema_slug AS schema,

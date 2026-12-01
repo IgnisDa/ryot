@@ -13,6 +13,8 @@ import {
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 
+import { bulkTransactionSettingsSql } from "./bulk-load";
+
 const phase = "video game sources -> platforms";
 const BATCH_SIZE = 500;
 const storesKey = consumedOnSettingKeys["video-game"];
@@ -70,6 +72,11 @@ export const GamePlaythroughCutoverLive = Layer.effectDiscard(
 					return;
 				}
 
+				yield* session.run((db) => db.execute(sql.raw(bulkTransactionSettingsSql)));
+				// Few events belong to games, and per-event entity probes would read most of the table.
+				yield* session.run((db) =>
+					db.execute(sql`SELECT set_config('enable_nestloop', 'off', true)`),
+				);
 				const events = yield* session
 					.run((db) =>
 						db.execute(
@@ -77,9 +84,11 @@ export const GamePlaythroughCutoverLive = Layer.effectDiscard(
 					SELECT event.id, event.properties -> 'consumedOn' AS "consumedOn"
 					FROM "event" event
 					JOIN "entity" entity ON entity.id = event.entity_id
-					JOIN "plugin" owner ON owner.id = event.event_schema_plugin_id
-					WHERE owner.package_id = ${PLUGIN_PACKAGE_ID} AND owner.owner_user_id IS NULL
-						AND entity.entity_schema_plugin_id = owner.id
+						AND entity.entity_schema_plugin_id = event.event_schema_plugin_id
+					WHERE event.event_schema_plugin_id = (
+							SELECT owner.id FROM "plugin" owner
+							WHERE owner.package_id = ${PLUGIN_PACKAGE_ID} AND owner.owner_user_id IS NULL
+						)
 						AND entity.entity_schema_slug = 'video-game'
 						AND event.event_schema_slug IN ('progress', 'complete', 'dropped', 'on_hold')
 						AND jsonb_typeof(event.properties -> 'consumedOn') = 'array'
@@ -89,6 +98,9 @@ export const GamePlaythroughCutoverLive = Layer.effectDiscard(
 						),
 					)
 					.pipe(Effect.flatMap(decodeEvents));
+				yield* session.run((db) =>
+					db.execute(sql`SELECT set_config('enable_nestloop', 'on', true)`),
+				);
 				const eventPatches = events.flatMap(({ id, consumedOn }) => {
 					const { stores, platforms } = splitSources(consumedOn);
 					return platforms.length === 1 ? [{ id, stores, platform: platforms[0] }] : [];

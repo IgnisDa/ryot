@@ -4,11 +4,16 @@ import { PluginUserBootstrapDispatcher } from "@ryot-app/kernel-backend/modules/
 import { FoldMarks } from "@ryot-app/kernel-backend/modules/derived-values/marks";
 import { Effect, Layer } from "effect";
 
+import { restoreBulkLoad } from "./bulk-load";
 import { dropLegacyTables } from "./drop-tables";
 import { migrateLegacyTables } from "./migrate-data";
 import { renameLegacyTables } from "./rename-tables";
 
-export const LegacyTableRenameLive = Layer.effectDiscard(renameLegacyTables);
+export const LegacyBulkLoadRestoreLive = Layer.effectDiscard(restoreBulkLoad);
+
+export const LegacyTableRenameLive = Layer.effectDiscard(
+	restoreBulkLoad.pipe(Effect.andThen(renameLegacyTables)),
+);
 
 const LegacyUserBootstrapLive = Layer.effect(UserBootstrap, UserBootstrap.make).pipe(
 	Layer.provide(

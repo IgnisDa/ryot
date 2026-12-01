@@ -55,23 +55,37 @@ const seasonOnlyLocatorSql = (review: string) => `COALESCE(
 		false
 	)`;
 
-const showSeasonResolutionSql = (mediaPluginId: string, review: string, entity: string) => `
-	LEFT JOIN LATERAL (
-		SELECT
-			CASE WHEN COUNT(*) = 1 THEN MIN(season.id) END AS entity_id,
-			COUNT(*) AS candidate_count
-		FROM "relationship" season_rel
-		INNER JOIN "entity" season
-			ON  season.id = season_rel.target_entity_id
-			AND season.entity_schema_slug = 'show-season'
-			AND season.entity_schema_plugin_id = ${quoteSqlString(mediaPluginId)}
-		WHERE season_rel.source_entity_id = ${review}.entity_id
-		  AND season_rel.relationship_schema_slug = 'show-to-show-season'
-		  AND season_rel.relationship_schema_plugin_id = ${quoteSqlString(mediaPluginId)}
-		  AND (season_rel.user_id = ${entity}.user_id OR season_rel.user_id IS NULL)
-		  AND (season.user_id = ${entity}.user_id OR season.user_id IS NULL)
-		  AND season.properties ->> 'seasonNumber' = ${review}.show_extra_information ->> 'season'
-	) show_season ON ${entity}.entity_schema_slug = 'show' AND ${seasonOnlyLocatorSql(review)}`;
+const buildReviewSeasonsSql = (mediaPluginId: string) => `
+	CREATE TEMP TABLE _legacy_review_seasons ON COMMIT DROP AS
+	SELECT
+		show.id AS parent_entity_id,
+		season.properties ->> 'seasonNumber' AS season_number,
+		CASE WHEN COUNT(*) = 1 THEN MIN(season.id) END AS entity_id,
+		COUNT(*) AS candidate_count
+	FROM (SELECT DISTINCT entity_id FROM "review") reviewed
+	INNER JOIN "entity" show ON show.id = reviewed.entity_id AND show.entity_schema_slug = 'show'
+	INNER JOIN "relationship" season_rel
+		ON  season_rel.source_entity_id = show.id
+		AND season_rel.relationship_schema_slug = 'show-to-show-season'
+		AND season_rel.relationship_schema_plugin_id = ${quoteSqlString(mediaPluginId)}
+		AND (season_rel.user_id = show.user_id OR season_rel.user_id IS NULL)
+	INNER JOIN "entity" season
+		ON  season.id = season_rel.target_entity_id
+		AND season.entity_schema_slug = 'show-season'
+		AND season.entity_schema_plugin_id = ${quoteSqlString(mediaPluginId)}
+		AND (season.user_id = show.user_id OR season.user_id IS NULL)
+	WHERE season.properties ->> 'seasonNumber' IS NOT NULL
+	GROUP BY show.id, season.properties ->> 'seasonNumber';
+
+	CREATE UNIQUE INDEX ON _legacy_review_seasons (parent_entity_id, season_number);
+	ANALYZE _legacy_review_seasons;
+`;
+
+const showSeasonResolutionSql = (review: string, entity: string) => `
+	LEFT JOIN _legacy_review_seasons show_season
+		ON ${entity}.entity_schema_slug = 'show' AND ${seasonOnlyLocatorSql(review)}
+		AND show_season.parent_entity_id = ${review}.entity_id
+		AND show_season.season_number = ${review}.show_extra_information ->> 'season'`;
 
 const reviewPropertiesSql = (r: string) => `jsonb_strip_nulls(
 	jsonb_build_object(
@@ -117,6 +131,7 @@ BEGIN
 	${buildRequireLegacyTableSql("review -> event", "review")}
 
 	${buildEpisodeResolutionFallbackSql(mediaPluginId)}
+	${buildReviewSeasonsSql(mediaPluginId)}
 
 	LOOP
 		WITH batch AS (
@@ -184,7 +199,7 @@ BEGIN
 				AND podcast_episode.parent_entity_id = r.entity_id
 				AND podcast_episode.episode_number = r.podcast_extra_information ->> 'episode'
 				AND (r.podcast_extra_information ->> 'episode') ~ '^[0-9]+$'
-			${showSeasonResolutionSql(mediaPluginId, "r", "e")}
+			${showSeasonResolutionSql("r", "e")}
 			WHERE r.id > cursor_id
 			  AND r.id <= next_cursor_id
 		)
@@ -287,11 +302,11 @@ BEGIN
 		e.id                 AS parent_entity_id,
 		e.name               AS parent_name,
 		rv.show_extra_information ->> 'season' AS requested_season,
-		show_season.candidate_count AS candidate_count,
+		COALESCE(show_season.candidate_count, 0) AS candidate_count,
 		COALESCE(inventory.available_summary, 'none') AS available_summary
 	FROM "review" rv
 	INNER JOIN "entity" e ON e.id = rv.entity_id
-	${showSeasonResolutionSql(mediaPluginId, "rv", "e")}
+	${showSeasonResolutionSql("rv", "e")}
 	LEFT JOIN _legacy_episodic_inventory inventory ON inventory.parent_entity_id = e.id
 	WHERE show_season.entity_id IS NULL
 	  AND e.entity_schema_slug = 'show'
