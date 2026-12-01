@@ -19,6 +19,7 @@ import { manifest as igdbSearchOptionsManifest } from "../backend/providers/vide
 import { manifest as igdbSearchManifest } from "../backend/providers/video-game/igdb/search.sandbox";
 import { manifest as monitoringTargetsManifest } from "../backend/workflows/media-monitoring-targets.sandbox";
 import { consumedOnSettingKeys } from "../shared/consumed-on-settings";
+import { consumptionRollup } from "../shared/consumption-rollup";
 import {
 	isMediaChildEntitySchemaSlug,
 	mediaEntityEditors,
@@ -999,6 +1000,7 @@ const mediaFold = (
 	}>
 ) => ({
 	entityProperties,
+	rollups: [consumptionRollup],
 	scriptSlug: "fold.media-history",
 	eventSchemaSlugs: mediaFoldEventSchemaSlugs,
 });
@@ -1011,7 +1013,7 @@ const titleReads = (entitySchemaSlug: string, ...status: ReadonlyArray<string>) 
 	properties: [...status, "publishDate", "publishYear"],
 });
 
-it("folds media history on every library member schema, replaying on what the fold reads", () => {
+it("folds media history on every library member schema, replaying on what the fold reads and rolling up consumption", () => {
 	const folds = new Map(
 		mediaPlugin.entitySchemas.flatMap((schema) =>
 			"fold" in schema ? [[schema.slug, schema.fold] as const] : [],

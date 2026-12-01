@@ -44,7 +44,7 @@ const makeInput = (
 });
 const rankingRow = (
 	entityId: string,
-	name: string,
+	name: null | string,
 	activeObservations: number,
 	mediaType = "book",
 	options: { readonly titleCompletions?: number; readonly episodeCompletions?: number } = {},
@@ -53,9 +53,7 @@ const rankingRow = (
 	entityId,
 	mediaType,
 	activeObservations,
-	labelKey: servedTypeName(mediaType).key,
 	titleCompletions: options.titleCompletions ?? 0,
-	labelNamespace: servedTypeName(mediaType).namespace,
 	episodeCompletions: options.episodeCompletions ?? 0,
 });
 const rankingResponse = (
@@ -67,6 +65,14 @@ const rankingResponse = (
 			items,
 			type: "aggregate" as const,
 			pageInfo: { limit: 100, nextCursor, hasMore: nextCursor !== null },
+		},
+		labels: {
+			type: "rows" as const,
+			pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+			items: [...new Set(items.map(({ mediaType }) => mediaType))].map((slug) => ({
+				slug,
+				label: servedTypeName(slug),
+			})),
 		},
 	},
 });
@@ -217,6 +223,39 @@ describe("Media analytics rankings", () => {
 					const table = screen.getByRole("table", { name: "Media entity rankings" });
 					expect(within(table).getByText("3 titles")).toBeDefined();
 					expect(within(table).getByText("2 episodes")).toBeDefined();
+				} finally {
+					page.dispose();
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"shows a title whose entity no longer exists as unavailable",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				const page = mountRankings(clock, makeInput());
+				try {
+					yield* Effect.promise(() => waitFor(() => expect(rankingRequests(page)).toHaveLength(1)));
+					page.replyQuery(itemAt(rankingRequests(page), 0).requestId, {
+						outcome: "success",
+						response: rankingResponse(null, [
+							rankingRow("removed-title", null, 4),
+							rankingRow("kept-title", "Kept title", 2),
+						]),
+					});
+					const table = yield* Effect.promise(() =>
+						waitFor(() => screen.getByRole("table", { name: "Media entity rankings" })),
+					);
+					yield* Effect.promise(() =>
+						waitFor(() => expect(within(table).getByText("Kept title")).toBeDefined()),
+					);
+					expect(within(table).getByRole("link", { name: "Unavailable" })).toBeDefined();
+					expect(
+						screen.getByRole("button", { name: "View records contributing to Unavailable" }),
+					).toBeDefined();
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());

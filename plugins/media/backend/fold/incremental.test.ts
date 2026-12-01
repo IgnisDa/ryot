@@ -21,10 +21,16 @@ type Subject = {
 type Store = {
 	readonly value: MediaFoldValue;
 	readonly history: ReadonlyArray<FoldEvent>;
+	readonly rollups: ReadonlyMap<string, unknown>;
 	readonly contributions: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
 };
 
-const empty: Store = { history: [], contributions: new Map(), value: { occurrences: [] } };
+const empty: Store = {
+	history: [],
+	rollups: new Map(),
+	contributions: new Map(),
+	value: { occurrences: [] },
+};
 
 const time = (value: string) => Date.parse(value);
 
@@ -149,17 +155,20 @@ const settle = Effect.fnUntraced(function* (
 			events: output.contributions,
 		});
 		const contributions = new Map(mode === "full" ? [] : current.contributions);
+		const rollups = new Map(mode === "full" ? [] : current.rollups);
 		for (const change of changes) {
 			if (mode === "incremental" && change.before && !change.after) {
 				contributions.delete(change.before.id);
+				rollups.delete(change.before.id);
 			}
 		}
-		for (const { eventId, properties } of output.contributions) {
+		for (const { eventId, properties, rollups: rows } of output.contributions) {
 			contributions.set(eventId, properties);
+			rollups.set(eventId, rows ?? {});
 		}
 		const next = applyHistoryChanges(current.history, output.changes, subject.entitySchemaSlug);
 		changes = yield* imagesBetween(current.history, next);
-		current = { contributions, history: next, value: output.value };
+		current = { rollups, contributions, history: next, value: output.value };
 		if (output.changes.length === 0) {
 			return current;
 		}
@@ -381,6 +390,8 @@ const compare = Effect.fnUntraced(function* (input: {
 		expect(incremental.history).toEqual(full.history);
 		expect(incremental.value).toEqual(full.value);
 		expect(incremental.contributions).toEqual(full.contributions);
+		expect(incremental.rollups).toEqual(full.rollups);
+		expect([...full.rollups.keys()]).toEqual([...full.contributions.keys()]);
 	}
 });
 
@@ -469,6 +480,7 @@ describe("incremental media history", () => {
 				expect(counts.rows).toBeLessThan(subject.episodic ? 50 : appended.length * 2);
 				expect(incremental.value).toEqual(full.value);
 				expect(incremental.contributions).toEqual(full.contributions);
+				expect(incremental.rollups).toEqual(full.rollups);
 			}),
 		testTimeout,
 	);
@@ -758,6 +770,7 @@ describe("incremental media history", () => {
 					full = yield* settle("full", subject, [], full, step, { rows: 0 });
 					expect(incremental.history).toEqual(full.history);
 					expect(incremental.contributions).toEqual(full.contributions);
+					expect(incremental.rollups).toEqual(full.rollups);
 				}
 				expect(completions(incremental.history)).toMatchObject([
 					{ properties: { completionKey: `progress:${progress.id}` } },

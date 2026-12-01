@@ -3,6 +3,7 @@ export type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 export { EnrichmentState } from "@ryot-app/contract/modules/entities/schemas";
 export { roundHalfUp } from "@ryot-app/contract/schema/numeric-normalization";
 export { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "./submission";
+export type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
 export { UTC, TimeZone, isNamedTimeZone } from "@ryot-app/contract/schema/time-zone";
 export { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
 export type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";

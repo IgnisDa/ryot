@@ -768,8 +768,8 @@ fold, and a sessionless special to its own.
 episodes through the static recipes in `backend/fold/recipes.ts`, routing events with
 `foldSubjectEventPredicate`. `backend/fold/history.ts` derives automatic completions and
 `backend/fold/consumption.ts` allocates consumption contributions. Each run returns the completions to
-change, one contribution per consumption event, the library summary of each `in-media-library` link,
-and the fold's value.
+change, one contribution per consumption event with its `consumption` rollup row, the library summary
+of each `in-media-library` link, and the fold's value.
 
 **Library summary.** It holds the lifecycle state, release date and latest activity, and for a Show or
 Podcast its aired, upcoming, completed and in-progress regular-episode counts, next-up episode and
@@ -980,8 +980,19 @@ filters contributions before aggregation on the source `calendarDate` or `occurr
 copies. The consumption policy keeps a `calendarDate` within one day of the UTC date of `occurredAt`,
 so each bounded period also pads its `occurredAt` scan by two days on either side of the
 start-inclusive, end-exclusive date window, which the event `(user, plugin, schema, occurred_at)`
-index serves. `shared/analytics-recipes.ts` builds static Analytics documents from these predicates.
-Client queries pass stable typed arguments from `reportingArguments(selection)`; execution binds
+index serves. Records and title activity read contributions this way.
+
+`shared/consumption-rollup.ts` declares the `consumption` rollup on every Media fold and builds its
+row from a contribution: the event's entity schema slug as `mediaType` and its own entity as
+`entityId`; per unit the `Known`, `Missing` and `Superseded` counts and the `Recorded` and `Estimated`
+amounts (zero without that unit); and `activeObservations`, `titleCompletions` and
+`episodeCompletions`. Its bucket follows attribution: date-only evidence counts on its date, an
+instant on its day in the reporting time zone, and unknown dates only in all-time totals. Summary
+types, active days and distinct titles, trends, hours and rankings sum these rows, filtering the
+period on their reporting day, so they read one stored row per contribution. Once folds have
+settled, their results equal the same computation over the events' contributions; while a subject's
+fold is pending or failed they show its last fold's numbers, which the processing note flags. `shared/analytics-recipes.ts` builds static Analytics documents from these predicates and
+rows. Client queries pass stable typed arguments from `reportingArguments(selection)`; execution binds
 the server clock and account reporting timezone to resolve windows and grouping expressions:
 
 - `mediaAnalyticsSummaryRecipe` is one document: processing from the fold backlog of the titles whose
@@ -993,14 +1004,17 @@ the server clock and account reporting timezone to resolve windows and grouping 
   retains its empty report. Processing is pending
   while the fold of a title with consumption in scope, or an unfinished rebuild of the Media folds, is
   pending, and failed when one failed. A title's activity reads its processing the same way.
-- `mediaAnalyticsTrendRecipe` groups by one local calendar bucket per row (date-only evidence keeps
-  its UTC calendar date) for the current and optional previous period, optionally for one media type.
+- `mediaAnalyticsTrendRecipe` groups by the calendar bucket of each row's reporting day for the
+  current and optional previous period, optionally for one media type.
   The contract's bucket limit bounds rows, so there is no client windowing. The daily heatmap reuses
   it with day grouping over at most the last 366 days of the period.
-- `mediaAnalyticsHoursRecipe` groups exact instants by local hour. Rankings are one grouped aggregate
-  of period contributions per title, paged with a grouped cursor; records page source rows with
-  cursors. Rows carry the media type slug and message labels from the entity and event definitions;
-  the client renders those labels in the active locale.
+- `mediaAnalyticsHoursRecipe` groups timed rows by local hour. Rankings are one grouped aggregate
+  of period rows per title, paged with a grouped cursor, that reads title names only for the page it
+  returns; a ranked title whose entity no longer exists has no name until its fold settles and shows
+  as unavailable. Records page source rows with cursors. Rows carry the media type slug and its
+  message label: summary types and rankings read labels in a separate `mediaTypeLabels` query of the
+  plugin's entity schemas, while reviews and records join them per row through `mediaTypeJoin`, and
+  records also carry event schema labels. The client renders those labels in the active locale.
 
 Values are always shown; a pending or failed state adds a processing note. Analytics queries refresh
 on the kernel's projection page refresh when consumption processing settles.

@@ -6,7 +6,6 @@ import {
 	castDate,
 	castJson,
 	castText,
-	coalesce,
 	column,
 	conditional,
 	contains,
@@ -27,7 +26,6 @@ import {
 	localDate,
 	localHour,
 	measureDescending,
-	not,
 	NullableNumber,
 	or,
 	parameters,
@@ -51,20 +49,21 @@ import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 import { REPORTING_BUCKET_LIMIT, UTC } from "@ryot-app/plugin-kit/schema";
 
 import { ConsumptionBasis, MediaPosition, SourceProgress } from "./consumption";
-import type { ConsumptionMeasureUnit } from "./consumption-allocation";
 import { ConsumptionContribution } from "./consumption-projection";
 import {
-	consumptionActiveDay,
 	consumptionDetail,
-	consumptionNumber,
+	consumptionRollupDetail,
 	consumptionRows,
 	type ConsumptionScope,
 	consumptionScope,
 	consumptionScopeParameterFields,
 	consumptionValue,
+	labelMediaTypes,
 	mediaTypeJoin,
+	mediaTypeLabels,
 } from "./consumption-recipes";
 import type { Table } from "./entity-selections";
+import type { Predicate, ScalarExpression } from "./lifecycle-expressions";
 import { mediaFolds } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 import { reviewRating } from "./user-rating";
@@ -93,109 +92,78 @@ const flag = (event: Table, ...path: string[]) =>
 	eq(castBoolean(consumptionValue(event, ...path)), literal(true));
 const attributionKind = (event: Table) => castText(consumptionValue(event, "attribution", "kind"));
 const attributedAt = (event: Table) => castDate(consumptionValue(event, "attribution", "value"));
-const consumptionBucket = (event: Table, timeZone: Parameters<typeof dateBucket>[1]["timeZone"]) =>
-	reportingGroupingExpression((bucket) =>
-		conditional(
-			eq(attributionKind(event), literal("date")),
-			localDate(dateBucket(attributedAt(event), { bucket, timeZone: UTC }), { timeZone: UTC }),
-			localDate(dateBucket(attributedAt(event), { bucket, timeZone }), { timeZone }),
-		),
-	);
 
-const recorded = (event: Table, unit: ConsumptionMeasureUnit) =>
-	sumOf(coalesce(consumptionNumber(event, unit, "recorded"), literal(0)));
-const estimated = (event: Table, unit: ConsumptionMeasureUnit) =>
-	sumOf(coalesce(consumptionNumber(event, unit, "estimated"), literal(0)));
-const missing = (event: Table, unit: ConsumptionMeasureUnit) =>
-	countIf(flag(event, unit, "missing"));
-const superseded = (event: Table, unit: ConsumptionMeasureUnit) =>
-	countIf(flag(event, unit, "supersededEstimate"));
-const known = (event: Table, unit: ConsumptionMeasureUnit) =>
-	countIf(
-		and(
-			isNotNull(consumptionValue(event, unit)),
-			not(flag(event, unit, "missing")),
-			not(flag(event, unit, "supersededEstimate")),
-		),
-	);
+type ConsumptionRows = ReturnType<typeof consumptionRollupDetail>["rows"];
 
-const completionMeasures = (event: Table) => ({
-	activeObservations: countIf(flag(event, "activeObservation")),
-	titleCompletions: sumOf(coalesce(consumptionNumber(event, "titleCompletions"), literal(0))),
-	episodeCompletions: sumOf(coalesce(consumptionNumber(event, "episodeCompletions"), literal(0))),
+const completionMeasures = (rows: ConsumptionRows) => ({
+	titleCompletions: sumOf(rows.measure("titleCompletions")),
+	activeObservations: sumOf(rows.measure("activeObservations")),
+	episodeCompletions: sumOf(rows.measure("episodeCompletions")),
 });
 
-export const consumptionMeasures = (event: Table) => ({
-	pagesKnown: known(event, "pages"),
-	minutesKnown: known(event, "minutes"),
-	pagesMissing: missing(event, "pages"),
-	volumesKnown: known(event, "volumes"),
-	pagesRecorded: recorded(event, "pages"),
-	episodesKnown: known(event, "episodes"),
-	chaptersKnown: known(event, "chapters"),
-	minutesMissing: missing(event, "minutes"),
-	pagesEstimated: estimated(event, "pages"),
-	volumesMissing: missing(event, "volumes"),
-	minutesRecorded: recorded(event, "minutes"),
-	pagesSuperseded: superseded(event, "pages"),
-	episodesMissing: missing(event, "episodes"),
-	chaptersMissing: missing(event, "chapters"),
-	volumesRecorded: recorded(event, "volumes"),
-	minutesEstimated: estimated(event, "minutes"),
-	episodesRecorded: recorded(event, "episodes"),
-	chaptersRecorded: recorded(event, "chapters"),
-	volumesEstimated: estimated(event, "volumes"),
-	minutesSuperseded: superseded(event, "minutes"),
-	episodesEstimated: estimated(event, "episodes"),
-	chaptersEstimated: estimated(event, "chapters"),
-	volumesSuperseded: superseded(event, "volumes"),
-	episodesSuperseded: superseded(event, "episodes"),
-	chaptersSuperseded: superseded(event, "chapters"),
-	...completionMeasures(event),
+const consumptionMeasures = (rows: ConsumptionRows) => ({
+	pagesKnown: sumOf(rows.measure("pagesKnown")),
+	minutesKnown: sumOf(rows.measure("minutesKnown")),
+	pagesMissing: sumOf(rows.measure("pagesMissing")),
+	volumesKnown: sumOf(rows.measure("volumesKnown")),
+	pagesRecorded: sumOf(rows.measure("pagesRecorded")),
+	episodesKnown: sumOf(rows.measure("episodesKnown")),
+	chaptersKnown: sumOf(rows.measure("chaptersKnown")),
+	minutesMissing: sumOf(rows.measure("minutesMissing")),
+	pagesEstimated: sumOf(rows.measure("pagesEstimated")),
+	volumesMissing: sumOf(rows.measure("volumesMissing")),
+	minutesRecorded: sumOf(rows.measure("minutesRecorded")),
+	pagesSuperseded: sumOf(rows.measure("pagesSuperseded")),
+	episodesMissing: sumOf(rows.measure("episodesMissing")),
+	chaptersMissing: sumOf(rows.measure("chaptersMissing")),
+	volumesRecorded: sumOf(rows.measure("volumesRecorded")),
+	minutesEstimated: sumOf(rows.measure("minutesEstimated")),
+	episodesRecorded: sumOf(rows.measure("episodesRecorded")),
+	chaptersRecorded: sumOf(rows.measure("chaptersRecorded")),
+	volumesEstimated: sumOf(rows.measure("volumesEstimated")),
+	minutesSuperseded: sumOf(rows.measure("minutesSuperseded")),
+	episodesEstimated: sumOf(rows.measure("episodesEstimated")),
+	chaptersEstimated: sumOf(rows.measure("chaptersEstimated")),
+	volumesSuperseded: sumOf(rows.measure("volumesSuperseded")),
+	episodesSuperseded: sumOf(rows.measure("episodesSuperseded")),
+	chaptersSuperseded: sumOf(rows.measure("chaptersSuperseded")),
+	...completionMeasures(rows),
 });
-const activeDays = (event: Table, timeZone: Parameters<typeof dateBucket>[1]["timeZone"]) =>
+const distinctWhere = (
+	rows: ConsumptionRows,
+	measure: "titleCompletions" | "activeObservations",
+	value: ScalarExpression,
+) =>
 	selectedMeasure(
 		{
 			function: "countDistinct",
-			expr: conditional(
-				flag(event, "activeObservation"),
-				consumptionActiveDay(event, timeZone),
-				literal(null),
-			),
+			expr: conditional(gt(rows.measure(measure), literal(0)), value, literal(null)),
 		},
 		Schema.Finite,
 	);
+const activeDays = (rows: ConsumptionRows) => distinctWhere(rows, "activeObservations", rows.day);
 const periodSummary = (input: MediaAnalyticsQueryInput, period: ReportingWindow, alias: string) => {
-	const source = consumptionDetail(input, `${alias}Consumption`, period);
-	const type = mediaTypeJoin(source.entity, `${alias}Type`, input.reference);
+	const source = consumptionRollupDetail(input, `${alias}Consumption`, period);
 	const review = table("event", `${alias}Review`);
 	const reviewed = table("entity", `${alias}Reviewed`);
 	const reviewType = mediaTypeJoin(reviewed, `${alias}ReviewType`, input.reference);
 	return {
-		activeDays: selectedAggregate(source.event, {
-			joins: source.joins,
+		activeDays: selectedAggregate(source.rows.table, {
 			where: source.where,
-			measures: { activeDays: activeDays(source.event, input.reporting.timeZone) },
+			measures: { activeDays: activeDays(source.rows) },
 		}),
-		types: selectedAggregate(source.event, {
+		types: selectedAggregate(source.rows.table, {
 			limit: 100,
 			where: source.where,
-			joins: [...source.joins, type.join],
 			orderBy: [groupAscending("mediaType")],
-			groupBy: { label: type.label, mediaType: type.slug },
+			groupBy: { mediaType: selectedField(source.rows.dimension("mediaType"), Schema.String) },
 			measures: {
-				...consumptionMeasures(source.event),
-				activeDays: activeDays(source.event, input.reporting.timeZone),
-				distinctTitles: selectedMeasure(
-					{
-						function: "countDistinct",
-						expr: conditional(
-							gt(consumptionNumber(source.event, "titleCompletions"), literal(0)),
-							column(source.event, "entityId"),
-							literal(null),
-						),
-					},
-					Schema.Finite,
+				...consumptionMeasures(source.rows),
+				activeDays: activeDays(source.rows),
+				distinctTitles: distinctWhere(
+					source.rows,
+					"titleCompletions",
+					source.rows.dimension("entityId"),
 				),
 			},
 		}),
@@ -267,24 +235,26 @@ export const mediaAnalyticsSummaryRecipe = (structural: {
 	const undated = table("event", "undatedEvent");
 	return defineRecipe({
 		parameters: args.schema,
-		map: (result) => {
-			return Result.succeed({
-				unknownDate: result.undated.count,
-				processing: projectionProcessingState(result.processing),
-				current: {
-					types: result.currentTypes.items,
-					reviews: result.currentReviews.items,
-					activeDays: result.currentActiveDays.activeDays,
-				},
-				previous: hasComparison(result.selection)
-					? {
-							types: result.previousTypes.items,
-							reviews: result.previousReviews.items,
-							activeDays: result.previousActiveDays.activeDays,
-						}
-					: null,
-			});
-		},
+		map: (result) =>
+			Result.gen(function* () {
+				const labels = result.labels.items;
+				return {
+					unknownDate: result.undated.count,
+					processing: projectionProcessingState(result.processing),
+					current: {
+						reviews: result.currentReviews.items,
+						activeDays: result.currentActiveDays.activeDays,
+						types: yield* labelMediaTypes(labels, result.currentTypes.items),
+					},
+					previous: hasComparison(result.selection)
+						? {
+								reviews: result.previousReviews.items,
+								activeDays: result.previousActiveDays.activeDays,
+								types: yield* labelMediaTypes(labels, result.previousTypes.items),
+							}
+						: null,
+				};
+			}),
 		queries: {
 			currentTypes: current.types,
 			previousTypes: previous.types,
@@ -293,6 +263,7 @@ export const mediaAnalyticsSummaryRecipe = (structural: {
 			currentActiveDays: current.activeDays,
 			previousActiveDays: previous.activeDays,
 			selection: reportingSelection(structural.reference),
+			labels: mediaTypeLabels("summaryTypeLabel", structural.reference),
 			undated: selectedAggregate(undated, {
 				measures: { count: countAll },
 				where: and(
@@ -317,14 +288,16 @@ export const mediaAnalyticsSummaryRecipe = (structural: {
 		},
 	});
 };
-const filtered = (source: ReturnType<typeof consumptionDetail>) =>
+const filtered = (where: Predicate, mediaType: ScalarExpression) =>
 	and(
-		source.where,
+		where,
 		mediaFilterParameters.whenSet(
 			"mediaType",
-			eq(column(source.entity, "entitySchemaSlug"), mediaFilterParameters.value("mediaType")),
+			eq(mediaType, mediaFilterParameters.value("mediaType")),
 		),
 	);
+const filteredRows = (source: ReturnType<typeof consumptionRollupDetail>) =>
+	filtered(source.where, source.rows.dimension("mediaType"));
 export const mediaAnalyticsTrendRecipe = (structural: {
 	readonly reference: PluginIdentityReference;
 }) => {
@@ -346,19 +319,20 @@ export const mediaAnalyticsTrendRecipe = (structural: {
 	};
 	const resolved = input.reporting;
 	const trend = (period: ReportingWindow, alias: string) => {
-		const source = consumptionDetail(input, alias, period);
-		return selectedAggregate(source.event, {
-			joins: source.joins,
+		const source = consumptionRollupDetail(input, alias, period);
+		return selectedAggregate(source.rows.table, {
 			limit: REPORTING_BUCKET_LIMIT,
 			orderBy: [groupAscending("at")],
-			measures: consumptionMeasures(source.event),
+			measures: consumptionMeasures(source.rows),
+			where: and(filteredRows(source), isNotNull(source.rows.day)),
 			groupBy: {
-				at: selectedField(consumptionBucket(source.event, input.reporting.timeZone), Schema.String),
+				at: selectedField(
+					reportingGroupingExpression((bucket) =>
+						localDate(dateBucket(source.rows.day, { bucket, timeZone: UTC }), { timeZone: UTC }),
+					),
+					Schema.String,
+				),
 			},
-			where: and(
-				filtered(source),
-				isNotNull(consumptionActiveDay(source.event, input.reporting.timeZone)),
-			),
 		});
 	};
 	return defineRecipe({
@@ -395,20 +369,19 @@ export const mediaAnalyticsHoursRecipe = (structural: {
 		},
 	};
 	const period = input.reporting.current;
-	const source = consumptionDetail(input, "analyticsHour", period);
+	const source = consumptionRollupDetail(input, "analyticsHour", period);
 	return defineRecipe({
 		parameters: args.schema,
 		map: ({ hourly }) => Result.succeed(hourly.items),
 		queries: {
-			hourly: selectedAggregate(source.event, {
+			hourly: selectedAggregate(source.rows.table, {
 				limit: 24,
-				joins: source.joins,
 				orderBy: [groupAscending("hour")],
-				measures: consumptionMeasures(source.event),
-				where: and(filtered(source), eq(attributionKind(source.event), literal("instant"))),
+				measures: consumptionMeasures(source.rows),
+				where: and(filteredRows(source), isNotNull(source.rows.at)),
 				groupBy: {
 					hour: selectedField(
-						localHour(attributedAt(source.event), { timeZone: input.reporting.timeZone }),
+						localHour(source.rows.at, { timeZone: input.reporting.timeZone }),
 						Schema.Finite,
 					),
 				},
@@ -450,36 +423,30 @@ export const mediaAnalyticsRankingRecipe = (structural: {
 		},
 	};
 	const period = input.reporting.current;
-	const source = consumptionDetail(input, "analyticsRank", period);
-	const type = mediaTypeJoin(source.entity, "analyticsRankType", input.reference);
+	const source = consumptionRollupDetail(input, "analyticsRank", period);
+	const title = source.rows.entity("entityId", "analyticsRankTitle");
 	return defineRecipe({
 		parameters: args.schema,
-		map: ({ ranking }) =>
-			Result.succeed({
-				...ranking,
-				items: ranking.items.map(({ labelKey, labelNamespace, ...row }) => ({
-					...row,
-					label: { key: labelKey, namespace: labelNamespace },
-				})),
-			}),
+		map: ({ labels, ranking }) =>
+			Result.map(labelMediaTypes(labels.items, ranking.items), (items) => ({ ...ranking, items })),
 		queries: {
-			ranking: selectedAggregate(source.event, {
+			labels: mediaTypeLabels("analyticsRankTypeLabel", structural.reference),
+			ranking: selectedAggregate(source.rows.table, {
 				limit: 100,
-				where: filtered(source),
-				joins: [...source.joins, type.join],
-				measures: completionMeasures(source.event),
-				groupBy: {
-					mediaType: type.slug,
-					labelKey: type.labelKey,
-					labelNamespace: type.labelNamespace,
-					name: selectedField(column(source.entity, "name"), Schema.String),
-					entityId: selectedField(column(source.event, "entityId"), Schema.String),
-				},
+				joins: [title.join],
+				where: filteredRows(source),
+				measures: completionMeasures(source.rows),
 				orderBy: args.choice("rankingBy", {
 					titleCompletions: [measureDescending("titleCompletions"), groupAscending("entityId")],
 					activeObservations: [measureDescending("activeObservations"), groupAscending("entityId")],
 					episodeCompletions: [measureDescending("episodeCompletions"), groupAscending("entityId")],
 				}),
+				groupBy: {
+					entityId: selectedField(source.rows.dimension("entityId"), Schema.String),
+					mediaType: selectedField(source.rows.dimension("mediaType"), Schema.String),
+					// Last, so the aggregate joins titles only for the page it returns.
+					name: selectedField(column(title.table, "name"), Schema.NullOr(Schema.String)),
+				},
 			}),
 		},
 	});
@@ -545,20 +512,6 @@ export const mediaAnalyticsRecordsRecipe = (structural: {
 					descending(column(event, "orderKey")),
 					descending(column(event, "id")),
 				],
-				where: and(
-					filtered(source),
-					or(eq(args.value("activeOnly"), literal(false)), flag(event, "activeObservation")),
-					args.whenSet(
-						"hour",
-						and(
-							eq(attributionKind(event), literal("instant")),
-							eq(
-								localHour(attributedAt(event), { timeZone: reportingTimeZone }),
-								args.value("hour"),
-							),
-						),
-					),
-				),
 				joins: [
 					...source.joins,
 					type.join,
@@ -575,6 +528,20 @@ export const mediaAnalyticsRecordsRecipe = (structural: {
 						),
 					),
 				],
+				where: and(
+					filtered(source.where, column(source.entity, "entitySchemaSlug")),
+					or(eq(args.value("activeOnly"), literal(false)), flag(event, "activeObservation")),
+					args.whenSet(
+						"hour",
+						and(
+							eq(attributionKind(event), literal("instant")),
+							eq(
+								localHour(attributedAt(event), { timeZone: reportingTimeZone }),
+								args.value("hour"),
+							),
+						),
+					),
+				),
 				selection: {
 					label: type.label,
 					mediaType: type.slug,

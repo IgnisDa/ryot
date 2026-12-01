@@ -1,8 +1,9 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 import { Message } from "@ryot-app/plugin-kit/messages";
 import {
 	add,
 	and,
+	ascending,
 	castBoolean,
 	castDate,
 	castNumber,
@@ -26,8 +27,10 @@ import {
 	projectionProcessing,
 	propertyBoolean,
 	propertyText,
+	rollupSource,
 	schemaOwnerPredicate,
 	selectedField,
+	selectedRows,
 	sum,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
@@ -37,6 +40,7 @@ import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 import { CALENDAR_DATE_TOLERANCE_DAYS } from "./consumption";
 import type { ConsumptionMeasureUnit } from "./consumption-allocation";
 import { consumptionEventSlugs } from "./consumption-projection";
+import { consumptionRollup } from "./consumption-rollup";
 import { mediaFolds } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 
@@ -180,17 +184,56 @@ export const consumptionDetail = (
 	};
 };
 
+export const consumptionRollupDetail = (
+	input: ConsumptionScope,
+	alias: string,
+	period: ReportingWindow,
+) => {
+	const rows = rollupSource(consumptionRollup, alias, input.reference);
+	return {
+		rows,
+		where: and(
+			rows.where,
+			scopeParameters.whenSet(
+				"entityId",
+				eq(rows.dimension("entityId"), scopeParameters.value("entityId")),
+			),
+			period.dateWhere(rows.day),
+		),
+	};
+};
+
+export const mediaTypeLabels = (alias: string, reference: PluginIdentityReference) => {
+	const schema = table("entitySchema", alias);
+	return selectedRows(schema, {
+		limit: 100,
+		orderBy: [ascending(column(schema, "slug"))],
+		where: schemaOwnerPredicate(schema, "pluginId", reference),
+		selection: {
+			label: selectedField(column(schema, "name"), Message),
+			slug: selectedField(column(schema, "slug"), Schema.String),
+		},
+	});
+};
+
+export const labelMediaTypes = <Row extends { readonly mediaType: string }>(
+	labels: ReadonlyArray<{ readonly slug: string; readonly label: Message }>,
+	rows: ReadonlyArray<Row>,
+) =>
+	Result.all(
+		rows.map((row) => {
+			const label = labels.find(({ slug }) => slug === row.mediaType)?.label;
+			return label === undefined
+				? Result.fail(new Error("Media type has no label"))
+				: Result.succeed({ ...row, label });
+		}),
+	);
+
 export const mediaTypeJoin = (entity: Table, alias: string, reference: PluginIdentityReference) => {
 	const schema = table("entitySchema", alias);
 	return {
 		label: selectedField(column(schema, "name"), Message),
 		slug: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
-		/** Cursor-paged groupings need scalar values; names carry no parameters, so these rebuild `label`. */
-		labelKey: selectedField(castText(jsonPath(column(schema, "name"), "key")), Schema.String),
-		labelNamespace: selectedField(
-			castText(jsonPath(column(schema, "name"), "namespace")),
-			Schema.String,
-		),
 		join: join(
 			"left",
 			schema,

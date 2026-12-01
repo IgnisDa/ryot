@@ -1,5 +1,5 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import type { FoldResult } from "@ryot-app/plugin-backend-sdk/folds";
+import { type FoldResult, foldRollupRow } from "@ryot-app/plugin-backend-sdk/folds";
 import { EventId } from "@ryot-app/plugin-kit/schema";
 
 import {
@@ -16,6 +16,7 @@ import {
 	ConsumptionContribution,
 	consumptionContribution,
 } from "../../shared/consumption-projection";
+import { consumptionRollup, consumptionRollupRow } from "../../shared/consumption-rollup";
 import { MediaSandboxError } from "../lib/failures";
 import { type FoldEvent, isConsumption, type ProgressCompletion, sourceRunOf } from "./events";
 import { compareHistory, compareText } from "./history";
@@ -35,7 +36,8 @@ const allocationFailure = (cause: unknown) =>
  * Allocates each consumption event's contribution, title by title, in source-run groups and then
  * history order. Retained boundaries close their progress runs, and automatic completions join them.
  * A run holding a `context` event is only partly known, so it contributes nothing. A progress event's
- * projection also records the completion the fold wrote from it.
+ * projection also records the completion the fold wrote from it, and each contribution carries its
+ * `consumption` rollup row.
  */
 export const consumptionContributions = Effect.fn("consumptionContributions")(function* (input: {
 	readonly context?: ReadonlySet<string>;
@@ -106,11 +108,16 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 				});
 				state = next.state;
 				const completion = input.records.get(observation.id);
+				const contribution = consumptionContribution(next.allocation);
 				contributions.push({
 					eventId: EventId.make(observation.id),
+					rollups: foldRollupRow(
+						consumptionRollup,
+						consumptionRollupRow(contribution, observation),
+					),
 					properties: {
 						contribution: yield* Schema.encodeEffect(Schema.toCodecJson(ConsumptionContribution))(
-							consumptionContribution(next.allocation),
+							contribution,
 						),
 						...(completion === undefined ? {} : { completion }),
 					},

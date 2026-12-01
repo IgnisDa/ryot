@@ -17,6 +17,7 @@ import {
 	CONSUMED_ON_LIST_LIMIT,
 	consumedOnSettingKeys,
 } from "../shared/consumed-on-settings";
+import { consumptionRollup } from "../shared/consumption-rollup";
 import {
 	MetadataLookupInput,
 	MetadataLookupOutput,
@@ -127,6 +128,7 @@ const entitySchemas = mediaEntitySchemas().map(
 			? Object.assign({}, browsed, {
 					userState: mediaUserStatePolicy(schema.slug),
 					fold: {
+						rollups: [consumptionRollup],
 						scriptSlug: "fold.media-history",
 						eventSchemaSlugs: mediaFoldEventSchemaSlugs,
 						entityProperties: foldEntityProperties(schema),

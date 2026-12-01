@@ -196,6 +196,8 @@ A fold can store rows for aggregation alongside its projected events, so reports
 instead of reading every event's history. Declare each rollup in `fold.rollups`:
 
 ```ts
+import type { PluginFoldRollup } from "@ryot-app/plugin-kit/schema";
+
 const activity = {
   slug: "activity",
   dimensions: [

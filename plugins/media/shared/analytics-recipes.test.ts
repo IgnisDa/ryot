@@ -4,8 +4,10 @@ import { Result } from "@ryot-app/plugin-kit/effect";
 import {
 	castDate,
 	castText,
+	column,
 	conditional,
 	eq,
+	isNotNull,
 	literal,
 	localDate,
 	table,
@@ -19,7 +21,6 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import { reportingSelectionResponse } from "../tests/client/analytics-fixture";
 import {
-	consumptionMeasures,
 	mediaAnalyticsHoursRecipe,
 	mediaAnalyticsRankingRecipe,
 	mediaAnalyticsRecordsRecipe,
@@ -27,6 +28,7 @@ import {
 	mediaAnalyticsTrendRecipe,
 } from "./analytics-recipes";
 import { consumptionActiveDay, consumptionValue } from "./consumption-recipes";
+import { consumptionRollup } from "./consumption-rollup";
 
 const timeZone = TimeZone.make("America/New_York");
 const selection: ReportingSelection = {
@@ -49,9 +51,7 @@ const validate = (document: Parameters<typeof validateRyotQLDocument>[0]) =>
 	validateRyotQLDocument(document, { type: "user", audience: "plugin", accessClass: "standard" })
 		.error;
 const allTime = { ...input, selection: { ...selection, range: { kind: "all-time" as const } } };
-const zeros = Object.fromEntries(
-	Object.keys(consumptionMeasures(table("event", "zero"))).map((key) => [key, 0]),
-);
+const zeros = Object.fromEntries(consumptionRollup.measures.map(({ name }) => [name, 0]));
 
 const schemaJoinTypes = (queries: ReturnType<typeof bindRecipe>["document"]["queries"]) =>
 	Object.values(queries).flatMap((query) =>
@@ -89,6 +89,7 @@ describe("Media analytics recipes", () => {
 			"currentActiveDays",
 			"currentReviews",
 			"currentTypes",
+			"labels",
 			"previousActiveDays",
 			"previousReviews",
 			"previousTypes",
@@ -108,6 +109,7 @@ describe("Media analytics recipes", () => {
 			"currentActiveDays",
 			"currentReviews",
 			"currentTypes",
+			"labels",
 			"previousActiveDays",
 			"previousReviews",
 			"previousTypes",
@@ -139,6 +141,7 @@ describe("Media analytics recipes", () => {
 				{ now: new Date("2026-10-29T12:00:00Z"), reportingTimeZone: "America/New_York" },
 			).decode({
 				data: {
+					labels: rows([]),
 					currentTypes: aggregate([]),
 					previousTypes: aggregate([]),
 					currentReviews: aggregate([]),
@@ -163,20 +166,15 @@ describe("Media analytics recipes", () => {
 		const recipe = mediaAnalyticsSummaryRecipe({ reference: input.reference });
 		const types = empty
 			? []
-			: [
-					{
-						...zeros,
-						activeDays: 2,
-						label: bookName,
-						mediaType: "book",
-						distinctTitles: 1,
-						pagesRecorded: 42,
-					},
-				];
+			: [{ ...zeros, activeDays: 2, mediaType: "book", distinctTitles: 1, pagesRecorded: 42 }];
 		const reviews = empty
 			? []
 			: [{ rated: 1, reviews: 1, label: bookName, mediaType: "book", averageRating: 80 }];
-		const previous = { types, reviews, activeDays: empty ? 0 : 2 };
+		const previous = {
+			reviews,
+			activeDays: empty ? 0 : 2,
+			types: types.map((row) => ({ ...row, label: bookName })),
+		};
 		const report = Result.getOrThrow(
 			recipe.decode(
 				recipeResponse(recipe, {
@@ -185,6 +183,7 @@ describe("Media analytics recipes", () => {
 					previousTypes: aggregate(types),
 					undated: aggregate([{ count: 0 }]),
 					previousReviews: aggregate(reviews),
+					labels: rows([{ slug: "book", label: bookName }]),
 					currentActiveDays: aggregate([{ activeDays: 0 }]),
 					processing: aggregate([{ failed: 0, pending: 0 }]),
 					selection: reportingSelectionResponse(reportingArguments(selection)),
@@ -280,14 +279,18 @@ describe("Media analytics recipes", () => {
 			),
 		).toEqual(["current", "selection", "previous"]);
 	});
-	it("groups hours by instant evidence only", () => {
+	it("groups hours by timed rows only", () => {
 		const recipe = bindRecipe(
 			mediaAnalyticsHoursRecipe({ reference: input.reference }),
 			{ ...reportingArguments(selection) },
 			{ now: new Date("2026-10-29T12:00:00Z"), reportingTimeZone: "America/New_York" },
 		);
 		const query = recipe.document.queries["hourly"];
-		expect(JSON.stringify(query?.where)).toContain('"instant"');
+		expect(query?.where).toEqual<unknown>(
+			objectContaining({
+				predicates: arrayContaining([isNotNull(column(table("rollup", "analyticsHour"), "at"))]),
+			}),
+		);
 		expect(validate(recipe.document)).toBeNull();
 		expect(
 			Result.getOrThrow(
@@ -295,7 +298,7 @@ describe("Media analytics recipes", () => {
 			),
 		).toEqual<unknown>([{ ...zeros, hour: 7 }]);
 	});
-	it("ranks titles by one grouped aggregate over period contributions with cursor pages", () => {
+	it("ranks titles by one grouped aggregate over period rollup rows with cursor pages", () => {
 		const recipe = bindRecipe(
 			mediaAnalyticsRankingRecipe({
 				reference: { ...input, mediaType: "show-episode", after: "opaque-ranking-cursor" }
@@ -310,7 +313,7 @@ describe("Media analytics recipes", () => {
 		);
 		const query = recipe.document.queries["ranking"];
 		expect(validate(recipe.document)).toBeNull();
-		expect(query?.from).toEqual(table("event", "analyticsRankEvent"));
+		expect(query?.from).toEqual(table("rollup", "analyticsRank"));
 		expect(JSON.stringify(query?.where)).toContain('"amount":-29');
 		expect(query?.output).toMatchObject({
 			limit: 100,
@@ -328,12 +331,13 @@ describe("Media analytics recipes", () => {
 			titleCompletions: 1,
 			activeObservations: 0,
 			episodeCompletions: 0,
-			labelNamespace: "plugin1",
-			labelKey: "entity-schema.show.name",
 		};
 		const result = Result.getOrThrow(
 			recipe.decode(
 				recipeResponse(recipe, {
+					labels: rows([
+						{ slug: "show", label: { namespace: "plugin1", key: "entity-schema.show.name" } },
+					]),
 					ranking: {
 						items: [item],
 						type: "aggregate",
@@ -352,6 +356,35 @@ describe("Media analytics recipes", () => {
 			label: { namespace: "plugin1", key: "entity-schema.show.name" },
 		});
 		expect(result.pageInfo.nextCursor).toBe("next-opaque");
+		expect(
+			Result.getOrThrow(
+				recipe.decode(
+					recipeResponse(recipe, {
+						labels: rows([
+							{ slug: "show", label: { namespace: "plugin1", key: "entity-schema.show.name" } },
+						]),
+						ranking: {
+							type: "aggregate",
+							items: [{ ...item, name: null }],
+							pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+						},
+					}),
+				),
+			).items[0]?.name,
+		).toBeNull();
+		expect(
+			Result.isFailure(
+				recipe.decode(
+					recipeResponse(recipe, {
+						ranking: {
+							items: [item],
+							type: "aggregate",
+							pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+						},
+					}),
+				),
+			),
+		).toBe(true);
 	});
 	it("keeps source facts and canonical contributions separate in logical-order event cursor rows", () => {
 		const recipe = bindRecipe(
