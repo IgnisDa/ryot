@@ -78,7 +78,6 @@ type FoldedEventRows = {
 	readonly joins?: readonly Join[];
 };
 
-/** Coverage of the events a read aggregates. */
 export const foldedEvents =
 	(events: FoldedEventRows, routing: FoldRouting): FoldCoverage =>
 	(subject) =>
@@ -90,7 +89,6 @@ export const foldedEvents =
 					: and(events.where, foldsEvent(events.from, subject, routing)),
 		});
 
-/** Coverage of one event row of the read. */
 export const foldedEvent =
 	(event: TableReference, routing: FoldRouting): FoldCoverage =>
 	(subject) =>

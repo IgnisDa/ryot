@@ -372,12 +372,10 @@ export const projectionKeyValues = (
 	};
 };
 
-export const PluginRelationshipProjection = strictStruct({
+const PluginRelationshipProjection = strictStruct({
 	propertiesSchema: PluginAppSchema,
 	keys: Schema.optional(PluginProjectionKeys),
 });
-
-export type PluginRelationshipProjection = Schema.Schema.Type<typeof PluginRelationshipProjection>;
 
 export const PluginEventSchema = strictStruct({
 	name: ManifestText,

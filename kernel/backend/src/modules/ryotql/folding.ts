@@ -251,7 +251,6 @@ export const foldRowsQuery = (query: RowsQuery): RowsQuery => ({
 	},
 });
 
-/** {@link foldRowsQuery} for a rows or aggregate query. */
 export const foldQuery = (query: ExpandedNamedQuery): ExpandedNamedQuery => {
 	const output = query.output;
 	if (output.type === "rows") {
