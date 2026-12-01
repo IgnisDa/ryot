@@ -75,9 +75,16 @@ describe("TagInput", () => {
 		expect(screen.getByRole("status").textContent).toBe("Print");
 	});
 
-	it("replaces the single value with the chosen suggestion", () => {
+	it("replaces the single value, showing it as a chip only when it is not suggested", () => {
 		render(<Tags maxItems={1} initial={["PC"]} suggestions={["PC", "Steam Deck"]} />);
+		expect(screen.queryByRole("button", { name: "Remove PC" })).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "Steam Deck" }));
 		expect(screen.getByRole("status").textContent).toBe("Steam Deck");
+		fireEvent.keyDown(screen.getByPlaceholderText("Add a source"), { key: "Backspace" });
+		expect(screen.getByRole("status").textContent).toBe("Steam Deck");
+		type("Amiga");
+		expect(screen.getByRole("status").textContent).toBe("Amiga");
+		fireEvent.click(screen.getByRole("button", { name: "Remove Amiga" }));
+		expect(screen.getByRole("status").textContent).toBe("");
 	});
 });

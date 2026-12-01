@@ -16,16 +16,23 @@ export function TagInput(props: {
 	readonly placeholder?: Text | undefined;
 	readonly removeLabel?: (value: string) => Text;
 	readonly "aria-describedby"?: string | undefined;
-	/** Values offered as toggles; with `maxItems` of one, choosing one replaces the value. */
+	/**
+	 * Values offered as toggles. With `maxItems` of one, a new value replaces the current one, which
+	 * shows as a chip only when it is not among them.
+	 */
 	readonly suggestions?: undefined | readonly string[];
 	readonly onChange: (values: readonly string[]) => void;
 }) {
 	const t = useT();
 	const [text, setText] = useState("");
-	const full = props.maxItems !== undefined && props.values.length >= props.maxItems;
 	const single = props.maxItems === 1;
+	const full = !single && props.maxItems !== undefined && props.values.length >= props.maxItems;
 	const selected = (suggestion: string) =>
 		props.values.some((value) => value.toLowerCase() === suggestion.toLowerCase());
+	const suggested = (value: string) =>
+		props.suggestions?.some((suggestion) => suggestion.toLowerCase() === value.toLowerCase()) ===
+		true;
+	const chips = single ? props.values.filter((value) => !suggested(value)) : props.values;
 	const toggle = (suggestion: string) => {
 		if (selected(suggestion)) {
 			props.onChange(
@@ -43,22 +50,22 @@ export function TagInput(props: {
 		}
 		const key = value.toLowerCase();
 		if (!props.values.some((existing) => existing.toLowerCase() === key)) {
-			props.onChange([...props.values, value]);
+			props.onChange(single ? [value] : [...props.values, value]);
 		}
 	};
 	const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
 		if (event.key === "Enter" || event.key === ",") {
 			event.preventDefault();
 			commit();
-		} else if (event.key === "Backspace" && text === "") {
+		} else if (event.key === "Backspace" && text === "" && chips.length > 0) {
 			props.onChange(props.values.slice(0, -1));
 		}
 	};
 	return (
 		<div className="flex flex-col gap-2">
-			{props.values.length === 0 ? null : (
+			{chips.length === 0 ? null : (
 				<ul className="flex flex-wrap gap-1.5">
-					{props.values.map((value) => (
+					{chips.map((value) => (
 						<li key={value} className="flex items-center gap-1">
 							<Chip checked label={Text(value)} />
 							<button
@@ -95,7 +102,7 @@ export function TagInput(props: {
 							key={suggestion}
 							pressed={selected(suggestion)}
 							onClick={() => toggle(suggestion)}
-							disabled={full && !single && !selected(suggestion)}
+							disabled={full && !selected(suggestion)}
 						>
 							{Text(suggestion)}
 						</ChipButton>
