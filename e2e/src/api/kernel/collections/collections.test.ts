@@ -145,7 +145,7 @@ describe("POST /collections", () => {
 		}),
 	);
 
-	it.live("rejects raw property-schema knobs and over-long names at the wire", () =>
+	it.live("rejects raw property-schema knobs and accepts long names at the wire", () =>
 		Effect.gen(function* () {
 			const { token } = yield* createAuthenticatedClient();
 
@@ -157,8 +157,8 @@ describe("POST /collections", () => {
 			});
 			expect(knobs.status).toBe(400);
 
-			const longName = yield* postJson(token, "/collections", { name: "n".repeat(201) });
-			expect(longName.status).toBe(400);
+			const longName = yield* postJson(token, "/collections", { name: "n".repeat(1000) });
+			expect(longName.status).toBe(201);
 		}),
 	);
 

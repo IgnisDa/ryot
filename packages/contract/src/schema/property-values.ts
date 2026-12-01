@@ -1,4 +1,5 @@
 import { Email } from "@ryot-app/instance-contract/user";
+import { exceedsJsonBytes } from "@ryot-app/ts-utils/json";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { Effect, Result, Schema, SchemaGetter } from "effect";
 
@@ -474,6 +475,12 @@ const createPropertiesValueSchema = (schema: AppSchema<unknown>) =>
 export const decodeAppSchemaPropertyValues = (schema: AppSchema<unknown>, input: unknown) =>
 	Schema.decodeUnknownResult(createPropertiesValueSchema(schema))(input);
 
+/**
+ * The serialized size of one property document. It is the only bound on the size of user content,
+ * and leaves room for the row around it within a backup archive record.
+ */
+export const PROPERTY_DOCUMENT_MAX_BYTES = 2 * 1024 * 1024;
+
 export const parseAppSchemaPropertiesSafe = (input: {
 	kind?: string;
 	properties: unknown;
@@ -489,6 +496,17 @@ export const parseAppSchemaPropertiesSafe = (input: {
 					message: input.kind
 						? `${input.kind} properties must be a JSON object${Array.isArray(input.properties) ? ", not an array" : ""}`
 						: `Properties must be a JSON object${Array.isArray(input.properties) ? ", not an array" : ""}`,
+				},
+			],
+		};
+	}
+	if (exceedsJsonBytes(input.properties, PROPERTY_DOCUMENT_MAX_BYTES)) {
+		return {
+			success: false,
+			issues: [
+				{
+					path: [],
+					message: `${input.kind ? `${input.kind} properties` : "Properties"} exceed ${PROPERTY_DOCUMENT_MAX_BYTES} bytes as JSON`,
 				},
 			],
 		};

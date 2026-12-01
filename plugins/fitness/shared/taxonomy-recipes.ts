@@ -7,6 +7,7 @@ import {
 	entitySchemaPredicate,
 	eq,
 	exists,
+	gt,
 	inArray,
 	isNull,
 	join,
@@ -25,7 +26,6 @@ import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/sch
 
 import { catalogMessage } from "./messages.generated";
 import { exerciseTargetKindSchema, exerciseTargetRoleSchema } from "./taxonomy";
-import { WORKOUT_TAXONOMY_LIMIT } from "./workout-taxonomy";
 
 type Table = Parameters<typeof column>[0];
 export const effectiveTaxonomyLink = (relationship: Table) => {
@@ -78,11 +78,14 @@ const exerciseLink = (
 	),
 });
 
+/** Links an exercise read carries inline; a workout freezes the rest from paged reads. */
+const EXERCISE_LINK_INCLUDE_LIMIT = 100;
+
 export const exerciseTargetInclude = (exercise: Table) => {
 	const relationship = table("relationship", "exerciseTargetRelationship");
 	const target = table("entity", "exerciseTarget");
 	return selectedInclude(relationship, {
-		limit: WORKOUT_TAXONOMY_LIMIT,
+		limit: EXERCISE_LINK_INCLUDE_LIMIT,
 		...exerciseLink(
 			"target",
 			relationship,
@@ -106,7 +109,7 @@ export const exerciseEquipmentInclude = (exercise: Table) => {
 	const relationship = table("relationship", "exerciseEquipmentRelationship");
 	const equipment = table("entity", "exerciseEquipment");
 	return selectedInclude(relationship, {
-		limit: WORKOUT_TAXONOMY_LIMIT,
+		limit: EXERCISE_LINK_INCLUDE_LIMIT,
 		...exerciseLink(
 			"equipment",
 			relationship,
@@ -307,6 +310,59 @@ export const workoutExerciseTaxonomyRecipe = (input: {
 					inArray(column(exercise, "id"), inputParameters.list("exerciseIds")),
 					entitySchemaPredicate(exercise, "exercise", input.reference),
 				),
+			}),
+		},
+	});
+};
+
+/** One page of an exercise's target or equipment links, in link order after `after`. */
+export const exerciseLinkPageRecipe = (input: {
+	readonly reference: PluginIdentityReference;
+	readonly kind: keyof typeof exerciseLinkSlugs;
+}) => {
+	const inputParameters = parameters({
+		fields: {
+			after: {
+				type: "string",
+				defaultValue: "",
+				label: catalogMessage("query-parameter.id"),
+				description: "The link ID the page starts after",
+			},
+			exerciseId: {
+				type: "string",
+				validation: { required: true },
+				description: "exerciseId for this selection",
+				label: catalogMessage("query-parameter.exercise"),
+			},
+		},
+	});
+	const relationship = table("relationship", "exerciseLinkPageRelationship");
+	const linked = table("entity", "exerciseLinkPageEntity");
+	const link = exerciseLink(
+		input.kind,
+		relationship,
+		linked,
+		inputParameters.value("exerciseId"),
+		pluginId(input.reference),
+	);
+	return defineRecipe({
+		parameters: inputParameters.schema,
+		map: ({ links }) => Result.succeed(links),
+		queries: {
+			links: selectedRows(relationship, {
+				joins: link.joins,
+				limit: EXERCISE_LINK_INCLUDE_LIMIT,
+				orderBy: [ascending(column(relationship, "id"))],
+				where: and(link.where, gt(column(relationship, "id"), inputParameters.value("after"))),
+				selection: {
+					id: selectedField(column(linked, "id"), EntityId),
+					name: selectedField(column(linked, "name"), Schema.String),
+					relationshipId: selectedField(column(relationship, "id"), Schema.String),
+					role: selectedField(
+						propertyText(relationship, "role"),
+						Schema.NullOr(exerciseTargetRoleSchema),
+					),
+				},
 			}),
 		},
 	});

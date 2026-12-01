@@ -6,19 +6,21 @@ import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { Chip, ChipButton } from "./chips";
 import { TextField } from "./text-field";
 
+const offeredSuggestions = 30;
+
 export function TagInput(props: {
 	readonly removeIcon: ReactNode;
 	readonly id?: string | undefined;
 	readonly values: readonly string[];
 	readonly invalid?: boolean | undefined;
 	readonly maxItems?: number | undefined;
-	readonly maxLength?: number | undefined;
 	readonly placeholder?: Text | undefined;
+	readonly "aria-label"?: Text | undefined;
 	readonly removeLabel?: (value: string) => Text;
 	readonly "aria-describedby"?: string | undefined;
 	/**
-	 * Values offered as toggles. With `maxItems` of one, a new value replaces the current one, which
-	 * shows as a chip only when it is not among them.
+	 * Values offered as toggles, narrowed to those containing the typed text. With `maxItems` of one,
+	 * a new value replaces the current one, which shows as a chip only when it is not offered.
 	 */
 	readonly suggestions?: undefined | readonly string[];
 	readonly onChange: (values: readonly string[]) => void;
@@ -29,9 +31,12 @@ export function TagInput(props: {
 	const full = !single && props.maxItems !== undefined && props.values.length >= props.maxItems;
 	const selected = (suggestion: string) =>
 		props.values.some((value) => value.toLowerCase() === suggestion.toLowerCase());
+	const query = text.trim().toLowerCase();
+	const offered = (props.suggestions ?? [])
+		.filter((suggestion) => suggestion.toLowerCase().includes(query))
+		.slice(0, offeredSuggestions);
 	const suggested = (value: string) =>
-		props.suggestions?.some((suggestion) => suggestion.toLowerCase() === value.toLowerCase()) ===
-		true;
+		offered.some((suggestion) => suggestion.toLowerCase() === value.toLowerCase());
 	const chips = single ? props.values.filter((value) => !suggested(value)) : props.values;
 	const toggle = (suggestion: string) => {
 		if (selected(suggestion)) {
@@ -90,14 +95,14 @@ export function TagInput(props: {
 				onBlur={commit}
 				onKeyDown={onKeyDown}
 				invalid={props.invalid}
-				maxLength={props.maxLength}
 				placeholder={props.placeholder}
+				aria-label={props["aria-label"]}
 				aria-describedby={props["aria-describedby"]}
 				onChange={(event) => setText(event.currentTarget.value)}
 			/>
-			{props.suggestions === undefined || props.suggestions.length === 0 ? null : (
+			{offered.length === 0 ? null : (
 				<div className="flex flex-wrap gap-1.5">
-					{props.suggestions.map((suggestion) => (
+					{offered.map((suggestion) => (
 						<ChipButton
 							key={suggestion}
 							pressed={selected(suggestion)}

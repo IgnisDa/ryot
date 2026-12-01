@@ -71,13 +71,19 @@ describe("prepareCollectionFields", () => {
 		);
 	});
 
-	it("rejects duplicate provided keys and over-long text", () => {
+	it("rejects duplicate provided keys and suggestions outside text fields, not long text", () => {
 		expect(
 			prepareCollectionFields(
 				[
 					text("A", "kept"),
-					{ ...text("B", "kept"), description: "d".repeat(501) },
-					{ label: "C", type: "choice", required: false, choices: ["x".repeat(101)] },
+					{ ...text("B", "kept"), description: "d".repeat(5000) },
+					{
+						label: "C",
+						type: "choice",
+						required: false,
+						suggestions: ["x"],
+						choices: ["x".repeat(1000)],
+					},
 				],
 				new Set(["kept"]),
 			),
@@ -87,9 +93,8 @@ describe("prepareCollectionFields", () => {
 					reason: {
 						code: "invalid-fields",
 						paths: [
-							["fields", "1", "description"],
 							["fields", "1", "key"],
-							["fields", "2", "choices", "0"],
+							["fields", "2", "suggestions"],
 						],
 					},
 				}),

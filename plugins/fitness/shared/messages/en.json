@@ -1172,16 +1172,9 @@
 		"message": "Open {name}",
 		"description": "Link label. {name} is the entity's name."
 	},
-	"client.presets.full": {
-		"message": "You can save up to {max, plural, one {# preset} other {# presets}}. Delete one to save another.",
-		"description": "{max} is the most presets that can be saved."
-	},
-	"client.presets.hint": {
-		"message": "Saves search, filters and sort on this device. {used, number} of {max, number} used.",
-		"description": "{used} is how many presets exist and {max} is the most that can be saved."
-	},
+	"client.presets.hint": "Saves search, filters and sort on this device.",
 	"client.presets.name": "Preset name",
-	"client.presets.name-error": "Enter a name with 1 to 80 characters.",
+	"client.presets.name-error": "Enter a name.",
 	"client.presets.read-failed": "Saved presets could not be read or decoded. They were not changed.",
 	"client.presets.retry-load": "Retry loading presets",
 	"client.presets.retry-save": "Retry saving presets",
@@ -1862,7 +1855,6 @@
 		"description": "{limit} is the maximum number of pinned metrics."
 	},
 	"rejection.workout-exercise.context-missing": "This exercise is not part of a workout.",
-	"rejection.workout-exercise.taxonomy-capacity": "This exercise lists more muscles or equipment than a workout can record.",
 	"rejection.workout-set.confirmed-at-invalid": "This set's completion time is not valid.",
 	"rejection.workout-set.context-missing": "This set is not part of a workout exercise.",
 	"rejection.workout-set.exercise-kind-invalid": "This set's exercise type is not supported.",

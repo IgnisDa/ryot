@@ -2,6 +2,7 @@ import {
 	type CollectionField,
 	type CollectionFieldType,
 	hasCollectionFieldChoices,
+	hasCollectionFieldSuggestions,
 	type KeyedCollectionField,
 } from "@ryot-app/contract/modules/collections/fields";
 import type { Message } from "@ryot-app/i18n/message";
@@ -12,6 +13,7 @@ export type FieldDraft = {
 	readonly label: string;
 	readonly choices: string;
 	readonly required: boolean;
+	readonly suggestions: string;
 	readonly description: string;
 	readonly defaultValue: string;
 	readonly key?: string | undefined;
@@ -40,11 +42,11 @@ export const hasDefaultValue = (type: CollectionFieldType) =>
 	type === "date" ||
 	type === "choice";
 
-const choiceLines = (choices: string) =>
-	choices
+const lines = (text: string) =>
+	text
 		.split("\n")
-		.map((choice) => choice.trim())
-		.filter((choice) => choice !== "");
+		.map((line) => line.trim())
+		.filter((line) => line !== "");
 
 let nextDraftId = 0;
 
@@ -52,6 +54,7 @@ export const newFieldDraft = (): FieldDraft => ({
 	label: "",
 	choices: "",
 	type: "text",
+	suggestions: "",
 	required: false,
 	description: "",
 	defaultValue: "",
@@ -67,6 +70,7 @@ export const fieldDraftFrom = (field: KeyedCollectionField): FieldDraft => ({
 	storedDefault: field.defaultValue,
 	description: field.description ?? "",
 	choices: (field.choices ?? []).join("\n"),
+	suggestions: (field.suggestions ?? []).join("\n"),
 	defaultValue:
 		typeof field.defaultValue === "string" ||
 		typeof field.defaultValue === "number" ||
@@ -102,7 +106,10 @@ export const collectionFieldFrom = (draft: FieldDraft): CollectionField => {
 		label: draft.label.trim(),
 		...(draft.key === undefined ? {} : { key: draft.key }),
 		...(description === "" ? {} : { description }),
-		...(hasCollectionFieldChoices(draft.type) ? { choices: choiceLines(draft.choices) } : {}),
+		...(hasCollectionFieldChoices(draft.type) ? { choices: lines(draft.choices) } : {}),
+		...(hasCollectionFieldSuggestions(draft.type) && lines(draft.suggestions).length > 0
+			? { suggestions: lines(draft.suggestions) }
+			: {}),
 		...(defaultValue === undefined ? {} : { defaultValue }),
 	};
 };

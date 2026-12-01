@@ -5,7 +5,7 @@ import { useRyot, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { maxPickerPresets, type PickerPreset, PickerPresetsSchema } from "./picker-model";
+import { type PickerPreset, PickerPresetsSchema } from "./picker-model";
 
 const PRESETS_STORAGE_KEY = "fitness-workout-exercise-picker-presets";
 
@@ -80,15 +80,13 @@ export function usePickerPresets() {
 		reload,
 		presets,
 		writeError,
-		full: presets.length >= maxPickerPresets,
 		canWrite: status === "ready" && pendingWrite === null,
+		add: (preset: PickerPreset) => persist([...presets, preset]),
 		retryWrite: () => {
 			if (pendingWrite !== null) {
 				persist(pendingWrite);
 			}
 		},
-		add: (preset: PickerPreset) =>
-			presets.length < maxPickerPresets && persist([...presets, preset]),
 		remove: (id: string) => {
 			const next = presets.filter((preset) => preset.id !== id);
 			return next.length !== presets.length && persist(next);

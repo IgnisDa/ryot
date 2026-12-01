@@ -1,4 +1,3 @@
-import { ACCOUNT_NAME_MAX_LENGTH } from "@ryot-app/contract/modules/account/schemas";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { formatError } from "@ryot-app/plugin-client-sdk/react";
@@ -110,7 +109,7 @@ function AccountNameForm(props: {
 		"idle",
 	);
 	const name = draft.trim();
-	const invalid = name.length === 0 || name.length > ACCOUNT_NAME_MAX_LENGTH;
+	const invalid = name.length === 0;
 	const saving = status === "saving";
 	const failure = typeof status === "object" ? status : undefined;
 	const canSave = !invalid && !saving && (name !== props.name || failure !== undefined);
@@ -151,7 +150,6 @@ function AccountNameForm(props: {
 							disabled={saving}
 							className="w-full"
 							autoComplete="name"
-							maxLength={ACCOUNT_NAME_MAX_LENGTH}
 							onChange={(event) => {
 								setDraft(event.target.value);
 								setStatus("idle");

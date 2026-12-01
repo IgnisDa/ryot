@@ -32,7 +32,11 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import {
+	EntityId,
+	type PluginIdentityReference,
+	uniqueIgnoringCase,
+} from "@ryot-app/plugin-kit/schema";
 
 import { MediaPosition } from "./consumption";
 import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";
@@ -56,7 +60,7 @@ import {
 import { mediaNumberField } from "./media-recipes";
 import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
-import { type RememberedDetail, uniqueIgnoringCase } from "./remembered-lists";
+import type { RememberedDetail } from "./remembered-lists";
 import { PlatformReleaseListSchema } from "./video-game";
 
 const NextUpSeasonNumber = Schema.NullOr(Schema.Finite);

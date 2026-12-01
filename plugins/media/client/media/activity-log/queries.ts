@@ -1,4 +1,5 @@
-import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
+import { type LocalMessage, readCursorPages } from "@ryot-app/plugin-client-sdk";
+import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import {
 	createRyotBackgroundSubmission,
 	createRyotQuery,
@@ -75,22 +76,31 @@ export const activityLogSeasonsQuery = createRyotQuery<
 
 export const earlierEpisodesQuery = createRyotQuery<
 	{
-		readonly after: null | string;
 		readonly parentEntityId: string;
 		readonly episodeEntityId: string;
 		readonly kind: "show" | "podcast";
 	},
-	EpisodicEarlierUnwatched
->(({ input, client }) =>
-	client.data.query(
-		episodicEarlierUnwatchedRecipe({
-			reference: client.pluginIdentity(PLUGIN_PACKAGE_ID),
-			config: input.kind === "show" ? showEpisodicKindConfig : podcastEpisodicKindConfig,
-		}),
-		{ parentEntityId: input.parentEntityId, episodeEntityId: input.episodeEntityId },
-		{ pages: { episodes: { limit: EARLIER_PAGE_LIMIT, after: input.after ?? undefined } } },
-	),
-);
+	EpisodicEarlierUnwatched["items"]
+>(({ input, client }) => {
+	const recipe = episodicEarlierUnwatchedRecipe({
+		reference: client.pluginIdentity(PLUGIN_PACKAGE_ID),
+		config: input.kind === "show" ? showEpisodicKindConfig : podcastEpisodicKindConfig,
+	});
+	return readCursorPages((after) =>
+		client.data
+			.query(
+				recipe,
+				{ parentEntityId: input.parentEntityId, episodeEntityId: input.episodeEntityId },
+				{ pages: { episodes: { after, limit: EARLIER_PAGE_LIMIT } } },
+			)
+			.pipe(
+				Effect.map((page) => ({
+					items: page.items,
+					pageInfo: { hasMore: page.hasMore, nextCursor: page.nextCursor },
+				})),
+			),
+	).pipe(Effect.map(({ items }) => items));
+});
 
 export const logActivitySubmission = createRyotBackgroundSubmission({
 	slug: "media-activity-log",

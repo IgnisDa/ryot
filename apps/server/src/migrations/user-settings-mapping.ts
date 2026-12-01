@@ -3,27 +3,16 @@ import { resolvePluginUserSettings } from "@ryot-app/contract/modules/plugins/us
 import { JsonValue } from "@ryot-app/contract/schema/json";
 import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
 import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
+import { rememberedListSettingKey } from "@ryot-app/media-plugin/shared/remembered-lists";
 import { sql } from "drizzle-orm";
 import { Clock, Effect, Schema } from "effect";
 
+import { metadataMigrationTargets } from "./metadata-mapping-targets";
+import { buildUniqueLotEntitySchemaSlugMap } from "./migration-resolution";
+
 const phase = "old_user -> plugin user settings";
 
-const WATCH_PROVIDER_VALUE_LIMIT = 100;
-const WATCH_PROVIDER_LIST_LIMIT = 30;
-
-const watchProviderSettingKeys: Readonly<Record<string, string>> = {
-	book: "consumedOnBook",
-	show: "consumedOnShow",
-	anime: "consumedOnAnime",
-	movie: "consumedOnMovie",
-	manga: "consumedOnManga",
-	music: "consumedOnMusic",
-	podcast: "consumedOnPodcast",
-	audio_book: "consumedOnAudiobook",
-	video_game: "consumedOnVideoGame",
-	comic_book: "consumedOnComicBook",
-	visual_novel: "consumedOnVisualNovel",
-};
+const legacyLotSchemaSlugs = buildUniqueLotEntitySchemaSlugMap(metadataMigrationTargets);
 
 const LegacyWatchProviders = Schema.Array(
 	Schema.Struct({ lot: Schema.String, values: Schema.Array(Schema.String) }),
@@ -32,8 +21,6 @@ const LegacyWatchProviders = Schema.Array(
 const watchProviderOmissionMessages = {
 	empty: "empty or blank V1 watch provider value(s) omitted from consumed-on lists",
 	duplicate: "case-insensitive duplicate V1 watch provider value(s) omitted from consumed-on lists",
-	tooLong: `V1 watch provider value(s) over ${WATCH_PROVIDER_VALUE_LIMIT} characters omitted from consumed-on lists`,
-	overLimit: `V1 watch provider value(s) past the ${WATCH_PROVIDER_LIST_LIMIT}th in a lot omitted from consumed-on lists`,
 } as const;
 
 type WatchProviderOmissions = Record<keyof typeof watchProviderOmissionMessages, number>;
@@ -50,9 +37,8 @@ const mapWatchProviders = (userId: string, raw: unknown, omissions: WatchProvide
 		);
 	}
 	for (const { lot, values } of decoded.value) {
-		const key = Object.hasOwn(watchProviderSettingKeys, lot)
-			? watchProviderSettingKeys[lot]
-			: undefined;
+		const slug = legacyLotSchemaSlugs.get(lot);
+		const key = slug === undefined ? undefined : rememberedListSettingKey("consumedOn", slug);
 		if (key === undefined) {
 			throw new Error(
 				`Legacy bootstrap: watch providers for user ${userId} name the unknown lot "${lot}". Mapping them would discard the stored choices. Remove or correct that entry in preferences.general.watch_providers in the V1 database, then start again.`,
@@ -64,12 +50,8 @@ const mapWatchProviders = (userId: string, raw: unknown, omissions: WatchProvide
 			const trimmed = value.trim();
 			if (trimmed === "") {
 				omissions.empty += 1;
-			} else if (trimmed.length > WATCH_PROVIDER_VALUE_LIMIT) {
-				omissions.tooLong += 1;
 			} else if (list.some((kept) => kept.toLowerCase() === trimmed.toLowerCase())) {
 				omissions.duplicate += 1;
-			} else if (list.length >= WATCH_PROVIDER_LIST_LIMIT) {
-				omissions.overLimit += 1;
 			} else {
 				list.push(trimmed);
 			}
@@ -167,12 +149,7 @@ export const migrateLegacyUserSettings = Effect.fn("migrateLegacyUserSettings")(
 				);
 			}
 			const targets = new Map(input.installations.map((row) => [row.userId, row]));
-			const omissions: WatchProviderOmissions = {
-				empty: 0,
-				tooLong: 0,
-				duplicate: 0,
-				overLimit: 0,
-			};
+			const omissions: WatchProviderOmissions = { empty: 0, duplicate: 0 };
 			const writes: Array<{
 				userId: string;
 				pluginId: string;
@@ -251,7 +228,7 @@ export const migrateLegacyUserSettings = Effect.fn("migrateLegacyUserSettings")(
 					);
 				}
 			}
-			for (const kind of ["empty", "duplicate", "tooLong", "overLimit"] as const) {
+			for (const kind of ["empty", "duplicate"] as const) {
 				const count = omissions[kind];
 				const message = watchProviderOmissionMessages[kind];
 				if (count > 0) {

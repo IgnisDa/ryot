@@ -697,7 +697,7 @@ describe("media activity log", () => {
 	);
 
 	it.live(
-		"appends each new source in order, skipping known ones and stopping at the list limit",
+		"appends each new source in order, skipping known ones, however long the list is",
 		() =>
 			Effect.gen(function* () {
 				const entry = { kind: "complete", entityId: "movie-1", when: { kind: "now" } } as const;
@@ -707,18 +707,13 @@ describe("media activity log", () => {
 						recordingHost({ schemaSlug: "movie", settings: { consumedOnMovie: ["Netflix"] } }).host,
 					),
 				).toEqual<unknown>({ consumedOnMovie: ["Netflix", "Criterion", "Mubi"] });
-				const nearlyFull = yield* settingsPatch(
-					{ entry: { ...entry, details: { consumedOn: ["Criterion", "Mubi"] } } },
-					recordingHost({
-						schemaSlug: "movie",
-						settings: {
-							consumedOnMovie: Array.from({ length: 29 }, (_, index) => `Source ${index}`),
-						},
-					}).host,
-				);
-				expect(nearlyFull?.["consumedOnMovie"]).toHaveLength(30);
-				expect(nearlyFull?.["consumedOnMovie"]).toContain("Criterion");
-				expect(nearlyFull?.["consumedOnMovie"]).not.toContain("Mubi");
+				const long = Array.from({ length: 40 }, (_, index) => `Source ${index}`);
+				expect(
+					yield* settingsPatch(
+						{ entry: { ...entry, details: { consumedOn: ["Criterion", "Mubi"] } } },
+						recordingHost({ schemaSlug: "movie", settings: { consumedOnMovie: long } }).host,
+					),
+				).toEqual<unknown>({ consumedOnMovie: [...long, "Criterion", "Mubi"] });
 			}),
 		testTimeout,
 	);
@@ -760,15 +755,13 @@ describe("media activity log", () => {
 	);
 
 	it.live(
-		"patches no settings for duplicates, a full list, no source, or a status entry",
+		"patches no settings for duplicates, no source, or a status entry",
 		() =>
 			Effect.gen(function* () {
-				const full = Array.from({ length: 30 }, (_, index) => `Source ${index}`);
 				const duplicate = recordingHost({
 					schemaSlug: "movie",
 					settings: { consumedOnMovie: ["Netflix"] },
 				});
-				const capped = recordingHost({ schemaSlug: "movie", settings: { consumedOnMovie: full } });
 				const bare = recordingHost({ schemaSlug: "movie", settings: { consumedOnMovie: [] } });
 				const entry = { kind: "complete", entityId: "movie-1", when: { kind: "now" } } as const;
 				expect([
@@ -776,17 +769,13 @@ describe("media activity log", () => {
 						{ entry: { ...entry, details: { consumedOn: ["nETflix"] } } },
 						duplicate.host,
 					),
-					yield* settingsPatch(
-						{ entry: { ...entry, details: { consumedOn: ["Criterion"] } } },
-						capped.host,
-					),
 					yield* settingsPatch({ entry }, bare.host),
 					yield* settingsPatch(
 						{ entry: { kind: "status", status: "backlog", entityId: "movie-1" } },
 						bare.host,
 					),
-				]).toEqual<unknown>([undefined, undefined, undefined, undefined]);
-				expect([duplicate.logs, capped.logs]).toEqual<unknown>([[], []]);
+				]).toEqual<unknown>([undefined, undefined, undefined]);
+				expect(duplicate.logs).toEqual<unknown>([]);
 			}),
 		testTimeout,
 	);

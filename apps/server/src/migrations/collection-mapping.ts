@@ -1,11 +1,12 @@
 import {
-	collectionFieldLimits,
+	decodeCollectionFields,
 	reservedCollectionFieldKeys,
 } from "@ryot-app/contract/modules/collections/fields";
-import {
-	collectionRankStep,
-	maximumCollectionNameLength,
-} from "@ryot-app/contract/modules/collections/schemas";
+import { collectionRankStep } from "@ryot-app/contract/modules/collections/schemas";
+import { parseAppSchemaPropertiesSafe } from "@ryot-app/contract/schema/property-values";
+import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
+import { Effect, Result, Schema } from "effect";
+import type * as SqlConnection from "effect/sql/SqlConnection";
 
 import type { QualifiedSchema } from "./migration-resolution";
 import {
@@ -334,16 +335,12 @@ const legacyTemplateFieldsSql = `
 const legacyTemplateFieldSql = `
 	jsonb_build_object('key', field.key, 'label', field.label, 'description', field.description, 'required', field.required)
 	|| CASE
-		WHEN field.choices IS NOT NULL AND field.lot = 'StringArray'
-			THEN jsonb_build_object('type', 'multi-choice', 'choices', field.choices)
-		WHEN field.choices IS NOT NULL
-			THEN jsonb_build_object('type', 'choice', 'choices', field.choices)
-				|| CASE WHEN field.choices @> jsonb_build_array(field.default_value)
-					THEN jsonb_build_object('defaultValue', field.default_value)
-					ELSE '{}'::jsonb
-				END
 		WHEN field.lot = 'StringArray'
 			THEN '{"type": "text-list"}'::jsonb
+				|| CASE WHEN field.choices IS NOT NULL
+					THEN jsonb_build_object('suggestions', field.choices)
+					ELSE '{}'::jsonb
+				END
 		WHEN field.lot = 'Number'
 			THEN '{"type": "number"}'::jsonb
 				|| CASE WHEN field.default_value ~ '^-?[0-9]+(\\.[0-9]+)?$'
@@ -373,6 +370,10 @@ const legacyTemplateFieldSql = `
 					ELSE '{}'::jsonb
 				END
 		ELSE '{"type": "text"}'::jsonb
+			|| CASE WHEN field.choices IS NOT NULL
+				THEN jsonb_build_object('suggestions', field.choices)
+				ELSE '{}'::jsonb
+			END
 			|| CASE WHEN field.default_value IS NOT NULL
 				THEN jsonb_build_object('defaultValue', field.default_value)
 				ELSE '{}'::jsonb
@@ -391,10 +392,8 @@ DECLARE
 	candidate_name text;
 	renamed_count int;
 	renamed_report_seq int;
-	unnamed_field_count int;
-	unnamed_field_sample text;
-	invalid_field_count int;
-	invalid_field_sample text;
+	suggested_field_count int;
+	suggested_field_sample text;
 	started_at timestamptz := clock_timestamp();
 BEGIN
 	${buildRequireLegacyTableSql("collection -> entity", "collection")}
@@ -405,37 +404,21 @@ BEGIN
 		source: `
 			SELECT collection.id AS label
 			FROM "collection" collection
-			WHERE btrim(collection.name) = '' OR char_length(btrim(collection.name)) > ${maximumCollectionNameLength}
+			WHERE btrim(collection.name) = ''
 		`,
-		message: `collection -> entity: % collection(s) have a name that is blank or longer than ${maximumCollectionNameLength} characters after trimming surrounding whitespace: %. V2 collection names must be non-empty and at most ${maximumCollectionNameLength} characters. Rename those collections in the V1 database, then start the server again.`,
+		message:
+			"collection -> entity: % collection(s) have a blank name: %. V2 collections need a name. Rename those collections in the V1 database, then start the server again.",
 	})}
 	${buildAbortOnRowsSql({
-		countVariable: "unnamed_field_count",
-		sampleVariable: "unnamed_field_sample",
+		countVariable: "suggested_field_count",
+		sampleVariable: "suggested_field_sample",
 		source: `
 			SELECT field.collection_id || ':' || field.position::text AS label
 			FROM (${legacyTemplateFieldsSql}) field
-			WHERE field.label IS NULL OR field.label = ''
+			WHERE field.choices IS NOT NULL AND field.lot NOT IN ('String', 'StringArray')
 		`,
 		message:
-			"collection -> entity: % collection information template field(s) have a blank name: %. Each V2 collection field needs a label. Name or remove those fields in the V1 collection settings, then start the server again.",
-	})}
-	${buildAbortOnRowsSql({
-		countVariable: "invalid_field_count",
-		sampleVariable: "invalid_field_sample",
-		message:
-			"collection -> entity: % information template field(s) exceed V2 field limits or have duplicate keys after reserved-key mapping: %. V2 requires unique keys and bounded field declarations. Shorten or remove those fields or choices, or rename colliding fields in V1, then restart the migration.",
-		source: `
-			WITH fields AS (${legacyTemplateFieldsSql})
-			SELECT field.collection_id || ':' || field.position::text AS label
-			FROM fields field
-			WHERE char_length(field.label) > ${collectionFieldLimits.labelLength}
-				OR char_length(field.description) > ${collectionFieldLimits.descriptionLength}
-				OR jsonb_array_length(COALESCE(field.choices, '[]'::jsonb)) > ${collectionFieldLimits.choices}
-				OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(field.choices) choice(value) WHERE char_length(choice.value) > ${collectionFieldLimits.choiceLength})
-				OR (SELECT count(*) FROM fields other WHERE other.collection_id = field.collection_id) > ${collectionFieldLimits.fields}
-				OR (SELECT count(*) FROM fields other WHERE other.collection_id = field.collection_id AND other.key = field.key) > 1
-		`,
+			"collection -> entity: % collection information template field(s) list possible values on a field that is not text: %. V2 offers suggested values only on text fields. Remove the possible values or change those fields to text in the V1 collection settings, then start the server again.",
 	})}
 
 	CREATE TEMP TABLE _legacy_collection_names ON COMMIT DROP AS
@@ -456,10 +439,7 @@ BEGIN
 	LOOP
 		suffix_number := 2;
 		LOOP
-			candidate_name := left(
-				duplicate_rec.trimmed_name,
-				${maximumCollectionNameLength} - char_length(' (' || suffix_number || ')')
-			) || ' (' || suffix_number || ')';
+			candidate_name := duplicate_rec.trimmed_name || ' (' || suffix_number || ')';
 			EXIT WHEN NOT EXISTS (
 				SELECT 1 FROM _legacy_collection_names taken
 				WHERE taken.user_id = duplicate_rec.user_id AND taken.name = candidate_name
@@ -537,3 +517,50 @@ BEGIN
 	${buildReportSql("collection -> entity", [{ count: "rows_inserted", message: "row(s) migrated" }])}
 END $$;
 `;
+
+const MigratedCollection = Schema.Struct({ id: Schema.String, properties: Schema.Unknown });
+
+/**
+ * Fails when a migrated collection's properties or member fields are ones the collection service
+ * would reject, using the checks it applies.
+ */
+export const requireValidMigratedCollections = Effect.fn("requireValidMigratedCollections")(
+	function* (connection: SqlConnection.Connection) {
+		const collectionSchema = kernelDefinitionSource().entitySchemas.find(
+			({ slug }) => slug === "collection",
+		);
+		if (collectionSchema === undefined) {
+			return yield* Effect.die(
+				new Error("collection -> entity: the kernel collection schema is missing"),
+			);
+		}
+		const rows = yield* connection
+			.execute(
+				`SELECT entity.id, entity.properties FROM "entity" entity INNER JOIN "collection" legacy ON legacy.id = entity.id ORDER BY entity.id`,
+				[],
+				undefined,
+			)
+			.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(MigratedCollection))));
+		const invalid = rows.flatMap(({ id, properties }) => {
+			const parsed = parseAppSchemaPropertiesSafe({
+				properties,
+				kind: "Collection",
+				propertiesSchema: collectionSchema.propertiesSchema,
+			});
+			if (!parsed.success) {
+				return [`${id} (${parsed.issues.map(({ message }) => message).join("; ")})`];
+			}
+			return Result.isFailure(decodeCollectionFields(parsed.data["membershipFields"]))
+				? [`${id} (member fields)`]
+				: [];
+		});
+		if (invalid.length > 0) {
+			return yield* Effect.die(
+				new Error(
+					`collection -> entity: ${invalid.length} collection(s) cannot be represented in V2: ${invalid.join(", ")}. Member fields need a non-blank name and keys that stay unique after reserved names gain a "-field" suffix. Rename, merge or remove those fields in the V1 collection settings, then start the server again.`,
+				),
+			);
+		}
+		return yield* Effect.void;
+	},
+);

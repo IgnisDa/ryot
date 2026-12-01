@@ -10,9 +10,6 @@ import { PluginPackageReference } from "../plugins/references";
 
 export const PUBLICATION_SESSION_HEADER = "x-ryot-publication-session";
 
-const boundedText = (maxLength: number) =>
-	Schema.String.pipe(Schema.check(Schema.isMaxLength(maxLength)));
-
 const KernelPublicationPageReference = strictStruct({
 	kind: Schema.Literal("kernel"),
 	name: Schema.Literal("publication"),
@@ -35,11 +32,11 @@ export const PublicationDefinition = strictStruct({
 export type PublicationDefinition = typeof PublicationDefinition.Type;
 
 const PublicationDetailsFields = {
-	title: boundedText(120),
+	title: Schema.String,
 	...PublicationDefinition.fields,
 	icon: Schema.NonEmptyString,
 	showOwnerName: Schema.Boolean,
-	description: Schema.NullOr(boundedText(2000)),
+	description: Schema.NullOr(Schema.String),
 };
 
 export const CreatePublicationBody = strictStruct(PublicationDetailsFields);
@@ -80,7 +77,7 @@ export const PublicationStatusResponse = Schema.Union([
 export type PublicationStatusResponse = typeof PublicationStatusResponse.Type;
 
 export const CreatePublicationLinkBody = strictStruct({
-	label: boundedText(80),
+	label: Schema.String,
 	publicationId: PublicationId,
 	expiresAt: Schema.NullOr(IsoUtcString),
 });

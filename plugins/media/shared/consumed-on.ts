@@ -1,19 +1,10 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
+import { uniqueIgnoringCase } from "@ryot-app/plugin-kit/schema";
 
-import {
-	ACTIVITY_DETAIL_TEXT_LIMIT,
-	CONSUMED_ON_SOURCES_LIMIT,
-	uniqueIgnoringCase,
-} from "./remembered-lists";
-
-const ConsumedOnText = Schema.Trim.pipe(
-	Schema.check(Schema.isMinLength(1)),
-	Schema.check(Schema.isMaxLength(ACTIVITY_DETAIL_TEXT_LIMIT)),
-);
+const ConsumedOnText = Schema.Trim.pipe(Schema.check(Schema.isMinLength(1)));
 
 export const ConsumedOn = Schema.Array(ConsumedOnText).pipe(
 	Schema.check(Schema.isMinLength(1)),
-	Schema.check(Schema.isMaxLength(CONSUMED_ON_SOURCES_LIMIT)),
 	Schema.check(
 		Schema.makeFilter(
 			(values) =>
@@ -26,7 +17,7 @@ export const ConsumedOn = Schema.Array(ConsumedOnText).pipe(
 export type ConsumedOn = typeof ConsumedOn.Type;
 
 export const mergeConsumedOn = (...lists: readonly (readonly string[])[]): string[] =>
-	uniqueIgnoringCase(lists.flat()).slice(0, CONSUMED_ON_SOURCES_LIMIT);
+	uniqueIgnoringCase(lists.flat());
 
 export const ConsumedOnSelection = Schema.NullOr(Schema.Array(Schema.String));
 

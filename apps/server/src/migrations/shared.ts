@@ -81,7 +81,6 @@ const AnomalyCode = Schema.Literals([
 	"seen-episode-handed-off",
 	"seen-episode-ambiguous",
 	"seen-episode-malformed",
-	"seen-consumed-on-dropped",
 	"review-episode-absent",
 	"review-episode-handed-off",
 	"review-episode-ambiguous",

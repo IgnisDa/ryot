@@ -20,7 +20,6 @@ import {
 	PublicationDefinition,
 } from "@ryot-app/contract/modules/publications/schemas";
 import {
-	REMINDER_MESSAGE_MAX_LENGTH,
 	ReminderReason,
 	ReminderScheduleEvidence,
 	ReminderState,
@@ -544,9 +543,7 @@ export const ArchiveReminder = strictStruct({
 	settledAt: Schema.NullOr(DataRecordTimestamp),
 	processingAt: Schema.NullOr(DataRecordTimestamp),
 	originalSchedule: Schema.NullOr(ReminderScheduleEvidence),
-	message: Schema.String.pipe(
-		Schema.check(Schema.isMinLength(1), Schema.isMaxLength(REMINDER_MESSAGE_MAX_LENGTH)),
-	),
+	message: Schema.String.pipe(Schema.check(Schema.isMinLength(1))),
 }).pipe(
 	Schema.check(
 		Schema.makeFilter((row) => {

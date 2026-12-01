@@ -1,7 +1,7 @@
 import type { ContractRequest } from "@ryot-app/contract/client";
 import {
-	collectionFieldLimits,
 	hasCollectionFieldChoices,
+	hasCollectionFieldSuggestions,
 } from "@ryot-app/contract/modules/collections/fields";
 import {
 	CollectionBadRequest,
@@ -112,16 +112,10 @@ const isNotFound = Schema.is(CollectionNotFound);
 
 const fieldErrorLabels: Partial<Record<string, Message>> = {
 	key: kernelMessage("client.collections.editor.field-error.key"),
+	label: kernelMessage("client.collections.editor.field-error.label"),
+	choices: kernelMessage("client.collections.editor.field-error.choices"),
+	suggestions: kernelMessage("client.collections.editor.field-error.suggestions"),
 	defaultValue: kernelMessage("client.collections.editor.field-error.default-value"),
-	label: kernelMessage("client.collections.editor.field-error.label", {
-		max: collectionFieldLimits.labelLength,
-	}),
-	choices: kernelMessage("client.collections.editor.field-error.choices", {
-		max: collectionFieldLimits.choiceLength,
-	}),
-	description: kernelMessage("client.collections.editor.field-error.description", {
-		max: collectionFieldLimits.descriptionLength,
-	}),
 };
 
 const editorErrors = (error: unknown): EditorErrors => {
@@ -151,9 +145,7 @@ const editorErrors = (error: unknown): EditorErrors => {
 			if (path[0] === "fields" && Number.isInteger(index) && label !== undefined) {
 				fields[index] = [...(fields[index] ?? []), label];
 			} else {
-				general = kernelMessage("client.collections.editor.error.too-many-fields", {
-					max: collectionFieldLimits.fields,
-				});
+				general = kernelMessage("client.collections.editor.error.check-fields");
 			}
 		}
 		return { fields, general };
@@ -269,6 +261,22 @@ function FieldDraftEditor(props: {
 							rows={3}
 							value={draft.choices}
 							onChange={(event) => update({ choices: event.currentTarget.value })}
+						/>
+					)}
+				</Field>
+			) : null}
+			{hasCollectionFieldSuggestions(draft.type) ? (
+				<Field
+					optional
+					label={t(kernelMessage("client.collections.editor.suggestions"))}
+					hint={t(kernelMessage("client.collections.editor.suggestions-hint"))}
+				>
+					{(control) => (
+						<TextArea
+							{...control}
+							rows={3}
+							value={draft.suggestions}
+							onChange={(event) => update({ suggestions: event.currentTarget.value })}
 						/>
 					)}
 				</Field>

@@ -1,5 +1,4 @@
 import { exerciseKinds } from "@ryot-app/fitness-plugin/exercise-kinds";
-import { WORKOUT_TAXONOMY_LIMIT } from "@ryot-app/fitness-plugin/workout-taxonomy";
 
 import { legacyEquipmentExternalIdSql } from "./exercise-taxonomy-mapping";
 import type { QualifiedSchema } from "./migration-resolution";
@@ -119,14 +118,12 @@ BEGIN
 	${buildAbortOnRowsSql({
 		countVariable: "invalid_rows",
 		sampleVariable: "invalid_sample",
-		message:
-			"workout exercises -> taxonomy events: % recorded occurrence(s) have unresolved, ambiguous, or excessive legacy taxonomy assignments: %. The migration must retain every assignment within the canonical bounds. Keep the dump and report this mapping blocker; do not truncate the source taxonomy.",
 		source: `SELECT workout_id || ':' || exercise_order::text AS label
 			FROM _legacy_workout_occurrences
 			WHERE jsonb_array_length(targets) <> expected_targets
-				OR jsonb_array_length(equipment) <> expected_equipment
-				OR jsonb_array_length(targets) > ${WORKOUT_TAXONOMY_LIMIT}
-				OR jsonb_array_length(equipment) > ${WORKOUT_TAXONOMY_LIMIT}`,
+				OR jsonb_array_length(equipment) <> expected_equipment`,
+		message:
+			"workout exercises -> taxonomy events: % recorded occurrence(s) have unresolved or ambiguous legacy taxonomy assignments: %. The migration must retain every assignment. Keep the dump and report this mapping blocker.",
 	})}
 
 	INSERT INTO "event" (

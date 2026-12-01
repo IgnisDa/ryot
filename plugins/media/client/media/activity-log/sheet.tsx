@@ -1,7 +1,6 @@
 import type { DisplayText, Text } from "@ryot-app/plugin-client-sdk/react";
 import {
 	localDay,
-	paginationItems,
 	useDisplayText,
 	useFormatters,
 	useRyotInfiniteQuery,
@@ -26,9 +25,10 @@ import {
 } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";
-import { type RefObject, useEffect, useMemo, useState } from "react";
+import { type RefObject, useMemo, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
+import { MAX_ACTIVITY_EPISODES } from "../../../shared/media-activity-operations";
 import { type MediaText, useMediaMessages } from "../../messages";
 import {
 	ActivitySeasonSelector,
@@ -57,12 +57,10 @@ import {
 	activityUnitTotal,
 	type ActivityWhenKind,
 	addActivityTime,
-	BACKFILL_LIMIT,
 	backfillSummary,
 	convertedAmount,
 	defaultSeasonNumber,
 	draftProgressPercent,
-	EARLIER_MAX_PAGES,
 	episodeCode,
 	episodeCodeMessage,
 	episodeStateLabel,
@@ -81,13 +79,7 @@ type Earlier =
 	| { readonly status: "none" }
 	| { readonly status: "loading" }
 	| { readonly status: "error"; readonly retry: () => void }
-	| {
-			readonly status: "ready";
-			readonly tooMany: boolean;
-			readonly episodes: readonly ActivityEpisode[];
-	  };
-
-const FIRST_PAGE: null | string = null;
+	| { readonly status: "ready"; readonly episodes: readonly ActivityEpisode[] };
 
 const whenOption = (value: ActivityWhenKind, label: Text) => ({ value, label, content: label });
 
@@ -482,6 +474,45 @@ function ActivityLogDialog(props: ActivityLogDialogProps) {
 	return render(undefined);
 }
 
+function useEarlierEpisodes(props: {
+	readonly entityId: string;
+	readonly episodeId: string | undefined;
+	readonly kind: "show" | "podcast" | undefined;
+}): Earlier {
+	const { kind, entityId, episodeId } = props;
+	const enabled = kind !== undefined && episodeId !== undefined;
+	const query = useRyotInfiniteQuery(
+		earlierEpisodesQuery,
+		{ kind: kind ?? "show", parentEntityId: entityId, episodeEntityId: episodeId ?? "" },
+		{
+			enabled,
+			initialPageParam: null,
+			getNextPageParam: () => null,
+			getPageInput: (input) => input,
+		},
+	);
+	const { pages, retry, isError, isPending } = query;
+	const earlier = useMemo((): Earlier => {
+		if (isError) {
+			return { retry, status: "error" };
+		}
+		if (isPending) {
+			return { status: "loading" };
+		}
+		const episodes = pages
+			.flat()
+			.map((item) => ({
+				id: item.id,
+				name: item.name,
+				state: "untracked" as const,
+				seasonNumber: item.seasonNumber,
+				episodeNumber: item.episodeNumber,
+			}));
+		return { episodes, status: "ready" };
+	}, [isError, isPending, pages, retry]);
+	return enabled ? earlier : { status: "none" };
+}
+
 function ActivityLogFields(props: Body) {
 	const { draft, today, logger, context } = props;
 	const text = useMediaMessages();
@@ -527,53 +558,6 @@ function ActivityLogFields(props: Body) {
 			/>
 		</>
 	);
-}
-
-function useEarlierEpisodes(props: {
-	readonly entityId: string;
-	readonly episodeId: string | undefined;
-	readonly kind: "show" | "podcast" | undefined;
-}): Earlier {
-	const { kind, entityId, episodeId } = props;
-	const enabled = kind !== undefined && episodeId !== undefined;
-	const query = useRyotInfiniteQuery(
-		earlierEpisodesQuery,
-		{ kind: kind ?? "show", parentEntityId: entityId, episodeEntityId: episodeId ?? "" },
-		{
-			enabled,
-			initialPageParam: FIRST_PAGE,
-			getPageInput: (input, after) => ({ ...input, after }),
-			getNextPageParam: (page) => (page.hasMore ? page.nextCursor : null),
-		},
-	);
-	const { pages, retry, isError, isPending, isFetching, hasNextPage, fetchNextPage } = query;
-	const pagesLoaded = pages.length;
-	useEffect(() => {
-		if (hasNextPage && !isFetching && !isError && pagesLoaded < EARLIER_MAX_PAGES) {
-			fetchNextPage();
-		}
-	}, [fetchNextPage, hasNextPage, isError, isFetching, pagesLoaded]);
-	const earlier = useMemo((): Earlier => {
-		if (isError) {
-			return { retry, status: "error" };
-		}
-		if (isPending || (hasNextPage && pagesLoaded < EARLIER_MAX_PAGES)) {
-			return { status: "loading" };
-		}
-		const episodes = paginationItems(
-			pages,
-			(page) => page.items,
-			(item) => item.id,
-		).map((item) => ({
-			id: item.id,
-			name: item.name,
-			state: "untracked" as const,
-			seasonNumber: item.seasonNumber,
-			episodeNumber: item.episodeNumber,
-		}));
-		return { episodes, status: "ready", tooMany: episodes.length > BACKFILL_LIMIT };
-	}, [hasNextPage, isError, isPending, pages, pagesLoaded, retry]);
-	return enabled ? earlier : { status: "none" };
 }
 
 function StatusPicker(props: {
@@ -633,7 +617,6 @@ function EpisodeStep(props: Body) {
 	const { pager, logger, context, earlier, selected } = props;
 	const text = useMediaMessages();
 	const formatters = useFormatters();
-	const special = logger.family === "show" && selected?.seasonNumber === 0;
 	const summary =
 		earlier.status === "ready" && earlier.episodes.length > 0
 			? backfillSummary(text, formatters, logger, earlier.episodes)
@@ -677,24 +660,7 @@ function EpisodeStep(props: Body) {
 			{earlier.status === "loading" ? (
 				<StatusMessage tone="pending">{text("log.episodes.earlier-loading")}</StatusMessage>
 			) : null}
-			{earlier.status === "ready" && earlier.tooMany && !special ? (
-				<Row
-					title={text("log.backfill.title")}
-					description={text("log.backfill.too-many", {
-						count: BACKFILL_LIMIT,
-						verb: logger.copy.verb,
-					})}
-					trailing={
-						<Switch
-							disabled
-							checked={false}
-							onChange={() => undefined}
-							label={text("log.backfill.switch")}
-						/>
-					}
-				/>
-			) : null}
-			{summary === undefined || earlier.status !== "ready" || earlier.tooMany ? null : (
+			{summary === undefined || earlier.status !== "ready" ? null : (
 				<Row
 					title={summary.label}
 					description={summary.detail}
@@ -752,9 +718,7 @@ function ActivityLogForm(
 			: undefined;
 	const earlier = useEarlierEpisodes({ entityId, kind: checking, episodeId: selected?.id });
 	const earlierIds =
-		backfill && earlier.status === "ready" && !earlier.tooMany
-			? earlier.episodes.map((episode) => episode.id)
-			: [];
+		backfill && earlier.status === "ready" ? earlier.episodes.map((episode) => episode.id) : [];
 	const episodeEntityIds = selected === undefined ? [] : [...earlierIds, selected.id];
 	const errors = activityDraftErrors({ text, draft, today, logger, context });
 	const waiting =
@@ -780,13 +744,32 @@ function ActivityLogForm(
 			return;
 		}
 		const onReview = labels.offerReview ? props.onReview : undefined;
-		log.submit(
-			{
-				label: labels.success,
-				entry: activityEntryDraft({ draft, logger, context, entityId, episodeEntityIds }),
-			},
-			{ onAccepted: onReview ?? props.onClose },
-		);
+		const chunks = [episodeEntityIds.slice(0, MAX_ACTIVITY_EPISODES)];
+		for (
+			let start = MAX_ACTIVITY_EPISODES;
+			start < episodeEntityIds.length;
+			start += MAX_ACTIVITY_EPISODES
+		) {
+			chunks.push(episodeEntityIds.slice(start, start + MAX_ACTIVITY_EPISODES));
+		}
+		const send = (index: number) =>
+			log.submit(
+				{
+					label: labels.success,
+					entry: activityEntryDraft({
+						draft,
+						logger,
+						context,
+						entityId,
+						episodeEntityIds: chunks[index] ?? [],
+					}),
+				},
+				{
+					onAccepted:
+						index + 1 < chunks.length ? () => send(index + 1) : (onReview ?? props.onClose),
+				},
+			);
+		send(0);
 	};
 	return (
 		<Dialog

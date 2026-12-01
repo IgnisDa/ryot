@@ -544,7 +544,6 @@ function PublicationEditorForm(props: {
 						<TextArea
 							{...control}
 							rows={2}
-							maxLength={2000}
 							value={description}
 							onChange={(event) => setDescription(event.target.value)}
 						/>

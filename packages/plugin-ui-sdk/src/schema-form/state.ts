@@ -40,6 +40,7 @@ export type SchemaFormControl =
 	| "object"
 	| "switch"
 	| "timezone"
+	| "suggested"
 	| "segmented"
 	| "multi-select"
 	| "oauth-connection";
@@ -56,6 +57,7 @@ export type SchemaFormField = {
 	readonly oauthProvider: string | undefined;
 	readonly format: undefined | SchemaFormTextFormat;
 	readonly choices: undefined | readonly AppChoice[];
+	readonly suggestions: undefined | readonly string[];
 	readonly arrayItem: undefined | AppPropertyDefinition;
 	readonly type: "assets" | AppPropertyDefinition["type"];
 	readonly allowedFileExtensions: undefined | readonly string[];
@@ -126,12 +128,20 @@ const schemaFieldControl = (
 		if (property.format?.kind === "timezone") {
 			return "timezone";
 		}
+		if (property.suggestions !== undefined) {
+			return "suggested";
+		}
 	}
 	if (property.type === "enum-array") {
 		return "multi-select";
 	}
 	if (property.type === "array") {
-		return isAssetProperty(property.items) ? "assets" : "list";
+		if (isAssetProperty(property.items)) {
+			return "assets";
+		}
+		return property.items.type === "string" && property.items.suggestions !== undefined
+			? "suggested"
+			: "list";
 	}
 	if (property.type !== "enum" || property.choices.kind !== "static") {
 		return "text";
@@ -149,6 +159,9 @@ const schemaFieldControl = (
 		? "segmented"
 		: "chips";
 };
+
+const stringSuggestions = (property: AppPropertyDefinition) =>
+	property.type === "string" ? property.suggestions : undefined;
 
 export const describeSchemaFormField = (
 	key: string,
@@ -179,6 +192,7 @@ export const describeSchemaFormField = (
 		readOnly: mode === "edit" && property.immutable === true,
 		arrayItem: property.type === "array" ? property.items : undefined,
 		hint: property.hint === undefined ? undefined : formatDisplayText(t, property.hint),
+		suggestions: stringSuggestions(property.type === "array" ? property.items : property),
 		arrayValidation:
 			property.type === "array" || property.type === "enum-array" ? property.validation : undefined,
 		oauthProvider:

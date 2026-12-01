@@ -586,7 +586,7 @@ layer(makeServiceLayer())((test) => {
 					yield* create([
 						{ type: "choice", label: "Format", required: false },
 						{ type: "text", label: "Note", choices: ["a"], required: false },
-						{ type: "text", required: false, label: "x".repeat(101) },
+						{ label: " ", type: "text", required: false },
 						{ label: "Tags", required: false, type: "multi-choice", choices: ["a", " a"] },
 						{ label: "Count", type: "number", required: false, defaultValue: "many" },
 					]),
@@ -609,16 +609,6 @@ layer(makeServiceLayer())((test) => {
 					new CollectionBadRequest({
 						reason: { code: "invalid-fields", paths: [["fields", "0", "defaultValue"]] },
 					}),
-				);
-				assertExitFails(
-					yield* create(
-						Array.from({ length: 51 }, (_, index) => ({
-							required: false,
-							type: "text" as const,
-							label: `Field ${index}`,
-						})),
-					),
-					new CollectionBadRequest({ reason: { paths: [["fields"]], code: "invalid-fields" } }),
 				);
 				expect(yield* calls.createdEntities).toEqual(before);
 			}),

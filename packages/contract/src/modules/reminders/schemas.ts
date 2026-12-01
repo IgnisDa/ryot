@@ -3,8 +3,6 @@ import { Schema } from "effect";
 import { EntityId, ReminderId } from "../../schema/brands";
 import { IsoUtcString } from "../../schema/utils";
 
-export const REMINDER_MESSAGE_MAX_LENGTH = 4000;
-
 export const ReminderState = Schema.Literals([
 	"needs-scheduling",
 	"scheduled",
@@ -49,9 +47,7 @@ export const ReminderSubmission = Schema.Struct({
 
 export type ReminderSubmission = typeof ReminderSubmission.Type;
 
-const ReminderMessage = Schema.String.pipe(
-	Schema.check(Schema.isMinLength(1), Schema.isMaxLength(REMINDER_MESSAGE_MAX_LENGTH)),
-);
+const ReminderMessage = Schema.String.pipe(Schema.check(Schema.isMinLength(1)));
 
 const ReminderRevision = Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(1)));
 

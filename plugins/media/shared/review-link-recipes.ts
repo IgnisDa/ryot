@@ -27,7 +27,7 @@ import { eventSchemaIsOneOf, mediaReviewEventSelection } from "./media-recipes";
 import { mediaReviewConsumptionSlugs } from "./media-review-operations";
 import { catalogMessage } from "./messages.generated";
 
-/** Event IDs, named occurrences and naming reviews resolved by one review links query. */
+/** Event IDs one review links read resolves, and the page size of the reviews naming them. */
 export const MEDIA_REVIEW_LINK_LIMIT = 100;
 
 const occurrenceSelection = (event: Table) => ({
@@ -70,7 +70,11 @@ export const mediaReviewLinksRecipe = (input: { readonly reference: PluginIdenti
 	return defineRecipe({
 		parameters: inputParameters.schema,
 		map: ({ reviews, occurrences: named }) =>
-			Result.succeed({ reviews: reviews.items, occurrences: named.items }),
+			Result.succeed({
+				reviews: reviews.items,
+				occurrences: named.items,
+				nextReviews: reviews.pageInfo.hasMore ? reviews.pageInfo.nextCursor : null,
+			}),
 		queries: {
 			occurrences: selectedRows(occurrence, {
 				limit: MEDIA_REVIEW_LINK_LIMIT,
@@ -99,7 +103,10 @@ export const mediaReviewLinksRecipe = (input: { readonly reference: PluginIdenti
 	});
 };
 export type MediaLinkedReview = MediaReviewLinks["reviews"][number];
-export type MediaReviewLinks = Recipe.Success<ReturnType<typeof mediaReviewLinksRecipe>>;
+export type MediaReviewLinks = Omit<
+	Recipe.Success<ReturnType<typeof mediaReviewLinksRecipe>>,
+	"nextReviews"
+>;
 /** Recent completions, progress and status records of one entity, newest first. */
 export const mediaReviewableOccurrencesRecipe = (input: {
 	readonly reference: PluginIdentityReference;

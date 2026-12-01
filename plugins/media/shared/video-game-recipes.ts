@@ -1,8 +1,9 @@
-import { Schema } from "@ryot-app/plugin-kit/effect";
+import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 import {
 	ascending,
 	column,
 	conditional,
+	defineRecipe,
 	eq,
 	literal,
 	propertyJson,
@@ -12,19 +13,21 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import { mediaPresentationImageSelection } from "./entity-presentations";
 import { entitySyncSelection, mediaLibrarySelection, type Table } from "./entity-selections";
 import type { ScalarExpression } from "./lifecycle-expressions";
 import { type MediaFlatOverviewInput, mediaFlatRecipes, relatedRows } from "./media-recipes";
+import { mediaEntityParameters } from "./query-parameters";
 import {
 	PlatformReleaseListSchema,
 	TimeToBeatValueSchema,
 	videoGameRelationKinds,
 } from "./video-game";
 
-const DERIVATIVE_LIMIT = 60;
+/** Derived games one read returns; the overview shows the first page and lists the rest on demand. */
+const DERIVATIVE_PAGE_LIMIT = 60;
 
 const relationKindPriority = (kind: ScalarExpression) =>
 	videoGameRelationKinds.reduceRight<ScalarExpression>(
@@ -41,41 +44,65 @@ const relatedSelection = (entity: Table, edge: Table) => ({
 	...mediaLibrarySelection(entity),
 });
 
-const videoGameRelatedOverviewQueries = (input: MediaFlatOverviewInput) => {
-	const related = table("entity", "relatedVideoGame");
-	const relationship = table("relationship", "videoGameRelationship");
-	const rows = (
-		relatedSide: "sourceEntityId" | "targetEntityId",
-		limit: number,
-		orderBy: ReturnType<typeof ascending>[],
-	) =>
-		selectedRows(relationship, {
-			...relatedRows({
-				limit,
-				related,
-				orderBy,
-				relatedSide,
-				relationship,
-				entityId: input.entityId,
-				reference: input.reference,
-				relatedSchemaSlug: "video-game",
-				relationshipSchemaSlug: "video-game-to-video-game",
-			}),
-			selection: relatedSelection(related, relationship),
-		});
-	return {
-		originals: rows("sourceEntityId", input.recommendationLimit, [
-			ascending(column(related, "name")),
-			ascending(column(related, "id")),
-		]),
-		derivatives: rows("targetEntityId", DERIVATIVE_LIMIT, [
-			ascending(relationKindPriority(propertyText(relationship, "kind"))),
-			ascending(propertyNumber(related, "publishYear")),
-			ascending(column(related, "name")),
-			ascending(column(related, "id")),
-		]),
-	};
+const relatedGames = () => ({
+	related: table("entity", "relatedVideoGame"),
+	relationship: table("relationship", "videoGameRelationship"),
+});
+
+const relatedGameRows = (
+	input: Pick<MediaFlatOverviewInput, "entityId" | "reference">,
+	relatedSide: "sourceEntityId" | "targetEntityId",
+	limit: number,
+	orderBy: (games: ReturnType<typeof relatedGames>) => ReturnType<typeof ascending>[],
+) => {
+	const games = relatedGames();
+	return selectedRows(games.relationship, {
+		...relatedRows({
+			limit,
+			relatedSide,
+			related: games.related,
+			orderBy: orderBy(games),
+			entityId: input.entityId,
+			reference: input.reference,
+			relatedSchemaSlug: "video-game",
+			relationship: games.relationship,
+			relationshipSchemaSlug: "video-game-to-video-game",
+		}),
+		selection: relatedSelection(games.related, games.relationship),
+	});
 };
+
+/** Games derived from one game, grouped by relation kind, then by release and name. */
+const derivativeRows = (input: Pick<MediaFlatOverviewInput, "entityId" | "reference">) =>
+	relatedGameRows(input, "targetEntityId", DERIVATIVE_PAGE_LIMIT, ({ related, relationship }) => [
+		ascending(relationKindPriority(propertyText(relationship, "kind"))),
+		ascending(propertyNumber(related, "publishYear")),
+		ascending(column(related, "name")),
+		ascending(column(related, "id")),
+	]);
+
+const videoGameRelatedOverviewQueries = (input: MediaFlatOverviewInput) => ({
+	derivatives: derivativeRows(input),
+	originals: relatedGameRows(input, "sourceEntityId", input.recommendationLimit, ({ related }) => [
+		ascending(column(related, "name")),
+		ascending(column(related, "id")),
+	]),
+});
+
+/** Every game derived from one game, page by page. */
+export const videoGameDerivativesRecipe = (input: {
+	readonly reference: PluginIdentityReference;
+}) =>
+	defineRecipe({
+		parameters: mediaEntityParameters.schema,
+		map: ({ derivatives }) => Result.succeed(derivatives),
+		queries: {
+			derivatives: derivativeRows({
+				reference: input.reference,
+				entityId: mediaEntityParameters.value("entityId"),
+			}),
+		},
+	});
 
 export const videoGameRecipes = mediaFlatRecipes({
 	slug: "video-game",

@@ -25,19 +25,17 @@ export const PickerFiltersSchema = Schema.Struct({
 export const PickerPresetsSchema = Schema.Array(
 	Schema.Struct({
 		id: Schema.String,
+		search: Schema.String,
 		filters: PickerFiltersSchema,
 		sort: WorkoutExercisePickerSortSchema,
-		search: Schema.String.pipe(Schema.check(Schema.isMaxLength(512))),
-		name: Schema.String.pipe(Schema.check(Schema.isMinLength(1), Schema.isMaxLength(80))),
+		name: Schema.String.pipe(Schema.check(Schema.isMinLength(1))),
 	}),
-).pipe(Schema.check(Schema.isMaxLength(20)));
+);
 
 export type PickerFilters = typeof PickerFiltersSchema.Type;
 export type PickerSort = typeof WorkoutExercisePickerSortSchema.Type;
 export type PickerPreset = (typeof PickerPresetsSchema.Type)[number];
 export type PickerExercise = WorkoutExercisePickerResult["items"][number];
-
-export const maxPickerPresets = 20;
 
 export const emptyFilters: PickerFilters = {
 	kinds: [],

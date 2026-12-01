@@ -113,7 +113,8 @@ Games use `video-game-to-video-game` from original to derivative. IGDB `version_
 precedence over `parent_game`; Bundle edges are omitted. Reverse lookups page outgoing groups
 through durable continuations and reconcile authoritatively only after complete coverage.
 Incoming groups remain authoritative. Overview rails group derivatives by relationship kind;
-bounded ordering favors ports/remakes/remasters over mods/DLC. Game type is shown unless Main Game.
+their first page favors ports/remakes/remasters over mods/DLC, and a longer list opens a paged
+view of every derivative. Game type is shown unless Main Game.
 Time-to-beat fields may be absent and share the completion extents' keys; only platform names are
 guaranteed across providers. `shared/game-platforms.ts` owns platform names and aliases. Providers,
 operations and the `media.consumption` policy write its spelling; other names are kept as written.
@@ -259,8 +260,8 @@ remain separate identities even when their names match catalog genres.
 
 `allowNsfw` is an installation preference; entity language is kernel-owned. The user settings also
 hold one "Where you consume" list per builtin media type (`consumedOnBook` through
-`consumedOnVisualNovel`, mapped from schema slugs in `shared/remembered-lists.ts`): at most 30
-sources of at most 100 characters, seeded with per-type defaults. The Log activity sheet suggests
+`consumedOnVisualNovel`, mapped from schema slugs in `shared/remembered-lists.ts`), seeded with
+per-type defaults; logging appends each new value. The Log activity sheet suggests
 the list for the item's type first, then the item's own history and recent sources (each element of
 stored `consumedOn` arrays), ignoring case. For games these are storefronts; `platformsVideoGame`
 holds the user's platforms, suggested after the ones the game was released on. Images contain remote
@@ -538,16 +539,18 @@ clears the link in the same write. The composer's **About** select lists the 20 
 the chosen subject and resets when the subject changes. When a finished completion opens the
 composer, the select waits for that background log to settle and then chooses the newest completion
 unless the user chose already. `shared/review-link-recipes.ts` resolves links for a timeline in
-queries of at most 100 event IDs: review rows say what they are about in the schema's activity
+queries of at most 100 event IDs, paging the reviews that name them: review rows say what they are about in the schema's activity
 vocabulary ("About your watch on Nov 3, 2026"), and consumption rows a review names show a
 **Reviewed** badge that opens that review. Show and podcast watch days aggregate completions, so the
 activity recipe starts from the newest 100 reviews naming a watch-day completion and attaches each
-named completion to its watch day by day, episode and source.
+named completion to its watch day by day, episode and source; more such reviews mark the activity
+partial, deferring to History.
 
 `media-activity-log` writes one logged activity for a builtin media item: a completion, progress
 (percent for flat media, a cumulative `position` in episodes for anime and possibly fractional
 chapters or volumes for manga), a backlog/on-hold/dropped status,
-or completions for up to 500 show or podcast episodes of one parent. Completions and progress keep
+or completions for up to 500 show or podcast episodes of one parent, the events one change set may
+write; the Log activity sheet sends a longer backfill as consecutive submissions. Completions and progress keep
 an optional `startedOn`; episode batches carry no start or time spent. Dates must satisfy
 `startedOn ≤ finishedOn ≤ submittedAt`; "now" and unknown dates use `submittedAt`. Picked dates are
 day-only by default and keep their `calendarDate`; **Add time** switches the sheet to local date and
@@ -877,8 +880,8 @@ Progress, completion, independent item, dropped and on-hold events carry these f
 | `progressPages`    | Finite nonnegative cumulative pages, on Book/Comic Book progress or status events. Exclusive with percent and positional progress. No rounding or conversion to percent on submission.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `progressPercent`  | Source-supported percent in `(0, 100]`, retained without decimal rounding. Exclusive with page/episode/chapter quantities. Missing denominator does not establish an absolute amount.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `position`         | `MediaPosition`: `{ unit: "episodes" \| "chapters" \| "volumes", position: number, volume?: number }`, on Anime/Manga events. On progress, dropped and on-hold it is the cumulative consumed-through position: Anime in integer episodes, Manga in chapters or volumes, either of which may be fractional. On `item-complete` it is required and identifies one independent item, never a quantity; Manga items may be chapters or volumes. On `list-state` it is the snapshot position, and on reviews the reviewed item. Optional `volume` is chapter context only, valid only with chapters, and contributes no volume quantity. |
-| `consumedOn`       | Optional array of 1 to 10 sources, each 1 to 100 trimmed characters and unique ignoring case; absent when there are none. Operations accept `null` in an edit patch to remove it. `shared/consumed-on.ts` owns the schema.                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `platform`         | Optional, games only: the hardware of one playthrough, on progress, completion, dropped and on-hold events, 1 to 100 characters in its catalog spelling. Part of the run's identity.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `consumedOn`       | Optional array of one or more sources, each nonblank after trimming and unique ignoring case; absent when there are none. Operations accept `null` in an edit patch to remove it. `shared/consumed-on.ts` owns the schema.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `platform`         | Optional, games only: the hardware of one playthrough, on progress, completion, dropped and on-hold events, nonblank text in its catalog spelling. Part of the run's identity.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `completionExtent` | Optional, game completions only: `mainStory`, `mainAndExtras` or `completionist`. Never inferred, so an automatic completion carries none.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `timeSpent`        | Finite nonnegative cumulative minutes in this run, including on progress. Original manual time is recorded evidence. Empty means unknown; explicit zero is known.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `calendarDate`     | Valid `YYYY-MM-DD` date-only evidence within one day of the UTC date of `occurredAt`. Keep this calendar day in every reporting timezone. Never use it in hourly activity.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |

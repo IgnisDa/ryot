@@ -282,7 +282,6 @@ export function PublicationLinks(props: {
 							<TextField
 								{...control}
 								value={label}
-								maxLength={80}
 								density="compact"
 								onChange={(event) => setLabel(event.target.value)}
 								placeholder={t(kernelMessage("client.publications.link.audience-placeholder"))}

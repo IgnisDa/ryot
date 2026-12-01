@@ -19,14 +19,13 @@ import {
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
 import { MediaPosition, mediaPositionError, sameMediaPosition } from "../../../shared/consumption";
 import type { EpisodeLifecycleState } from "../../../shared/lifecycle-expressions";
-import {
-	MAX_ACTIVITY_EPISODES,
-	type MediaActivityEntry,
-	type MediaActivityLogInput,
-	type MediaActivityPatch,
-	type mediaActivityStatuses,
-	type MediaActivityWhen,
-	type MediaEventSnapshot,
+import type {
+	MediaActivityEntry,
+	MediaActivityLogInput,
+	MediaActivityPatch,
+	mediaActivityStatuses,
+	MediaActivityWhen,
+	MediaEventSnapshot,
 } from "../../../shared/media-activity-operations";
 import { catalogMessage } from "../../../shared/messages.generated";
 import type { MediaText, MediaTitleKind } from "../../messages";
@@ -117,8 +116,6 @@ type ActivityWhenDraft =
 	| { readonly kind: "instant"; readonly finishedOn: string; readonly startedOn?: string };
 
 export const EARLIER_PAGE_LIMIT = 100;
-export const EARLIER_MAX_PAGES = 5;
-export const BACKFILL_LIMIT = MAX_ACTIVITY_EPISODES - 1;
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const WHOLE_NUMBER = /^\d+$/;

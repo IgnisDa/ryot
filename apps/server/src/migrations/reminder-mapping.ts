@@ -1,5 +1,3 @@
-import { REMINDER_MESSAGE_MAX_LENGTH } from "@ryot-app/contract/modules/reminders/schemas";
-
 import {
 	buildAbortOnRowsSql,
 	buildReportSql,
@@ -33,7 +31,7 @@ BEGIN
 	${buildAbortOnRowsSql({
 		countVariable: "invalid_count",
 		sampleVariable: "invalid_sample",
-		message: `${phase}: % membership(s) have malformed reminder text/date, a missing owner/target, or a target owned by another user (membership IDs: %). Correct the named memberships in the V1 database and restore its dump again. Dates must be YYYY-MM-DD and messages must contain 1-${REMINDER_MESSAGE_MAX_LENGTH} nonblank characters. No time or timezone can be inferred.`,
+		message: `${phase}: % membership(s) have malformed reminder text/date, a missing owner/target, or a target owned by another user (membership IDs: %). Correct the named memberships in the V1 database and restore its dump again. Dates must be YYYY-MM-DD and messages must contain nonblank text. No time or timezone can be inferred.`,
 		source: `SELECT membership.id::text AS label FROM (${memberships}) membership
 			LEFT JOIN "user" owner ON owner.id = membership.user_id
 			LEFT JOIN "entity" target ON target.id = membership.entity_id
@@ -43,7 +41,6 @@ BEGIN
 				OR (jsonb_typeof(membership.information) = 'object'
 					AND jsonb_typeof(membership.information -> 'text') = 'string'
 					AND length(btrim(membership.information ->> 'text')) > 0
-					AND length(membership.information ->> 'text') + length(regexp_replace(membership.information ->> 'text', U&'[^\\+010000-\\+10FFFF]', '', 'g')) <= ${REMINDER_MESSAGE_MAX_LENGTH}
 					AND jsonb_typeof(membership.information -> 'reminder') = 'string'
 					AND CASE WHEN membership.information ->> 'reminder' ~ '^\\d{4}-\\d{2}-\\d{2}$'
 						AND pg_input_is_valid(membership.information ->> 'reminder', 'date')

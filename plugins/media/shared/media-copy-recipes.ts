@@ -73,11 +73,6 @@ const args = parameters({
 		resolution: copyFilter(mediaCopyFields.resolution),
 		audioCodec: copyFilter(mediaCopyFields.audioCodec),
 		audioSpatialFormat: copyFilter(mediaCopyFields.audioSpatialFormat),
-		audioChannels: {
-			...mediaCopyFields.audioChannels,
-			defaultValue: "",
-			validation: { maxLength: 64 },
-		},
 		copyKey: {
 			type: "string",
 			description: "Stable copy key to look up",
@@ -97,6 +92,12 @@ const args = parameters({
 			type: "string",
 			label: catalogMessage("property.source"),
 			description: "Integration connection responsible for copies",
+		},
+		audioChannels: {
+			type: "string",
+			defaultValue: "",
+			label: mediaCopyFields.audioChannels.label,
+			description: mediaCopyFields.audioChannels.description,
 		},
 		copyKeys: {
 			type: "array",

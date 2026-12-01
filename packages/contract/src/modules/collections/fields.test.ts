@@ -1,8 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
+import { assert } from "@ryot-app/testing/assert";
 import { Result, Schema } from "effect";
 
 import { AppSchema } from "../../schema/property-schema";
+import { parseAppSchemaPropertiesSafe } from "../../schema/property-values";
 import {
 	collectionFieldsToAppSchema,
 	decodeCollectionFields,
@@ -18,6 +20,7 @@ const everyFieldType: ReadonlyArray<KeyedCollectionField> = [
 		required: true,
 		description: "Note",
 		defaultValue: "none",
+		suggestions: ["none", "some"],
 	},
 	{ key: "score", label: "Score", type: "number", required: false, defaultValue: 4.5 },
 	{ key: "owned", label: "Owned", type: "boolean", required: false, defaultValue: false },
@@ -52,7 +55,14 @@ const everyFieldType: ReadonlyArray<KeyedCollectionField> = [
 		defaultValue: ["Calm"],
 		choices: ["Calm", "Loud"],
 	},
-	{ key: "tags", label: "Tags", required: false, type: "text-list", defaultValue: ["a"] },
+	{
+		key: "tags",
+		label: "Tags",
+		required: false,
+		type: "text-list",
+		defaultValue: ["a"],
+		suggestions: ["a", "b"],
+	},
 ];
 
 describe("collection field model", () => {
@@ -67,6 +77,27 @@ describe("collection field model", () => {
 		expect(Object.values(schema.fields).map(({ position }) => position)).toEqual([
 			0, 1, 2, 3, 4, 5, 6, 7,
 		]);
+	});
+
+	it("accepts any number of fields", () => {
+		const fields = Array.from({ length: 200 }, (_, index) => ({
+			required: false,
+			key: `field-${index}`,
+			type: "text" as const,
+			label: `Field ${index}`,
+		}));
+		expect(decodeCollectionFields(fields)).toEqual(Result.succeed(fields));
+	});
+
+	it("accepts values outside a text field's suggestions", () => {
+		const [note] = everyFieldType;
+		const tags = everyFieldType.at(-1);
+		assert(note && tags);
+		const parsed = parseAppSchemaPropertiesSafe({
+			properties: { tags: ["c"], note: "other" },
+			propertiesSchema: collectionFieldsToAppSchema([note, tags]),
+		});
+		expect(parsed.success).toBe(true);
 	});
 
 	it("defaults absent descriptions only in the compiled schema", () => {
@@ -111,21 +142,20 @@ describe("collection field model", () => {
 			],
 		],
 		["wrong choices", [{ ...everyFieldType[0], choices: ["x"] }]],
-		[
-			"too many fields",
-			Array.from({ length: 51 }, (_, index) => ({ ...everyFieldType[0], key: String(index) })),
-		],
+		["duplicate suggestions", [{ ...everyFieldType[0], suggestions: ["x", "x"] }]],
+		["unnormalized suggestions", [{ ...everyFieldType[0], suggestions: [" x "] }]],
+		["suggestions on choices", [{ ...everyFieldType[5], suggestions: ["Small"] }]],
 	])("rejects stored declarations with %s", (_name, input) => {
 		expect(Result.isFailure(decodeCollectionFields(input))).toBe(true);
 	});
 });
 
 describe("collection wire bodies", () => {
-	it("bounds collection names after trimming and descriptions", () => {
+	it("accepts names and descriptions of any length", () => {
 		const decode = Schema.decodeUnknownResult(CreateCollectionBody);
-		expect(Result.isSuccess(decode({ name: ` ${"n".repeat(200)} ` }))).toBe(true);
-		expect(Result.isFailure(decode({ name: "n".repeat(201) }))).toBe(true);
-		expect(Result.isFailure(decode({ name: "n", description: "d".repeat(2001) }))).toBe(true);
+		expect(
+			Result.isSuccess(decode({ name: "n".repeat(5000), description: "d".repeat(50_000) })),
+		).toBe(true);
 	});
 
 	it("rejects unknown field properties on member fields", () => {

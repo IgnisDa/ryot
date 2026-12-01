@@ -17,6 +17,7 @@ import {
 	buildMonitoringCollectionMigrationSql,
 	buildOwnedCollectionOwnershipMigrationSql,
 	buildWatchlistBacklogMigrationSql,
+	requireValidMigratedCollections,
 } from "./collection-mapping";
 import { buildLegacyCustomMediaCopySql } from "./custom-media-copy-sql";
 import {
@@ -567,6 +568,7 @@ export const migrateLegacyTables = Effect.gen(function* () {
 				[],
 			);
 			yield* connection.executeRaw(buildCollectionEntityMigrationSql(collectionEntitySchema), []);
+			yield* requireValidMigratedCollections(connection);
 			yield* connection.executeRaw(buildExerciseMigrationSql(resolvedExerciseTargets), []);
 			yield* connection.executeRaw(
 				buildExerciseTaxonomyMigrationSql({

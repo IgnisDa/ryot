@@ -1,3 +1,4 @@
+import { uniqueIgnoringCase } from "@ryot-app/contract/schema/suggestions";
 import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
 import {
 	canonicalGamePlatform,
@@ -7,8 +8,6 @@ import { PLUGIN_PACKAGE_ID } from "@ryot-app/media-plugin/shared/plugin-identity
 import {
 	consumedOnSettingKeys,
 	platformSettingKeys,
-	REMEMBERED_LIST_LIMIT,
-	uniqueIgnoringCase,
 } from "@ryot-app/media-plugin/shared/remembered-lists";
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
@@ -138,13 +137,7 @@ export const GamePlaythroughCutoverLive = Layer.effectDiscard(
 					const { stores, platforms } = splitSources(sources);
 					return platforms.length === 0
 						? []
-						: [
-								{
-									id,
-									stores,
-									platforms: uniqueIgnoringCase(platforms).slice(0, REMEMBERED_LIST_LIMIT),
-								},
-							];
+						: [{ id, stores, platforms: uniqueIgnoringCase(platforms) }];
 				});
 				for (const batch of batches(settingsPatches)) {
 					yield* session.run((db) =>

@@ -14,6 +14,11 @@ export {
 	RemoteAssetLocator,
 } from "@ryot-app/contract/modules/assets/schemas";
 export {
+	rememberValues,
+	uniqueIgnoringCase,
+	rememberedSuggestions,
+} from "@ryot-app/contract/schema/suggestions";
+export {
 	EventId,
 	EntityId,
 	PluginId,
@@ -21,6 +26,7 @@ export {
 	PluginPackageId,
 	EntitySchemaSlug,
 } from "@ryot-app/contract/schema/brands";
+
 export {
 	localDateOf,
 	isCalendarDate,

@@ -4,7 +4,6 @@ import {
 	type ChangeReminderBody,
 	type CreateReminderBody,
 	type EditReminderBody,
-	REMINDER_MESSAGE_MAX_LENGTH,
 	ReminderCommandResult,
 	ReminderConflict,
 	ReminderInvalid,
@@ -50,7 +49,7 @@ export class RemindersService extends Context.Service<RemindersService>()(
 				message: string;
 				timezone: string;
 			}) {
-				if (input.message.length === 0 || input.message.length > REMINDER_MESSAGE_MAX_LENGTH) {
+				if (input.message.length === 0) {
 					return yield* new ReminderInvalid({ reason: "invalid-message" });
 				}
 				if (!isNamedTimeZone(input.timezone)) {

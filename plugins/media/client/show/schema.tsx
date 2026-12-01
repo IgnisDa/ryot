@@ -40,17 +40,7 @@ export const showActivityCoverage = (result: ShowActivity): MediaEpisodicCoverag
 	const ordered = [...result.coverage].sort(
 		(left, right) => seasonOrder(left) - seasonOrder(right),
 	);
-	const regular = ordered.filter((season) => !isSpecialsSeason(season));
-	return {
-		rows: ordered.map(seasonCoverageRow),
-		headline: {
-			watched: regular.reduce((total, season) => total + season.watchedTotal, 0),
-			total:
-				regular.length === 0
-					? undefined
-					: regular.reduce((total, season) => total + season.episodeTotal, 0),
-		},
-	};
+	return { headline: result.headline, rows: ordered.map(seasonCoverageRow) };
 };
 
 export const showSummaryFacts = (

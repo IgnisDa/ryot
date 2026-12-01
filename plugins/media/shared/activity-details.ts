@@ -9,7 +9,6 @@ import { ConsumedOn } from "./consumed-on";
 import { consumptionEventSlugs } from "./consumption-projection";
 import { GamePlatform } from "./game-platforms";
 import { catalogMessage } from "./messages.generated";
-import { ACTIVITY_DETAIL_TEXT_LIMIT, CONSUMED_ON_SOURCES_LIMIT } from "./remembered-lists";
 import {
 	GameCompletionExtent,
 	gameCompletionExtentMessage,
@@ -56,9 +55,25 @@ export const mediaActivityDetails = {
 		field: {
 			type: "string",
 			label: catalogMessage("property.platform"),
-			validation: { minLength: 1, pattern: "\\S", maxLength: ACTIVITY_DETAIL_TEXT_LIMIT },
+			validation: { minLength: 1, pattern: "\\S" },
 			description:
 				"The hardware this playthrough was played on; a different platform is a separate playthrough",
+		},
+	}),
+	consumedOn: detail({
+		inherited: true,
+		schema: ConsumedOn,
+		events: consumptionEventSlugs,
+		field: {
+			type: "array",
+			label: catalogMessage("property.consumed-on"),
+			description:
+				"The services, apps, stores or formats this content was consumed through (e.g. Netflix, Kindle, Steam)",
+			items: {
+				type: "string",
+				label: catalogMessage("property.source"),
+				description: "A service, app, store or format",
+			},
 		},
 	}),
 	completionExtent: detail({
@@ -73,24 +88,6 @@ export const mediaActivityDetails = {
 			label: catalogMessage("property.completion-extent"),
 			description: "How much of the game this completion finished",
 			choices: staticChoices(gameCompletionExtents, gameCompletionExtentMessage),
-		},
-	}),
-	consumedOn: detail({
-		inherited: true,
-		schema: ConsumedOn,
-		events: consumptionEventSlugs,
-		field: {
-			type: "array",
-			label: catalogMessage("property.consumed-on"),
-			validation: { maxItems: CONSUMED_ON_SOURCES_LIMIT },
-			description:
-				"The services, apps, stores or formats this content was consumed through (e.g. Netflix, Kindle, Steam)",
-			items: {
-				type: "string",
-				label: catalogMessage("property.source"),
-				description: "A service, app, store or format",
-				validation: { maxLength: ACTIVITY_DETAIL_TEXT_LIMIT },
-			},
 		},
 	}),
 } as const;

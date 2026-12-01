@@ -129,12 +129,19 @@ adds the parameter subset and `bindArguments`, which delegates values, defaults 
 to `parseAppSchemaPropertiesSafe` and rejects undeclared keys. `entity-source` string references name
 saved selections; loading them is an authority-aware backend responsibility.
 
+`parseAppSchemaPropertiesSafe` also rejects a property document larger than
+`PROPERTY_DOCUMENT_MAX_BYTES` as JSON, the single bound on the size of user content; schemas carry
+no length or count limits for user-authored text and lists. A `string` property may list
+`suggestions`, values clients offer while still accepting any text; `schema/suggestions` holds the
+shared case-insensitive helpers for remembered suggestion lists.
+
 `schema/app-schema-inference` exports `AppSchemaInput` and `AppSchemaValue` for literal declaration
 inference. Required inputs with defaults may be omitted; bound values include defaults. Optional
 values can be null. Conditional rules still require runtime validation.
 
 `schema/app-schema-json-schema.appSchemaJsonSchema` emits JSON Schema Draft 2020-12 for expressible
-constraints: object policies, scalar bounds/patterns/formats, arrays, static choices, defaults,
+constraints: object policies, scalar bounds/patterns/formats, arrays, static choices, suggestions as
+`examples`, defaults,
 conditional required rules and visibility. Materialize dynamic choices first. Query tool schemas
 must convert `{ ...parameters, unknownKeys: "strict" }`, matching argument binding. JSON Schema
 provides input/output descriptions; normalization, reference authority, managed assets, time-zone

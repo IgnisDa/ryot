@@ -8,7 +8,6 @@ import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { catalogMessage } from "../../shared/messages.generated";
 import definition, { manifest } from "./workout-exercise-policy.sandbox";
 
 const now = "2026-10-01T10:00:00.000Z";
@@ -152,14 +151,53 @@ it.effect(
 );
 
 it.effect(
-	"fails closed instead of truncating taxonomy",
+	"freezes every link of an exercise whose inline read was cut, in name order",
 	() =>
 		Effect.gen(function* () {
-			expect(
-				(yield* definition.run(yield* input("create"), host(true))).items[0]?.decision,
-			).toEqual({
-				action: "reject",
-				reason: catalogMessage("rejection.workout-exercise.taxonomy-capacity"),
+			const pages = [
+				[{ id: "chest", name: "Chest", role: "primary", relationshipId: "r1" }],
+				[{ id: "back", role: null, name: "Back", relationshipId: "r2" }],
+				[{ id: "rack", role: null, name: "Rack", relationshipId: "r3" }],
+				[{ role: null, id: "barbell", name: "Barbell", relationshipId: "r4" }],
+			];
+			let read = 0;
+			const paged = defineSandboxTestHost(manifest, {
+				executeRyotql: (document) => {
+					const [key = ""] = Object.keys(bindTestRequest(document).queries);
+					if (key !== "links") {
+						return host(true).executeRyotql(document);
+					}
+					const items = pages[read] ?? [];
+					read += 1;
+					return Effect.succeed({
+						data: {
+							links: {
+								items,
+								type: "rows",
+								pageInfo: { limit: 100, nextCursor: null, hasMore: read % 2 === 1 },
+							},
+						},
+					});
+				},
+			});
+			expect((yield* definition.run(yield* input("create"), paged)).items[0]?.decision).toEqual({
+				action: "transform",
+				patch: {
+					resource: "event",
+					draft: {
+						properties: {
+							remove: [],
+							set: {
+								exerciseKind: "reps",
+								equipment: ["barbell", "rack"],
+								targets: [
+									{ role: null, entityId: "back" },
+									{ role: "primary", entityId: "chest" },
+								],
+							},
+						},
+					},
+				},
 			});
 		}),
 	testTimeout,
