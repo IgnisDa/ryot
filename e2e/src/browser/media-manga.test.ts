@@ -68,7 +68,7 @@ it.live("suggests the next volume of a volume-only Manga and completes at its vo
 		});
 		yield* media
 			.getByRole("group", { name: "Your library" })
-			.getByText("Status: Complete", { exact: true })
+			.getByText("Status: Completed", { exact: true })
 			.waitFor({ state: "visible" });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
