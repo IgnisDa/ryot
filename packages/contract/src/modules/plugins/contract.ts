@@ -12,7 +12,7 @@ import {
 } from "../../auth-middleware";
 import { AuthenticatedMutationEndpoint } from "../../authenticated-mutation-endpoint";
 import { BadRequest, SubmissionExpired, ValidationFailed } from "../../errors";
-import { PluginPackageSegment, UserId } from "../../schema/brands";
+import { PluginId, PluginPackageSegment, UserId } from "../../schema/brands";
 import { EntitlementRequired } from "../../schema/entitlement";
 import { JsonValue } from "../../schema/json";
 import {
@@ -30,6 +30,7 @@ import {
 	PluginNotFoundError,
 	PluginOperationRejected,
 	PluginRequestError,
+	PluginRevisionClient,
 	UpdatePluginInstallationBody,
 	UpdatePrivatePluginBody,
 } from "./schemas";
@@ -39,6 +40,16 @@ export const PLUGIN_CATALOG_INVALIDATED_EVENT = "catalog-invalidated";
 export const PluginCatalogEventStream = HttpApiSchema.StreamUint8Array({
 	contentType: "text/event-stream",
 });
+
+const PluginCatalogConnectedMessage = Schema.Struct({ version: Schema.String });
+
+export const decodePluginCatalogConnectedMessage = Schema.decodeUnknownResult(
+	Schema.fromJsonString(PluginCatalogConnectedMessage),
+	{ onExcessProperty: "error" },
+);
+export const encodePluginCatalogConnectedMessage = Schema.encodeResult(
+	Schema.fromJsonString(PluginCatalogConnectedMessage),
+);
 
 export const PluginCatalogInvalidatedMessage = Schema.Struct({ userId: UserId });
 export type PluginCatalogInvalidatedMessage = typeof PluginCatalogInvalidatedMessage.Type;
@@ -57,7 +68,10 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 	.add(
 		HttpApiEndpoint.get("events", "/plugins/events", {
 			success: PluginCatalogEventStream,
-		}).annotate(OpenApi.Description, "Streams plugin catalog events for the caller."),
+		}).annotate(
+			OpenApi.Description,
+			"Streams plugin catalog events for the caller, opening with the caller's catalog version.",
+		),
 	)
 	.add(
 		HttpApiEndpoint.get("messages", "/plugins/messages/:locale", {
@@ -66,6 +80,20 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		}).annotate(
 			OpenApi.Description,
 			"Returns the caller's listed plugins' message catalogs for one locale, without fallbacks.",
+		),
+	)
+	.add(
+		HttpApiEndpoint.get(
+			"revisionClient",
+			"/plugins/revisions/:pluginId/:contentHash/:clientBuild",
+			{
+				success: PluginRevisionClient,
+				error: [PluginNotFoundError.pipe(HttpApiSchema.status(404))],
+				params: { pluginId: PluginId, contentHash: Schema.String, clientBuild: Schema.String },
+			},
+		).annotate(
+			OpenApi.Description,
+			"Returns the client catalog data of a visible plugin's revision. Responses are immutable for the content hash; the server ignores `clientBuild`, which scopes cached responses to the build of the client that decodes them.",
 		),
 	)
 	.add(

@@ -8,8 +8,18 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { PluginCatalogHub } from "./catalog/events";
 import { PluginMessageCatalogs } from "./catalog/messages";
+import { PluginRevisionClients } from "./catalog/revision-client";
 import { PluginInstallationService } from "./installations/service";
 import { OperationsService } from "./operations/service";
+
+export const servePluginRevisionClient = Effect.fn("servePluginRevisionClient")(function* (
+	input: Parameters<PluginRevisionClients["Service"]["forUser"]>[0],
+) {
+	const client = yield* (yield* PluginRevisionClients).forUser(input);
+	return HttpServerResponse.jsonUnsafe(client, {
+		headers: { "cache-control": "private, max-age=31536000, immutable" },
+	});
+});
 
 export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (handlers) =>
 	handlers
@@ -33,6 +43,15 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 				const catalogs = yield* PluginMessageCatalogs;
 				return yield* catalogs.forUser(user.id, params.locale).pipe(dieOnDbError);
 			}),
+		)
+		.handleRaw("revisionClient", ({ params }) =>
+			Effect.flatMap(CurrentUser, (user) =>
+				servePluginRevisionClient({
+					userId: user.id,
+					pluginId: params.pluginId,
+					contentHash: params.contentHash,
+				}),
+			).pipe(dieOnDbError),
 		)
 		.handle("inspect", ({ payload }) =>
 			Effect.gen(function* () {

@@ -45,7 +45,9 @@ export const Route = createFileRoute("/_authenticated")({
 			Effect.gen(function* () {
 				const [catalog, navigation, rememberedPluginId, settings] = yield* Effect.all(
 					[
-						Effect.flatMap(PluginCatalogService, (service) => service.load(context.ryot)),
+						Effect.flatMap(PluginCatalogService, (service) =>
+							service.load(context.ryot, context.scope),
+						),
 						Effect.flatMap(NavigationService, (service) => service.load(context.ryot)),
 						Effect.flatMap(ClientStorage, (service) => service.getLastWorkspace(context.scope)),
 						loadPublicSettings(context.server),
@@ -53,7 +55,7 @@ export const Route = createFileRoute("/_authenticated")({
 					{ concurrency: "unbounded" },
 				);
 				if (location.pathname === "/") {
-					const selected = resolveRememberedWorkspace(catalog, rememberedPluginId);
+					const selected = resolveRememberedWorkspace(catalog.entries, rememberedPluginId);
 					if (selected !== null) {
 						if (selected.pluginId !== rememberedPluginId) {
 							yield* Effect.flatMap(ClientStorage, (service) =>

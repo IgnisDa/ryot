@@ -9,6 +9,8 @@ import { CommitConflictCode, CommittedChanges } from "../changes/change-set";
 import { PageOperationAuthority } from "../pages/identity";
 import { SandboxCompilationDiagnostic, SandboxExecutionError } from "../scripts/schemas";
 import {
+	PluginAssistantStarters,
+	PluginClientEntities,
 	PluginConfigSchema,
 	PluginMetadata,
 	PluginOperationAuth,
@@ -224,6 +226,13 @@ export const PluginLocaleCatalogs = strictStruct({
 	catalogs: Schema.Array(strictStruct(NamespaceCatalog.fields)),
 });
 export type PluginLocaleCatalogs = typeof PluginLocaleCatalogs.Type;
+
+/** A revision's client catalog data, immutable for its content hash. */
+export const PluginRevisionClient = strictStruct({
+	clientEntities: Schema.NullOr(PluginClientEntities),
+	assistantStarters: Schema.NullOr(PluginAssistantStarters),
+});
+export type PluginRevisionClient = typeof PluginRevisionClient.Type;
 
 export const PluginInspection = Schema.Struct({
 	metadata: PluginMetadata,

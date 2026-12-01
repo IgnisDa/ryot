@@ -17,6 +17,7 @@ import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { FoldMarks } from "#modules/derived-values/marks";
+import { PluginCatalogInvalidator } from "#modules/plugins/catalog/events";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
 import { DatabaseSession } from "#platform/db/session";
 import { deleteFailed, missingObject } from "#platform/storage/errors";
@@ -94,6 +95,7 @@ const makeLayer = (
 ) =>
 	RestoreBackupOperationsLive.pipe(
 		Layer.provideMerge(FoldMarks.layer),
+		Layer.provideMerge(PluginCatalogInvalidator.layer),
 		Layer.provideMerge(
 			Layer.mergeAll(
 				fileSystem,

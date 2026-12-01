@@ -48,7 +48,10 @@ import {
 import { PageIframeHost } from "#/modules/pages/runtime/iframe-host";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { PluginCatalogProvider } from "#/modules/plugins/catalog/provider";
-import { PluginCatalogService } from "#/modules/plugins/catalog/service";
+import {
+	loadedPluginCatalog,
+	makePluginCatalog,
+} from "#/modules/plugins/catalog/service.test-layer";
 import type { ThemeStore } from "#/modules/theme/store";
 
 const theme: ThemeStore = {
@@ -100,14 +103,15 @@ function mount(
 ) {
 	const backInterceptors = createBackInterceptors();
 	const catalogRuntime = ManagedRuntime.make(
-		Layer.mergeAll(
-			makePluginCatalogEventsTestLayer().layer,
-			Layer.succeed(PluginCatalogService, { load: () => Effect.succeed([]) }),
-		),
+		Layer.mergeAll(makePluginCatalogEventsTestLayer().layer, makePluginCatalog([])),
 	);
 	const withCatalog = (children: ReactNode) => (
 		<RyotProvider runtime={ryot.runtime} hostServices={testHostServices(scope, catalogRuntime)}>
-			<PluginCatalogProvider scope={scope} initialCatalog={[]} runtime={catalogRuntime}>
+			<PluginCatalogProvider
+				scope={scope}
+				runtime={catalogRuntime}
+				initialCatalog={loadedPluginCatalog([])}
+			>
 				<TestKernelI18nProvider>{children}</TestKernelI18nProvider>
 			</PluginCatalogProvider>
 		</RyotProvider>

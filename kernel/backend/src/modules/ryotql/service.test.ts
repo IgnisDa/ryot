@@ -1198,7 +1198,7 @@ layer(makeServiceLayer())((test) => {
 				});
 
 				const statements = yield* (yield* RecordedStatements).statements;
-				const installations = statements[2];
+				const installations = statements[3];
 				expect(installations).toMatch(
 					/FROM \(SELECT \* FROM "plugin_installation" WHERE "user_id" = \$\d+ AND \(uninstalled_at IS NULL\)\)/,
 				);

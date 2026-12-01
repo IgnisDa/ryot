@@ -24,6 +24,7 @@ import { makePluginCatalogEventsLayer } from "#/modules/plugins/catalog/events";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { PluginCatalogProvider, usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { PluginCatalogService } from "#/modules/plugins/catalog/service";
+import { loadedPluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
 const catalog: PluginClientCatalog = [
@@ -45,6 +46,7 @@ const catalog: PluginClientCatalog = [
 	},
 ];
 const ryot = createTestRyotClock();
+const initialCatalog = loadedPluginCatalog(catalog, "version-1");
 
 function CatalogConsumer(props: { readonly name: string }) {
 	const { refetch, catalog: current, invalidationRevision } = usePluginCatalog();
@@ -69,7 +71,7 @@ const makeView = (
 	);
 	const tree = (content: ReactNode) => (
 		<RyotProvider runtime={ryot.runtime} hostServices={testHostServices(scope, runtime)}>
-			<PluginCatalogProvider scope={scope} runtime={runtime} initialCatalog={catalog}>
+			<PluginCatalogProvider scope={scope} runtime={runtime} initialCatalog={initialCatalog}>
 				{content}
 			</PluginCatalogProvider>
 		</RyotProvider>
@@ -86,7 +88,7 @@ const makeView = (
 
 describe("plugin catalog provider", () => {
 	it.live(
-		"reconciles on stream connection and on subsequent invalidation",
+		"refetches when the stream connects with a version it does not hold, and on invalidation",
 		() => {
 			let controller: undefined | ReadableStreamDefaultController<Uint8Array>;
 			let loads = 0;
@@ -96,7 +98,7 @@ describe("plugin catalog provider", () => {
 						load: () =>
 							Effect.sync(() => {
 								loads += 1;
-								return catalog;
+								return loadedPluginCatalog(catalog, "version-2");
 							}),
 					}),
 					makePluginCatalogEventsLayer(
@@ -128,26 +130,30 @@ describe("plugin catalog provider", () => {
 			);
 			const view = render(
 				<RyotProvider runtime={ryot.runtime} hostServices={testHostServices(scope, runtime)}>
-					<PluginCatalogProvider scope={scope} runtime={runtime} initialCatalog={catalog}>
+					<PluginCatalogProvider scope={scope} runtime={runtime} initialCatalog={initialCatalog}>
 						<CatalogConsumer name="catalog" />
 					</PluginCatalogProvider>
 				</RyotProvider>,
 			);
+			const send = (type: string, data = "") =>
+				act(() =>
+					controller?.enqueue(new TextEncoder().encode(`event: ${type}\ndata:${data}\n\n`)),
+				);
+			const connect = (version: string) =>
+				send(PLUGIN_CATALOG_CONNECTED_EVENT, ` {"version":"${version}"}`);
 			return Effect.gen(function* () {
 				yield* Effect.promise(() => waitFor(() => expect(controller).toBeDefined()));
-				act(() =>
-					controller?.enqueue(
-						new TextEncoder().encode(`event: ${PLUGIN_CATALOG_CONNECTED_EVENT}\ndata:\n\n`),
-					),
-				);
+				connect("version-1");
+				send(PLUGIN_CATALOG_INVALIDATED_EVENT);
 				yield* Effect.promise(() => waitFor(() => expect(loads).toBe(1)));
 				expect(screen.getByText("catalog-revision:1")).toBeTruthy();
-				act(() =>
-					controller?.enqueue(
-						new TextEncoder().encode(`event: ${PLUGIN_CATALOG_INVALIDATED_EVENT}\ndata:\n\n`),
-					),
-				);
+
+				connect("version-2");
+				connect("version-3");
 				yield* Effect.promise(() => waitFor(() => expect(loads).toBe(2)));
+				yield* Effect.sleep("20 millis");
+				expect(loads).toBe(2);
+				expect(screen.getByText("catalog-revision:2")).toBeTruthy();
 			}).pipe(
 				Effect.ensuring(
 					Effect.sync(() => view.unmount()).pipe(
@@ -164,7 +170,7 @@ describe("plugin catalog provider", () => {
 		() =>
 			Effect.gen(function* () {
 				let loads = 0;
-				let current = catalog;
+				let current = initialCatalog;
 				const view = makeView(() =>
 					Effect.sync(() => {
 						loads += 1;
@@ -177,13 +183,41 @@ describe("plugin catalog provider", () => {
 				yield* Effect.promise(() => waitFor(() => expect(view.events.isSubscribed()).toBe(true)));
 				expect(loads).toBe(0);
 
-				current = [{ ...catalog[0], contentHash: "updated-source-hash" }];
+				current = loadedPluginCatalog(
+					[{ ...catalog[0], contentHash: "updated-source-hash" }],
+					"version-2",
+				);
 				act(() => view.events.send());
 
 				yield* Effect.promise(() => screen.findByText("catalog:updated-source-hash"));
 				expect(loads).toBe(1);
 				expect(screen.getByText("catalog-revision:1")).toBeTruthy();
 				expect(view.events.getSubscriptionCount()).toBe(1);
+				view.unmount();
+				yield* Effect.promise(() => view.runtime.dispose());
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"leaves the catalog to its stream after mutations and connections at the held version",
+		() =>
+			Effect.gen(function* () {
+				let loads = 0;
+				const view = makeView(() =>
+					Effect.sync(() => {
+						loads += 1;
+						return initialCatalog;
+					}),
+				);
+				yield* Effect.promise(() => waitFor(() => expect(view.events.isSubscribed()).toBe(true)));
+
+				ryot.client.mutationCompleted.hint();
+				act(() => view.events.connect("version-1"));
+				yield* Effect.promise(() => ryot.advance(250));
+
+				expect(loads).toBe(0);
+				expect(screen.getByText("catalog-revision:0")).toBeTruthy();
 				view.unmount();
 				yield* Effect.promise(() => view.runtime.dispose());
 			}),
@@ -231,7 +265,7 @@ describe("plugin catalog provider", () => {
 				const view = makeView(() =>
 					Effect.sync(() => {
 						loads += 1;
-						return catalog;
+						return initialCatalog;
 					}),
 				);
 				yield* Effect.promise(() => waitFor(() => expect(view.events.isSubscribed()).toBe(true)));

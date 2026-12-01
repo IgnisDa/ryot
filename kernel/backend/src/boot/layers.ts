@@ -100,17 +100,19 @@ import { OAuthConnectionsServiceLive } from "#modules/oauth-connections/layer";
 import { PageAuthoringServiceLive } from "#modules/pages/authoring/layer";
 import { ClientArtifactStoreLive } from "#modules/pages/bundles/layer";
 import { PagesServiceLive } from "#modules/pages/preparation/layer";
-import { PluginCatalogHub, PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
+import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
 import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
 import {
 	PluginMessageCatalogs,
 	PluginMessageRegistryLive,
 } from "#modules/plugins/catalog/messages";
+import { PluginRevisionClients } from "#modules/plugins/catalog/revision-client";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginInstallationJobLive } from "#modules/plugins/installations/job";
 import { PluginInstallationSweepDispatcherLive } from "#modules/plugins/installations/sweep";
 import {
+	PluginCatalogHubLive,
 	PluginIngestionServiceLive,
 	PluginInstallationMigrationLive,
 	PluginInstallationRuntimeLive,
@@ -307,8 +309,9 @@ const ServicesLive = Layer.mergeAll(
 	// HTTP routes consume these ports directly.
 	LifecycleWriteGuard.layer,
 	ObjectStorageServiceLive,
-	PluginCatalogHub.layer,
+	PluginCatalogHubLive,
 	PluginMessageCatalogs.layer,
+	PluginRevisionClients.layer,
 ).pipe(
 	Layer.provideMerge(StagedRuntimeSandboxExecutorLive),
 	Layer.provideMerge(PluginConfigEncryptionKey.layer),

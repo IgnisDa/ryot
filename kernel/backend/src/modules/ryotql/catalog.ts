@@ -17,6 +17,7 @@ import { sql } from "drizzle-orm";
 import { API_KEY_SCOPES_PERMISSION } from "#modules/accounts/auth/api-key-scopes";
 import type { DefinitionReadContext } from "#modules/definitions/read-context";
 import { ingestionReadinessMetadataSql } from "#modules/plugins/catalog/readiness-projection";
+import { pluginCatalogVersion } from "#modules/plugins/catalog/version";
 import type {
 	PluginSchemaScope,
 	ScriptPluginRevision,
@@ -635,9 +636,7 @@ const plugin: TableBinding<"plugin"> = {
 		contentHash: pluginActiveRevisionField("revision.content_hash"),
 		environmentConfigRevisionId: column("environment_config_revision_id"),
 		configSchema: pluginActiveRevisionField("revision.client_config_schema"),
-		clientEntities: pluginActiveRevisionField("revision.client -> 'entities'"),
 		userSettingsSchema: pluginActiveRevisionField("revision.user_settings_schema"),
-		assistantStarters: pluginActiveRevisionField("revision.client -> 'assistantStarters'"),
 		clientCollectionPages: pluginActiveRevisionField("revision.client -> 'collectionPages'"),
 		scope: {
 			resolve: ({ sqlAlias }) =>
@@ -1249,6 +1248,9 @@ const user: TableBinding<"user"> = {
 		disabledAt: column("disabled_at"),
 		preferences: column("preferences"),
 		twoFactorEnabled: column("two_factor_enabled"),
+		pluginCatalogVersion: {
+			resolve: ({ sqlAlias }) => pluginCatalogVersion(sql.raw(`${sqlAlias}.id`)),
+		},
 		twoFactorStatus: {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(`jsonb_build_object(

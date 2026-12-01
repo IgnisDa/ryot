@@ -24,6 +24,19 @@ const encoder = new TextEncoder();
 const tokenForUser = (value: string) =>
 	`header.${btoa(JSON.stringify({ sub: scope.userId }))}.${value}`;
 const frame = (type: string) => `event: ${type}\ndata:\n\n`;
+const connectedFrame = (version: string) =>
+	`event: ${PLUGIN_CATALOG_CONNECTED_EVENT}\ndata: {"version":"${version}"}\n\n`;
+const ignored = { onConnected: () => undefined, onInvalidated: () => undefined };
+const recordEvents = () => {
+	const events: string[] = [];
+	return {
+		events,
+		listeners: {
+			onInvalidated: () => events.push("invalidated"),
+			onConnected: (version: string) => events.push(`connected:${version}`),
+		},
+	};
+};
 
 class TestStream {
 	closed = false;
@@ -112,15 +125,13 @@ const waitUntil = (predicate: () => boolean, message: string) =>
 
 describe("plugin catalog events service", () => {
 	it.live(
-		"reconciles on connection and invalidation but not on heartbeat",
+		"routes the connected version and invalidations but not heartbeats",
 		() => {
 			const { runtime, streams, requests } = makeRuntime({ token: "token-1" });
-			let refreshes = 0;
+			const { events, listeners } = recordEvents();
 			const subscription = runtime.runFork(
 				Effect.flatMap(PluginCatalogEventsService, (service) =>
-					service.subscribe(scope, () => {
-						refreshes += 1;
-					}),
+					service.subscribe(scope, listeners),
 				),
 			);
 
@@ -132,15 +143,17 @@ describe("plugin catalog events service", () => {
 				expect(requests[0]?.headers.authorization).toBe(`Bearer ${tokenForUser("token-1")}`);
 				expect(requests[0]?.headers.accept).toBe("text/event-stream");
 
-				streams[0]?.send(frame(PLUGIN_CATALOG_CONNECTED_EVENT));
-				yield* Effect.promise(() => waitUntil(() => refreshes === 1, "connection not reconciled"));
+				streams[0]?.send(connectedFrame("version-1"));
+				yield* Effect.promise(() =>
+					waitUntil(() => events.length === 1, "connection was never routed"),
+				);
 				streams[0]?.send(": ping\n\n");
 				streams[0]?.send(`${frame("unrelated")}${frame(PLUGIN_CATALOG_INVALIDATED_EVENT)}`);
 				yield* Effect.promise(() =>
-					waitUntil(() => refreshes === 2, "catalog invalidation was never routed"),
+					waitUntil(() => events.length === 2, "catalog invalidation was never routed"),
 				);
 				yield* Effect.sleep("20 millis");
-				expect(refreshes).toBe(2);
+				expect(events).toEqual(["connected:version-1", "invalidated"]);
 			}).pipe(
 				Effect.ensuring(
 					Fiber.interrupt(subscription).pipe(
@@ -156,12 +169,10 @@ describe("plugin catalog events service", () => {
 		"routes events split across chunk boundaries",
 		() => {
 			const { runtime, streams } = makeRuntime({ token: "token-1" });
-			let refreshes = 0;
+			const { events, listeners } = recordEvents();
 			const subscription = runtime.runFork(
 				Effect.flatMap(PluginCatalogEventsService, (service) =>
-					service.subscribe(scope, () => {
-						refreshes += 1;
-					}),
+					service.subscribe(scope, listeners),
 				),
 			);
 
@@ -171,11 +182,12 @@ describe("plugin catalog events service", () => {
 				);
 				streams[0]?.send(`event: ${PLUGIN_CATALOG_INVALIDATED_EVENT}`);
 				streams[0]?.send("\nid: 7\nretry: 5000\ndata:");
-				expect(refreshes).toBe(0);
+				expect(events).toEqual([]);
 				streams[0]?.send("\n\n");
 				yield* Effect.promise(() =>
-					waitUntil(() => refreshes === 1, "chunked catalog event was never routed"),
+					waitUntil(() => events.length === 1, "chunked catalog event was never routed"),
 				);
+				expect(events).toEqual(["invalidated"]);
 			}).pipe(
 				Effect.ensuring(
 					Fiber.interrupt(subscription).pipe(
@@ -191,12 +203,10 @@ describe("plugin catalog events service", () => {
 		"reconnects with a fresh token when the stream ends",
 		() => {
 			const { runtime, streams, requests, setToken } = makeRuntime({ token: "token-1" });
-			let refreshes = 0;
+			const { events, listeners } = recordEvents();
 			const subscription = runtime.runFork(
 				Effect.flatMap(PluginCatalogEventsService, (service) =>
-					service.subscribe(scope, () => {
-						refreshes += 1;
-					}),
+					service.subscribe(scope, listeners),
 				),
 			);
 
@@ -211,10 +221,11 @@ describe("plugin catalog events service", () => {
 					waitUntil(() => streams.length === 2, "stream was never reopened"),
 				);
 				expect(requests[1]?.headers.authorization).toBe(`Bearer ${tokenForUser("token-2")}`);
-				streams[1]?.send(frame(PLUGIN_CATALOG_CONNECTED_EVENT));
+				streams[1]?.send(connectedFrame("version-2"));
 				yield* Effect.promise(() =>
-					waitUntil(() => refreshes === 1, "reconnected stream never reconciled"),
+					waitUntil(() => events.length === 1, "reconnected stream never reported its version"),
 				);
+				expect(events).toEqual(["connected:version-2"]);
 			}).pipe(
 				Effect.ensuring(
 					Fiber.interrupt(subscription).pipe(
@@ -231,9 +242,7 @@ describe("plugin catalog events service", () => {
 		() => {
 			const { runtime, streams, requests } = makeRuntime({ token: "token-1", rejectAttempts: 2 });
 			const subscription = runtime.runFork(
-				Effect.flatMap(PluginCatalogEventsService, (service) =>
-					service.subscribe(scope, () => undefined),
-				),
+				Effect.flatMap(PluginCatalogEventsService, (service) => service.subscribe(scope, ignored)),
 			);
 
 			return Effect.gen(function* () {
@@ -259,7 +268,7 @@ describe("plugin catalog events service", () => {
 				const { runtime, streams, requests } = makeRuntime({ token: "token-1" });
 				const subscription = runtime.runFork(
 					Effect.flatMap(PluginCatalogEventsService, (service) =>
-						service.subscribe(scope, () => undefined),
+						service.subscribe(scope, ignored),
 					),
 				);
 
@@ -281,9 +290,7 @@ describe("plugin catalog events service", () => {
 		() => {
 			const { runtime, requests, tokenRequests } = makeRuntime();
 			const subscription = runtime.runFork(
-				Effect.flatMap(PluginCatalogEventsService, (service) =>
-					service.subscribe(scope, () => undefined),
-				),
+				Effect.flatMap(PluginCatalogEventsService, (service) => service.subscribe(scope, ignored)),
 			);
 
 			return Effect.gen(function* () {
@@ -311,9 +318,7 @@ describe("plugin catalog events service", () => {
 				responseStatuses: [401, 200],
 			});
 			const subscription = runtime.runFork(
-				Effect.flatMap(PluginCatalogEventsService, (service) =>
-					service.subscribe(scope, () => undefined),
-				),
+				Effect.flatMap(PluginCatalogEventsService, (service) => service.subscribe(scope, ignored)),
 			);
 
 			return Effect.gen(function* () {
@@ -344,9 +349,7 @@ describe("plugin catalog events service", () => {
 				responseStatuses: [401, 401],
 			});
 			const subscription = runtime.runFork(
-				Effect.flatMap(PluginCatalogEventsService, (service) =>
-					service.subscribe(scope, () => undefined),
-				),
+				Effect.flatMap(PluginCatalogEventsService, (service) => service.subscribe(scope, ignored)),
 			);
 
 			return Effect.gen(function* () {

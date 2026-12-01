@@ -1,27 +1,35 @@
 import { Effect, Layer } from "effect";
 
-import { PluginCatalogEventsService } from "#/modules/plugins/catalog/events";
+import {
+	PluginCatalogEventsService,
+	type PluginCatalogListeners,
+} from "#/modules/plugins/catalog/events";
 
 export const makePluginCatalogEventsTestLayer = () => {
 	let subscriptionCount = 0;
-	const listeners = new Set<() => void>();
+	const subscribers = new Set<PluginCatalogListeners>();
 
 	return {
-		isSubscribed: () => listeners.size > 0,
+		isSubscribed: () => subscribers.size > 0,
 		getSubscriptionCount: () => subscriptionCount,
 		send: () => {
-			for (const listener of listeners) {
-				listener();
+			for (const listeners of subscribers) {
+				listeners.onInvalidated();
+			}
+		},
+		connect: (version: string) => {
+			for (const listeners of subscribers) {
+				listeners.onConnected(version);
 			}
 		},
 		layer: Layer.succeed(PluginCatalogEventsService, {
-			subscribe: (_scope, onCatalogChanged) =>
+			subscribe: (_scope, listeners) =>
 				Effect.acquireRelease(
 					Effect.sync(() => {
 						subscriptionCount += 1;
-						listeners.add(onCatalogChanged);
+						subscribers.add(listeners);
 					}),
-					() => Effect.sync(() => listeners.delete(onCatalogChanged)),
+					() => Effect.sync(() => subscribers.delete(listeners)),
 				).pipe(Effect.andThen(Effect.never), Effect.scoped),
 		}),
 	};

@@ -32,11 +32,21 @@ navigation. Live entity navigation becomes the `item` search parameter on the sa
 browser back button returns to the list. Owner previews open in the app with a banner to exit; they
 never use the link secret. Visitor user preferences use the defaults (UTC, ratings out of 100).
 
-`modules/plugins` owns installation management and the executable catalog. `modules/pages` owns how
-a prepared page executes: `preparation` resolves targets and freshness, `documents` owns the
-published document and its `srcdoc`, `runtime` holds the document host that retains composition
-runtimes and the iframe host that runs one frame, and `bridge` owns the port session and its
-capability producers.
+`modules/plugins` owns installation management and the executable catalog. The catalog joins the
+[client catalog](../backend/src/modules/plugins/README.md#client-catalog) rows with each revision's
+client data, which `PluginCatalogService` fetches once per server, plugin, and content hash, sharing
+in-flight fetches, and keeps for the session; the response is immutable for the client's build, so
+reloads reuse the browser or WebView HTTP cache. A plugin whose client data fails to load lists
+without entity routes, presentations, or assistant starters until the next catalog load. Mutations
+do not refresh the catalog; its event stream does, and the shared event-stream reader reconnects
+after about two missed server heartbeats. `catalog-invalidated` refetches it, and `connected`
+refetches only when its version differs from the loaded catalog's. Each refetch advances the
+invalidation revision that ingestion consumers and page freshness checks follow.
+
+`modules/pages` owns how a prepared page executes: `preparation` resolves targets and freshness,
+`documents` owns the published document and its `srcdoc`, `runtime` holds the document host that
+retains composition runtimes and the iframe host that runs one frame, and `bridge` owns the port
+session and its capability producers.
 
 The iframe receives no bearer credentials and has no direct Capacitor access. Its only privileged
 connection is the `MessagePort` offered by the frame. The shared host checks the iframe window and

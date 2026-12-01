@@ -1,11 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
+import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
 import { Result } from "effect";
 
-import { pluginClientCatalogRecipe } from "./plugin-client-catalog";
+import { pluginClientCatalogEntry, pluginClientCatalogRecipe } from "./plugin-client-catalog";
 import { bindRecipe, requireRowsQuery, rowsResult } from "./test-utils";
 
-const entry = {
+const row = {
 	sortOrder: 0,
 	icon: "puzzle",
 	scope: "system",
@@ -17,25 +18,21 @@ const entry = {
 	packageId: "ryot/other",
 	contentHash: "source-hash",
 	installationId: "installation-1",
-	assistantStarters: [{ key: "assistant.summarize" }],
 	name: { key: "test.fixture", namespace: "plugin-1" },
-	clientEntities: { item: { createRoute: "/items/new" } },
-};
+} as const;
 
-const stamped = <Row extends typeof entry>(row: Row) => ({
-	...row,
-	assistantStarters: [{ namespace: "plugin-1", key: "assistant.summarize" }],
+const pageInfo = { limit: 100, hasMore: false, nextCursor: null };
+const response = (items: readonly unknown[]) => ({
+	data: {
+		installations: rowsResult(items, pageInfo),
+		catalog: rowsResult([{ version: "catalog-version" }], { ...pageInfo, limit: 1 }),
+	},
 });
 
-const response = {
-	data: { installations: rowsResult([entry], { limit: 100, hasMore: false, nextCursor: null }) },
-};
-
 describe("plugin client catalog recipe", () => {
-	it("queries one active-plugin page after the supplied cursor", () => {
-		const query = requireRowsQuery(
-			bindRecipe(pluginClientCatalogRecipe, { after: "cursor" }).document.queries.installations,
-		);
+	it("queries one active-plugin page after the supplied cursor and the user's catalog version", () => {
+		const { queries } = bindRecipe(pluginClientCatalogRecipe, { after: "cursor" }).document;
+		const query = requireRowsQuery(queries.installations);
 
 		expect(query).toMatchObject({
 			output: { pagination: { limit: 100, after: "cursor" } },
@@ -60,46 +57,55 @@ describe("plugin client catalog recipe", () => {
 			{ direction: "asc", expr: { type: "column", field: "packageId", tableAlias: "plugin" } },
 			{ direction: "asc", expr: { field: "id", type: "column", tableAlias: "installation" } },
 		]);
+		expect(requireRowsQuery(queries.catalog)).toMatchObject({
+			from: { alias: "user", table: "user" },
+			output: { fields: [{ key: "version", expr: { field: "pluginCatalogVersion" } }] },
+		});
 	});
 
-	it("decodes installations and stamps assistant starters with the plugin namespace", () => {
+	it("decodes installation rows with the catalog version", () => {
 		expect(
-			Result.getOrThrow(bindRecipe(pluginClientCatalogRecipe, {}).decode(response)),
-		).toEqual<unknown>({ items: [stamped(entry)], pageInfo: response.data.installations.pageInfo });
+			Result.getOrThrow(bindRecipe(pluginClientCatalogRecipe, {}).decode(response([row]))),
+		).toEqual<unknown>({ pageInfo, items: [row], version: "catalog-version" });
 	});
 
 	it("retains hidden and incompatible installations", () => {
-		const hidden = { ...entry, isHidden: true };
-		const incompatible = { ...entry, health: "incompatible", installationId: "installation-2" };
-		const decoded = bindRecipe(pluginClientCatalogRecipe, {}).decode({
-			data: {
-				installations: rowsResult([hidden, incompatible], {
-					limit: 100,
-					hasMore: false,
-					nextCursor: null,
-				}),
-			},
-		});
+		const hidden = { ...row, isHidden: true };
+		const incompatible = { ...row, health: "incompatible", installationId: "installation-2" };
+		const decoded = bindRecipe(pluginClientCatalogRecipe, {}).decode(
+			response([hidden, incompatible]),
+		);
 
-		expect(Result.getOrThrow(decoded).items).toEqual<unknown>([
-			stamped(hidden),
-			stamped(incompatible),
-		]);
+		expect(Result.getOrThrow(decoded).items).toEqual<unknown>([hidden, incompatible]);
 	});
 
 	it("rejects an unknown installation health", () => {
 		expect(
 			Result.isFailure(
-				bindRecipe(pluginClientCatalogRecipe, {}).decode({
-					data: {
-						installations: rowsResult([{ ...entry, health: "unknown" }], {
-							limit: 100,
-							hasMore: false,
-							nextCursor: null,
-						}),
-					},
-				}),
+				bindRecipe(pluginClientCatalogRecipe, {}).decode(response([{ ...row, health: "unknown" }])),
 			),
 		).toBe(true);
+	});
+
+	it("stamps revision assistant starters with the entry's plugin namespace", () => {
+		const decoded = {
+			...row,
+			pluginId: PluginId.make("plugin-1"),
+			packageId: PluginPackageId.make("ryot/other"),
+		};
+
+		expect(
+			pluginClientCatalogEntry(decoded, {
+				assistantStarters: [{ key: "assistant.summarize" }],
+				clientEntities: { item: { createRoute: "/items/new" } },
+			}),
+		).toEqual({
+			...decoded,
+			clientEntities: { item: { createRoute: "/items/new" } },
+			assistantStarters: [{ namespace: "plugin-1", key: "assistant.summarize" }],
+		});
+		expect(
+			pluginClientCatalogEntry(decoded, { clientEntities: null, assistantStarters: null }),
+		).toEqual({ ...decoded, clientEntities: null, assistantStarters: null });
 	});
 });

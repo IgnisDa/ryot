@@ -11,9 +11,11 @@ import {
 	fixtureClientPluginPackage,
 	installPrivatePluginPackage,
 	installTestSupportSystemPlugin,
+	listInstalledPlugins,
 	literalSandboxSource,
 	makeSession,
 	openPluginCatalogEventsScoped,
+	pollUntil,
 	settledPrivateInstallation,
 	testPluginManifest,
 	updateFixtureClientPlugin,
@@ -26,6 +28,19 @@ let harness: undefined | Effect.Success<ReturnType<typeof startIsolatedHarness>>
 let target: Effect.Success<ReturnType<typeof startIsolatedHarness>>["target"];
 
 const adminSession = () => makeSession(target);
+
+const settledVersion = (client: Parameters<typeof executeRyotQLRecipe>[0]) =>
+	pollUntil(
+		"settled plugin installations",
+		listInstalledPlugins(client, { includeHidden: true }).pipe(
+			Effect.map((installations) =>
+				installations.some(({ health }) => health === "installing") ? null : true,
+			),
+		),
+	).pipe(
+		Effect.andThen(executeRyotQLRecipe(client, pluginClientCatalogRecipe, {})),
+		Effect.map(({ version }) => version),
+	);
 
 const fixtureCatalogEntry = (client: Parameters<typeof executeRyotQLRecipe>[0]) =>
 	Effect.gen(function* () {
@@ -48,14 +63,16 @@ beforeAll(() =>
 afterAll(() => runPromise(harness?.stop ?? Effect.void));
 
 describe("plugin catalog events", () => {
-	it.live("streams isolated private changes, reconnect state, and global reconciliation", () =>
+	it.live("streams isolated private changes, reconnect versions, and global reconciliation", () =>
 		Effect.gen(function* () {
 			const owner = yield* createAuthenticatedClient(target);
 			const outsider = yield* createAuthenticatedClient(target);
+			const ownerVersion = yield* settledVersion(owner.client);
+			const outsiderVersion = yield* settledVersion(outsider.client);
 			const ownerEvents = yield* openPluginCatalogEventsScoped(owner);
 			const outsiderEvents = yield* openPluginCatalogEventsScoped(outsider);
-			yield* ownerEvents.waitForConnected();
-			yield* outsiderEvents.waitForConnected();
+			expect(yield* ownerEvents.waitForConnected()).toBe(ownerVersion);
+			expect(yield* outsiderEvents.waitForConnected()).toBe(outsiderVersion);
 
 			const variant = yield* randomUuid;
 			const packageA = yield* fixtureClientPluginPackage("A", variant);
@@ -87,10 +104,17 @@ describe("plugin catalog events", () => {
 			expect(after.contentHash).not.toBe(before.contentHash);
 
 			yield* ownerEvents.drainQueuedEvents();
+			const heldVersion = yield* settledVersion(owner.client);
+			const current = yield* openPluginCatalogEventsScoped(owner);
+			expect(yield* current.waitForConnected()).toBe(heldVersion);
+			yield* current.close();
 			yield* ownerEvents.close();
 			yield* updateFixtureClientPlugin(owner.client, "B", `${variant}-missed`);
+			const missedVersion = yield* settledVersion(owner.client);
 			const reconnected = yield* openPluginCatalogEventsScoped(owner);
-			yield* reconnected.waitForConnected();
+			const reconnectedVersion = yield* reconnected.waitForConnected();
+			expect(reconnectedVersion).not.toBe(heldVersion);
+			expect(reconnectedVersion).toBe(missedVersion);
 			expect((yield* fixtureCatalogEntry(owner.client)).contentHash).not.toBe(after.contentHash);
 
 			const pluginSlug = `e2e-catalog-system-${yield* randomUuid}`;
@@ -123,6 +147,36 @@ describe("plugin catalog events", () => {
 			);
 			yield* reconnected.waitForCatalogInvalidated();
 			yield* outsiderEvents.waitForCatalogInvalidated();
+		}),
+	);
+
+	it.live("serves a revision's client data immutably to users who can see the plugin", () =>
+		Effect.gen(function* () {
+			const owner = yield* createAuthenticatedClient(target);
+			const outsider = yield* createAuthenticatedClient(target);
+			const installed = yield* installPrivatePluginPackage({
+				config: {},
+				client: owner.client,
+				pluginPackage: yield* fixtureClientPluginPackage("A", yield* randomUuid),
+			});
+			yield* settledPrivateInstallation(owner.client, installed.id);
+			const { pluginId, contentHash } = yield* fixtureCatalogEntry(owner.client);
+			const request = { params: { pluginId, contentHash, clientBuild: "e2e" } };
+
+			const served = yield* owner.client.call((client) =>
+				client.plugins.revisionClient({ ...request, responseMode: "response-only" }),
+			);
+			expect(served.status).toBe(200);
+			expect(served.headers["cache-control"]).toBe("private, max-age=31536000, immutable");
+			const revision = yield* owner.client.call((client) => client.plugins.revisionClient(request));
+			expect(revision.assistantStarters).toBeNull();
+			expect(Object.keys(revision.clientEntities ?? {}).sort()).toEqual(
+				Object.keys(fixturePlugin.client.entities).sort(),
+			);
+			const hidden = yield* outsider.client.call((client) =>
+				client.plugins.revisionClient({ ...request, responseMode: "response-only" }),
+			);
+			expect(hidden.status).toBe(404);
 		}),
 	);
 

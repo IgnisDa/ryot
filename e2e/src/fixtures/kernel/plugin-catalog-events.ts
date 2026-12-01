@@ -1,4 +1,5 @@
 import {
+	decodePluginCatalogConnectedMessage,
 	PLUGIN_CATALOG_CONNECTED_EVENT,
 	PLUGIN_CATALOG_INVALIDATED_EVENT,
 } from "@ryot-app/contract/modules/plugins/contract";
@@ -11,21 +12,23 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 export type PluginCatalogEventStream = {
 	close: () => Effect.Effect<void>;
 	drainQueuedEvents: () => Effect.Effect<readonly CatalogEvent[]>;
-	waitForConnected: (options?: WaitOptions) => Effect.Effect<void>;
+	waitForConnected: (options?: WaitOptions) => Effect.Effect<string>;
 	waitForCatalogInvalidated: (options?: WaitOptions) => Effect.Effect<void>;
 	assertNoInvalidation: (options?: { readonly windowMs?: number }) => Effect.Effect<void>;
 };
 type WaitOptions = { readonly timeoutMs?: number };
+type ReceivedEvent = { readonly data: string; readonly event: CatalogEvent };
 type CatalogEvent = typeof PLUGIN_CATALOG_CONNECTED_EVENT | typeof PLUGIN_CATALOG_INVALIDATED_EVENT;
 
 type EventWaiter = {
 	event: CatalogEvent;
 	reject: (error: Error) => void;
-	resolve: (event: CatalogEvent) => void;
+	resolve: (received: ReceivedEvent) => void;
 };
 
-const parseEventBlock = (block: string): null | CatalogEvent => {
+const parseEventBlock = (block: string): null | ReceivedEvent => {
 	let event: string | undefined;
+	let data = "";
 	for (const line of block.split(/\r?\n/)) {
 		if (line.startsWith(":")) {
 			continue;
@@ -33,9 +36,12 @@ const parseEventBlock = (block: string): null | CatalogEvent => {
 		if (line.startsWith("event:")) {
 			event = line.slice(6).trimStart();
 		}
+		if (line.startsWith("data:")) {
+			data = line.slice(5).trimStart();
+		}
 	}
 	return event === PLUGIN_CATALOG_CONNECTED_EVENT || event === PLUGIN_CATALOG_INVALIDATED_EVENT
-		? event
+		? { data, event }
 		: null;
 };
 
@@ -68,7 +74,7 @@ export const openPluginCatalogEventsScoped = (
 			let closed = false;
 			let failure: null | Error = null;
 			const decoder = new TextDecoder();
-			const queued: CatalogEvent[] = [];
+			const queued: ReceivedEvent[] = [];
 			const waiters = new Set<EventWaiter>();
 
 			const fail = (error: Error) => {
@@ -81,14 +87,14 @@ export const openPluginCatalogEventsScoped = (
 				}
 				waiters.clear();
 			};
-			const publish = (event: CatalogEvent) => {
-				const waiter = [...waiters].find((candidate) => candidate.event === event);
+			const publish = (received: ReceivedEvent) => {
+				const waiter = [...waiters].find((candidate) => candidate.event === received.event);
 				if (!waiter) {
-					queued.push(event);
+					queued.push(received);
 					return;
 				}
 				waiters.delete(waiter);
-				waiter.resolve(event);
+				waiter.resolve(received);
 			};
 			const consume = (chunk: Uint8Array) => {
 				buffer += decoder.decode(chunk, { stream: true });
@@ -103,22 +109,23 @@ export const openPluginCatalogEventsScoped = (
 					}
 					const block = buffer.slice(0, boundary);
 					buffer = buffer.slice(boundary + separator.length);
-					const event = parseEventBlock(block);
-					if (event) {
-						publish(event);
+					const received = parseEventBlock(block);
+					if (received) {
+						publish(received);
 					}
 				}
 			};
 			const waitFor = (event: CatalogEvent, waitOptions: WaitOptions = {}) =>
-				Effect.callback<CatalogEvent>((resume) => {
+				Effect.callback<ReceivedEvent>((resume) => {
 					if (failure) {
 						resume(Effect.die(failure));
 						return Effect.void;
 					}
-					const index = queued.indexOf(event);
-					if (index >= 0) {
+					const index = queued.findIndex((received) => received.event === event);
+					const received = queued[index];
+					if (received) {
 						queued.splice(index, 1);
-						resume(Effect.succeed(event));
+						resume(Effect.succeed(received));
 						return Effect.void;
 					}
 					const waiter: EventWaiter = {
@@ -168,23 +175,29 @@ export const openPluginCatalogEventsScoped = (
 
 			return {
 				close: () => close,
-				waitForConnected: (waitOptions?: WaitOptions) =>
-					waitFor(PLUGIN_CATALOG_CONNECTED_EVENT, waitOptions).pipe(Effect.asVoid),
 				waitForCatalogInvalidated: (waitOptions?: WaitOptions) =>
 					waitFor(PLUGIN_CATALOG_INVALIDATED_EVENT, waitOptions).pipe(Effect.asVoid),
 				drainQueuedEvents: () =>
 					Effect.sync(() => {
-						const events = queued.slice();
+						const events = queued.map((received) => received.event);
 						queued.length = 0;
 						return events;
 					}),
+				waitForConnected: (waitOptions?: WaitOptions) =>
+					waitFor(PLUGIN_CATALOG_CONNECTED_EVENT, waitOptions).pipe(
+						Effect.flatMap(({ data }) =>
+							Effect.fromResult(decodePluginCatalogConnectedMessage(data)),
+						),
+						Effect.map(({ version }) => version),
+						Effect.orDie,
+					),
 				assertNoInvalidation: (assertOptions = {}) =>
 					Effect.callback<void>((resume) => {
 						if (failure) {
 							resume(Effect.die(failure));
 							return Effect.void;
 						}
-						if (queued.includes(PLUGIN_CATALOG_INVALIDATED_EVENT)) {
+						if (queued.some((received) => received.event === PLUGIN_CATALOG_INVALIDATED_EVENT)) {
 							resume(Effect.die(new Error("Unexpected queued plugin catalog invalidation")));
 							return Effect.void;
 						}

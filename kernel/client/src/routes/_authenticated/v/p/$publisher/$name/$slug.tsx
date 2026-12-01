@@ -15,10 +15,10 @@ export const Route = createFileRoute("/_authenticated/v/p/$publisher/$name/$slug
 		context.runtime.runPromise(
 			Effect.gen(function* () {
 				const packageId = pluginPackageIdFromSegments(params);
-				const plugin = effectiveCatalogPlugin(
-					yield* Effect.flatMap(PluginCatalogService, (service) => service.load(context.ryot)),
-					packageId,
+				const catalog = yield* Effect.flatMap(PluginCatalogService, (service) =>
+					service.load(context.ryot, context.scope),
 				);
+				const plugin = effectiveCatalogPlugin(catalog.entries, packageId);
 				if (!plugin) {
 					throw notFound();
 				}

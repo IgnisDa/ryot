@@ -1,3 +1,4 @@
+import { EVENT_STREAM_HEARTBEAT_INTERVAL } from "@ryot-app/contract/event-stream";
 import {
 	LIVE_UPDATES_CONNECTED_EVENT,
 	type LiveUpdateFrame,
@@ -31,7 +32,6 @@ import {
 } from "./publish";
 
 const DERIVED_DATA_FRAME_INTERVAL = Duration.seconds(3);
-const HEARTBEAT_INTERVAL = "25 seconds";
 
 const encoder = new TextEncoder();
 const connected = encoder.encode(`event: ${LIVE_UPDATES_CONNECTED_EVENT}\ndata:\n\n`);
@@ -154,7 +154,7 @@ export class LiveUpdates extends Context.Service<LiveUpdates>()(
 							Stream.fromQueue(target.queue).pipe(
 								Stream.merge(
 									Stream.fromEffect(
-										Effect.sleep(HEARTBEAT_INTERVAL).pipe(Effect.as(heartbeat)),
+										Effect.sleep(EVENT_STREAM_HEARTBEAT_INTERVAL).pipe(Effect.as(heartbeat)),
 									).pipe(Stream.forever),
 									{ haltStrategy: "left" },
 								),

@@ -17,6 +17,7 @@ import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { FoldMarks } from "#modules/derived-values/marks";
+import { PluginCatalogInvalidator } from "#modules/plugins/catalog/events";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { DatabaseSession } from "#platform/db/session";
@@ -181,6 +182,10 @@ const dependencies = Layer.unwrap(
 						return yield* Effect.void;
 					}),
 			}),
+			Layer.succeed(PluginCatalogInvalidator, {
+				all: Effect.void,
+				user: () => record("catalog-invalidated"),
+			}),
 			Layer.mock(ManagedAssetsService)({}),
 			Layer.mock(UploadIntentsService)({
 				deleteTemporaryUpload: () =>
@@ -303,6 +308,7 @@ layer(Layer.provideMerge(operationsLayer, BunCrypto.layerSecureRandom))((test) =
 				expect(yield* (yield* RestoreDatabaseHarness).calls).toEqual([
 					"open",
 					"restore",
+					"catalog-invalidated",
 					"completion-written",
 					"delete",
 					"delete",
@@ -339,7 +345,7 @@ layer(Layer.provideMerge(operationsLayer, BunCrypto.layerSecureRandom))((test) =
 					expect(yield* (yield* RestoreDatabaseHarness).calls).toEqual(
 						scenario === "write-failure"
 							? ["open", "restore"]
-							: ["open", "restore", "completion-written"],
+							: ["open", "restore", "catalog-invalidated", "completion-written"],
 					);
 					yield* operations.fail(payload, failure);
 					expect(yield* repository.getRunById(payload)).toMatchObject({ status: "failed" });
@@ -391,6 +397,7 @@ layer(Layer.provideMerge(operationsLayer, BunCrypto.layerSecureRandom))((test) =
 					expect(yield* (yield* RestoreDatabaseHarness).calls).toEqual([
 						"open",
 						"restore",
+						"catalog-invalidated",
 						"completion-written",
 						"commit-unacknowledged",
 					]);
@@ -442,6 +449,7 @@ layer(Layer.provideMerge(operationsLayer, BunCrypto.layerSecureRandom))((test) =
 				expect(yield* (yield* RestoreDatabaseHarness).calls).toEqual([
 					"open",
 					"restore",
+					"catalog-invalidated",
 					"completion-written",
 					"commit-unacknowledged",
 				]);
@@ -487,6 +495,7 @@ layer(Layer.provideMerge(operationsLayer, BunCrypto.layerSecureRandom))((test) =
 					"open",
 					"restore",
 					"restore",
+					"catalog-invalidated",
 					"completion-written",
 				]);
 			}),

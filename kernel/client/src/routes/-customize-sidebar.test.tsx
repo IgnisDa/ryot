@@ -14,6 +14,7 @@ import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { PluginCatalogService } from "#/modules/plugins/catalog/service";
+import { loadedPluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import type { CustomizeSidebarService } from "#/modules/shell/customize/service";
 import { ClientStorage } from "#/persistence/storage";
 import { getRouter } from "#/router";
@@ -74,7 +75,7 @@ const mountView = (
 			ClientPageSessionsRouteStubs,
 			events.layer,
 			Layer.succeed(PluginCatalogService, {
-				load: () => Effect.succeed(options.catalog ?? catalog),
+				load: () => Effect.succeed(loadedPluginCatalog(options.catalog ?? catalog)),
 			}),
 			DeviceRouteStubs,
 			NavigationRouteStubs,

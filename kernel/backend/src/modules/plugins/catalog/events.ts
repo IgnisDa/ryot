@@ -1,5 +1,7 @@
+import { EVENT_STREAM_HEARTBEAT_INTERVAL } from "@ryot-app/contract/event-stream";
 import {
 	decodePluginCatalogInvalidatedMessage,
+	encodePluginCatalogConnectedMessage,
 	encodePluginCatalogInvalidatedMessage,
 	PLUGIN_CATALOG_CONNECTED_EVENT,
 	PLUGIN_CATALOG_INVALIDATED_EVENT,
@@ -10,9 +12,10 @@ import { Context, Effect, FiberSet, Layer, Queue, Result, Stream } from "effect"
 import { Broadcast, broadcastStatement } from "#platform/broadcast";
 import { DatabaseSession } from "#platform/db/session";
 
+import { PluginCatalogVersions } from "./version";
+
 const catalogTopic = "plugin-catalog";
 const encoder = new TextEncoder();
-const connected = encoder.encode(`event: ${PLUGIN_CATALOG_CONNECTED_EVENT}\ndata:\n\n`);
 const invalidated = encoder.encode(`event: ${PLUGIN_CATALOG_INVALIDATED_EVENT}\ndata:\n\n`);
 const heartbeat = encoder.encode(": ping\n\n");
 
@@ -38,9 +41,18 @@ export const userCatalogTransaction =
 export class PluginCatalogHub extends Context.Service<PluginCatalogHub>()(
 	"@ryot-app/kernel-backend/modules/plugins/catalog/events/PluginCatalogHub",
 	{
-		make: Effect.sync(() => {
+		make: Effect.gen(function* () {
+			const versions = yield* PluginCatalogVersions;
 			const queues = new Map<UserId, Set<Queue.Queue<Uint8Array>>>();
 
+			const connected = Effect.fn("PluginCatalogHub.connected")(function* (userId: UserId) {
+				const message = yield* Effect.fromResult(
+					encodePluginCatalogConnectedMessage({ version: yield* versions.forUser(userId) }),
+				);
+				return encoder.encode(`event: ${PLUGIN_CATALOG_CONNECTED_EVENT}\ndata: ${message}\n\n`);
+			}, Effect.orDie);
+
+			// The version is read after registering, so an invalidation it misses still reaches the queue.
 			const subscribe = Effect.fn("PluginCatalogHub.subscribe")((userId: UserId) =>
 				Effect.acquireRelease(
 					Effect.gen(function* () {
@@ -48,7 +60,6 @@ export class PluginCatalogHub extends Context.Service<PluginCatalogHub>()(
 						const userQueues = queues.get(userId) ?? new Set();
 						userQueues.add(queue);
 						queues.set(userId, userQueues);
-						yield* Queue.offer(queue, connected);
 						return queue;
 					}),
 					(queue) =>
@@ -59,6 +70,10 @@ export class PluginCatalogHub extends Context.Service<PluginCatalogHub>()(
 								queues.delete(userId);
 							}
 						}).pipe(Effect.andThen(Queue.shutdown(queue))),
+				).pipe(
+					Effect.tap((queue) =>
+						Effect.flatMap(connected(userId), (event) => Queue.offer(queue, event)),
+					),
 				),
 			);
 			const broadcast = Effect.fn("PluginCatalogHub.broadcast")((userId: UserId) =>
@@ -82,9 +97,9 @@ export class PluginCatalogHub extends Context.Service<PluginCatalogHub>()(
 						Effect.map((queue) =>
 							Stream.fromQueue(queue).pipe(
 								Stream.merge(
-									Stream.fromEffect(Effect.sleep("25 seconds").pipe(Effect.as(heartbeat))).pipe(
-										Stream.forever,
-									),
+									Stream.fromEffect(
+										Effect.sleep(EVENT_STREAM_HEARTBEAT_INTERVAL).pipe(Effect.as(heartbeat)),
+									).pipe(Stream.forever),
 								),
 							),
 						),

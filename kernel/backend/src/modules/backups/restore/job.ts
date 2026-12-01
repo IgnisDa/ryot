@@ -17,6 +17,7 @@ import {
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { FoldMarks } from "#modules/derived-values/marks";
+import { PluginCatalogInvalidator } from "#modules/plugins/catalog/events";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
 import { AppConfig } from "#platform/config/service";
 import { retryOnSerializationFailure } from "#platform/db/errors";
@@ -127,6 +128,7 @@ export const RestoreBackupOperationsLive = Layer.effect(
 		const objectStorage = yield* ObjectStorageService;
 		const cleanliness = yield* BackupAccountCleanliness;
 		const folds = yield* FoldMarks;
+		const invalidator = yield* PluginCatalogInvalidator;
 
 		const begin = (payload: RestoreBackupPayload) =>
 			asRestoreError(
@@ -285,6 +287,7 @@ export const RestoreBackupOperationsLive = Layer.effect(
 									pluginId: PluginId.make(pluginId),
 								})),
 							);
+							yield* invalidator.user(payload.userId);
 							if (!(yield* repository.completeRun(payload))) {
 								return yield* Effect.die("Backup restore could not be completed");
 							}

@@ -1,6 +1,7 @@
 import { DbError } from "@ryot-app/contract/errors";
 import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import type { PluginRevisionClient } from "@ryot-app/contract/modules/plugins/schemas";
 import {
 	type PluginPackageId,
 	SandboxProviderId,
@@ -957,6 +958,33 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					return artifact;
 				},
 			);
+			const findRevisionClient = Effect.fn("PluginRepository.findRevisionClient")(function* (
+				pluginId: string,
+				contentHash: string,
+			) {
+				const [revision] = yield* database.run((db) =>
+					db
+						.select({
+							ownerId: schema.plugin.ownerId,
+							clientEntities: sql<
+								PluginRevisionClient["clientEntities"]
+							>`${schema.pluginRevision.client} -> 'entities'`,
+							assistantStarters: sql<
+								PluginRevisionClient["assistantStarters"]
+							>`${schema.pluginRevision.client} -> 'assistantStarters'`,
+						})
+						.from(schema.pluginRevision)
+						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginRevision.pluginId))
+						.where(
+							and(
+								eq(schema.pluginRevision.pluginId, pluginId),
+								eq(schema.pluginRevision.contentHash, contentHash),
+							),
+						)
+						.limit(1),
+				);
+				return revision ?? null;
+			});
 			const findClientArtifactForSource = Effect.fn("PluginRepository.findClientArtifactForSource")(
 				function* (input: { readonly pluginId: string; readonly contentHash: string }) {
 					const [revision] = yield* database.run((db) =>
@@ -1518,6 +1546,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				tryLockIngestion,
 				findByContentHash,
 				listPrivateForUser,
+				findRevisionClient,
 				lockIngestionShared,
 				persistKernelScript,
 				hasEntityReferences,

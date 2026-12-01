@@ -97,6 +97,27 @@ operations, dependencies, name, and script hashes; listings additionally load th
 artifact imports. Catalog changes publish a transactional
 `pg_notify` that clients use to refetch.
 
+## Client catalog
+
+The client catalog is the `plugin-client-catalog` recipe: small per-user installation rows, each
+naming its active revision's content hash, plus the user's catalog version. A revision's large
+client data (entity routes and presentations, assistant starters) is served by
+`GET /plugins/revisions/:pluginId/:contentHash/:clientBuild` with
+`private, max-age=31536000, immutable`, to users who can see the plugin: system plugins, or private
+plugins they own. Like the message catalogs, it is an HTTP read rather than catalog rows because it
+is immutable per-revision content, not per-user state, so a URL can cache it. The server ignores
+`clientBuild`; it scopes each cached body to the client build whose decoder accepted it, so a
+release that reshapes the payload never meets an old cached body. Clients fetch it once per server,
+plugin, and content hash.
+
+`GET /plugins/events` opens with `connected`, whose data is `{ version }`; `catalog-invalidated`
+follows each committed catalog change, including a completed backup restore. The version is an MD5
+over the user's `user_plugin`, `plugin_installation`, `saved_view`, and `saved_view_override` rows,
+which hold the catalog's per-user inputs; RyotQL exposes the same expression as
+`user.pluginCatalogVersion`. The hub registers a stream before reading its version, so a change
+committed during the read is still delivered. A client refetches on `connected` only when the
+version differs from the one its catalog was read with.
+
 ## Catalog views
 
 The `user_*` views (`user_entity_schema`, `user_event_schema`, `user_relationship_schema`,
