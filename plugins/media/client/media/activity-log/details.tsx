@@ -59,7 +59,7 @@ export function ActivityDetailFields(props: {
 	const settings = usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
 	const [details, setDetails] = useState(false);
 	const keys = activityDetailKeys(draft, context);
-	const prominent = props.showAll === true ? keys : prominentKeys(logger, draft);
+	const prominent = prominentKeys(logger, draft);
 	const ordered = [
 		...prominent.filter((key) => keys.includes(key)),
 		...mediaActivityDetailKeys.filter((key) => keys.includes(key) && !prominent.includes(key)),
@@ -71,24 +71,6 @@ export function ActivityDetailFields(props: {
 	const { verb } = logger.copy;
 	const storefront = keys.includes("platform");
 	const fields: Record<MediaActivityDetailKey, ReactNode> = {
-		completionExtent: (
-			<ChipRadioGroup
-				overflow="wrap"
-				key="completionExtent"
-				label={text("property.completion-extent")}
-				value={draft.completionExtent ?? UNRECORDED}
-				options={[
-					{ value: UNRECORDED, label: text("log.completion-extent.unrecorded") },
-					...completionExtentChoices(copy),
-				]}
-				onChange={(value) =>
-					props.onChange({
-						completionExtent: completionExtentChoices(copy).find((choice) => choice.value === value)
-							?.value,
-					})
-				}
-			/>
-		),
 		timeSpent:
 			draft.intent === "progress" ? (
 				<DurationField
@@ -150,11 +132,36 @@ export function ActivityDetailFields(props: {
 				)}
 			</Field>
 		),
+		completionExtent: (
+			<div key="completionExtent" className="flex flex-col gap-2">
+				<span className="text-[13px] font-medium text-text">
+					{text("property.completion-extent")}
+				</span>
+				<ChipRadioGroup
+					overflow="wrap"
+					label={text("property.completion-extent")}
+					value={draft.completionExtent ?? UNRECORDED}
+					options={[
+						{ value: UNRECORDED, label: text("log.completion-extent.unrecorded") },
+						...completionExtentChoices(copy),
+					]}
+					onChange={(value) =>
+						props.onChange({
+							completionExtent: completionExtentChoices(copy).find(
+								(choice) => choice.value === value,
+							)?.value,
+						})
+					}
+				/>
+			</div>
+		),
 	};
-	const hidden = ordered.filter((key) => !prominent.includes(key));
+	const visible =
+		props.showAll === true ? ordered : ordered.filter((key) => prominent.includes(key));
+	const hidden = ordered.filter((key) => !visible.includes(key));
 	return (
 		<>
-			{ordered.filter((key) => prominent.includes(key)).map((key) => fields[key])}
+			{visible.map((key) => fields[key])}
 			{hidden.length === 0 ? null : (
 				<div className="flex flex-col gap-3">
 					<Button
