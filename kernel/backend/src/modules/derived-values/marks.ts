@@ -145,6 +145,11 @@ export const FoldRebuildJob = makeJobKind("fold-rebuild", {
 	payload: Schema.Struct({ userId: UserId, pluginId: PluginId }),
 });
 
+export const FoldRevisionReplayJob = makeJobKind("fold-revision-replay", {
+	maxAttempts: 3,
+	payload: Schema.Struct({ pluginId: PluginId }),
+});
+
 export const foldJobKey = (subject: FoldSubject) => `${subject.userId}:${subject.entityId}`;
 
 type Rebuild = { readonly userId: UserId; readonly pluginId: PluginId };
@@ -800,9 +805,10 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 			});
 
 			/**
-			 * After a revision install, replays the plugin's folds for the user only when the active revision's
-			 * fold signature differs from that of a revision the user's values were folded under; otherwise the
-			 * values move to the active revision as they are.
+			 * Replays the plugin's folds for the user when the active revision's fold signature differs from
+			 * that of a revision the user's values were folded under, or when the user has no folded values
+			 * and the active revision folds. Either way the values then claim the active revision, so a
+			 * repeated call finds nothing to do.
 			 */
 			const queueRevisionReplay = Effect.fn("FoldMarks.queueRevisionReplay")(function* (input: {
 				readonly userId: UserId;
@@ -815,8 +821,11 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 						folded as (select distinct plugin_revision_id as id from derived_value
 							where user_id = ${input.userId} and plugin_id = ${input.pluginId} and kind = 'subject')
 						select (select id from active) as "revisionId",
-							not exists (select 1 from folded) or exists (select 1 from folded, active
-								where ${foldSignatureSql("folded.id")} is distinct from ${foldSignatureSql("active.id")}) as replay`,
+							case when exists (select 1 from folded)
+								then exists (select 1 from folded, active
+									where ${foldSignatureSql("folded.id")} is distinct from ${foldSignatureSql("active.id")})
+								else (select ${foldSignatureSql("active.id")} <> '[[], []]'::jsonb from active)
+							end as replay`,
 						"objects",
 					),
 				);
@@ -825,13 +834,21 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				}
 				if (row.replay) {
 					yield* queueRebuilds([input]);
-					return;
 				}
 				yield* session.run((db) =>
 					db.execute(sql`update derived_value set plugin_revision_id = ${row.revisionId}
 						where user_id = ${input.userId} and plugin_id = ${input.pluginId}
 							and plugin_revision_id <> ${row.revisionId}`),
 				);
+			});
+
+			const queueRevisionReplays = Effect.fn("FoldMarks.queueRevisionReplays")(function* (
+				pluginId: PluginId,
+			) {
+				yield* requireTransaction;
+				yield* jobs
+					.enqueue(FoldRevisionReplayJob, { pluginId }, { key: pluginId })
+					.pipe(Effect.catchTag("SchemaError", Effect.die));
 			});
 
 			return {
@@ -852,6 +869,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				mark: markEvents,
 				queueUserRebuilds,
 				queueRevisionReplay,
+				queueRevisionReplays,
 			};
 		}),
 	},

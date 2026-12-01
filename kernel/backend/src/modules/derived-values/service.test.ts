@@ -47,6 +47,9 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import { EventMutationsLive } from "#modules/events/layer";
 import { EventMutations } from "#modules/events/mutations";
 import { EventsRepository } from "#modules/events/repository";
+import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginRevisionActivationLive } from "#modules/plugins/layer";
+import { PluginRevisionActivation } from "#modules/plugins/packages/revision-activation";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
@@ -203,6 +206,7 @@ const testLayer = FoldJobsLive.pipe(
 			FoldMarks.layer,
 			JobQueue.layer,
 			noLifecycleWorkLayer,
+			PluginRevisionActivationLive,
 		),
 	),
 	Layer.provideMerge(Layer.merge(revisionDatabaseLayer, makeAppConfigLayer())),
@@ -251,9 +255,13 @@ const runsOf = (subject: FoldSubjectInput) =>
  * Installs a fold over `count` new subjects, recording every run's subjects after checking that its
  * input fits the context bound the run declares.
  */
-const setup = Effect.fn(function* (fold: SubjectFold = countingFold, count?: number) {
+const setup = Effect.fn(function* (
+	fold: SubjectFold = countingFold,
+	count?: number,
+	owner: null | UserId = userId,
+) {
 	const packageId = testPluginPackageId();
-	const installed = yield* installRevisionPackage(foldedPackage(packageId, "v1"), userId);
+	const installed = yield* installRevisionPackage(foldedPackage(packageId, "v1"), owner);
 	const runs: Array<ReadonlyArray<Recorded>> = [];
 	const recorded: Array<Recorded> = [];
 	yield* Ref.set(yield* InstalledFold, (call) =>
@@ -664,6 +672,16 @@ const rebuildMarker = Effect.flatMap(DatabaseSession, (session) =>
 	),
 );
 
+const foldedRevisions = (entityId: EntityId) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db
+				.selectDistinct({ id: tables.derivedValue.pluginRevisionId })
+				.from(tables.derivedValue)
+				.where(eq(tables.derivedValue.subjectEntityId, entityId)),
+		),
+	);
+
 const runRebuildJob = (pluginId: PluginId, attempt = 1, id = "fold-rebuild-job") =>
 	Effect.gen(function* () {
 		const handler = (yield* JobHandlers).get("fold-rebuild");
@@ -804,12 +822,6 @@ layer(testLayer)((test) => {
 							.from(tables.job)
 							.where(eq(tables.job.kind, "fold-rebuild")),
 					);
-					const revisionOf = session.run((db) =>
-						db
-							.selectDistinct({ id: tables.derivedValue.pluginRevisionId })
-							.from(tables.derivedValue)
-							.where(eq(tables.derivedValue.subjectEntityId, first)),
-					);
 					const reinstall = (
 						version: string,
 						scriptHash: string,
@@ -827,7 +839,7 @@ layer(testLayer)((test) => {
 						});
 					const same = yield* reinstall("v2", "fold");
 					expect(yield* replays).toEqual([]);
-					expect(yield* revisionOf).toEqual([{ id: same.revisionId }]);
+					expect(yield* foldedRevisions(first)).toEqual([{ id: same.revisionId }]);
 					yield* reinstall("v3", "fold", [
 						{ ...activityRollup, measures: activityRollup.measures.toReversed() },
 					]);
@@ -1923,6 +1935,205 @@ layer(testLayer)((test) => {
 				expect(yield* rollupRows(first)).toEqual([
 					{ at: null, day: null, item: null, amount: null, occurrences: 1, kind: "counted" },
 				]);
+			}),
+		testTimeout,
+	);
+});
+
+const recipient = UserId.make("recipient");
+
+/** The folded package with no fold and no projected relationships, so its fold signature is empty. */
+const unfoldedPackage = (packageId: PluginPackageId, version: string) => {
+	const plugin = foldedPackage(packageId, version);
+	return {
+		...plugin,
+		manifest: {
+			...plugin.manifest,
+			entitySchemas: plugin.manifest.entitySchemas.map(({ fold: _fold, ...schema }) => schema),
+			relationshipSchemas: plugin.manifest.relationshipSchemas.map(
+				({ projection: _projection, ...schema }) => schema,
+			),
+		},
+	};
+};
+
+const installFor = (pluginId: string, owner: UserId) =>
+	Effect.gen(function* () {
+		const installations = yield* PluginInstallationRepository;
+		yield* (yield* DatabaseSession).transaction(
+			installations.upsertState({
+				pluginId,
+				config: {},
+				sortOrder: 0,
+				userId: owner,
+				health: "ready",
+				isHidden: false,
+			}),
+		);
+	});
+
+const activate = (pluginId: string) =>
+	Effect.gen(function* () {
+		const activation = yield* PluginRevisionActivation;
+		yield* (yield* DatabaseSession).transaction(activation.activated(pluginId));
+	});
+
+const runRevisionReplayJob = (pluginId: string) =>
+	Effect.gen(function* () {
+		const handler = (yield* JobHandlers).get("fold-revision-replay");
+		assert(handler);
+		return yield* handler.run({ pluginId }, { attempt: 1, id: "fold-revision-replay-job" });
+	});
+
+const queuedJobs = (kind: string, key: string) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db
+				.select({ id: tables.job.id })
+				.from(tables.job)
+				.where(
+					and(eq(tables.job.kind, kind), eq(tables.job.key, key), eq(tables.job.status, "queued")),
+				),
+		),
+	);
+
+const rebuildsOf = (pluginId: string, owner: UserId = userId) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db
+				.select({ status: tables.derivedRebuild.status })
+				.from(tables.derivedRebuild)
+				.where(
+					and(
+						eq(tables.derivedRebuild.userId, owner),
+						eq(tables.derivedRebuild.pluginId, pluginId),
+					),
+				),
+		),
+	);
+
+layer(testLayer)((test) => {
+	test.effect(
+		"replays an upgraded system plugin's folds for each ready installation, with or without folded values",
+		() =>
+			Effect.gen(function* () {
+				const { first, second, installed, packageId } = yield* setup(countingFold, 2, null);
+				yield* installFor(installed.pluginId, recipient);
+				yield* createEvents(installed.pluginId, [
+					{ value: "one", entityId: first },
+					{ value: "two", entityId: second },
+				]);
+
+				const next = yield* installRevisionPackage(foldedPackage(packageId, "v2", "changed-fold"));
+				yield* activate(next.pluginId);
+				yield* runRevisionReplayJob(next.pluginId);
+				expect(yield* rebuildsOf(next.pluginId)).toEqual([{ status: "pending" }]);
+				expect(yield* rebuildsOf(next.pluginId, recipient)).toEqual([{ status: "pending" }]);
+				expect(yield* queuedJobs("fold-rebuild", `${userId}:${next.pluginId}`)).toHaveLength(1);
+				expect(yield* queuedJobs("fold-rebuild", `${recipient}:${next.pluginId}`)).toHaveLength(1);
+				expect(yield* subjectState(first)).toEqual([{ replay: true, status: "pending" }]);
+				expect(yield* subjectState(second)).toEqual([{ replay: true, status: "pending" }]);
+				expect(yield* foldedRevisions(first)).toEqual([{ id: next.revisionId }]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"moves folded values to an upgraded revision that keeps the fold signature",
+		() =>
+			Effect.gen(function* () {
+				const { first, installed, packageId } = yield* setup(countingFold, 2, null);
+				yield* createChanged(installed.pluginId, first, ["one"]);
+				expect(yield* foldedRevisions(first)).toEqual([{ id: installed.revisionId }]);
+
+				const next = yield* installRevisionPackage(foldedPackage(packageId, "v2"));
+				yield* activate(next.pluginId);
+				yield* runRevisionReplayJob(next.pluginId);
+				expect(yield* rebuildsOf(next.pluginId)).toEqual([]);
+				expect(yield* foldedRevisions(first)).toEqual([{ id: next.revisionId }]);
+				expect(yield* subjectState(first)).toEqual([{ replay: false, status: "ready" }]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"settles a revision that drops its fold and replays nothing more on the next activation",
+		() =>
+			Effect.gen(function* () {
+				const { first, installed, packageId } = yield* setup(countingFold, 2, null);
+				yield* installFor(installed.pluginId, recipient);
+				yield* createChanged(installed.pluginId, first, ["one"]);
+
+				const next = yield* installRevisionPackage(unfoldedPackage(packageId, "v2"));
+				const pluginId = PluginId.make(next.pluginId);
+				yield* activate(pluginId);
+				yield* runRevisionReplayJob(pluginId);
+				expect(yield* rebuildsOf(pluginId)).toEqual([{ status: "pending" }]);
+				expect(yield* rebuildsOf(pluginId, recipient)).toEqual([]);
+				yield* runRebuildJob(pluginId);
+				expect(yield* rebuildsOf(pluginId)).toEqual([]);
+				expect(yield* subjectState(first)).toEqual([{ replay: true, status: "ready" }]);
+
+				yield* activate(pluginId);
+				yield* runRevisionReplayJob(pluginId);
+				expect(yield* rebuildsOf(pluginId)).toEqual([]);
+				expect(yield* rebuildsOf(pluginId, recipient)).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"replays a private package update's folds for its owner",
+		() =>
+			Effect.gen(function* () {
+				const { first, installed, packageId } = yield* setup();
+				yield* createChanged(installed.pluginId, first, ["one"]);
+
+				const next = yield* installRevisionPackage(
+					foldedPackage(packageId, "v2", "changed-fold"),
+					userId,
+				);
+				yield* activate(next.pluginId);
+				yield* runRevisionReplayJob(next.pluginId);
+				expect(yield* rebuildsOf(next.pluginId)).toEqual([{ status: "pending" }]);
+				expect(yield* subjectState(first)).toEqual([{ replay: true, status: "pending" }]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"shares one queued replay job between repeated activations",
+		() =>
+			Effect.gen(function* () {
+				const { installed } = yield* setup();
+				yield* activate(installed.pluginId);
+				yield* activate(installed.pluginId);
+				expect(yield* queuedJobs("fold-revision-replay", installed.pluginId)).toHaveLength(1);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"skips an installation that is not ready",
+		() =>
+			Effect.gen(function* () {
+				const { first, installed, packageId } = yield* setup();
+				yield* createChanged(installed.pluginId, first, ["one"]);
+
+				const next = yield* installRevisionPackage(
+					foldedPackage(packageId, "v2", "changed-fold"),
+					userId,
+				);
+				yield* (yield* DatabaseSession).run((db) =>
+					db
+						.update(tables.pluginInstallation)
+						.set({ health: "installing" })
+						.where(eq(tables.pluginInstallation.id, next.installation.id)),
+				);
+				yield* activate(next.pluginId);
+				yield* runRevisionReplayJob(next.pluginId);
+				expect(yield* rebuildsOf(next.pluginId)).toEqual([]);
+				expect(yield* foldedRevisions(first)).toEqual([{ id: installed.revisionId }]);
 			}),
 		testTimeout,
 	);

@@ -109,10 +109,18 @@ it again.
 
 ## Revisions and replays
 
-A revision install compares each plugin's fold signature (each fold's declaration with its rollups,
-script hash and folded event schema definitions, plus projected relationship schemas with their keys)
-with every revision the user's rows were folded under. A difference, or a user with no folded rows,
-rebuilds the plugin's folds for the user; otherwise the rows move to the active revision as they are.
+A revision check compares the active revision's fold signature (each fold's declaration with its
+rollups, script hash and folded event schema definitions, plus projected relationship schemas with
+their keys) with every revision the user's rows were folded under. A difference, or a user with no
+folded rows when the active revision folds, rebuilds the plugin's folds for the user. Either way the
+rows then claim the active revision, so checking again does nothing.
+
+Every revision activation, system or private, queues a `fold-revision-replay` job for the plugin in its
+transaction; activations while one is queued share it. The job pages through the plugin's ready
+installations and checks each user in its own transaction under that user's shared ingestion lock,
+skipping an installation that is no longer ready or a plugin that has activated another revision since.
+An installation that becomes ready through its lifecycle job is checked when it completes.
+
 Restoring a backup, enabling a disabled user and the legacy data migration always rebuild.
 
 `FoldMarks.queueRebuilds` is the only way to start rebuilds. In the caller's transaction it locks the
