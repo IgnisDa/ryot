@@ -1,6 +1,7 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import starlightLinksValidator from "starlight-links-validator";
+import starlightLlmActions from "starlight-llm-actions";
 
 const section = (label: string, directory: string, options: { collapsed?: boolean } = {}) => ({
 	label,
@@ -38,7 +39,6 @@ export default defineConfig({
 			title: "Ryot",
 			lastUpdated: true,
 			favicon: "/favicon.png",
-			plugins: [starlightLinksValidator()],
 			customCss: ["./src/styles/theme.css"],
 			description: "Learn how to use, self-host and extend Ryot.",
 			editLink: { baseUrl: "https://github.com/ignisda/ryot/edit/main/apps/docs/" },
@@ -49,6 +49,23 @@ export default defineConfig({
 			social: [
 				{ icon: "github", label: "GitHub", href: "https://github.com/ignisda/ryot" },
 				{ icon: "discord", label: "Discord", href: "https://discord.gg/D9XTg2a7R8" },
+			],
+			plugins: [
+				starlightLinksValidator(),
+				starlightLlmActions({
+					linkAlternate: true,
+					renderMarkdown: "simple",
+					llmsTxt: {
+						subsets: [
+							{
+								label: "Plugin authoring",
+								paths: ["plugins/overview", "plugins/authoring/**", "plugins/reference/**"],
+								description:
+									"how to build, test and distribute a Ryot plugin, with the full reference",
+							},
+						],
+					},
+				}),
 			],
 			sidebar: [
 				section("Start here", "getting-started"),
