@@ -49,7 +49,11 @@ import {
 	sumOf,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import { type PluginIdentityReference, REPORTING_BUCKET_LIMIT } from "@ryot-app/plugin-kit/schema";
+import {
+	type PluginIdentityReference,
+	REPORTING_BUCKET_LIMIT,
+	staticChoices,
+} from "@ryot-app/plugin-kit/schema";
 
 import { personalBestAwardCount, workoutSetMetric, workoutSetVolume } from "./fitness-metrics";
 import { catalogMessage } from "./messages.generated";
@@ -362,9 +366,9 @@ const trendParameters = parameters({
 		metric: {
 			type: "enum",
 			defaultValue: "workouts",
+			choices: staticChoices(fitnessTrendMetrics),
 			label: catalogMessage("query-parameter.metric"),
 			description: "Workout or set measurement to group over the selected period",
-			choices: { kind: "static", values: fitnessTrendMetrics.map((value) => ({ value })) },
 		},
 	},
 });

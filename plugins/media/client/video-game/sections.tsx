@@ -2,7 +2,12 @@ import { useDisplayText } from "@ryot-app/plugin-client-sdk/react";
 import { formatDuration } from "@ryot-app/plugin-ui-sdk";
 import type { ReactNode } from "react";
 
-import type { PlatformReleaseList, TimeToBeatValue } from "../../shared/video-game";
+import {
+	gameCompletionExtentMessage,
+	gameCompletionExtents,
+	type PlatformReleaseList,
+	type TimeToBeatValue,
+} from "../../shared/video-game";
 import { formatDateOnlyLabel } from "../media/date";
 import { MediaFactRow, MediaLabeledRows, MediaOverviewSection } from "../media/primitives";
 import type { MediaSummaryFact } from "../media/summary-state";
@@ -13,20 +18,18 @@ type VideoGameOverviewSummary = {
 	readonly platformReleases: PlatformReleaseList;
 };
 
-const TIME_TO_BEAT_PACES = ["hastily", "normally", "completely"] as const;
-
 export const videoGameTimeToBeatFacts = (
-	{ text, formatters }: MediaCopy,
+	{ local, formatters }: MediaCopy,
 	timeToBeat: TimeToBeatValue,
 ): readonly MediaSummaryFact[] =>
-	TIME_TO_BEAT_PACES.flatMap((key) => {
+	gameCompletionExtents.flatMap((key) => {
 		const minutes = timeToBeat?.[key];
 		return minutes === undefined || minutes === null
 			? []
 			: [
 					{
 						icon: "hourglass",
-						label: text("video-game.pace", { pace: key }),
+						label: local(gameCompletionExtentMessage(key)),
 						value: formatDuration(formatters, minutes * 60, "minute"),
 					},
 				];

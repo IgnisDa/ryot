@@ -161,9 +161,9 @@ COALESCE(jsonb_strip_nulls(
 			'timeToBeat', CASE
 				WHEN metadata.video_game_specifics -> 'time_to_beat' IS NOT NULL
 				THEN jsonb_build_object(
-					'hastily',    ROUND((metadata.video_game_specifics -> 'time_to_beat' ->> 'hastily')::float8 / 60)::int,
-					'normally',   ROUND((metadata.video_game_specifics -> 'time_to_beat' ->> 'normally')::float8 / 60)::int,
-					'completely', ROUND((metadata.video_game_specifics -> 'time_to_beat' ->> 'completely')::float8 / 60)::int
+					'mainStory',     ROUND((metadata.video_game_specifics -> 'time_to_beat' ->> 'hastily')::float8 / 60)::int,
+					'mainAndExtras', ROUND((metadata.video_game_specifics -> 'time_to_beat' ->> 'normally')::float8 / 60)::int,
+					'completionist', ROUND((metadata.video_game_specifics -> 'time_to_beat' ->> 'completely')::float8 / 60)::int
 				)
 				ELSE NULL
 			END,

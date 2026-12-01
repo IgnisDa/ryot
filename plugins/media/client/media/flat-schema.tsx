@@ -20,6 +20,7 @@ import {
 	type MediaFlatActivityCopy,
 	mediaPositionLabel,
 } from "./activity-copy";
+import { mediaActivityDetailsLabel } from "./activity-details";
 import { createMediaHistoryQuery, type MediaHistoryRecipe } from "./activity-history";
 import type { MediaActivityLogger } from "./activity-log/state";
 import {
@@ -292,10 +293,13 @@ export const defineFlatMediaSchema = <
 	const activityRender = (copy: MediaCopy): MediaActivityRowRender<MediaFlatSchemaRow<Extra>> => ({
 		rowLabel: (row) => activityRowLabel(copy, row),
 		segment: descriptor.activityCopy(copy).segment,
-		rowSource: (row) => (row.type === "progress" ? row.source : undefined),
 		rowRun: (row) =>
 			(row.type === "progress" || row.type === "completion") && row.run !== undefined
 				? mediaActivityRunLabel(copy, row.run)
+				: undefined,
+		rowSource: (row) =>
+			row.type === "progress" || row.type === "completion" || row.type === "beat"
+				? mediaActivityDetailsLabel(copy, row.events[0]?.properties ?? {})
 				: undefined,
 		rowBody: (row) => {
 			if (row.type === "review") {

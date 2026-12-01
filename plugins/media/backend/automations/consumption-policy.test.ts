@@ -34,6 +34,13 @@ const harness = (properties: Readonly<Record<string, Schema.Json>> = {}) => {
 	};
 };
 
+const gameProgress = (properties: Readonly<Record<string, Schema.Json>>) =>
+	policyAutomationContext({
+		properties,
+		eventSchemaSlug: "progress",
+		entitySchemaSlug: "video-game",
+	});
+
 describe("consumption policy", () => {
 	it.effect(
 		"retains independent numbered items without reading current metadata",
@@ -112,6 +119,29 @@ describe("consumption policy", () => {
 					).toMatchObject({ action: "reject" });
 				}
 				expect(test.reads()).toBe(0);
+			}),
+		testTimeout,
+	);
+	it.effect(
+		"writes a platform under its catalog name alongside the captured basis",
+		() =>
+			Effect.gen(function* () {
+				const test = harness();
+				const consumptionBasis = { unit: "minutes" };
+				expect(yield* test.run(yield* gameProgress({ platform: "Switch" }))).toMatchObject({
+					action: "transform",
+					patch: {
+						draft: { properties: { set: { consumptionBasis, platform: "Nintendo Switch" } } },
+					},
+				});
+				expect(
+					yield* test.run(yield* gameProgress({ consumptionBasis, platform: "Switch" })),
+				).toMatchObject({
+					patch: { draft: { properties: { set: { platform: "Nintendo Switch" } } } },
+				});
+				expect(
+					yield* test.run(yield* gameProgress({ consumptionBasis, platform: "Nintendo Switch" })),
+				).toEqual({ action: "allow" });
 			}),
 		testTimeout,
 	);

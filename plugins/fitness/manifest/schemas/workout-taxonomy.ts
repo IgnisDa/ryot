@@ -3,6 +3,7 @@ import type {
 	AuthoredSchemaText,
 } from "@ryot-app/contract/modules/plugins/manifest-text";
 import type { AppPropertyDefinition } from "@ryot-app/contract/schema/property-schema";
+import { staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { exerciseKinds } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";
@@ -26,19 +27,19 @@ export const workoutExercisePropertiesSchema: AuthoredAppSchema = {
 			description: "Exercise occurrence position",
 			label: catalogMessage("property.exercise-order-2"),
 		},
+		exerciseKind: {
+			type: "enum",
+			validation: { required: true },
+			description: "Kind at recording",
+			choices: staticChoices(exerciseKinds),
+			label: catalogMessage("property.recorded-kind"),
+		},
 		equipment: {
 			type: "array",
 			items: reference,
 			description: "Frozen equipment identities",
 			label: catalogMessage("property.recorded-equipment"),
 			validation: { required: true, maxItems: WORKOUT_TAXONOMY_LIMIT },
-		},
-		exerciseKind: {
-			type: "enum",
-			validation: { required: true },
-			description: "Kind at recording",
-			label: catalogMessage("property.recorded-kind"),
-			choices: { kind: "static", values: exerciseKinds.map((value) => ({ value })) },
 		},
 		targets: {
 			type: "array",
@@ -56,7 +57,7 @@ export const workoutExercisePropertiesSchema: AuthoredAppSchema = {
 						type: "enum",
 						description: "Recorded target role",
 						label: catalogMessage("property.role"),
-						choices: { kind: "static", values: exerciseTargetRoles.map((value) => ({ value })) },
+						choices: staticChoices(exerciseTargetRoles),
 					},
 				},
 			},

@@ -9,6 +9,7 @@ import {
 	type ConsumptionRunCursor,
 	consumptionRunForObservation,
 	emptyConsumptionAllocationState,
+	emptyConsumptionRunCursor,
 	emptyConsumptionRunPlan,
 	planConsumptionObservation,
 } from "../../shared/consumption-allocation";
@@ -64,12 +65,11 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 			(left, right) =>
 				compareText(left.group, right.group) || compareHistory(left.event, right.event),
 		);
-		const runs: Array<{
-			runKey: string;
-			events: Array<FoldEvent>;
-			observations: Array<ConsumptionObservation>;
-		}> = [];
-		let cursor: ConsumptionRunCursor = { unit: null, runKey: null, closedBy: null };
+		const runs = new Map<
+			string,
+			{ events: Array<FoldEvent>; observations: Array<ConsumptionObservation> }
+		>();
+		let cursor: ConsumptionRunCursor = emptyConsumptionRunCursor();
 		for (const { event } of rows) {
 			const automatic = input.automatic.get(event.id);
 			const observation = yield* Schema.decodeUnknownEffect(ConsumptionObservation)({
@@ -87,15 +87,15 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 				try: () => consumptionRunForObservation(cursor, observation),
 			});
 			cursor = next.cursor;
-			const last = runs.at(-1);
-			if (last?.runKey === next.runKey) {
-				last.observations.push(observation);
-				last.events.push(event);
+			const run = runs.get(next.runKey);
+			if (run === undefined) {
+				runs.set(next.runKey, { events: [event], observations: [observation] });
 			} else {
-				runs.push({ events: [event], runKey: next.runKey, observations: [observation] });
+				run.observations.push(observation);
+				run.events.push(event);
 			}
 		}
-		for (const run of runs) {
+		for (const run of runs.values()) {
 			if (run.events.some(({ id }) => input.context?.has(id) === true)) {
 				continue;
 			}

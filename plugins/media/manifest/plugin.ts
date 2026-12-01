@@ -12,11 +12,6 @@ import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-t
 import { timezoneUploadInputSchema, uploadInputSchema } from "@ryot-app/plugin-kit/import-inputs";
 import { operationJsonSchema } from "@ryot-app/plugin-kit/operations";
 
-import {
-	CONSUMED_ON_ITEM_LIMIT,
-	CONSUMED_ON_LIST_LIMIT,
-	consumedOnSettingKeys,
-} from "../shared/consumed-on-settings";
 import { consumptionRollup } from "../shared/consumption-rollup";
 import {
 	MetadataLookupInput,
@@ -61,6 +56,12 @@ import { MediaUserDataInput, MediaUserDataOutput } from "../shared/media-user-da
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import { mediaPresentationDeclaration } from "../shared/presentation-sources";
+import {
+	ACTIVITY_DETAIL_TEXT_LIMIT,
+	consumedOnSettingKeys,
+	platformSettingKeys,
+	REMEMBERED_LIST_LIMIT,
+} from "../shared/remembered-lists";
 import {
 	DEFAULT_UPCOMING_DAYS_AHEAD,
 	MAX_UPCOMING_DAYS_AHEAD,
@@ -224,7 +225,7 @@ const consumedOnSettings = [
 		noun: "video game",
 		label: catalogMessage("user-setting.consumed-on.video-game"),
 		hint: catalogMessage("user-setting.consumed-on.video-game-hint"),
-		defaults: ["PC", "PlayStation 5", "Xbox Series X|S", "Nintendo Switch", "Steam Deck"],
+		defaults: ["Steam", "PlayStation Store", "Xbox Store", "Nintendo eShop", "GOG", "Physical"],
 	},
 	{
 		slug: "music",
@@ -242,27 +243,60 @@ const consumedOnSettings = [
 	},
 ] as const;
 
+const rememberedListSettingField = (input: {
+	readonly noun: string;
+	readonly position: number;
+	readonly hint: ManifestText;
+	readonly label: ManifestText;
+	readonly description: string;
+	readonly itemHint: ManifestText;
+	readonly itemLabel: ManifestText;
+	readonly defaults: readonly string[];
+}) => ({
+	hint: input.hint,
+	label: input.label,
+	type: "array" as const,
+	position: input.position,
+	defaultValue: input.defaults,
+	validation: { maxItems: REMEMBERED_LIST_LIMIT },
+	description: `${input.description} suggested when the user logs ${input.noun} activity.`,
+	items: {
+		hint: input.itemHint,
+		label: input.itemLabel,
+		type: "string" as const,
+		description: "One remembered value.",
+		validation: { maxLength: ACTIVITY_DETAIL_TEXT_LIMIT },
+	},
+});
+
 const consumedOnUserSettingFields = Object.fromEntries(
 	consumedOnSettings.map(({ slug, hint, noun, label, defaults }, index) => [
 		consumedOnSettingKeys[slug],
-		{
+		rememberedListSettingField({
 			hint,
+			noun,
 			label,
+			defaults,
 			position: index + 4,
-			type: "array" as const,
-			defaultValue: defaults,
-			validation: { maxItems: CONSUMED_ON_LIST_LIMIT },
-			description: `Sources suggested when the user logs ${noun} activity.`,
-			items: {
-				type: "string" as const,
-				description: "Where you consume it.",
-				label: catalogMessage("property.source"),
-				hint: catalogMessage("property.source-hint"),
-				validation: { maxLength: CONSUMED_ON_ITEM_LIMIT },
-			},
-		},
+			description: "Sources",
+			itemLabel: catalogMessage("property.source"),
+			itemHint: catalogMessage("property.source-hint"),
+		}),
 	]),
 );
+
+const platformUserSettingFields = {
+	[platformSettingKeys["video-game"]]: rememberedListSettingField({
+		noun: "video game",
+		description: "Platforms",
+		position: consumedOnSettings.length + 4,
+		itemLabel: catalogMessage("property.platform"),
+		itemHint: catalogMessage("property.platform-hint"),
+		label: catalogMessage("user-setting.platforms.video-game"),
+		hint: catalogMessage("user-setting.platforms.video-game-hint"),
+		defaults: ["PC", "PlayStation 5", "Xbox Series X|S", "Nintendo Switch", "Steam Deck"],
+	}),
+};
 
 const COLLECTION_RECOMMENDATIONS_ROUTE = "/collections/$collectionId/recommendations";
 
@@ -876,6 +910,7 @@ export const mediaPlugin = definePlugin({
 			},
 			...watchProviderUserSettingFields,
 			...consumedOnUserSettingFields,
+			...platformUserSettingFields,
 		},
 	},
 	client: {

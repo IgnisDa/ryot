@@ -1,11 +1,11 @@
 import {
-	CONSUMED_ON_ITEM_LIMIT,
-	CONSUMED_ON_SOURCES_LIMIT,
-} from "@ryot-app/media-plugin/shared/consumed-on-settings";
-import {
 	consumptionBasisRules,
 	defaultConsumptionBasisRule,
 } from "@ryot-app/media-plugin/shared/consumption";
+import {
+	ACTIVITY_DETAIL_TEXT_LIMIT,
+	CONSUMED_ON_SOURCES_LIMIT,
+} from "@ryot-app/media-plugin/shared/remembered-lists";
 
 import { buildAbortOnRowsSql, buildReportDetailSql, quoteSqlString } from "./shared";
 
@@ -108,7 +108,7 @@ export const buildSeenConsumptionFactsSql = (mediaPluginId: string) => `
 					SELECT btrim(entry.value) AS value, entry.position
 					FROM unnest(s.providers_consumed_on) WITH ORDINALITY AS entry(value, position)
 				) trimmed
-				WHERE trimmed.value <> '' AND char_length(trimmed.value) <= ${CONSUMED_ON_ITEM_LIMIT}
+				WHERE trimmed.value <> '' AND char_length(trimmed.value) <= ${ACTIVITY_DETAIL_TEXT_LIMIT}
 				ORDER BY lower(trimmed.value), trimmed.position
 			) unique_values
 			ORDER BY unique_values.position
@@ -226,7 +226,7 @@ export const buildConsumedOnDroppedDetailSql = (facts: string, entity: string) =
 		key: `${facts}.seen_id`,
 		label: `${entity}.name`,
 		sentence: `format(
-			'%s of the %s distinct sources were not kept: only the first ${CONSUMED_ON_SOURCES_LIMIT} sources of at most ${CONSUMED_ON_ITEM_LIMIT} characters carry over.',
+			'%s of the %s distinct sources were not kept: only the first ${CONSUMED_ON_SOURCES_LIMIT} sources of at most ${ACTIVITY_DETAIL_TEXT_LIMIT} characters carry over.',
 			${facts}.consumed_on_dropped, ${facts}.consumed_on_dropped + COALESCE(jsonb_array_length(${facts}.consumed_on), 0))`,
 		provenance: [
 			["Title", `${entity}.name`],

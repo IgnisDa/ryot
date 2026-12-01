@@ -48,6 +48,7 @@ import {
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 import { REPORTING_BUCKET_LIMIT, UTC } from "@ryot-app/plugin-kit/schema";
 
+import { MediaActivityDetails } from "./activity-details";
 import { ConsumptionBasis, MediaPosition, SourceProgress } from "./consumption";
 import { ConsumptionContribution } from "./consumption-projection";
 import {
@@ -452,8 +453,8 @@ export const mediaAnalyticsRankingRecipe = (structural: {
 	});
 };
 export const MediaConsumptionFacts = Schema.Struct({
+	...MediaActivityDetails.fields,
 	position: Schema.optionalKey(MediaPosition),
-	timeSpent: Schema.optionalKey(Schema.Finite),
 	sourceRun: Schema.optionalKey(Schema.String),
 	calendarDate: Schema.optionalKey(Schema.String),
 	dateUnknown: Schema.optionalKey(Schema.Boolean),
@@ -462,7 +463,6 @@ export const MediaConsumptionFacts = Schema.Struct({
 	progressPercent: Schema.optionalKey(Schema.Finite),
 	sourceProgress: Schema.optionalKey(SourceProgress),
 	consumptionBasis: Schema.optionalKey(ConsumptionBasis),
-	consumedOn: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 export const mediaAnalyticsRecordsRecipe = (structural: {
 	readonly reference: PluginIdentityReference;

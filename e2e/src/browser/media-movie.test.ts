@@ -151,7 +151,7 @@ it.live("renders a populated Movie detail with its collection rail", () =>
 		expect(yield* body.getByText("Episodes", { exact: true }).count).toBe(0);
 
 		const library = media.getByRole("group", { name: "Your library" });
-		yield* library.getByText("Status: Complete", { exact: true }).waitFor({ state: "visible" });
+		yield* library.getByText("Status: Completed", { exact: true }).waitFor({ state: "visible" });
 		yield* library.getByText("In your library", { exact: true }).waitFor({ state: "visible" });
 
 		expect(yield* media.getByRole("tab").allTextContents()).toEqual(["Overview", "Activity"]);
@@ -454,7 +454,7 @@ it.live("logs a finished Movie from the Log activity sheet without a reload", ()
 
 		yield* media
 			.getByRole("group", { name: "Your library" })
-			.getByText("Status: Complete", { exact: true })
+			.getByText("Status: Completed", { exact: true })
 			.waitFor({ state: "visible" });
 		yield* media.getByRole("tab", { name: "Activity" }).click();
 		const record = media.getByRole("list", { name: "Watch record" });

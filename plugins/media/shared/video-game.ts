@@ -1,5 +1,7 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "./messages.generated";
+
 export const videoGameRelationKinds = [
 	"Edition",
 	"Port",
@@ -16,10 +18,16 @@ const optionalNumber = Schema.optional(Schema.NullOr(Schema.Finite));
 
 const optionalString = Schema.optional(Schema.NullOr(Schema.String));
 
+export const gameCompletionExtents = ["mainStory", "mainAndExtras", "completionist"] as const;
+
+export const GameCompletionExtent = Schema.Literals(gameCompletionExtents);
+
+export type GameCompletionExtent = typeof GameCompletionExtent.Type;
+
 const TimeToBeatSchema = Schema.Struct({
-	hastily: optionalNumber,
-	normally: optionalNumber,
-	completely: optionalNumber,
+	mainStory: optionalNumber,
+	mainAndExtras: optionalNumber,
+	completionist: optionalNumber,
 });
 
 const PlatformReleaseSchema = Schema.Struct({
@@ -35,3 +43,12 @@ export const PlatformReleaseListSchema = Schema.NullOr(Schema.Array(PlatformRele
 export type TimeToBeatValue = Schema.Schema.Type<typeof TimeToBeatValueSchema>;
 
 export type PlatformReleaseList = Schema.Schema.Type<typeof PlatformReleaseListSchema>;
+
+const completionExtentMessages = {
+	mainStory: catalogMessage("choice.main-story"),
+	completionist: catalogMessage("choice.completionist"),
+	mainAndExtras: catalogMessage("choice.main-and-extras"),
+} as const satisfies Record<GameCompletionExtent, unknown>;
+
+export const gameCompletionExtentMessage = (extent: GameCompletionExtent) =>
+	completionExtentMessages[extent];

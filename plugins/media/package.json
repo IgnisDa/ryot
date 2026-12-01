@@ -10,9 +10,9 @@
 			"types": "./shared/credit-roles.ts",
 			"default": "./shared/credit-roles.ts"
 		},
-		"./shared/consumed-on-settings": {
-			"types": "./shared/consumed-on-settings.ts",
-			"default": "./shared/consumed-on-settings.ts"
+		"./shared/remembered-lists": {
+			"types": "./shared/remembered-lists.ts",
+			"default": "./shared/remembered-lists.ts"
 		},
 		"./shared/consumption-recipes": {
 			"types": "./shared/consumption-recipes.ts",
@@ -159,6 +159,10 @@
 		"./shared/company-recipes": {
 			"types": "./shared/company-recipes.ts",
 			"default": "./shared/company-recipes.ts"
+		},
+		"./shared/game-platforms": {
+			"types": "./shared/game-platforms.ts",
+			"default": "./shared/game-platforms.ts"
 		},
 		"./shared/plugin-identity": {
 			"types": "./shared/plugin-identity.ts",

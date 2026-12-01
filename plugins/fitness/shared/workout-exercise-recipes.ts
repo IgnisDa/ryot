@@ -27,7 +27,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import { EntityId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import { EntityId, type PluginIdentityReference, staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import {
 	exerciseForces,
@@ -124,26 +124,26 @@ const pickerParameters = parameters({
 		forces: {
 			type: "enum-array",
 			description: "Exercise forces",
+			choices: staticChoices(exerciseForces),
 			label: catalogMessage("query-parameter.forces"),
-			choices: { kind: "static", values: exerciseForces.map((value) => ({ value })) },
 		},
 		kinds: {
 			type: "enum-array",
+			choices: staticChoices(exerciseKinds),
 			description: "Exercise measurement kinds",
 			label: catalogMessage("query-parameter.kinds"),
-			choices: { kind: "static", values: exerciseKinds.map((value) => ({ value })) },
 		},
 		levels: {
 			type: "enum-array",
+			choices: staticChoices(exerciseLevels),
 			description: "Exercise experience levels",
 			label: catalogMessage("query-parameter.levels"),
-			choices: { kind: "static", values: exerciseLevels.map((value) => ({ value })) },
 		},
 		mechanics: {
 			type: "enum-array",
 			description: "Exercise mechanics",
+			choices: staticChoices(exerciseMechanics),
 			label: catalogMessage("query-parameter.mechanics"),
-			choices: { kind: "static", values: exerciseMechanics.map((value) => ({ value })) },
 		},
 		sort: {
 			type: "enum",

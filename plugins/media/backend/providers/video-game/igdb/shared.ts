@@ -7,6 +7,7 @@ import {
 import { asArray, asRecord, strictStruct } from "@ryot-app/plugin-backend-sdk/wire";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
+import { canonicalGamePlatform } from "../../../../shared/game-platforms";
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { normalizePlainDescription } from "../../../lib/plain-description";
@@ -65,8 +66,10 @@ const buildPlatformReleases = (releaseDates: unknown) => {
 		if (!record) {
 			return [];
 		}
-		const platformName = stringValue(asRecord(record["platform"])?.["name"]);
-		if (!platformName) {
+		const platformName = canonicalGamePlatform(
+			stringValue(asRecord(record["platform"])?.["name"]) ?? "",
+		);
+		if (platformName === null) {
 			return [];
 		}
 		const releaseDate = unixToIsoDate(record["date"]);
@@ -498,9 +501,9 @@ export const details = defineProvider({
 						Array.isArray(ttbList) && ttbList.length > 0 ? asRecord(ttbList[0]) : null;
 					const timeToBeat = ttbEntry
 						? {
-								hastily: secondsToMinutes(ttbEntry["hastily"]),
-								normally: secondsToMinutes(ttbEntry["normally"]),
-								completely: secondsToMinutes(ttbEntry["completely"]),
+								mainStory: secondsToMinutes(ttbEntry["hastily"]),
+								mainAndExtras: secondsToMinutes(ttbEntry["normally"]),
+								completionist: secondsToMinutes(ttbEntry["completely"]),
 							}
 						: null;
 					const gameSlug = stringValue(game?.["slug"]) ?? toSlug(name);

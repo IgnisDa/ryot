@@ -1,6 +1,6 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import type { AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
+import { type AuthoredAppSchema, staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "./messages.generated";
 
@@ -95,15 +95,7 @@ const choice = <Value extends string>(
 	label: LocalMessage,
 	description: string,
 	labelValue?: (value: NoInfer<Value>) => LocalMessage,
-) => ({
-	label,
-	description,
-	type: "enum" as const,
-	choices: {
-		kind: "static" as const,
-		values: type.map((value) => ({ value, label: labelValue?.(value) })),
-	},
-});
+) => ({ label, description, type: "enum" as const, choices: staticChoices(type, labelValue) });
 
 export const mediaCopyFields = {
 	resolution: choice(

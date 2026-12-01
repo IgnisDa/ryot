@@ -3,10 +3,10 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "astro build",
-		"dev": "astro dev",
+		"dev": "bun --bun astro dev",
+		"build": "bun --bun astro build",
 		"generate": "bun run tooling/generate-configuration.ts",
-		"check": "astro sync && bun --check && bun fmt . --write && oxlint . --fix"
+		"check": "bun --bun astro sync && bun --check && bun fmt . --write && oxlint . --fix"
 	},
 	"devDependencies": {
 		"@astrojs/markdown-remark": "7.3.10",

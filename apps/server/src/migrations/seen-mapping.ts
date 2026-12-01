@@ -1,7 +1,7 @@
 import {
-	CONSUMED_ON_ITEM_LIMIT,
+	ACTIVITY_DETAIL_TEXT_LIMIT,
 	CONSUMED_ON_SOURCES_LIMIT,
-} from "@ryot-app/media-plugin/shared/consumed-on-settings";
+} from "@ryot-app/media-plugin/shared/remembered-lists";
 
 import {
 	buildEpisodeAbsentDetailSql,
@@ -343,7 +343,7 @@ BEGIN
 		countVariable: "dropped_consumed_on_rows",
 		detail: buildConsumedOnDroppedDetailSql("f", "e"),
 		source: `_legacy_seen_consumption f INNER JOIN "entity" e ON e.id = f.metadata_id WHERE f.consumed_on_dropped > 0`,
-		message: `Some watch history lost part of its list of where it was consumed because the list held more than ${CONSUMED_ON_SOURCES_LIMIT} distinct sources or sources longer than ${CONSUMED_ON_ITEM_LIMIT} characters. Each affected record is listed below with the values that were stored and kept.`,
+		message: `Some watch history lost part of its list of where it was consumed because the list held more than ${CONSUMED_ON_SOURCES_LIMIT} distinct sources or sources longer than ${ACTIVITY_DETAIL_TEXT_LIMIT} characters. Each affected record is listed below with the values that were stored and kept.`,
 	})}
 
 	${buildReportSql(seenReportPhase, [

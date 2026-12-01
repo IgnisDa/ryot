@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { Option, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { ConsumedOn, consumedOnLabel, mergeConsumedOn } from "./consumed-on";
-import { CONSUMED_ON_SOURCES_LIMIT } from "./consumed-on-settings";
+import { CONSUMED_ON_SOURCES_LIMIT } from "./remembered-lists";
 
 const decode = (value: unknown) =>
 	Option.getOrUndefined(Schema.decodeUnknownOption(ConsumedOn)(value));

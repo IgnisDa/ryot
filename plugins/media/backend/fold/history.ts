@@ -9,6 +9,7 @@ import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { EntityId, EventId, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
 
+import { mediaActivityDetailKeys, mediaActivityDetails } from "../../shared/activity-details";
 import { mergeConsumedOn } from "../../shared/consumed-on";
 import { ConsumptionBasis, progressReachesTotal } from "../../shared/consumption";
 import { isPositional } from "../../shared/media-schema-slugs";
@@ -188,6 +189,15 @@ const consumedOnOf = (event: FoldEvent) => {
 		: [];
 };
 
+/** The details a progress event passes to the completion it reaches, as it recorded them. */
+const inheritedDetails = (source: FoldEvent) =>
+	Object.fromEntries(
+		mediaActivityDetailKeys.flatMap((key) => {
+			const value = source.properties[key];
+			return mediaActivityDetails[key].inherited && value !== undefined ? [[key, value]] : [];
+		}),
+	);
+
 const progressKeyPrefix = "progress:";
 
 const progressSourceOf = (key: string) =>
@@ -229,12 +239,7 @@ const progressCompletion = (source: FoldEvent, key: string, silent: boolean) =>
 				source.properties["calendarDate"],
 				typeof source.properties["calendarDate"] === "string",
 			),
-			...optional(
-				"timeSpent",
-				source.properties["timeSpent"],
-				typeof source.properties["timeSpent"] === "number",
-			),
-			...optional("consumedOn", consumedOnOf(source), consumedOnOf(source).length > 0),
+			...inheritedDetails(source),
 			...optional("dateUnknown", true, source.properties["dateUnknown"] === true),
 		},
 	});

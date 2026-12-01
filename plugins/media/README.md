@@ -114,7 +114,9 @@ precedence over `parent_game`; Bundle edges are omitted. Reverse lookups page ou
 through durable continuations and reconcile authoritatively only after complete coverage.
 Incoming groups remain authoritative. Overview rails group derivatives by relationship kind;
 bounded ordering favors ports/remakes/remasters over mods/DLC. Game type is shown unless Main Game.
-Time-to-beat fields may be absent; only platform names are guaranteed across providers.
+Time-to-beat fields may be absent and share the completion extents' keys; only platform names are
+guaranteed across providers. `shared/game-platforms.ts` owns platform names and aliases. Providers,
+operations and the `media.consumption` policy write its spelling; other names are kept as written.
 
 ### Groups
 
@@ -257,10 +259,11 @@ remain separate identities even when their names match catalog genres.
 
 `allowNsfw` is an installation preference; entity language is kernel-owned. The user settings also
 hold one "Where you consume" list per builtin media type (`consumedOnBook` through
-`consumedOnVisualNovel`, mapped from schema slugs in `shared/consumed-on-settings.ts`): at most 30
+`consumedOnVisualNovel`, mapped from schema slugs in `shared/remembered-lists.ts`): at most 30
 sources of at most 100 characters, seeded with per-type defaults. The Log activity sheet suggests
 the list for the item's type first, then the item's own history and recent sources (each element of
-stored `consumedOn` arrays), ignoring case. Images contain remote
+stored `consumedOn` arrays), ignoring case. For games these are storefronts; `platformsVideoGame`
+holds the user's platforms, suggested after the ones the game was released on. Images contain remote
 URLs or managed keys plus a declared purpose. Provider artwork may include language and sized
 renditions. Translation writes a separate primary artwork field. Canonical image lists stay
 independent of the user's content language.
@@ -551,9 +554,12 @@ day-only by default and keep their `calendarDate`; **Add time** switches the she
 time inputs in the user's time zone, and a timed entry writes an exact instant without
 `calendarDate`. Time spent is entered as hours and minutes with the UI SDK `DurationField`. The operation reads
 only and returns one change set: every event create, keyed by `<eventSchemaSlug>:<entityId>`, and a
-settings patch that appends each trimmed source of an entry to the settings list of the item's type
-(a show or podcast for episodes) unless a case-insensitive match exists, stopping when the list holds
-30; status entries never patch settings. The kernel commits the change set atomically under the
+settings patch that appends each trimmed source and the platform of an entry to the settings lists of
+the item's type (a show or podcast for episodes) unless a case-insensitive match exists, stopping when
+a list holds 30. Sources, time spent, platform and completion extent travel as `details`;
+`shared/activity-details.ts` declares each with the events and media types that record it, and the
+manifest, log and edit operations, inherited completion facts and analytics derive from it. A detail
+the record does not declare is refused; episode batches take only sources. The kernel commits the change set atomically under the
 submission's idempotency key, so a retried submission writes nothing twice and a policy rejection of
 any event rejects the whole log with the policy's message. A settings read that fails or returns a
 malformed list is logged and leaves settings unpatched. It is protected in demo sessions. The header and the empty activity tab open
@@ -813,7 +819,8 @@ request holds at most 100 entities, so sync batches are capped at 100 items.
 reads the whole history; `backend/fold/incremental.ts` handles a change list without it:
 
 - Each touched title or episode replays from the latest unsourced completion before its earliest
-  change, plus touched source runs in full. On an Anime or Manga a changed completion decides whether
+  change, plus touched source runs in full. A game replays its whole history, because a completion
+  closes only its platform's run. On an Anime or Manga a changed completion decides whether
   earlier progress completes, so that replay starts at the previous explicit completion.
 - A Show or Podcast replays in full unless the change is an append (every changed event created after
   every existing consumption event) that cannot complete it. An append can only restore a `waiting`
@@ -871,6 +878,8 @@ Progress, completion, independent item, dropped and on-hold events carry these f
 | `progressPercent`  | Source-supported percent in `(0, 100]`, retained without decimal rounding. Exclusive with page/episode/chapter quantities. Missing denominator does not establish an absolute amount.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `position`         | `MediaPosition`: `{ unit: "episodes" \| "chapters" \| "volumes", position: number, volume?: number }`, on Anime/Manga events. On progress, dropped and on-hold it is the cumulative consumed-through position: Anime in integer episodes, Manga in chapters or volumes, either of which may be fractional. On `item-complete` it is required and identifies one independent item, never a quantity; Manga items may be chapters or volumes. On `list-state` it is the snapshot position, and on reviews the reviewed item. Optional `volume` is chapter context only, valid only with chapters, and contributes no volume quantity. |
 | `consumedOn`       | Optional array of 1 to 10 sources, each 1 to 100 trimmed characters and unique ignoring case; absent when there are none. Operations accept `null` in an edit patch to remove it. `shared/consumed-on.ts` owns the schema.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `platform`         | Optional, games only: the hardware of one playthrough, on progress, completion, dropped and on-hold events, 1 to 100 characters in its catalog spelling. Part of the run's identity.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `completionExtent` | Optional, game completions only: `mainStory`, `mainAndExtras` or `completionist`. Never inferred, so an automatic completion carries none.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `timeSpent`        | Finite nonnegative cumulative minutes in this run, including on progress. Original manual time is recorded evidence. Empty means unknown; explicit zero is known.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `calendarDate`     | Valid `YYYY-MM-DD` date-only evidence within one day of the UTC date of `occurredAt`. Keep this calendar day in every reporting timezone. Never use it in hourly activity.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `dateUnknown`      | `true` means no reliable consumption date. Cannot coexist with `calendarDate`. The row's `occurredAt` is then only a deterministic ordering timestamp.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -912,7 +921,7 @@ must use the target's unit/property mapping. Automatic completions must supply r
 they cannot recapture current providers. A create carrying `sourceRun` must supply its basis, including
 an explicitly unavailable total. Historical restore/migration supplies these facts directly.
 
-Progress-derived completions copy their source's basis, calendar date, time spent, sources, and source run;
+Progress-derived completions copy their source's basis, calendar date, source run and inherited details;
 coverage-derived parent completions have only the parent episode basis and closing date evidence. Each
 occurrence carries a `key` fixed when it is created from its source event; the completion stores it as
 `completionKey`, which identifies derived output. Editing a completion makes it explicit, and deleting
@@ -945,6 +954,9 @@ A local run's unit is fixed by its first cumulative position; a position in anot
 run. The plan retains that first position's basis, and an observation without a position (such as
 the completion closing a volume run) is measured against it, so it estimates the remaining volumes
 rather than the chapter total.
+Games may have an open run per platform. A platform's observation continues its run, else adopts the
+latest run without a platform, else starts one; an observation without a platform continues the latest
+run. A completion closes only its own run. A cross-save playthrough logged on two platforms is two runs.
 
 Recorded quantities take precedence over estimates through their last recorded high-water anchor.
 The positive increases in recorded amounts are attributed to their own observations. Lower or equal

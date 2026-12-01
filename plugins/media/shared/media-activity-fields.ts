@@ -1,5 +1,6 @@
 import { reviewPropertyKeys } from "@ryot-app/plugin-kit/schema";
 
+import { mediaActivityDetailKeys, mediaActivityDetailKeysFor } from "./activity-details";
 import { builtinMediaEntitySchemaSlugs, isPositional } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 
@@ -23,12 +24,11 @@ const episodeEntities = new Set(["show-episode", "podcast-episode"]);
 const episodicParents = new Set(["show", "podcast"]);
 
 const DATE_FIELDS = ["startedOn", "dateUnknown", "calendarDate"] as const;
-const DETAIL_FIELDS = ["consumedOn", "timeSpent"] as const;
 
 /** Every property an activity edit can set or clear, for the absent-property precondition. */
 export const mediaActivityPatchableKeys = [
 	...DATE_FIELDS,
-	...DETAIL_FIELDS,
+	...mediaActivityDetailKeys,
 	"progressPercent",
 	"progressPages",
 	"consumptionBasis",
@@ -39,11 +39,9 @@ export const mediaActivityPatchableKeys = [
 
 const progressFields = (entitySchemaSlug: string): readonly string[] => {
 	if (entitySchemaSlug === "book" || entitySchemaSlug === "comic-book") {
-		return ["consumedOn", "progressPercent", "progressPages"];
+		return ["progressPercent", "progressPages"];
 	}
-	return isPositional(entitySchemaSlug)
-		? ["consumedOn", "progressPercent", "position"]
-		: ["consumedOn", "progressPercent"];
+	return isPositional(entitySchemaSlug) ? ["progressPercent", "position"] : ["progressPercent"];
 };
 
 /** The properties the manifest declares for an activity event, or `undefined` when it has none. */
@@ -56,6 +54,7 @@ export const mediaActivityDeclaredProperties = (
 	}
 	const episode = episodeEntities.has(entitySchemaSlug);
 	const parent = episodicParents.has(entitySchemaSlug);
+	const details = mediaActivityDetailKeysFor(entitySchemaSlug, eventSchemaSlug);
 	switch (eventSchemaSlug) {
 		case "dropped":
 		case "on_hold":
@@ -67,8 +66,8 @@ export const mediaActivityDeclaredProperties = (
 				"consumptionBasis",
 				"sourceRun",
 				"sourceProgress",
-				"timeSpent",
-				...(parent ? ["consumedOn"] : progressFields(entitySchemaSlug)),
+				...details,
+				...(parent ? [] : progressFields(entitySchemaSlug)),
 			];
 		case "backlog":
 			return episode ? undefined : [];
@@ -78,8 +77,7 @@ export const mediaActivityDeclaredProperties = (
 				"sourceRun",
 				"consumptionBasis",
 				"calendarDate",
-				"consumedOn",
-				"timeSpent",
+				...details,
 				"startedOn",
 				"dateUnknown",
 				"completionKey",
@@ -91,7 +89,7 @@ export const mediaActivityDeclaredProperties = (
 				: [
 						...progressFields(entitySchemaSlug),
 						...DATE_FIELDS,
-						"timeSpent",
+						...details,
 						"consumptionBasis",
 						"sourceRun",
 						"sourceProgress",
@@ -100,7 +98,7 @@ export const mediaActivityDeclaredProperties = (
 			return isPositional(entitySchemaSlug)
 				? [
 						...DATE_FIELDS,
-						...DETAIL_FIELDS,
+						...details,
 						"position",
 						"consumptionBasis",
 						"sourceRun",
@@ -138,7 +136,7 @@ export const mediaActivityPatchableProperties = (
 		(key) =>
 			key === progress ||
 			key === "progressPages" ||
-			[...DATE_FIELDS, ...DETAIL_FIELDS].some((field) => field === key),
+			[...DATE_FIELDS, ...mediaActivityDetailKeys].some((field) => field === key),
 	);
 };
 

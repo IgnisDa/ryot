@@ -1,9 +1,6 @@
 import {
 	localDay,
 	useBackgroundSubmission,
-	useFormatters,
-	usePluginIdentity,
-	usePluginUserSettings,
 	useRyotQuery,
 	useRyotSchedule,
 	useUserPreferences,
@@ -12,7 +9,6 @@ import {
 	ActionForm,
 	Button,
 	Dialog,
-	DurationField,
 	Field,
 	FieldMessage,
 	Select,
@@ -23,27 +19,24 @@ import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { type RefObject, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
-import { consumedOnSettingKey } from "../../../shared/consumed-on-settings";
 import { mediaActivityPatchableKeys } from "../../../shared/media-activity-fields";
 import { catalogMessage } from "../../../shared/messages.generated";
-import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { useMediaMessages } from "../../messages";
 import type { MediaActivityEventRef } from "../activity-timeline";
 import { EpisodeChoice } from "../episode-picker";
+import { ActivityDetailFields } from "./details";
 import {
 	activityLogContextQuery,
 	showEpisodeSeasonQuery,
 	updateActivitySubmission,
 } from "./queries";
-import { FlatProgress, PositionProgress, SourceField, WhenField } from "./sheet";
+import { FlatProgress, PositionProgress, WhenField } from "./sheet";
 import {
 	type ActivityDraft,
 	activityDraftErrors,
 	activityEditDraft,
 	type ActivityEditIntent,
 	activityEditPatch,
-	activityRuntimeHint,
-	consumedOnSuggestions,
 	eventPrecondition,
 	hasActivityErrors,
 	type MediaActivityLogger,
@@ -170,12 +163,6 @@ function EditForm(
 		}),
 	);
 	const [draft, setDraft] = useState(initial);
-	const settings = usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
-	const settingKey = consumedOnSettingKey(context.schemaSlug);
-	const suggestions = consumedOnSuggestions(
-		settingKey === undefined ? undefined : settings.data?.[settingKey],
-		context.consumedOn,
-	);
 	const errors = activityDraftErrors({ text, draft, today, logger, context });
 	const patchAt = (submittedAt: string) =>
 		activityEditPatch({ draft, logger, initial, context, submittedAt, ref: record });
@@ -225,7 +212,6 @@ function EditForm(
 						today={today}
 						logger={logger}
 						context={context}
-						suggestions={suggestions}
 						ownProgress={record.entityId === context.id}
 						onChange={(next) => setDraft((current) => ({ ...current, ...next }))}
 					/>
@@ -243,13 +229,11 @@ function EditFields(props: {
 	readonly draft: ActivityDraft;
 	readonly ownProgress: boolean;
 	readonly logger: MediaActivityLogger;
-	readonly suggestions: readonly string[];
 	readonly context: MediaActivityLogContext;
 	readonly onChange: (patch: Partial<ActivityDraft>) => void;
 }) {
 	const { draft, today, logger, context } = props;
 	const text = useMediaMessages();
-	const formatters = useFormatters();
 	const errors = activityDraftErrors({ text, draft, today, logger, context });
 	const item = draft.item;
 	return (
@@ -355,20 +339,13 @@ function EditFields(props: {
 				kinds={["date", "unknown"]}
 			/>
 
-			{draft.intent === "finished" || draft.intent === "progress" ? (
-				<DurationField
-					value={draft}
-					error={errors.time}
-					onChange={props.onChange}
-					label={text("log.time-cumulative")}
-					hint={activityRuntimeHint(text, formatters, context.runtime)}
-				/>
-			) : null}
-			<SourceField
+			<ActivityDetailFields
+				showAll
+				draft={draft}
 				logger={logger}
-				value={draft.consumedOn}
-				suggestions={props.suggestions}
-				onChange={(consumedOn) => props.onChange({ consumedOn })}
+				context={context}
+				timeError={errors.time}
+				onChange={props.onChange}
 			/>
 		</>
 	);

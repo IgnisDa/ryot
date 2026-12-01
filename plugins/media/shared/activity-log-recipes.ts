@@ -9,6 +9,7 @@ import {
 	entitySchemaPredicate,
 	eq,
 	first,
+	isNotNull,
 	join,
 	jsonElementsJoin,
 	literal,
@@ -55,11 +56,13 @@ import {
 import { mediaNumberField } from "./media-recipes";
 import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
+import { type RememberedDetail, uniqueIgnoringCase } from "./remembered-lists";
+import { PlatformReleaseListSchema } from "./video-game";
 
 const NextUpSeasonNumber = Schema.NullOr(Schema.Finite);
 
-const ENTITY_CONSUMED_ON_LIMIT = 10;
-const RECENT_CONSUMED_ON_LIMIT = 5;
+const ENTITY_DETAIL_VALUE_LIMIT = 10;
+const RECENT_DETAIL_VALUE_LIMIT = 5;
 const nextUpSelection = (config: EpisodicKindConfig) => (episode: Table) => ({
 	id: selectedField(column(episode, "id"), EntityId),
 	name: selectedField(column(episode, "name"), Schema.String),
@@ -70,21 +73,24 @@ const nextUpSelection = (config: EpisodicKindConfig) => (episode: Table) => ({
 	),
 });
 
-const consumedOnSuggestions = (input: {
+/** The values of a remembered detail the user recorded most recently, a list's elements one by one. */
+const recentDetailValues = (input: {
 	readonly alias: string;
 	readonly limit: number;
 	readonly onlyThisEntity: boolean;
+	readonly detail: RememberedDetail;
 	readonly entityId: ScalarExpression;
 	readonly reference: PluginIdentityReference;
 }) => {
 	const event = table("event", `${input.alias}Event`);
 	const eventEntity = table("entity", `${input.alias}Entity`);
 	const target = table("entity", `${input.alias}Target`);
-	const source = jsonElementsJoin(
-		"inner",
-		`${input.alias}Source`,
-		propertyJson(event, "consumedOn"),
-	);
+	const source =
+		input.detail === "consumedOn"
+			? jsonElementsJoin("inner", `${input.alias}Source`, propertyJson(event, "consumedOn"))
+			: undefined;
+	const value =
+		source === undefined ? propertyText(event, input.detail) : castText(column(source, "value"));
 	const eventEntitySlug = conditional(
 		entitySchemaIs(target, "show"),
 		literal("show-episode"),
@@ -97,7 +103,7 @@ const consumedOnSuggestions = (input: {
 	return selectedAggregate(event, {
 		limit: input.limit,
 		orderBy: [measureDescending("lastUsedAt")],
-		groupBy: { consumedOn: selectedField(castText(column(source, "value")), Schema.String) },
+		groupBy: { value: selectedField(value, Schema.String) },
 		measures: {
 			lastUsedAt: selectedMeasure(
 				{ function: "maximum", expr: column(event, "occurredAt") },
@@ -105,7 +111,7 @@ const consumedOnSuggestions = (input: {
 			),
 		},
 		joins: [
-			source,
+			...(source === undefined ? [] : [source]),
 			join("inner", eventEntity, eq(column(event, "entityId"), column(eventEntity, "id"))),
 			join("inner", target, entityId(target, input.entityId)),
 		],
@@ -115,6 +121,7 @@ const consumedOnSuggestions = (input: {
 			sameSchemaOwner(eventEntity, "entitySchemaPluginId", target),
 			eq(column(eventEntity, "entitySchemaSlug"), eventEntitySlug),
 			eventSlugIsOneOf(event, ["complete", "progress"]),
+			...(source === undefined ? [isNotNull(value)] : []),
 			...(input.onlyThisEntity
 				? [
 						or(
@@ -129,7 +136,8 @@ const consumedOnSuggestions = (input: {
 
 /**
  * What the Log activity sheet needs about one media entity: its lifecycle state, progress, totals
- * for unit hints, recent `consumedOn` values (this entity first, then the schema's most recent),
+ * for unit hints, recent `consumedOn` and platform values (this entity first, then the schema's most
+ * recent), the platforms the title was released on,
  * and for shows and podcasts the next-up episode plus a show's seasons.
  */
 export const mediaActivityLogContextRecipe = (structural: {
@@ -158,33 +166,50 @@ export const mediaActivityLogContextRecipe = (structural: {
 	).state;
 	return defineRecipe({
 		parameters: args.schema,
-		map: ({ target, entityConsumedOn, recentConsumedOn }) => {
+		map: ({ target, ...recent }) => {
 			if (target === undefined) {
 				return Result.succeed(null);
 			}
-			const { seasons, showNextUp, podcastNextUp, ...rest } = target;
-			const consumedOn = [...entityConsumedOn.items, ...recentConsumedOn.items].map(
-				(row) => row.consumedOn,
-			);
+			const { seasons, showNextUp, podcastNextUp, platformReleases, ...rest } = target;
+			const values = (own: typeof recent.entityConsumedOn, latest: typeof own) =>
+				uniqueIgnoringCase([...own.items, ...latest.items].map((row) => row.value));
 			return Result.succeed({
 				...rest,
 				seasons: seasons.items,
 				nextUp: showNextUp.items[0] ?? podcastNextUp.items[0] ?? null,
-				consumedOn: consumedOn.filter((value, index) => consumedOn.indexOf(value) === index),
+				platforms: values(recent.entityPlatforms, recent.recentPlatforms),
+				consumedOn: values(recent.entityConsumedOn, recent.recentConsumedOn),
+				releasePlatforms: uniqueIgnoringCase((platformReleases ?? []).map(({ name }) => name)),
 			});
 		},
 		queries: {
-			entityConsumedOn: consumedOnSuggestions({
+			entityPlatforms: recentDetailValues({
+				...input,
+				detail: "platform",
+				onlyThisEntity: true,
+				alias: "logEntityPlatform",
+				limit: ENTITY_DETAIL_VALUE_LIMIT,
+			}),
+			recentPlatforms: recentDetailValues({
+				...input,
+				detail: "platform",
+				onlyThisEntity: false,
+				alias: "logRecentPlatform",
+				limit: RECENT_DETAIL_VALUE_LIMIT,
+			}),
+			entityConsumedOn: recentDetailValues({
 				...input,
 				onlyThisEntity: true,
+				detail: "consumedOn",
 				alias: "logEntityConsumed",
-				limit: ENTITY_CONSUMED_ON_LIMIT,
+				limit: ENTITY_DETAIL_VALUE_LIMIT,
 			}),
-			recentConsumedOn: consumedOnSuggestions({
+			recentConsumedOn: recentDetailValues({
 				...input,
+				detail: "consumedOn",
 				onlyThisEntity: false,
 				alias: "logRecentConsumed",
-				limit: RECENT_CONSUMED_ON_LIMIT,
+				limit: RECENT_DETAIL_VALUE_LIMIT,
 			}),
 			target: selectedOptionalRow(entity, {
 				orderBy: [ascending(column(entity, "id"))],
@@ -205,6 +230,10 @@ export const mediaActivityLogContextRecipe = (structural: {
 					chapters: mediaNumberField(entity, "chapters"),
 					position: selectedField(lifecycle.position, Schema.NullOr(MediaPosition)),
 					progressPercent: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
+					platformReleases: selectedField(
+						propertyJson(entity, "platformReleases"),
+						PlatformReleaseListSchema,
+					),
 					state: selectedField(
 						conditional(
 							entitySchemaIs(entity, "show"),
