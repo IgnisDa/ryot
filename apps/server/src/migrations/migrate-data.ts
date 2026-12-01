@@ -10,6 +10,7 @@ import { AppConfig } from "@ryot-app/kernel-backend/platform/config/service";
 import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
 import { Clock, Effect, Schema } from "effect";
 
+import { analyzeLegacyTablesSql, deferBulkLoadSql, withBulkConnection } from "./bulk-load";
 import {
 	buildCollectionEntityMigrationSql,
 	buildCollectionToEntityRelationshipMigrationSql,
@@ -516,8 +517,10 @@ export const migrateLegacyTables = Effect.gen(function* () {
 		logReportRows(connection, reportSequence),
 	);
 
-	const legacyIntegrationProgressCache = yield* withReservedConnection((connection) =>
+	const legacyIntegrationProgressCache = yield* withBulkConnection((connection) =>
 		Effect.gen(function* () {
+			yield* connection.executeRaw(analyzeLegacyTablesSql, []);
+			yield* connection.executeRaw(deferBulkLoadSql, []);
 			yield* connection.executeRaw(buildLegacyPersonDuplicateMergeSql(), []);
 			yield* connection.executeRaw(buildLegacyCustomMediaCopySql(), []);
 			yield* connection.executeRaw(createLegacyDescriptionInputsSql, []);
@@ -761,7 +764,7 @@ export const migrateLegacyTables = Effect.gen(function* () {
 		scriptSlug: youtubeMusicScript.slug,
 		installationIds: mediaInstallations.map(({ installationId }) => installationId),
 	});
-	yield* withReservedConnection((connection) =>
+	yield* withBulkConnection((connection) =>
 		Effect.gen(function* () {
 			yield* connection.executeRaw(buildNotificationPlatformMigrationSql(), []);
 			yield* migrateWorkoutRecords(connection, {
