@@ -35,6 +35,17 @@ overlays remain current across the property change. Existing populated entities 
 declare a supplemental artwork inventory are registered for background backfill in the same
 transaction. The frequent job admits that backfill in batches.
 
+### Game playthrough cutover
+
+After legacy data is copied, the server splits hardware out of video game sources once, guarded by its
+`migration_report` phase, so migrated and existing records convert alike. A completion, progress,
+dropped or on-hold record whose `consumedOn` names exactly one platform of the Media plugin's catalog
+moves it to `platform`; records naming none or several stay as they are. Known platforms in a user's
+video game source list become their platform list. Stored `timeToBeat` values take the completion
+extents' keys, and provider games' `platformReleases` their catalog names. Event revisions stay, so
+an automatic completion, which splits like its source, still belongs to the fold. The revision install
+before it queues the fold rebuild that runs after startup.
+
 ### Populated gate
 
 `_populated_metadata_ids` holds referenced provider metadata whose lot `*_specifics` column is set. V1 periodically re-flags every library row `is_partial` to schedule refreshes, so that flag cannot tell fetched rows apart; specifics are written only by a details fetch. The gate excludes rows in any V1 `Monitoring` collection, all podcasts, and non-TMDB shows: V2 `ensure` never rewrites populated base details, and its first refresh diffs migrated properties, including every child episode, against provider output, so children must match what V2 population writes. TMDB seasons and episodes of a populated show inherit its `populated_at`, and all provider show children carry `parentShowExternalId`. TMDB children carry V1's single poster or still, which the artwork cutover converts to sized renditions. TVDB artwork is language-selected and iTunes V1 kept 60px episode artwork, so those parents stay skeletons. Migrated metadata images get `purpose: cover` because V1 stored none. A provider parent with handed-off records (see [History handoff](#history-handoff)) gets `populated_at = NULL` in the phase that stages them, so the handoff's import population fetches its current episode list; restarts keep it unset because conflict updates only repopulate empty skeletons.
