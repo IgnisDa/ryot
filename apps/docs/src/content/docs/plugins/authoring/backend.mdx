@@ -20,8 +20,11 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
 
 <Steps>
 
-1. Add `"@ryot-app/plugin-backend-sdk": "workspace:*"` to the `dependencies` in your
-   `package.json`, then run `bun install` from the repository root.
+1. Install the backend SDK, at the same version as your other `@ryot-app/*` packages:
+
+   ```sh
+   bun add @ryot-app/plugin-backend-sdk
+   ```
 
 2. Describe the input and output in `shared/`, so the manifest, the backend and your screens all
    use the same schemas:
@@ -192,7 +195,7 @@ replay the same way if the server restarts mid-job.
 
 Every run has limits, including 30 seconds of CPU time, 64 MiB of memory and 1,000 host calls, with
 at most four in flight at once. Prefer one batched query over many small ones. The full table of
-limits is in `kernel/sandbox/README.md` in the repository, and the
+limits is in the [sandbox README](https://github.com/IgnisDa/ryot/blob/main/kernel/sandbox/README.md), and the
 [execution reference](/plugins/reference/execution) explains the host-call budget.
 
 ## Expected errors

@@ -28,9 +28,7 @@ Useful options, passed after `bun run build`:
 - `--output <path>` writes the archive to a file of your choice.
 - `--watch` rebuilds whenever you save a file.
 
-On a fresh copy of the repository, build once with `bun turbo build --filter=<package name>` from
-the repository root, so that the packages your plugin depends on are built first. The
-[CLI reference](/plugins/reference/cli) has every detail.
+The [CLI reference](/plugins/reference/cli) has every detail.
 
 ## Version it
 

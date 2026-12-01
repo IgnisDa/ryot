@@ -19,46 +19,19 @@ You need to be comfortable with TypeScript and React. Everything else is explain
 
 You need:
 
-- [Git](https://git-scm.com) and [Bun](https://bun.sh).
+- [Bun](https://bun.sh).
 - A Ryot server with [Ryot Pro](/self-hosting/pro-key), because installing private plugins needs
   Pro.
 
-<Aside type="note" title="Plugins are built inside the Ryot repository">
-  The plugin SDK and the `ryot` command-line tool are not published to npm yet, and there is no
-  project generator. For now you build plugins inside a copy of the Ryot source code, next to the
-  built-in plugins. This guide shows every file you need.
-</Aside>
+## 1. Create the project
 
-## 1. Get the Ryot source code
-
-<Steps>
-
-1. Clone the repository:
-
-   ```sh
-   git clone https://github.com/IgnisDa/ryot.git
-   cd ryot
-   ```
-
-2. Check out the same version of Ryot that your server runs. A plugin built from a different
-   version can be refused with "This archive was not built for this version of Ryot."
-
-3. Install the dependencies:
-
-   ```sh
-   bun install
-   ```
-
-</Steps>
-
-## 2. Create the plugin package
-
-Every plugin is a package in the `plugins/` folder. When you are done, yours looks like this:
+A plugin is an ordinary package in a folder of its own. When you are done, yours looks like this:
 
 <FileTree>
 
-- plugins/houseplants
+- houseplants/
   - package.json
+  - tsconfig.json
   - manifest/
     - plugin.ts describes the plugin to Ryot
   - shared/
@@ -73,43 +46,82 @@ Every plugin is a package in the `plugins/` folder. When you are done, yours loo
 
 </FileTree>
 
-Create `plugins/houseplants/package.json`. Its `exports` entry tells the build where the manifest
-is, and the `build` script runs the `ryot` command-line tool:
+<Steps>
 
-```json title="plugins/houseplants/package.json"
-{
-  "name": "houseplants-plugin",
-  "private": true,
-  "type": "module",
-  "exports": { ".": { "default": "./manifest/plugin.ts" } },
-  "scripts": { "build": "ryot plugin build" },
-  "dependencies": {
-    "@ryot-app/contract": "workspace:*",
-    "@ryot-app/plugin-client-sdk": "workspace:*",
-    "@ryot-app/plugin-kit": "workspace:*",
-    "@ryot-app/plugin-ui-sdk": "workspace:*"
-  },
-  "devDependencies": { "@ryot-app/cli": "workspace:*" }
-}
-```
+1. Create the folder:
 
-## 3. Give it an identity
+   ```sh
+   mkdir houseplants
+   cd houseplants
+   ```
+
+2. Create `package.json`. Its `exports` entry tells the build where the manifest is, and the
+   `build` script runs the `ryot` command-line tool:
+
+   ```json title="package.json"
+   {
+     "name": "houseplants",
+     "private": true,
+     "type": "module",
+     "exports": { ".": { "default": "./manifest/plugin.ts" } },
+     "scripts": { "build": "ryot plugin build" }
+   }
+   ```
+
+3. Install the plugin SDK and the `ryot` command-line tool:
+
+   ```sh
+   bun add @ryot-app/contract @ryot-app/plugin-client-sdk @ryot-app/plugin-kit @ryot-app/plugin-ui-sdk
+   bun add --dev @ryot-app/cli
+   ```
+
+4. Add a `tsconfig.json` so your editor checks your code the way the build does. The build uses its
+   own settings, so this file only affects your editor:
+
+   ```json title="tsconfig.json"
+   {
+     "compilerOptions": {
+       "strict": true,
+       "noEmit": true,
+       "jsx": "react-jsx",
+       "target": "ES2022",
+       "module": "ESNext",
+       "skipLibCheck": true,
+       "moduleResolution": "bundler",
+       "verbatimModuleSyntax": true,
+       "noUncheckedIndexedAccess": true,
+       "exactOptionalPropertyTypes": true,
+       "lib": ["ES2022", "DOM", "DOM.Iterable"]
+     }
+   }
+   ```
+
+</Steps>
+
+<Aside type="note" title="Match your server's version">
+  Install the `@ryot-app/*` packages at the version of Ryot your server runs, for example
+  `bun add @ryot-app/cli@<version>`, and keep all of them on the same version. Ryot can refuse a
+  plugin built with packages from a different version, with "This archive was not built for this
+  version of Ryot."
+</Aside>
+
+## 2. Give it an identity
 
 Every plugin has a permanent **package ID** in the form `publisher/name`. Pick your own publisher
 name: lowercase letters, numbers and dashes. `ryot` is reserved for the built-in plugins.
 
-```ts title="plugins/houseplants/shared/plugin-identity.ts"
+```ts title="shared/plugin-identity.ts"
 import { PluginPackageId } from "@ryot-app/plugin-kit/schema";
 
 export const PLUGIN_PACKAGE_ID = PluginPackageId.make("yourname/houseplants");
 ```
 
-## 4. Write its text
+## 3. Write its text
 
 Plugins never hard-code text that people see. Every label, title and message lives in a catalog,
 so it can be translated later. English is required:
 
-```json title="plugins/houseplants/shared/messages/en.json"
+```json title="shared/messages/en.json"
 {
   "plugin.name": "Houseplants",
   "plugin.description": "Keep track of your houseplants.",
@@ -130,12 +142,12 @@ The build turns this file into a typed `catalogMessage` function in
 `shared/messages.generated.ts`, so a typo in a key is a build error. See
 [Messages](/plugins/reference/messages) for the full rules.
 
-## 5. Write the manifest
+## 4. Write the manifest
 
 The manifest is the plugin's description: its name, the kinds of items it adds and its screens.
 Sections the plugin does not use are still listed, as empty arrays.
 
-```ts title="plugins/houseplants/manifest/plugin.ts"
+```ts title="manifest/plugin.ts"
 import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/contract/modules/plugins/manifest";
 
 import { catalogMessage } from "../shared/messages.generated";
@@ -217,7 +229,7 @@ The important parts:
 - Each `label` is shown in forms. Each `description` is plain English for developers and AI tools,
   and is never shown in forms.
 
-## 6. Build the screens
+## 5. Build the screens
 
 Plugin screens are React components. Each one is the default export of the file the manifest
 points to.
@@ -225,7 +237,7 @@ points to.
 First, a **recipe**: a typed query that reads your plants. Queries are written in RyotQL, Ryot's
 query language, with TypeScript helpers:
 
-```ts title="plugins/houseplants/client/plants-recipe.ts"
+```ts title="client/plants-recipe.ts"
 import { Result, Schema } from "@ryot-app/plugin-client-sdk/effect";
 import type { PluginIdentityReference } from "@ryot-app/plugin-client-sdk/plugin";
 import {
@@ -265,7 +277,7 @@ export const plantsRecipe = (plugin: PluginIdentityReference) => {
 The home screen runs that query, lists each plant with a link to its page and has an **Add plant**
 button:
 
-```tsx title="plugins/houseplants/client/home.tsx"
+```tsx title="client/home.tsx"
 import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
 import {
   createRyotQuery,
@@ -332,7 +344,7 @@ export default function Home() {
 
 The other two screens reuse Ryot's built-in entity editor. One creates a plant:
 
-```tsx title="plugins/houseplants/client/new-plant.tsx"
+```tsx title="client/new-plant.tsx"
 import { EntityEditorScreen } from "@ryot-app/plugin-client-sdk/entity-editor";
 
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -350,7 +362,7 @@ export default function NewPlant() {
 
 The other is the plant's own page, where you can edit or delete it:
 
-```tsx title="plugins/houseplants/client/plant-page.tsx"
+```tsx title="client/plant-page.tsx"
 import { EntityEditorScreen } from "@ryot-app/plugin-client-sdk/entity-editor";
 import { usePluginLocation } from "@ryot-app/plugin-client-sdk/plugin";
 
@@ -374,28 +386,20 @@ export default function PlantPage() {
 Class names such as `text-text-muted` are [Tailwind](https://tailwindcss.com) utilities that use
 Ryot's colors, so your screens match the app in light and dark mode.
 
-## 7. Build the archive
+## 6. Build the archive
 
-<Steps>
+From the `houseplants` folder, run:
 
-1. From the repository root, run `bun install` again so the workspace picks up your new package.
+```sh
+bun run build
+```
 
-2. Build the plugin and everything it depends on:
-
-   ```sh
-   bun turbo build --filter=houseplants-plugin
-   ```
-
-   The build checks the manifest, type-checks and compiles your code, validates your queries and
-   messages, and writes the archive to `plugins/houseplants/dist/yourname/houseplants.zip`.
-
-3. After the first build, you can rebuild from the plugin folder with `bun run build`.
-
-</Steps>
+The build checks the manifest, type-checks and compiles your code, validates your queries and
+messages, and writes the archive to `dist/yourname/houseplants.zip`.
 
 If something is wrong, the build stops and prints the file, line and reason.
 
-## 8. Install and try it
+## 7. Install and try it
 
 <Steps>
 
@@ -422,7 +426,7 @@ If something is wrong, the build stops and prints the file, line and reason.
 
 2. Raise `version` in the manifest, for example to `0.1.1`.
 
-3. Run `bun run build` in `plugins/houseplants`.
+3. Run `bun run build`.
 
 4. In **Settings → Plugins**, select **Houseplants**, choose **Update package** and pick the new
    archive. Your plants are kept.
@@ -438,10 +442,11 @@ If something is wrong, the build stops and prints the file, line and reason.
 ## Troubleshooting
 
 **`ryot: command not found` or "Could not resolve" errors.**
-Run `bun install` from the repository root after you create or change `package.json`.
+Run `bun install` in the plugin folder after you change `package.json`, and check that every
+`@ryot-app/*` package is installed at the same version.
 
 **"Invalid package.json" or `package.json must define exports["."].default`.**
-The `exports` entry must be an object with a `default` key, exactly as in step 2.
+The `exports` entry must be an object with a `default` key, exactly as in step 1.
 
 **"Invalid plugin manifest" with `Missing key`.**
 Every manifest section must be present, even when empty. Copy the manifest above and change only
@@ -458,5 +463,7 @@ The manifest's `client.entities` must name a detail page for the schema, as `pla
 
 - Add an action that records when you water a plant: [Backend code](/plugins/authoring/backend).
 - Learn the parts of a plugin: [How plugins work](/plugins/authoring/how-plugins-work).
-- Read real plugins in the repository: `plugins/fixture` (Ryot's test plugin, which touches most
-  features), `plugins/fitness` and `plugins/media`.
+- Read real plugins in the Ryot repository:
+  [`fixture`](https://github.com/IgnisDa/ryot/tree/main/plugins/fixture) (Ryot's test plugin,
+  which touches most features), [`fitness`](https://github.com/IgnisDa/ryot/tree/main/plugins/fitness)
+  and [`media`](https://github.com/IgnisDa/ryot/tree/main/plugins/media).

@@ -179,5 +179,8 @@ Ryot keeps scroll position and focus as people move back and forth, so do not re
 | Show items in a list or grid       | `defineEntityPresentation` and `EntityResults`                                |
 | Suggest prompts to Ryo             | `client.assistantStarters` and `client.assistantInstructions` in the manifest |
 
-The client SDK and UI SDK READMEs in `packages/plugin-client-sdk` and `packages/plugin-ui-sdk`
-describe every export, and `plugins/fixture/client` uses most of them.
+The [client SDK](https://github.com/IgnisDa/ryot/blob/main/packages/plugin-client-sdk/README.md)
+and [UI SDK](https://github.com/IgnisDa/ryot/blob/main/packages/plugin-ui-sdk/README.md) READMEs
+describe every export, and the
+[fixture plugin's screens](https://github.com/IgnisDa/ryot/tree/main/plugins/fixture/client) use
+most of them.

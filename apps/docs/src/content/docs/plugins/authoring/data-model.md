@@ -60,7 +60,7 @@ Each field has a `type` and a `label`, plus an optional `hint` that forms show u
 | Images and video     | Spread `managedAssetItemSchema` from `@ryot-app/contract/schema/core`     |
 
 Add `validation` for rules such as `{ required: true }` or `{ minimum: 0 }`. The
-`all-field-controls` schema in `plugins/fixture/manifest/all-field-controls.ts` shows every field
+`all-field-controls` schema in the [fixture plugin](https://github.com/IgnisDa/ryot/blob/main/plugins/fixture/manifest/all-field-controls.ts) shows every field
 type in one place, and [Data contracts](/plugins/reference/data-contracts) has the full rules.
 
 ### Let people edit entities
@@ -154,7 +154,7 @@ Add a `sort` to a field to offer it as a sort order too. See
 with a layout (list, grid or table) and can offer an **Add** button that searches for or creates
 items. Views use the `listPresentation` and `gridPresentation` components you register under
 `client.entities`. Views are the most involved part of the manifest; start from
-`plugins/fixture/manifest/saved-views.ts` and the [manifest reference](/plugins/reference/manifest).
+the [fixture plugin's saved views](https://github.com/IgnisDa/ryot/blob/main/plugins/fixture/manifest/saved-views.ts) and the [manifest reference](/plugins/reference/manifest).
 
 ## More data features
 

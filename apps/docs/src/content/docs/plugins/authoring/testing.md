@@ -59,15 +59,17 @@ bun test backend
 
 `defineSandboxTestHost` takes the host functions your script calls, typed from its manifest. A
 script that reads data needs an `executeRyotql` function that returns rows for the queries it runs;
-`plugins/fitness/backend/operations/*.test.ts` has many examples.
+the [fitness plugin's operation tests](https://github.com/IgnisDa/ryot/tree/main/plugins/fitness/backend/operations)
+have many examples.
 
 ## Test screens
 
 Screen tests mount a page against a fake bridge with `mountPluginPage` from
 `@ryot-app/plugin-client-sdk/testing`, then check which queries it sent and what it rendered. They
-need a DOM, which the repository's client test runner sets up: the built-in plugins run
-`bun ../../packages/testing/src/run-client-tests.ts` as their `test` script. Start from the tests in
-`plugins/fixture/client`, such as `pokemon-detail.test.tsx`.
+need a DOM: register one in a file you pass to `bun test --preload`. The built-in plugins use
+[this jsdom setup](https://github.com/IgnisDa/ryot/blob/main/packages/testing/src/dom.ts). Start
+from the tests in the [fixture plugin's screens](https://github.com/IgnisDa/ryot/tree/main/plugins/fixture/client),
+such as `pokemon-detail.test.tsx`.
 
 To check text without React, `testPluginText` from `@ryot-app/plugin-client-sdk/testing` renders
 your messages, and `compilePluginCatalog` from `@ryot-app/plugin-kit/testing` compiles your
@@ -80,7 +82,7 @@ Nothing replaces installing the plugin and clicking through it. Two ways to do t
 - **A Ryot server you already run.** Build, then use **Update package** in **Settings → Plugins**
   each time. Raise `version` so you can tell builds apart.
 - **A development server from source.** Follow [Contributing](/community/contributing) to run Ryot
-  from the repository you are already working in. Installing private plugins still needs
+  from a copy of its source code. Installing private plugins still needs
   [Ryot Pro](/self-hosting/pro-key).
 
 Keep in mind that an installed plugin's data types can only grow. While you are still changing
