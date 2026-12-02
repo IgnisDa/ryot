@@ -2140,4 +2140,27 @@ layer(testLayer)((test) => {
 			}),
 		testTimeout,
 	);
+
+	test.effect(
+		"skips a disabled user, whose folds cannot run",
+		() =>
+			Effect.gen(function* () {
+				const { installed, packageId } = yield* setup(countingFold, 2, null);
+				yield* installFor(installed.pluginId, recipient);
+				yield* (yield* DatabaseSession).run((db) =>
+					db
+						.update(tables.user)
+						.set({ disabledAt: new Date() })
+						.where(eq(tables.user.id, recipient)),
+				);
+
+				const next = yield* installRevisionPackage(foldedPackage(packageId, "v2", "changed-fold"));
+				yield* activate(next.pluginId);
+				yield* runRevisionReplayJob(next.pluginId);
+				expect(yield* rebuildsOf(next.pluginId)).toEqual([{ status: "pending" }]);
+				expect(yield* rebuildsOf(next.pluginId, recipient)).toEqual([]);
+				expect(yield* queuedJobs("fold-rebuild", `${recipient}:${next.pluginId}`)).toEqual([]);
+			}),
+		testTimeout,
+	);
 });

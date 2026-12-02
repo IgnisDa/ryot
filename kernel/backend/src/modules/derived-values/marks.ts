@@ -807,7 +807,8 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 			 * Replays the plugin's folds for the user when the active revision's fold signature differs from
 			 * that of a revision the user's values were folded under, or when the user has no folded values
 			 * and the active revision folds. Either way the values then claim the active revision, so a
-			 * repeated call finds nothing to do.
+			 * repeated call finds nothing to do. A disabled user's folds cannot run, so the check skips one;
+			 * enabling the user rebuilds them.
 			 */
 			const queueRevisionReplay = Effect.fn("FoldMarks.queueRevisionReplay")(function* (input: {
 				readonly userId: UserId;
@@ -816,7 +817,8 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				yield* requireTransaction;
 				const [row] = yield* session.run((db) =>
 					db.execute<{ replay: boolean; revisionId: null | string }>(
-						sql`with active as (select active_revision_id as id from plugin where id = ${input.pluginId}),
+						sql`with active as (select p.active_revision_id as id from plugin p join "user" u on u.id = ${input.userId}
+							where p.id = ${input.pluginId} and u.disabled_at is null),
 						folded as (select distinct plugin_revision_id as id from derived_value
 							where user_id = ${input.userId} and plugin_id = ${input.pluginId} and kind = 'subject')
 						select (select id from active) as "revisionId",
