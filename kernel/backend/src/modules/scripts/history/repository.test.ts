@@ -79,5 +79,37 @@ describe("ScriptRunRepository", () => {
 				}),
 			testTimeout,
 		);
+
+		test.effect(
+			"keeps an output with a NUL character exactly as the script returned it",
+			() =>
+				Effect.gen(function* () {
+					const runs = yield* ScriptRunRepository;
+					yield* (yield* DatabaseSession).run((db) =>
+						db
+							.insert(tables.sandboxScript)
+							.values({
+								name: "Binary",
+								source: "source",
+								contentHash: "hash",
+								id: "binary-script",
+								compiledCode: "code",
+								slug: "kernel.binary",
+								metadata: { kind: "workflow", runtimeImports: [] },
+							}),
+					);
+					const binary = {
+						...run,
+						id: "binary-execution",
+						scriptSlug: "kernel.binary",
+						sandboxScriptId: SandboxScriptId.make("binary-script"),
+					};
+					const output = { nested: ["\u0000"], thumbnail: "\u00ff\u00d8\u0000JFIF" };
+					yield* runs.startWorkflow(binary, started);
+					yield* runs.finishWorkflow(binary.id, "succeeded", { ...outcome, output }, finished);
+					expect(yield* runs.findById(binary.id)).toMatchObject({ output, status: "succeeded" });
+				}),
+			testTimeout,
+		);
 	});
 });

@@ -1,7 +1,16 @@
 import type { ScriptRun } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, jsonb, snakeCase, text } from "drizzle-orm/pg-core";
+import {
+	boolean,
+	check,
+	foreignKey,
+	index,
+	json,
+	jsonb,
+	snakeCase,
+	text,
+} from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
 import { automationTrigger } from "./automations";
@@ -17,7 +26,7 @@ export const scriptRun = snakeCase.table(
 		startedAt: timestamptz(),
 		finishedAt: timestamptz(),
 		scriptSlug: text().notNull(),
-		output: jsonb().$type<JsonValue>(),
+		output: json().$type<JsonValue>(),
 		scriptContentHash: text().notNull(),
 		logs: jsonb().$type<ScriptRun["logs"]>(),
 		historyPayload: jsonb().$type<JsonValue>(),
