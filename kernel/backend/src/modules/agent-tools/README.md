@@ -76,8 +76,12 @@ diagnostics pass through as JSON.
 [script-execution workflow](../scripts/README.md#agent-scripts); code that does not compile settles
 with its diagnostics, and an unavailable compiler fails the call without starting anything, so the
 same request runs once it recovers. The execution ID hashes the user and the caller's idempotency key,
-so a retried call finds its execution and its writes keep their idempotency keys. MCP starts the workflow and waits for it; an assistant turn runs it as a child. Its result
-is `{ logs, error, executionId, value }`, bounded like every tool result.
+so a retried call finds its execution and its writes keep their idempotency keys. The key is
+recorded in `IdempotencyKeys` with the source and access class, and reusing it with either changed
+fails with `error.scripts.execution-key-reused`. MCP starts the workflow and waits for it; an
+assistant turn runs it as a child. Its result is `{ logs, error, executionId, value }`, bounded like
+every tool result. A sandbox failure is the whole stamped execution error; a failure the code threw
+is its `kind` and `message`.
 
 Each `ryot.call` is one `invokeCapability` host call, which `AgentCapabilityCallsLive` runs in the
 workflow body: an activity resolves the capability, and read-only capabilities then run in a second
@@ -86,10 +90,13 @@ credentials) runs it, `decline` refuses it as read-only (`none`) or as unconfirm
 without a confirmation gate), and the others wait on the execution's durable deferred
 `write-<host call index>`:
 
-- `caller` (MCP): the execution keeps the pending write for the caller, notifies it and queues an
-  `agent-write-expiry` job. The caller, waiting on the execution, reads the write, asks its `WriteGate`
-  and completes the deferred through `DeferredCompletions`; a gate failing with `AgentRunSuspended`
-  ends the call while the execution waits. A write nobody answers within 30 minutes is declined.
+- `caller` (MCP): the execution keeps the pending write for the caller in `TransientValues` and
+  notifies it. The caller, waiting on the execution, reads the write, asks its `WriteGate` and, in one
+  transaction, completes the deferred through `DeferredCompletions` and removes the pending write; a
+  gate failing with `AgentRunSuspended` ends the call while the execution waits, with no expiry. A
+  gate failing otherwise, such as MCP's for a credential revoked while the write waited, refuses the
+  write with that failure's model text. A workflow finalizer removes a write left pending when the
+  execution ends.
 - `assistant`: the `AgentWriteApprovals` port records the write on the turn for the user's decision,
   or answers with the decision already made, and stores each decided write's outcome.
 

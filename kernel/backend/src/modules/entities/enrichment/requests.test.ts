@@ -703,6 +703,40 @@ layer(requestLayer)((test) => {
 
 layer(requestLayer)((test) => {
 	test.effect(
+		"cancels an account's active requests and the requests joined to them for their waiters",
+		() =>
+			Effect.gen(function* () {
+				const requests = yield* EnrichmentRequests;
+				const fixture = yield* RequestFixture;
+				const session = yield* DatabaseSession;
+				const shared = {
+					populationMode: "refresh",
+					populationPin: "retired-pin",
+					externalId: "retired-record",
+				} as const;
+				const retired = yield* requests.ensure(
+					fixture.input("retired", {
+						...shared,
+						requester: recipient,
+						completes: waiter("retired"),
+					}),
+				);
+				const joined = yield* requests.ensure(
+					fixture.input("retired-follower", { ...shared, completes: waiter("retired-follower") }),
+				);
+				expect(joined.joinedTo).toBe(retired.id);
+				const kept = yield* requests.ensure(fixture.input("kept", { externalId: "kept" }));
+				yield* session.transaction(requests.cancelForAccount(recipient));
+				expect(completed).toContain("retired");
+				expect(completed).toContain("retired-follower");
+				expect(yield* requests.get(retired.id)).toMatchObject({ state: "cancelled" });
+				expect(yield* requests.get(joined.id)).toMatchObject({ state: "cancelled" });
+				expect(yield* requests.get(kept.id)).toMatchObject({ state: "queued" });
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"fails active requests whose job is gone, with their followers, and leaves queued ones",
 		() =>
 			Effect.gen(function* () {

@@ -10,13 +10,18 @@ import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
 import type { Message } from "@ryot-app/i18n/message";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
-import { workflowDurableResultSchema } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import {
+	type WorkflowDurableResult,
+	workflowDurableResultSchema,
+} from "@ryot-app/plugin-backend-sdk/workflow/protocol";
 import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
-import { Cause, Context, DateTime, Duration, Effect, Exit, Layer, Option, Schema } from "effect";
+import { Cause, Context, Effect, Exit, Layer, Option, Schema } from "effect";
+import { Workflow } from "effect/workflow";
 
 import { AuthService } from "#modules/accounts/auth/service";
+import { idempotencyIdentity, IdempotencyKeys } from "#modules/mutations/idempotency";
 import { isSandboxCapabilityAllowed } from "#modules/scripts/authorization/capabilities";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { SandboxExecutionResult } from "#modules/scripts/executions/result";
@@ -27,8 +32,6 @@ import { durableHostFailure } from "#modules/scripts/host/durable-dispatcher";
 import { SandboxCompiler } from "#modules/scripts/registry/compiler";
 import { DatabaseSession } from "#platform/db/session";
 import { type DeferredCompletion, DeferredCompletions } from "#platform/jobs/completion";
-import { JobQueue, makeJobKind } from "#platform/jobs/queue";
-import { registerJobHandler } from "#platform/jobs/worker";
 import { MessageRegistry } from "#platform/messages";
 import { truncateJsonResult } from "#platform/tool-result";
 import { TransientValues } from "#platform/transient-values";
@@ -66,13 +69,13 @@ type AgentCaller = typeof AgentCaller.Type;
 const PendingWrite = Schema.Struct({ input: JsonValue, index: Schema.Int, capability: Capability });
 const PendingWriteJson = Schema.fromJsonString(PendingWrite);
 
-/** A write the caller never confirms is declined after this long. */
-const CALLER_CONFIRMATION_TTL = Duration.minutes(30);
-
 export const agentExecutionId = (userId: UserId, key: string) =>
 	`agent-${sha256Hex(stableStringify([userId, key]))}`;
 
-const pendingWriteKey = (executionId: string) => `agent-write/${executionId}`;
+export const pendingWriteKey = (executionId: string) => `agent-write/${executionId}`;
+
+/** The error a declined write's deferred completes with; any other error refuses the write with it. */
+export const declinedWrite = "declined";
 
 /** The deferred an execution awaits for the decision on its write at `index`. */
 export const agentWriteDecision = (executionId: string, index: number): DeferredCompletion => ({
@@ -100,25 +103,6 @@ export class AgentWriteApprovals extends Context.Service<
 	}
 >()("@ryot-app/kernel-backend/modules/agent-tools/execution/AgentWriteApprovals") {}
 
-/** Declines a caller-confirmed write nobody answered; a decision made first wins. */
-export const AgentWriteExpiryJob = makeJobKind("agent-write-expiry", {
-	maxAttempts: 3,
-	concurrency: 4,
-	payload: Schema.Struct({
-		executionId: Schema.String,
-		workflowName: Schema.String,
-		deferredName: Schema.String,
-	}),
-});
-
-export const AgentWriteExpiryJobLive = registerJobHandler(AgentWriteExpiryJob, (target) =>
-	Effect.flatMap(DatabaseSession, (session) =>
-		Effect.flatMap(DeferredCompletions, (completions) =>
-			session.transaction(completions.complete(target, "expired")),
-		),
-	),
-);
-
 const writeAccessOf = (writes: AgentWrites): WriteAccess => {
 	if (writes._tag === "approve") {
 		return "unattended";
@@ -143,7 +127,6 @@ export const AgentCapabilityCallsLive = Layer.effect(
 		const catalog = yield* CapabilityCatalog;
 		const messages = yield* MessageRegistry;
 		const session = yield* DatabaseSession;
-		const jobs = yield* JobQueue;
 		const transient = yield* TransientValues;
 		const completions = yield* DeferredCompletions;
 		const approvals = yield* AgentWriteApprovals;
@@ -224,15 +207,16 @@ export const AgentCapabilityCallsLive = Layer.effect(
 							),
 						),
 					});
-					const decline = (reason: Message) =>
+					const refuse = (result: Effect.Effect<WorkflowDurableResult>) =>
 						makeActivity({
 							name: `agent-capability-${index}`,
 							success: workflowDurableResultSchema,
 							execute: Effect.andThen(
 								owner === null ? Effect.void : settle({ declined: true }),
-								failure(badRequest(reason)),
+								result,
 							),
 						});
+					const decline = (reason: Message) => refuse(failure(badRequest(reason)));
 					if (!write || writes._tag === "approve") {
 						return yield* invoke;
 					}
@@ -240,49 +224,52 @@ export const AgentCapabilityCallsLive = Layer.effect(
 						return yield* decline(declineReason(writes));
 					}
 					const pending: AgentWrite = { index, capability, input: request.input };
-					const approved = yield* awaitCompletion(`write-${index}`, (completes) =>
+					if (owner === null) {
+						// The caller's decision removes the write; one left undecided goes with the execution.
+						yield* Workflow.addFinalizer(() =>
+							transient.remove(pendingWriteKey(executionId)).pipe(Effect.ignore),
+						);
+					}
+					const refusal = yield* awaitCompletion(`write-${index}`, (completes) =>
 						(owner === null
-							? Effect.gen(function* () {
-									yield* transient.set(
-										pendingWriteKey(executionId),
-										yield* Schema.encodeEffect(PendingWriteJson)(pending),
-										CALLER_CONFIRMATION_TTL,
-									);
-									const expiresAt = DateTime.toDate(
-										DateTime.addDuration(yield* DateTime.now, CALLER_CONFIRMATION_TTL),
-									);
-									yield* session.transaction(
-										Effect.gen(function* () {
-											yield* jobs.enqueue(AgentWriteExpiryJob, completes, {
-												userId,
-												runAt: expiresAt,
-												key: `${executionId}/${completes.deferredName}`,
-											});
-											yield* session.run((db) =>
-												db.execute(
-													settledNotificationStatement({
-														executionId,
-														workflowName: ScriptExecutionWorkflow._tag,
-													}),
-												),
-											);
-										}),
-									);
-								})
+							? session.transaction(
+									Effect.gen(function* () {
+										yield* transient.set(
+											pendingWriteKey(executionId),
+											yield* Schema.encodeEffect(PendingWriteJson)(pending),
+										);
+										yield* session.run((db) =>
+											db.execute(
+												settledNotificationStatement({
+													executionId,
+													workflowName: ScriptExecutionWorkflow._tag,
+												}),
+											),
+										);
+									}),
+								)
 							: Effect.gen(function* () {
 									const decision = yield* approvals.request(owner, pending);
 									if (decision !== null) {
 										yield* session.transaction(
-											completions.complete(completes, decision === "approve" ? null : "declined"),
+											completions.complete(
+												completes,
+												decision === "approve" ? null : declinedWrite,
+											),
 										);
 									}
 								})
 						).pipe(Effect.orDie),
 					).pipe(
-						Effect.as(true),
-						Effect.orElseSucceed(() => false),
+						Effect.as(null),
+						Effect.catch((error) => Effect.succeed(error)),
 					);
-					return yield* approved ? invoke : decline(changeDeclined);
+					if (refusal === null) {
+						return yield* invoke;
+					}
+					return yield* refusal === declinedWrite
+						? decline(changeDeclined)
+						: refuse(Effect.succeed(durableHostFailure(refusal)));
 				}),
 		});
 	}),
@@ -319,13 +306,15 @@ export const agentExecutionResult = Effect.fnUntraced(function* (
 	if (Option.isNone(decoded)) {
 		return truncateJsonResult(executionFailure(executionId, "Invalid agent execution result"));
 	}
-	const { logs, error, value } = decoded.value;
+	const { logs, error, value, agentCodeFailed } = decoded.value;
 	return truncateJsonResult(
 		yield* Schema.decodeUnknownEffect(JsonValue)({
 			logs,
-			error,
 			executionId,
 			value: value ?? null,
+			// The code's own failure carries only its kind and message; a sandbox failure is reported whole.
+			error:
+				error !== null && agentCodeFailed ? { kind: error.kind, message: error.message } : error,
 		}).pipe(Effect.orDie),
 	);
 });
@@ -362,6 +351,20 @@ export const prepareAgentExecution = Effect.fn("prepareAgentExecution")(function
 			}),
 		);
 	}
+	const keys = yield* IdempotencyKeys;
+	const identity = idempotencyIdentity({
+		userId,
+		key: input.key,
+		kind: "agent-execution",
+		request: { source, accessClass },
+	});
+	yield* (yield* DatabaseSession)
+		.transaction(keys.once(identity, Schema.Null, Effect.succeed(null)))
+		.pipe(
+			Effect.catchTag("IdempotencyConflict", () =>
+				badRequest(kernelMessage("error.scripts.execution-key-reused")),
+			),
+		);
 	const settled = (result: unknown) =>
 		Schema.decodeUnknownEffect(JsonValue)(result).pipe(
 			Effect.orDie,

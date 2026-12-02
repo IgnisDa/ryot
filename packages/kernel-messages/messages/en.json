@@ -2531,6 +2531,7 @@
 	"error.sandbox.page-write-access-required": "This page needs permission to make changes.",
 	"error.sandbox.unavailable-operation": "This operation is not available here.",
 	"error.scripts.context-invalid": "The script context is not valid JSON or is too large.",
+	"error.scripts.execution-key-reused": "This request key was already used with different input or permissions.",
 	"error.scripts.job-not-found": "This job was not found.",
 	"error.scripts.not-found": "This script was not found.",
 	"error.scripts.source-too-large": {

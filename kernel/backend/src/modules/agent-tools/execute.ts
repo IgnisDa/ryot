@@ -3,6 +3,8 @@ import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { type Effect, Schema } from "effect";
 
+import type { AuthService } from "#modules/accounts/auth/service";
+
 import { capabilityDeclarations } from "./declarations";
 
 export type WriteRequest = {
@@ -13,9 +15,15 @@ export type WriteRequest = {
 
 /** A caller's confirmation of the writes of code it runs. */
 export type WriteGate = {
-	/** Whether the caller approves the write. */
-	readonly authorize: (request: WriteRequest) => Effect.Effect<boolean, AgentRunSuspended>;
+	/** Whether the caller approves the write; a credential no longer valid refuses it with that error. */
+	readonly authorize: (
+		request: WriteRequest,
+	) => Effect.Effect<boolean, AgentRunSuspended | WriteCredentialError>;
 };
+
+type WriteCredentialError = Effect.Error<
+	ReturnType<AuthService["Service"]["resolveRequestCredential"]>
+>;
 /** The caller cannot decide a write yet, such as an MCP client that answers in its next request. */
 export class AgentRunSuspended extends Schema.TaggedError<
 	AgentRunSuspended,

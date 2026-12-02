@@ -1793,6 +1793,7 @@
 	"error.sandbox.page-write-access-required": "Cette page a besoin d’une autorisation pour effectuer des modifications.",
 	"error.sandbox.unavailable-operation": "Cette opération est indisponible ici.",
 	"error.scripts.context-invalid": "Le contexte du script n’est pas du JSON valide ou est trop volumineux.",
+	"error.scripts.execution-key-reused": "Cette clé de requête a déjà été utilisée avec d’autres entrées ou autorisations.",
 	"error.scripts.job-not-found": "Cette tâche est introuvable.",
 	"error.scripts.not-found": "Ce script est introuvable.",
 	"error.scripts.source-too-large": "Le script dépasse la limite de {maxBytes, number} octets.",

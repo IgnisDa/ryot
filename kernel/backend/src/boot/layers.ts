@@ -14,7 +14,6 @@ import {
 	UserBootstrapJobProvidedLive,
 	UserBootstrapSchedulingLive,
 } from "#modules/accounts/provisioning/layer";
-import { AgentWriteExpiryJobLive } from "#modules/agent-tools/execution";
 import { AgentCapabilityCallsProvidedLive } from "#modules/agent-tools/layer";
 import {
 	ManagedAssetCollectorLive,
@@ -383,7 +382,6 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			PluginInstallationJobLive,
 			FoldJobsLive.pipe(Layer.provide(Layer.merge(EventMutationsLive, Folds.layer))),
 			ScriptRunJobLive,
-			AgentWriteExpiryJobLive,
 			EntityPopulationJobProvidedLive,
 			ProviderAssetJobProvidedLive,
 			EntityImportJobLive.pipe(

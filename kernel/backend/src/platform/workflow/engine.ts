@@ -28,7 +28,10 @@ import { CurrentJobId, registerJobHandler } from "#platform/jobs/worker";
 
 import { WorkflowAccountRejected, WorkflowAccounts, WorkflowAdmissionAccount } from "./account";
 import { type StepRow, WorkflowEngineStore } from "./engine-store";
-import { WorkflowExecutionNotifications } from "./execution-notifications";
+import {
+	settledNotificationStatement,
+	WorkflowExecutionNotifications,
+} from "./execution-notifications";
 import { WorkflowExecutionExpired, WorkflowIdentity } from "./identity";
 import {
 	provideForgetWorkflowSteps,
@@ -664,8 +667,35 @@ export const makePostgresWorkflowEngine = Effect.gen(function* () {
 		}, Effect.uninterruptible),
 	});
 
+	// An execution whose activation failed for good fails as a run that died does, waking its parent.
+	const failActivation = Effect.fnUntraced(function* (identity: WorkflowIdentity, error: string) {
+		const row = yield* store.find(identity);
+		if (row?.status !== "active") {
+			return;
+		}
+		// Startup recovery runs before workflows register, so the generic codec encodes the defect.
+		const result = yield* encodeActivityResult(new Workflow.Complete({ exit: Exit.die(error) }));
+		const completed = yield* store.complete({
+			result,
+			identity,
+			succeeded: false,
+			completedAt: DateTime.toDate(yield* DateTime.now),
+		});
+		if (!completed) {
+			return;
+		}
+		if (row.parentWorkflowName !== null && row.parentExecutionId !== null) {
+			yield* wake({ executionId: row.parentExecutionId, workflowName: row.parentWorkflowName });
+		}
+		yield* session.run((db) => db.execute(settledNotificationStatement(identity)));
+	});
+
 	yield* Layer.build(
-		registerJobHandler(WorkflowActivationJob, (identity: WorkflowIdentity) => activate(identity)),
+		registerJobHandler(
+			WorkflowActivationJob,
+			(identity: WorkflowIdentity) => activate(identity),
+			failActivation,
+		),
 	);
 
 	const accounts = WorkflowAccounts.of({

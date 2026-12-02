@@ -1,3 +1,4 @@
+import type { DbError } from "@ryot-app/contract/errors";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { sql } from "drizzle-orm";
 import {
@@ -25,6 +26,7 @@ export type JobContext = { readonly id: string; readonly final: boolean; readonl
 
 type JobHandler = {
 	readonly kind: JobKind;
+	readonly failed?: (payload: unknown, error: string) => Effect.Effect<void, DbError>;
 	readonly run: (payload: unknown, context: JobContext) => Effect.Effect<void, unknown>;
 };
 
@@ -55,9 +57,11 @@ export class JobHandlers extends Context.Service<JobHandlers>()(
 	static readonly layer = Layer.effect(this, this.make);
 }
 
+/** `failed` runs in the transaction that fails a job for good, however its last attempt ended. */
 export const registerJobHandler = <Payload extends JobPayloadSchema, E, R>(
 	kind: JobKind<Payload>,
 	run: (payload: Payload["Type"], context: JobContext) => Effect.Effect<void, E, R>,
+	failed?: (payload: Payload["Type"], error: string) => Effect.Effect<void, DbError, R>,
 ) =>
 	Layer.effectDiscard(
 		Effect.gen(function* () {
@@ -71,6 +75,16 @@ export const registerJobHandler = <Payload extends JobPayloadSchema, E, R>(
 						Effect.flatMap((decoded) => run(decoded, context)),
 						Effect.provideContext(services),
 					),
+				...(failed === undefined
+					? {}
+					: {
+							failed: (payload, error) =>
+								decode(payload).pipe(
+									Effect.orDie,
+									Effect.flatMap((decoded) => failed(decoded, error)),
+									Effect.provideContext(services),
+								),
+						}),
 			});
 		}),
 	);
@@ -82,6 +96,8 @@ type KindState = {
 };
 
 type SettledJob = {
+	readonly kind: string;
+	readonly payload: JsonValue;
 	readonly error: null | string;
 	readonly status: "failed" | "queued";
 	readonly completes: null | DeferredCompletion;
@@ -127,9 +143,19 @@ export const JobWorkerLive = Layer.effectDiscard(
 			Effect.forEach(
 				rows,
 				(row) =>
-					row.status === "failed" && row.completes !== null
-						? completions.complete(row.completes, row.error)
-						: Effect.void,
+					Effect.gen(function* () {
+						if (row.status !== "failed") {
+							return;
+						}
+						const error = row.error ?? "Job failed";
+						if (row.completes !== null) {
+							yield* completions.complete(row.completes, error);
+						}
+						const failed = handlers.get(row.kind)?.failed;
+						if (failed !== undefined) {
+							yield* failed(row.payload, error);
+						}
+					}),
 				{ discard: true },
 			);
 
@@ -147,7 +173,7 @@ export const JobWorkerLive = Layer.effectDiscard(
  status = case when crashes + 1 >= ${MAX_CRASHES} then 'failed' else 'queued' end,
  error = case when crashes + 1 >= ${MAX_CRASHES} then ${`Interrupted by backend shutdown ${MAX_CRASHES} times`}
  else 'Interrupted by backend shutdown' end, run_at = now(), updated_at = now() where status = 'running'
- returning status, error, completes`,
+ returning kind, payload, status, error, completes`,
 							"objects",
 						),
 					),
@@ -238,7 +264,7 @@ export const JobWorkerLive = Layer.effectDiscard(
 									run_at = case when ${requeue} then now() + ${retryDelay} else run_at end,
 									error = ${error}, updated_at = now()
 								where ${fenced(row)}
-								returning status, error, completes`,
+								returning kind, payload, status, error, completes`,
 								"objects",
 							),
 						),

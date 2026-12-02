@@ -1102,7 +1102,7 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 				yield* journal.append(entry.request, entry.value);
 			}
 			if (observed.state === "failed") {
-				return yield* failReplay(
+				const failed = yield* failReplay(
 					replay,
 					step,
 					stampSandboxExecutionError(pin.principal, {
@@ -1113,6 +1113,7 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 					}),
 					observed.error,
 				);
+				return payload.agent === undefined ? failed : { ...failed, agentCodeFailed: true as const };
 			}
 			if (observed.state === "checkpoint") {
 				if (!checkpointStore) {

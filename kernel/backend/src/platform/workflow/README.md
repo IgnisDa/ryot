@@ -43,7 +43,9 @@ activation. Every wake is an enqueue:
   takes effect even if the run then suspends after a failure. The interrupt is a deferred like any other.
 - A child's completion queues its parent's activation, whether or not the child was started detached.
 
-Crash recovery is the job worker's: an activation left running is queued again at startup. Each run
+Crash recovery is the job worker's: an activation left running is queued again at startup. An
+activation that fails for good, on its last attempt or its third crash, fails its execution as a run
+that died does, waking its parent and its waiters. Each run
 gets a fresh scope, so replays rebuild finalizers and compensations; a suspended run is abandoned, so
 its workflow finalizers do not run. A run that is still going when a deferred completes keeps going and
 sees the completion in the next activation. Completion publishes on `WorkflowExecutionNotifications`

@@ -6,6 +6,7 @@ import { Context, DateTime, Effect, Layer } from "effect";
 import { DatabaseSession } from "#platform/db/session";
 import type { DeferredCompletion } from "#platform/jobs/completion";
 import { user } from "#schema/tables/auth";
+import { plugin, sandboxProvider } from "#schema/tables/core";
 import { entityEnrichmentRequest as table } from "#schema/tables/enrichment";
 import { job } from "#schema/tables/jobs";
 
@@ -351,6 +352,30 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 					),
 				);
 			});
+			// Deleting an account cascades to its requests and those of its private plugins' providers, so they
+			// and the requests joined to them are cancelled first.
+			const cancelForAccount = Effect.fn("EnrichmentRequestsRepository.cancelForAccount")(
+				function* (userId: UserId) {
+					return yield* session.run((db) =>
+						db.execute<SettledEnrichmentRequest>(
+							sql`with doomed as (
+							select request.id from ${table} request
+							where request.state in ('queued', 'running', 'retrying')
+								and (request.scope_user_id = ${userId} or request.requester_user_id = ${userId}
+									or request.provider_id in (
+										select provider.id from ${sandboxProvider} provider
+										join ${plugin} owned on owned.id = provider.plugin_id
+										where owned.owner_user_id = ${userId}))
+						)
+						update ${table} set state = 'cancelled', completed_at = now(), payload = '{}'
+						where state in ('queued', 'running', 'retrying')
+							and (id in (select id from doomed) or joined_to in (select id from doomed))
+						returning id, completes`,
+							"objects",
+						),
+					);
+				},
+			);
 			const prune = Effect.fn("EnrichmentRequestsRepository.prune")(function* () {
 				yield* session.run((db) =>
 					db.execute(sql`delete from entity_enrichment_request where id in (
@@ -391,6 +416,7 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 				attachEntity,
 				ownsPopulation,
 				recordBaseCheck,
+				cancelForAccount,
 				latestTranslation,
 			};
 		}),

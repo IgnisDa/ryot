@@ -78,6 +78,12 @@ deferred (the `completes` target stored at admission) and notifies other waiters
 settled work completes its waiter at admission. Joining locks the joined request, so its settlement
 sees every request that joined it. The frequent cron fails at most 100 active requests per pass whose job no longer exists, such as one deleted with its account. Superseded terminal requests are pruned after 168 hours.
 
+Requests are deleted by cascade with their account or their private plugin. Account deletion first
+cancels, in its transaction, the active requests it would delete (those the account
+scopes or requested, and those of its private plugins' providers) with the requests joined to them,
+so their waiters fail instead of waiting. An inactive private plugin is not deleted while any of its
+providers' requests is active.
+
 ## Coordinated rollout
 
 The schema is shipped as a generated fresh baseline. Rebuild shipped and private plugin artifacts for the same release; mixed-release script replay is unsupported. Legacy imports follow the [server migration guide](../../../../../../apps/server/src/migrations/README.md). Restored dependencies start without a related-completion stamp and are rechecked lazily when a page asks for them interactively; see [backups](../../backups/README.md).

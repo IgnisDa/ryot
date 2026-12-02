@@ -1,19 +1,25 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
+import { badRequest } from "@ryot-app/contract/errors";
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { type Capability, CapabilityId } from "@ryot-app/contract/schema/capability";
 import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
+import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { assert } from "@ryot-app/testing/assert";
+import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, Layer } from "effect";
+import { Effect, Exit, Layer } from "effect";
 
+import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { realSandboxLayer } from "#modules/scripts/executions/real-sandbox.test-support";
+import { DatabaseSession } from "#platform/db/session";
+import { user } from "#schema/tables/auth";
 
 import { type AgentAccount, CapabilityCatalog } from "./catalog";
-import { prepareAgentExecution } from "./execution";
+import { agentExecutionResult, prepareAgentExecution } from "./execution";
 
 const capability = (id: string, readOnly: boolean, input: Capability["input"]): Capability => ({
 	input,
@@ -46,8 +52,16 @@ const account: AgentAccount = {
 		preferences: defaultUserPreferences,
 	},
 };
-const prepare = (code: string) =>
-	prepareAgentExecution(account, { code, key: "key", writes: { _tag: "caller" } });
+/** Prepares the code under its own key unless one is given; a key is recorded for the existing account. */
+const prepare = (code: string, key = code) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db
+				.insert(user)
+				.values({ name: "Agent", id: account.user.id, email: account.user.email })
+				.onConflictDoNothing(),
+		),
+	).pipe(Effect.andThen(prepareAgentExecution(account, { key, code, writes: { _tag: "caller" } })));
 
 const agentLayer = Layer.succeed(
 	CapabilityCatalog,
@@ -56,9 +70,60 @@ const agentLayer = Layer.succeed(
 		resolve: () => Effect.die("unused"),
 		list: () => Effect.succeed(capabilities),
 	}),
-).pipe(Layer.provideMerge(realSandboxLayer()), Layer.provide(BunCrypto.layerSecureRandom));
+).pipe(
+	Layer.provideMerge(IdempotencyKeys.layer),
+	Layer.provideMerge(realSandboxLayer()),
+	Layer.provide(BunCrypto.layerSecureRandom),
+);
 
 layer(agentLayer)((test) => {
+	test.effect(
+		"reports the code's own failure by kind and message and a sandbox failure whole",
+		() =>
+			Effect.gen(function* () {
+				const error = { kind: "timeout", phase: "execute", message: "Took too long" } as const;
+				const result = (agentCodeFailed: boolean) =>
+					agentExecutionResult(
+						"execution",
+						Exit.succeed({
+							error,
+							logs: [],
+							value: null,
+							status: "completed",
+							...(agentCodeFailed ? { agentCodeFailed } : {}),
+						}),
+					);
+				expect(yield* result(true)).toEqual({
+					truncated: false,
+					value: {
+						logs: [],
+						value: null,
+						executionId: "execution",
+						error: { kind: "timeout", message: "Took too long" },
+					},
+				});
+				expect(yield* result(false)).toEqual({
+					truncated: false,
+					value: { error, logs: [], value: null, executionId: "execution" },
+				});
+			}),
+	);
+
+	test.effect(
+		"refuses a key reused with different code",
+		() =>
+			Effect.gen(function* () {
+				const code = "return 1;";
+				expect((yield* prepare(code, "reused"))._tag).toBe("start");
+				expect((yield* prepare(code, "reused"))._tag).toBe("start");
+				assertExitFails(
+					yield* Effect.exit(prepare("return 2;", "reused")),
+					badRequest(kernelMessage("error.scripts.execution-key-reused")),
+				);
+			}),
+		testTimeout,
+	);
+
 	test.effect(
 		"compiles typed capability calls into the payload of a script-execution workflow",
 		() =>

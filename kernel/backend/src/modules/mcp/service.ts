@@ -195,11 +195,21 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 											confirm === null
 												? null
 												: {
+														// An approved write runs only while the confirming request's credential is still valid.
 														authorize: (write) =>
 															confirm(
 																`write-${write.index}`,
 																{ kind: "capability", capability: write.capability },
 																write.input,
+															).pipe(
+																Effect.tap((approved) =>
+																	approved
+																		? auth.resolveRequestCredential(
+																				new globalThis.Headers(headers),
+																				{ resource },
+																			)
+																		: Effect.void,
+																),
 															),
 													},
 									});

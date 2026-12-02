@@ -568,6 +568,36 @@ layer(Layer.mergeAll(BunServices.layer, isolatedDatabase), { excludeTestServices
 		);
 
 		test.effect(
+			"postgres: an activation that crashed the backend three times fails its execution and wakes its parent",
+			() =>
+				Effect.gen(function* () {
+					const id = yield* randomUuid;
+					const parentId = yield* Parent.executionId({ id });
+					const childId = yield* Child.executionId({ id: `${id}-child` });
+					yield* Effect.scoped(
+						Effect.gen(function* () {
+							yield* Parent.execute({ id }, { discard: true });
+							yield* untilResult(Child.poll(childId), "Suspended");
+						}).pipe(withEngine(postgresEngine())),
+					);
+					const sql = yield* PgClient.PgClient;
+					const activation = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({
+						executionId: childId,
+						workflowName: Child._tag,
+					}).pipe(Effect.orDie);
+					yield* sql`insert into job (id, kind, payload, status, attempts, max_attempts, crashes, priority, backoff_ms, max_backoff_ms)
+						values (${`crashed-${id}`}, 'workflow-activation', ${activation}::json, 'running', 1, 100, 2, 0, 1000, 1000)`.pipe(
+						Effect.orDie,
+					);
+					yield* Effect.gen(function* () {
+						const child = yield* complete(Child.poll(childId));
+						expect(Exit.isFailure(child) && Cause.hasDies(child.cause)).toBe(true);
+						expect(Exit.isFailure(yield* complete(Parent.poll(parentId)))).toBe(true);
+					}).pipe(withEngine(postgresEngine()));
+				}),
+		);
+
+		test.effect(
 			"postgres: a new process takes over an orphaned execution and fires its clock",
 			() =>
 				Effect.gen(function* () {

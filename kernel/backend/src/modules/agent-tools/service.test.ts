@@ -44,6 +44,7 @@ import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { AuthService, resolveTrustedAccount } from "#modules/accounts/auth/service";
+import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { PageAuthoringService } from "#modules/pages/authoring/service";
 import { PluginMessageRegistryLive } from "#modules/plugins/catalog/messages";
 import { OperationsService } from "#modules/plugins/operations/service";
@@ -60,7 +61,6 @@ import { SandboxCompiler } from "#modules/scripts/registry/compiler";
 import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { DeferredCompletions } from "#platform/jobs/completion";
-import { JobQueue } from "#platform/jobs/queue";
 import { TransientValues } from "#platform/transient-values";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import * as tables from "#schema/tables/combined";
@@ -69,7 +69,12 @@ import { makeAppConfigLayer, makeWorkflowActivityEngine } from "#testing/effect"
 import { CapabilityCatalog } from "./catalog";
 import { AgentDocs } from "./docs";
 import type { WriteGate } from "./execute";
-import { AgentCapabilityCallsLive, AgentWriteApprovals, type AgentWrites } from "./execution";
+import {
+	AgentCapabilityCallsLive,
+	AgentWriteApprovals,
+	type AgentWrites,
+	declinedWrite,
+} from "./execution";
 import { KernelCapabilities } from "./kernel-capabilities";
 import { AgentToolsService } from "./service";
 
@@ -230,8 +235,8 @@ const servicesLayer = Layer.unwrap(
 ).pipe(Layer.provideMerge(Layer.effect(Recorded, Ref.make<readonly unknown[]>([]))));
 
 const executionInstance = WorkflowInstance.initial(ScriptExecutionWorkflow, "execution");
-/** How the next awaited write decision of an execution settles. */
-let decision: "approve" | "decline" = "approve";
+/** How the next awaited write decision of an execution settles: approved, or refused with this error. */
+let refusal: null | string = null;
 
 const executionLayer = Layer.mergeAll(
 	AgentCapabilityCallsLive,
@@ -239,15 +244,13 @@ const executionLayer = Layer.mergeAll(
 	Layer.succeed(
 		WorkflowEngine,
 		makeWorkflowActivityEngine(executionInstance, {
-			deferredResult: () =>
-				Effect.succeedSome(decision === "approve" ? Exit.void : Exit.fail("declined")),
+			deferredResult: () => Effect.succeedSome(refusal === null ? Exit.void : Exit.fail(refusal)),
 		}),
 	),
 ).pipe(
 	Layer.provideMerge(
 		Layer.mergeAll(
 			Layer.mock(SandboxCompiler)({}),
-			Layer.mock(JobQueue)({}),
 			Layer.mock(TransientValues)({}),
 			WorkflowExecutionNotifications.layer,
 			Layer.effect(
@@ -274,7 +277,13 @@ const registryLayer = AgentToolsService.layer.pipe(
 	Layer.provideMerge(KernelCapabilities.layer),
 	Layer.provideMerge(RyotQLService.layer),
 	Layer.provideMerge(
-		Layer.mergeAll(authLayer, servicesLayer, entitlementsLayer(["pro"]), PluginMessageRegistryLive),
+		Layer.mergeAll(
+			authLayer,
+			servicesLayer,
+			entitlementsLayer(["pro"]),
+			PluginMessageRegistryLive,
+			IdempotencyKeys.layer,
+		),
 	),
 	Layer.provideMerge(revisionDatabaseLayer),
 	Layer.provide(makeAppConfigLayer()),
@@ -626,7 +635,7 @@ layer(registryLayer)("agent tools", (test) => {
 				];
 				yield* bootstrapped;
 				const writes = { turnId: "turn", callId: "call", _tag: "assistant" as const };
-				decision = "approve";
+				refusal = null;
 				const approved = yield* execute(calls, writes);
 				expect(approved[0]).toEqual({
 					value: { committed, result: { accepted: { value: "read" } } },
@@ -667,7 +676,7 @@ layer(registryLayer)("agent tools", (test) => {
 						sourcePin: objectContaining({ revisionId: installed.revisionId }),
 					}),
 				);
-				decision = "decline";
+				refusal = declinedWrite;
 				const declined = yield* execute(calls, writes);
 				expect(declined[2]).toEqual({ error: "The user declined this change." });
 				expect(yield* Ref.get(yield* Recorded)).toContainEqual({
@@ -679,7 +688,7 @@ layer(registryLayer)("agent tools", (test) => {
 	);
 
 	test.effect(
-		"applies the caller's write policy to execute writes",
+		"applies the caller's write policy and refusals to execute writes",
 		() =>
 			Effect.gen(function* () {
 				yield* installRevisionPackage(registryPackage("access-owner"), owner);
@@ -701,10 +710,16 @@ layer(registryLayer)("agent tools", (test) => {
 				expect(yield* execute(calls, { _tag: "approve" })).toEqual([
 					{ value: { committed, result: { accepted: { value: "write" } } } },
 				]);
-				decision = "approve";
+				refusal = null;
 				expect(yield* execute(calls, { _tag: "caller" })).toEqual([
 					{ value: { committed, result: { accepted: { value: "write" } } } },
 				]);
+				yield* Ref.set(yield* Recorded, []);
+				refusal = "Authentication required.";
+				expect(yield* execute(calls, { _tag: "caller" })).toEqual([
+					{ error: "Authentication required." },
+				]);
+				expect(yield* Ref.get(yield* Recorded)).toEqual([]);
 			}),
 		testTimeout,
 	);

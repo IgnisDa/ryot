@@ -20,8 +20,9 @@ write: sessionful protocols send an `elicitation/create` request inline, and 202
 `requestState`. `execute` runs its code as a script-execution workflow under the idempotency key
 `mcp:<requestState>`, which waits on a durable deferred for each write; the client's retry carries the
 state, finds the same execution waiting at the write and completes its deferred with the client's
-answer. A write left unanswered for 30 minutes is declined. Only `accept` approves. Clients without
-elicitation cannot write with `confirm` access.
+answer. Only `accept` approves, and only while the answering request's credential still resolves:
+otherwise the write is refused with the credential's error. An unanswered write waits with its
+execution. Clients without elicitation cannot write with `confirm` access.
 
 Each authorization identity (user, access class, write access, credential and originating OAuth
 session) owns a separate Effect MCP server and session store. Request headers reach handlers through MCP middleware;

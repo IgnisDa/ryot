@@ -1453,6 +1453,26 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 										)
 										.where(eq(schema.sandboxProvider.pluginId, schema.plugin.id)),
 								),
+								// Deleting the plugin deletes its requests, so it waits for their waiters to hear they settled.
+								notExists(
+									db
+										.select({ id: schema.entityEnrichmentRequest.id })
+										.from(schema.entityEnrichmentRequest)
+										.innerJoin(
+											schema.sandboxProvider,
+											eq(schema.entityEnrichmentRequest.providerId, schema.sandboxProvider.id),
+										)
+										.where(
+											and(
+												eq(schema.sandboxProvider.pluginId, schema.plugin.id),
+												inArray(schema.entityEnrichmentRequest.state, [
+													"queued",
+													"running",
+													"retrying",
+												]),
+											),
+										),
+								),
 							),
 						)
 						.orderBy(asc(schema.plugin.id))

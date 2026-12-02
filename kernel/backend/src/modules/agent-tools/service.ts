@@ -24,12 +24,14 @@ import type { Headers as PlatformHeaders } from "effect/http";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { AuthService } from "#modules/accounts/auth/service";
+import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { PageAuthoringService } from "#modules/pages/authoring/service";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { SandboxCompiler } from "#modules/scripts/registry/compiler";
 import { DatabaseSession } from "#platform/db/session";
 import { DeferredCompletions } from "#platform/jobs/completion";
+import { MessageRegistry } from "#platform/messages";
 import {
 	defaultResultByteBudget,
 	minimumResultByteBudget,
@@ -43,11 +45,13 @@ import {
 
 import { type AgentAccount, CapabilityCatalog, capabilityNamespaces } from "./catalog";
 import { AgentDocs, listAgentDocs, readAgentDocs } from "./docs";
-import type { WriteGate } from "./execute";
+import { AgentRunSuspended, type WriteGate } from "./execute";
 import {
 	agentExecutionResult,
 	agentWriteDecision,
 	type AgentWrites,
+	declinedWrite,
+	pendingWriteKey,
 	prepareAgentExecution,
 	readPendingWrite,
 } from "./execution";
@@ -158,6 +162,8 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 			const session = yield* DatabaseSession;
 			const transient = yield* TransientValues;
 			const completions = yield* DeferredCompletions;
+			const messages = yield* MessageRegistry;
+			const keys = yield* IdempotencyKeys;
 			const notifications = yield* WorkflowExecutionNotifications;
 			const validateForAccount = Effect.fn("AgentToolsService.validate")(function* (
 				account: AgentAccount,
@@ -187,6 +193,8 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				prepareAgentExecution(account, { key, code, writes }).pipe(
 					Effect.provideService(CapabilityCatalog, catalog),
 					Effect.provideService(SandboxCompiler, compiler),
+					Effect.provideService(IdempotencyKeys, keys),
+					Effect.provideService(DatabaseSession, session),
 				);
 			// Runs the code's workflow and waits for its result, confirming each write it waits on with the gate.
 			const execute = Effect.fn("AgentToolsService.execute")(function* (
@@ -236,11 +244,17 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					if (write === null || invocation.confirm === null) {
 						return yield* Effect.die("A write waits for a caller that cannot confirm it");
 					}
-					const approved = yield* invocation.confirm.authorize(write);
+					const refusal = yield* invocation.confirm.authorize(write).pipe(
+						Effect.map((approved) => (approved ? null : declinedWrite)),
+						Effect.catchIf(
+							(error) => !(error instanceof AgentRunSuspended),
+							(error) => messages.errorForModel(error).pipe(Effect.orDie),
+						),
+					);
 					yield* session.transaction(
-						completions.complete(
-							agentWriteDecision(executionId, write.index),
-							approved ? null : "declined",
+						Effect.andThen(
+							completions.complete(agentWriteDecision(executionId, write.index), refusal),
+							transient.remove(pendingWriteKey(executionId)),
 						),
 					);
 					answered = write.index;

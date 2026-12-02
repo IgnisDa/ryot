@@ -1816,6 +1816,7 @@
 	"error.sandbox.page-write-access-required": "Esta página precisa de permissão para fazer alterações.",
 	"error.sandbox.unavailable-operation": "Esta operação não está disponível aqui.",
 	"error.scripts.context-invalid": "O contexto do script não é JSON válido ou é grande demais.",
+	"error.scripts.execution-key-reused": "Esta chave de solicitação já foi usada com entradas ou permissões diferentes.",
 	"error.scripts.job-not-found": "Esta tarefa não foi encontrada.",
 	"error.scripts.not-found": "Este script não foi encontrado.",
 	"error.scripts.source-too-large": "O script excede o limite de {maxBytes, number} bytes.",

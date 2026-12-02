@@ -3,6 +3,7 @@ import { Layer } from "effect";
 import { AuthServiceLive } from "#modules/accounts/auth/layer";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { PageAuthoringServiceLive } from "#modules/pages/authoring/layer";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { OperationsServiceLive } from "#modules/plugins/operations/layer";
@@ -46,6 +47,7 @@ export const AgentToolsServiceLive = AgentToolsService.layer.pipe(
 			PageAuthoringServiceLive,
 			CapabilityCatalogLive,
 			SandboxCompiler.layer,
+			IdempotencyKeys.layer,
 		),
 	),
 );

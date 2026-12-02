@@ -54,10 +54,11 @@ type Run = JobContext & { readonly value: string };
 const startWorker = <E>(
 	kind: JobKind<typeof Payload>,
 	run: (payload: typeof Payload.Type, context: JobContext) => Effect.Effect<void, E>,
+	failed?: (payload: typeof Payload.Type, error: string) => Effect.Effect<void>,
 ) =>
 	Layer.build(
 		JobWorkerLive.pipe(
-			Layer.provide(registerJobHandler(kind, run)),
+			Layer.provide(registerJobHandler(kind, run, failed)),
 			Layer.provide(JobHandlers.layer),
 		),
 	);
@@ -261,10 +262,16 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 				);
 				yield* queue.enqueue(kind, { value: "new" }, { key: "same" });
 				const { runs, record } = yield* recorder;
-				yield* startWorker(kind, (payload, context) =>
-					record(payload, context).pipe(Effect.andThen(Effect.never)),
+				const failures: Array<{ readonly value: string; readonly error: string }> = [];
+				yield* startWorker(
+					kind,
+					(payload, context) => record(payload, context).pipe(Effect.andThen(Effect.never)),
+					(payload, error) => Effect.sync(() => failures.push({ error, value: payload.value })),
 				);
 				expect((yield* nextRun(runs)).value).toBe("new");
+				expect(failures).toEqual([
+					{ value: "exhausted", error: "Interrupted by backend shutdown 3 times" },
+				]);
 				const rows = yield* rowsOf(kind);
 				expect(rows).toHaveLength(2);
 				expect(rows.find((row) => row.id === "exhausted-at-startup")).toMatchObject({
