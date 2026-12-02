@@ -148,13 +148,13 @@ export const RunKeyEntity = Schema.Struct({
 });
 export type RunKeyEntity = typeof RunKeyEntity.Type;
 
-const DataSubmission = Schema.Struct({
+const Submission = Schema.Struct({
 	runId: Schema.String,
 	uploadTokenHashes: Schema.Array(Schema.String),
 });
 
-const dataSubmissionKey = (integrationId: null | IntegrationId, key: string) =>
-	`data-import:${stableStringify([integrationId, key])}`;
+const submissionKey = (integrationId: null | IntegrationId, key: string) =>
+	`import-submission:${stableStringify([integrationId, key])}`;
 
 const owned = (scope: IngestionScope) =>
 	and(eq(schema.importRun.id, scope.runId), eq(schema.importRun.userId, scope.userId));
@@ -363,6 +363,82 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				},
 			);
 
+			/**
+			 * Claims a submission key for `runId`, or answers the run and request digest that already
+			 * claimed it. A retried upload of the same request adds its upload token to the claim.
+			 */
+			const claimSubmission = Effect.fn("ImportsRepository.claimSubmission")(function* (input: {
+				key: string;
+				userId: UserId;
+				digest: string;
+				runId: ImportRunId;
+				uploadTokenHash: null | string;
+				integrationId: null | IntegrationId;
+			}) {
+				const key = submissionKey(input.integrationId, input.key);
+				const [claim] = yield* database.run((db) =>
+					db
+						.insert(schema.idempotencyKey)
+						.values({
+							key,
+							userId: input.userId,
+							fingerprint: input.digest,
+							response: {
+								runId: input.runId,
+								uploadTokenHashes: input.uploadTokenHash === null ? [] : [input.uploadTokenHash],
+							},
+						})
+						.onConflictDoNothing()
+						.returning({ key: schema.idempotencyKey.key }),
+				);
+				if (claim) {
+					return null;
+				}
+				const [existing] = yield* database.run((db) =>
+					db
+						.select({
+							response: schema.idempotencyKey.response,
+							fingerprint: schema.idempotencyKey.fingerprint,
+						})
+						.from(schema.idempotencyKey)
+						.where(
+							and(
+								eq(schema.idempotencyKey.userId, input.userId),
+								eq(schema.idempotencyKey.key, key),
+							),
+						)
+						.limit(1),
+				);
+				if (!existing) {
+					return yield* new DbError({ message: "Submission claim is unavailable" });
+				}
+				const submission = yield* decodeItem(Submission)(existing.response);
+				const { uploadTokenHash } = input;
+				if (
+					existing.fingerprint === input.digest &&
+					uploadTokenHash !== null &&
+					!submission.uploadTokenHashes.includes(uploadTokenHash)
+				) {
+					yield* database.run((db) =>
+						db
+							.update(schema.idempotencyKey)
+							.set({
+								response: {
+									...submission,
+									uploadTokenHashes: [...submission.uploadTokenHashes, uploadTokenHash],
+								},
+							})
+							.where(
+								and(
+									eq(schema.idempotencyKey.userId, input.userId),
+									eq(schema.idempotencyKey.key, key),
+								),
+							),
+					);
+				}
+				return { digest: existing.fingerprint, runId: ImportRunId.make(submission.runId) };
+			});
+
 			const admitDataSubmission = Effect.fn("ImportsRepository.admitDataSubmission")(
 				function* (input: {
 					userId: UserId;
@@ -381,71 +457,16 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					});
 					const runId = input.runId;
 					if (input.submissionKey !== null) {
-						const key = dataSubmissionKey(input.integrationId, input.submissionKey);
-						const [claim] = yield* database.run((db) =>
-							db
-								.insert(schema.idempotencyKey)
-								.values({
-									key,
-									userId: input.userId,
-									fingerprint: input.digest,
-									response: {
-										runId,
-										uploadTokenHashes:
-											input.uploadTokenHash === null ? [] : [input.uploadTokenHash],
-									},
-								})
-								.onConflictDoNothing()
-								.returning({ key: schema.idempotencyKey.key }),
-						);
-						if (!claim) {
-							const [existing] = yield* database.run((db) =>
-								db
-									.select({
-										response: schema.idempotencyKey.response,
-										fingerprint: schema.idempotencyKey.fingerprint,
-									})
-									.from(schema.idempotencyKey)
-									.where(
-										and(
-											eq(schema.idempotencyKey.userId, input.userId),
-											eq(schema.idempotencyKey.key, key),
-										),
-									)
-									.limit(1),
-							);
-							if (!existing) {
-								return yield* new DbError({ message: "Submission claim is unavailable" });
-							}
-							const submission = yield* decodeItem(DataSubmission)(existing.response);
-							const { uploadTokenHash } = input;
-							if (
-								existing.fingerprint === input.digest &&
-								uploadTokenHash !== null &&
-								!submission.uploadTokenHashes.includes(uploadTokenHash)
-							) {
-								yield* database.run((db) =>
-									db
-										.update(schema.idempotencyKey)
-										.set({
-											response: {
-												...submission,
-												uploadTokenHashes: [...submission.uploadTokenHashes, uploadTokenHash],
-											},
-										})
-										.where(
-											and(
-												eq(schema.idempotencyKey.userId, input.userId),
-												eq(schema.idempotencyKey.key, key),
-											),
-										),
-								);
-							}
-							return {
-								created: false,
-								digest: existing.fingerprint,
-								runId: ImportRunId.make(submission.runId),
-							};
+						const claimed = yield* claimSubmission({
+							runId,
+							digest: input.digest,
+							userId: input.userId,
+							key: input.submissionKey,
+							integrationId: input.integrationId,
+							uploadTokenHash: input.uploadTokenHash,
+						});
+						if (claimed !== null) {
+							return { ...claimed, created: false };
 						}
 					}
 					yield* database.run((db) =>
@@ -486,7 +507,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 							.where(
 								and(
 									eq(schema.idempotencyKey.userId, input.userId),
-									eq(schema.idempotencyKey.key, dataSubmissionKey(null, input.key)),
+									eq(schema.idempotencyKey.key, submissionKey(null, input.key)),
 								),
 							)
 							.limit(1),
@@ -494,7 +515,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					if (!row) {
 						return null;
 					}
-					const submission = yield* decodeItem(DataSubmission)(row.response);
+					const submission = yield* decodeItem(Submission)(row.response);
 					return submission.uploadTokenHashes.includes(input.uploadTokenHash)
 						? ImportRunId.make(submission.runId)
 						: null;
@@ -2042,7 +2063,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 						.where(
 							and(
 								eq(schema.idempotencyKey.userId, scope.userId),
-								sql`${schema.idempotencyKey.key} like 'data-import:%'`,
+								sql`${schema.idempotencyKey.key} like 'import-submission:%'`,
 								sql`${schema.idempotencyKey.response}->>'runId' = ${scope.runId}`,
 							),
 						),
@@ -2198,6 +2219,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				expireBlocked,
 				rejectBlocked,
 				deleteRunById,
+				recordRunKeys,
 				abortAdmission,
 				getBatchIssues,
 				reservePayload,
@@ -2206,6 +2228,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				sealCollection,
 				startIngestion,
 				releaseBlocked,
+				runKeyEntities,
 				listCleanupPins,
 				cancelIngestion,
 				settleIngestion,
@@ -2213,14 +2236,13 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				createManualRun,
 				getStagingOwner,
 				hasStartedBatch,
+				claimSubmission,
 				finishActivities,
 				listRecoveryRuns,
 				createBlockedRun,
 				storeBatchResult,
 				startPayloadWrite,
 				stopPayloadWrites,
-				recordRunKeys,
-				runKeyEntities,
 				recordedOutcomeIds,
 				getPreparedRelease,
 				isIngestionApplied,

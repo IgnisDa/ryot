@@ -202,9 +202,9 @@ const makeServiceLayer = (options: {
 										{ method: "admitWebhook", input: { webhook, integration, failureReason } },
 									]).pipe(
 										Effect.as({
+											created: true,
 											userId: integration.userId,
 											runId: makeRun("completed").id,
-											accountUserId: integration.userId,
 										}),
 									),
 								...dependencies.ingestion,

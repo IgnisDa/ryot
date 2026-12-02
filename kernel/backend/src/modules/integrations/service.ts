@@ -4,7 +4,10 @@ import {
 	dataJsonIntegrationSettingsSchema,
 	dataJsonSource,
 } from "@ryot-app/contract/modules/imports/data-json";
-import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
+import {
+	ImportConflictError,
+	type ImportRunFailureReason,
+} from "@ryot-app/contract/modules/imports/schemas";
 import {
 	type CreateIntegrationBody,
 	INTEGRATION_LIMITS,
@@ -532,31 +535,43 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				} else if (registered?.entitlement && !(yield* entitlements.has(registered.entitlement))) {
 					failureReason = entitlementRequiredReason(registered.entitlement);
 				}
-				const scope = yield* ingestion
+				const admitted = yield* ingestion
 					.admitWebhook(
 						integration,
-						{ rawBody: input.rawBody, contentType: input.contentType },
+						{
+							rawBody: input.rawBody,
+							contentType: input.contentType,
+							submissionKey: input.submissionKey,
+						},
 						failureReason,
 					)
 					.pipe(
-						Effect.tapError((error) =>
-							Effect.logError("Integration webhook admission failed", {
-								integrationId,
-								...(error instanceof DbError
-									? { code: error.code, constraint: error.constraint }
-									: {}),
-							}),
-						),
-						Effect.mapError(
-							() =>
-								new IntegrationRequestError({
-									reason: { code: "queue-unavailable", operation: "integration-webhook-admission" },
-								}),
+						Effect.catchIf(
+							(error) => !(error instanceof ImportConflictError),
+							(error) =>
+								Effect.logError("Integration webhook admission failed", {
+									integrationId,
+									...(error instanceof DbError
+										? { code: error.code, constraint: error.constraint }
+										: {}),
+								}).pipe(
+									Effect.andThen(
+										Effect.fail(
+											new IntegrationRequestError({
+												reason: {
+													code: "queue-unavailable",
+													operation: "integration-webhook-admission",
+												},
+											}),
+										),
+									),
+								),
 						),
 					);
+				const scope = { runId: admitted.runId, userId: admitted.userId };
 				const run = { id: scope.runId };
 
-				if (failureReason || !registered) {
+				if (!admitted.created || failureReason || !registered) {
 					return { runId: run.id };
 				}
 

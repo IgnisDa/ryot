@@ -5,7 +5,10 @@ import type {
 	IngestionIssue,
 	IngestionScope,
 } from "@ryot-app/contract/modules/imports/ingestion";
-import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
+import {
+	ImportConflictError,
+	type ImportRunFailureReason,
+} from "@ryot-app/contract/modules/imports/schemas";
 import type { IntegrationSnapshot } from "@ryot-app/contract/modules/integrations/schemas";
 import { resolveStoredPluginUserSettings } from "@ryot-app/contract/modules/plugins/user-settings";
 import { ImportRunId, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
@@ -46,6 +49,12 @@ export type IntegrationIngestionSource = {
 	IntegrationSnapshot,
 	"id" | "lot" | "provider" | "minimumProgress" | "maximumProgress" | "providerSpecifics"
 >;
+
+/** Rolls back a delivery's run when its submission key already names another run. */
+class SubmissionClaimed extends Schema.TaggedError<
+	SubmissionClaimed,
+	{ readonly brand: unique symbol }
+>()("SubmissionClaimed", { runId: ImportRunId, digest: Schema.String }) {}
 
 export class IntegrationConfirmationError extends Schema.TaggedError<
 	IntegrationConfirmationError,
@@ -399,9 +408,17 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				}
 				return released;
 			});
+			/**
+			 * Creates a delivery's run and captures its envelope. A delivery with a submission key that
+			 * already names a run answers that run, `created: false`, or a conflict for another request.
+			 */
 			const admitWebhook = Effect.fn("IntegrationIngestion.admitWebhook")(function* (
 				integration: IntegrationIngestionSource,
-				webhook: { readonly rawBody: string; readonly contentType: string },
+				webhook: {
+					readonly rawBody: string;
+					readonly contentType: string;
+					readonly submissionKey?: string | undefined;
+				},
 				failureReason?: ImportRunFailureReason,
 			) {
 				yield* admission.currentAccount(integration.userId);
@@ -418,38 +435,66 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 								})
 								.pipe(Effect.catchTag("IngestionReadinessError", () => Effect.succeed(null)))
 						: null;
-				const runId = yield* database.transaction(
-					Effect.gen(function* () {
-						yield* admission.admitAccount(integration.userId);
-						const createdRunId = yield* repository.createBlockedRun({
-							acceptedAt,
-							userId: integration.userId,
-							source: integration.provider,
-							integrationId: integration.id,
-							blockReasons: evaluated?.readiness.blockReasons ?? [],
-							pluginInstallationId: integration.pluginInstallationId,
-							inputSummary: {
-								lot: integration.lot,
+				const digest = sha256Base64Url(stableStringify([webhook.contentType, webhook.rawBody]));
+				const admitted = yield* database
+					.transaction(
+						Effect.gen(function* () {
+							yield* admission.admitAccount(integration.userId);
+							const createdRunId = yield* repository.createBlockedRun({
+								acceptedAt,
+								userId: integration.userId,
+								source: integration.provider,
 								integrationId: integration.id,
-								provider: integration.provider,
-							},
-						});
-						if (failureReason) {
-							yield* repository.rejectBlocked({
-								failureReason,
-								finishedAt: acceptedAt,
-								scope: { runId: createdRunId, userId: integration.userId },
+								blockReasons: evaluated?.readiness.blockReasons ?? [],
+								pluginInstallationId: integration.pluginInstallationId,
+								inputSummary: {
+									lot: integration.lot,
+									integrationId: integration.id,
+									provider: integration.provider,
+								},
 							});
-						}
-						return createdRunId;
-					}),
-				);
-				const scope = { runId, userId: integration.userId };
-				if (failureReason) {
-					return scope;
+							if (webhook.submissionKey !== undefined) {
+								const claimed = yield* repository.claimSubmission({
+									digest,
+									runId: createdRunId,
+									uploadTokenHash: null,
+									userId: integration.userId,
+									key: webhook.submissionKey,
+									integrationId: integration.id,
+								});
+								if (claimed !== null) {
+									return yield* new SubmissionClaimed(claimed);
+								}
+							}
+							if (failureReason) {
+								yield* repository.rejectBlocked({
+									failureReason,
+									finishedAt: acceptedAt,
+									scope: { runId: createdRunId, userId: integration.userId },
+								});
+							}
+							return { created: true, runId: createdRunId };
+						}),
+					)
+					.pipe(
+						Effect.catchTag("SubmissionClaimed", (claimed) =>
+							claimed.digest === digest
+								? Effect.succeed({ created: false, runId: claimed.runId })
+								: Effect.fail(
+										new ImportConflictError({
+											reason: { runId: claimed.runId, code: "submission-key-conflict" },
+										}),
+									),
+						),
+					);
+				const scope = { runId: admitted.runId, userId: integration.userId };
+				if (admitted.created && !failureReason) {
+					yield* states.storeEnvelope(scope, {
+						rawBody: webhook.rawBody,
+						contentType: webhook.contentType,
+					});
 				}
-				yield* states.storeEnvelope(scope, webhook);
-				return scope;
+				return { ...scope, created: admitted.created };
 			});
 			const expire = Effect.fn("IntegrationIngestion.expire")(function* (scope: IngestionScope) {
 				const expired = yield* repository.expireBlocked({ scope, now: yield* DateTime.nowAsDate });
