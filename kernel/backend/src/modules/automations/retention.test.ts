@@ -229,7 +229,7 @@ describe("AutomationRetention", () => {
 								),
 							).toEqual([
 								{ id: "queued-run", historyPayload: payload, sandboxScriptId: "kernel-script" },
-								{ id: "recent-run", historyPayload: payload, sandboxScriptId: null },
+								{ id: "recent-run", sandboxScriptId: null, historyPayload: payload },
 								{ id: "unexpired-run", historyPayload: payload, sandboxScriptId: "kernel-script" },
 							]);
 							expect(yield* db.select().from(tables.automationTriggerRecipient)).toEqual([
