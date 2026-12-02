@@ -5,7 +5,18 @@ import { PgClient } from "@effect/sql-pg";
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { randomUuid } from "@ryot-app/testing/random";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Cause, Duration, Effect, Exit, Layer, Option, Predicate, Schedule, Schema } from "effect";
+import {
+	Cause,
+	Context,
+	Duration,
+	Effect,
+	Exit,
+	Layer,
+	Option,
+	Predicate,
+	Schedule,
+	Schema,
+} from "effect";
 import { DurableClock, DurableDeferred, Workflow } from "effect/workflow";
 import { layerMemory, type WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -66,6 +77,14 @@ const Hibernating = Workflow.make("EngineConformanceHibernating", {
 	suspendedRetrySchedule: retry,
 	payload: { id: Schema.String },
 	idempotencyKey: ({ id }) => id,
+});
+
+const Flaky = Workflow.make("EngineConformanceFlaky", {
+	success: Schema.String,
+	suspendedRetrySchedule: retry,
+	idempotencyKey: ({ id }) => id,
+	payload: { id: Schema.String, recovers: Schema.Boolean },
+	annotations: Context.make(Workflow.SuspendOnFailure, true),
 });
 
 const Ordered = Workflow.make("EngineConformanceOrdered", {
@@ -247,6 +266,18 @@ const countRun = (id: string, name: string) =>
 		}),
 	});
 
+const flakyRuns = new Set<string>();
+
+const flakyLive = implementWorkflow(Flaky, ({ id, recovers }) =>
+	Effect.suspend(() => {
+		if (recovers && flakyRuns.has(id)) {
+			return Effect.succeed("recovered");
+		}
+		flakyRuns.add(id);
+		return Effect.die("first run fails");
+	}),
+);
+
 const scopedLive = Layer.mergeAll(
 	implementWorkflow(Scoped, ({ id }) =>
 		Effect.gen(function* () {
@@ -292,6 +323,7 @@ const postgresEngine = () =>
 		twinLive,
 		scopedLive,
 		checkpointedLive,
+		flakyLive,
 	).pipe(Layer.provideMerge(runningPostgresWorkflowEngine), Layer.fresh);
 
 const engines = [
@@ -562,6 +594,29 @@ layer(Layer.mergeAll(BunServices.layer, isolatedDatabase), { excludeTestServices
 				yield* Hibernating.interrupt(executionId);
 				const exit = yield* complete(Hibernating.poll(executionId));
 				expect(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)).toBe(true);
+			}).pipe(withEngine(postgresEngine())),
+		);
+
+		test.effect("postgres: runs a run suspended after a failure again only when resumed", () =>
+			Effect.gen(function* () {
+				const id = yield* randomUuid;
+				const executionId = yield* Flaky.executionId({ id, recovers: true });
+				yield* Flaky.execute({ id, recovers: true }, { discard: true });
+				const suspended = yield* untilResult(Flaky.poll(executionId), "Suspended");
+				expect(suspended._tag === "Suspended" && suspended.failed).toBe(true);
+				yield* Flaky.resume(executionId);
+				expect(yield* complete(Flaky.poll(executionId))).toEqual(Exit.succeed("recovered"));
+			}).pipe(withEngine(postgresEngine())),
+		);
+
+		test.effect("postgres: an interrupt settles a run suspended after a failure", () =>
+			Effect.gen(function* () {
+				const id = yield* randomUuid;
+				const executionId = yield* Flaky.executionId({ id, recovers: false });
+				yield* Flaky.execute({ id, recovers: false }, { discard: true });
+				yield* untilResult(Flaky.poll(executionId), "Suspended");
+				yield* Flaky.interrupt(executionId);
+				expect(Exit.isFailure(yield* complete(Flaky.poll(executionId)))).toBe(true);
 			}).pipe(withEngine(postgresEngine())),
 		);
 

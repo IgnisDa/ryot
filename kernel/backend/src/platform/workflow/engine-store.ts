@@ -284,12 +284,12 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 				);
 			});
 
-			// A run suspended after a failure waits until something asks for it explicitly.
+			// Locks the row even when it has no failure, so a run settling into one at the same time waits.
 			const clearFailure = Effect.fnUntraced(function* (identity: WorkflowIdentity) {
 				yield* execute(
-					sql`update ${execution} set suspension = null
+					sql`update ${execution} set suspension = nullif(suspension, 'failed')
 						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}
-							and status = 'active' and suspension = 'failed'`,
+							and status = 'active'`,
 				);
 			});
 

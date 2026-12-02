@@ -36,9 +36,12 @@ activation. Every wake is an enqueue:
   cache if it awaits it later.
 - A durable clock writes its step. A run that suspends queues its next activation at its earliest unfired
   clock, and an activation fires the clocks due by the database's time before it runs. A wake queued for
-  an earlier time moves the queued activation forward.
+  an earlier time moves the queued activation forward, unless that activation is waiting out a failed
+  attempt's backoff.
 - A run suspended after a failure wakes only on `resume` or an interrupt, which clear the failure and
-  queue an activation. The interrupt is a deferred like any other.
+  queue an activation. A `resume` during the run, or an interrupt recorded before the next activation,
+  takes effect even if the run then suspends after a failure. The interrupt is a deferred like any other.
+- A child's completion queues its parent's activation, whether or not the child was started detached.
 
 Crash recovery is the job worker's: an activation left running is queued again at startup. Each run
 gets a fresh scope, so replays rebuild finalizers and compensations; a suspended run is abandoned, so
@@ -46,9 +49,10 @@ its workflow finalizers do not run. A run that is still going when a deferred co
 sees the completion in the next activation. Completion publishes on `WorkflowExecutionNotifications`
 for waiters outside the engine.
 
-`awaitJob(kind, payload, options)` (`await-job.ts`) waits on a job: an activity queues the job with a
-`completes` target naming a durable deferred, and the workflow awaits that deferred. The job settles it
-for good on success or after its last attempt, and the workflow fails with `JobFailed` in the second case.
+`awaitJob(kind, payload, options)` (`await-job.ts`) waits on a job: the workflow body queues the job
+with a `completes` target naming a durable deferred, unless the deferred is already recorded, and awaits
+that deferred. The job settles it for good on success or after its last attempt, and the workflow fails
+with `JobFailed` in the second case. The job's ID must be unique to the wait.
 
 Long executions run each chunk of work under `inWorkflowStepScope`, then call `forgetWorkflowSteps` once
 something durable lets a replay skip that chunk. The chunk's activities leave storage and memory, so

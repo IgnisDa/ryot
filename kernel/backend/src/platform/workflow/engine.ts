@@ -117,6 +117,7 @@ type Activation = {
 	checkpoint: unknown;
 	interrupted: boolean;
 	account: null | UserId;
+	resumeRequested: boolean;
 	interruptedUnsafe: boolean;
 	readonly codecs: WorkflowCodecs;
 	readonly identity: WorkflowIdentity;
@@ -217,6 +218,10 @@ export const makePostgresWorkflowEngine = Effect.gen(function* () {
 			yield* ownTransaction(
 				Effect.gen(function* () {
 					yield* store.suspend(identity, failed ? "failed" : "waiting");
+					// A resume during the run is seen here, or waits for this row lock and then clears the failure.
+					if (failed && activation.resumeRequested) {
+						yield* store.clearFailure(identity);
+					}
 					const fireAt = failed ? null : yield* store.nextClock(identity);
 					if (fireAt !== null) {
 						yield* wake(identity, fireAt);
@@ -272,7 +277,7 @@ export const makePostgresWorkflowEngine = Effect.gen(function* () {
 			Effect.provideService(WorkflowInstance, instance),
 			Effect.provideService(WorkflowEngine, engine),
 			Effect.provideService(WorkflowAdmissionAccount, undefined),
-			// A body woken by a job outlives it; the execution's own account check guards its writes.
+			// The body works for its execution, not its activation job; the execution's account check guards its writes.
 			Effect.provideService(CurrentJobId, null),
 			Effect.provideService(WorkflowCheckpoint, {
 				load: Effect.sync(() => activation.checkpoint),
@@ -316,17 +321,22 @@ export const makePostgresWorkflowEngine = Effect.gen(function* () {
 	// The activation job's handler. Crash recovery is the job worker's: a running activation is queued
 	// again at startup.
 	const activate = Effect.fnUntraced(function* (identity: WorkflowIdentity) {
-		const registration = workflows.get(identity.workflowName);
-		if (!registration?.codecs) {
-			return yield* Effect.die(`Workflow ${identity.workflowName} is not registered`);
-		}
 		const row = yield* own(store.find(identity));
-		if (row?.status !== "active" || row.suspension === "failed" || row.payload === null) {
+		if (row?.status !== "active" || row.payload === null) {
 			return yield* Effect.void;
 		}
+		const registration = workflows.get(identity.workflowName);
+		const payload =
+			registration?.codecs === undefined
+				? Option.none()
+				: yield* Effect.option(registration.codecs.decodePayload(row.payload));
+		if (registration?.codecs === undefined || Option.isNone(payload)) {
+			// No later attempt could run it either.
+			return yield* Effect.logWarning("workflow activation cannot load its execution").pipe(
+				Effect.annotateLogs(identity),
+			);
+		}
 		yield* own(store.fireDueClocks(identity, yield* encodeExit(Exit.void)));
-		const steps = yield* own(store.steps(identity));
-		const payload = yield* registration.codecs.decodePayload(row.payload).pipe(Effect.orDie);
 		// Parent of the run's scope. A suspended run is abandoned, so closing it skips its finalizers.
 		const scope = Scope.makeUnsafe();
 		const activation: Activation = {
@@ -334,6 +344,7 @@ export const makePostgresWorkflowEngine = Effect.gen(function* () {
 			interrupted: false,
 			deferreds: new Map(),
 			activities: new Map(),
+			resumeRequested: false,
 			interruptedUnsafe: false,
 			checkpoint: row.checkpoint,
 			account: row.accountUserId,
@@ -342,23 +353,28 @@ export const makePostgresWorkflowEngine = Effect.gen(function* () {
 				scope: Scope.forkUnsafe(scope),
 			}),
 		};
-		yield* loadSteps(activation, steps);
+		yield* loadSteps(activation, yield* own(store.steps(identity)));
+		// A run suspended after a failure waits for `resume` or an interrupt.
+		if (row.suspension === "failed" && !activation.interrupted) {
+			return yield* Scope.close(scope, Exit.void);
+		}
 		const key = keyOf(identity);
 		running.set(key, activation);
-		const result = yield* runActivation(activation, registration, payload).pipe(
-			Effect.ensuring(Effect.sync(() => running.delete(key))),
-			Effect.onExit((exit) => {
-				activation.instance.abandoned ||= Exit.isSuccess(exit) && exit.value._tag === "Suspended";
-				return Scope.close(scope, Exit.void);
-			}),
-		);
-		return yield* settle(
-			activation,
-			row.parentWorkflowName !== null && row.parentExecutionId !== null
-				? { executionId: row.parentExecutionId, workflowName: row.parentWorkflowName }
-				: undefined,
-			result,
-		);
+		return yield* Effect.gen(function* () {
+			const result = yield* runActivation(activation, registration, payload.value).pipe(
+				Effect.onExit((exit) => {
+					activation.instance.abandoned ||= Exit.isSuccess(exit) && exit.value._tag === "Suspended";
+					return Scope.close(scope, Exit.void);
+				}),
+			);
+			yield* settle(
+				activation,
+				row.parentWorkflowName !== null && row.parentExecutionId !== null
+					? { executionId: row.parentExecutionId, workflowName: row.parentWorkflowName }
+					: undefined,
+				result,
+			);
+		}).pipe(Effect.ensuring(Effect.sync(() => running.delete(key))));
 	});
 
 	const deferredDone = Effect.fnUntraced(function* (options: {
@@ -544,15 +560,21 @@ export const makePostgresWorkflowEngine = Effect.gen(function* () {
 			interrupt(workflow, executionId, [InterruptUnsafeSignal, InterruptSignal]),
 
 		resume: (workflow, executionId) =>
-			ownTransaction(
-				Effect.gen(function* () {
-					const identity = { executionId, workflowName: workflow._tag };
-					if ((yield* store.find(identity))?.status === "active") {
-						yield* store.clearFailure(identity);
-						yield* wake(identity);
-					}
-				}),
-			),
+			Effect.suspend(() => {
+				const identity = { executionId, workflowName: workflow._tag };
+				const activation = running.get(keyOf(identity));
+				if (activation) {
+					activation.resumeRequested = true;
+				}
+				return ownTransaction(
+					Effect.gen(function* () {
+						if ((yield* store.find(identity))?.status === "active") {
+							yield* store.clearFailure(identity);
+							yield* wake(identity);
+						}
+					}),
+				);
+			}),
 
 		activityExecute: Effect.fnUntraced(function* (activity, attempt) {
 			const instance = yield* WorkflowInstance;

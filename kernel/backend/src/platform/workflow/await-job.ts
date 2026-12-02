@@ -1,7 +1,7 @@
 import { unknownToMessage } from "@ryot-app/contract/errors";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { DurableDeferred } from "effect/workflow";
-import { WorkflowInstance } from "effect/workflow/WorkflowEngine";
+import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { DatabaseSession } from "#platform/db/session";
 import {
@@ -11,9 +11,10 @@ import {
 	JobQueue,
 } from "#platform/jobs/queue";
 
-import { makeActivity, WorkflowStepScope } from "./scope";
+import { WorkflowStepScope } from "./scope";
 
 type AwaitJobOptions<E = never, R = never> = Omit<EnqueueOptions, "id" | "key" | "completes"> & {
+	/** Unique to this wait: a job already holding the ID completes nothing for it. */
 	readonly id: string;
 	/** Runs in the transaction that queues the job, so a failure queues nothing. */
 	readonly admit?: Effect.Effect<void, E, R>;
@@ -26,8 +27,9 @@ export class JobFailed extends Schema.TaggedError<JobFailed, { readonly brand: u
 ) {}
 
 /**
- * Queues a job once and suspends the workflow until the job settles for good. The job completes a
- * durable deferred in the transaction that settles it, which wakes the workflow.
+ * Queues a job and suspends the workflow until the job settles for good. The job completes a durable
+ * deferred in the transaction that settles it, which wakes the workflow; a body that runs again after
+ * that finds the deferred and queues nothing.
  */
 export const awaitJob = Effect.fnUntraced(function* <
 	Payload extends JobPayloadSchema,
@@ -36,15 +38,14 @@ export const awaitJob = Effect.fnUntraced(function* <
 >(kind: JobKind<Payload>, payload: Payload["Type"], { admit, ...options }: AwaitJobOptions<E, R>) {
 	const session = yield* DatabaseSession;
 	const jobs = yield* JobQueue;
+	const engine = yield* WorkflowEngine;
 	const instance = yield* WorkflowInstance;
 	const deferred = DurableDeferred.make(
 		`${yield* WorkflowStepScope}job/${kind.name}/${options.id}`,
 		{ error: Schema.String },
 	);
-	yield* makeActivity({
-		error: JobFailed,
-		name: `queue-job/${kind.name}/${options.id}`,
-		execute: session
+	if (Option.isNone(yield* engine.deferredResult(deferred))) {
+		yield* session
 			.transaction(
 				Effect.gen(function* () {
 					if (admit !== undefined) {
@@ -60,8 +61,8 @@ export const awaitJob = Effect.fnUntraced(function* <
 					});
 				}),
 			)
-			.pipe(Effect.mapError((error) => new JobFailed({ message: unknownToMessage(error) }))),
-	});
+			.pipe(Effect.mapError((error) => new JobFailed({ message: unknownToMessage(error) })));
+	}
 	return yield* DurableDeferred.await(deferred).pipe(
 		Effect.mapError((message) => new JobFailed({ message })),
 	);

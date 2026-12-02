@@ -101,7 +101,6 @@ class JobAttemptsExhausted extends Schema.TaggedError<
 
 const IDLE_RECHECK = Duration.minutes(1);
 
-// The job's backoff doubles per attempt, capped at one hour.
 const retryDelay = sql`least(backoff_ms * power(2, attempts - 1), ${Duration.toMillis(Duration.hours(1))}) * interval '1 millisecond'`;
 const retries = sql`attempts < max_attempts and (retry_until is null or now() + ${retryDelay} <= retry_until)`;
 
