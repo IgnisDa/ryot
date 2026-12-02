@@ -1,0 +1,1 @@
+ALTER TABLE "import_item" DROP CONSTRAINT "import_item_kind_check", ADD CONSTRAINT "import_item_kind_check" CHECK ("kind" in ('payload', 'batch', 'outcome', 'result', 'key'));

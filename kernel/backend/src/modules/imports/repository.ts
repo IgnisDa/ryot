@@ -25,6 +25,7 @@ import type {
 import type { ImportRunSource } from "@ryot-app/contract/modules/imports/types";
 import type { IntegrationLot } from "@ryot-app/contract/modules/integrations/types";
 import {
+	EntityId,
 	ImportRunId,
 	IntegrationId,
 	PluginId,
@@ -138,6 +139,14 @@ const itemOf = (kind: ImportItemRow["kind"], runId: string, id: string) =>
 
 const publishedOf = (runId: string) =>
 	and(itemsOf("payload", runId), eq(schema.importItem.published, true));
+
+/** The entity an item of the run committed under a run key, with the identity that committed it. */
+export const RunKeyEntity = Schema.Struct({
+	entityId: EntityId,
+	itemIdentity: Schema.String,
+	entitySchemaSlug: Schema.String,
+});
+export type RunKeyEntity = typeof RunKeyEntity.Type;
 
 const DataSubmission = Schema.Struct({
 	runId: Schema.String,
@@ -2077,6 +2086,50 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				);
 				return new Set(rows.map(({ id }) => id));
 			});
+			const runKeyEntities = Effect.fn("ImportsRepository.runKeyEntities")(function* (
+				scope: IngestionScope,
+				runKeys: ReadonlyArray<string>,
+			) {
+				if (runKeys.length === 0) {
+					return {};
+				}
+				const rows = yield* database.run((db) =>
+					db
+						.select({ id: schema.importItem.id, data: schema.importItem.data })
+						.from(schema.importItem)
+						.innerJoin(schema.importRun, eq(schema.importRun.id, schema.importItem.runId))
+						.where(
+							and(
+								owned(scope),
+								itemsOf("key", scope.runId),
+								inArray(schema.importItem.id, [...runKeys]),
+							),
+						),
+				);
+				const entities: Record<string, RunKeyEntity> = {};
+				for (const row of rows) {
+					entities[row.id] = yield* decodeItem(RunKeyEntity)(row.data);
+				}
+				return entities;
+			});
+			/** Records run keys in the transaction that committed their entities; a key is recorded once. */
+			const recordRunKeys = Effect.fn("ImportsRepository.recordRunKeys")(function* (
+				scope: IngestionScope,
+				entities: ReadonlyArray<RunKeyEntity & { readonly runKey: string }>,
+			) {
+				yield* database.run((db) =>
+					db
+						.insert(schema.importItem)
+						.values(
+							entities.map(({ runKey, ...data }) => ({
+								data,
+								id: runKey,
+								runId: scope.runId,
+								kind: "key" as const,
+							})),
+						),
+				);
+			});
 			const releaseCapture = Effect.fn("ImportsRepository.releaseCapture")(function* (
 				scope: IngestionScope,
 				captureId: string,
@@ -2166,6 +2219,8 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				storeBatchResult,
 				startPayloadWrite,
 				stopPayloadWrites,
+				recordRunKeys,
+				runKeyEntities,
 				recordedOutcomeIds,
 				getPreparedRelease,
 				isIngestionApplied,

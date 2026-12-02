@@ -1,0 +1,30 @@
+{
+	"type": "diff",
+	"version": "9",
+	"dialect": "postgres",
+	"id": "2bb71c7f-6ad9-4a6e-80f2-1bf4cfe989a4",
+	"prevIds": ["a8ef1080-400f-486c-ad26-b0a11b031aec"],
+	"footprints": [
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "import_item"],
+			"writes": ["s|ck|public.import_item.import_item_kind_check"],
+			"reads": [
+				"n|tbl|public.import_item",
+				"n|sch|public",
+				"n|col|public.import_item.kind",
+				"n|col|public.import_item.result",
+				"e|col|public.import_item.kind",
+				"e|col|public.import_item.result"
+			],
+			"sqlHash": "e8fde6c1c75bd9ea"
+		}
+	],
+	"deltas": [
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"import_item\",\"import_item_kind_check\"]",
+			"set": { "value": "\"kind\" in ('payload', 'batch', 'outcome', 'result', 'key')" }
+		}
+	]
+}

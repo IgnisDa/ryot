@@ -127,6 +127,15 @@ export const genericImportFailureSchema = strictStruct({
 	),
 });
 
+/** An entity named by its alias within the item, or by the run key an earlier item of the run committed it under. */
+export const genericImportEntityReferenceSchema = Schema.Union([
+	Schema.String,
+	strictStruct({ runKey: Schema.NonEmptyString }),
+]);
+export type GenericImportEntityReference = Schema.Schema.Type<
+	typeof genericImportEntityReferenceSchema
+>;
+
 export const genericImportEntityIntentSchema = strictStruct({
 	...ingestionIntentFields,
 	name: Schema.String,
@@ -135,6 +144,7 @@ export const genericImportEntityIntentSchema = strictStruct({
 	entitySchemaSlug: Schema.String,
 	entityId: Schema.optional(Schema.String),
 	existingOnly: Schema.optional(Schema.Boolean),
+	runKey: Schema.optional(Schema.NonEmptyString),
 	scope: Schema.optional(Schema.Literals(["global", "user"])),
 	providerResolution: Schema.optional(
 		strictStruct({
@@ -164,27 +174,27 @@ const eventCoalescing = Schema.Union([
 export const genericImportEventIntentSchema = strictStruct({
 	...ingestionIntentFields,
 	occurredAt: Schema.String,
-	entityAlias: Schema.String,
 	properties: importRecordSchema,
 	eventSchemaSlug: Schema.String,
 	coalescing: Schema.optional(eventCoalescing),
-	sessionEntityAlias: Schema.optional(Schema.String),
+	entityAlias: genericImportEntityReferenceSchema,
 	subjectEntityId: Schema.optional(Schema.NonEmptyString),
+	sessionEntityAlias: Schema.optional(genericImportEntityReferenceSchema),
 });
 
 export const genericImportCollectionMembershipIntentSchema = strictStruct({
 	...ingestionIntentFields,
-	entityAlias: Schema.String,
 	collectionName: Schema.String,
+	entityAlias: genericImportEntityReferenceSchema,
 });
 
 export const genericImportRelationshipIntentSchema = strictStruct({
 	key: Schema.optionalKey(RelationshipKey),
 	...ingestionIntentFields,
-	sourceAlias: Schema.String,
-	targetAlias: Schema.String,
 	properties: importRecordSchema,
 	relationshipSchemaSlug: Schema.String,
+	sourceAlias: genericImportEntityReferenceSchema,
+	targetAlias: genericImportEntityReferenceSchema,
 	propertiesMode: Schema.optional(Schema.Literals(["merge", "replace"])),
 });
 
@@ -193,8 +203,8 @@ export const genericImportWriteItemSchema = strictStruct({
 	sourceLabel: Schema.String,
 	recordId: Schema.NonEmptyString,
 	sourceIdentifier: Schema.String,
-	subjectEntityAlias: Schema.String,
 	events: Schema.Array(genericImportEventIntentSchema),
+	subjectEntityAlias: genericImportEntityReferenceSchema,
 	entities: Schema.Array(genericImportEntityIntentSchema),
 	relationships: Schema.Array(genericImportRelationshipIntentSchema),
 	collectionMemberships: Schema.optional(

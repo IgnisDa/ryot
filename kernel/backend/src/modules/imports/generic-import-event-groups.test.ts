@@ -61,7 +61,7 @@ import { runGenericImportChunk } from "./generic-import-workflow";
 import { ingestionTestRun, ingestionTestSource } from "./ingestion.test-support";
 import { IntegrationEventWrites } from "./integration-event-writes";
 import { genericImportOperationIdentity } from "./outcomes";
-import { ImportsRepository } from "./repository";
+import { ImportsRepository, type RunKeyEntity } from "./repository";
 import { ImportSourceStateStore } from "./runtime/source-state-store";
 
 const noteSchemas = [
@@ -78,15 +78,15 @@ const noteSchemas = [
 ] as const;
 
 /**
- * Applies a chunk of one item built for the fixture. Every application runs each activity again, as
- * a retry after a commit whose activity result was lost.
+ * Applies a chunk of the items built for the fixture. Every application runs each activity again, as
+ * a retry after a commit whose activity result was lost. `committed` reads the first item's results.
  */
 const chunkFixture = Effect.fnUntraced(function* (
 	eventSchemas: Parameters<typeof eventGroupFixture>[0],
 	itemOf: (
 		fixture: Effect.Success<ReturnType<typeof eventGroupFixture>>,
 		occurredAt: string,
-	) => GenericImportWriteItem,
+	) => GenericImportWriteItem | ReadonlyArray<GenericImportWriteItem>,
 	identities: ReadonlyArray<string>,
 ) {
 	const fixture = yield* eventGroupFixture(eventSchemas);
@@ -116,7 +116,10 @@ const chunkFixture = Effect.fnUntraced(function* (
 		}),
 		writeContext: fixture.command.writeContext,
 	};
-	const item = itemOf(fixture, command.occurredAt);
+	const items = [itemOf(fixture, command.occurredAt)].flat();
+	const [item] = items;
+	assert(item);
+	const runKeys = new Map<string, RunKeyEntity>();
 	const outcomes = new Map<string, IngestionOutcome>();
 	const activities: Array<{ readonly name: string; readonly exit: unknown }> = [];
 	const issues = new Map<string, IngestionIssue>();
@@ -133,7 +136,7 @@ const chunkFixture = Effect.fnUntraced(function* (
 				}),
 		}),
 		Layer.mock(IngestionCaptures)({
-			read: () => Effect.succeed(Buffer.from(JSON.stringify({ failures: [], items: [item] }))),
+			read: () => Effect.succeed(Buffer.from(JSON.stringify({ items, failures: [] }))),
 		}),
 		Layer.mock(ImportsRepository)({
 			lockOutcomes: () => Effect.void,
@@ -155,6 +158,12 @@ const chunkFixture = Effect.fnUntraced(function* (
 					outcomes.set(outcome.operationId, outcome);
 					return true;
 				}),
+			recordRunKeys: (_scope, entities) =>
+				Effect.sync(() => {
+					for (const { runKey, ...entity } of entities) {
+						runKeys.set(runKey, entity);
+					}
+				}),
 			getCapture: () =>
 				Effect.succeed({
 					ordinal: 0,
@@ -164,6 +173,15 @@ const chunkFixture = Effect.fnUntraced(function* (
 					phase: "application",
 					payload: { byteSize: 0, locator: "owned", checksum: "fingerprint" },
 				}),
+			runKeyEntities: (_scope, keys) =>
+				Effect.sync(() =>
+					Object.fromEntries(
+						keys.flatMap((key) => {
+							const entity = runKeys.get(key);
+							return entity === undefined ? [] : [[key, entity] as const];
+						}),
+					),
+				),
 			getIngestionRunControl: () =>
 				Effect.succeed(
 					ingestionTestRun({
@@ -211,7 +229,7 @@ const chunkFixture = Effect.fnUntraced(function* (
 			itemIdentities: identities.map((id) => genericImportOperationIdentity(runId, item, id)),
 		}),
 	);
-	return { ...fixture, apply, outcomes, committed, activities };
+	return { ...fixture, apply, issues, runKeys, outcomes, committed, activities };
 });
 
 const recordFixture = (memberCount: number) =>
@@ -339,6 +357,49 @@ const noteFixture = (properties: GenericImportWriteItem["events"][number]["prope
 		["created", "found", "link", "note"],
 	);
 
+/** An event-only item naming its subject by `runKey`. */
+const runKeyNote = (operationId: string, runKey: string, text: string) => ({
+	itemIndex: 0,
+	entities: [],
+	relationships: [],
+	recordId: operationId,
+	sourceLabel: "fixture",
+	sourceIdentifier: operationId,
+	subjectEntityAlias: { runKey },
+	events: [
+		{
+			operationId,
+			properties: { text },
+			entityAlias: { runKey },
+			eventSchemaSlug: "note",
+			occurredAt: "2024-01-01T00:00:00.000Z",
+			outcome: { unit: "notes", recordKind: "notes" },
+		},
+	],
+});
+
+/** An item creating an entity under the run key `created`. */
+const runKeyCreated = (operationId: string) => ({
+	events: [],
+	itemIndex: 0,
+	relationships: [],
+	recordId: operationId,
+	sourceLabel: "fixture",
+	subjectEntityAlias: "created",
+	sourceIdentifier: operationId,
+	entities: [
+		{
+			operationId,
+			properties: {},
+			alias: "created",
+			name: "Imported",
+			runKey: "created",
+			entitySchemaSlug: "subject",
+			outcome: { unit: "subjects", recordKind: "subjects" },
+		},
+	],
+});
+
 /**
  * A standalone item creating one entity and adding it to " Shelf ", which does not exist, and to the
  * user's existing collections "Existing" and "Strict", the last of which requires a member field.
@@ -424,6 +485,121 @@ layer(
 		BunCrypto.layerSecureRandom,
 	),
 )((test) => {
+	test.effect(
+		"resolves run keys across items, commits consecutive event-only items as one change set, and reports unknown and repeated keys",
+		() =>
+			Effect.gen(function* () {
+				const fixture = yield* chunkFixture(
+					noteSchemas,
+					() => [
+						runKeyCreated("created"),
+						runKeyNote("one", "created", "One"),
+						runKeyNote("two", "created", "Two"),
+						runKeyNote("missing", "missing", "Missing"),
+						runKeyCreated("again"),
+						runKeyNote("earlier", "earlier", "Earlier"),
+					],
+					["created"],
+				);
+				fixture.runKeys.set("earlier", {
+					itemIdentity: "earlier",
+					entitySchemaSlug: "subject",
+					entityId: fixture.subjectId,
+				});
+				yield* fixture.apply;
+				yield* fixture.apply;
+				expect(
+					[...fixture.outcomes.values()].map(({ result, reason, operationId }) => ({
+						reason,
+						result,
+						operationId,
+					})),
+				).toEqual(
+					["missing", "again"].map((operationId) => ({
+						operationId,
+						result: "unsuccessful",
+						reason: { key: null, code: "input-transformation-failed" },
+					})),
+				);
+				expect([...fixture.issues.keys()]).toEqual(["missing", "again"]);
+				expect(
+					fixture.activities
+						.map(({ name }) => name)
+						.filter((name) => name.startsWith("commit-") || name.startsWith("record-")),
+				).toEqual(
+					Array.from({ length: 2 }, () => [
+						"commit-generic-import-item-0",
+						"commit-generic-import-events-1",
+						"record-unsuccessful-intents-1",
+						"record-unsuccessful-intents-4",
+						"commit-generic-import-events-5",
+					]).flat(),
+				);
+				const entityId = fixture.runKeys.get("created")?.entityId;
+				assert(entityId);
+				const database = yield* DatabaseSession;
+				const texts = (entity: string) =>
+					database
+						.run((db) =>
+							db
+								.select({ properties: tables.event.properties })
+								.from(tables.event)
+								.where(eq(tables.event.entityId, entity)),
+						)
+						.pipe(
+							Effect.map((rows) =>
+								rows
+									.map(({ properties }) => String(properties["text"]))
+									.sort((left, right) => left.localeCompare(right)),
+							),
+						);
+				expect(yield* texts(entityId)).toEqual(["One", "Two"]);
+				expect(yield* texts(fixture.subjectId)).toEqual(["Earlier"]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"fails a run-keyed event-only item of an event group as its own commit would",
+		() =>
+			Effect.gen(function* () {
+				const fixture = yield* chunkFixture(
+					undefined,
+					(_fixture, occurredAt) => ({
+						itemIndex: 0,
+						entities: [],
+						relationships: [],
+						recordId: "anchor",
+						sourceLabel: "fixture",
+						sourceIdentifier: "anchor",
+						subjectEntityAlias: { runKey: "subject" },
+						events: [
+							{
+								occurredAt,
+								operationId: "anchor",
+								eventSchemaSlug: "anchor",
+								entityAlias: { runKey: "subject" },
+								outcome: { unit: "anchors", recordKind: "anchors" },
+								properties: { position: 0, kind: "primary", evidence: "recorded" },
+							},
+						],
+					}),
+					["anchor"],
+				);
+				fixture.runKeys.set("subject", {
+					itemIdentity: "subject",
+					entitySchemaSlug: "subject",
+					entityId: fixture.subjectId,
+				});
+				yield* fixture.apply;
+				expect(
+					[...fixture.outcomes.values()].map(({ reason, result }) => [reason, result]),
+				).toEqual([[{ key: null, code: "database-commit-failed" }, "unsuccessful"]]);
+				expect(yield* fixture.committed).toEqual([]);
+			}),
+		testTimeout,
+	);
+
 	test.effect(
 		"atomically imports the subject, relationships, and complete group and replays original items",
 		() =>
