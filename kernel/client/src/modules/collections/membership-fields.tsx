@@ -4,13 +4,13 @@ import {
 	initialSchemaFormValues,
 	SchemaForm,
 	type SchemaFormApi,
+	schemaFormIcons,
 	toSchemaFormPayload,
 	useSchemaForm,
 } from "@ryot-app/plugin-ui-sdk/schema-form";
 import type { CollectionHeaderResult } from "@ryot-app/ryotql-recipes/collections";
 
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
-import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 

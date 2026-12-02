@@ -17,6 +17,10 @@ entity schema, while saved views reference client renderers rather than sandbox 
 | Group    | `mediaGroupRecipes`    | `defineGroupMediaSchema`    | Members, Overview, Activity  |
 | Creator  | `mediaCreatorRecipes`  | `defineCreatorMediaSchema`  | Overview, Activity           |
 
+All four render one detail screen, `defineMediaDetailSchema` (`client/media/detail-schema.tsx`):
+the summary header, Overview and Activity tabs, and the family's own panels (Episodes, Members).
+`defineMediaPresentationPair` builds the card and row content from a family's facts.
+
 Descriptors supply vocabulary, facts, artwork, and extra sections, not engine copies. Engine tests
 live in `client/media/` and shared recipe tests; schema tests cover descriptor output.
 Related rails, credit lists, series members, and trending tiles use

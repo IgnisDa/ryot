@@ -29,7 +29,7 @@ import { useState } from "react";
 import { resolveDeviceLocale } from "#/modules/i18n/device-locale";
 import { makePreferenceDraft, preferencePayload } from "#/modules/settings/preference-draft";
 import { SettingsSection } from "#/modules/settings/settings-section";
-import { selectIcons } from "#/modules/ui/schema-form-icons";
+import { selectIcons } from "#/modules/ui/select-icons";
 
 const CUSTOM_LANGUAGE = "custom";
 const DEFAULT_LANGUAGE = "default";

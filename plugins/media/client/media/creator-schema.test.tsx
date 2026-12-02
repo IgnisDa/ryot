@@ -48,9 +48,9 @@ const renderBody = (
 			compact
 			state={state}
 			safeAreaTop={0}
-			activity={null}
 			settled={undefined}
 			refresh={() => undefined}
+			panels={{ activity: null }}
 			refreshOverview={() => undefined}
 			overview={mapMediaOverview(readyQueryResult(overview))}
 		/>,

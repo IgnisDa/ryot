@@ -7,6 +7,7 @@ import {
 	type SchemaAssetRenderer,
 	type SchemaAssetUpload,
 	SchemaForm,
+	schemaFormIcons,
 	useSchemaForm,
 } from "@ryot-app/plugin-ui-sdk/schema-form";
 import { Effect } from "effect";
@@ -21,7 +22,7 @@ import {
 	entityPropertiesPayload,
 } from "./model";
 import { entityEditorTargetsRecipe } from "./recipes";
-import { schemaFormIcons, unsupportedFileUpload } from "./schema-form-icons";
+import { unsupportedFileUpload } from "./unsupported-upload";
 
 export function RelationshipSection(props: {
 	readonly onReorder: () => void;

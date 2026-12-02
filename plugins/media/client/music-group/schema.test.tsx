@@ -26,12 +26,11 @@ describe("music group schema", () => {
 			noopAdapter,
 			<musicGroupSchema.ScreenBody
 				compact
-				members={null}
 				safeAreaTop={0}
-				activity={null}
 				settled={undefined}
 				refresh={() => undefined}
 				refreshOverview={() => undefined}
+				panels={{ members: null, activity: null }}
 				state={{ status: "ready", summary: decodeGroupSummaryOf(musicGroupRecipes) }}
 				overview={mapMediaOverview(
 					readyQueryResult(decodeCreditGroupOverviewOf(musicGroupRecipes)),

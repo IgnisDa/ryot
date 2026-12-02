@@ -84,12 +84,11 @@ describe("show schema", () => {
 			{ ...noopAdapter, readUserSettings: () => Effect.succeed({ viewingRegion: "auto" }) },
 			<showSchema.ScreenBody
 				compact
-				episodes={null}
-				activity={null}
 				safeAreaTop={0}
 				settled={undefined}
 				refresh={() => undefined}
 				refreshOverview={() => undefined}
+				panels={{ episodes: null, activity: null }}
 				overview={mapMediaOverview(readyQueryResult(decodeShowOverview()))}
 				state={{
 					status: "ready",

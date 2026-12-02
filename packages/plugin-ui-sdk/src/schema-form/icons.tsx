@@ -1,5 +1,5 @@
-import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import type { SchemaFormIcons } from "@ryot-app/plugin-ui-sdk/schema-form";
+import { AppIcon } from "../icon";
+import type { SchemaFormIcons } from "./form";
 
 export const schemaFormIcons: SchemaFormIcons = {
 	close: <AppIcon name="x" size={14} />,
@@ -9,9 +9,4 @@ export const schemaFormIcons: SchemaFormIcons = {
 	remove: <AppIcon size={14} name="trash-2" />,
 	file: <AppIcon size={15} name="file-text" />,
 	chevron: <AppIcon size={15} name="chevron-down" />,
-};
-
-export const selectIcons = {
-	checkIcon: <AppIcon size={16} name="check" />,
-	chevronIcon: <AppIcon size={16} name="chevron-down" />,
 };

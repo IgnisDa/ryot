@@ -17,6 +17,7 @@ import {
 } from "@ryot-app/plugin-ui-sdk";
 import {
 	SchemaForm,
+	schemaFormIcons,
 	type SchemaFormValues,
 	useSchemaForm,
 	validateSchemaFormValues,
@@ -52,7 +53,6 @@ import {
 } from "./recipes";
 import { RelationshipSection } from "./relationship-section";
 import { retryableEntityEditorSaveRequest } from "./request";
-import { schemaFormIcons } from "./schema-form-icons";
 
 export type EntityEditorProps = {
 	readonly onCancel: () => void;

@@ -38,6 +38,7 @@ import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
+	schemaFormIcons,
 	toSchemaFormPayload,
 	useSchemaForm,
 } from "@ryot-app/plugin-ui-sdk/schema-form";
@@ -48,8 +49,8 @@ import { useRef, useState } from "react";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import type { ServerOrigin } from "#/api/origin";
-import { schemaFormIcons, selectIcons } from "#/modules/ui/schema-form-icons";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
+import { selectIcons } from "#/modules/ui/select-icons";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 
 import { PublicationDetailsFields } from "./details-fields";

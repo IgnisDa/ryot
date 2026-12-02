@@ -15,7 +15,6 @@ import {
 	defineRecipe,
 	entitySchemaPredicate,
 	eq,
-	inArray,
 	literal,
 	type Recipe,
 	schemaOwnerPredicate,
@@ -26,6 +25,8 @@ import {
 } from "@ryot-app/ryotql";
 import { parameters } from "@ryot-app/ryotql/authoring";
 import { Result, Schema } from "effect";
+
+import { providerExternalIdLookup } from "./provider-entity-links";
 
 const ENTITY_PICKER_PAGE_SIZE = 30;
 
@@ -97,49 +98,16 @@ export type EntityPickerEntitiesPage = Recipe.Success<
 export const entityPickerMaterializedRecipe = (input: {
 	readonly schema: EntitySchemaReference;
 }) => {
-	const recipeParameters = parameters({
-		fields: {
-			providerId: {
-				type: "string",
-				description: "Query argument",
-				validation: { required: true },
-				label: kernelMessage("recipe.parameter.provider"),
-			},
-			externalIds: {
-				type: "array",
-				description: "Query argument",
-				validation: { required: true },
-				label: kernelMessage("recipe.parameter.external-ids"),
-				items: {
-					type: "string",
-					validation: { required: true },
-					description: "Query argument value",
-					label: kernelMessage("recipe.parameter.value"),
-				},
-			},
-		},
-	});
-
 	const entity = table("entity", "pickerMaterialized");
+	const lookup = providerExternalIdLookup({
+		entity,
+		entitySchemaSlug: input.schema.slug,
+		owner: ownerIdentityReference(input.schema.owner),
+		selection: { externalId: selectedField(column(entity, "externalId"), Schema.String) },
+	});
 	return defineRecipe({
-		parameters: recipeParameters.schema,
+		parameters: lookup.parameters,
+		queries: { materialized: lookup.query },
 		map: ({ materialized }) => Result.succeed(materialized),
-		queries: {
-			materialized: selectedRows(entity, {
-				limit: 100,
-				maxLimit: 100,
-				orderBy: [ascending(column(entity, "id"))],
-				selection: { externalId: selectedField(column(entity, "externalId"), Schema.String) },
-				where: and(
-					entitySchemaPredicate(
-						entity,
-						input.schema.slug,
-						ownerIdentityReference(input.schema.owner),
-					),
-					eq(column(entity, "providerId"), recipeParameters.value("providerId")),
-					inArray(column(entity, "externalId"), recipeParameters.list("externalIds")),
-				),
-			}),
-		},
 	});
 };

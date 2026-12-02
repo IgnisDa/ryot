@@ -7,7 +7,11 @@ import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
 import { Badge, Button, Checkbox, Eyebrow, FieldMessage, Notice } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
-import { pickBrowserUploadFile, SchemaFileField } from "@ryot-app/plugin-ui-sdk/schema-form";
+import {
+	pickBrowserUploadFile,
+	SchemaFileField,
+	schemaFormIcons,
+} from "@ryot-app/plugin-ui-sdk/schema-form";
 import { Effect, Match } from "effect";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -19,7 +23,6 @@ import {
 	pluginArchiveInspectionMutation,
 	type PluginArchiveSubmission,
 } from "#/modules/plugins/management/service";
-import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
 import { WizardShell } from "#/modules/ui/wizard/wizard-shell";
 import { wizardStepLabel } from "#/modules/ui/wizard/wizard-state";

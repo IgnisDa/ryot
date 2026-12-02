@@ -1,11 +1,8 @@
-import type { EntitySettleReason, LocalMessage } from "@ryot-app/plugin-client-sdk";
-import type { EntityRendererProps } from "@ryot-app/plugin-client-sdk/plugin";
+import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
 import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
 import { collectManagedAssetLocators } from "@ryot-app/plugin-client-sdk/react";
 import type { SelectedRowsSource } from "@ryot-app/plugin-client-sdk/ryotql";
-import type { TabOption } from "@ryot-app/plugin-ui-sdk";
-import clsx from "clsx";
-import { createElement, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { sameMediaPosition } from "../../shared/consumption";
 import type { MediaLifecycleState } from "../../shared/lifecycle-expressions";
@@ -14,7 +11,7 @@ import type {
 	MediaUnlinkedCreatorsOverview,
 } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
-import { type MediaCopy, type MediaText, useMediaCopy, useMediaMessages } from "../messages";
+import { type MediaCopy, type MediaText, useMediaCopy } from "../messages";
 import {
 	mediaActivityRunLabel,
 	type MediaFlatActivityCopy,
@@ -30,22 +27,15 @@ import {
 } from "./activity-rows";
 import { defineMediaActivityTab, MediaActivityRecord } from "./activity-tab";
 import { mediaCollectionRowLabel, mergeActivityRuns } from "./activity-timeline";
-import { createMediaCreditsQuery, MediaCreditsButton, type MediaCreditsRecipe } from "./credits";
+import { defineMediaCreditActions, type MediaCreditsRecipe } from "./credits";
 import type { MediaEntityRecipe } from "./detail-queries";
-import { createMediaEntityQuery, createMediaSummaryQuery } from "./detail-queries";
-import {
-	MediaDetailBody,
-	type MediaDetailBodyInput,
-	mediaDetailPage,
-	MediaDetailScreen,
-} from "./detail-screen";
+import { createMediaEntityQuery } from "./detail-queries";
+import { defineMediaDetailSchema, type MediaSummaryResult } from "./detail-schema";
 import {
 	defineMediaPresentationPair,
 	type MediaArtworkAspect,
-	MediaCardContent,
-	type MediaPresentationViewData,
-	MediaRowContent,
 	type MediaSavedViewPresentationSubject,
+	MediaTitleFacts,
 } from "./entity-presentation";
 import { MediaEntityRailSection } from "./entity-rail";
 import {
@@ -69,18 +59,12 @@ import {
 	MediaOverviewRelations,
 	type MediaOverviewRelationsRender,
 } from "./overview";
-import {
-	type MediaOverviewState,
-	mediaUnlinkedCreators,
-	mediaUnlinkedCredits,
-} from "./overview-state";
+import { mediaUnlinkedCreators } from "./overview-state";
 import {
 	mediaFlatLifecycleLabel,
 	mediaReleaseLabel,
 	type MediaSummaryFact,
 	mediaSummaryHeaderDetail,
-	type MediaSummaryState,
-	mediaSummaryStateMapper,
 	type MediaSummaryValue,
 } from "./summary-state";
 
@@ -149,15 +133,10 @@ export type MediaFlatSchemaDescriptor<
 		readonly companiesRecipe: MediaCreditsRecipe;
 		readonly overviewRecipe: MediaEntityRecipe<Overview>;
 		readonly presentationSource: SelectedRowsSource<Presentation>;
-		readonly summaryRecipe: MediaEntityRecipe<FlatSummaryResult<Summary>>;
+		readonly summaryRecipe: MediaEntityRecipe<MediaSummaryResult<Summary>>;
 		readonly historyRecipe: MediaHistoryRecipe<MediaFlatActivityEvent<NoInfer<Extra>>>;
 		readonly activityRecipe: MediaEntityRecipe<MediaFlatActivityResult<NoInfer<Extra>>>;
 	};
-};
-
-type FlatSummaryResult<Summary> = {
-	readonly summary: null | Summary;
-	readonly entitySchemaSlug: null | string;
 };
 
 type FlatSummary = MediaSummaryValue & {
@@ -172,11 +151,6 @@ type FlatPresentation = MediaSavedViewPresentationSubject & {
 	readonly publishYear: null | number;
 	readonly progressPercent: null | number;
 };
-
-const tabs = (text: MediaText): readonly TabOption<"overview" | "activity">[] => [
-	{ value: "overview", label: text("tabs.overview") },
-	{ value: "activity", label: text("browse.field.activity") },
-];
 
 const lifecycleLabel = (text: MediaText, media: { readonly state: MediaLifecycleState }) =>
 	mediaFlatLifecycleLabel(text, media.state);
@@ -196,17 +170,7 @@ export const defineFlatMediaSchema = <
 ) => {
 	const { recipes } = descriptor;
 
-	const summaryQuery = createMediaSummaryQuery(recipes.summaryRecipe);
-	const peopleQuery = createMediaCreditsQuery(
-		recipes.peopleRecipe,
-		({ entityId }) => ({ entityId }),
-		"people",
-	);
-	const companiesQuery = createMediaCreditsQuery(
-		recipes.companiesRecipe,
-		({ entityId }) => ({ entityId }),
-		"companies",
-	);
+	const creditActions = defineMediaCreditActions(recipes);
 	const railsOf = (overview: Overview) => descriptor.overviewRails?.(overview) ?? [];
 
 	const overviewIsEmpty = (overview: Overview) =>
@@ -235,10 +199,6 @@ export const defineFlatMediaSchema = <
 		(input) => recipes.activityRecipe({ reference: input.reference }),
 		(data) =>
 			data.events.flatMap((event) => (event.kind === "collection" ? [event.collection.id] : [])),
-	);
-
-	const summaryState = mediaSummaryStateMapper<FlatSummaryResult<Summary>, Summary>(
-		({ summary }) => summary,
 	);
 
 	const sameProgressTarget = (
@@ -399,31 +359,13 @@ export const defineFlatMediaSchema = <
 				unlinked={unlinked}
 				aspect={descriptor.aspect}
 				copy={descriptor.creditCopy}
-				peopleAction={
-					<MediaCreditsButton
-						kind="people"
-						aspect="square"
-						compact={compact}
-						query={peopleQuery}
-						input={{ entityId }}
-						safeAreaTop={safeAreaTop}
-						title={descriptor.creditCopy.people}
-						unlinked={mediaUnlinkedCredits(unlinked).people}
-					/>
-				}
-				companiesAction={
-					<MediaCreditsButton
-						fit="contain"
-						aspect="square"
-						kind="companies"
-						compact={compact}
-						input={{ entityId }}
-						query={companiesQuery}
-						safeAreaTop={safeAreaTop}
-						title={descriptor.creditCopy.companies}
-						unlinked={mediaUnlinkedCredits(unlinked).companies}
-					/>
-				}
+				{...creditActions({
+					compact,
+					entityId,
+					unlinked,
+					safeAreaTop,
+					copy: descriptor.creditCopy,
+				})}
 				trailing={
 					<>
 						{group === null || groupCopy === undefined ? null : (
@@ -451,71 +393,24 @@ export const defineFlatMediaSchema = <
 		);
 	};
 
-	function ScreenBody(props: {
-		readonly compact: boolean;
-		readonly safeAreaTop: number;
-		readonly refresh: () => void;
-		readonly activity: ReactNode;
-		readonly refreshOverview: () => void;
-		readonly summaryRefreshStatus?: ReactNode;
-		readonly overviewRefreshStatus?: ReactNode;
-		readonly state: MediaSummaryState<Summary>;
-		readonly overview: MediaOverviewState<Overview>;
-		readonly settled: undefined | EntitySettleReason;
-	}) {
-		const text = useMediaMessages();
-		return (
-			<MediaDetailBody
-				header={header}
-				tabs={tabs(text)}
-				state={props.state}
-				defaultTab="overview"
-				overviewTab="overview"
-				compact={props.compact}
-				settled={props.settled}
-				refresh={props.refresh}
-				overview={props.overview}
-				loading={summaryState.loading}
-				safeAreaTop={props.safeAreaTop}
-				overviewIsEmpty={overviewIsEmpty}
-				overviewRelations={overviewRelations}
-				refreshOverview={props.refreshOverview}
-				artwork={{ aspect: descriptor.aspect }}
-				summaryError={summaryState.summaryError}
-				tabContent={{ activity: props.activity }}
-				overviewTrailing={descriptor.overviewTrailing}
-				summaryRefreshStatus={props.summaryRefreshStatus}
-				overviewNoticeTitle={descriptor.creditCopy.notice}
-				overviewRefreshStatus={props.overviewRefreshStatus}
-				summaryUnavailable={summaryState.summaryUnavailable}
-				overviewLoadingDetail={descriptor.overviewLoadingDetail}
-			/>
-		);
-	}
-
-	const DetailBody = (input: MediaDetailBodyInput<Summary, Overview>) => (
-		<ScreenBody
-			{...input}
-			activity={createElement(ActivityTab, {
-				compact: input.compact,
-				entityId: input.entityId,
-				safeAreaTop: input.safeAreaTop,
-			})}
-		/>
-	);
-
-	function Screen(props: EntityRendererProps) {
-		return (
-			<MediaDetailScreen
-				Body={DetailBody}
-				entityId={props.entityId}
-				summaryQuery={summaryQuery}
-				overviewQuery={overviewQuery}
-				mapSummary={summaryState.mapSummary}
-				overviewAssets={overviewManagedAssets}
-			/>
-		);
-	}
+	const screen = defineMediaDetailSchema<Summary, Overview>({
+		header,
+		ActivityTab,
+		overviewIsEmpty,
+		overviewRelations,
+		panels: () => ({}),
+		defaultTab: "overview",
+		summaryRecipe: recipes.summaryRecipe,
+		artwork: { aspect: descriptor.aspect },
+		overviewTrailing: descriptor.overviewTrailing,
+		overviewNoticeTitle: descriptor.creditCopy.notice,
+		overviewLoadingDetail: descriptor.overviewLoadingDetail,
+		overview: { query: overviewQuery, assets: overviewManagedAssets },
+		tabs: (text) => [
+			{ value: "overview", label: text("tabs.overview") },
+			{ value: "activity", label: text("browse.field.activity") },
+		],
+	});
 
 	function Facts(props: { readonly compact: boolean; readonly data: Presentation }) {
 		const { data } = props;
@@ -526,53 +421,12 @@ export const defineFlatMediaSchema = <
 				? descriptor.activityCopy(copy).progressLabel(data.progressPercent)
 				: undefined;
 		return (
-			<div className={clsx("flex min-w-0 flex-col", props.compact ? "gap-1" : "gap-1.5")}>
-				<div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-[12px] text-text-muted">
-					{release === undefined ? null : <span>{release}</span>}
-					{descriptor.presentationFacts(data, copy).map((fact) => (
-						<span key={fact}>{fact}</span>
-					))}
-					<span className="font-medium text-accent-text">{lifecycleLabel(copy.text, data)}</span>
-				</div>
-				{progress === undefined ? null : (
-					<p className="font-ui text-[12px] leading-5 text-text-subtle">{progress}</p>
-				)}
-			</div>
-		);
-	}
-
-	function CardContent(props: {
-		readonly compact: boolean;
-		readonly entityId: string;
-		readonly data: MediaPresentationViewData<Presentation>;
-	}) {
-		return (
-			<MediaCardContent
-				data={props.data}
+			<MediaTitleFacts
+				release={release}
+				detail={progress}
 				compact={props.compact}
-				entityId={props.entityId}
-				aspect={descriptor.aspect}
-				facts={<Facts data={props.data} compact={props.compact} />}
-			/>
-		);
-	}
-
-	function RowContent(props: {
-		readonly compact: boolean;
-		readonly entityId: string;
-		readonly position?: string | undefined;
-		readonly isInMediaLibrary?: boolean | undefined;
-		readonly data: MediaPresentationViewData<Presentation>;
-	}) {
-		return (
-			<MediaRowContent
-				data={props.data}
-				compact={props.compact}
-				entityId={props.entityId}
-				position={props.position}
-				aspect={descriptor.aspect}
-				isInMediaLibrary={props.isInMediaLibrary}
-				facts={<Facts data={props.data} compact={props.compact} />}
+				status={lifecycleLabel(copy.text, data)}
+				facts={descriptor.presentationFacts(data, copy)}
 			/>
 		);
 	}
@@ -584,14 +438,11 @@ export const defineFlatMediaSchema = <
 	});
 
 	return {
-		Screen,
+		...screen,
+		...presentations,
 		Activity,
-		ScreenBody,
-		RowContent,
 		mapActivity,
 		ActivityTab,
-		CardContent,
-		summaryQuery,
 		activityView,
 		overviewQuery,
 		activityQuery,
@@ -601,11 +452,5 @@ export const defineFlatMediaSchema = <
 		activityRowLabel,
 		overviewRelations,
 		overviewManagedAssets,
-		page: mediaDetailPage(Screen),
-		mapSummary: summaryState.mapSummary,
-		summaryError: summaryState.summaryError,
-		rowPresentation: presentations.rowPresentation,
-		cardPresentation: presentations.cardPresentation,
-		summaryUnavailable: summaryState.summaryUnavailable,
 	};
 };

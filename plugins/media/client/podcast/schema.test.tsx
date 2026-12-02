@@ -58,12 +58,11 @@ const renderOverview = () =>
 		noopAdapter,
 		<podcastSchema.ScreenBody
 			compact
-			episodes={null}
-			activity={null}
 			safeAreaTop={0}
 			settled={undefined}
 			refresh={() => undefined}
 			refreshOverview={() => undefined}
+			panels={{ episodes: null, activity: null }}
 			state={{ status: "ready", summary: decodePodcastSummary() }}
 			overview={mapMediaOverview(readyQueryResult(decodePodcastOverview()))}
 		/>,
@@ -88,12 +87,11 @@ describe("podcast schema", () => {
 			noopAdapter,
 			<podcastSchema.ScreenBody
 				compact
-				episodes={null}
-				activity={null}
 				safeAreaTop={0}
 				settled={undefined}
 				refresh={() => undefined}
 				refreshOverview={() => undefined}
+				panels={{ episodes: null, activity: null }}
 				overview={mapMediaOverview(readyQueryResult(decodePodcastOverview()))}
 				state={{ status: "ready", summary: decodePodcastSummary({ upcomingEpisodes: 3 }) }}
 			/>,

@@ -47,13 +47,12 @@ describe("show refresh failures", () => {
 				<showSchema.ScreenBody
 					compact
 					safeAreaTop={0}
-					episodes={null}
-					activity={null}
 					refresh={retry}
 					settled={undefined}
 					refreshOverview={retry}
 					overview={mapMediaOverview(overview)}
 					state={showSchema.mapSummary(summary)}
+					panels={{ episodes: null, activity: null }}
 					summaryRefreshStatus={<MediaRefreshStatus result={{ ...summary, refetch: retry }} />}
 					overviewRefreshStatus={<MediaRefreshStatus result={{ ...overview, refetch: retry }} />}
 				/>,

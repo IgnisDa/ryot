@@ -21,12 +21,14 @@ import { MediaDetailModalButton } from "./detail-modal";
 import type { MediaEntityRecipe } from "./detail-queries";
 import { type MediaArtworkAspect, mediaAspectClass } from "./entity-presentation";
 import { MediaLibraryTitle } from "./library-title";
+import type { MediaCreditCopy } from "./overview";
 import {
 	mediaCharacterLabel,
 	mediaCreditRolesLabel,
 	mediaListLabel,
 	type MediaUnlinkedCreator,
 	mediaUnlinkedCreatorKey,
+	mediaUnlinkedCredits,
 	mediaUnlinkedRoleLabel,
 } from "./overview-state";
 
@@ -71,9 +73,9 @@ export function MediaCreditsButton<Scope extends object>(props: {
 	readonly label?: LocalMessage;
 	readonly aspect: MediaArtworkAspect;
 	readonly kind?: "all" | "people" | "companies";
-	readonly unlinked?: readonly MediaUnlinkedCreator[];
 	readonly input: Scope & { readonly entityId: string };
 	readonly fit?: ComponentProps<typeof AssetArtWell>["fit"];
+	readonly unlinked?: undefined | readonly MediaUnlinkedCreator[];
 	readonly query: RyotQuery<CreditPageInput<NoInfer<Scope>>, MediaCursorPage<MediaCreatorCredit>>;
 }) {
 	const { text, local } = useMediaCopy();
@@ -168,3 +170,56 @@ function CreditRow(props: {
 		</PluginLink>
 	);
 }
+
+export const defineMediaCreditActions = (recipes: {
+	readonly peopleRecipe: MediaCreditsRecipe;
+	readonly companiesRecipe: MediaCreditsRecipe;
+}) => {
+	const peopleQuery = createMediaCreditsQuery(
+		recipes.peopleRecipe,
+		({ entityId }) => ({ entityId }),
+		"people",
+	);
+	const companiesQuery = createMediaCreditsQuery(
+		recipes.companiesRecipe,
+		({ entityId }) => ({ entityId }),
+		"companies",
+	);
+	return (input: {
+		readonly compact: boolean;
+		readonly entityId: string;
+		readonly safeAreaTop: number;
+		readonly copy: MediaCreditCopy;
+		readonly unlinked?: undefined | readonly MediaUnlinkedCreator[];
+	}) => {
+		const unlinked =
+			input.unlinked === undefined ? undefined : mediaUnlinkedCredits(input.unlinked);
+		return {
+			peopleAction: (
+				<MediaCreditsButton
+					kind="people"
+					aspect="square"
+					query={peopleQuery}
+					compact={input.compact}
+					title={input.copy.people}
+					unlinked={unlinked?.people}
+					safeAreaTop={input.safeAreaTop}
+					input={{ entityId: input.entityId }}
+				/>
+			),
+			companiesAction: (
+				<MediaCreditsButton
+					fit="contain"
+					aspect="square"
+					kind="companies"
+					query={companiesQuery}
+					compact={input.compact}
+					title={input.copy.companies}
+					unlinked={unlinked?.companies}
+					safeAreaTop={input.safeAreaTop}
+					input={{ entityId: input.entityId }}
+				/>
+			),
+		};
+	};
+};

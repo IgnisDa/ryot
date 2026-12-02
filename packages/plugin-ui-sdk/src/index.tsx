@@ -61,6 +61,7 @@ export { SelectionBar, SelectableItem, type ItemSelection } from "./selection";
 export { ActionSearch, ActionSearchInput, ActionSearchResults } from "./action-search";
 export type { ActivityTone, ActivityAction, ActivityTrayEntry } from "./activity-tray";
 export type { MetricUnit, MetricDelta, MetricParts, MetricFormat } from "./metric-format";
+export { PagedReport, type PagedReportCopy, type PagedReportResult } from "./paged-report";
 export { revealOffset, editableSelector, useFocusedFieldVisibility } from "./focused-field";
 export { DurationField, durationDraft, parseDuration, type DurationDraft } from "./duration-field";
 export { Field, Radio, Checkbox, TextArea, CellInput, TextField, FieldMessage } from "./text-field";

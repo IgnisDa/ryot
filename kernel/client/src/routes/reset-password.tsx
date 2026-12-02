@@ -1,13 +1,18 @@
-import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button, Field, FieldMessage, TextField } from "@ryot-app/plugin-ui-sdk";
-import { createErrorVisibility, useForm } from "@tanstack/react-form";
+import { Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
+import { useForm } from "@tanstack/react-form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import type { ServerOrigin } from "#/api/origin";
+import {
+	authErrorVisibility,
+	AuthForm,
+	AuthTextField,
+	useAuthSubmission,
+} from "#/modules/auth/form-fields";
 import { validatePassword } from "#/modules/auth/form-values";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { AuthStatus } from "#/modules/auth/status";
@@ -15,10 +20,6 @@ import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
 import { ServerService } from "#/modules/server/service";
 import type { ClientRuntime } from "#/runtime";
-
-const errorVisibility = createErrorVisibility(
-	({ state, fieldState }) => fieldState.meta.isBlurred || state.submissionAttempts > 0,
-);
 
 export const Route = createFileRoute("/reset-password")({
 	component: ResetPassword,
@@ -96,13 +97,11 @@ function ResetPasswordForm(props: {
 	const navigate = Route.useNavigate();
 	const auth = props.runtime.runSync(HostedAuthService);
 	const confirmationRef = useRef<HTMLInputElement>(null);
-	const controller = useRef(new AbortController());
 	const [done, setDone] = useState(false);
-	const [serverError, setServerError] = useState<Message>();
-	useEffect(() => () => controller.current.abort(), []);
+	const { controller, serverError, setServerError } = useAuthSubmission();
 
 	const form = useForm({
-		errorVisibility,
+		errorVisibility: authErrorVisibility,
 		defaultValues: { password: "", confirmation: "" },
 		onSubmit: ({ value }) =>
 			props.runtime.runPromiseExit(
@@ -163,14 +162,7 @@ function ResetPasswordForm(props: {
 					</h1>
 					<p className="ui-subtitle">{t(kernelMessage("client.route.reset-password.hint"))}</p>
 				</div>
-				<form
-					noValidate
-					className="ui-stack"
-					onSubmit={(event) => {
-						event.preventDefault();
-						void form.handleSubmit();
-					}}
-				>
+				<AuthForm onSubmit={() => void form.handleSubmit()}>
 					<form.Subscribe selector={(state) => state.isSubmitting}>
 						{(isSubmitting) => (
 							<>
@@ -185,61 +177,36 @@ function ResetPasswordForm(props: {
 									]}
 								>
 									{(field) => (
-										<Field
-											error={field.errors[0]?.message}
+										<AuthTextField
+											autoFocus
+											field={field}
+											type="password"
+											disabled={isSubmitting}
+											autoComplete="new-password"
+											onEdit={() => setServerError(undefined)}
 											label={t(kernelMessage("client.route.reset-password.new-password"))}
-										>
-											{(control) => (
-												<TextField
-													{...control}
-													autoFocus
-													type="password"
-													name={field.name}
-													className="w-full"
-													value={field.value}
-													disabled={isSubmitting}
-													onBlur={field.handleBlur}
-													autoComplete="new-password"
-													placeholder={t(kernelMessage("client.route.reset-password.new-password"))}
-													onChange={(event) => {
-														field.handleChange(event.currentTarget.value);
-														setServerError(undefined);
-													}}
-													onKeyDown={(event) => {
-														if (event.key === "Enter") {
-															event.preventDefault();
-															confirmationRef.current?.focus();
-														}
-													}}
-												/>
-											)}
-										</Field>
+											placeholder={t(kernelMessage("client.route.reset-password.new-password"))}
+											onKeyDown={(event) => {
+												if (event.key === "Enter") {
+													event.preventDefault();
+													confirmationRef.current?.focus();
+												}
+											}}
+										/>
 									)}
 								</form.Field>
 								<form.Field name="confirmation">
 									{(field) => (
-										<Field label={t(kernelMessage("client.route.reset-password.confirm-password"))}>
-											{(control) => (
-												<TextField
-													{...control}
-													type="password"
-													name={field.name}
-													className="w-full"
-													value={field.value}
-													ref={confirmationRef}
-													disabled={isSubmitting}
-													onBlur={field.handleBlur}
-													autoComplete="new-password"
-													placeholder={t(
-														kernelMessage("client.route.reset-password.confirm-password"),
-													)}
-													onChange={(event) => {
-														field.handleChange(event.currentTarget.value);
-														setServerError(undefined);
-													}}
-												/>
-											)}
-										</Field>
+										<AuthTextField
+											field={field}
+											type="password"
+											ref={confirmationRef}
+											disabled={isSubmitting}
+											autoComplete="new-password"
+											onEdit={() => setServerError(undefined)}
+											label={t(kernelMessage("client.route.reset-password.confirm-password"))}
+											placeholder={t(kernelMessage("client.route.reset-password.confirm-password"))}
+										/>
 									)}
 								</form.Field>
 							</>
@@ -255,7 +222,7 @@ function ResetPasswordForm(props: {
 							</Button>
 						)}
 					</form.Subscribe>
-				</form>
+				</AuthForm>
 			</section>
 		</ResetPasswordFrame>
 	);

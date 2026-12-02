@@ -130,6 +130,7 @@ communicate identity through color alone.
 inside an `@container` wrapper so its columns follow the available width.
 
 `SchemaForm` renders `AppSchema` with caller-supplied upload, preview, OAuth, and haptic transports.
+`schemaFormIcons` is the standard icon set its callers pass.
 Missing capabilities/dynamic choices produce field errors. OAuth and temporary uploads must be
 top-level fields. Decoding and normalization match backend writes: required means present/non-null,
 clear writes null, and empty lists remain `[]`. Date-only values are unchanged; datetimes submit UTC
@@ -301,6 +302,10 @@ callers add only layout classes such as `relative`.
 is loading. Labels default to the kernel's "Load more" and "Loading more…"; callers pass `label` or
 `loadingLabel` only for more specific text. The component does not depend on query or transport
 services.
+
+`PagedReport` frames a paged reporting result: its count caption and refresh, first-load, refresh and
+failure notices with retry, the empty state, and Load more. Callers pass the paging state, copy, and
+the loaded content; `report` places the caption and first-load notices in the surrounding report.
 
 `RadioGroup` owns radiogroup semantics, roving focus, and Arrow/Home/End selection; disabled options
 are announced but never selected, focused by arrows, or used as the tab stop. Consumers provide

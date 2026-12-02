@@ -35,6 +35,7 @@ import {
 	type SchemaAssetUpload,
 	type SchemaFileUpload,
 	SchemaForm,
+	schemaFormIcons,
 	type SchemaFormValues,
 	toSchemaFormPayload,
 	useSchemaForm,
@@ -59,7 +60,6 @@ import {
 import { describeSearchFailure, transportFailure } from "#/modules/provider-add/search-failure";
 import type { ProviderAddLoadError, ProviderSearchSummary } from "#/modules/provider-add/service";
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
-import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 
 export const SEARCH_DEBOUNCE_MS = 350;

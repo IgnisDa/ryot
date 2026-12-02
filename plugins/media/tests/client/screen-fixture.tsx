@@ -16,12 +16,12 @@ const noopAdapter = {
 type MediaScreenBody<Summary, Overview> = (props: {
 	readonly compact: boolean;
 	readonly safeAreaTop: number;
-	readonly activity: ReactNode;
 	readonly refresh: () => void;
 	readonly refreshOverview: () => void;
 	readonly state: MediaSummaryState<Summary>;
 	readonly overview: MediaOverviewState<Overview>;
 	readonly settled: undefined | EntitySettleReason;
+	readonly panels: { readonly activity: ReactNode };
 }) => ReactNode;
 
 export const renderMediaScreenBody = <Summary, Overview>(
@@ -33,10 +33,10 @@ export const renderMediaScreenBody = <Summary, Overview>(
 		noopAdapter,
 		<schema.ScreenBody
 			compact
-			activity={null}
 			safeAreaTop={0}
 			settled={undefined}
 			refresh={() => undefined}
+			panels={{ activity: null }}
 			refreshOverview={() => undefined}
 			state={{ summary, status: "ready" }}
 			overview={mapMediaOverview(readyQueryResult(overview))}
