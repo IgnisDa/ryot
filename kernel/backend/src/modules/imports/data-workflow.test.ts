@@ -29,6 +29,7 @@ import { fakeCommit } from "#modules/changes/change-sets.test-support";
 import type { Changes } from "#modules/changes/changes";
 import type { CommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
+import type { DataGraphRecord } from "#modules/data-records/validate";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntityImportWorkflowOperations } from "#modules/entities/providers/operations-workflow";
 import { ProcessIntegrationRunWorkflow } from "#modules/integrations/integration-workflow";
@@ -38,7 +39,6 @@ import { TransientValues } from "#platform/transient-values";
 import { makeWorkflowEngine, workflowAccountsTestLayer } from "#testing/effect";
 
 import { IngestionCaptures } from "./capture-service";
-import type { DataGraphRecord } from "./data-graph";
 import { runDataImportSegment, runDataImportWorkflow } from "./data-workflow";
 import { IngestionExecution } from "./execution-service";
 import { ProcessImportRunWorkflow } from "./import-run-workflow";

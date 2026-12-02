@@ -1,13 +1,13 @@
-import { ProviderLibraryMembership } from "@ryot-app/contract/modules/entity-providers/schemas";
-import { Filter } from "@ryot-app/contract/modules/filters/schemas";
 import {
-	dataJsonSource,
 	DataRecordProperties,
 	DataRecordTimestamp,
 	entityDataFields,
 	eventDataFields,
 	relationshipDataFields,
-} from "@ryot-app/contract/modules/imports/data-json";
+} from "@ryot-app/contract/modules/data-records/records";
+import { ProviderLibraryMembership } from "@ryot-app/contract/modules/entity-providers/schemas";
+import { Filter } from "@ryot-app/contract/modules/filters/schemas";
+import { dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
 import { NotificationOutcome } from "@ryot-app/contract/modules/notifications/delivery";
 import {
 	ClientPageCompositionIdentity,
@@ -47,7 +47,6 @@ import {
 	PluginClientArtifactFromBase64,
 	PluginClientArtifactMetadata,
 } from "@ryot-app/plugin-client-contract";
-import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { Schema } from "effect";
 
 import { ArchiveAssistantRecord } from "../assistant";
@@ -64,9 +63,6 @@ const sha256 = Schema.String.pipe(
 	Schema.check(Schema.makeFilter((value) => /^[a-f0-9]{64}$/.test(value))),
 );
 export const decodeArchiveJsonObject = Schema.decodeUnknownEffect(DataRecordProperties);
-
-export const isArchiveJsonObject = (value: unknown): value is Record<string, JsonValue> =>
-	isObjectRecord(value);
 
 export const ARCHIVE_SECTION_PATHS = [
 	"profile.json",

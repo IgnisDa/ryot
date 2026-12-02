@@ -10,8 +10,9 @@ import { assert } from "@ryot-app/testing/assert";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Result } from "effect";
 
+import { rewritePropertyReferences } from "#modules/data-records/references";
+
 import { exportSavedArguments } from "./archive/references";
-import { rewritePropertyReferences } from "./data-references";
 import {
 	importSavedArguments,
 	rewriteSavedArgumentSources,

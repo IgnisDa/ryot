@@ -1,7 +1,7 @@
 import { unknownToMessage } from "@ryot-app/contract/errors";
 import type { LifecycleCommand } from "@ryot-app/contract/modules/automations/lifecycle";
 import { CreateEventsResponse } from "@ryot-app/contract/modules/events/schemas";
-import { DataJsonDocument, dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
+import { dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
 import type { IngestionBatch, IngestionScope } from "@ryot-app/contract/modules/imports/ingestion";
 import { isTerminalImportRunStatus } from "@ryot-app/contract/modules/imports/schemas";
 import { importRunFailureStages } from "@ryot-app/contract/modules/imports/types";
@@ -12,9 +12,17 @@ import { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { DateTime, Effect, Result, Schema } from "effect";
 
-import { requiredReference, rewritePropertyReferences } from "#modules/backups/data-references";
 import { type Changes, eventCreateChange } from "#modules/changes/changes";
 import { ChangeSets } from "#modules/changes/service";
+import { decodeDataJsonDocument, maximumDocumentBytes } from "#modules/data-records/decoder";
+import { requiredReference, rewritePropertyReferences } from "#modules/data-records/references";
+import {
+	dataGraphDependencies,
+	dataGraphPropertiesSchema,
+	type DataGraphRecord,
+	DataGraphRecordSchema,
+	validateRecords,
+} from "#modules/data-records/validate";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { DatabaseSession } from "#platform/db/session";
@@ -22,14 +30,6 @@ import { forgetWorkflowSteps, inWorkflowStepScope, makeActivity } from "#platfor
 
 import { IngestionOperation, reconcileIngestionBatch } from "./batch-results";
 import { IngestionCaptures } from "./capture-service";
-import { maximumDocumentBytes } from "./data-admission";
-import {
-	dataGraphDependencies,
-	dataGraphPropertiesSchema,
-	type DataGraphRecord,
-	DataGraphRecordSchema,
-	orderDataGraph,
-} from "./data-graph";
 import { IngestionExecution } from "./execution-service";
 import {
 	failureReasonByStage,
@@ -183,8 +183,10 @@ export const runDataImportWorkflow = Effect.fn("runDataImportWorkflow")(
 			if (start === "preserved") {
 				return;
 			}
-			const document = yield* Schema.decodeEffect(Schema.fromJsonString(DataJsonDocument))(
-				new TextDecoder().decode(yield* captures.read(scope, "admitted-data", 32 * 1024 * 1024)),
+			const document = yield* decodeDataJsonDocument(
+				new TextDecoder().decode(
+					yield* captures.read(scope, "admitted-data", maximumDocumentBytes),
+				),
 			).pipe(Effect.mapError(toWorkflowError));
 			const snapshot = yield* makeActivity({
 				error: ImportRunError,
@@ -194,7 +196,7 @@ export const runDataImportWorkflow = Effect.fn("runDataImportWorkflow")(
 					.getUserSnapshot(input.userId, { listed: false })
 					.pipe(Effect.mapError(toWorkflowError)),
 			});
-			const plan = orderDataGraph(document, snapshot);
+			const plan = validateRecords(document, snapshot);
 			const registerBatch = Effect.fnUntraced(function* (
 				id: string,
 				ordinal: number,

@@ -60,12 +60,13 @@ import { AuthRepository } from "#modules/accounts/auth/repository";
 import { AssistantProviderRepository } from "#modules/assistant/provider-repository";
 import { AssistantRepository } from "#modules/assistant/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
+import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
 import {
 	type DataReferenceError,
+	isJsonObject,
 	rewriteManagedAssetLocators,
 	rewritePropertyReferences,
-} from "#modules/backups/data-references";
-import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
+} from "#modules/data-records/references";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { TranslationsRepository } from "#modules/entities/localization/repository";
 import {
@@ -135,7 +136,6 @@ import {
 	type ArchiveSavedViewReference,
 	ArchiveUserEntity,
 	decodeArchiveJsonObject,
-	isArchiveJsonObject,
 } from "../archive/schemas";
 import {
 	type ArchiveMetadata,
@@ -359,7 +359,7 @@ const collectPropertyReferences = (properties: unknown, schema: AppSchema<unknow
 			});
 			return;
 		}
-		if (definition.type === "object" && isArchiveJsonObject(value)) {
+		if (definition.type === "object" && isJsonObject(value)) {
 			for (const [key, child] of Object.entries(definition.properties)) {
 				visit(child, value[key]);
 			}
@@ -371,7 +371,7 @@ const collectPropertyReferences = (properties: unknown, schema: AppSchema<unknow
 			}
 		}
 	};
-	if (isArchiveJsonObject(properties)) {
+	if (isJsonObject(properties)) {
 		for (const [key, definition] of Object.entries(schema.fields)) {
 			visit(definition, properties[key]);
 		}
@@ -439,7 +439,7 @@ const archiveSectionNamespaces = {
 const archiveSectionNamespace = (path: StreamedSectionPath) => archiveSectionNamespaces[path];
 
 const sectionRecordId = (path: StreamedSectionPath, value: unknown) => {
-	if (!isArchiveJsonObject(value)) {
+	if (!isJsonObject(value)) {
 		return "";
 	}
 	if (path === "calendar-source-overrides.ndjson") {
@@ -1056,7 +1056,7 @@ export const preflightProvenance = Effect.fn(function* (
 				)
 			];
 		yield* assertOwner(subscription.signalSchemaPluginKey, schema, "signal schema");
-		if (schema && isArchiveJsonObject(subscription.metadata)) {
+		if (schema && isJsonObject(subscription.metadata)) {
 			yield* validateProperties(
 				subscription.metadata,
 				schema.propertiesSchema,
@@ -1391,7 +1391,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									const page = yield* Schema.decodeUnknownEffect(ArchivePage)(value);
 									auxiliaryBatch.push({ id: page.slug, value: { id: page.id } });
 								}
-								if (path === "saved-views.ndjson" && isArchiveJsonObject(value)) {
+								if (path === "saved-views.ndjson" && isJsonObject(value)) {
 									const kind = value["kind"];
 									const slug = value["slug"];
 									const owner = value["pluginKey"];
@@ -1411,16 +1411,13 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								}
 								if (
 									path === "entity-dependencies.ndjson" &&
-									isArchiveJsonObject(value) &&
+									isJsonObject(value) &&
 									value["kind"] === "snapshot" &&
 									typeof value["id"] === "string" &&
 									Array.isArray(value["translations"])
 								) {
 									for (const translation of value["translations"]) {
-										if (
-											isArchiveJsonObject(translation) &&
-											typeof translation["language"] === "string"
-										) {
+										if (isJsonObject(translation) && typeof translation["language"] === "string") {
 											auxiliaryBatch.push({
 												id: identityTupleKey(value["id"], translation["language"]),
 												value: { entityId: value["id"], language: translation["language"] },
@@ -1494,7 +1491,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						properties: unknown,
 						propertiesSchema: AppSchema<unknown>,
 					) => {
-						if (!isArchiveJsonObject(properties)) {
+						if (!isJsonObject(properties)) {
 							return;
 						}
 						const refs = collectPropertyReferences(properties, propertiesSchema);
@@ -1962,7 +1959,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 												value.signalSchemaSlug,
 											)
 										];
-									if (schema && isArchiveJsonObject(value.metadata)) {
+									if (schema && isJsonObject(value.metadata)) {
 										addProperties(
 											"subscription",
 											sectionRecordId("notification-subscriptions.ndjson", value),
@@ -3478,7 +3475,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						);
 					}
 					const metadataValue =
-						subscription.metadata && isArchiveJsonObject(subscription.metadata)
+						subscription.metadata && isJsonObject(subscription.metadata)
 							? yield* rewriteProperties(subscription.metadata, definition.propertiesSchema)
 							: subscription.metadata;
 					const restored = yield* automations.replaceNotificationSubscription({

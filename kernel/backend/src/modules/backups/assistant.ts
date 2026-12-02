@@ -5,7 +5,7 @@ import {
 	AssistantToolCall,
 	AssistantTurn,
 } from "@ryot-app/contract/modules/assistant/schemas";
-import { DataRecordTimestamp } from "@ryot-app/contract/modules/imports/data-json";
+import { DataRecordTimestamp } from "@ryot-app/contract/modules/data-records/records";
 import { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
 import { HttpUrl, strictStruct } from "@ryot-app/contract/schema/utils";
 import { Result, Schema } from "effect";

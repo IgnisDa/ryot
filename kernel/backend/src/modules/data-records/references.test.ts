@@ -8,8 +8,10 @@ import { Effect } from "effect";
 import {
 	collectEmbeddedEntityIds,
 	DataReferenceError,
+	mapReferences,
+	type PropertyReference,
 	rewritePropertyReferences,
-} from "./data-references";
+} from "./references";
 
 const schema = {
 	fields: {
@@ -265,6 +267,93 @@ it.effect(
 				);
 			expect(yield* rewrite("kept")).toEqual({ label: "note", about: "restored-kept" });
 			expect(yield* rewrite("absent")).toEqual({ label: "note" });
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"passes a non-string reference value to the callback",
+	() =>
+		Effect.gen(function* () {
+			const visited: PropertyReference[] = [];
+			const mapped = yield* mapReferences(
+				{ details: { reference: 42 } },
+				nestedReferenceSchema,
+				(reference) => {
+					visited.push(reference);
+					return Effect.succeed(reference.value);
+				},
+			);
+			expect(mapped).toEqual({ details: { reference: 42 } });
+			expect(visited).toEqual([{ value: 42, required: true, topLevel: false, kind: "entity-id" }]);
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"maps references inside nested objects and array items",
+	() =>
+		Effect.gen(function* () {
+			const visited: PropertyReference[] = [];
+			const mapped = yield* mapReferences(nestedValues, nestedReferenceSchema, (reference) => {
+				visited.push(reference);
+				return Effect.succeed(
+					typeof reference.value === "string" ? `mapped:${reference.value}` : null,
+				);
+			});
+			expect(mapped).toEqual({
+				summary: "ordinary-root",
+				details: {
+					summary: "ordinary-nested",
+					reference: "mapped:entity-nested",
+					eventReference: "mapped:event-nested",
+					entityIds: [
+						"mapped:entity-array-item",
+						"mapped:entity-nested",
+						"mapped:entity-array-item",
+					],
+					groups: [
+						{
+							summary: "ordinary-array-item",
+							reference: "mapped:entity-array-item",
+							eventReference: "mapped:event-array-item",
+						},
+					],
+				},
+			});
+			expect(visited).toEqual([
+				{ topLevel: false, required: false, kind: "event-id", value: "event-nested" },
+				{ required: true, topLevel: false, kind: "entity-id", value: "entity-nested" },
+				{ required: true, topLevel: false, kind: "entity-id", value: "entity-array-item" },
+				{ required: true, topLevel: false, kind: "entity-id", value: "entity-nested" },
+				{ required: true, topLevel: false, kind: "entity-id", value: "entity-array-item" },
+				{ topLevel: false, required: false, kind: "event-id", value: "event-array-item" },
+				{ required: true, topLevel: false, kind: "entity-id", value: "entity-array-item" },
+			]);
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"removes a top-level property when the callback returns undefined",
+	() =>
+		Effect.gen(function* () {
+			expect(
+				yield* mapReferences(
+					{ label: "note", about: "event-a" },
+					{
+						fields: {
+							about: {
+								label: "About",
+								type: "string" as const,
+								description: "Related event",
+								reference: { kind: "event-id" as const },
+							},
+						},
+					},
+					() => Effect.undefined,
+				),
+			).toEqual({ label: "note" });
 		}),
 	testTimeout,
 );

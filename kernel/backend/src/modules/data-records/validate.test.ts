@@ -11,7 +11,7 @@ import {
 	definitionSourceFromSnapshot,
 } from "@ryot-app/definitions/snapshot";
 
-import { orderDataGraph } from "./data-graph";
+import { validateRecords } from "./validate";
 
 const definitions = buildDefinitionSnapshot({
 	savedViews: [],
@@ -94,7 +94,7 @@ describe("Data graph dependency planning", () => {
 				},
 			],
 		});
-		const plan = orderDataGraph(
+		const plan = validateRecords(
 			{
 				events: [],
 				relationships: [],
@@ -133,7 +133,7 @@ describe("Data graph dependency planning", () => {
 		]);
 	});
 	it("orders forward property references before relationships and their dependent events", () => {
-		const plan = orderDataGraph(
+		const plan = validateRecords(
 			{
 				entities: [custom("child", "parent"), custom("parent")],
 				events: [
@@ -171,7 +171,7 @@ describe("Data graph dependency planning", () => {
 	});
 
 	it("isolates a reference cycle while preserving independent records", () => {
-		const plan = orderDataGraph(
+		const plan = validateRecords(
 			{
 				events: [],
 				relationships: [],
@@ -184,7 +184,7 @@ describe("Data graph dependency planning", () => {
 	});
 
 	it("keeps dependents of invalid records in the execution plan so they get their own failure", () => {
-		const plan = orderDataGraph(
+		const plan = validateRecords(
 			{
 				events: [],
 				relationships: [],
@@ -201,7 +201,7 @@ describe("Data graph dependency planning", () => {
 	});
 
 	it("rejects duplicate identities across record kinds before planning any writes", () => {
-		const plan = orderDataGraph(
+		const plan = validateRecords(
 			{
 				relationships: [],
 				entities: [custom("duplicate")],

@@ -1,9 +1,5 @@
 import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import {
-	DataJsonDocument,
-	DataJsonImportBody,
-	dataJsonSource,
-} from "@ryot-app/contract/modules/imports/data-json";
+import { DataJsonImportBody, dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
 import {
 	type CreateImportRunBody,
 	ImportConflictError,
@@ -25,6 +21,7 @@ import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 import { IngestionPayloads } from "#modules/assets/storage/ingestion-payloads";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
+import { decodeDataJsonDocument, maximumDocumentBytes } from "#modules/data-records/decoder";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { DatabaseSession } from "#platform/db/session";
@@ -34,8 +31,6 @@ import { IngestionExecution } from "./execution-service";
 import { ProcessImportRunWorkflow } from "./import-run-workflow";
 import { ImportsRepository } from "./repository";
 import { validateFileExtension } from "./runtime/import-files";
-
-export const maximumDocumentBytes = 32 * 1024 * 1024;
 
 export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 	"@ryot-app/kernel-backend/modules/imports/data-admission/DataImportAdmission",
@@ -59,14 +54,7 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 					submissionKey: null | string;
 					integrationId: null | IntegrationId;
 				}) {
-					if (new TextEncoder().encode(input.rawBody).byteLength > maximumDocumentBytes) {
-						return yield* new ImportRequestError({
-							reason: { field: null, code: "invalid-input" },
-						});
-					}
-					const document = yield* Schema.decodeEffect(Schema.fromJsonString(DataJsonDocument))(
-						input.rawBody,
-					).pipe(
+					const document = yield* decodeDataJsonDocument(input.rawBody).pipe(
 						Effect.mapError(
 							() => new ImportRequestError({ reason: { field: null, code: "invalid-input" } }),
 						),

@@ -1,20 +1,20 @@
-import type { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
 import {
-	DataJsonEntity,
-	DataJsonEvent,
-	DataJsonRelationship,
-} from "@ryot-app/contract/modules/imports/data-json";
+	DataEntityRecord,
+	DataEventRecord,
+	DataRelationshipRecord,
+} from "@ryot-app/contract/modules/data-records/records";
+import type { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
 import type { EntitySchemaReference } from "@ryot-app/contract/modules/plugins/references";
 import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { definitionLookup, type DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
 import { Schema } from "effect";
 
-import { collectEmbeddedReferenceIds } from "#modules/backups/data-references";
+import { collectEmbeddedReferenceIds } from "./references";
 
 export const DataGraphRecordSchema = Schema.Union([
-	Schema.Struct({ record: DataJsonEntity, kind: Schema.Literal("entity") }),
-	Schema.Struct({ record: DataJsonRelationship, kind: Schema.Literal("relationship") }),
-	Schema.Struct({ record: DataJsonEvent, kind: Schema.Literal("event") }),
+	Schema.Struct({ record: DataEntityRecord, kind: Schema.Literal("entity") }),
+	Schema.Struct({ record: DataRelationshipRecord, kind: Schema.Literal("relationship") }),
+	Schema.Struct({ record: DataEventRecord, kind: Schema.Literal("event") }),
 ]);
 
 export type DataGraphRecord = typeof DataGraphRecordSchema.Type;
@@ -70,7 +70,7 @@ export const dataGraphDependencies = (item: DataGraphRecord, schema: AppSchema |
 	};
 };
 
-export const orderDataGraph = (document: DataJsonDocument, definitions: DefinitionSnapshot) => {
+export const validateRecords = (document: DataJsonDocument, definitions: DefinitionSnapshot) => {
 	const records = dataGraphRecords(document);
 	const entitySchemasByKey = new Map(
 		document.entities.map(({ key, entitySchema }) => [key, entitySchema]),

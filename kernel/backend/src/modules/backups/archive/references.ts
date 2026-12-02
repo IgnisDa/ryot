@@ -35,9 +35,10 @@ import { Array as Arr, Effect, Result, Schema } from "effect";
 
 import {
 	type DataReferenceError,
+	isJsonObject,
 	requiredReference,
 	rewritePropertyReferences,
-} from "#modules/backups/data-references";
+} from "#modules/data-records/references";
 
 import { rewriteSavedArgumentSources } from "../saved-arguments";
 import { archiveError, type BackupArchiveError } from "./error";
@@ -51,7 +52,6 @@ import {
 	type ArchiveRelationship,
 	ArchiveResultsTableSavedViewSettings,
 	decodeArchiveJsonObject,
-	isArchiveJsonObject,
 } from "./schemas";
 import { decodeArchiveJson } from "./streaming";
 
@@ -567,7 +567,7 @@ const redactProperty = (
 	path: string,
 	paths: string[],
 ): JsonValue => {
-	if (definition.type === "object" && isArchiveJsonObject(value)) {
+	if (definition.type === "object" && isJsonObject(value)) {
 		return redactFields(definition.properties, value, path, paths);
 	}
 	if (definition.type === "array" && isUnknownArray(value)) {

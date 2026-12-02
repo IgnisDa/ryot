@@ -1,19 +1,22 @@
 import { type AssetLocator, ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import {
-	type AppPropertyDefinition,
-	type AppSchema,
-	isEventReferenceProperty,
-} from "@ryot-app/contract/schema/property-schema";
-import { isUnknownArray } from "@ryot-app/ts-utils/predicates";
+import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
+import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
 import { Effect, Schema } from "effect";
 
 import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";
 
-import { isArchiveJsonObject } from "./archive/schemas";
-
+export type PropertyReference = {
+	readonly value: JsonValue;
+	readonly required: boolean;
+	readonly topLevel: boolean;
+	readonly kind: "event-id" | "entity-id" | "relationship-id";
+};
 type JsonObject = Record<string, JsonValue>;
+
 type ReferenceMap = ReadonlyMap<string, string>;
+
+export const isJsonObject = (value: unknown): value is JsonObject => isObjectRecord(value);
 
 const isManagedAssetLocator = Schema.is(ManagedAssetLocator);
 
@@ -55,7 +58,7 @@ const collectPropertyReferenceIds = (
 		ids.add(value);
 		return;
 	}
-	if (definition.type === "object" && isArchiveJsonObject(value)) {
+	if (definition.type === "object" && isJsonObject(value)) {
 		for (const [key, child] of Object.entries(definition.properties)) {
 			collectPropertyReferenceIds(child, value[key], ids, kind);
 		}
@@ -88,71 +91,71 @@ export const collectEmbeddedEntityIds = (
 	records: Parameters<typeof collectEmbeddedReferenceIds>[0],
 ) => collectEmbeddedReferenceIds(records, "entity-id");
 
-const rewritePropertyValueReferences = (
+const mapPropertyReferences = <E, R>(
 	definition: AppPropertyDefinition<unknown>,
 	value: JsonValue,
-	entityIds: ReferenceMap,
-	relationshipIds: ReferenceMap,
-	eventId: undefined | ((id: string) => string | undefined),
-): Effect.Effect<JsonValue, DataReferenceError> =>
+	topLevel: boolean,
+	map: (reference: PropertyReference) => Effect.Effect<JsonValue | undefined, E, R>,
+): Effect.Effect<JsonValue | undefined, E, R> =>
 	Effect.gen(function* () {
 		if (
 			definition.type === "string" &&
 			definition.reference &&
-			definition.reference.kind !== "entity-source" &&
-			typeof value === "string"
+			definition.reference.kind !== "entity-source"
 		) {
-			if (definition.reference.kind === "event-id") {
-				return (
-					eventId?.(value) ??
-					(yield* new DataReferenceError({
-						code: "missing_reference_mapping",
-						message: `Missing event reference mapping for '${value}'`,
-					}))
-				);
-			}
-			const kind = definition.reference.kind === "entity-id" ? "entity" : "relationship";
-			const mapping = kind === "entity" ? entityIds : relationshipIds;
-			const replacement = mapping.get(value);
-			if (replacement !== undefined) {
-				return replacement;
-			}
-			return definition.reference.required === true
-				? yield* requiredReference(mapping, value, kind)
-				: value;
+			return yield* map({
+				value,
+				topLevel,
+				kind: definition.reference.kind,
+				required: definition.reference.required === true,
+			});
 		}
-		if (definition.type === "object" && isArchiveJsonObject(value)) {
-			const rewritten: JsonObject = { ...value };
+		if (definition.type === "object" && isJsonObject(value)) {
+			const mapped: JsonObject = { ...value };
 			for (const [key, child] of Object.entries(definition.properties)) {
 				const childValue = value[key];
 				if (childValue !== undefined) {
-					rewritten[key] = yield* rewritePropertyValueReferences(
-						child,
-						childValue,
-						entityIds,
-						relationshipIds,
-						eventId,
-					);
+					mapped[key] = (yield* mapPropertyReferences(child, childValue, false, map)) ?? childValue;
 				}
 			}
-			return rewritten;
+			return mapped;
 		}
 		if (definition.type === "array" && isUnknownArray(value)) {
-			const rewritten: JsonValue[] = [];
+			const mapped: JsonValue[] = [];
 			for (const item of value) {
-				rewritten.push(
-					yield* rewritePropertyValueReferences(
-						definition.items,
-						item,
-						entityIds,
-						relationshipIds,
-						eventId,
-					),
-				);
+				mapped.push((yield* mapPropertyReferences(definition.items, item, false, map)) ?? item);
 			}
-			return rewritten;
+			return mapped;
 		}
 		return value;
+	});
+
+/** Maps every value in a schema-declared entity, relationship or event reference field; `undefined` removes a top-level property. */
+export const mapReferences = <E, R>(
+	properties: JsonObject,
+	schema: AppSchema<unknown>,
+	map: (reference: PropertyReference) => Effect.Effect<JsonValue | undefined, E, R>,
+): Effect.Effect<JsonObject, E, R> =>
+	Effect.gen(function* () {
+		const mapped: JsonObject = { ...properties };
+		for (const [key, definition] of Object.entries(schema.fields)) {
+			const property = properties[key];
+			if (property !== undefined) {
+				const next = yield* mapPropertyReferences(definition, property, true, map);
+				if (next === undefined) {
+					delete mapped[key];
+				} else {
+					mapped[key] = next;
+				}
+			}
+		}
+		return mapped;
+	});
+
+const missingEventReference = (id: string) =>
+	new DataReferenceError({
+		code: "missing_reference_mapping",
+		message: `Missing event reference mapping for '${id}'`,
 	});
 
 export const rewritePropertyReferences = Effect.fn(function* (
@@ -162,31 +165,36 @@ export const rewritePropertyReferences = Effect.fn(function* (
 	relationshipIds: ReferenceMap,
 	eventId?: (id: string) => string | undefined,
 ) {
-	const rewritten: JsonObject = { ...value };
-	for (const [key, definition] of Object.entries(schema.fields)) {
-		const property = value[key];
-		if (
-			eventId &&
-			typeof property === "string" &&
-			isEventReferenceProperty(definition) &&
-			eventId(property) === undefined
-		) {
-			delete rewritten[key];
-		} else if (property !== undefined) {
-			rewritten[key] = yield* rewritePropertyValueReferences(
-				definition,
-				property,
-				entityIds,
-				relationshipIds,
-				eventId,
-			);
-		}
-	}
-	return rewritten;
+	return yield* mapReferences(
+		value,
+		schema,
+		(reference): Effect.Effect<JsonValue | undefined, DataReferenceError> => {
+			const id = reference.value;
+			if (typeof id !== "string") {
+				return Effect.succeed(id);
+			}
+			if (reference.kind === "event-id") {
+				const replacement = eventId?.(id);
+				if (replacement !== undefined) {
+					return Effect.succeed(replacement);
+				}
+				return eventId && reference.topLevel
+					? Effect.undefined
+					: Effect.fail(missingEventReference(id));
+			}
+			const kind = reference.kind === "entity-id" ? "entity" : "relationship";
+			const mapping = kind === "entity" ? entityIds : relationshipIds;
+			const replacement = mapping.get(id);
+			if (replacement !== undefined) {
+				return Effect.succeed(replacement);
+			}
+			return reference.required ? requiredReference(mapping, id, kind) : Effect.succeed(id);
+		},
+	);
 });
 
 const readAssetLocator = (value: JsonValue): null | AssetLocator => {
-	if (!isArchiveJsonObject(value)) {
+	if (!isJsonObject(value)) {
 		return null;
 	}
 	if (value["type"] === "remote" && typeof value["url"] === "string") {
@@ -226,7 +234,7 @@ const rewritePropertyAssets = (
 				}
 				return replacement;
 			}
-			if (!isArchiveJsonObject(value)) {
+			if (!isJsonObject(value)) {
 				return value;
 			}
 			const rewritten: JsonObject = { ...value };
