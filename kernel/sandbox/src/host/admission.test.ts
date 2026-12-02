@@ -349,6 +349,30 @@ it.effect(
 );
 
 it.effect(
+	"lets a queued run's process be reclaimed until the run holds a slot",
+	() =>
+		Effect.scoped(
+			Effect.gen(function* () {
+				const admission = yield* makeSandboxAdmission(1100);
+				const holder = yield* admitted(admission, "system/core", "interactive");
+				const processScope = yield* acquireScope;
+				yield* admission.reserveProcess("user/data", 1).pipe(Scope.provide(processScope));
+				const queued = yield* admitted(admission, "user/data", "background");
+				expect(yield* queued.done).toBe(false);
+				expect(admission.leased("user/data")).toBe(false);
+
+				yield* holder.release;
+				expect(yield* queued.done).toBe(true);
+				expect(admission.leased("user/data")).toBe(true);
+				yield* queued.release;
+				yield* Scope.close(processScope, Exit.void);
+				expect(admission.snapshot()).toMatchObject(idleSnapshot);
+			}),
+		),
+	testTimeout,
+);
+
+it.effect(
 	"releases fair admission tickets and reservations exactly once",
 	() =>
 		Effect.scoped(

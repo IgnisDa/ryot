@@ -63,9 +63,9 @@ describe("system log config", () => {
 		);
 	});
 
-	layer(systemEnvironmentLayer())((test) => {
+	layer(makeRequiredConfigLayer({ SANDBOX_MEMORY_BUDGET_MIB: 1454 }))((test) => {
 		test.effect(
-			"plans two sandbox slots from the default memory budget",
+			"plans sandbox slots from the memory budget",
 			() =>
 				Effect.gen(function* () {
 					const result = yield* loaded;
@@ -151,23 +151,21 @@ describe("validateSystemConfig sandbox capacity", () => {
 	});
 
 	for (const value of [0, -1, 1.5, Number.NaN, 854]) {
-		for (const key of ["SANDBOX_MEMORY_BUDGET_MIB"]) {
-			layer(makeRequiredConfigLayer({ [key]: value }))((test) => {
-				test.effect(
-					`rejects ${key} ${value}`,
-					() =>
-						Effect.gen(function* () {
-							const result = yield* loaded;
-							assert(Exit.isFailure(result));
-							const failure = Cause.findErrorOption(result.cause);
-							assert(Option.isSome(failure));
-							expect(failure.value).toMatchObject({ _tag: "ConfigError" });
-							expect(Cause.pretty(result.cause)).toContain(key);
-						}),
-					testTimeout,
-				);
-			});
-		}
+		layer(makeRequiredConfigLayer({ SANDBOX_MEMORY_BUDGET_MIB: value }))((test) => {
+			test.effect(
+				`rejects SANDBOX_MEMORY_BUDGET_MIB ${value}`,
+				() =>
+					Effect.gen(function* () {
+						const result = yield* loaded;
+						assert(Exit.isFailure(result));
+						const failure = Cause.findErrorOption(result.cause);
+						assert(Option.isSome(failure));
+						expect(failure.value).toMatchObject({ _tag: "ConfigError" });
+						expect(Cause.pretty(result.cause)).toContain("SANDBOX_MEMORY_BUDGET_MIB");
+					}),
+				testTimeout,
+			);
+		});
 	}
 });
 

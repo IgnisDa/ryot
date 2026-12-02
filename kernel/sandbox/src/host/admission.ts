@@ -67,7 +67,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 				isResidentInstance(instance) || (instances.get(instance)?.bytes ?? 0) > 0
 					? 0
 					: plan.slotBytes.process;
-			// Bytes that do not fit belong to idle lazy processes, so a shortfall asks for one to be reclaimed.
+			// Idle lazy processes may hold the missing bytes, so a shortfall asks for one to be reclaimed.
 			const admit = (lease: LeaseState) => {
 				if (
 					state.reservations >= slots ||
@@ -320,7 +320,8 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 			return {
 				reserveRun,
 				reserveProcess,
-				leased: (instance: string) => [...open].some((lease) => lease.instance === instance),
+				leased: (instance: string) =>
+					[...open].some((lease) => lease.instance === instance && lease.bytes > 0),
 				snapshot: () => ({
 					...state,
 					capacity,
