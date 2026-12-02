@@ -2,6 +2,8 @@ import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { sql } from "drizzle-orm";
 import { check, index, integer, json, snakeCase, text, uniqueIndex } from "drizzle-orm/pg-core";
 
+import type { JobCompletion } from "#platform/jobs/completion";
+
 import { user } from "./auth";
 import { timestamptz } from "./timestamps";
 
@@ -12,9 +14,13 @@ export const job = snakeCase.table(
 		error: text(),
 		kind: text().notNull(),
 		id: text().primaryKey(),
+		retryUntil: timestamptz(),
 		attempts: integer().notNull(),
 		priority: integer().notNull(),
+		backoffMs: integer().notNull(),
 		maxAttempts: integer().notNull(),
+		// The workflow deferred this job completes when it settles for good.
+		completes: json().$type<JobCompletion>(),
 		runAt: timestamptz().defaultNow().notNull(),
 		// Not jsonb, which refuses the NUL escapes a raw webhook body in a script input may hold.
 		payload: json().$type<JsonValue>().notNull(),
@@ -27,6 +33,9 @@ export const job = snakeCase.table(
 		uniqueIndex("job_queued_key_unique")
 			.on(table.kind, table.key)
 			.where(sql`${table.status} = 'queued' and ${table.key} is not null`),
+		uniqueIndex("job_running_key_unique")
+			.on(table.kind, table.key)
+			.where(sql`${table.status} = 'running' and ${table.key} is not null`),
 		index("job_claim_idx")
 			.on(table.kind, table.priority, table.runAt, table.id)
 			.where(sql`${table.status} = 'queued'`),

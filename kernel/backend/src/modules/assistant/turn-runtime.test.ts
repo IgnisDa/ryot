@@ -34,11 +34,10 @@ import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer, provideEntitlements } from "#platform/entitlements.test-support";
 import { kernelMessageRegistryLayer } from "#platform/messages.test-support";
 import { truncateJsonResult } from "#platform/tool-result";
-import { PostgresWorkflowEngine } from "#platform/workflow/engine";
-import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import { assistantTurn } from "#schema/tables/assistant";
 import { user } from "#schema/tables/auth";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
+import { runningPostgresWorkflowEngine } from "#testing/workflow-engine";
 
 import { AssistantRecoveryLive } from "./layer";
 import {
@@ -120,9 +119,7 @@ const withEngine =
 const engineFor = (runtime: AssistantTurnRuntime["Service"]) =>
 	AssistantWorkflowLive.pipe(
 		Layer.provide(Layer.succeed(AssistantTurnRuntime, runtime)),
-		Layer.provideMerge(
-			PostgresWorkflowEngine.pipe(Layer.provide(WorkflowExecutionNotifications.layer)),
-		),
+		Layer.provideMerge(runningPostgresWorkflowEngine),
 		Layer.fresh,
 	);
 let admissions = 0;

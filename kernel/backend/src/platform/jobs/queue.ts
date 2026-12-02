@@ -1,10 +1,12 @@
 import type { DbError } from "@ryot-app/contract/errors";
-import { sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { Context, Duration, Effect, Layer, Schema } from "effect";
 
 import { broadcastStatement } from "#platform/broadcast";
 import { DatabaseSession } from "#platform/db/session";
 import { job } from "#schema/tables/jobs";
+
+import type { JobCompletion } from "./completion";
 
 export const jobWakeTopic = "job";
 
@@ -34,12 +36,21 @@ export const makeJobKind = <Payload extends JobPayloadSchema>(
 	backoff: Duration.fromInputUnsafe(options.backoff ?? Duration.seconds(10)),
 });
 
-export type EnqueueOptions = {
+// A job that completes a deferred carries no key, so no other job can stand in for it.
+export type EnqueueOptions = EnqueueBaseOptions &
+	(
+		| { readonly key?: string; readonly completes?: never }
+		| { readonly key?: never; readonly completes?: JobCompletion }
+	);
+
+type EnqueueBaseOptions = {
 	readonly id?: string;
-	readonly key?: string;
 	readonly runAt?: Date;
 	readonly userId?: string;
 	readonly priority?: number;
+	readonly retryUntil?: Date;
+	readonly maxAttempts?: number;
+	readonly backoff?: Duration.Input;
 };
 
 export class JobQueue extends Context.Service<JobQueue>()(
@@ -66,21 +77,49 @@ export class JobQueue extends Context.Service<JobQueue>()(
 							status: "queued",
 							payload: encoded,
 							key: options.key ?? null,
-							maxAttempts: kind.maxAttempts,
 							userId: options.userId ?? null,
 							priority: options.priority ?? 0,
+							completes: options.completes ?? null,
 							id: options.id ?? crypto.randomUUID(),
+							retryUntil: options.retryUntil ?? null,
+							maxAttempts: options.maxAttempts ?? kind.maxAttempts,
+							backoffMs: Duration.toMillis(
+								options.backoff === undefined
+									? kind.backoff
+									: Duration.fromInputUnsafe(options.backoff),
+							),
 							...(options.runAt === undefined ? {} : { runAt: options.runAt }),
 						})
 						// A queued job under the same key, or one already holding this ID, does the same work.
 						.onConflictDoNothing()
 						.returning({ id: job.id }),
 				);
-				if (inserted.length === 0) {
+				// A queued job under the same key that has not run yet comes forward to the earlier time.
+				const { key } = options;
+				const runAt = options.runAt ?? sql`now()`;
+				const moved =
+					inserted.length === 0 && key !== undefined
+						? yield* session.run((db) =>
+								db
+									.update(job)
+									.set({ runAt })
+									.where(
+										and(
+											eq(job.kind, kind.name),
+											eq(job.key, key),
+											eq(job.status, "queued"),
+											eq(job.attempts, 0),
+											gt(job.runAt, runAt),
+										),
+									)
+									.returning({ id: job.id }),
+							)
+						: [];
+				if (inserted.length === 0 && moved.length === 0) {
 					return false;
 				}
 				yield* session.run((db) => db.execute(broadcastStatement(jobWakeTopic, kind.name)));
-				return true;
+				return inserted.length > 0;
 			});
 			const pruneFailed = Effect.fn("JobQueue.pruneFailed")(function* (limit: number) {
 				yield* session.run((db) =>

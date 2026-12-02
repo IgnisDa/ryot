@@ -202,7 +202,9 @@ const makeHeadroomLayer = Layer.provideMerge(
 			const sandboxRuntime = Layer.mergeAll(SandboxExecutor.layer, SandboxCompiler.layer).pipe(
 				Layer.provide(infrastructure),
 			);
-			const workflowInfrastructure = WorkflowEngineLive.pipe(Layer.provide(infrastructure));
+			const workflowInfrastructure = WorkflowEngineLive.pipe(
+				Layer.provide(Layer.merge(infrastructure, JobHandlers.layer)),
+			);
 			const repository: SandboxRepository["Service"] = {
 				isPluginScript: () => Effect.succeed(false),
 				resolveWorkflowCallScript: () => Effect.succeed(null),

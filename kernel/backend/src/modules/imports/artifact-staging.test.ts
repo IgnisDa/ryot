@@ -11,9 +11,9 @@ import { Reactivity } from "effect/reactivity";
 import { DurableDeferred, Workflow } from "effect/workflow";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
-import { WorkflowEngineLive } from "#boot/workflow-engine";
 import { IngestionPayloads } from "#modules/assets/storage/ingestion-payloads";
 import { makeUserPrincipal } from "#modules/scripts/authorization/principal.test-support";
+import { PgClientLive } from "#platform/db/postgres";
 import { DatabaseSession } from "#platform/db/session";
 import { HmacSigner } from "#platform/storage/hmac-signer";
 import { LocalStorageService } from "#platform/storage/local-storage";
@@ -23,6 +23,7 @@ import { implementWorkflow, makeActivity } from "#platform/workflow/scope";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 import { IsolatedDatabase, isolatedDatabaseLayer } from "#testing/isolated-database";
+import { runningPostgresWorkflowEngine } from "#testing/workflow-engine";
 
 import { IngestionCaptures } from "./capture-service";
 import { IngestionArtifactStagingProvidedLive } from "./layer";
@@ -92,7 +93,11 @@ layer(
 					Layer.provideMerge(repositories),
 					Layer.provideMerge(IngestionPayloads.layer),
 					Layer.provideMerge(LocalStorageService.layer),
-					Layer.provideMerge(WorkflowEngineLive),
+					Layer.provideMerge(
+						runningPostgresWorkflowEngine.pipe(
+							Layer.provide(Layer.merge(DatabaseSession.layer, PgClientLive)),
+						),
+					),
 					Layer.provideMerge(WorkflowExecutionNotifications.layer),
 					Layer.provideMerge(infrastructure),
 				);

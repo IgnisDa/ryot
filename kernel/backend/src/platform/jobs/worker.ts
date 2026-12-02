@@ -17,6 +17,7 @@ import { Broadcast } from "#platform/broadcast";
 import { DatabaseSession } from "#platform/db/session";
 import { job } from "#schema/tables/jobs";
 
+import { type JobCompletion, JobCompletions } from "./completion";
 import { type JobKind, type JobPayloadSchema, jobWakeTopic } from "./queue";
 
 export type JobContext = { readonly id: string; readonly attempt: number };
@@ -79,11 +80,18 @@ type KindState = {
 	readonly wait_ms: null | string;
 };
 
+type SettledJob = {
+	readonly error: null | string;
+	readonly status: "failed" | "queued";
+	readonly completes: null | JobCompletion;
+};
+
 type ClaimedJob = {
 	readonly id: string;
 	readonly attempts: number;
 	readonly payload: JsonValue;
 	readonly max_attempts: number;
+	readonly completes: null | JobCompletion;
 };
 
 class JobAttemptsExhausted extends Schema.TaggedError<
@@ -93,11 +101,9 @@ class JobAttemptsExhausted extends Schema.TaggedError<
 
 const IDLE_RECHECK = Duration.minutes(1);
 
-const backoffMs = (kind: JobKind, attempt: number) =>
-	Math.min(
-		Duration.toMillis(kind.backoff) * 2 ** (attempt - 1),
-		Duration.toMillis(Duration.hours(1)),
-	);
+// The job's backoff doubles per attempt, capped at one hour.
+const retryDelay = sql`least(backoff_ms * power(2, attempts - 1), ${Duration.toMillis(Duration.hours(1))}) * interval '1 millisecond'`;
+const retries = sql`attempts < max_attempts and (retry_until is null or now() + ${retryDelay} <= retry_until)`;
 
 const fenced = (row: ClaimedJob) =>
 	sql`${job.id} = ${row.id} and ${job.attempts} = ${row.attempts} and ${job.status} = 'running'`;
@@ -110,26 +116,45 @@ export const JobWorkerLive = Layer.effectDiscard(
 		const session = yield* DatabaseSession;
 		const handlers = yield* JobHandlers;
 		const wake = yield* Queue.sliding<void>(1);
+		const completions = yield* JobCompletions;
 		const fibers = yield* FiberSet.make<void>();
 		const running = new Map<string, number>();
 		const signal = Queue.offer(wake, undefined);
 
+		const completeFailed = (rows: ReadonlyArray<SettledJob>) =>
+			Effect.forEach(
+				rows,
+				(row) =>
+					row.status === "failed" && row.completes !== null
+						? completions.complete(row.completes, row.error)
+						: Effect.void,
+				{ discard: true },
+			);
+
 		yield* session.transaction(
-			session.run((db) =>
-				Effect.gen(function* () {
-					yield* db.execute(sql`delete from ${job} r where r.status = 'running' and r.key is not null
- and exists (select 1 from ${job} q where q.kind = r.kind and q.key = r.key and q.status = 'queued')`);
-					yield* db.execute(sql`update ${job} set status = case when attempts >= max_attempts then 'failed' else 'queued' end,
- error = 'Interrupted by backend shutdown', run_at = now(), updated_at = now() where status = 'running'`);
-				}),
-			),
+			Effect.gen(function* () {
+				yield* session.run((db) =>
+					db.execute(sql`delete from ${job} r where r.status = 'running' and r.key is not null
+ and exists (select 1 from ${job} q where q.kind = r.kind and q.key = r.key and q.status = 'queued')`),
+				);
+				yield* completeFailed(
+					yield* session.run((db) =>
+						db.execute<SettledJob>(
+							sql`update ${job} set status = case when attempts >= max_attempts then 'failed' else 'queued' end,
+ error = 'Interrupted by backend shutdown', run_at = now(), updated_at = now() where status = 'running'
+ returning status, error, completes`,
+							"objects",
+						),
+					),
+				);
+			}),
 		);
 
 		const states = session.run((db) =>
 			db.execute<KindState>(
 				sql`select kind,
 					bool_or(run_at <= now()) as ready,
-					greatest(0, ceil(extract(epoch from min(run_at) - now()) * 1000))::text as wait_ms
+					ceil(extract(epoch from min(run_at) filter (where run_at > now()) - now()) * 1000)::text as wait_ms
 				from ${job} where status = 'queued' group by kind`,
 				"objects",
 			),
@@ -139,27 +164,46 @@ export const JobWorkerLive = Layer.effectDiscard(
 			session.run((db) =>
 				db.execute<ClaimedJob>(
 					sql`with next as (
-						select id from ${job}
-						where kind = ${kind.name}
-							and status = 'queued' and run_at <= now()
-						order by priority, run_at, id
+						select id from ${job} q
+						where q.kind = ${kind.name}
+							and q.status = 'queued' and q.run_at <= now()
+							and (q.key is null or not exists (
+								select 1 from ${job} r where r.kind = q.kind and r.key = q.key and r.status = 'running'
+							))
+						order by q.priority, q.run_at, q.id
 						limit ${limit}
 						for update skip locked
 					)
 					update ${job} set status = 'running', attempts = ${job.attempts} + 1, error = null,
 						updated_at = now()
 					from next where ${job.id} = next.id
-					returning ${job.id}, ${job.attempts}, ${job.payload}, ${job.maxAttempts} as max_attempts`,
+					returning ${job.id}, ${job.attempts}, ${job.payload}, ${job.maxAttempts} as max_attempts,
+						${job.completes}`,
 					"objects",
 				),
 			);
 
 		const remove = (row: ClaimedJob) =>
-			session.run((db) => db.execute(sql`delete from ${job} where ${fenced(row)}`));
+			session.run((db) =>
+				db.execute<Pick<SettledJob, "completes">>(
+					sql`delete from ${job} where ${fenced(row)} returning ${job.completes}`,
+					"objects",
+				),
+			);
 
-		const settle = (kind: JobKind, row: ClaimedJob, exit: Exit.Exit<void, unknown>) => {
+		// A job settles for good, and completes its deferred, in the transaction that deletes or fails it.
+		const settle = (row: ClaimedJob, exit: Exit.Exit<void, unknown>) => {
 			if (Exit.isSuccess(exit)) {
-				return remove(row);
+				return session.transaction(
+					Effect.flatMap(remove(row), (rows) =>
+						Effect.forEach(
+							rows,
+							({ completes }) =>
+								completes === null ? Effect.void : completions.complete(completes, null),
+							{ discard: true },
+						),
+					),
+				);
 			}
 			if (Cause.hasInterruptsOnly(exit.cause)) {
 				return session
@@ -176,28 +220,30 @@ export const JobWorkerLive = Layer.effectDiscard(
 					);
 			}
 			const error = errorText(exit.cause);
-			return row.attempts < row.max_attempts
-				? session
-						.run((db) =>
-							db.execute(
-								sql`update ${job} set status = 'queued', error = ${error}, updated_at = now(),
-									run_at = now() + ${backoffMs(kind, row.attempts)} * interval '1 millisecond'
-								where ${fenced(row)}`,
+			return session
+				.transaction(
+					Effect.flatMap(
+						session.run((db) =>
+							db.execute<SettledJob>(
+								sql`update ${job} set
+									status = case when ${retries} then 'queued' else 'failed' end,
+									run_at = case when ${retries} then now() + ${retryDelay} else run_at end,
+									error = ${error}, updated_at = now()
+								where ${fenced(row)}
+								returning status, error, completes`,
+								"objects",
 							),
-						)
-						.pipe(
-							// A job queued under this key while this one ran does the same work.
-							Effect.catchIf(
-								(failure) => failure.constraint === "job_queued_key_unique",
-								() => remove(row),
-							),
-						)
-				: session.run((db) =>
-						db.execute(
-							sql`update ${job} set status = 'failed', error = ${error}, updated_at = now()
-							where ${fenced(row)}`,
 						),
-					);
+						completeFailed,
+					),
+				)
+				.pipe(
+					// A job queued under this key while this one ran does the same work.
+					Effect.catchIf(
+						(failure) => failure.constraint === "job_queued_key_unique",
+						() => remove(row),
+					),
+				);
 		};
 
 		const execute = (handler: JobHandler, row: ClaimedJob) =>
@@ -214,12 +260,12 @@ export const JobWorkerLive = Layer.effectDiscard(
 						Effect.annotateLogs({ jobId: row.id, attempt: row.attempts, kind: handler.kind.name }),
 					);
 				}
-				yield* settle(handler.kind, row, exit).pipe(
+				yield* settle(row, exit).pipe(
 					Effect.tapError((error) => Effect.logWarning("job settlement failed", error)),
 					Effect.retry(Schedule.spaced(Duration.seconds(5))),
 				);
 			}).pipe(
-				Effect.onInterrupt(() => settle(handler.kind, row, Exit.interrupt()).pipe(Effect.ignore)),
+				Effect.onInterrupt(() => settle(row, Exit.interrupt()).pipe(Effect.ignore)),
 				Effect.ensuring(
 					Effect.sync(() => {
 						running.set(handler.kind.name, (running.get(handler.kind.name) ?? 1) - 1);
@@ -234,8 +280,10 @@ export const JobWorkerLive = Layer.effectDiscard(
 				if (handler === undefined) {
 					continue;
 				}
+				if (state.wait_ms !== null) {
+					nextWake = Math.min(nextWake, Number(state.wait_ms));
+				}
 				if (!state.ready) {
-					nextWake = Math.min(nextWake, Number(state.wait_ms ?? nextWake));
 					continue;
 				}
 				const free = handler.kind.concurrency - (running.get(state.kind) ?? 0);

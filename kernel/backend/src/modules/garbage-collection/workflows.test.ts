@@ -47,7 +47,7 @@ const write = Effect.fnUntraced(function* (
 		attempt: 0,
 		exit: kind === "clock" ? undefined : { _tag: "Success" },
 		...(kind === "clock"
-			? { fireAt: DateTime.toDate(DateTime.makeUnsafe("2030-01-01T00:00:00Z")) }
+			? { fireAt: DateTime.toDate(DateTime.makeUnsafe("2000-01-01T00:00:00Z")) }
 			: {}),
 	});
 });
@@ -243,7 +243,7 @@ layer(
 				yield* TestClock.adjust("8 days");
 				const collector = yield* WorkflowGarbageCollector;
 				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
-				yield* (yield* WorkflowEngineStore).fireClock(identity, "sleep");
+				yield* (yield* WorkflowEngineStore).fireDueClocks(identity, { _tag: "Success" });
 				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 1, clearedExecutions: 1 });
 				expect(yield* stepCount(identity)).toBe(0);
 			}),

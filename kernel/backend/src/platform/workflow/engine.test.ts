@@ -5,27 +5,15 @@ import { PgClient } from "@effect/sql-pg";
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { randomUuid } from "@ryot-app/testing/random";
 import { layer } from "@voila.dev/effect-bun-test";
-import {
-	Cause,
-	Duration,
-	Effect,
-	Exit,
-	Fiber,
-	Layer,
-	Option,
-	Predicate,
-	Schedule,
-	Schema,
-} from "effect";
+import { Cause, Duration, Effect, Exit, Layer, Option, Predicate, Schedule, Schema } from "effect";
 import { DurableClock, DurableDeferred, Workflow } from "effect/workflow";
 import { layerMemory, type WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { CurrentJobId } from "#platform/jobs/worker";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
+import { runningPostgresWorkflowEngine } from "#testing/workflow-engine";
 
 import { WorkflowAccountRejected, WorkflowAccounts, WorkflowAdmissionAccount } from "./account";
-import { PostgresWorkflowEngine } from "./engine";
-import { WorkflowExecutionNotifications } from "./execution-notifications";
 import {
 	forgetWorkflowSteps,
 	implementWorkflow,
@@ -67,6 +55,13 @@ const Sleeper = Workflow.make("EngineConformanceSleeper", {
 });
 
 const LongSleeper = Workflow.make("EngineConformanceLongSleeper", {
+	success: Schema.String,
+	suspendedRetrySchedule: retry,
+	payload: { id: Schema.String },
+	idempotencyKey: ({ id }) => id,
+});
+
+const Hibernating = Workflow.make("EngineConformanceHibernating", {
 	success: Schema.String,
 	suspendedRetrySchedule: retry,
 	payload: { id: Schema.String },
@@ -194,6 +189,13 @@ const workflowsLive = Layer.mergeAll(
 			inMemoryThreshold: Duration.zero,
 		}).pipe(Effect.as("woke later")),
 	),
+	implementWorkflow(Hibernating, () =>
+		DurableClock.sleep({
+			name: "hibernate",
+			duration: "1 hour",
+			inMemoryThreshold: Duration.zero,
+		}).pipe(Effect.as("woke")),
+	),
 	implementWorkflow(Sleeper, () =>
 		DurableClock.sleep({
 			name: "nap",
@@ -290,12 +292,7 @@ const postgresEngine = () =>
 		twinLive,
 		scopedLive,
 		checkpointedLive,
-	).pipe(
-		Layer.provideMerge(
-			PostgresWorkflowEngine.pipe(Layer.provide(WorkflowExecutionNotifications.layer)),
-		),
-		Layer.fresh,
-	);
+	).pipe(Layer.provideMerge(runningPostgresWorkflowEngine), Layer.fresh);
 
 const engines = [
 	{ name: "memory", make: () => workflowsLive.pipe(Layer.provideMerge(layerMemory), Layer.fresh) },
@@ -438,11 +435,12 @@ layer(Layer.mergeAll(BunServices.layer, isolatedDatabase), { excludeTestServices
 				const executionId = yield* Joining.executionId({ id });
 				yield* Joining.execute({ id }, { discard: true });
 				yield* untilResult(Joining.poll(executionId), "Suspended");
-				const outside = yield* Counted.execute({ id: countedId }).pipe(
+				yield* Counted.execute({ id: countedId }, { discard: true }).pipe(
 					Effect.provideService(WorkflowInstance, WorkflowInstance.initial(Joining, executionId)),
-					Effect.forkChild,
 				);
-				expect(yield* Fiber.join(outside)).toBe("counted:1");
+				expect(
+					yield* complete(Counted.poll(yield* Counted.executionId({ id: countedId }))),
+				).toEqual(Exit.succeed("counted:1"));
 				yield* signal(Signal, Joining, executionId, "go");
 				expect(yield* complete(Joining.poll(executionId))).toEqual(
 					Exit.succeed("joined:counted:1"),
@@ -553,6 +551,18 @@ layer(Layer.mergeAll(BunServices.layer, isolatedDatabase), { excludeTestServices
 						yield* complete(LongSleeper.poll(executionId)).pipe(withEngine(postgresEngine())),
 					).toEqual(Exit.succeed("woke later"));
 				}),
+		);
+
+		test.effect("postgres: a wake reaches an execution waiting on a later clock at once", () =>
+			Effect.gen(function* () {
+				const id = yield* randomUuid;
+				const executionId = yield* Hibernating.executionId({ id });
+				yield* Hibernating.execute({ id }, { discard: true });
+				yield* untilResult(Hibernating.poll(executionId), "Suspended");
+				yield* Hibernating.interrupt(executionId);
+				const exit = yield* complete(Hibernating.poll(executionId));
+				expect(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)).toBe(true);
+			}).pipe(withEngine(postgresEngine())),
 		);
 
 		test.effect("postgres: records the admitting account for an execution and its children", () =>

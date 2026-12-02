@@ -9,11 +9,21 @@ succeeds.
 A kind is declared with `makeJobKind`: a name, a payload schema, and its concurrency, attempts,
 and backoff. `JobQueue.enqueue` inserts the row through `DatabaseSession`, so it joins the caller's
 transaction: the job exists exactly when the write that queued it commits. It also sends `pg_notify` on
-`ryot_broadcast`, which PostgreSQL delivers at that commit.
+`ryot_broadcast`, which PostgreSQL delivers at that commit. An enqueue may set its own `maxAttempts`,
+`backoff` and `retryUntil`; the kind's attempts and backoff are the defaults, and the row keeps the values
+it was queued with.
 
 A job may carry a key. At most one queued job exists per kind and key, so a second enqueue with the same
-key returns `false` and changes nothing. A running job does not block a new queued one, because the
-running one may have read its input before the change that queued the next.
+key returns `false` and keeps the queued payload. If the queued job has not run yet and the second enqueue
+asks for an earlier time, the queued job moves to that time. A running job does not block a new queued
+one, because the running one may have read its input before the change that queued the next; the queued
+one is claimed only once the running one settles, so at most one job per kind and key runs.
+
+A job may instead complete a workflow deferred (`completes: { workflowName, executionId, deferredName }`).
+Such a job has no key. When it settles for good, by succeeding or by failing its last attempt, the
+worker calls the `JobCompletions` port in the transaction that deletes or fails the row. The workflow
+engine implements the port: it writes the deferred's exit, with the job's error on failure, and queues the
+execution's activation. `awaitJob` in `platform/workflow` is the way a workflow waits on a job.
 
 ## Running
 
@@ -28,12 +38,12 @@ A claim sets the job `running` and increments `attempts`. Every settlement check
 attempt and status. Database settlement failures retry without running the handler again.
 
 - Success deletes the row.
-- Failure requeues the job after the kind's backoff, doubled per attempt and capped at one hour, until
-  its last attempt fails; then the row stays `failed` with the error. The frequent cron deletes failed
-  rows a week after their last attempt.
+- Failure requeues the job after its backoff, doubled per attempt and capped at one hour, until its last
+  attempt fails or the next attempt would fall after its `retryUntil`; then the row stays `failed` with
+  the error. The frequent cron deletes failed rows a week after their last attempt.
 - Graceful interruption requeues the job without counting the attempt.
-- At startup, work left `running` by a crash is requeued as a new attempt, or failed if its last
-  attempt was exhausted. If a newer job is queued under the same key, it supersedes the interrupted
-  job. There is no lease renewal or timer-based reclamation.
+- At startup, work left `running` by a crash is requeued as a new attempt, or failed, completing its
+  deferred, if its last attempt was exhausted. If a newer job is queued under the same key, it
+  supersedes the interrupted job. There is no lease renewal or timer-based reclamation.
 
 Handlers run at least once, so they must be idempotent by their own natural keys.

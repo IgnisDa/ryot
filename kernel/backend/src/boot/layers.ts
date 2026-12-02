@@ -207,12 +207,13 @@ const CoreInfrastructureDependenciesLive = BaseInfrastructureServicesLive.pipe(
 	Layer.provideMerge(ConfigLive),
 );
 
-const ApplicationInfrastructureLive = Layer.mergeAll(
+const ApplicationInfrastructureLive = Layer.merge(
 	WorkflowEngineLive,
-	JobQueue.layer,
-	JobHandlers.layer,
 	GenericImportChunks.layer,
-).pipe(Layer.provideMerge(CoreInfrastructureDependenciesLive));
+).pipe(
+	Layer.provideMerge(Layer.merge(JobQueue.layer, JobHandlers.layer)),
+	Layer.provideMerge(CoreInfrastructureDependenciesLive),
+);
 
 // Content lifecycle services cross the plugin/definition boundary during writes.
 const ContentLifecycleRepositoriesLive = Layer.merge(
@@ -403,7 +404,8 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 	),
 );
 
-const RuntimeWorkLive = Layer.merge(RuntimeWorkflowDefinitionsLive, RuntimeJobsLive);
+// Workflows register before the worker claims their activations.
+const RuntimeWorkLive = RuntimeJobsLive.pipe(Layer.provideMerge(RuntimeWorkflowDefinitionsLive));
 
 const RuntimeLive = Layer.mergeAll(
 	RuntimeWorkLive,
@@ -434,6 +436,7 @@ export const MigrationInfrastructureLive = Layer.mergeAll(
 	Layer.provideMerge(ReminderEntityLifecycleLive),
 	Layer.provideMerge(AdmittedWorkflowCatalogueLive),
 	Layer.provideMerge(WorkflowEngineLive),
+	Layer.provideMerge(Layer.merge(JobQueue.layer, JobHandlers.layer)),
 	Layer.provideMerge(PgClientLive),
 	// Legacy migration and system ingestion consume these repositories directly.
 	Layer.provideMerge(
