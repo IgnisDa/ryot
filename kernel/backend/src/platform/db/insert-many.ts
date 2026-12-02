@@ -37,39 +37,43 @@ const columnSource = (
 	index: number,
 	params: Array<SQL>,
 ) => {
-	const generate =
-		column.defaultFn ?? (column.default === undefined ? column.onUpdateFn : undefined);
-	if (generate !== undefined || values.some((value) => value !== undefined)) {
-		if (column.getSQLType().endsWith("]")) {
-			throw new Error(`insertRows cannot unnest array column '${column.name}'`);
-		}
-		const bound = values.map((value) => {
-			if (value !== undefined) {
-				return driverValue(column, value);
-			}
-			if (generate === undefined) {
-				throw new Error(`insertRows rows disagree on column '${column.name}'`);
-			}
-			return driverValue(column, generate());
-		});
-		params.push(sql`${arrayLiteral(bound)}::${sql.raw(column.getSQLType())}[]`);
-		return sql.raw(`u.c${index}`);
+	const type = column.getSQLType();
+	if (type.endsWith("]")) {
+		throw new Error(`insertRows cannot unnest array column '${column.name}'`);
 	}
-	if (column.default === undefined) {
-		if (column.hasDefault) {
+	const sqlDefault = is(column.default, SQL) ? column.default : undefined;
+	const valueDefault =
+		column.default === undefined || sqlDefault !== undefined ? undefined : () => column.default;
+	const generate =
+		column.defaultFn ?? (column.default === undefined ? column.onUpdateFn : valueDefault);
+	if (values.every((value) => value === undefined) && column.defaultFn === undefined) {
+		if (sqlDefault !== undefined) {
+			return sqlDefault;
+		}
+		if (column.default === undefined && column.hasDefault) {
 			throw new Error(`insertRows cannot take the default of column '${column.name}'`);
 		}
-		return sql`null`;
+		if (generate === undefined) {
+			return sql`null`;
+		}
 	}
-	return is(column.default, SQL)
-		? column.default
-		: sql`${sql.param(driverValue(column, column.default))}::${sql.raw(column.getSQLType())}`;
+	const bound = values.map((value) => {
+		if (value !== undefined) {
+			return driverValue(column, value);
+		}
+		if (generate === undefined) {
+			throw new Error(`insertRows rows disagree on column '${column.name}'`);
+		}
+		return driverValue(column, generate());
+	});
+	params.push(sql`${arrayLiteral(bound)}::${sql.raw(type)}[]`);
+	return sql.raw(`u.c${index}`);
 };
 
 /**
  * Inserts rows with one array parameter per column, `unnest`ed into rows, so the statement's text and
- * parameter count do not grow with its rows. A column every row leaves undefined takes its default; one
- * some rows set must be set by all of them unless it has a JavaScript default.
+ * parameter count do not grow with its rows. A row leaving a column undefined takes its default; a column
+ * with a SQL default must be set by every row or by none.
  */
 export const insertRows = <T extends PgTable>(
 	db: EffectPgDatabase,

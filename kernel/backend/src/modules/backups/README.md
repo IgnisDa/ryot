@@ -115,16 +115,19 @@ from current metadata. An inconsistent group rolls back the restore as an invali
 
 `restore/writer.ts` validates and maps archive records and writes them through the owning
 repositories inside the restore's transaction. Restore is its own command over the same writes as
-`ChangeSets`, not a second writer: each table's rows go through its repository's `insertMany`, one
-statement per batch of a staged page, keeping their archived IDs and timestamps. Entities whose IDs
+`ChangeSets`, not a second writer: each table's rows go through its repository's `insertMany`,
+keeping their archived IDs and timestamps. Entities, dependency translations, relationships,
+reminders and events are inserted once per staged page (events in batches of
+`RESTORE_EVENT_BATCH_SIZE`); other records one at a time. Entities whose IDs
 were allocated before their snapshot is rewritten (`EntitiesRepository.reserveGlobalEntity` and
 `replaceGlobalEntity`), installation state with its config revision and client projection
 (`PluginInstallationRepository.restoreState` and `activateRestored`), the profile
 (`AuthRepository.setPortableProfile`), default notification subscriptions, built-in overrides and
 calendar-source overrides use those repositories' methods. Restore runs no hooks, policies,
 notifications or reminders, and queues the restored plugins' fold rebuilds; the jobs run after it
-commits. A duplicate archived ID fails the restore, since its insert returns fewer rows than it was
-given.
+commits. Entity, relationship and event inserts skip conflicting rows, so a duplicate archived ID
+returns fewer rows than were given and fails the restore (`duplicate_record_id` for events,
+`invalid_entry` otherwise); other tables fail on the unique violation.
 
 `export/repository.ts` reads stored built-in overrides independently of executable saved-view catalogs. Export uses the retained private manifest to keep quarantined view state without exposing its client code.
 
