@@ -8,18 +8,12 @@ import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, isNull } from "drizzle-orm";
-import { Context, DateTime, Effect, Layer } from "effect";
+import { DateTime, Effect, Layer } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { LifecyclePlannerServiceLive } from "#modules/automations/layer";
-import {
-	noLifecycleWorkLayer,
-	noPoliciesLayer,
-	withLifecycleDispatch,
-} from "#modules/automations/lifecycle.test-support";
+import { noLifecycleWorkLayer, noPoliciesLayer } from "#modules/automations/lifecycle.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
-import { AutomationRunRepository } from "#modules/automations/run-repository";
 import { SignalEmissionService } from "#modules/automations/signal-service";
 import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
 import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
@@ -42,6 +36,7 @@ import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RelationshipsService } from "#modules/relationships/service";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import * as tables from "#schema/tables/combined";
@@ -52,23 +47,13 @@ import { reminderTestInput } from "./reminders.test-support";
 import { RemindersRepository } from "./repository";
 import { RemindersService } from "./service";
 
-const execution = Layer.effectContext(
-	Effect.gen(function* () {
-		const session = yield* DatabaseSession;
-		return Context.make(
-			LifecycleExecution,
-			withLifecycleDispatch({ after: () => Effect.void }, session),
-		);
-	}),
-);
-
 const repositories = Layer.mergeAll(
 	RemindersRepository.layer,
 	NotificationDeliveryRepository.layer,
 	EntitiesRepository.layer,
 	EntityUserDataGraphRepository.layer,
 	RelationshipsRepository.layer,
-	AutomationRunRepository.layer,
+	ScriptRunRepository.layer,
 	AutomationTriggerRepository.layer,
 	AutomationTriggerPayloads.layer,
 	NotificationRunLedger.layer,
@@ -81,7 +66,6 @@ const dependencies = SignalEmissionService.layer.pipe(
 			noPoliciesLayer,
 		),
 	),
-	Layer.provideMerge(execution),
 	Layer.provideMerge(repositories),
 	Layer.provideMerge(revisionDatabaseLayer),
 	Layer.provideMerge(makeAppConfigLayer()),

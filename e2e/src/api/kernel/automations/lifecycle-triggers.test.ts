@@ -21,7 +21,6 @@ import {
 	listAutomationRuns,
 	listAutomationTriggers,
 	listEventsForEntity,
-	pollTerminalAutomationRunAttempts,
 	pollTerminalAutomationRuns,
 	postApiJson,
 	startDataJsonImport,
@@ -700,8 +699,6 @@ describe("automation lifecycle triggers", () => {
 			expect(elapsedMs).toBeLessThan(5_000);
 			const terminalRuns = yield* pollTerminalAutomationRuns({ triggerId: trigger.id });
 			expect(terminalRuns).toMatchObject([{ status: "succeeded" }]);
-			const run = requirePresent(terminalRuns[0], "Expected terminal async run");
-			expect(yield* pollTerminalAutomationRunAttempts({ runId: run.id })).toHaveLength(1);
 		}),
 	);
 });

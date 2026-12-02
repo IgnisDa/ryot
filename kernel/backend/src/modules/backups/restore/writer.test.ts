@@ -1786,8 +1786,7 @@ describe("account backup restore in PostgreSQL", () => {
 					for (const tableName of [
 						tables.automationTrigger,
 						tables.automationTriggerRecipient,
-						tables.automationRun,
-						tables.automationRunAttempt,
+						tables.scriptRun,
 					]) {
 						const [row] = yield* session.run((db) => db.select({ count: count() }).from(tableName));
 						expect(row?.count).toBe(0);

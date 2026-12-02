@@ -60,10 +60,10 @@ type PluginPointerRow = typeof schema.plugin.$inferSelect;
 type PersistedScript = { readonly source: string } & Omit<NormalizedPluginScript, "entry">;
 
 const retainedScriptExecution = (now: Date) => sql<boolean>`(exists (
-	select 1 from ${schema.automationRun} r
+	select 1 from ${schema.scriptRun} r
 	where r.sandbox_script_id = ${schema.sandboxScript.id}
 ) or exists (
-	select 1 from ${schema.automationRun} r
+	select 1 from ${schema.scriptRun} r
 	where r.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
 	and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${now})
 ) or exists (
@@ -1412,9 +1412,9 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 								),
 								notExists(
 									db
-										.select({ id: schema.automationRun.id })
-										.from(schema.automationRun)
-										.where(eq(schema.automationRun.pluginId, schema.plugin.id)),
+										.select({ id: schema.scriptRun.id })
+										.from(schema.scriptRun)
+										.where(eq(schema.scriptRun.pluginId, schema.plugin.id)),
 								),
 								notExists(
 									db
@@ -1589,7 +1589,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 							db.execute(sql`with candidates as (
 					select i.id from plugin_installation i where i.uninstalled_at <= ${input.now} - ${input.retryWindowDays} * interval '24 hours'
 					and not exists (select 1 from sandbox_workflow_reference w where w.plugin_installation_id = i.id)
-					and not exists (select 1 from automation_run r join plugin_config_revision c on c.id = r.plugin_config_revision_id where c.plugin_installation_id = i.id and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${input.now}))
+					and not exists (select 1 from script_run r join plugin_config_revision c on c.id = r.plugin_config_revision_id where c.plugin_installation_id = i.id and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${input.now}))
 					limit ${input.limit}
 				) delete from plugin_installation where id in (select id from candidates)`),
 						);
@@ -1599,7 +1599,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					where c.encrypted_payload is not null
 					and not exists (select 1 from plugin_installation i where i.active_config_revision_id = c.id and i.uninstalled_at is null)
 					and c.owner_user_id is not null
-					and not exists (select 1 from automation_run r where r.plugin_config_revision_id = c.id and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${input.now}))
+					and not exists (select 1 from script_run r where r.plugin_config_revision_id = c.id and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${input.now}))
 					and not exists (select 1 from sandbox_workflow_reference w join sandbox_script s on s.id = w.script_id join plugin_revision r on r.id = s.plugin_revision_id where w.plugin_installation_id = c.plugin_installation_id or r.plugin_id = (select plugin_id from plugin_revision where id = c.plugin_revision_id))
 					limit ${input.limit}
 				) update plugin_config_revision set encrypted_payload = null, payload_pruned_at = ${input.now} where id in (select id from candidates)`),

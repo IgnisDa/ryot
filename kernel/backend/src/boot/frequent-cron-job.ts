@@ -6,8 +6,6 @@ import type { UserBootstrapScheduling } from "#modules/accounts/provisioning/sch
 import { managedAssetsFrequentTask, uploadsFrequentTask } from "#modules/assets/frequent-task";
 import type { ManagedAssetCollector } from "#modules/assets/storage/managed-asset-collector";
 import type { UploadIntentsService } from "#modules/assets/uploads/intents";
-import type { AutomationReconciliation } from "#modules/automations/reconciliation";
-import { automationsFrequentTask } from "#modules/automations/reconciliation";
 import { AutomationRetention } from "#modules/automations/retention";
 import { BackupsService } from "#modules/backups/service";
 import { foldRefreshFrequentTask } from "#modules/derived-values/frequent-task";
@@ -34,9 +32,8 @@ import { ReminderWorker } from "#modules/reminders/worker";
 import { runTasks } from "#modules/scheduler/cron-tasks";
 import { FrequentCronJob, scheduleFrequentCron } from "#modules/scheduler/frequent-cron";
 import type { CronTask } from "#modules/scheduler/types";
-import { pruneSandboxJournals } from "#modules/scripts/replay/journal-store";
 import { SignalScheduleWorker } from "#modules/signal-schedules/worker";
-import { DatabaseSession } from "#platform/db/session";
+import type { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import { registerJobHandler } from "#platform/jobs/worker";
 import { TransientValues } from "#platform/transient-values";
@@ -62,7 +59,6 @@ const frequentCronTasks: ReadonlyArray<
 		| ProviderAssetAdmission
 		| OAuthConnectionsService
 		| UserBootstrapScheduling
-		| AutomationReconciliation
 		| PluginCatalogInvalidator
 		| WorkflowGarbageCollector
 		| PluginInstallationService
@@ -83,13 +79,6 @@ const frequentCronTasks: ReadonlyArray<
 		run: () =>
 			Effect.flatMap(TransientValues, (values) => values.prune(1_000)).pipe(
 				Effect.catchCause((cause) => Effect.logWarning("transient value retention failed", cause)),
-			),
-	},
-	{
-		name: "sandbox-journal-retention",
-		run: () =>
-			Effect.flatMap(DatabaseSession, (session) => pruneSandboxJournals(session, 1_000)).pipe(
-				Effect.catchCause((cause) => Effect.logWarning("sandbox journal retention failed", cause)),
 			),
 	},
 	{
@@ -122,7 +111,6 @@ const frequentCronTasks: ReadonlyArray<
 				),
 			),
 	},
-	automationsFrequentTask,
 	{
 		name: "entity-reminders",
 		run: () =>

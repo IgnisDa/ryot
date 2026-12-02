@@ -1,13 +1,10 @@
 import { expect } from "bun:test";
 
-import { DbError, type SandboxFailureKind, SandboxRunError } from "@ryot-app/contract/errors";
+import type { SandboxFailureKind } from "@ryot-app/contract/errors";
 import {
 	AutomationPluginAfterRun,
-	type AutomationRun,
-	AutomationRunAttempt,
 	AutomationTrigger,
 } from "@ryot-app/contract/modules/automations/lifecycle";
-import { type ChangeSet, ChangesOutput } from "@ryot-app/contract/modules/changes/change-set";
 import { SANDBOX_FAILURE_KINDS } from "@ryot-app/contract/modules/scripts/wire";
 import {
 	AutomationHookSlug,
@@ -20,38 +17,21 @@ import {
 	UserId,
 } from "@ryot-app/contract/schema/brands";
 import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
-import { it, layer } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Layer, Ref, Schema } from "effect";
+import { it } from "@voila.dev/effect-bun-test";
+import { Effect, Schema } from "effect";
 
-import { decodeScriptCall } from "#modules/scripts/executions/calls";
-import {
-	sandboxExecutionFailure,
-	type SandboxExecutionResult,
-} from "#modules/scripts/executions/result";
-
-import { automationAttemptIdentity, type FinalizeAutomationAttempt } from "./attempt-repository";
 import { triggerFixture } from "./lifecycle.test-support";
-import {
-	type AutomationAttemptChanges,
-	AutomationRunOperations,
-	classifyAutomationSandboxError,
-	prepareAutomationInvocation,
-	type PreparedAutomationAttempt,
-	runAutomationAttempt,
-} from "./run-job-live";
+import { classifyAutomationSandboxError, prepareAutomationInvocation } from "./run-job-live";
 
 const trigger = triggerFixture();
 const accountUserId = UserId.make("owner");
 const run = AutomationPluginAfterRun.make({
-	attemptCount: 0,
 	startedAt: null,
 	hookName: "Hook",
 	status: "queued",
 	finishedAt: null,
 	skipReason: null,
-	nextAttemptAt: null,
 	triggerId: trigger.id,
 	scriptSlug: "hook-script",
 	queuedAt: trigger.createdAt,
@@ -64,14 +44,7 @@ const run = AutomationPluginAfterRun.make({
 	sandboxScriptId: SandboxScriptId.make("script-old"),
 	pluginRevisionId: PluginRevisionId.make("revision-old"),
 	pluginConfigRevisionId: PluginConfigRevisionId.make("config-old"),
-	retryPolicy: {
-		maxAttempts: 3,
-		maxDelayMs: 10000,
-		initialDelayMs: 1000,
-		externalIdempotency: "none",
-	},
 });
-const payload = { runId: run.id, attemptNumber: 1 };
 const afterScript = {
 	...emptySandboxExecutionMetadata,
 	kind: "automation",
@@ -80,39 +53,6 @@ const afterScript = {
 	automationType: "automation",
 	inputProjection: { signal: { properties: ["nested"] } },
 } as const;
-const hookChanges = {
-	signals: [{ properties: {}, discriminator: "first", schemaSlug: "hook-done" }],
-} satisfies ChangeSet;
-const withPrincipal = (
-	prepared: Effect.Success<ReturnType<typeof prepareAutomationInvocation>>,
-): PreparedAutomationAttempt => ({
-	...prepared,
-	principal: {
-		providerId: null,
-		pluginRevision: null,
-		metadata: afterScript,
-		subject: prepared.subject,
-		scriptSlug: run.scriptSlug,
-		scriptId: prepared.scriptId,
-		contentHash: run.scriptContentHash,
-	},
-});
-const identity = automationAttemptIdentity(run.id, 1);
-const initialAttempt = AutomationRunAttempt.make({
-	...identity,
-	logs: null,
-	error: null,
-	timing: null,
-	retryable: false,
-	finishedAt: null,
-	status: "running",
-	failureKind: null,
-	returnedValue: null,
-	runId: payload.runId,
-	artifactsPrunedAt: null,
-	startedAt: trigger.createdAt,
-	attemptNumber: payload.attemptNumber,
-});
 it.effect(
 	"replays captured kernel collection observer targets without changing plugin write ownership",
 	() =>
@@ -172,7 +112,7 @@ it.effect(
 			const retained = yield* prepareAutomationInvocation(
 				run,
 				batch,
-				payload,
+				run.id,
 				script,
 				accountUserId,
 				undefined,
@@ -199,7 +139,7 @@ it.effect(
 			const current = yield* prepareAutomationInvocation(
 				run,
 				batch,
-				payload,
+				run.id,
 				script,
 				accountUserId,
 				undefined,
@@ -219,7 +159,7 @@ it.effect(
 				yield* prepareAutomationInvocation(
 					run,
 					batch,
-					payload,
+					run.id,
 					script,
 					accountUserId,
 					undefined,
@@ -231,125 +171,6 @@ it.effect(
 );
 const otherTrigger = AutomationTrigger.make({ ...trigger, id: AutomationTriggerId.make("other") });
 
-type Operations = AutomationRunOperations["Service"];
-type SandboxRun = (
-	input: Parameters<Operations["runSandbox"]>[0],
-) => Effect.Effect<SandboxExecutionResult>;
-
-type HarnessOptions = {
-	readonly run?: AutomationRun;
-	readonly trigger?: AutomationTrigger;
-	readonly failFirstFinalize?: boolean;
-	readonly overrides?: Partial<{ runSandbox: SandboxRun } & Pick<Operations, "claim" | "prepare">>;
-};
-
-type HarnessState = {
-	readonly finalizeCalls: number;
-	readonly options: HarnessOptions;
-	readonly attempt: AutomationRunAttempt;
-	readonly children: ReadonlyArray<string>;
-	readonly written: ReadonlyArray<AutomationAttemptChanges>;
-	readonly outcomes: ReadonlyArray<FinalizeAutomationAttempt>;
-};
-
-const initialState = (options: HarnessOptions): HarnessState => ({
-	options,
-	written: [],
-	outcomes: [],
-	children: [],
-	finalizeCalls: 0,
-	attempt: initialAttempt,
-});
-
-class RunJobHarness extends Context.Service<
-	RunJobHarness,
-	{
-		readonly children: Effect.Effect<ReadonlyArray<string>>;
-		readonly reset: (options: HarnessOptions) => Effect.Effect<void>;
-		readonly written: Effect.Effect<ReadonlyArray<AutomationAttemptChanges>>;
-		readonly outcomes: Effect.Effect<ReadonlyArray<FinalizeAutomationAttempt>>;
-	}
->()("@ryot-app/kernel-backend/modules/automations/run-job.test/RunJobHarness") {}
-
-const harnessLayer = (initialOptions: HarnessOptions = {}) =>
-	Layer.effectContext(
-		Effect.gen(function* () {
-			const state = yield* Ref.make(initialState(initialOptions));
-			const current = Ref.get(state);
-			const selected = Effect.map(current, ({ options }) => ({
-				run: options.run ?? run,
-				overrides: options.overrides ?? {},
-				trigger: options.trigger ?? trigger,
-			}));
-			const operations = AutomationRunOperations.of({
-				claim: (input) =>
-					Effect.flatMap(current, ({ options, attempt }) =>
-						options.overrides?.claim
-							? options.overrides.claim(input)
-							: Effect.succeed({ attempt, claimed: true }),
-					),
-				prepare: (input) =>
-					Effect.flatMap(selected, (chosen) =>
-						chosen.overrides.prepare
-							? chosen.overrides.prepare(input)
-							: prepareAutomationInvocation(
-									chosen.run,
-									chosen.trigger,
-									input,
-									afterScript,
-									chosen.run.executionUserId,
-									{ pinned: true },
-								).pipe(Effect.map(withPrincipal)),
-					),
-				runSandbox: (input) =>
-					Effect.gen(function* () {
-						const { overrides } = yield* selected;
-						if (overrides.runSandbox) {
-							return yield* overrides.runSandbox(input);
-						}
-						yield* Ref.update(state, (snapshot) => ({
-							...snapshot,
-							children: [...snapshot.children, input.executionId],
-						}));
-						return {
-							error: null,
-							logs: ["script log"],
-							status: "completed" as const,
-							value: { changes: hookChanges },
-						};
-					}).pipe(Effect.flatMap((result) => decodeScriptCall(result, ChangesOutput))),
-				finalize: (input, written) =>
-					Effect.gen(function* () {
-						const { options, finalizeCalls } = yield* Ref.updateAndGet(state, (snapshot) => ({
-							...snapshot,
-							finalizeCalls: snapshot.finalizeCalls + 1,
-						}));
-						if (options.failFirstFinalize && finalizeCalls === 1) {
-							return yield* new DbError({ message: "handoff unavailable" });
-						}
-						const attempt = { ...initialAttempt, ...input, finishedAt: "2026-09-15T00:00:01.000Z" };
-						yield* Ref.update(state, (snapshot) => ({
-							...snapshot,
-							attempt,
-							outcomes: [...snapshot.outcomes, input],
-							written: written === undefined ? snapshot.written : [...snapshot.written, written],
-						}));
-						return attempt;
-					}),
-			});
-			return Context.make(AutomationRunOperations, operations).pipe(
-				Context.add(RunJobHarness, {
-					written: Effect.map(current, ({ written }) => written),
-					outcomes: Effect.map(current, ({ outcomes }) => outcomes),
-					children: Effect.map(current, ({ children }) => children),
-					reset: (options) => Ref.set(state, initialState(options)),
-				}),
-			);
-		}),
-	);
-
-const execute = () => runAutomationAttempt(payload);
-
 it.effect(
 	"passes inline canonical input, retained metadata and exact trusted revision identities",
 	() =>
@@ -357,7 +178,7 @@ it.effect(
 			const prepared = yield* prepareAutomationInvocation(
 				run,
 				trigger,
-				payload,
+				run.id,
 				afterScript,
 				accountUserId,
 				{ retained: "metadata" },
@@ -399,7 +220,7 @@ it.effect(
 					pluginConfigRevisionId: null,
 				},
 				trigger,
-				payload,
+				run.id,
 				afterScript,
 				null,
 			);
@@ -429,7 +250,7 @@ it.effect(
 			const system = yield* prepareAutomationInvocation(
 				{ ...run, executionUserId: null },
 				attributed,
-				payload,
+				run.id,
 				afterScript,
 				null,
 			);
@@ -441,7 +262,7 @@ it.effect(
 			const user = yield* prepareAutomationInvocation(
 				run,
 				attributed,
-				payload,
+				run.id,
 				afterScript,
 				accountUserId,
 			);
@@ -452,7 +273,7 @@ it.effect(
 			});
 			for (const account of [null, UserId.make("importer")]) {
 				const error = yield* Effect.flip(
-					prepareAutomationInvocation(run, attributed, payload, afterScript, account),
+					prepareAutomationInvocation(run, attributed, run.id, afterScript, account),
 				);
 				expect(error).toMatchObject({ kind: "invalid-input" });
 			}
@@ -467,7 +288,7 @@ it.effect(
 			const prepared = yield* prepareAutomationInvocation(
 				run,
 				{ ...trigger, causation: { ...trigger.causation, lane: "interactive" } },
-				payload,
+				run.id,
 				afterScript,
 				accountUserId,
 			);
@@ -487,7 +308,7 @@ it.effect(
 			const mismatch = yield* prepareAutomationInvocation(
 				run,
 				otherTrigger,
-				payload,
+				run.id,
 				afterScript,
 				accountUserId,
 			).pipe(Effect.flip);
@@ -498,7 +319,7 @@ it.effect(
 			const missingScript = yield* prepareAutomationInvocation(
 				{ ...run, sandboxScriptId: null },
 				trigger,
-				payload,
+				run.id,
 				afterScript,
 				accountUserId,
 			).pipe(Effect.flip);
@@ -510,7 +331,7 @@ it.effect(
 			const invalidProjection = yield* prepareAutomationInvocation(
 				run,
 				trigger,
-				payload,
+				run.id,
 				{
 					...afterScript,
 					inputProjection: {
@@ -527,197 +348,6 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-layer(harnessLayer())((test) => {
-	test.effect(
-		"finalizes one attempt and does nothing when its settled job runs again",
-		() =>
-			Effect.gen(function* () {
-				const harness = yield* RunJobHarness;
-				yield* execute();
-				yield* execute();
-				expect(yield* harness.children).toEqual([`${identity.executionId}-sandbox`]);
-				const outcomes = yield* harness.outcomes;
-				expect(outcomes).toHaveLength(1);
-				expect(outcomes[0]?.returnedValue).toEqual({ changes: hookChanges });
-				const written = yield* harness.written;
-				expect(written).toHaveLength(1);
-				expect(written[0]).toMatchObject({
-					changes: hookChanges,
-					prepared: {
-						principal: {
-							scriptId: run.sandboxScriptId,
-							subject: { runId: run.id, stage: "after" },
-						},
-					},
-				});
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	harnessLayer({
-		overrides: {
-			runSandbox: () =>
-				Effect.succeed({
-					logs: [],
-					error: null,
-					status: "completed" as const,
-					value: { written: "through a host call" },
-				}),
-		},
-	}),
-)((test) => {
-	test.effect(
-		"fails an after hook whose output is not a change set result without committing",
-		() =>
-			Effect.gen(function* () {
-				const harness = yield* RunJobHarness;
-				yield* execute();
-				expect((yield* harness.outcomes)[0]).toMatchObject({
-					status: "failed",
-					failureKind: "invalid-output",
-				});
-				expect(yield* harness.written).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	harnessLayer({
-		overrides: {
-			runSandbox: () => Effect.die("Terminalized claims must not run a sandbox"),
-			prepare: () => Effect.die("Terminalized claims must not prepare an invocation"),
-			claim: () => Effect.succeed({ attempt: null, claimed: false, stage: "after" as const }),
-		},
-	}),
-)((test) => {
-	test.effect(
-		"completes a terminalized claim without preparing or running a sandbox attempt",
-		() =>
-			Effect.gen(function* () {
-				const harness = yield* RunJobHarness;
-				yield* execute();
-				expect(yield* harness.outcomes).toEqual([]);
-				expect(yield* harness.children).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(harnessLayer({ failFirstFinalize: true }))((test) => {
-	test.effect(
-		"resumes the same child after a finalization failure instead of advancing the attempt",
-		() =>
-			Effect.gen(function* () {
-				const harness = yield* RunJobHarness;
-				assertExitFails(
-					yield* Effect.exit(execute()),
-					new DbError({ message: "handoff unavailable" }),
-				);
-				yield* execute();
-				expect(yield* harness.children).toEqual([
-					`${identity.executionId}-sandbox`,
-					`${identity.executionId}-sandbox`,
-				]);
-				expect((yield* harness.outcomes).map(({ attemptNumber }) => attemptNumber)).toEqual([1]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	harnessLayer({
-		overrides: {
-			runSandbox: () =>
-				Effect.succeed({ logs: [], value: 1, error: null, status: "completed" as const }),
-		},
-	}),
-)((test) => {
-	test.effect(
-		"finalizes invalid output and sandbox timeout without creating another attempt",
-		() =>
-			Effect.gen(function* () {
-				const harness = yield* RunJobHarness;
-				yield* execute();
-				expect((yield* harness.outcomes)[0]?.failureKind).toBe("invalid-output");
-				yield* harness.reset({
-					overrides: {
-						runSandbox: () =>
-							Effect.succeed(
-								sandboxExecutionFailure(
-									new SandboxRunError({
-										kind: "timeout",
-										message: "Sandbox timed out after 30000ms",
-									}),
-								),
-							),
-					},
-				});
-				yield* execute();
-				const outcomes = yield* harness.outcomes;
-				expect(outcomes).toHaveLength(1);
-				expect(outcomes[0]?.failureKind).toBe("sandbox-timeout");
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	harnessLayer({
-		overrides: {
-			runSandbox: () =>
-				Effect.succeed(
-					sandboxExecutionFailure(
-						new SandboxRunError({
-							kind: "script-failure",
-							message: "Rule declined the request",
-							data: {
-								code: "operation-rejected",
-								reason: { namespace: "test", key: "test.declined" },
-							},
-						}),
-					),
-				),
-		},
-	}),
-)((test) => {
-	test.effect(
-		"records an operation rejection as a business failure with its code",
-		() =>
-			Effect.gen(function* () {
-				const harness = yield* RunJobHarness;
-				yield* execute();
-				expect((yield* harness.outcomes)[0]).toMatchObject({
-					failureKind: "business-failure",
-					error: { code: "operation-rejected", message: "Rule declined the request" },
-				});
-			}),
-		testTimeout,
-	);
-});
-
-layer(harnessLayer({ trigger: { ...trigger, payload: null } }))((test) => {
-	test.effect(
-		"finalizes missing retained input before dispatch",
-		() =>
-			Effect.gen(function* () {
-				const harness = yield* RunJobHarness;
-				yield* execute();
-				expect((yield* harness.outcomes)[0]).toMatchObject({
-					failureKind: "missing-artifact",
-					error: {
-						code: "missing-artifact",
-						message: "Retained automation trigger payload is unavailable",
-					},
-				});
-				expect(yield* harness.children).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
 
 const classify = (kind: SandboxFailureKind) =>
 	classifyAutomationSandboxError({ kind, phase: "execute", message: "failed" });

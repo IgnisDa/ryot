@@ -407,7 +407,7 @@ layer(populationLayer())((test) => {
 				const failure = new SandboxRunError({ kind: "script-failure", message: "Details failed" });
 				yield* runEntityPopulationJob(
 					{ requestId: fixture.payload.requestId },
-					{ attempt: 1, id: "job-1" },
+					{ attempt: 1, id: "job-1", final: false },
 				).pipe(
 					Effect.provideService(EnrichmentRequests, fixture.requests),
 					Effect.provideService(EntitiesRepository, fixture.repository),
@@ -465,7 +465,10 @@ const runFailing = (
 	attempt: number,
 ) =>
 	Effect.flatMap(EntityImportWorkflowOperations, (operations) =>
-		runEntityPopulationJob({ requestId: fixture.payload.requestId }, { attempt, id: "job-1" }).pipe(
+		runEntityPopulationJob(
+			{ requestId: fixture.payload.requestId },
+			{ attempt, id: "job-1", final: false },
+		).pipe(
 			Effect.provideService(EnrichmentRequests, fixture.requests),
 			Effect.provideService(EntitiesRepository, fixture.repository),
 			Effect.provideService(EntityImportWorkflowOperations, {

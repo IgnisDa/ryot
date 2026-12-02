@@ -6,7 +6,6 @@ import {
 	AutomationRun,
 	AutomationSignalPayload,
 	AutomationTriggerPayload,
-	DEFAULT_AUTOMATION_RETRY_POLICY,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
@@ -22,7 +21,7 @@ import {
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
-import { DateTime, Duration, Effect, Layer, Schema, type Tracer } from "effect";
+import { DateTime, Effect, Layer, Schema, type Tracer } from "effect";
 
 import { lifecycleRunId, lifecycleTriggerId } from "#modules/automations/lifecycle/planning";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
@@ -31,25 +30,25 @@ import {
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { bindParameterLimit, insertChunkSize } from "#platform/db/bind-parameters";
 import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
-import { automationRun } from "#schema/tables/automations";
 import { sandboxScript } from "#schema/tables/core";
+import { scriptRun } from "#schema/tables/script-runs";
 
 import { triggerFixture } from "./lifecycle.test-support";
-import { AutomationRunRepository, redactAutomationHistoryPayload } from "./run-repository";
+import { recordQueuedRuns, redactAutomationHistoryPayload } from "./queued-runs";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
 const fixture = fixtureManifest();
 const queueRun = Effect.fn(function* (
-	repo: AutomationRunRepository["Service"],
 	run: AutomationRun,
 	triggerPayload: AutomationTriggerPayload,
 ) {
-	const [stored] = yield* repo.insertQueued({ runs: [run], triggerPayload });
+	const [stored] = yield* recordQueuedRuns([run], triggerPayload);
 	assert(stored);
 	return stored;
 });
@@ -238,9 +237,9 @@ it.effect(
 	testTimeout,
 );
 
-describe("AutomationRunRepository", () => {
+describe("recordQueuedRuns", () => {
 	layer(
-		Layer.mergeAll(AutomationRunRepository.layer, AutomationTriggerRepository.layer).pipe(
+		Layer.mergeAll(ScriptRunRepository.layer, AutomationTriggerRepository.layer).pipe(
 			Layer.provideMerge(revisionDatabaseLayer),
 		),
 	)((test) => {
@@ -249,7 +248,7 @@ describe("AutomationRunRepository", () => {
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
-					const repo = yield* AutomationRunRepository;
+					const repo = yield* ScriptRunRepository;
 					const triggers = yield* AutomationTriggerRepository;
 					const source = revisionPackage();
 					const [hook] = source.manifest.hooks;
@@ -287,13 +286,11 @@ describe("AutomationRunRepository", () => {
 					assert(script);
 					const base = yield* Schema.decodeEffect(AutomationRun)({
 						id: "bulk-base",
-						attemptCount: 0,
 						startedAt: null,
 						status: "queued",
 						finishedAt: null,
 						skipReason: null,
 						hookName: hook.name,
-						nextAttemptAt: null,
 						hookSlug: hook.slug,
 						executionUserId: null,
 						scriptSlug: script.slug,
@@ -304,7 +301,6 @@ describe("AutomationRunRepository", () => {
 						queuedAt: "2026-09-15T00:00:00.000Z",
 						scriptContentHash: script.contentHash,
 						pluginRevisionId: installed.revisionId,
-						retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 						artifactsExpireAt: "2026-10-15T00:00:00.000Z",
 					});
 					const runsFor = (trigger: AutomationTrigger, count: number) =>
@@ -325,11 +321,11 @@ describe("AutomationRunRepository", () => {
 							)
 							.slice(0, count)
 							.toReversed();
-					const boundary = insertChunkSize(automationRun);
+					const boundary = insertChunkSize(scriptRun);
 					for (const { count, expectedInserts } of [
 						{ count: boundary, expectedInserts: 1 },
 						{ expectedInserts: 2, count: boundary + 1 },
-						{ count: 4000, expectedInserts: 3 },
+						{ count: 4000, expectedInserts: Math.ceil(4000 / boundary) },
 					]) {
 						const trigger = yield* triggers.insert(
 							triggerFixture(`bulk-${count}`, PluginId.make(installed.pluginId)),
@@ -339,12 +335,12 @@ describe("AutomationRunRepository", () => {
 						const spans: Tracer.Span[] = [];
 						expect(
 							yield* session
-								.transaction(repo.insertQueued({ runs, triggerPayload: trigger.payload }))
+								.transaction(recordQueuedRuns(runs, trigger.payload))
 								.pipe(Effect.withTracer(makeRecordingTracer(spans))),
 						).toEqual(runs);
 						const statements = recordedStatements(spans);
 						const inserts = statements.filter((text) =>
-							text.startsWith('insert into "automation_run"'),
+							text.startsWith('insert into "script_run"'),
 						);
 						expect(inserts).toHaveLength(expectedInserts);
 						for (const statement of inserts) {
@@ -353,9 +349,7 @@ describe("AutomationRunRepository", () => {
 						expect(
 							statements.filter((text) => text.includes('from "plugin_revision"')),
 						).toHaveLength(1);
-						expect(
-							statements.filter((text) => text.includes('from "automation_run"')),
-						).toHaveLength(1);
+						expect(statements.filter((text) => text.includes('from "script_run"'))).toHaveLength(1);
 					}
 					const trigger = yield* triggers.insert(
 						triggerFixture("bulk-conflict", PluginId.make(installed.pluginId)),
@@ -366,7 +360,7 @@ describe("AutomationRunRepository", () => {
 					const first = runs[0];
 					const last = runs.at(-1);
 					assert(first && last);
-					yield* session.transaction(repo.insertQueued({ triggerPayload, runs: [first, last] }));
+					yield* session.transaction(recordQueuedRuns([first, last], triggerPayload));
 					const before = yield* repo.listByTrigger(trigger.id);
 					const spans: Tracer.Span[] = [];
 					const failed = yield* session
@@ -375,28 +369,26 @@ describe("AutomationRunRepository", () => {
 								yield* session.run((db) =>
 									db.update(user).set({ name: "must roll back" }).where(eq(user.id, "owner")),
 								);
-								return yield* repo.insertQueued({
-									triggerPayload,
-									runs: runs.map((run) =>
+								return yield* recordQueuedRuns(
+									runs.map((run) =>
 										run.id === last.id
 											? Object.assign({}, run, { hookName: "Conflicting hook" })
 											: run,
 									),
-								});
+									triggerPayload,
+								);
 							}),
 						)
 						.pipe(Effect.withTracer(makeRecordingTracer(spans)), Effect.exit);
 					assertExitFails(
 						failed,
-						new DbError({ message: `Automation run identity conflict: ${last.id}` }),
+						new DbError({ message: `Script run identity conflict: ${last.id}` }),
 					);
 					const statements = recordedStatements(spans);
 					expect(
-						statements.filter((text) => text.startsWith('insert into "automation_run"')),
-					).toHaveLength(3);
-					expect(statements.filter((text) => text.includes('from "automation_run"'))).toHaveLength(
-						1,
-					);
+						statements.filter((text) => text.startsWith('insert into "script_run"')),
+					).toHaveLength(Math.ceil(runs.length / boundary));
+					expect(statements.filter((text) => text.includes('from "script_run"'))).toHaveLength(1);
 					expect(yield* repo.listByTrigger(trigger.id)).toEqual(before);
 					expect(
 						yield* session.run((db) =>
@@ -408,15 +400,15 @@ describe("AutomationRunRepository", () => {
 		);
 	});
 	layer(
-		Layer.mergeAll(AutomationRunRepository.layer, AutomationTriggerRepository.layer).pipe(
+		Layer.mergeAll(ScriptRunRepository.layer, AutomationTriggerRepository.layer).pipe(
 			Layer.provideMerge(revisionDatabaseLayer),
 		),
 	)((test) => {
 		test.effect(
-			"pins kernel runs, verifies immutable replay after completion and selects only due queued runs",
+			"pins kernel runs and verifies immutable replay after completion",
 			() =>
 				Effect.gen(function* () {
-					const repo = yield* AutomationRunRepository;
+					const repo = yield* ScriptRunRepository;
 					const triggers = yield* AutomationTriggerRepository;
 					yield* (yield* DatabaseSession).run((db) =>
 						Effect.gen(function* () {
@@ -443,13 +435,11 @@ describe("AutomationRunRepository", () => {
 							const run = yield* Schema.decodeEffect(AutomationRun)({
 								id: "run",
 								pluginId: null,
-								attemptCount: 0,
 								startedAt: null,
 								status: "queued",
 								finishedAt: null,
 								skipReason: null,
 								hookName: "Notify",
-								nextAttemptAt: null,
 								triggerId: trigger.id,
 								executionUserId: null,
 								pluginRevisionId: null,
@@ -459,82 +449,22 @@ describe("AutomationRunRepository", () => {
 								queuedAt: trigger.createdAt,
 								pluginConfigRevisionId: null,
 								sandboxScriptId: "kernel-script",
-								retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 								artifactsExpireAt: "2026-10-15T00:00:00.000Z",
 							});
 							const pinned = { ...run, id: lifecycleRunId(run) };
-							expect(yield* queueRun(repo, pinned, payload)).toEqual(pinned);
-							expect(yield* queueRun(repo, pinned, payload)).toEqual(pinned);
-							expect(yield* repo.listByTrigger(trigger.id)).toEqual([pinned]);
-							expect(
-								yield* repo.listQueuedCandidates({ now, limit: 1, initialQueuedBefore: now }),
-							).toEqual([pinned]);
-							expect(
-								yield* repo.listQueuedCandidates({
-									limit: 1,
-									now: DateTime.toDate(DateTime.makeUnsafe(0)),
-									initialQueuedBefore: DateTime.toDate(DateTime.makeUnsafe(0)),
-								}),
-							).toEqual([]);
-							const beforeQueued = DateTime.toDate(
-								DateTime.subtractDuration(
-									DateTime.makeUnsafe(trigger.createdAt),
-									Duration.millis(1),
-								),
-							);
-							expect(
-								yield* repo.listQueuedCandidates({
-									now,
-									limit: 1,
-									initialQueuedBefore: beforeQueued,
-								}),
-							).toEqual([]);
+							expect(yield* queueRun(pinned, payload)).toEqual(pinned);
+							expect(yield* queueRun(pinned, payload)).toEqual(pinned);
+							expect(yield* repo.listByTrigger(trigger.id)).toMatchObject([pinned]);
 							yield* db
-								.update(automationRun)
-								.set({ attemptCount: 1 })
-								.where(eq(automationRun.id, pinned.id));
+								.update(scriptRun)
+								.set({ startedAt: now, finishedAt: now, status: "succeeded" })
+								.where(eq(scriptRun.id, pinned.id));
+							expect(yield* queueRun(pinned, payload)).toMatchObject({ status: "succeeded" });
 							expect(
-								yield* repo.listQueuedCandidates({
-									now,
-									limit: 1,
-									initialQueuedBefore: beforeQueued,
-								}),
-							).toEqual([{ ...pinned, attemptCount: 1 }]);
-							yield* db
-								.update(automationRun)
-								.set({ attemptCount: 0 })
-								.where(eq(automationRun.id, pinned.id));
-							yield* db
-								.update(automationRun)
-								.set({
-									nextAttemptAt: DateTime.toDate(DateTime.makeUnsafe("2026-09-16T00:00:00.000Z")),
-								})
-								.where(eq(automationRun.id, pinned.id));
-							expect(
-								yield* repo.listQueuedCandidates({ now, limit: 10, initialQueuedBefore: now }),
-							).toEqual([]);
-							yield* db
-								.update(automationRun)
-								.set({
-									startedAt: now,
-									attemptCount: 1,
-									finishedAt: now,
-									status: "succeeded",
-									nextAttemptAt: null,
-								})
-								.where(eq(automationRun.id, pinned.id));
-							expect(yield* queueRun(repo, pinned, payload)).toMatchObject({
-								attemptCount: 1,
-								status: "succeeded",
-							});
-							expect(
-								yield* queueRun(repo, { ...pinned, scriptContentHash: "changed" }, payload).pipe(
+								yield* queueRun({ ...pinned, scriptContentHash: "changed" }, payload).pipe(
 									Effect.flip,
 								),
 							).toMatchObject({ _tag: "DbError" });
-							expect(
-								yield* repo.listQueuedCandidates({ now, limit: 10, initialQueuedBefore: now }),
-							).toEqual([]);
 							expect(yield* repo.findById(pinned.id)).toMatchObject({ status: "succeeded" });
 							const identity = {
 								kind: trigger.kind,
@@ -581,13 +511,13 @@ describe("AutomationRunRepository", () => {
 								scriptContentHash: script.contentHash,
 								pluginRevisionId: installed.revisionId,
 							});
-							expect(yield* queueRun(repo, pluginRun, payload)).toEqual(pluginRun);
+							expect(yield* queueRun(pluginRun, payload)).toEqual(pluginRun);
 							const disabledUserRun = yield* Schema.decodeEffect(AutomationRun)({
 								...pluginRun,
 								id: "disabled-user-run",
 								executionUserId: "owner",
 							});
-							expect(yield* queueRun(repo, disabledUserRun, payload)).toEqual(disabledUserRun);
+							expect(yield* queueRun(disabledUserRun, payload)).toEqual(disabledUserRun);
 							const freshIdentity = { ...pluginRun, executionUserId: UserId.make("recipient") };
 							const fresh = { ...freshIdentity, id: lifecycleRunId(freshIdentity) };
 							const session = yield* DatabaseSession;
@@ -600,32 +530,27 @@ describe("AutomationRunRepository", () => {
 												.set({ name: "must roll back" })
 												.where(eq(user.id, "owner")),
 										);
-										return yield* repo.insertQueued({
-											triggerPayload: payload,
-											runs: [fresh, pluginRun, { ...disabledUserRun, hookName: "Conflict" }],
-										});
+										return yield* recordQueuedRuns(
+											[fresh, pluginRun, { ...disabledUserRun, hookName: "Conflict" }],
+											payload,
+										);
 									}),
 								)
 								.pipe(Effect.exit);
 							assertExitFails(
 								failed,
-								new DbError({ message: `Automation run identity conflict: ${disabledUserRun.id}` }),
+								new DbError({ message: `Script run identity conflict: ${disabledUserRun.id}` }),
 							);
 							expect(yield* repo.findById(fresh.id)).toBeNull();
-							expect(yield* repo.findById(pluginRun.id)).toEqual(pluginRun);
-							expect(yield* repo.findById(disabledUserRun.id)).toEqual(disabledUserRun);
+							expect(yield* repo.findById(pluginRun.id)).toMatchObject(pluginRun);
+							expect(yield* repo.findById(disabledUserRun.id)).toMatchObject(disabledUserRun);
 							expect(
 								yield* db.select({ name: user.name }).from(user).where(eq(user.id, "owner")),
 							).toEqual([{ name: "Owner" }]);
 							const spans: Tracer.Span[] = [];
 							expect(
 								yield* session
-									.transaction(
-										repo.insertQueued({
-											triggerPayload: payload,
-											runs: [fresh, disabledUserRun, pluginRun],
-										}),
-									)
+									.transaction(recordQueuedRuns([fresh, disabledUserRun, pluginRun], payload))
 									.pipe(Effect.withTracer(makeRecordingTracer(spans))),
 							).toEqual([fresh, disabledUserRun, pluginRun]);
 							const statements = recordedStatements(spans);
@@ -633,25 +558,21 @@ describe("AutomationRunRepository", () => {
 								statements.filter((text) => text.includes('from "plugin_revision"')),
 							).toHaveLength(1);
 							expect(
-								statements.filter((text) => text.startsWith('insert into "automation_run"')),
+								statements.filter((text) => text.startsWith('insert into "script_run"')),
 							).toHaveLength(1);
-							expect(
-								statements.filter((text) => text.includes('from "automation_run"')),
-							).toHaveLength(1);
+							expect(statements.filter((text) => text.includes('from "script_run"'))).toHaveLength(
+								1,
+							);
 							expect(
 								yield* repo.clearExpiredScriptPins({
 									limit: 10,
 									now: DateTime.toDate(DateTime.makeUnsafe("2026-10-16T00:00:00.000Z")),
 								}),
 							).toEqual([{ id: pinned.id }]);
-							expect(
-								yield* repo.insertQueued({ triggerPayload: payload, runs: [pinned, pluginRun] }),
-							).toEqual([
+							expect(yield* recordQueuedRuns([pinned, pluginRun], payload)).toEqual([
 								{
 									...pinned,
-									attemptCount: 1,
 									status: "succeeded",
-									nextAttemptAt: null,
 									sandboxScriptId: null,
 									startedAt: now.toISOString(),
 									finishedAt: now.toISOString(),
@@ -659,16 +580,8 @@ describe("AutomationRunRepository", () => {
 								pluginRun,
 							]);
 							expect(
-								yield* queueRun(repo, { ...pluginRun, hookName: "Changed" }, payload).pipe(
-									Effect.flip,
-								),
+								yield* queueRun({ ...pluginRun, hookName: "Changed" }, payload).pipe(Effect.flip),
 							).toMatchObject({ _tag: "DbError" });
-							yield* db.update(user).set({ disabledAt: now }).where(eq(user.id, "owner"));
-							expect(
-								yield* repo.listQueuedCandidates({ now, limit: 10, initialQueuedBefore: now }),
-							).toEqual(
-								[fresh, disabledUserRun, pluginRun].sort((a, b) => a.id.localeCompare(b.id)),
-							);
 						}),
 					);
 				}),

@@ -309,14 +309,13 @@ export class RemindersService extends Context.Service<RemindersService>()(
 										dueAt: null,
 										message: null,
 										removedAt: now,
-										dispatch: null,
 										entityId: null,
 										timezone: null,
 										entityTitle: null,
 										parentEntityId: null,
 										originalSchedule: null,
 									}
-								: { settledAt: now, dispatch: null, state: "cancelled", reason: "cancelled" }),
+								: { settledAt: now, state: "cancelled", reason: "cancelled" }),
 						});
 						if (remove && current.triggerId !== null) {
 							yield* triggerPayloads.erase(AutomationTriggerId.make(current.triggerId), now);

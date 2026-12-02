@@ -4,7 +4,6 @@ import {
 	type AutomationFailureKind,
 	AutomationInput,
 	type AutomationRun,
-	AutomationRunAttempt,
 	type AutomationTrigger,
 	ExecutionLane,
 } from "@ryot-app/contract/modules/automations/lifecycle";
@@ -20,11 +19,17 @@ import {
 	SandboxScriptManifest,
 	type SandboxScriptManifest as SandboxScriptManifestType,
 } from "@ryot-app/contract/modules/scripts/schemas";
-import { SandboxScriptId, type UserId } from "@ryot-app/contract/schema/brands";
+import {
+	AutomationExecutionId,
+	type AutomationRunId,
+	SandboxScriptId,
+	type UserId,
+} from "@ryot-app/contract/schema/brands";
 import { JsonValue } from "@ryot-app/contract/schema/json";
+import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { eq } from "drizzle-orm";
-import { Clock, Context, DateTime, Effect, Layer, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { automationRunSubject } from "#modules/automations/lifecycle/command";
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -40,19 +45,19 @@ import {
 	scriptChangesFailure,
 	type ScriptChangesRejected,
 } from "#modules/scripts/executions/script-changes";
+import type { ScriptRunOutcome } from "#modules/scripts/history/outcome";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
+import type { JobContext } from "#platform/jobs/worker";
+import { user } from "#schema/tables/auth";
 import { pluginRevision } from "#schema/tables/core";
 
-import {
-	automationAttemptIdentity,
-	AutomationAttemptRepository,
-	type FinalizeAutomationAttempt,
-} from "./attempt-repository";
 import { projectAutomationAfterInput } from "./input-projection";
 import { automationPayloadPluginId } from "./planner-resolver";
-import { AutomationRunJob, type AutomationRunPayload } from "./run-job";
-import { AutomationRunRepository } from "./run-repository";
+import { toAutomationRun } from "./queued-runs";
+import { isRetryableAutomationFailure } from "./retry-policy";
+import { ScriptRunJob, type ScriptRunPayload } from "./run-job";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 const PreparedAutomationRun = Schema.Struct({
@@ -65,11 +70,22 @@ export type PreparedAutomationAttempt = PreparedAutomationRun & {
 	readonly principal: ScriptExecutionPrincipal;
 };
 
-/** The changes a succeeded after hook returned, committed with its attempt's outcome. */
-export type AutomationAttemptChanges = {
+/** The changes a succeeded after hook returned, committed with its run's outcome. */
+export type AutomationRunChanges = {
 	readonly changes: ChangeSet;
 	readonly prepared: PreparedAutomationAttempt;
 };
+
+/** A run's settled outcome, recorded once; the row is its receipt. */
+export type AutomationRunSettlement = {
+	readonly runId: AutomationRunId;
+	readonly outcome: ScriptRunOutcome;
+	readonly status: "failed" | "succeeded";
+};
+
+/** The causation execution of everything a run commits: one per run, whatever attempt commits it. */
+export const automationRunExecutionId = (runId: AutomationRunId) =>
+	AutomationExecutionId.make(`automation_run_${sha256Base64Url(runId)}`);
 
 type PreparedAutomationRun = typeof PreparedAutomationRun.Type;
 
@@ -82,10 +98,11 @@ class AutomationPreparationError extends Schema.TaggedError<
 	kind: Schema.Literals(["missing-artifact", "invalid-input", "business-failure"]),
 }) {}
 
-const ClaimedAutomationAttempt = Schema.Struct({
-	claimed: Schema.Boolean,
-	attempt: Schema.NullOr(AutomationRunAttempt),
-});
+/** A retryable failure the job queue runs again after its backoff. */
+export class ScriptRunRetry extends Schema.TaggedError<
+	ScriptRunRetry,
+	{ readonly brand: unique symbol }
+>()("ScriptRunRetry", { message: Schema.String }) {}
 
 const inputMismatch = () =>
 	new AutomationPreparationError({
@@ -102,7 +119,7 @@ const projectionError = (run: AutomationRun, problem: string) =>
 export const prepareAutomationInvocation = (
 	run: AutomationRun,
 	trigger: AutomationTrigger,
-	payload: AutomationRunPayload,
+	runId: AutomationRunId,
 	script: Extract<SandboxScriptManifestType, { kind: "automation" }>,
 	accountUserId: null | UserId,
 	hookMetadata?: JsonValue,
@@ -121,7 +138,7 @@ export const prepareAutomationInvocation = (
 				message: "Pinned automation script or hook declaration is unavailable",
 			});
 		}
-		if (run.id !== payload.runId || run.triggerId !== trigger.id) {
+		if (run.id !== runId || run.triggerId !== trigger.id) {
 			return yield* inputMismatch();
 		}
 		if (script.automationType !== "automation") {
@@ -185,19 +202,20 @@ export const prepareAutomationInvocation = (
 export class AutomationRunOperations extends Context.Service<
 	AutomationRunOperations,
 	{
-		claim: (
-			payload: AutomationRunPayload,
-		) => Effect.Effect<typeof ClaimedAutomationAttempt.Type, DbError>;
+		/** Starts the run, or answers why it does not run: already settled, or its user is disabled. */
+		claim: (runId: AutomationRunId) => Effect.Effect<"running" | "settled" | "skipped", DbError>;
+		/** Records a retryable failure and queues the run for the job's next attempt. */
+		requeue: (runId: AutomationRunId, outcome: ScriptRunOutcome) => Effect.Effect<void, DbError>;
+		finalize: (
+			settlement: AutomationRunSettlement,
+			changes?: AutomationRunChanges,
+		) => Effect.Effect<void, DbError>;
+		prepare: (
+			runId: AutomationRunId,
+		) => Effect.Effect<PreparedAutomationAttempt, DbError | AutomationPreparationError>;
 		runSandbox: (
 			input: { executionId: string } & PreparedAutomationAttempt,
 		) => Effect.Effect<ScriptCallResult<ChangesOutput>>;
-		prepare: (
-			payload: AutomationRunPayload,
-		) => Effect.Effect<PreparedAutomationAttempt, DbError | AutomationPreparationError>;
-		finalize: (
-			input: FinalizeAutomationAttempt,
-			changes?: AutomationAttemptChanges,
-		) => Effect.Effect<AutomationRunAttempt, DbError>;
 	}
 >()("@ryot-app/kernel-backend/modules/automations/run-job-live/AutomationRunOperations") {}
 
@@ -210,62 +228,104 @@ const missing = () =>
 export const AutomationRunOperationsLive = Layer.effect(
 	AutomationRunOperations,
 	Effect.gen(function* () {
-		const attempts = yield* AutomationAttemptRepository;
-		const runs = yield* AutomationRunRepository;
+		const runs = yield* ScriptRunRepository;
 		const triggers = yield* AutomationTriggerRepository;
 		const scripts = yield* SandboxRepository;
 		const calls = yield* ScriptCalls;
 		const session = yield* DatabaseSession;
 		const admission = yield* AccountAdmission.make;
 		const changes = yield* ScriptChanges;
+		const settle = Effect.fnUntraced(function* (settlement: AutomationRunSettlement) {
+			const now = yield* DateTime.nowAsDate;
+			yield* runs.record(settlement.runId, settlement.status, settlement.outcome, now);
+			return "settled" as const;
+		});
+		// The run's row lock orders this check before any other attempt's settlement.
+		const settledWithin = (runId: AutomationRunId) =>
+			Effect.map(runs.lock(runId), (run) =>
+				run === null || run.status === "queued" || run.status === "running"
+					? null
+					: ("settled" as const),
+			);
 		return AutomationRunOperations.of({
 			runSandbox: ({ lane, input, principal, executionId }) =>
 				calls.run({ lane, input, principal, executionId }, ChangesOutput),
-			claim: (payload) =>
+			requeue: (runId, outcome) =>
+				session.transaction(
+					Effect.gen(function* () {
+						if ((yield* settledWithin(runId)) === null) {
+							yield* runs.record(runId, "queued", outcome, yield* DateTime.nowAsDate);
+						}
+					}),
+				),
+			claim: (runId) =>
+				session.transaction(
+					Effect.gen(function* () {
+						const run = yield* runs.lock(runId);
+						if (!run || (run.status !== "queued" && run.status !== "running")) {
+							return "settled" as const;
+						}
+						const now = yield* DateTime.nowAsDate;
+						if (run.executionUserId !== null) {
+							const [executionUser] = yield* session.run((db) =>
+								db
+									.select({ disabledAt: user.disabledAt })
+									.from(user)
+									.where(eq(user.id, run.executionUserId ?? ""))
+									.for("share"),
+							);
+							if (executionUser && executionUser.disabledAt !== null) {
+								yield* runs.skip(runId, now, { code: "user-disabled" });
+								return "skipped" as const;
+							}
+						}
+						yield* runs.start(runId, now);
+						return "running" as const;
+					}),
+				),
+			finalize: (settlement, written) =>
 				Effect.gen(function* () {
-					const { attempt, claimed } = yield* session.transaction(
-						attempts.claimNextAttempt({
-							...payload,
-							now: DateTime.toDate(DateTime.makeUnsafe(yield* Clock.currentTimeMillis)),
-						}),
-					);
-					return { attempt, claimed };
-				}),
-			finalize: (input, written) =>
-				Effect.gen(function* () {
-					const now = DateTime.toDate(DateTime.makeUnsafe(yield* Clock.currentTimeMillis));
+					const receipt = {
+						record: () => settle(settlement),
+						load: settledWithin(settlement.runId),
+					};
 					if (written === undefined) {
-						return yield* session.transaction(attempts.finalizeAttempt(input, now));
+						yield* session.transaction(
+							Effect.filterOrElse(receipt.load, (stored) => stored !== null, receipt.record),
+						);
+						return;
 					}
 					const { prepared } = written;
 					const { automation } = prepared.input;
-					return yield* changes
+					yield* changes
 						.commit({
+							receipt,
 							lane: prepared.lane,
 							changes: written.changes,
 							principal: prepared.principal,
 							occurredAt: automation.occurredAt,
-							executionId: automationAttemptIdentity(input.runId, input.attemptNumber).executionId,
+							executionId: automationRunExecutionId(settlement.runId),
 							...("population" in automation.payload && automation.payload.population !== undefined
 								? { population: automation.payload.population }
 								: {}),
-							receipt: {
-								record: () => attempts.finalizeAttempt(input, now),
-								load: attempts.settledAttemptWithin(input.runId, input.attemptNumber),
-							},
 						})
 						.pipe(
 							Effect.catchTag("ScriptChangesRejected", (error) =>
 								session.transaction(
-									attempts.finalizeAttempt(rejectedChangesOutcome(input, error), now),
+									Effect.filterOrElse(
+										receipt.load,
+										(stored) => stored !== null,
+										() => settle(rejectedChangesSettlement(settlement, error)),
+									),
 								),
 							),
 						);
 				}),
-			prepare: (payload) =>
+			prepare: (runId) =>
 				session.transaction(
 					Effect.gen(function* () {
-						const initial = yield* runs.findById(payload.runId);
+						const found = yield* runs.findById(runId);
+						const initial = found === null ? null : yield* toAutomationRun(found);
 						if (!initial) {
 							return yield* missing();
 						}
@@ -273,7 +333,8 @@ export const AutomationRunOperationsLive = Layer.effect(
 							initial.executionUserId === null
 								? null
 								: yield* admission.currentAccount(initial.executionUserId);
-						const run = yield* runs.findById(payload.runId);
+						const current = yield* runs.findById(runId);
+						const run = current === null ? null : yield* toAutomationRun(current);
 						if (!run?.sandboxScriptId) {
 							return yield* missing();
 						}
@@ -368,7 +429,7 @@ export const AutomationRunOperationsLive = Layer.effect(
 						const prepared = yield* prepareAutomationInvocation(
 							run,
 							trigger,
-							payload,
+							runId,
 							script,
 							accountUserId,
 							hookMetadata,
@@ -396,99 +457,91 @@ export const classifyAutomationSandboxError = (
 	error: StampedSandboxExecutionError,
 ): AutomationFailureKind => AUTOMATION_FAILURE_KINDS[error.kind];
 
-const rejectedChangesOutcome = (
-	input: FinalizeAutomationAttempt,
+const rejectedChangesSettlement = (
+	settlement: AutomationRunSettlement,
 	error: ScriptChangesRejected,
-): FinalizeAutomationAttempt => {
+): AutomationRunSettlement => {
 	const failure = scriptChangesFailure(error);
 	return {
-		...input,
 		status: "failed",
-		failureKind: AUTOMATION_FAILURE_KINDS[failure.kind],
-		error: { code: failure.code, message: failure.message },
+		runId: settlement.runId,
+		outcome: {
+			...settlement.outcome,
+			failureKind: AUTOMATION_FAILURE_KINDS[failure.kind],
+			error: { code: failure.code, message: failure.message },
+		},
 	};
 };
 
-const attemptOutcome = Effect.fnUntraced(function* (
-	payload: AutomationRunPayload,
-	prepared: PreparedAutomationAttempt | AutomationPreparationError,
-	runSandbox: (
-		prepared: PreparedAutomationAttempt,
-	) => Effect.Effect<ScriptCallResult<ChangesOutput>>,
-) {
-	if (prepared instanceof AutomationPreparationError) {
-		return {
-			changes: undefined,
-			outcome: {
-				...payload,
-				logs: [],
-				timing: null,
-				status: "failed",
-				returnedValue: null,
-				failureKind: prepared.kind,
-				error: { message: prepared.message, code: prepared.data?.code ?? prepared.kind },
-			} satisfies FinalizeAutomationAttempt,
-		};
-	}
-	const result = yield* runSandbox(prepared);
+const preparationOutcome = (error: AutomationPreparationError): ScriptRunOutcome => ({
+	logs: [],
+	timing: null,
+	output: null,
+	failureKind: error.kind,
+	error: { message: error.message, code: error.data?.code ?? error.kind },
+});
+
+const sandboxOutcome = (result: ScriptCallResult<ChangesOutput>): ScriptRunOutcome => {
 	const common = {
-		runId: payload.runId,
 		timing: result.timing ?? null,
-		attemptNumber: payload.attemptNumber,
-		returnedValue: Schema.is(JsonValue)(result.value) ? result.value : null,
+		output: Schema.is(JsonValue)(result.value) ? result.value : null,
 		logs: result.logs.map((message) => ({ message, level: "info" as const })),
 	};
-	if (result.error) {
-		const failureKind = classifyAutomationSandboxError(result.error);
-		return {
-			changes: undefined,
-			outcome: {
-				...common,
-				failureKind,
-				status: "failed",
-				error: { message: result.error.message, code: result.error.data?.code ?? failureKind },
-			} satisfies FinalizeAutomationAttempt,
-		};
+	if (result.error === null) {
+		return { ...common, error: null, failureKind: null };
 	}
+	const failureKind = classifyAutomationSandboxError(result.error);
 	return {
-		changes: result.output.changes,
-		outcome: {
-			...common,
-			error: null,
-			failureKind: null,
-			status: "succeeded",
-		} satisfies FinalizeAutomationAttempt,
+		...common,
+		failureKind,
+		error: { message: result.error.message, code: result.error.data?.code ?? failureKind },
 	};
-});
+};
 
 /**
- * Runs one attempt from its claim to its finalization. A retry resumes the same attempt: its claim stays
- * running, and its finalization commits its changes at most once.
+ * Runs one attempt of an after-hook run. A retryable failure on an attempt the job may repeat queues the run
+ * again and fails the job, which retries it after its backoff; any other outcome settles the run, and its
+ * changes commit at most once, against the settled row.
  */
-export const runAutomationAttempt = Effect.fn("AutomationRunJob")(function* (
-	payload: AutomationRunPayload,
+export const runScriptRunJob = Effect.fn("ScriptRunJob")(function* (
+	payload: ScriptRunPayload,
+	job: JobContext,
 ) {
-	const identity = automationAttemptIdentity(payload.runId, payload.attemptNumber);
 	const operations = yield* AutomationRunOperations;
-	const { attempt } = yield* operations.claim(payload);
-	if (attempt?.status !== "running") {
-		return;
+	const claimed = yield* operations.claim(payload.runId);
+	if (claimed !== "running") {
+		return claimed;
 	}
 	const prepared = yield* operations
-		.prepare(payload)
+		.prepare(payload.runId)
 		.pipe(Effect.catchTag("AutomationPreparationError", (error) => Effect.succeed(error)));
-	const { outcome, changes } = yield* attemptOutcome(payload, prepared, (input) =>
-		operations.runSandbox({ ...input, executionId: `${identity.executionId}-sandbox` }),
-	);
-	yield* operations.finalize(
-		outcome,
-		prepared instanceof AutomationPreparationError || changes === undefined
-			? undefined
-			: { changes, prepared },
+	if (prepared instanceof AutomationPreparationError) {
+		return yield* operations.finalize({
+			status: "failed",
+			runId: payload.runId,
+			outcome: preparationOutcome(prepared),
+		});
+	}
+	const result = yield* operations.runSandbox({
+		...prepared,
+		executionId: `${automationRunExecutionId(payload.runId)}-attempt-${job.attempt}`,
+	});
+	const outcome = sandboxOutcome(result);
+	if (result.error !== null) {
+		if (
+			outcome.failureKind !== null &&
+			isRetryableAutomationFailure(outcome.failureKind, payload.externalIdempotency) &&
+			!job.final
+		) {
+			yield* operations.requeue(payload.runId, outcome);
+			return yield* new ScriptRunRetry({ message: result.error.message });
+		}
+		return yield* operations.finalize({ outcome, status: "failed", runId: payload.runId });
+	}
+	return yield* operations.finalize(
+		{ outcome, status: "succeeded", runId: payload.runId },
+		result.output.changes === undefined ? undefined : { prepared, changes: result.output.changes },
 	);
 });
 
-export const AutomationRunJobLive = registerSandboxJobHandler(
-	AutomationRunJob,
-	runAutomationAttempt,
-);
+export const ScriptRunJobLive = registerSandboxJobHandler(ScriptRunJob, runScriptRunJob);

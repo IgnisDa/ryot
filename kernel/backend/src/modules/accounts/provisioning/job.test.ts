@@ -13,7 +13,7 @@ import { runUserBootstrapJob } from "./job";
 
 const userId = UserId.make("user-1");
 const payload = { userId, accountUserId: userId };
-const job = { attempt: 1, id: "user-bootstrap-job" };
+const job = { attempt: 1, final: false, id: "user-bootstrap-job" };
 
 const provideBootstrap =
 	(perform: UserBootstrap["Service"]["perform"], lifecycleActive = false) =>

@@ -2,11 +2,10 @@ import { DbError } from "@ryot-app/contract/errors";
 import { Context, DateTime, Duration, Effect, Layer } from "effect";
 
 import { ScriptGarbageCollector } from "#modules/garbage-collection/scripts";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 
-import { AutomationAttemptRepository } from "./attempt-repository";
-import { AutomationRunRepository } from "./run-repository";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 export class AutomationRetention extends Context.Service<AutomationRetention>()(
@@ -15,8 +14,7 @@ export class AutomationRetention extends Context.Service<AutomationRetention>()(
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
 			const config = yield* AppConfig;
-			const runs = yield* AutomationRunRepository;
-			const attempts = yield* AutomationAttemptRepository;
+			const runs = yield* ScriptRunRepository;
 			const triggers = yield* AutomationTriggerRepository;
 			const scriptGarbageCollector = yield* ScriptGarbageCollector;
 
@@ -46,11 +44,6 @@ export class AutomationRetention extends Context.Service<AutomationRetention>()(
 						return pruned;
 					}),
 				);
-				const prunedAttempts = yield* attempts.pruneArtifacts({
-					limit,
-					prunedAt: now,
-					before: historyBefore,
-				});
 				const clearedScriptPins = yield* runs.clearExpiredScriptPins({ now, limit });
 				const deletedRuns = yield* runs.deleteExpired({ now, limit, before: historyBefore });
 				const deletedTriggers = yield* triggers.deleteExpired({ limit, before: historyBefore });
@@ -63,7 +56,6 @@ export class AutomationRetention extends Context.Service<AutomationRetention>()(
 				return {
 					garbageCollection,
 					deletedRuns: deletedRuns.length,
-					prunedAttempts: prunedAttempts.length,
 					prunedTriggers: prunedTriggers.length,
 					deletedTriggers: deletedTriggers.length,
 					clearedScriptPins: clearedScriptPins.length,

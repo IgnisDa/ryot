@@ -16,10 +16,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
 import { decodeSandboxHostArguments } from "@ryot-app/sandbox/host/bridge-adapter";
 import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
-import {
-	chunkSandboxJournalEntry,
-	type SandboxPinnedJournal,
-} from "@ryot-app/sandbox/host/pinned-journal";
+import { memorySandboxJournal } from "@ryot-app/sandbox/host/pinned-journal";
 import { SANDBOX_LIMITS, sandboxWorkflowJournalByteError } from "@ryot-app/sandbox/protocol/limits";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
@@ -37,16 +34,8 @@ import { AgentScriptRepository } from "./repository";
 
 const failure = (message: string) => new SandboxRunError({ message, kind: "script-failure" });
 
-const pinnedJournal = (entries: readonly WorkflowReplayJournalEntry[]): SandboxPinnedJournal => {
-	const chunks = entries.map((entry) => chunkSandboxJournalEntry(stableStringify(entry)));
-	return {
-		fault: () => undefined,
-		entries: chunks.map((entry) => entry.pin),
-		readChunk: (index, chunk) => Effect.succeed(chunks[index]?.chunks[chunk] ?? null),
-		bytes:
-			2 + Math.max(0, chunks.length - 1) + chunks.reduce((sum, entry) => sum + entry.pin[0], 0),
-	};
-};
+const pinnedJournal = (entries: readonly WorkflowReplayJournalEntry[]) =>
+	memorySandboxJournal(entries.map((entry) => stableStringify(entry)));
 
 export type AgentScriptRun =
 	| { readonly state: "suspended" }

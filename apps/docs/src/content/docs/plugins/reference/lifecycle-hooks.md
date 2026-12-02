@@ -230,8 +230,8 @@ The `automation` input contains `triggerId`, `runId`, `hookSlug`, `causation`, `
 ### Results
 
 - An after hook returns `{ changes? }`. The kernel commits the change set in the same transaction
-  that records the attempt's success, under the hook's causation and root budget, so a retried
-  attempt never commits twice.
+  that records the run's success, under the hook's causation and root budget, so a retried run
+  never commits twice.
 - Signals and notifications are `changes.signals` and `changes.notifications`.
 - After hooks run concurrently and independently. Dependent steps belong in one script or plugin
   workflow.

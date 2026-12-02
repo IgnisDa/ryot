@@ -207,13 +207,19 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 						kind: kind.name,
 						backoffMs: 10_000,
 						status: "running",
+						maxBackoffMs: 3_600_000,
 						payload: { value: "y" },
 					}),
 			);
 			const { runs, record } = yield* recorder;
 			yield* startWorker(kind, record);
 
-			expect(yield* nextRun(runs)).toEqual({ value: "y", attempt: 2, id: "abandoned" });
+			expect(yield* nextRun(runs)).toEqual({
+				value: "y",
+				attempt: 2,
+				final: false,
+				id: "abandoned",
+			});
 		}),
 	);
 
@@ -232,6 +238,7 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 						kind: kind.name,
 						backoffMs: 10_000,
 						status: "running",
+						maxBackoffMs: 3_600_000,
 						payload: { value: "old" },
 						id: "superseded-at-startup",
 					},
@@ -242,6 +249,7 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 						kind: kind.name,
 						backoffMs: 10_000,
 						status: "running",
+						maxBackoffMs: 3_600_000,
 						id: "exhausted-at-startup",
 						completes: target("exhausted"),
 						payload: { value: "exhausted" },
@@ -364,10 +372,30 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 
 			yield* queue.enqueue(kind, { value: "x" }, { maxAttempts: 2, backoff: Duration.millis(20) });
 
-			expect((yield* nextRun(runs)).attempt).toBe(1);
-			expect((yield* nextRun(runs)).attempt).toBe(2);
+			expect(yield* nextRun(runs)).toMatchObject({ attempt: 1, final: false });
+			expect(yield* nextRun(runs)).toMatchObject({ attempt: 2, final: true });
 			yield* Effect.sleep(Duration.millis(200));
 			expect(yield* rowsOf(kind)).toMatchObject([{ attempts: 2, status: "failed" }]);
+		}),
+	);
+
+	test.effect("caps a job's doubling backoff at its own maximum", () =>
+		Effect.gen(function* () {
+			const kind = makeJobKind("max-backoff", { payload: Payload });
+			const queue = yield* JobQueue;
+			const { runs, record } = yield* recorder;
+			yield* startWorker(kind, (payload, context) =>
+				record(payload, context).pipe(Effect.andThen(Effect.fail("boom"))),
+			);
+
+			yield* queue.enqueue(
+				kind,
+				{ value: "x" },
+				{ maxAttempts: 2, backoff: Duration.hours(1), maxBackoff: Duration.millis(20) },
+			);
+
+			expect((yield* nextRun(runs)).attempt).toBe(1);
+			expect((yield* nextRun(runs)).attempt).toBe(2);
 		}),
 	);
 
@@ -388,7 +416,7 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 					{ retryUntil: DateTime.toDate(DateTime.add(yield* DateTime.now, { milliseconds: 500 })) },
 				);
 
-				expect((yield* nextRun(runs)).attempt).toBe(1);
+				expect(yield* nextRun(runs)).toMatchObject({ attempt: 1, final: true });
 				yield* Effect.sleep(Duration.millis(200));
 				expect(yield* rowsOf(kind)).toMatchObject([{ attempts: 1, status: "failed" }]);
 			}),

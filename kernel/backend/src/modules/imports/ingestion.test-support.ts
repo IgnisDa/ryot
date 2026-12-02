@@ -11,7 +11,6 @@ import { fixtureManifest } from "@ryot-app/contract/testing";
 import { Effect, Layer } from "effect";
 
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import { ChangeSets } from "#modules/changes/service";
 import { EntityImportWorkflowOperations } from "#modules/entities/providers/operations-workflow";
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -37,7 +36,6 @@ export const unusedDataImportServices = Layer.mergeAll(
 	Layer.mock(ChangeSets)({}),
 	Layer.mock(RelationshipsService)({}),
 	Layer.mock(ManagedAssetsService)({}),
-	Layer.mock(LifecycleExecution)({}),
 	Layer.mock(PluginRuntimeResolver)({}),
 	Layer.mock(EntityImportWorkflowOperations)({}),
 	Layer.mock(JobQueue)({}),

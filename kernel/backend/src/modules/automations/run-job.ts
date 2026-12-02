@@ -1,16 +1,14 @@
-import { AutomationRunAttempt } from "@ryot-app/contract/modules/automations/lifecycle";
+import { AutomationRetryPolicy } from "@ryot-app/contract/modules/automations/lifecycle";
 import { AutomationRunId } from "@ryot-app/contract/schema/brands";
-import { Duration, Schema } from "effect";
+import { Schema } from "effect";
 
 import { makeJobKind } from "#platform/jobs/queue";
 
-export const AutomationRunPayload = Schema.Struct({
+/** One after-hook run. The job carries the hook's retry policy as its own attempts and backoff. */
+export const ScriptRunPayload = Schema.Struct({
 	runId: AutomationRunId,
-	attemptNumber: AutomationRunAttempt.fields.attemptNumber,
+	externalIdempotency: AutomationRetryPolicy.fields.externalIdempotency,
 });
-export type AutomationRunPayload = typeof AutomationRunPayload.Type;
+export type ScriptRunPayload = typeof ScriptRunPayload.Type;
 
-export const AutomationRunJob = makeJobKind("automation-run", {
-	backoff: Duration.seconds(2),
-	payload: AutomationRunPayload,
-});
+export const ScriptRunJob = makeJobKind("script-run", { payload: ScriptRunPayload });

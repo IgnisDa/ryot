@@ -8,7 +8,6 @@ import {
 	type AutomationRequestPayload,
 	AutomationRun,
 	type AutomationTrigger,
-	DEFAULT_AUTOMATION_RETRY_POLICY,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import {
 	AutomationExecutionId,
@@ -42,10 +41,8 @@ import {
 	noHooksFixture,
 	policyFixture,
 	withLifecycleBatchPlanning,
-	withLifecycleDispatch,
 } from "#modules/automations/lifecycle.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import {
 	type LifecyclePlan,
 	LifecyclePlanner,
@@ -238,12 +235,10 @@ const hookRun = (trigger: AutomationTrigger, slug: string) => {
 		hookSlug,
 		queuedAt: now,
 		hookName: slug,
-		attemptCount: 0,
 		startedAt: null,
 		status: "queued",
 		skipReason: null,
 		finishedAt: null,
-		nextAttemptAt: null,
 		scriptSlug: "script",
 		triggerId: trigger.id,
 		artifactsExpireAt: now,
@@ -252,7 +247,6 @@ const hookRun = (trigger: AutomationTrigger, slug: string) => {
 		scriptContentHash: "hash",
 		pluginRevisionId: "revision",
 		pluginConfigRevisionId: "config",
-		retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 		id: lifecycleRunId({ pluginId, hookSlug, triggerId: trigger.id, executionUserId: userId }),
 	}).pipe(Effect.orDie);
 };
@@ -484,13 +478,6 @@ const harnessLayer = (initialOptions: HarnessOptions = {}) =>
 					),
 				),
 			);
-			const execution = withLifecycleDispatch({
-				after: () =>
-					Effect.gen(function* () {
-						expect((yield* current).activeTransaction).toBe(false);
-						yield* record("after");
-					}),
-			});
 			const policies = LifecyclePolicies.of({
 				match: (request) =>
 					Effect.gen(function* () {
@@ -577,7 +564,6 @@ const harnessLayer = (initialOptions: HarnessOptions = {}) =>
 						});
 					}),
 				).pipe(Layer.provide(DomainWriteChecksLive.pipe(Layer.provide(database)))),
-				Layer.succeed(LifecycleExecution, execution),
 				Layer.succeed(LifecyclePolicies, policies),
 				Layer.mock(EntitiesRepository)({
 					lockEntityReferencesByIds: recordEntityLocks,
@@ -724,7 +710,7 @@ layer(harnessLayer({ afterHookRatings: [1], policies: [{ position: 1, slug: "pol
 	"independent events",
 	(test) => {
 		test.effect(
-			"plans an event batch before source writes and dispatches after hooks after commit",
+			"plans an event batch before source writes",
 			() =>
 				Effect.gen(function* () {
 					const h = yield* IndependentEventsHarness;
@@ -734,12 +720,10 @@ layer(harnessLayer({ afterHookRatings: [1], policies: [{ position: 1, slug: "pol
 					const policyIndex = calls.indexOf("batch-policy");
 					const firstWriteIndex = calls.indexOf("write");
 					const lastWriteIndex = calls.lastIndexOf("write");
-					const afterIndex = calls.indexOf("after");
 					expect(policyIndex).toBeGreaterThanOrEqual(0);
 					expect(policyIndex).toBeLessThan(firstWriteIndex);
 					expect(calls.filter((call) => call === "write")).toHaveLength(1);
-					expect(lastWriteIndex).toBeLessThan(afterIndex);
-					expect(calls.slice(lastWriteIndex + 1, afterIndex)).toContain("commit");
+					expect(calls.slice(lastWriteIndex + 1)).toContain("commit");
 					expect(yield* h.executed).toEqual(["plugin/policy"]);
 					const [request] = yield* h.requests;
 					assert(request);
@@ -1223,14 +1207,13 @@ layer(
 
 layer(harnessLayer({ failChange: true }))("independent events", (test) => {
 	test.effect(
-		"writes nothing and dispatches no hooks when change planning fails",
+		"writes nothing when change planning fails",
 		() =>
 			Effect.gen(function* () {
 				const h = yield* IndependentEventsHarness;
 				assertExitFails(yield* Effect.exit(run()), new DbError({ message: "planning failed" }));
 				expect(yield* h.created).toEqual([]);
 				expect(yield* h.triggers).toEqual([]);
-				expect(yield* h.calls).not.toContain("after");
 			}),
 		testTimeout,
 	);
@@ -1245,7 +1228,6 @@ layer(harnessLayer({ activateSchemaBeforeWrite: true }))("independent events", (
 				const result = yield* run();
 				expect(result.failure).toEqual({ index: 0, reason: { code: "mutation-conflict" } });
 				expect(yield* h.created).toEqual([]);
-				expect(yield* h.calls).not.toContain("after");
 			}),
 		testTimeout,
 	);
@@ -1294,7 +1276,7 @@ layer(harnessLayer({ noHooks: true, unreadableEntity: hiddenSubject }))(
 
 layer(harnessLayer({ noHooks: true, afterHookRatings: [2] }))("independent events", (test) => {
 	test.effect(
-		"commits all items in one chunk before dispatching after hooks",
+		"commits all items in one chunk",
 		() =>
 			Effect.gen(function* () {
 				const h = yield* IndependentEventsHarness;
@@ -1305,13 +1287,11 @@ layer(harnessLayer({ noHooks: true, afterHookRatings: [2] }))("independent event
 				const commitIndex = calls.findIndex(
 					(call, index) => call === "commit" && index > lastWriteIndex,
 				);
-				const afterIndex = calls.indexOf("after");
 				expect(yield* h.created).toHaveLength(3);
 				expect(yield* h.executed).toEqual([]);
 				expect((yield* h.calls).filter((call) => call === "batch-policy")).toHaveLength(0);
 				expect(lastWriteIndex).toBeGreaterThanOrEqual(0);
 				expect(commitIndex).toBeGreaterThan(lastWriteIndex);
-				expect(afterIndex).toBeGreaterThan(commitIndex);
 			}),
 		testTimeout,
 	);

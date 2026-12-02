@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 
-import { DEFAULT_AUTOMATION_RETRY_POLICY } from "@ryot-app/contract/modules/automations/lifecycle";
 import { SignalSchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
@@ -49,6 +48,7 @@ const seedRun = Effect.fn(function* () {
 			yield* db.insert(tables.automationTrigger).values(trigger);
 			return {
 				id: "run",
+				kind: "after-hook",
 				hookName: "Notify",
 				triggerId: trigger.id,
 				scriptSlug: script.slug,
@@ -58,9 +58,8 @@ const seedRun = Effect.fn(function* () {
 				pluginId: installed.pluginId,
 				scriptContentHash: script.contentHash,
 				pluginRevisionId: installed.revisionId,
-				retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 				pluginConfigRevisionId: installed.installation.activeConfigRevisionId,
-			} satisfies typeof tables.automationRun.$inferInsert;
+			} satisfies typeof tables.scriptRun.$inferInsert;
 		}),
 	);
 });
@@ -122,7 +121,7 @@ describe("automation database constraints", () => {
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"enforces complete package pins, exact ownership, policy restrictions, and null-recipient uniqueness",
+			"enforces complete package pins, exact ownership, policy restrictions, and after-hook identity",
 			() =>
 				Effect.gen(function* () {
 					yield* (yield* DatabaseSession).run((db) =>
@@ -137,36 +136,29 @@ describe("automation database constraints", () => {
 								.from(tables.sandboxScript)
 								.where(eq(tables.sandboxScript.pluginRevisionId, other.revisionId));
 							assert(otherScript && other.installation.activeConfigRevisionId);
-							const invalid: Array<typeof tables.automationRun.$inferInsert> = [
+							const invalid: Array<typeof tables.scriptRun.$inferInsert> = [
 								{ ...run, pluginId: null },
 								{ ...run, pluginId: other.pluginId },
 								{ ...run, pluginConfigRevisionId: other.installation.activeConfigRevisionId },
 								{ ...run, sandboxScriptId: otherScript.id },
 								{ ...run, status: "queued", sandboxScriptId: null },
+								{ ...run, kind: "workflow" },
+								{ ...run, hookSlug: null },
 							];
 							for (const row of invalid) {
 								expect(
 									Result.isFailure(
 										yield* Effect.result(
-											db.transaction((tx) => tx.insert(tables.automationRun).values(row)),
+											db.transaction((tx) => tx.insert(tables.scriptRun).values(row)),
 										),
 									),
 								).toBe(true);
 							}
-							yield* db.insert(tables.automationRun).values(run);
-							expect(
-								Result.isFailure(
-									yield* Effect.result(
-										db.transaction((tx) =>
-											tx.insert(tables.automationRun).values({ ...run, id: "duplicate" }),
-										),
-									),
-								),
-							).toBe(true);
+							yield* db.insert(tables.scriptRun).values(run);
 							yield* db
-								.insert(tables.automationRun)
+								.insert(tables.scriptRun)
 								.values({ ...run, id: "recipient-run", executionUserId: "owner" });
-							expect((yield* db.select().from(tables.automationRun)).length).toBe(2);
+							expect((yield* db.select().from(tables.scriptRun)).length).toBe(2);
 						}),
 					);
 				}),
@@ -176,77 +168,19 @@ describe("automation database constraints", () => {
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"serializes attempts and cascades recipient-owned history without deleting a shared trigger",
+			"cascades recipient-owned history without deleting a shared trigger",
 			() =>
 				Effect.gen(function* () {
 					yield* (yield* DatabaseSession).run((db) =>
 						Effect.gen(function* () {
 							const run = yield* seedRun();
-							yield* db.insert(tables.automationRun).values({ ...run, executionUserId: "owner" });
+							yield* db.insert(tables.scriptRun).values({ ...run, executionUserId: "owner" });
 							yield* db.insert(tables.automationTriggerRecipient).values([
 								{ userId: "owner", triggerId: trigger.id },
 								{ userId: "recipient", triggerId: trigger.id },
 							]);
-							const attempt = {
-								id: "attempt",
-								runId: run.id,
-								startedAt: time,
-								attemptNumber: 1,
-								retryable: false,
-								status: "running",
-								executionId: "attempt-workflow",
-							} satisfies typeof tables.automationRunAttempt.$inferInsert;
-							yield* db.insert(tables.automationRunAttempt).values(attempt);
-							expect(
-								Result.isFailure(
-									yield* Effect.result(
-										db.transaction((tx) =>
-											tx
-												.insert(tables.automationRunAttempt)
-												.values({
-													...attempt,
-													id: "parallel",
-													attemptNumber: 2,
-													executionId: "parallel-workflow",
-												}),
-										),
-									),
-								),
-							).toBe(true);
-							yield* db
-								.update(tables.automationRunAttempt)
-								.set({ status: "failed", finishedAt: time })
-								.where(eq(tables.automationRunAttempt.id, attempt.id));
-							for (const row of [
-								{ ...attempt, id: "duplicate-number", executionId: "other-workflow" },
-								{ ...attempt, attemptNumber: 2, id: "duplicate-workflow" },
-								{
-									...attempt,
-									attemptNumber: 2,
-									id: "unfinished-terminal",
-									status: "succeeded" as const,
-									executionId: "next-workflow",
-								},
-							]) {
-								expect(
-									Result.isFailure(
-										yield* Effect.result(
-											db.transaction((tx) => tx.insert(tables.automationRunAttempt).values(row)),
-										),
-									),
-								).toBe(true);
-							}
-							yield* db
-								.insert(tables.automationRunAttempt)
-								.values({
-									...attempt,
-									id: "second",
-									attemptNumber: 2,
-									executionId: "next-workflow",
-								});
 							yield* db.delete(tables.user).where(eq(tables.user.id, "owner"));
-							expect(yield* db.select().from(tables.automationRunAttempt)).toEqual([]);
-							expect(yield* db.select().from(tables.automationRun)).toEqual([]);
+							expect(yield* db.select().from(tables.scriptRun)).toEqual([]);
 							expect(
 								(yield* db.select().from(tables.automationTrigger)).map(({ id }) => id),
 							).toEqual([trigger.id]);

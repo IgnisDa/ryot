@@ -20,7 +20,8 @@ import { job } from "#schema/tables/jobs";
 import { type JobCompletion, JobCompletions } from "./completion";
 import { type JobKind, type JobPayloadSchema, jobWakeTopic } from "./queue";
 
-export type JobContext = { readonly id: string; readonly attempt: number };
+/** `final`: a failure of this attempt fails the job for good instead of queueing another. */
+export type JobContext = { readonly id: string; readonly final: boolean; readonly attempt: number };
 
 type JobHandler = {
 	readonly kind: JobKind;
@@ -88,6 +89,7 @@ type SettledJob = {
 
 type ClaimedJob = {
 	readonly id: string;
+	readonly final: boolean;
 	readonly attempts: number;
 	readonly payload: JsonValue;
 	readonly max_attempts: number;
@@ -101,7 +103,7 @@ class JobAttemptsExhausted extends Schema.TaggedError<
 
 const IDLE_RECHECK = Duration.minutes(1);
 
-const retryDelay = sql`least(backoff_ms * power(2, attempts - 1), ${Duration.toMillis(Duration.hours(1))}) * interval '1 millisecond'`;
+const retryDelay = sql`least(backoff_ms * power(2, attempts - 1), max_backoff_ms) * interval '1 millisecond'`;
 const retries = sql`attempts < max_attempts and (retry_until is null or now() + ${retryDelay} <= retry_until)`;
 
 const fenced = (row: ClaimedJob) =>
@@ -177,7 +179,7 @@ export const JobWorkerLive = Layer.effectDiscard(
 						updated_at = now()
 					from next where ${job.id} = next.id
 					returning ${job.id}, ${job.attempts}, ${job.payload}, ${job.maxAttempts} as max_attempts,
-						${job.completes}`,
+						${job.completes}, not (${retries}) as final`,
 					"objects",
 				),
 			);
@@ -219,14 +221,16 @@ export const JobWorkerLive = Layer.effectDiscard(
 					);
 			}
 			const error = errorText(exit.cause);
+			// The claim decided whether this attempt is the last, so its handler and the queue agree.
+			const requeue = sql.raw(row.final ? "false" : "true");
 			return session
 				.transaction(
 					Effect.flatMap(
 						session.run((db) =>
 							db.execute<SettledJob>(
 								sql`update ${job} set
-									status = case when ${retries} then 'queued' else 'failed' end,
-									run_at = case when ${retries} then now() + ${retryDelay} else run_at end,
+									status = case when ${requeue} then 'queued' else 'failed' end,
+									run_at = case when ${requeue} then now() + ${retryDelay} else run_at end,
 									error = ${error}, updated_at = now()
 								where ${fenced(row)}
 								returning status, error, completes`,
@@ -251,7 +255,7 @@ export const JobWorkerLive = Layer.effectDiscard(
 					row.attempts > row.max_attempts
 						? Effect.fail(new JobAttemptsExhausted({}))
 						: handler
-								.run(row.payload, { id: row.id, attempt: row.attempts })
+								.run(row.payload, { id: row.id, final: row.final, attempt: row.attempts })
 								.pipe(Effect.provideService(CurrentJobId, row.id))
 				).pipe(Effect.exit);
 				if (Exit.isFailure(exit) && !Cause.hasInterruptsOnly(exit.cause)) {

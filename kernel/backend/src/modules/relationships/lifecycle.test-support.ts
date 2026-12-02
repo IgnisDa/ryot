@@ -27,10 +27,8 @@ import { LifecyclePlannerServiceLive } from "#modules/automations/layer";
 import {
 	decidedPoliciesLayer,
 	noLifecycleWorkLayer,
-	withLifecycleDispatch,
 } from "#modules/automations/lifecycle.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
 import { changeSetsTestLayer } from "#modules/changes/change-sets.test-support";
@@ -245,15 +243,12 @@ export class RelationshipFixture extends Context.Service<
 export const changeSetsWith = Effect.fnUntraced(function* (lifecycle: {
 	readonly planner?: LifecyclePlanner["Service"];
 	readonly policies?: LifecyclePolicies["Service"];
-	readonly execution?: LifecycleExecution["Service"];
 }) {
 	const planner = lifecycle.planner ?? (yield* LifecyclePlanner);
-	const execution = lifecycle.execution ?? (yield* LifecycleExecution);
 	const policies = lifecycle.policies ?? (yield* LifecyclePolicies);
 	const provideLifecycle = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 		effect.pipe(
 			Effect.provideService(LifecyclePlanner, planner),
-			Effect.provideService(LifecycleExecution, execution),
 			Effect.provideService(LifecyclePolicies, policies),
 		);
 	const relationships = yield* provideLifecycle(RelationshipsService.make);
@@ -515,17 +510,7 @@ export const relationshipDatabaseLayer = (
 				DomainWriteChecksLive,
 				LifecyclePlannerServiceLive.pipe(Layer.provide(noLifecycleWorkLayer)),
 				decidedPoliciesLayer(options.decidePolicy),
-			).pipe(
-				Layer.provideMerge(runtime),
-				Layer.provideMerge(
-					Layer.effect(
-						LifecycleExecution,
-						Effect.map(DatabaseSession, (session) =>
-							withLifecycleDispatch({ after: () => Effect.void }, session),
-						),
-					),
-				),
-			);
+			).pipe(Layer.provideMerge(runtime));
 			const eventsRepository = EventsRepository.layer;
 			const eventSchemasRepository = EventSchemaReader.layer.pipe(Layer.provide(runtime));
 			const eventEngine = Layer.succeed(

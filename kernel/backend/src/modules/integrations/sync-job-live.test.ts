@@ -15,7 +15,7 @@ import { IntegrationsService } from "./service";
 import { runIntegrationSyncJob } from "./sync-job-live";
 
 const payload = { userId: null };
-const job = { attempt: 1, id: "integration-sync-job" };
+const job = { attempt: 1, final: false, id: "integration-sync-job" };
 const cutoff = "2026-10-24T12:00:00.000Z";
 
 const run = (input: {

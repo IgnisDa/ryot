@@ -23,14 +23,8 @@ import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { KernelSignalBlocked, KernelSignals } from "#modules/automations/kernel-signals";
 import { LifecyclePlannerServiceLive } from "#modules/automations/layer";
-import {
-	noLifecycleWorkLayer,
-	noPoliciesLayer,
-	withLifecycleDispatch,
-} from "#modules/automations/lifecycle.test-support";
+import { noLifecycleWorkLayer, noPoliciesLayer } from "#modules/automations/lifecycle.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
-import { AutomationRunRepository } from "#modules/automations/run-repository";
 import { SignalEmissionService } from "#modules/automations/signal-service";
 import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
 import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
@@ -59,6 +53,7 @@ import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-s
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RelationshipsService } from "#modules/relationships/service";
 import { RyotQLService } from "#modules/ryotql/service";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import { kernelMessageRegistryLayer } from "#platform/messages.test-support";
@@ -75,37 +70,22 @@ import { ReminderWorker } from "./worker";
 
 class WorkerEvidence extends Context.Service<
 	WorkerEvidence,
-	{
-		sends: Effect.Effect<number>;
-		dispatches: Effect.Effect<ReadonlyArray<{ runId: string; inTransaction: boolean }>>;
-	}
+	{ sends: Effect.Effect<number>; queuedRuns: Effect.Effect<ReadonlyArray<string>> }
 >()("@ryot-app/kernel-backend/modules/reminders/worker.test/WorkerEvidence") {}
 
 const execution = Layer.effectContext(
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
-		const dispatches = yield* Ref.make<ReadonlyArray<{ runId: string; inTransaction: boolean }>>(
-			[],
-		);
 		const sends = yield* Ref.make(0);
-		return Context.make(
-			LifecycleExecution,
-			withLifecycleDispatch(
-				{
-					after: ({ runs }) =>
-						Effect.gen(function* () {
-							const inTransaction = yield* session.isTransactionActive;
-							yield* Ref.update(dispatches, (all) => [
-								...all,
-								...runs.map((run) => ({ runId: run.id, inTransaction })),
-							]);
-							return [];
-						}),
-				},
-				session,
-			),
-		).pipe(
-			Context.add(WorkerEvidence, { sends: Ref.get(sends), dispatches: Ref.get(dispatches) }),
+		const queuedRuns = session
+			.run((db) =>
+				db.select({ id: tables.job.id }).from(tables.job).where(eq(tables.job.kind, "script-run")),
+			)
+			.pipe(
+				Effect.map((rows) => rows.map(({ id }) => id)),
+				Effect.orDie,
+			);
+		return Context.make(WorkerEvidence, { queuedRuns, sends: Ref.get(sends) }).pipe(
 			Context.add(NotificationDeliveryService, {
 				prepare: () => Effect.succeed({ execute: Ref.update(sends, (count) => count + 1) }),
 			}),
@@ -136,7 +116,7 @@ const repositories = Layer.mergeAll(
 	EntitiesRepository.layer,
 	EntityUserDataGraphRepository.layer,
 	RelationshipsRepository.layer,
-	AutomationRunRepository.layer,
+	ScriptRunRepository.layer,
 	AutomationTriggerRepository.layer,
 	AutomationTriggerPayloads.layer,
 	NotificationRunLedger.layer,
@@ -616,21 +596,21 @@ layer(services)((test) => {
 				const now = yield* DateTime.nowAsDate;
 				yield* session.run((db) =>
 					db
-						.update(tables.automationRun)
+						.update(tables.scriptRun)
 						.set({ finishedAt: now, status: "succeeded" })
-						.where(eq(tables.automationRun.id, successRunId)),
+						.where(eq(tables.scriptRun.id, successRunId)),
 				);
 				yield* session.run((db) =>
 					db
-						.update(tables.automationRun)
-						.set({ finishedAt: now, status: "failed", nextAttemptAt: null })
-						.where(eq(tables.automationRun.id, failureRunId)),
+						.update(tables.scriptRun)
+						.set({ finishedAt: now, status: "failed" })
+						.where(eq(tables.scriptRun.id, failureRunId)),
 				);
 				yield* session.run((db) =>
 					db
-						.update(tables.automationRun)
+						.update(tables.scriptRun)
 						.set({ artifactsExpireAt: now })
-						.where(eq(tables.automationRun.id, expiredRunId)),
+						.where(eq(tables.scriptRun.id, expiredRunId)),
 				);
 				yield* TestClock.adjust("2 minutes");
 				yield* (yield* ReminderWorker).run();
@@ -662,28 +642,25 @@ layer(services)((test) => {
 		testTimeout,
 	);
 	test.effect(
-		"admits one immutable formatter under concurrent overdue scans and dispatches after commit",
+		"admits one immutable formatter under concurrent overdue scans and queues its run with the admission",
 		() =>
 			Effect.gen(function* () {
 				const { user, body } = yield* enabledInput();
 				const created = yield* (yield* RemindersService).create(user, body);
 				yield* TestClock.adjust("2 hours");
 				const worker = yield* ReminderWorker;
-				const before = (yield* (yield* WorkerEvidence).dispatches).length;
 				yield* Effect.all([worker.run(), worker.run()], { concurrency: 2 });
 				const stored = yield* (yield* RemindersRepository).findForUser(user.id, created.id);
 				assert(stored?.formatterRunId && stored.triggerId);
 				expect(stored).toMatchObject({ revision: 2, state: "processing", message: "A reminder" });
-				const evidence = (yield* (yield* WorkerEvidence).dispatches).slice(before);
-				expect(evidence.some(({ runId }) => runId === stored.formatterRunId)).toBe(true);
-				expect(evidence.every(({ inTransaction }) => !inTransaction)).toBe(true);
+				expect(yield* (yield* WorkerEvidence).queuedRuns).toContain(stored.formatterRunId);
 				const triggerId = stored.triggerId;
 				expect(
 					yield* (yield* DatabaseSession).run((db) =>
 						db
-							.select({ id: tables.automationRun.id })
-							.from(tables.automationRun)
-							.where(eq(tables.automationRun.triggerId, triggerId)),
+							.select({ id: tables.scriptRun.id })
+							.from(tables.scriptRun)
+							.where(eq(tables.scriptRun.triggerId, triggerId)),
 					),
 				).toEqual([{ id: stored.formatterRunId }]);
 				assertExitFails(

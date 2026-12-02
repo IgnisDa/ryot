@@ -3,7 +3,6 @@ import {
 	type AutomationPolicyOutput,
 	AutomationRun,
 	AutomationTrigger,
-	DEFAULT_AUTOMATION_RETRY_POLICY,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import {
 	AutomationExecutionId,
@@ -23,10 +22,7 @@ import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Effect, Layer, Schema } from "effect";
 
 import { lifecycleBatchTriggers } from "#modules/automations/lifecycle/batch";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import {
-	type LifecycleDispatchPlan,
-	LifecyclePersistenceError,
 	type LifecyclePlanner,
 	type LifecyclePlanningResult,
 	LifecycleWork,
@@ -39,7 +35,6 @@ import {
 	type PolicyRequest,
 } from "#modules/automations/lifecycle/policies";
 import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
-import type { DatabaseSession } from "#platform/db/session";
 
 import { LifecyclePoliciesServiceLive } from "./layer";
 
@@ -136,33 +131,6 @@ export const withLifecycleBatchPlanning = (
 	};
 };
 
-export const withLifecycleDispatch = (
-	observer: {
-		readonly after: (plan: {
-			readonly runs: LifecycleDispatchPlan["runs"];
-			readonly triggerId: LifecycleDispatchPlan["triggerId"];
-		}) => Effect.Effect<unknown>;
-	},
-	session?: DatabaseSession["Service"],
-): LifecycleExecution["Service"] =>
-	LifecycleExecution.of({
-		dispatch: (plans) =>
-			Effect.gen(function* () {
-				if (session !== undefined) {
-					yield* session.requireRoot.pipe(
-						Effect.mapError(
-							() => new LifecyclePersistenceError({ code: "postcommit-requires-root" }),
-						),
-					);
-				}
-				yield* Effect.forEach(
-					plans,
-					(plan) => observer.after({ runs: plan.runs, triggerId: plan.triggerId }),
-					{ discard: true },
-				);
-			}),
-	});
-
 export const noPoliciesLayer = Layer.succeed(LifecyclePolicies, {
 	match: () => Effect.succeed([]),
 	run: () => Effect.die("Unexpected policy"),
@@ -244,13 +212,11 @@ export const policyRequestFixture = (
 export const queuedRunFixture = (id: string) =>
 	AutomationRun.make({
 		pluginId: null,
-		attemptCount: 0,
 		startedAt: null,
 		status: "queued",
 		finishedAt: null,
 		skipReason: null,
 		hookName: "Fixture",
-		nextAttemptAt: null,
 		executionUserId: null,
 		scriptSlug: "fixture",
 		pluginRevisionId: null,
@@ -259,7 +225,6 @@ export const queuedRunFixture = (id: string) =>
 		scriptContentHash: "fixture-hash",
 		queuedAt: "2026-09-15T00:00:00.000Z",
 		hookSlug: AutomationHookSlug.make("fixture"),
-		retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 		artifactsExpireAt: "2026-09-22T00:00:00.000Z",
 		triggerId: AutomationTriggerId.make("trigger-test"),
 		sandboxScriptId: SandboxScriptId.make("fixture-script"),

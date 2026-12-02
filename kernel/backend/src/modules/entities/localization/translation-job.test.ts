@@ -83,7 +83,8 @@ const completed = (value: unknown): SandboxExecutionResult => ({
 	status: "completed",
 });
 
-const run = (attempt = 1) => runEntityTranslationJob({ requestId }, { attempt, id: "job-1" });
+const run = (attempt = 1) =>
+	runEntityTranslationJob({ requestId }, { attempt, id: "job-1", final: false });
 
 layer(jobLayer(completed({ name: "Libro de Prueba", properties: { title: "Libro de Prueba" } })))(
 	(test) => {

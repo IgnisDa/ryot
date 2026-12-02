@@ -166,7 +166,7 @@ layer(services)((test) => {
 					assert(entry);
 					assert(handler);
 					return yield* handler
-						.run(entry.job.payload, { attempt: 1, id: entry.job.id })
+						.run(entry.job.payload, { attempt: 1, final: false, id: entry.job.id })
 						.pipe(Effect.mapError((error) => toSandboxRunError(error, "script-failure")));
 				});
 

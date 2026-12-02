@@ -1,28 +1,26 @@
 import { describe, expect } from "bun:test";
 
-import { DEFAULT_AUTOMATION_RETRY_POLICY } from "@ryot-app/contract/modules/automations/lifecycle";
 import { SignalSchemaSlug } from "@ryot-app/contract/schema/brands";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { asc, eq } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
 
 import { ScriptGarbageCollector } from "#modules/garbage-collection/scripts";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
-import { AutomationAttemptRepository } from "./attempt-repository";
 import { AutomationRetention } from "./retention";
-import { AutomationRunRepository } from "./run-repository";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 const now = new Date("2026-09-16T00:00:00.000Z");
 const old = new Date("2026-08-01T00:00:00.000Z");
 const recent = new Date("2026-09-01T00:00:00.000Z");
 const expired = new Date("2026-08-08T00:00:00.000Z");
-const retryableUntil = new Date("2026-09-20T00:00:00.000Z");
+const unexpiredUntil = new Date("2026-09-20T00:00:00.000Z");
 
 const payload = {
 	properties: {},
@@ -46,10 +44,9 @@ const run = (input: {
 	hookName: input.id,
 	historyPayload: payload,
 	scriptContentHash: "hash",
+	kind: "after-hook" as const,
 	scriptSlug: "kernel.fixture",
 	sandboxScriptId: "kernel-script",
-	retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
-	attemptCount: input.status === "running" ? 1 : 0,
 	startedAt: input.status === "running" ? input.queuedAt : null,
 });
 
@@ -77,8 +74,7 @@ const retentionLayer = AutomationRetention.layer.pipe(
 		Layer.mergeAll(
 			recordingCollectorLayer,
 			makeAppConfigLayer(),
-			AutomationRunRepository.layer,
-			AutomationAttemptRepository.layer,
+			ScriptRunRepository.layer,
 			AutomationTriggerRepository.layer,
 		),
 	),
@@ -88,7 +84,7 @@ const retentionLayer = AutomationRetention.layer.pipe(
 describe("AutomationRetention", () => {
 	layer(retentionLayer)((test) => {
 		test.effect(
-			"prunes expired artifacts and history without touching active or retryable references",
+			"prunes expired artifacts and history, and deletes a run whose job is gone, without touching queued or unexpired runs",
 			() =>
 				Effect.gen(function* () {
 					yield* (yield* DatabaseSession).run((db) =>
@@ -107,7 +103,7 @@ describe("AutomationRetention", () => {
 							yield* db
 								.insert(tables.automationTrigger)
 								.values(
-									["shared", "queued", "running", "retryable", "orphan"].map((id) => ({
+									["shared", "queued", "running", "unexpired", "orphan"].map((id) => ({
 										id,
 										payload,
 										depth: 0,
@@ -129,7 +125,7 @@ describe("AutomationRetention", () => {
 								{ userId: "owner", triggerId: "orphan" },
 							]);
 							yield* db
-								.insert(tables.automationRun)
+								.insert(tables.scriptRun)
 								.values([
 									run({
 										id: "old-run",
@@ -155,9 +151,9 @@ describe("AutomationRetention", () => {
 									run({
 										queuedAt: old,
 										status: "failed",
-										id: "retryable-run",
-										triggerId: "retryable",
-										artifactsExpireAt: retryableUntil,
+										id: "unexpired-run",
+										triggerId: "unexpired",
+										artifactsExpireAt: unexpiredUntil,
 									}),
 									run({
 										queuedAt: old,
@@ -167,44 +163,20 @@ describe("AutomationRetention", () => {
 										artifactsExpireAt: expired,
 									}),
 								]);
-							yield* db.insert(tables.automationRunAttempt).values([
-								{
-									startedAt: old,
-									retryable: false,
-									attemptNumber: 1,
-									status: "running",
-									runId: "running-run",
-									id: "running-attempt",
-									executionId: "running-workflow",
-								},
-								{
-									logs: [],
-									startedAt: old,
-									historyLogs: [],
-									finishedAt: old,
-									retryable: false,
-									attemptNumber: 1,
-									status: "succeeded",
-									runId: "recent-run",
-									id: "recent-attempt",
-									executionId: "recent-workflow",
-									returnedValue: { retained: false },
-								},
-								{
-									logs: [],
-									startedAt: old,
-									historyLogs: [],
-									finishedAt: old,
-									retryable: true,
-									status: "failed",
-									attemptNumber: 1,
-									runId: "retryable-run",
-									id: "retryable-attempt",
-									failureKind: "sandbox-timeout",
-									executionId: "retryable-workflow",
-									error: { code: "retry", message: "retry" },
-								},
-							]);
+							yield* db
+								.insert(tables.job)
+								.values({
+									attempts: 0,
+									priority: 1,
+									payload: {},
+									backoffMs: 1,
+									maxAttempts: 1,
+									maxBackoffMs: 1,
+									id: "queued-run",
+									status: "queued",
+									key: "queued-run",
+									kind: "script-run",
+								});
 
 							const retention = yield* AutomationRetention;
 							const results = [
@@ -215,17 +187,15 @@ describe("AutomationRetention", () => {
 							expect(results).toEqual([
 								{
 									deletedRuns: 1,
-									prunedAttempts: 1,
 									prunedTriggers: 1,
 									deletedTriggers: 1,
 									clearedScriptPins: 1,
 									garbageCollection: { removedCount: 0 },
 								},
 								{
-									deletedRuns: 0,
-									prunedAttempts: 0,
+									deletedRuns: 1,
 									prunedTriggers: 1,
-									deletedTriggers: 0,
+									deletedTriggers: 1,
 									clearedScriptPins: 1,
 									garbageCollection: { removedCount: 0 },
 								},
@@ -235,10 +205,7 @@ describe("AutomationRetention", () => {
 								{ now, limit: 1, scheduled: true },
 							]);
 							expect(
-								(yield* db
-									.select()
-									.from(tables.automationRun)
-									.orderBy(asc(tables.automationRun.id))).map(
+								(yield* db.select().from(tables.scriptRun).orderBy(asc(tables.scriptRun.id))).map(
 									({ id, historyPayload, sandboxScriptId }) => ({
 										id,
 										historyPayload,
@@ -248,44 +215,20 @@ describe("AutomationRetention", () => {
 							).toEqual([
 								{ id: "queued-run", historyPayload: payload, sandboxScriptId: "kernel-script" },
 								{ id: "recent-run", historyPayload: null, sandboxScriptId: null },
-								{ id: "retryable-run", historyPayload: payload, sandboxScriptId: "kernel-script" },
-								{ id: "running-run", historyPayload: payload, sandboxScriptId: "kernel-script" },
+								{ id: "unexpired-run", historyPayload: payload, sandboxScriptId: "kernel-script" },
 							]);
 							expect(yield* db.select().from(tables.automationTriggerRecipient)).toEqual([
 								{ userId: "owner", triggerId: "shared" },
 								{ userId: "recipient", triggerId: "shared" },
 							]);
-							const [recentAttempt] = yield* db
-								.select()
-								.from(tables.automationRunAttempt)
-								.where(eq(tables.automationRunAttempt.id, "recent-attempt"));
-							expect(recentAttempt).toMatchObject({
-								logs: null,
-								error: null,
-								historyLogs: null,
-								historyError: null,
-								returnedValue: null,
-								artifactsPrunedAt: now,
-							});
-							const [retryableAttempt] = yield* db
-								.select()
-								.from(tables.automationRunAttempt)
-								.where(eq(tables.automationRunAttempt.id, "retryable-attempt"));
-							expect(retryableAttempt).toMatchObject({
-								logs: [],
-								historyLogs: [],
-								artifactsPrunedAt: null,
-								error: { code: "retry", message: "retry" },
-							});
 							const triggers = yield* db
 								.select()
 								.from(tables.automationTrigger)
 								.orderBy(asc(tables.automationTrigger.id));
 							expect(triggers.map(({ id, payloadPrunedAt }) => ({ id, payloadPrunedAt }))).toEqual([
 								{ id: "queued", payloadPrunedAt: null },
-								{ id: "retryable", payloadPrunedAt: null },
-								{ id: "running", payloadPrunedAt: null },
 								{ id: "shared", payloadPrunedAt: now },
+								{ id: "unexpired", payloadPrunedAt: null },
 							]);
 						}),
 					);

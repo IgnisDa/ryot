@@ -89,7 +89,7 @@ layer(
 		"purges API-key caches before it starts and deletes database ownership only after physical cleanup",
 		() =>
 			Effect.gen(function* () {
-				yield* runUserLifecycleJob(payload, { attempt: 1, id: "job-1" });
+				yield* runUserLifecycleJob(payload, { attempt: 1, id: "job-1", final: false });
 				expect(yield* (yield* RecordedJobOperations).calls).toEqual([
 					"purge",
 					"begin",
@@ -128,9 +128,11 @@ layer(
 		"fails an attempt whose cleanup failed and resumes it on the next attempt",
 		() =>
 			Effect.gen(function* () {
-				const first = yield* Effect.exit(runUserLifecycleJob(payload, { attempt: 1, id: "job-1" }));
+				const first = yield* Effect.exit(
+					runUserLifecycleJob(payload, { attempt: 1, id: "job-1", final: false }),
+				);
 				expect(first._tag).toBe("Failure");
-				yield* runUserLifecycleJob(payload, { attempt: 2, id: "job-1" });
+				yield* runUserLifecycleJob(payload, { attempt: 2, id: "job-1", final: false });
 				expect(yield* (yield* RecordedJobOperations).calls).toEqual([
 					"objects-1",
 					"objects-2",
@@ -161,10 +163,16 @@ layer(
 		"persists a safe stage failure on the last attempt instead of the internal cause",
 		() =>
 			Effect.gen(function* () {
-				const early = yield* Effect.exit(runUserLifecycleJob(payload, { attempt: 1, id: "job-1" }));
+				const early = yield* Effect.exit(
+					runUserLifecycleJob(payload, { attempt: 1, id: "job-1", final: false }),
+				);
 				expect(early._tag).toBe("Failure");
 				expect(yield* (yield* RecordedJobOperations).failures).toEqual([]);
-				yield* runUserLifecycleJob(payload, { id: "job-1", attempt: UserLifecycleJob.maxAttempts });
+				yield* runUserLifecycleJob(payload, {
+					id: "job-1",
+					final: false,
+					attempt: UserLifecycleJob.maxAttempts,
+				});
 				const persisted = (yield* (yield* RecordedJobOperations).failures).at(-1);
 				expect(persisted).toEqual({ code: "operation-start-failed" });
 				expect(persisted).not.toHaveProperty("message");
@@ -199,9 +207,11 @@ layer(
 		"starts nothing until an attempt purges API-key caches",
 		() =>
 			Effect.gen(function* () {
-				const first = yield* Effect.exit(runUserLifecycleJob(payload, { attempt: 1, id: "job-1" }));
+				const first = yield* Effect.exit(
+					runUserLifecycleJob(payload, { attempt: 1, id: "job-1", final: false }),
+				);
 				expect(first._tag).toBe("Failure");
-				yield* runUserLifecycleJob(payload, { attempt: 2, id: "job-1" });
+				yield* runUserLifecycleJob(payload, { attempt: 2, id: "job-1", final: false });
 				expect(yield* (yield* RecordedJobOperations).calls).toEqual([
 					"purge-1",
 					"purge-2",
@@ -239,7 +249,7 @@ layer(
 		"recreates the same reset identity after cleanup",
 		() =>
 			Effect.gen(function* () {
-				yield* runUserLifecycleJob(payload, { attempt: 1, id: "job-1" });
+				yield* runUserLifecycleJob(payload, { attempt: 1, id: "job-1", final: false });
 				expect(yield* (yield* RecordedJobOperations).calls).toEqual([
 					"objects",
 					"database",

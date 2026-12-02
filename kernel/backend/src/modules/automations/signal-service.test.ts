@@ -225,7 +225,7 @@ describe("Signal emission PostgreSQL", () => {
 							const first = yield* planSignal(input(pluginId));
 							expect(first.wasCreated).toBe(true);
 							expect(
-								(yield* db.select().from(tables.automationRun))
+								(yield* db.select().from(tables.scriptRun))
 									.map((run) => run.executionUserId)
 									.sort((left, right) => (left ?? "").localeCompare(right ?? "")),
 							).toEqual([owner, recipient]);
@@ -244,7 +244,7 @@ describe("Signal emission PostgreSQL", () => {
 									.map((row) => row.userId)
 									.sort(),
 							).toEqual([owner, recipient]);
-							expect(yield* db.select().from(tables.automationRun)).toHaveLength(2);
+							expect(yield* db.select().from(tables.scriptRun)).toHaveLength(2);
 							assertExitFails(
 								yield* planSignal({ ...input(pluginId), properties: { value: "different" } }).pipe(
 									Effect.exit,
@@ -274,7 +274,7 @@ describe("Signal emission PostgreSQL", () => {
 							expect(result.wasCreated).toBe(true);
 							expect(yield* db.select().from(tables.automationTrigger)).toHaveLength(1);
 							expect(yield* db.select().from(tables.automationTriggerRecipient)).toEqual([]);
-							expect(yield* db.select().from(tables.automationRun)).toEqual([]);
+							expect(yield* db.select().from(tables.scriptRun)).toEqual([]);
 						}),
 					);
 				}),
@@ -337,7 +337,7 @@ describe("Signal emission PostgreSQL", () => {
 								},
 							});
 							expect(result.wasCreated).toBe(true);
-							expect(yield* db.select().from(tables.automationRun)).toMatchObject([
+							expect(yield* db.select().from(tables.scriptRun)).toMatchObject([
 								{ executionUserId: owner, pluginId: actorPlugin.pluginId },
 							]);
 							expect(
@@ -370,7 +370,7 @@ describe("Signal emission PostgreSQL", () => {
 							);
 							expect(yield* db.select().from(tables.automationTrigger)).toEqual([]);
 							expect(yield* db.select().from(tables.automationTriggerRecipient)).toEqual([]);
-							expect(yield* db.select().from(tables.automationRun)).toEqual([]);
+							expect(yield* db.select().from(tables.scriptRun)).toEqual([]);
 						}),
 					);
 				}),

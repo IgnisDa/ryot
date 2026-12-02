@@ -233,7 +233,7 @@ describe("LifecyclePlanner independent PostgreSQL transactions", () => {
 						Effect.gen(function* () {
 							const { runCount, triggers } = yield* (yield* DatabaseSession).run((db) =>
 								Effect.gen(function* () {
-									const runs = yield* db.select().from(tables.automationRun);
+									const runs = yield* db.select().from(tables.scriptRun);
 									const triggerRows = yield* db.select().from(tables.automationTrigger);
 									return { triggers: triggerRows, runCount: runs.length };
 								}),

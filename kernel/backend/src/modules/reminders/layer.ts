@@ -1,7 +1,6 @@
 import { Effect, Layer } from "effect";
 
 import { LifecycleServicesLive } from "#modules/automations/layer";
-import { AutomationRunRepository } from "#modules/automations/run-repository";
 import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
 import { ChangeSetsLive } from "#modules/changes/layer";
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -10,13 +9,14 @@ import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { NotificationSourcePolicy } from "#modules/notifications/source-policy";
 import { PluginRepositoryLive } from "#modules/plugins/packages/repository-layer";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 
 import { RemindersRepository } from "./repository";
 import { RemindersService } from "./service";
 import { ReminderWorker } from "./worker";
 
 const repositories = Layer.mergeAll(
-	AutomationRunRepository.layer,
+	ScriptRunRepository.layer,
 	AutomationTriggerPayloads.layer,
 	RemindersRepository.layer,
 	EntitiesRepositoryLive,

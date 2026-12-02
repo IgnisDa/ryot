@@ -19,7 +19,6 @@ import { Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import { ChangeSets } from "#modules/changes/service";
 import { CollectionsService } from "#modules/collections/service";
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -84,7 +83,6 @@ const applyCase = (
 			ingestionTestDatabase(),
 			Layer.mock(JobQueue)({}),
 			Layer.mock(TransientValues)({}),
-			Layer.mock(LifecycleExecution)({}),
 			Layer.mock(ChangeSets)({
 				commitOnce: () =>
 					Effect.fail(new EntityBadRequest({ reason: { code: "mutation-conflict" } })),

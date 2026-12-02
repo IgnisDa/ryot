@@ -25,7 +25,6 @@ import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine
 
 import { managedAssetProperty } from "#lib/domain/managed-asset-writes.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import type { Changes } from "#modules/changes/changes";
 import type { CommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
@@ -174,7 +173,6 @@ const fixture = Effect.fnUntraced(function* (
 		}),
 		Layer.mock(JobQueue)({}),
 		Layer.mock(TransientValues)({}),
-		Layer.mock(LifecycleExecution)({}),
 		Layer.mock(PluginRuntimeResolver)({}),
 		Layer.mock(EntityImportWorkflowOperations)({}),
 		Layer.mock(ChangeSets)({
@@ -537,7 +535,6 @@ it.effect(
 					}),
 				),
 				Layer.mock(IngestionExecution)({}),
-				Layer.mock(LifecycleExecution)({}),
 				Layer.mock(PluginRuntimeResolver)({}),
 				Layer.mock(EntityImportWorkflowOperations)({}),
 				Layer.mock(JobQueue)({}),

@@ -10,8 +10,8 @@ A kind is declared with `makeJobKind`: a name, a payload schema, and its concurr
 and backoff. `JobQueue.enqueue` inserts the row through `DatabaseSession`, so it joins the caller's
 transaction: the job exists exactly when the write that queued it commits. It also sends `pg_notify` on
 `ryot_broadcast`, which PostgreSQL delivers at that commit. An enqueue may set its own `maxAttempts`,
-`backoff` and `retryUntil`; the kind's attempts and backoff are the defaults, and the row keeps the values
-it was queued with.
+`backoff`, `maxBackoff` (one hour by default) and `retryUntil`; the kind's attempts and backoff are the
+defaults, and the row keeps the values it was queued with.
 
 A job may carry a key. At most one queued job exists per kind and key, so a second enqueue with the same
 key returns `false` and keeps the queued payload. If the queued job has not run yet and the second enqueue
@@ -34,13 +34,14 @@ when the next one will be. It claims due jobs of each kind up to that kind's con
 acquires `DatabaseOwner` before starting workers. Without notifications the worker rechecks when
 the next delayed job falls due, and at least once a minute.
 
-A claim sets the job `running` and increments `attempts`. Every settlement checks the claimed
+A claim sets the job `running` and increments `attempts`. It also decides whether the attempt is
+final: no attempts are left, or the next one would fall after `retryUntil`. The handler receives that
+as `JobContext.final`, and a failure settles by the same decision. Every settlement checks the claimed
 attempt and status. Database settlement failures retry without running the handler again.
 
 - Success deletes the row.
-- Failure requeues the job after its backoff, doubled per attempt and capped at one hour, until its last
-  attempt fails or the next attempt would fall after its `retryUntil`; then the row stays `failed` with
-  the error. The frequent cron deletes failed rows a week after their last attempt.
+- Failure of an attempt that is not final requeues the job after its backoff, doubled per attempt and
+  capped at its `maxBackoff`; failure of the final attempt leaves the row `failed` with the error. The frequent cron deletes failed rows a week after their last attempt.
 - Graceful interruption requeues the job without counting the attempt.
 - At startup, work left `running` by a crash is requeued as a new attempt, or failed, completing its
   deferred, if its last attempt was exhausted. If a newer job is queued under the same key, it

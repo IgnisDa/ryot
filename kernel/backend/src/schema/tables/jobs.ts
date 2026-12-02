@@ -19,6 +19,7 @@ export const job = snakeCase.table(
 		priority: integer().notNull(),
 		backoffMs: integer().notNull(),
 		maxAttempts: integer().notNull(),
+		maxBackoffMs: integer().notNull(),
 		completes: json().$type<JobCompletion>(),
 		runAt: timestamptz().defaultNow().notNull(),
 		// Not jsonb, which refuses the NUL escapes a raw webhook body in a script input may hold.

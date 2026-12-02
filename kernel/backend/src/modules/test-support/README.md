@@ -2,7 +2,7 @@
 
 This module exposes admin-gated operations used only by the end-to-end suite.
 
-`listAutomationTriggers`, `listAutomationRuns`, `listAutomationAttempts`, and
+`listAutomationTriggers`, `listAutomationRuns` (after-hook script runs), and
 `listAutomationRecipients` inspect retained execution records in pages of 100 using an optional
 offset. These records are not available through the production RyotQL catalog.
 

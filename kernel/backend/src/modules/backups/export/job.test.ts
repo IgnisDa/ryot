@@ -64,7 +64,7 @@ layer(recordingOperationsLayer)((test) => {
 		"runs export side effects only through backup export operations",
 		() =>
 			Effect.gen(function* () {
-				yield* runExportBackupJob({ runId, userId }, { id: "job", attempt: 1 });
+				yield* runExportBackupJob({ runId, userId }, { id: "job", attempt: 1, final: false });
 				expect(yield* (yield* FakeExportOperations).calls).toEqual(["begin", "build", "complete"]);
 			}),
 		testTimeout,
@@ -84,7 +84,7 @@ layer(recordingOperationsLayer)((test) => {
 					reason: "entry_too_large",
 					message: "Record exceeds the limit",
 				});
-				yield* runExportBackupJob({ runId, userId }, { id: "job", attempt: 1 }).pipe(
+				yield* runExportBackupJob({ runId, userId }, { id: "job", attempt: 1, final: false }).pipe(
 					Effect.provideService(ExportBackupOperations, {
 						...operations,
 						build: (payload) =>

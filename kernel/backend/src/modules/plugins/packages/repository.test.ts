@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 
-import { DEFAULT_AUTOMATION_RETRY_POLICY } from "@ryot-app/contract/modules/automations/lifecycle";
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-app/contract/testing";
 import {
@@ -409,10 +408,11 @@ describe("plugin repository revisions", () => {
 					);
 					yield* session.run((db) =>
 						db
-							.insert(tables.automationRun)
+							.insert(tables.scriptRun)
 							.values({
 								id: "kernel-run",
 								status: "failed",
+								kind: "after-hook",
 								scriptSlug: newer.slug,
 								artifactsExpireAt: expired,
 								triggerId: "kernel-trigger",
@@ -420,7 +420,6 @@ describe("plugin repository revisions", () => {
 								hookSlug: "kernel.notification",
 								hookName: "Kernel notification",
 								scriptContentHash: newer.contentHash,
-								retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 							}),
 					);
 					yield* repository.persistKernelScript(old);
@@ -442,9 +441,9 @@ describe("plugin repository revisions", () => {
 					);
 					yield* session.run((db) =>
 						db
-							.update(tables.automationRun)
+							.update(tables.scriptRun)
 							.set({ sandboxScriptId: null })
-							.where(eq(tables.automationRun.id, "kernel-run")),
+							.where(eq(tables.scriptRun.id, "kernel-run")),
 					);
 					yield* repository.deleteUnreferencedScripts(
 						new Set(yield* repository.listPersistedLivenessContentHashes(cleanupNow)),
@@ -990,20 +989,20 @@ describe("plugin repository revisions", () => {
 							}),
 					);
 					const run = (
-						overrides: Partial<typeof tables.automationRun.$inferInsert>,
-					): typeof tables.automationRun.$inferInsert => ({
+						overrides: Partial<typeof tables.scriptRun.$inferInsert>,
+					): typeof tables.scriptRun.$inferInsert => ({
 						status: "failed",
 						id: "liveness-run",
+						kind: "after-hook",
 						hookName: "Fixture",
 						artifactsExpireAt: expired,
 						scriptSlug: automation.slug,
 						triggerId: "liveness-trigger",
 						hookSlug: "fixture.automation",
 						scriptContentHash: automation.contentHash,
-						retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 						...overrides,
 					});
-					const revisionRun = (overrides: Partial<typeof tables.automationRun.$inferInsert>) =>
+					const revisionRun = (overrides: Partial<typeof tables.scriptRun.$inferInsert>) =>
 						run({
 							executionUserId: "owner",
 							pluginId: first.pluginId,
@@ -1056,10 +1055,10 @@ describe("plugin repository revisions", () => {
 						},
 					];
 					for (const { dead, alive, run: runValues, workflowReference } of cases) {
-						yield* session.run((db) => db.delete(tables.automationRun));
+						yield* session.run((db) => db.delete(tables.scriptRun));
 						yield* session.run((db) => db.delete(tables.sandboxWorkflowReference));
 						if (runValues) {
-							yield* session.run((db) => db.insert(tables.automationRun).values(runValues));
+							yield* session.run((db) => db.insert(tables.scriptRun).values(runValues));
 						}
 						if (workflowReference) {
 							yield* session.run((db) =>

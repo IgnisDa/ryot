@@ -164,6 +164,7 @@ const makeHarness = (options: Harness = {}) => {
 			Effect.flatMap(Layer.build(services), (context) =>
 				runEntityImportJob(importPayload(executionId, entryEvent), {
 					attempt,
+					final: false,
 					id: executionId,
 				}).pipe(Effect.provideContext(context)),
 			).pipe(Effect.scoped),

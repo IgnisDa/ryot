@@ -195,8 +195,8 @@ export class ManagedAssetReferencesRepository extends Context.Service<ManagedAss
 							ownedOrUnowned(tables.plugin.ownerId),
 						),
 						scan(
-							sql`${tables.automationRun} inner join ${tables.automationTrigger} on ${tables.automationTrigger.id} = ${tables.automationRun.triggerId}`,
-							tables.automationRun.historyPayload,
+							sql`${tables.scriptRun} inner join ${tables.automationTrigger} on ${tables.automationTrigger.id} = ${tables.scriptRun.triggerId}`,
+							tables.scriptRun.historyPayload,
 							ownedOrUnowned(tables.automationTrigger.scopeUserId),
 						),
 					];

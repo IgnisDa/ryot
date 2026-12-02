@@ -127,12 +127,7 @@ layer(services)((test) => {
 										? { dueAt: null, timezone: null, date: "2025-01-19", mayHaveSent: false }
 										: null,
 								...(state === "processing"
-									? {
-											triggerId,
-											processingAt: due,
-											formatterRunId: "source-run",
-											dispatch: { runs: [], triggerId, blockedReason: null },
-										}
+									? { triggerId, processingAt: due, formatterRunId: "source-run" }
 									: {}),
 							});
 						}
@@ -223,7 +218,6 @@ layer(services)((test) => {
 				for (const row of restored) {
 					expect(row.entityId).toBe(target.id);
 					expect(row.id.startsWith("source-")).toBe(false);
-					expect(row.dispatch).toBeNull();
 					expect(row.formatterRunId).toBeNull();
 					expect(row.triggerId).toBeNull();
 					expect(row.reconcileAt).toBeNull();
@@ -278,7 +272,7 @@ layer(services)((test) => {
 				expect(cancelled.replacementId).toBe(replacement.id);
 				expect(replacement.id).not.toBe("source-scheduled");
 				expect(yield* session.run((db) => db.select().from(tables.notification))).toEqual([]);
-				expect(yield* session.run((db) => db.select().from(tables.automationRun))).toEqual([]);
+				expect(yield* session.run((db) => db.select().from(tables.scriptRun))).toEqual([]);
 			}),
 		testTimeout,
 	);

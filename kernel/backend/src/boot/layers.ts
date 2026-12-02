@@ -28,13 +28,12 @@ import {
 } from "#modules/assistant/layer";
 import { AssistantProviderConfiguration } from "#modules/assistant/provider-configuration";
 import {
-	AutomationReconciliationLive,
 	AutomationRetentionLive,
 	AutomationRunOperationsServiceLive,
 	LifecycleServicesLive,
 	NotificationSubscriptionsServiceLive,
 } from "#modules/automations/layer";
-import { AutomationRunJobLive } from "#modules/automations/run-job-live";
+import { ScriptRunJobLive } from "#modules/automations/run-job-live";
 import { BackupJobsLive, BackupServicesLive } from "#modules/backups/layer";
 import { CalendarSourcesServiceLive } from "#modules/calendar-sources/layer";
 import {
@@ -140,7 +139,6 @@ import { FrequentCronSchedulerLive } from "#modules/scheduler/frequent-cron";
 import { PluginCronSchedulerProvidedLive, PluginCronServiceLive } from "#modules/scheduler/layer";
 import { SandboxExecutionAuthorityLive } from "#modules/scripts/authorization/authority";
 import { ScriptCalls } from "#modules/scripts/executions/calls";
-import { SandboxReplayJobsLive } from "#modules/scripts/executions/queues";
 import { SandboxWorkflowDefinitionsLive } from "#modules/scripts/executions/workflow-live";
 import { SandboxHostConfigLive } from "#modules/scripts/host/sandbox-host-live";
 import { SandboxWorkflowPinningLive, ScriptExecutionServiceLive } from "#modules/scripts/layer";
@@ -302,7 +300,6 @@ const ServicesLive = Layer.mergeAll(
 	PublicationsServiceLive,
 	PublicationArtifactGrantsLive,
 	ClientArtifactStoreLive,
-	AutomationReconciliationLive,
 	AutomationRetentionLive,
 	WorkflowGarbageCollector.layer,
 	PluginCronServiceLive,
@@ -349,7 +346,7 @@ const RuntimeWorkflowDefinitionsLive = Layer.mergeAll(
 	),
 	Layer.provide(
 		SandboxWorkflowDefinitionsLive,
-		Layer.merge(SandboxWorkflowDependenciesLive, ScriptChangesLive),
+		Layer.mergeAll(SandboxWorkflowDependenciesLive, ScriptChangesLive, ExecutableArtifacts.layer),
 	),
 ).pipe(Layer.provide(AdmittedWorkflowCatalogueLive));
 
@@ -376,10 +373,7 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			UserBootstrapJobProvidedLive.pipe(Layer.provide(PluginBootstrapEntitiesRuntimeLive)),
 			PluginInstallationJobLive,
 			FoldJobsLive.pipe(Layer.provide(Layer.merge(EventMutationsLive, Folds.layer))),
-			AutomationRunJobLive,
-			SandboxReplayJobsLive.pipe(
-				Layer.provide(Layer.merge(ExecutableArtifacts.layer, SandboxWorkflowDependenciesLive)),
-			),
+			ScriptRunJobLive,
 			EntityPopulationJobProvidedLive,
 			ProviderAssetJobProvidedLive,
 			EntityImportJobLive.pipe(

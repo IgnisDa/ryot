@@ -7,18 +7,14 @@ import { Duration, Effect } from "effect";
 
 import {
 	type AutomationRun,
-	type AutomationRunAttempt,
 	type Client,
 	collectRyotQLRecipeItems,
 	createAuthenticatedClient,
 	createEntity,
 	type InstalledTestPlugin,
 	installTestPluginBundle,
-	listAutomationRunAttempts,
 	pollAutomationRuns,
-	pollTerminalAutomationRunAttempts,
 	pollTerminalAutomationRuns,
-	reconcileAutomations,
 	testPluginEntitySchema,
 	testPluginPackageId,
 	type TestPluginScript,
@@ -206,16 +202,11 @@ const createTargetRun = (
 		return requirePresent(runs[0], `Missing retry run for target '${entity.id}'`);
 	});
 
-const ascendingAttempts = (attempts: ReadonlyArray<AutomationRunAttempt>) =>
-	[...attempts].sort((left, right) => left.attemptNumber - right.attemptNumber);
-
-const expectRetryableAttempt = (attempt: AutomationRunAttempt) => {
-	expect(attempt).toMatchObject({
-		retryable: true,
-		status: "failed",
-		failureKind: "external-uncertain-outcome",
-		error: { code: "external-uncertain-outcome" },
-	});
+// A run keeps its first start; a settlement after the backoff shows a second attempt ran.
+const expectRetriedAfterBackoff = (run: AutomationRun) => {
+	assertPresent(run.startedAt, "Retried run must have started");
+	assertPresent(run.finishedAt, "Retried run must have finished");
+	expect(Date.parse(run.finishedAt) - Date.parse(run.startedAt)).toBeGreaterThanOrEqual(1_000);
 };
 
 const expectOriginalPins = (run: AutomationRun, plugin: InstalledTestPlugin) => {
@@ -244,23 +235,13 @@ describe("automation retries", () => {
 			});
 
 			const initial = yield* createTargetRun(client, fixture);
-			yield* pollTerminalAutomationRunAttempts({ runId: initial.id });
-			yield* Effect.sleep(Duration.millis(1_100));
-			yield* reconcileAutomations;
 			const run = requirePresent(
 				(yield* pollTerminalAutomationRuns({ triggerId: initial.triggerId }))[0],
 				"Missing terminal retry run",
 			);
-			const attempts = ascendingAttempts(
-				yield* pollTerminalAutomationRunAttempts({ runId: run.id }, 2),
-			);
 
-			expect(run).toMatchObject({ attemptCount: 2, status: "succeeded", nextAttemptAt: null });
-			expect(attempts.map(({ status, attemptNumber }) => ({ status, attemptNumber }))).toEqual([
-				{ attemptNumber: 1, status: "failed" },
-				{ attemptNumber: 2, status: "succeeded" },
-			]);
-			expectRetryableAttempt(requirePresent(attempts[0], "Missing first retry attempt"));
+			expect(run).toMatchObject({ error: null, failureKind: null, status: "succeeded" });
+			expectRetriedAfterBackoff(run);
 			expectOriginalPins(run, fixture.installed);
 		}),
 	);
@@ -285,16 +266,13 @@ describe("automation retries", () => {
 				"Missing terminal business-failure run",
 			);
 			yield* Effect.sleep(Duration.seconds(3));
-			const attempts = yield* listAutomationRunAttempts({ runId: run.id });
 
-			expect(run).toMatchObject({ attemptCount: 1, status: "failed", nextAttemptAt: null });
-			expect(attempts).toHaveLength(1);
-			expect(attempts[0]).toMatchObject({
+			expect(run).toMatchObject({
 				status: "failed",
-				retryable: false,
 				failureKind: "business-failure",
 				error: { code: "business-failure" },
 			});
+			expect(yield* pollTerminalAutomationRuns({ triggerId: initial.triggerId })).toEqual([run]);
 		}),
 	);
 
@@ -313,22 +291,17 @@ describe("automation retries", () => {
 			});
 
 			const initial = yield* createTargetRun(client, fixture);
-			yield* pollTerminalAutomationRunAttempts({ runId: initial.id });
-			yield* Effect.sleep(Duration.millis(1_100));
-			yield* reconcileAutomations;
 			const run = requirePresent(
 				(yield* pollTerminalAutomationRuns({ triggerId: initial.triggerId }))[0],
 				"Missing exhausted retry run",
 			);
-			const attempts = ascendingAttempts(
-				yield* pollTerminalAutomationRunAttempts({ runId: run.id }, 2),
-			);
 
-			expect(run).toMatchObject({ attemptCount: 2, status: "failed", nextAttemptAt: null });
-			expect(attempts.map(({ attemptNumber }) => attemptNumber)).toEqual([1, 2]);
-			for (const attempt of attempts) {
-				expectRetryableAttempt(attempt);
-			}
+			expect(run).toMatchObject({
+				status: "failed",
+				failureKind: "external-uncertain-outcome",
+				error: { code: "external-uncertain-outcome" },
+			});
+			expectRetriedAfterBackoff(run);
 		}),
 	);
 

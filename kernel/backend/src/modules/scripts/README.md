@@ -63,20 +63,19 @@ other operation failure stays HTTP 502 `PluginInvocationError`, an automation ru
 reading; `OperationsService` answers it as the commit of stale changes is answered.
 
 Plugin workflow activations load their current checkpoint. A checkpoint commit stores the next
-revision and discards the completed scope's activities and deferreds atomically. In-memory caches and
-journal projections are discarded after the commit. A persisted final output prevents rerunning the
+revision and discards the completed scope's activities and deferreds atomically. In-memory caches are
+discarded after the commit. A persisted final output prevents rerunning the
 last step if the process stops while releasing its execution references. All steps retain the same
 input, code/configuration pin, start time, artifact owner, and cancellation owner.
 
-The current step's private call driver runs from the start on each activation. A step whose first replay attempt has a
-stored success without recovery state to clear reuses that result: the body neither projects its
-journal nor offers the replay to the queue again. Other steps take the queue path: the body queues
-one replay job for the step on its lane, keyed by the step so a re-activation does not queue it twice,
-and waits on a durable deferred that the job completes. Each replay kind runs one job per sandbox
-slot, and sandbox admission decides which run goes first. The job clears recovery state after
-the result is stored. A step's script logs and replay metric are recorded once,
-by the activation that first observes its result, usually the one resumed when the result arrives;
-the metric's duration is the run's own.
+The current step's private call driver runs from the start on each activation. Each replay runs
+inside the activation: it reserves a sandbox lease on the step's lane, runs over the journal the
+execution has recorded so far, and records its outcome as a `workflow_step` deferred, so a later
+activation reuses the outcome instead of running the script again. A defect or interruption records
+nothing, and the next activation runs the replay again. Sandbox admission decides which run goes
+first. Recovery state is cleared once the outcome is recorded. A step's script logs and replay metric
+are recorded once, by the activation that first observes its result; the metric's duration is the
+run's own.
 
 Dispatch uses the original workflow owner so cancellation remains attached. Failure, interruption,
 suspension, and defects do not complete a slot. Delayed completions or concurrent misses may repeat
@@ -85,7 +84,7 @@ idempotent dispatch: durable ownership is not a single-flight guarantee.
 ### Script calls
 
 `ScriptCalls` is the one executor for scripts that run once: operations, policies, folds, after-hook
-attempts, and bootstrap scripts. It runs a pinned script on the plain host, with no workflow, journal,
+runs, and bootstrap scripts. It runs a pinned script on the plain host, with no workflow, journal,
 durable host, or workflow reference, and never inside a database transaction.
 `ScriptExecutionWorkflow` remains only for plugin workflows with steps, HTTP parking, and workflow
 children. Every host read declares a result bound that its producer enforces (see the
@@ -99,23 +98,14 @@ deadlock on admission. A host call never starts a script: the plain host binds o
 start no run. Boot provides `ScriptCalls` to the runtime only; the migration graph builds nothing that
 calls scripts.
 
-### Journal projection
+### Journal
 
-PostgreSQL workflow persistence is authoritative; `sandbox_journal_entry` is a reconstructible,
-append-only projection of it. Each row holds one entry's body and its pin (encoded length, chunk
-count, SHA-256). Append accepts identical existing entries but rejects divergent ones without writing.
-Entries are pruned 24 hours after they are written.
-
-Admission pins metadata for the enqueued journal length and ignores later entries without decoding
-the prefix. Each permitted chunk read rechecks pinned metadata/length and retains its permit through
-cancellation. The isolate reassembles entries in external memory, validates schema/index, and must
-report the same journal length. Bounds are in the
+`workflow_step` is the only journal. A replay's journal is the step's settled requests and the inline
+entries of its earlier replays, all of which the activation already holds; the sandbox receives them
+from memory, each entry pinned by encoded length, chunk count and SHA-256 before the run starts. Each
+permitted chunk read retains its permit through cancellation. The isolate reassembles entries in
+external memory, validates schema/index, and must report the same journal length. Bounds are in the
 [runtime limits](../../../../sandbox/README.md#limits).
-
-Missing projections fail with `SandboxProjectionMissing`; changed/unreadable projections fail as
-infrastructure faults. A read fault overrides script outcome and cannot be caught by the script.
-The workflow reconstructs the full projection from persistence and retries under the next step ID,
-at most twice before `resource-unavailable`; replay outcome metrics label projection loss `missing`.
 
 ### Inline durable calls
 
@@ -144,7 +134,7 @@ continuations cannot fit, its lane cannot reserve the whole batch within 500 ms,
 bounds cannot exceed 80 MiB. Settled evidence stays charged at three times encoded size until run
 end; deferred calls may already have executed and must tolerate replay. A batch keeps its run's lease and
 its lane's pool until its host calls settle, so it offers only activity capabilities, which run no
-script. A replay's changes commit in the workflow body after its job has released both, so the
+script. A replay's changes commit in the workflow body after the replay has released both, so the
 policies and folds of that commit take admission like any other phase, in every budget.
 
 Only validated inline waits pause the script timeout/extend session expiry. Settlement is bounded to
@@ -153,13 +143,13 @@ be disposed within two seconds before its reservation is refunded.
 
 ## Durable Ownership
 
-- PostgreSQL owns execution, completed requests, child/activity results, and terminal output. A
-  missing journal projection rebuilds from the workflow journal; identity/argument hashes detect nondeterminism.
+- PostgreSQL owns execution, completed requests, child/activity results, replay outcomes, and terminal
+  output; identity/argument hashes detect nondeterminism.
 - Idempotent service operations run as activities; workflow-owning services compose deterministic
   children. Workflow code uses neither ambient time/randomness nor ordinary host functions.
 - `Effect.fail` is expected workflow failure; a throw is an execute-phase defect.
 - Each HTTP network attempt is durable, but external mutations remain at-least-once across the
-  crash-before-result-persistence window. Inline results persist with the replay queue result.
+  crash-before-result-persistence window. Inline results persist with the replay's recorded outcome.
 - Input artifacts remain pinned until completion/cancellation. Generated handles are workflow-scoped;
   TTL is leak cleanup, not normal ownership. Logs/spans/console output are diagnostics, not journal.
 - Trusted subjects override input user IDs; relayed ingestion/automation attribution is owner-validated.
@@ -213,7 +203,7 @@ kernel commits it through the `ScriptChanges` port (`executions/script-changes.t
 script's principal and the durable identity of its execution:
 
 - An operation returns `{ output, changes? }`; `OperationsService` runs it through `ScriptCalls`.
-- An after hook returns `{ changes? }`; its attempt's finalize commits them (see
+- An after hook returns `{ changes? }`; the transaction that settles its run commits them (see
   [automations](../automations/README.md)).
 - A plugin workflow step returns `{ output, changes? }` or saves `(checkpoint, changes?)`; the
   replay envelope carries `changes`. A script called with `step.activity` runs with `activity: true`

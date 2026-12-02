@@ -51,7 +51,11 @@ type EnqueueBaseOptions = {
 	readonly retryUntil?: Date;
 	readonly maxAttempts?: number;
 	readonly backoff?: Duration.Input;
+	/** Caps the doubling backoff; one hour unless set. */
+	readonly maxBackoff?: Duration.Input;
 };
+
+const DEFAULT_MAX_BACKOFF = Duration.hours(1);
 
 export class JobQueue extends Context.Service<JobQueue>()(
 	"@ryot-app/kernel-backend/platform/jobs/queue/JobQueue",
@@ -83,6 +87,9 @@ export class JobQueue extends Context.Service<JobQueue>()(
 							id: options.id ?? crypto.randomUUID(),
 							retryUntil: options.retryUntil ?? null,
 							maxAttempts: options.maxAttempts ?? kind.maxAttempts,
+							maxBackoffMs: Duration.toMillis(
+								Duration.fromInputUnsafe(options.maxBackoff ?? DEFAULT_MAX_BACKOFF),
+							),
 							backoffMs: Duration.toMillis(
 								options.backoff === undefined
 									? kind.backoff

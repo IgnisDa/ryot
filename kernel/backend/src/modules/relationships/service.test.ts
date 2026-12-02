@@ -23,9 +23,7 @@ import {
 	decidingPolicies,
 	policyFixture,
 	withLifecycleBatchPlanning,
-	withLifecycleDispatch,
 } from "#modules/automations/lifecycle.test-support";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
 import { CommitConflict } from "#modules/changes/conflict";
@@ -501,48 +499,24 @@ describe("Relationships lifecycle owner", () => {
 							),
 						);
 						assertExitFails(failed, new DbError({ message: "Fail after run insertion" }));
-						const execution = yield* LifecycleExecution;
 						const [rolledBackRelationships, rolledBackRuns] = yield* session.run((db) =>
 							Effect.all([
 								db.select().from(tables.relationship),
-								db.select().from(tables.automationRun),
+								db.select().from(tables.scriptRun),
 							]),
 						);
 						expect(rolledBackRelationships).toEqual([]);
 						expect(rolledBackRuns).toEqual([]);
-						const runCounts: number[] = [];
-						yield* writeRelationship(
-							"upsert",
-							input,
-							command("runs"),
-							yield* changeSetsWith({
-								execution: withLifecycleDispatch({
-									...execution,
-									after: ({ runs, triggerId }) =>
-										Effect.gen(function* () {
-											runCounts.push(runs.length);
-											if (runs.length === 0) {
-												return;
-											}
-											const rows = yield* Effect.promise(() =>
-												observer.query(
-													"select plugin_revision_id as revision from automation_run where trigger_id = $1",
-													[triggerId],
-												),
-											);
-											expect(rows.rows).toEqual([
-												{ revision: installed.revisionId },
-												{ revision: installed.revisionId },
-											]);
-										}),
-								}),
-							}),
-						);
-						expect(runCounts).toEqual([2]);
+						yield* writeRelationship("upsert", input, command("runs"), yield* changeSetsWith({}));
+						expect(
+							(yield* Effect.promise(() =>
+								observer.query("select plugin_revision_id as revision from script_run"),
+							)).rows,
+						).toEqual([{ revision: installed.revisionId }, { revision: installed.revisionId }]);
 						const [relationships, runs] = yield* session.run((db) =>
 							Effect.all([
 								db.select().from(tables.relationship),
-								db.select().from(tables.automationRun),
+								db.select().from(tables.scriptRun),
 							]),
 						);
 						expect(relationships).toHaveLength(1);
@@ -573,7 +547,7 @@ describe("Relationships lifecycle owner", () => {
 						const [limitedRelationships, limitedRuns] = yield* session.run((db) =>
 							Effect.all([
 								db.select().from(tables.relationship),
-								db.select().from(tables.automationRun),
+								db.select().from(tables.scriptRun),
 							]),
 						);
 						expect(limitedRelationships).toHaveLength(2);
@@ -972,7 +946,7 @@ describe("Relationships lifecycle owner", () => {
 							Effect.all([
 								db.select().from(tables.relationship),
 								db.select().from(tables.automationTrigger),
-								db.select().from(tables.automationRun),
+								db.select().from(tables.scriptRun),
 								db.select().from(tables.entity),
 							]),
 						);
@@ -986,7 +960,7 @@ describe("Relationships lifecycle owner", () => {
 							catch: () => new DbError({ message: "Observer failed" }),
 							try: () =>
 								observer.query(
-									"select (select count(*)::int from entity) as entities, (select count(*)::int from relationship) as relationships, (select count(*)::int from automation_trigger) as triggers, (select count(*)::int from automation_run) as runs",
+									"select (select count(*)::int from entity) as entities, (select count(*)::int from relationship) as relationships, (select count(*)::int from automation_trigger) as triggers, (select count(*)::int from script_run) as runs",
 								),
 						});
 						expect(visible.rows).toEqual([
@@ -1108,7 +1082,7 @@ describe("Relationships lifecycle owner", () => {
 											{ userId, scope: "user" },
 										);
 										expect(yield* tx.select().from(tables.automationTrigger)).toHaveLength(1);
-										expect(yield* tx.select().from(tables.automationRun)).toHaveLength(1);
+										expect(yield* tx.select().from(tables.scriptRun)).toHaveLength(1);
 										return yield* new DbError({ message: "Rollback private reconciliation" });
 									}),
 								),
@@ -1119,7 +1093,7 @@ describe("Relationships lifecycle owner", () => {
 							(db) =>
 								Effect.all([
 									db.select().from(tables.automationTrigger),
-									db.select().from(tables.automationRun),
+									db.select().from(tables.scriptRun),
 									db.select().from(tables.relationship),
 								]),
 						);
@@ -1180,7 +1154,7 @@ describe("Relationships lifecycle owner", () => {
 							),
 						).toEqual([userId]);
 						expect(
-							(yield* session.run((db) => db.select().from(tables.automationRun))).map(
+							(yield* session.run((db) => db.select().from(tables.scriptRun))).map(
 								({ executionUserId }) => executionUserId,
 							),
 						).toEqual([userId]);

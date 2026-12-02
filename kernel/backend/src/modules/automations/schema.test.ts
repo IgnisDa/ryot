@@ -5,8 +5,6 @@ import { it } from "@voila.dev/effect-bun-test";
 import { getTableConfig, PgDialect } from "drizzle-orm/pg-core";
 
 import {
-	automationRun,
-	automationRunAttempt,
 	automationTrigger,
 	automationTriggerRecipient,
 	notificationSubscription,
@@ -114,73 +112,4 @@ it("defines trigger recipients with a user-trigger key", () => {
 		"user_id",
 	]);
 	expect(config.foreignKeys.map((entry) => entry.onDelete)).toEqual(["cascade", "cascade"]);
-});
-
-it("defines pinned automation runs and their trigger index", () => {
-	const config = getTableConfig(automationRun);
-	expect(config.columns.find((column) => column.name === "id")).toMatchObject({
-		notNull: true,
-		primary: true,
-	});
-	expect(config.columns.find((column) => column.name === "trigger_id")).toMatchObject({
-		notNull: true,
-	});
-	expect(config.indexes.map((entry) => entry.config.name)).toContain("automation_run_trigger_idx");
-	expect(config.indexes.map((entry) => entry.config.name)).toContain(
-		"automation_run_history_retention_idx",
-	);
-});
-
-it("references the source automation trigger and pins package revisions", () => {
-	const config = getTableConfig(automationRun);
-	const triggerForeignKey = config.foreignKeys.find(
-		(entry) => entry.reference().columns[0]?.name === "trigger_id",
-	);
-	expect(triggerForeignKey?.reference().foreignColumns.map((column) => column.name)).toEqual([
-		"id",
-	]);
-	expect(triggerForeignKey?.onDelete).toBe("cascade");
-	expect(config.foreignKeys.map((entry) => entry.getName())).toContain(
-		"automation_run_revision_owner_fk",
-	);
-	expect(config.foreignKeys.map((entry) => entry.getName())).toContain(
-		"automation_run_config_revision_fk",
-	);
-	expect(config.foreignKeys.map((entry) => entry.getName())).toContain(
-		"automation_run_script_revision_fk",
-	);
-});
-
-it("defines automation run attempts with unique execution identities", () => {
-	const config = getTableConfig(automationRunAttempt);
-	expect(config.columns.find((column) => column.name === "id")).toMatchObject({
-		notNull: true,
-		primary: true,
-	});
-	expect(config.columns.find((column) => column.name === "run_id")).toMatchObject({
-		notNull: true,
-	});
-	expect(config.uniqueConstraints.map((entry) => entry.getName())).toEqual([
-		"automation_run_attempt_number_unique",
-		"automation_run_attempt_execution_unique",
-	]);
-	expect(config.indexes.map((entry) => entry.config.name)).toContain(
-		"automation_run_attempt_one_running",
-	);
-	expect(config.indexes.map((entry) => entry.config.name)).toContain(
-		"automation_run_attempt_retention_idx",
-	);
-});
-
-it("references the source automation run and constrains attempt state", () => {
-	const config = getTableConfig(automationRunAttempt);
-	const runForeignKey = config.foreignKeys.find(
-		(entry) => entry.reference().columns[0]?.name === "run_id",
-	);
-	expect(runForeignKey?.reference().foreignColumns.map((column) => column.name)).toEqual(["id"]);
-	expect(runForeignKey?.onDelete).toBe("cascade");
-	const checks = new Map(
-		config.checks.map((entry) => [entry.name, dialect.sqlToQuery(entry.value).sql]),
-	);
-	expect(checks.get("automation_run_attempt_state_check")).toContain("finished_at");
 });

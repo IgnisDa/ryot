@@ -177,7 +177,7 @@ reads at most 4,097 rows and rejects a target with more than 4,096 installations
 
 Reminder records are a required streamed section in the current archive. Export includes reminder-only global
 targets and parent scopes as dependencies. Restore remaps targets, parents and replacement links.
-Unfinished records become `needs-scheduling`, with no active instant, formatter, trigger, dispatch or
+Unfinished records become `needs-scheduling`, with no active instant, formatter, trigger or
 delivery claim. Original date/time values remain, including whether a Processing source may have
 sent. Settled/cancelled outcomes remain history. Existing reminders make an account unclean, including
 retained removal fences. Channels and delivery ledgers are not portable and are never restored.

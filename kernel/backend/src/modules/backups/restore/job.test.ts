@@ -715,7 +715,7 @@ layer(recordingOperationsLayer)((test) => {
 			Effect.gen(function* () {
 				yield* runRestoreBackupJob(
 					{ runId, userId, uploadToken: "token" },
-					{ id: "job", attempt: 1 },
+					{ id: "job", attempt: 1, final: false },
 				);
 				expect(yield* (yield* FakeRestoreOperations).calls).toEqual([
 					"begin",

@@ -341,7 +341,7 @@ const workflowLayer = (input: {
 
 const runWorkflow = runPluginInstallationJob(
 	{ activationId, installationId },
-	{ attempt: 1, id: "installation-job" },
+	{ attempt: 1, final: false, id: "installation-job" },
 );
 
 layer(workflowLayer({ bootstrap: resolved() }))((test) => {
@@ -630,7 +630,7 @@ layer(workflowLayer({ bootstrap: resolved(), quarantineAfterFirstSeed: true }))(
 				expect(yield* fake.healthUpdates).toEqual([]);
 				yield* runPluginInstallationJob(
 					{ installationId, activationId: recoveredActivation },
-					{ attempt: 1, id: "recovered-installation-job" },
+					{ attempt: 1, final: false, id: "recovered-installation-job" },
 				);
 				expect(yield* fake.seeds).toEqual(["first-id", "second-id"]);
 				expect(yield* fake.isInitialized).toBe(true);

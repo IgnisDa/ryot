@@ -27,8 +27,6 @@ import { collectRyotQLRecipeItems, executeAdminRyotQLRecipe, executeRyotQLRecipe
 
 export type { AutomationTrigger } from "@ryot-app/contract/modules/automations/lifecycle";
 
-export type AutomationRun = ContractSuccess<"testSupport", "listAutomationRuns">[number];
-export type AutomationRunAttempt = ContractSuccess<"testSupport", "listAutomationAttempts">[number];
 export type AutomationRunFilter = Omit<
 	ContractPayload<"testSupport", "listAutomationRuns">,
 	"offset"
@@ -37,15 +35,17 @@ export type AutomationTriggerFilter = Omit<
 	ContractPayload<"testSupport", "listAutomationTriggers">,
 	"offset"
 >;
-
-export type AutomationRunAttemptFilter = Omit<
-	ContractPayload<"testSupport", "listAutomationAttempts">,
-	"offset"
->;
 export type AutomationTriggerRecipientFilter = Omit<
 	ContractPayload<"testSupport", "listAutomationRecipients">,
 	"offset"
 >;
+export type AutomationRun = ScriptRun & {
+	readonly hookName: string;
+	readonly hookSlug: NonNullable<ScriptRun["hookSlug"]>;
+	readonly triggerId: NonNullable<ScriptRun["triggerId"]>;
+};
+
+type ScriptRun = ContractSuccess<"testSupport", "listAutomationRuns">[number];
 
 const collectAutomationRecords = <Item, Error, Requirements>(
 	fetch: (offset: number) => Effect.Effect<ReadonlyArray<Item>, Error, Requirements>,
@@ -213,16 +213,17 @@ export const pollSignalTriggerWithRecipientCount = (
 		}),
 	);
 
+const afterHookRun = ({ hookName, hookSlug, triggerId, ...run }: ScriptRun) =>
+	hookName === null || hookSlug === null || triggerId === null
+		? Effect.die(`Script run '${run.id}' is not an after-hook run`)
+		: Effect.succeed<AutomationRun>({ ...run, hookName, hookSlug, triggerId });
+
 export const listAutomationRuns = (payload: AutomationRunFilter, target?: HarnessTarget) =>
 	collectAutomationRecords((offset) =>
 		getApiClient(target).adminCall((c) =>
 			c.testSupport.listAutomationRuns({ payload: { ...payload, offset } }),
 		),
-	);
-
-export const reconcileAutomations = Effect.suspend(() =>
-	getApiClient().adminCall((c) => c.testSupport.reconcileAutomations({ payload: {} })),
-);
+	).pipe(Effect.flatMap((runs) => Effect.forEach(runs, afterHookRun)));
 
 export const pollAutomationRuns = (
 	payload: AutomationRunFilter,
@@ -247,43 +248,6 @@ export const pollTerminalAutomationRuns = (payload: AutomationRunFilter, target?
 				? runs
 				: null;
 		}),
-	);
-
-export const listAutomationRunAttempts = (
-	payload: AutomationRunAttemptFilter,
-	target?: HarnessTarget,
-) =>
-	collectAutomationRecords((offset) =>
-		getApiClient(target).adminCall((c) =>
-			c.testSupport.listAutomationAttempts({ payload: { ...payload, offset } }),
-		),
-	);
-
-export const pollAutomationRunAttempts = (
-	payload: AutomationRunAttemptFilter,
-	minimumCount = 1,
-	target?: HarnessTarget,
-) =>
-	pollUntil(
-		`at least ${minimumCount} attempt(s) for automation run '${payload.runId}'`,
-		listAutomationRunAttempts(payload, target).pipe(
-			Effect.map((attempts) => (attempts.length >= minimumCount ? attempts : null)),
-		),
-	);
-
-export const pollTerminalAutomationRunAttempts = (
-	payload: Omit<AutomationRunAttemptFilter, "status">,
-	minimumCount = 1,
-) =>
-	pollUntil(
-		`at least ${minimumCount} terminal attempt(s) for automation run '${payload.runId}'`,
-		listAutomationRunAttempts(payload).pipe(
-			Effect.map((attempts) =>
-				attempts.length >= minimumCount && attempts.every(({ status }) => status !== "running")
-					? attempts
-					: null,
-			),
-		),
 	);
 
 const subscription = table("notificationSubscription", "subscription");

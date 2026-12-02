@@ -474,15 +474,14 @@ layer(testLayer(false))((test) => {
 	);
 
 	test.effect(
-		"runs before policies without persisting automation triggers, runs or attempts",
+		"runs before policies without persisting automation triggers or runs",
 		() =>
 			Effect.gen(function* () {
 				const input = yield* fixture(guardedPackage());
 				const automationRows = input.session.run((db) =>
 					Effect.all([
 						db.select({ id: tables.automationTrigger.id }).from(tables.automationTrigger),
-						db.select({ id: tables.automationRun.id }).from(tables.automationRun),
-						db.select({ id: tables.automationRunAttempt.id }).from(tables.automationRunAttempt),
+						db.select({ id: tables.scriptRun.id }).from(tables.scriptRun),
 					]),
 				);
 				const before = yield* automationRows;

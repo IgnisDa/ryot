@@ -36,7 +36,6 @@ import { zip } from "effect/Array";
 
 import { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-writes";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import {
 	type LifecycleDispatchPlan,
 	LifecyclePlanner,
@@ -548,7 +547,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			const relationships = yield* RelationshipsService;
 			const planner = yield* LifecyclePlanner;
 			const writeChecks = yield* DomainWriteChecks;
-			const lifecycle = yield* LifecycleExecution;
 			const settingsWriter = yield* PluginUserSettingsWriter;
 			const signals = yield* SignalEmissionService;
 			const notifications = yield* NotificationsService;
@@ -1879,9 +1877,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				if ("refused" in committed) {
 					return committed;
 				}
-				yield* lifecycle
-					.dispatch(committed.dispatch)
-					.pipe(Effect.catchTag("LifecyclePersistenceError", Effect.die));
 				return { value: committed.value };
 			});
 			// A field `expected` covers part of an event; a concurrent change outside it leaves the caller's intent valid.

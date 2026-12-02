@@ -15,7 +15,6 @@ import {
 	AutomationRequestPayload,
 	AutomationRetryPolicy,
 	AutomationRun,
-	AutomationRunAttempt,
 	AutomationTrigger,
 	AutomationTriggerPayload,
 	DEFAULT_AUTOMATION_RETRY_POLICY,
@@ -77,11 +76,9 @@ describe("lifecycle payload boundaries", () => {
 			Effect.gen(function* () {
 				const run = {
 					id: "run-1",
-					attemptCount: 1,
 					status: "failed",
 					skipReason: null,
 					hookName: "Hook",
-					nextAttemptAt: null,
 					queuedAt: timestamp,
 					pluginId: "plugin-1",
 					scriptSlug: "policy",
@@ -95,7 +92,6 @@ describe("lifecycle payload boundaries", () => {
 					artifactsExpireAt: timestamp,
 					pluginRevisionId: "revision-1",
 					pluginConfigRevisionId: "config-1",
-					retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 				};
 				expect(yield* Schema.decodeUnknownEffect(AutomationRun)(run)).toEqual<unknown>(run);
 				const kernelOwnership = {
@@ -139,67 +135,18 @@ describe("lifecycle payload boundaries", () => {
 				for (const change of [
 					{ status: "queued", sandboxScriptId: null },
 					{ status: "running", sandboxScriptId: null },
-					{ retryPolicy: null },
 					{ pluginRevisionId: null },
 					{ pluginConfigRevisionId: null },
 				]) {
 					yield* Effect.flip(Schema.decodeUnknownEffect(AutomationRun)({ ...run, ...change }));
 				}
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(AutomationRun)({
-						...run,
-						sandboxScriptId: null,
-						nextAttemptAt: timestamp,
-						retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
-					}),
-				);
 				expect(
-					yield* Schema.decodeUnknownEffect(AutomationRun)({
-						...run,
-						sandboxScriptId: null,
-						retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
-					}),
+					yield* Schema.decodeUnknownEffect(AutomationRun)({ ...run, sandboxScriptId: null }),
 				).toMatchObject({
 					sandboxScriptId: null,
 					pluginRevisionId: "revision-1",
 					pluginConfigRevisionId: "config-1",
 				});
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"retains numbered attempt outcomes when large artifacts are pruned",
-		() =>
-			Effect.gen(function* () {
-				const attempt = {
-					logs: null,
-					error: null,
-					runId: "run-1",
-					id: "attempt-1",
-					attemptNumber: 1,
-					status: "failed",
-					retryable: false,
-					returnedValue: null,
-					startedAt: timestamp,
-					finishedAt: timestamp,
-					artifactsPrunedAt: timestamp,
-					executionId: "attempt-workflow-1",
-					failureKind: "external-uncertain-outcome",
-					timing: { totalMs: 10.25, executionMs: 8.125 },
-				};
-				expect(yield* Schema.decodeUnknownEffect(AutomationRunAttempt)(attempt)).toEqual<unknown>(
-					attempt,
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(AutomationRunAttempt)({ ...attempt, attemptNumber: 0 }),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(AutomationRunAttempt)({
-						...attempt,
-						timing: { ...attempt.timing, executionMs: -1 },
-					}),
-				);
 			}),
 		testTimeout,
 	);

@@ -463,6 +463,7 @@ const seedImportJob = (id: string, status: "queued" | "failed" | "running", erro
 					maxAttempts: 3,
 					backoffMs: 5_000,
 					error: error ?? null,
+					maxBackoffMs: 3_600_000,
 					kind: EntityImportJob.name,
 				}),
 		),

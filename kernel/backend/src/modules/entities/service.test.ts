@@ -45,10 +45,8 @@ import {
 	noHooksFixture,
 	policyFixture,
 	withLifecycleBatchPlanning,
-	withLifecycleDispatch,
 } from "#modules/automations/lifecycle.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import {
 	AutomationPolicyExecutionError,
@@ -345,29 +343,6 @@ const entitiesLayer = (options: TestOptions = {}) =>
 						);
 					}),
 				).pipe(Layer.provide(repositories));
-				const execution = Layer.effect(
-					LifecycleExecution,
-					Effect.gen(function* () {
-						const session = yield* DatabaseSession;
-						return withLifecycleDispatch(
-							{
-								after: ({ triggerId }) =>
-									Effect.gen(function* () {
-										expect(yield* session.isTransactionActive).toBe(false);
-										const [trigger] = yield* session.run((db) =>
-											db
-												.select()
-												.from(tables.automationTrigger)
-												.where(eq(tables.automationTrigger.id, triggerId)),
-										);
-										assert(trigger);
-										expect(trigger.category).toBe("change");
-									}).pipe(Effect.orDie),
-							},
-							session,
-						);
-					}),
-				);
 				const policies = Layer.effect(
 					LifecyclePolicies,
 					Effect.gen(function* () {
@@ -459,7 +434,6 @@ const entitiesLayer = (options: TestOptions = {}) =>
 							unavailableScriptCallsLayer,
 							repositories,
 							ports,
-							execution,
 							policies,
 							Layer.succeed(
 								WorkflowEngine,
@@ -477,7 +451,6 @@ const entitiesLayer = (options: TestOptions = {}) =>
 				const dependencies = Layer.mergeAll(
 					repositories,
 					ports,
-					execution,
 					policies,
 					eventMutations,
 					emptyEntityUserDataAttachments,

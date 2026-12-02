@@ -272,6 +272,7 @@ layer(requestLayer)((test) => {
 								maxAttempts: 3,
 								key: request.id,
 								backoffMs: 10_000,
+								maxBackoffMs: 3_600_000,
 								id: `job-${request.id}`,
 								kind: "entity-population",
 							}),
@@ -686,6 +687,7 @@ layer(requestLayer)((test) => {
 							status: "queued",
 							backoffMs: 10_000,
 							id: `job-${queued.id}`,
+							maxBackoffMs: 3_600_000,
 							kind: "entity-population",
 						}),
 				);

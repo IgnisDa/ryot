@@ -216,7 +216,7 @@ const runFoldJob = (entityIds: ReadonlyArray<EntityId>, attempt = 1) =>
 	Effect.gen(function* () {
 		const handler = (yield* JobHandlers).get("fold");
 		assert(handler);
-		return yield* handler.run({ userId, entityIds }, { attempt, id: "fold-job" });
+		return yield* handler.run({ userId, entityIds }, { attempt, final: false, id: "fold-job" });
 	});
 
 type LinkProjected = { readonly properties: object; readonly relationshipId: string };
@@ -686,7 +686,7 @@ const runRebuildJob = (pluginId: PluginId, attempt = 1, id = "fold-rebuild-job")
 	Effect.gen(function* () {
 		const handler = (yield* JobHandlers).get("fold-rebuild");
 		assert(handler);
-		return yield* handler.run({ userId, pluginId }, { id, attempt });
+		return yield* handler.run({ userId, pluginId }, { id, attempt, final: false });
 	});
 
 /** Moves the rebuild's queued job to `status`, as the worker does, and returns its ID. */
@@ -1982,7 +1982,10 @@ const runRevisionReplayJob = (pluginId: string) =>
 	Effect.gen(function* () {
 		const handler = (yield* JobHandlers).get("fold-revision-replay");
 		assert(handler);
-		return yield* handler.run({ pluginId }, { attempt: 1, id: "fold-revision-replay-job" });
+		return yield* handler.run(
+			{ pluginId },
+			{ attempt: 1, final: false, id: "fold-revision-replay-job" },
+		);
 	});
 
 const queuedJobs = (kind: string, key: string) =>

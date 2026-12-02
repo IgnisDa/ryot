@@ -14,7 +14,6 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
-import { AutomationRunRepository } from "#modules/automations/run-repository";
 import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
 import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -22,6 +21,7 @@ import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph
 import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { makeAppConfigLayer } from "#testing/effect";
 
 import { reminderTestInput } from "./reminders.test-support";
@@ -31,7 +31,7 @@ import { RemindersService } from "./service";
 const services = RemindersService.layer.pipe(
 	Layer.provideMerge(
 		Layer.mergeAll(
-			AutomationRunRepository.layer,
+			ScriptRunRepository.layer,
 			AutomationTriggerRepository.layer,
 			AutomationTriggerPayloads.layer,
 			NotificationRunLedger.layer,

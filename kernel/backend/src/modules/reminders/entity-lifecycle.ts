@@ -27,7 +27,6 @@ export const ReminderEntityLifecycleLive = Layer.effect(
 					dueAt: null,
 					message: null,
 					removedAt: now,
-					dispatch: null,
 					entityId: null,
 					timezone: null,
 					updatedAt: now,

@@ -1,9 +1,6 @@
 import { expect } from "bun:test";
 
-import {
-	AutomationTriggerPayload,
-	DEFAULT_AUTOMATION_RETRY_POLICY,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+import { AutomationTriggerPayload } from "@ryot-app/contract/modules/automations/lifecycle";
 import {
 	AutomationHookSlug,
 	AutomationRunId,
@@ -17,12 +14,8 @@ import { Effect, Layer, Schema } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
-import {
-	automationRun,
-	automationRunAttempt,
-	automationTrigger,
-	automationTriggerRecipient,
-} from "#schema/tables/automations";
+import { automationTrigger, automationTriggerRecipient } from "#schema/tables/automations";
+import { scriptRun } from "#schema/tables/script-runs";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { AutomationInspectionRepository } from "./automation-inspection-repository";
@@ -107,7 +100,7 @@ const seed = Effect.gen(function* () {
 						rootExecutionId: input.rootExecutionId,
 					})),
 				);
-			yield* db.insert(automationRun).values(
+			yield* db.insert(scriptRun).values(
 				[
 					{ id: runId, executionUserId: owner, status: "failed" as const },
 					{ id: "system-run", executionUserId: null, status: "succeeded" as const },
@@ -115,31 +108,17 @@ const seed = Effect.gen(function* () {
 					triggerId,
 					id: input.id,
 					queuedAt: now,
-					attemptCount: 1,
 					hookName: "Hook",
 					status: input.status,
 					hookSlug: "fixture.hook",
 					scriptContentHash: "hash",
+					kind: "after-hook" as const,
 					scriptSlug: "fixture.script",
 					executionUserId: input.executionUserId,
-					retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
+					logs: [{ message: "run", level: "info" as const }],
 					artifactsExpireAt: new Date("2026-10-15T00:00:00.000Z"),
 				})),
 			);
-			yield* db
-				.insert(automationRunAttempt)
-				.values({
-					runId,
-					id: "attempt",
-					startedAt: now,
-					finishedAt: now,
-					attemptNumber: 1,
-					retryable: false,
-					status: "failed",
-					executionId: "workflow",
-					logs: [{ level: "info", message: "raw" }],
-					historyLogs: [{ level: "info", message: "redacted" }],
-				});
 			yield* db.insert(automationTriggerRecipient).values([
 				{ triggerId, userId: owner },
 				{ triggerId, userId: "other" },
@@ -203,7 +182,7 @@ layer(inspectionLayer)((test) => {
 
 layer(inspectionLayer)((test) => {
 	test.effect(
-		"returns filtered run pins, raw attempts and recipients for execution tests",
+		"returns filtered runs and recipients for execution tests",
 		() =>
 			Effect.gen(function* () {
 				yield* seed;
@@ -220,14 +199,9 @@ layer(inspectionLayer)((test) => {
 					(yield* repository.listRuns({ triggerId, executionUserId: null })).map(({ id }) => id),
 				).toEqual<unknown>(["system-run"]);
 				expect(yield* repository.listRuns({ triggerId, status: "skipped" })).toEqual([]);
-				expect(yield* repository.listAttempts({ runId, status: "failed" })).toMatchObject([
-					{
-						id: "attempt",
-						startedAt: now.toISOString(),
-						logs: [{ level: "info", message: "raw" }],
-					},
+				expect(yield* repository.listRuns({ triggerId, status: "failed" })).toMatchObject([
+					{ id: runId, kind: "after-hook", logs: [{ level: "info", message: "run" }] },
 				]);
-				expect(yield* repository.listAttempts({ runId, status: "succeeded" })).toEqual([]);
 				expect(yield* repository.listRecipients({ triggerId })).toEqual<unknown>([
 					{ triggerId, userId: "other" },
 					{ triggerId, userId: owner },

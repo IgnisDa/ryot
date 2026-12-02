@@ -25,7 +25,6 @@ import { IsoUtcString } from "@ryot-app/contract/schema/utils";
 import { PluginClientArtifactFromBase64 } from "@ryot-app/plugin-client-contract";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { generateId } from "better-auth";
-import { eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { AuthService } from "#modules/accounts/auth/service";
@@ -42,7 +41,6 @@ import { RelationshipsRepository } from "#modules/relationships/repository";
 import { PluginCronService } from "#modules/scheduler/plugin-cron";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
-import { sandboxJournalEntry } from "#schema/tables/sandbox-journal";
 
 import { AutomationInspectionRepository } from "./automation-inspection-repository";
 
@@ -417,7 +415,6 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 				getSandboxResult: sandbox.getResult,
 				listAutomationRuns: automationInspection.listRuns,
 				listAutomationTriggers: automationInspection.listTriggers,
-				listAutomationAttempts: automationInspection.listAttempts,
 				listAutomationRecipients: automationInspection.listRecipients,
 				uninstallSystemPlugin: (pluginId: PluginId, activationId: string) =>
 					pluginIngestion.uninstallPlugin(pluginId, activationId),
@@ -425,15 +422,6 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 					const { lane, executingUserId, ...payload } = input;
 					return sandbox.enqueue(executingUserId, payload, lane);
 				},
-				deleteSandboxReplayProjection: (executionId: string) =>
-					session
-						.run((db) =>
-							db
-								.delete(sandboxJournalEntry)
-								.where(eq(sandboxJournalEntry.executionId, executionId))
-								.returning({ entryIndex: sandboxJournalEntry.entryIndex }),
-						)
-						.pipe(Effect.map((deleted) => ({ deleted: deleted.length > 0 }))),
 			};
 		}),
 	},
