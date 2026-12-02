@@ -1097,7 +1097,11 @@ export const mediaFlatRecipes = <
 				}),
 				totals: selectedOptionalRow(entity, {
 					orderBy: [ascending(column(entity, "id"))],
-					selection: mediaConsumptionTotalsSelection(entity, config.consumptionUnit),
+					selection: mediaConsumptionTotalsSelection(
+						entity,
+						config.consumptionUnit,
+						input.reference,
+					),
 					where: and(
 						entitySchemaPredicate(entity, config.slug, input.reference),
 						entityId(entity, input.entityId),

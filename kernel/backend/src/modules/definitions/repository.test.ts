@@ -11,7 +11,7 @@ import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { Effect, Exit } from "effect";
 
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
@@ -766,10 +766,13 @@ describe("integration provider plans", () => {
 							],
 						},
 					});
-					const rows = (yield* (yield* DefinitionCatalog).forUser(owner)).integrationProviders.map(
-						({ slug, plan }) => ({ slug, plan }),
+					const rows = yield* (yield* DatabaseSession).run((db) =>
+						db.execute(
+							sql`select slug, plan from user_integration_provider where user_id = ${owner} order by slug`,
+							"objects",
+						),
 					);
-					expect(rows.sort((left, right) => (left.slug < right.slug ? -1 : 1))).toEqual([
+					expect(rows).toEqual([
 						{ plan: null, slug: "data-json" },
 						{ plan: null, slug: "push" },
 						{ slug: "with-plan", plan: { selections: { collector: { value: "remote" } } } },

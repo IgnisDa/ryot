@@ -4,11 +4,16 @@ import {
 } from "@ryot-app/plugin-backend-sdk/automation";
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Array, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
+import {
+	executeRyotqlRecipe,
+	type PluginExecutionRequest,
+} from "@ryot-app/plugin-backend-sdk/ryotql";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";
+import type { exerciseTargetRoleSchema } from "../../shared/taxonomy";
 import {
+	exerciseLinkPageRecipe,
 	WORKOUT_TAXONOMY_BATCH,
 	workoutExerciseTaxonomyRecipe,
 } from "../../shared/taxonomy-recipes";
@@ -23,6 +28,48 @@ export const manifest = defineManifest({
 		event: { properties: [], entityProperties: ["kind"], sessionEntityProperties: ["startedAt"] },
 	},
 });
+
+type ExerciseLink = {
+	readonly id: string;
+	readonly name: string;
+	readonly role?: null | typeof exerciseTargetRoleSchema.Type;
+};
+
+/** Every link of an exercise whose inline read was cut at its page size, in name order. */
+const allLinks = <E, R>(
+	executeRyotql: (request: PluginExecutionRequest) => Effect.Effect<unknown, E, R>,
+	kind: "target" | "equipment",
+	exerciseId: string,
+	inline: {
+		readonly items: readonly ExerciseLink[];
+		readonly pageInfo: { readonly hasMore: boolean };
+	},
+) =>
+	Effect.gen(function* () {
+		if (!inline.pageInfo.hasMore) {
+			return inline.items;
+		}
+		const links: Array<ExerciseLink & { readonly relationshipId: string }> = [];
+		let after = "";
+		for (;;) {
+			const page = yield* executeRyotqlRecipe(
+				executeRyotql,
+				exerciseLinkPageRecipe({ kind, reference: { kind: "self" } }),
+				{ after, exerciseId },
+			);
+			links.push(...page.items);
+			const last = page.items.at(-1);
+			if (!page.pageInfo.hasMore || last === undefined) {
+				break;
+			}
+			after = last.relationshipId;
+		}
+		return links.sort(
+			(left, right) =>
+				left.name.localeCompare(right.name) ||
+				left.relationshipId.localeCompare(right.relationshipId),
+		);
+	});
 
 const contextMissing: AutomationPolicyResult = {
 	action: "reject",
@@ -50,7 +97,14 @@ export default defineAutomationPolicy({
 						{ exerciseIds: batch },
 					),
 			);
-			const taxonomy = new Map(read.flat().map((exercise) => [exercise.id, exercise]));
+			const taxonomy = new Map(
+				yield* Effect.forEach(read.flat(), (exercise) =>
+					Effect.all({
+						targets: allLinks(host.executeRyotql, "target", exercise.id, exercise.targets),
+						equipment: allLinks(host.executeRyotql, "equipment", exercise.id, exercise.equipment),
+					}).pipe(Effect.map((links) => [exercise.id, links] as const)),
+				),
+			);
 			const decide = (draft: (typeof created)[number]["draft"]): AutomationPolicyResult => {
 				const exercise = workoutEventExercise(automation, draft);
 				const exerciseKind = Schema.decodeUnknownResult(exerciseKindSchema)(
@@ -59,12 +113,6 @@ export default defineAutomationPolicy({
 				const links = taxonomy.get(draft.entityId);
 				if (exercise === undefined || exerciseKind._tag === "Failure" || links === undefined) {
 					return contextMissing;
-				}
-				if (links.targets.pageInfo.hasMore || links.equipment.pageInfo.hasMore) {
-					return {
-						action: "reject",
-						reason: catalogMessage("rejection.workout-exercise.taxonomy-capacity"),
-					};
 				}
 				return {
 					action: "transform",
@@ -75,8 +123,11 @@ export default defineAutomationPolicy({
 								remove: [],
 								set: {
 									exerciseKind: exerciseKind.success,
-									equipment: links.equipment.items.map(({ id }) => id),
-									targets: links.targets.items.map(({ id, role }) => ({ role, entityId: id })),
+									equipment: links.equipment.map(({ id }) => id),
+									targets: links.targets.map(({ id, role }) => ({
+										entityId: id,
+										role: role ?? null,
+									})),
 								},
 							},
 						},

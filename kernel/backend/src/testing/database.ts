@@ -1,6 +1,7 @@
 import { PgClient } from "@effect/sql-pg";
 import { Duration, Effect, Layer, Redacted, Schema } from "effect";
 
+import { sessionParameters } from "#platform/db/postgres";
 import {
 	databaseUrlFor,
 	decodeTestDatabaseRun,
@@ -98,7 +99,12 @@ export const testPgClientLayer = ({
 }: { readonly database?: string } & Omit<PgClient.PgPoolConfig, "url"> = {}) =>
 	Layer.unwrap(
 		Effect.map(database === undefined ? testDatabaseUrl : testDatabaseUrlFor(database), (url) =>
-			PgClient.layer({ idleTimeout: testPoolIdleTimeout, ...options, url: Redacted.make(url) }),
+			PgClient.layer({
+				idleTimeout: testPoolIdleTimeout,
+				startupParameters: sessionParameters,
+				...options,
+				url: Redacted.make(url),
+			}),
 		),
 	);
 

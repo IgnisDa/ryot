@@ -7,6 +7,7 @@ import {
 	PluginEntityEditor,
 	PluginEntityFold,
 	PluginEntityUserStatePolicy,
+	PluginProjectionKeys,
 	PluginRelationshipRetention,
 	PluginRelationshipUserWritePolicy,
 	PluginSignalAudiencePolicy,
@@ -52,6 +53,12 @@ const pluginIdField = { pluginId: Schema.NullOr(Schema.String) };
 export const DefinitionProjection = Schema.Struct({ propertiesSchema: AppSchema });
 export type DefinitionProjection = typeof DefinitionProjection.Type;
 
+export const DefinitionRelationshipProjection = Schema.Struct({
+	propertiesSchema: AppSchema,
+	keys: Schema.optional(PluginProjectionKeys),
+});
+export type DefinitionRelationshipProjection = typeof DefinitionRelationshipProjection.Type;
+
 export const EventSchemaDefinition = Schema.Struct({
 	...pluginIdField,
 	name: ManifestText,
@@ -87,10 +94,10 @@ export const RelationshipSchemaDefinition = Schema.Struct({
 	name: ManifestText,
 	slug: Schema.String,
 	propertiesSchema: AppSchema,
-	projection: Schema.optional(DefinitionProjection),
 	sourceEntitySchemaSlug: Schema.NullOr(Schema.String),
 	targetEntitySchemaSlug: Schema.NullOr(Schema.String),
 	retention: Schema.optional(PluginRelationshipRetention),
+	projection: Schema.optional(DefinitionRelationshipProjection),
 	userWritePolicy: Schema.optional(PluginRelationshipUserWritePolicy),
 });
 

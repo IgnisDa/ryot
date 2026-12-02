@@ -147,11 +147,10 @@ describe("media activity log", () => {
 					yield* run(
 						{
 							entry: {
-								timeSpent: 95,
 								kind: "complete",
 								entityId: "movie-1",
 								when: { kind: "now" },
-								consumedOn: [" Netflix "],
+								details: { timeSpent: 95, consumedOn: [" Netflix "] },
 							},
 						},
 						host,
@@ -171,6 +170,98 @@ describe("media activity log", () => {
 						},
 					},
 				});
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"records a playthrough's platform under its catalog name and remembers it with its store",
+		() =>
+			Effect.gen(function* () {
+				const { host } = recordingHost({
+					schemaSlug: "video-game",
+					settings: { platformsVideoGame: ["PC"], consumedOnVideoGame: ["Steam"] },
+				});
+				const result = yield* run(
+					{
+						entry: {
+							kind: "complete",
+							when: { kind: "now" },
+							entityId: "video-game-1",
+							details: {
+								platform: "ps5",
+								completionExtent: "mainStory",
+								consumedOn: ["PlayStation Store"],
+							},
+						},
+					},
+					host,
+				);
+				expect(result.changes).toEqual<unknown>({
+					settings: {
+						platformsVideoGame: ["PC", "PlayStation 5"],
+						consumedOnVideoGame: ["Steam", "PlayStation Store"],
+					},
+					events: {
+						changes: [
+							created(
+								"video-game-1",
+								"complete",
+								{
+									platform: "PlayStation 5",
+									completionExtent: "mainStory",
+									consumedOn: ["PlayStation Store"],
+								},
+								submittedAt,
+							),
+						],
+					},
+				});
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"records details on a dropped game and refuses details its record does not declare",
+		() =>
+			Effect.gen(function* () {
+				const game = recordingHost({
+					schemaSlug: "video-game",
+					settings: { platformsVideoGame: [] },
+				});
+				expect(
+					yield* creates(
+						{
+							entry: {
+								kind: "status",
+								status: "dropped",
+								entityId: "video-game-1",
+								details: { timeSpent: 90, platform: "PC" },
+							},
+						},
+						game.host,
+					),
+				).toEqual<unknown>([created("video-game-1", "dropped", { timeSpent: 90, platform: "PC" })]);
+				yield* rejects(
+					"OperationRejectedError",
+					{
+						kind: "status",
+						status: "dropped",
+						entityId: "video-game-1",
+						details: { completionExtent: "mainStory" },
+					},
+					game.host,
+				);
+				yield* rejects(
+					"OperationRejectedError",
+					{
+						kind: "complete",
+						entityId: "movie-1",
+						when: { kind: "now" },
+						details: { platform: "PC" },
+					},
+					recordingHost({ schemaSlug: "movie" }).host,
+				);
 			}),
 		testTimeout,
 	);
@@ -289,7 +380,7 @@ describe("media activity log", () => {
 								kind: "progress",
 								entityId: "book-1",
 								progressPercent: 40,
-								consumedOn: ["Kindle"],
+								details: { consumedOn: ["Kindle"] },
 							},
 						},
 						host,
@@ -477,9 +568,9 @@ describe("media activity log", () => {
 						entry: {
 							kind: "episodes",
 							episodeEntityIds: ids,
-							consumedOn: ["Disney+"],
 							when: { kind: "unknown" },
 							parentEntityId: "podcast-1",
+							details: { consumedOn: ["Disney+"] },
 						},
 					},
 					host,
@@ -595,7 +686,7 @@ describe("media activity log", () => {
 								kind: "complete",
 								entityId: "movie-1",
 								when: { kind: "now" },
-								consumedOn: [" Criterion "],
+								details: { consumedOn: [" Criterion "] },
 							},
 						},
 						host,
@@ -606,28 +697,23 @@ describe("media activity log", () => {
 	);
 
 	it.live(
-		"appends each new source in order, skipping known ones and stopping at the list limit",
+		"appends each new source in order, skipping known ones, however long the list is",
 		() =>
 			Effect.gen(function* () {
 				const entry = { kind: "complete", entityId: "movie-1", when: { kind: "now" } } as const;
 				expect(
 					yield* settingsPatch(
-						{ entry: { ...entry, consumedOn: ["Criterion", "netflix", "Mubi"] } },
+						{ entry: { ...entry, details: { consumedOn: ["Criterion", "netflix", "Mubi"] } } },
 						recordingHost({ schemaSlug: "movie", settings: { consumedOnMovie: ["Netflix"] } }).host,
 					),
 				).toEqual<unknown>({ consumedOnMovie: ["Netflix", "Criterion", "Mubi"] });
-				const nearlyFull = yield* settingsPatch(
-					{ entry: { ...entry, consumedOn: ["Criterion", "Mubi"] } },
-					recordingHost({
-						schemaSlug: "movie",
-						settings: {
-							consumedOnMovie: Array.from({ length: 29 }, (_, index) => `Source ${index}`),
-						},
-					}).host,
-				);
-				expect(nearlyFull?.["consumedOnMovie"]).toHaveLength(30);
-				expect(nearlyFull?.["consumedOnMovie"]).toContain("Criterion");
-				expect(nearlyFull?.["consumedOnMovie"]).not.toContain("Mubi");
+				const long = Array.from({ length: 40 }, (_, index) => `Source ${index}`);
+				expect(
+					yield* settingsPatch(
+						{ entry: { ...entry, details: { consumedOn: ["Criterion", "Mubi"] } } },
+						recordingHost({ schemaSlug: "movie", settings: { consumedOnMovie: long } }).host,
+					),
+				).toEqual<unknown>({ consumedOnMovie: [...long, "Criterion", "Mubi"] });
 			}),
 		testTimeout,
 	);
@@ -642,7 +728,7 @@ describe("media activity log", () => {
 							entry: {
 								kind: "progress",
 								entityId: "anime-1",
-								consumedOn: ["Crunchyroll"],
+								details: { consumedOn: ["Crunchyroll"] },
 								position: { position: 3, unit: "episodes" },
 							},
 						},
@@ -655,9 +741,9 @@ describe("media activity log", () => {
 							entry: {
 								kind: "episodes",
 								when: { kind: "now" },
-								consumedOn: ["Overcast"],
 								parentEntityId: "podcast-1",
 								episodeEntityIds: episodeIds(2),
+								details: { consumedOn: ["Overcast"] },
 							},
 						},
 						recordingHost({ schemaSlug: "podcast", settings: { consumedOnPodcast: ["Spotify"] } })
@@ -669,27 +755,27 @@ describe("media activity log", () => {
 	);
 
 	it.live(
-		"patches no settings for duplicates, a full list, no source, or a status entry",
+		"patches no settings for duplicates, no source, or a status entry",
 		() =>
 			Effect.gen(function* () {
-				const full = Array.from({ length: 30 }, (_, index) => `Source ${index}`);
 				const duplicate = recordingHost({
 					schemaSlug: "movie",
 					settings: { consumedOnMovie: ["Netflix"] },
 				});
-				const capped = recordingHost({ schemaSlug: "movie", settings: { consumedOnMovie: full } });
 				const bare = recordingHost({ schemaSlug: "movie", settings: { consumedOnMovie: [] } });
 				const entry = { kind: "complete", entityId: "movie-1", when: { kind: "now" } } as const;
 				expect([
-					yield* settingsPatch({ entry: { ...entry, consumedOn: ["nETflix"] } }, duplicate.host),
-					yield* settingsPatch({ entry: { ...entry, consumedOn: ["Criterion"] } }, capped.host),
+					yield* settingsPatch(
+						{ entry: { ...entry, details: { consumedOn: ["nETflix"] } } },
+						duplicate.host,
+					),
 					yield* settingsPatch({ entry }, bare.host),
 					yield* settingsPatch(
 						{ entry: { kind: "status", status: "backlog", entityId: "movie-1" } },
 						bare.host,
 					),
-				]).toEqual<unknown>([undefined, undefined, undefined, undefined]);
-				expect([duplicate.logs, capped.logs]).toEqual<unknown>([[], []]);
+				]).toEqual<unknown>([undefined, undefined, undefined]);
+				expect(duplicate.logs).toEqual<unknown>([]);
 			}),
 		testTimeout,
 	);
@@ -702,7 +788,7 @@ describe("media activity log", () => {
 					kind: "complete",
 					entityId: "movie-1",
 					when: { kind: "now" },
-					consumedOn: ["Criterion"],
+					details: { consumedOn: ["Criterion"] },
 				} as const;
 				for (const host of [
 					recordingHost({ failSettings: true, schemaSlug: "movie" }),

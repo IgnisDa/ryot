@@ -3,11 +3,11 @@ import type {
 	AuthoredSchemaText,
 } from "@ryot-app/contract/modules/plugins/manifest-text";
 import type { AppPropertyDefinition } from "@ryot-app/contract/schema/property-schema";
+import { staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { exerciseKinds } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";
 import { exerciseTargetRoles } from "../../shared/taxonomy";
-import { WORKOUT_TAXONOMY_LIMIT } from "../../shared/workout-taxonomy";
 
 const reference: AppPropertyDefinition<AuthoredSchemaText> = {
 	type: "string",
@@ -29,22 +29,22 @@ export const workoutExercisePropertiesSchema: AuthoredAppSchema = {
 		equipment: {
 			type: "array",
 			items: reference,
+			validation: { required: true },
 			description: "Frozen equipment identities",
 			label: catalogMessage("property.recorded-equipment"),
-			validation: { required: true, maxItems: WORKOUT_TAXONOMY_LIMIT },
 		},
 		exerciseKind: {
 			type: "enum",
 			validation: { required: true },
 			description: "Kind at recording",
+			choices: staticChoices(exerciseKinds),
 			label: catalogMessage("property.recorded-kind"),
-			choices: { kind: "static", values: exerciseKinds.map((value) => ({ value })) },
 		},
 		targets: {
 			type: "array",
+			validation: { required: true },
 			description: "Frozen targets and roles",
 			label: catalogMessage("property.recorded-targets"),
-			validation: { required: true, maxItems: WORKOUT_TAXONOMY_LIMIT },
 			items: {
 				type: "object",
 				unknownKeys: "strict",
@@ -56,7 +56,7 @@ export const workoutExercisePropertiesSchema: AuthoredAppSchema = {
 						type: "enum",
 						description: "Recorded target role",
 						label: catalogMessage("property.role"),
-						choices: { kind: "static", values: exerciseTargetRoles.map((value) => ({ value })) },
+						choices: staticChoices(exerciseTargetRoles),
 					},
 				},
 			},

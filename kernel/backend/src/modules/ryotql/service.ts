@@ -68,7 +68,6 @@ import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { Context, DateTime, Deferred, Effect, Layer, Match, Result, Schema } from "effect";
 
 import { DefinitionCatalog, pluginOwner } from "#modules/definitions/catalog";
-import { loadCatalogRelations } from "#modules/definitions/catalog-relations";
 import type { DefinitionReadContext } from "#modules/definitions/read-context";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
@@ -156,7 +155,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 								: sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`,
 						);
 						yield* transaction.execute(
-							sql`SELECT set_config('statement_timeout', ${timeoutMs.toString()}, true), set_config('jit', 'off', true), set_config('plan_cache_mode', 'force_custom_plan', true)`,
+							sql`SELECT set_config('statement_timeout', ${timeoutMs.toString()}, true), set_config('plan_cache_mode', 'force_custom_plan', true)`,
 						);
 						return yield* body(transaction);
 					}),
@@ -241,7 +240,6 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				document: ExpandedRyotQLDocument,
 				options: {
 					readonly execution: QueryExecution;
-					readonly relationsOwner: null | string;
 					readonly resultBytes: number | undefined;
 					readonly loadCatalog: Effect.Effect<ReadonlyArray<PluginBinding>, E, R>;
 				},
@@ -285,9 +283,9 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					if (!query) {
 						return yield* invalidQuery("Missing presentation query");
 					}
-					return yield* executeNamedQuery(scope, query, "items", transaction, budget, (names) =>
-						loadCatalogRelations(catalogs, options.relationsOwner, names),
-					).pipe(Effect.provideService(HmacSigner, signer));
+					return yield* executeNamedQuery(scope, query, "items", transaction, budget).pipe(
+						Effect.provideService(HmacSigner, signer),
+					);
 				});
 				const present = Effect.fnUntraced(function* (
 					result: RyotQLResult,
@@ -420,7 +418,6 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 							name,
 							transaction,
 							budget,
-							(names) => loadCatalogRelations(catalogs, options.relationsOwner, names),
 						).pipe(
 							Effect.provideService(HmacSigner, signer),
 							Effect.flatMap((result) =>
@@ -676,7 +673,6 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 						subjectAlias,
 						10000 - budget.rows,
 						transaction,
-						(names) => loadCatalogRelations(catalogs, scope.userId, names),
 					);
 					budget.rows += rows.length;
 					if (budget.rows > 10000) {
@@ -838,7 +834,6 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 							resultBytes,
 							execution: prepared.execution,
 							loadCatalog: scopePlugins(transaction, scope),
-							relationsOwner: scope.type === "user" ? scope.userId : null,
 						});
 						return { ...result, execution: prepared.execution };
 					}),
@@ -935,7 +930,6 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 						);
 						const result = yield* runDocument(transaction, prepared.scope, prepared.document, {
 							resultBytes,
-							relationsOwner: owner.userId,
 							execution: prepared.execution,
 							loadCatalog: scopePlugins(transaction, scope),
 						});

@@ -1,13 +1,20 @@
 import { expect } from "bun:test";
 
-import type { NamedQuery } from "@ryot-app/contract/modules/ryotql/authored";
+import type {
+	Join,
+	NamedQuery,
+	Predicate,
+	ScalarExpression,
+} from "@ryot-app/contract/modules/ryotql/authored";
 import {
+	aggregate,
 	and,
 	ascending,
 	castDate,
 	castNumber,
 	coalesce,
 	column,
+	concat,
 	count,
 	descending,
 	document,
@@ -15,11 +22,13 @@ import {
 	exists,
 	field,
 	first,
+	groupAscending,
 	gte,
 	join,
 	jsonPath,
 	literal,
 	lt,
+	measure,
 	rows,
 	sum,
 	table,
@@ -28,7 +37,7 @@ import { validateAuthoredFixture } from "@ryot-app/ryotql/fixture.test-support";
 import { assert } from "@ryot-app/testing/assert";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { planQuery, planScopes } from "./planner";
+import { deferredJoins, planQuery, planScopes } from "./planner";
 
 const execution = {
 	type: "user",
@@ -160,4 +169,54 @@ it("plans catalog fields referenced from nested correlated queries", () => {
 	const [child] = planned.children.values();
 	expect(child?.tables.get("event")?.fields).toEqual(new Set(["entityId", "projectionStatus"]));
 	expect(planned.tables.get("root")?.fields).toEqual(new Set(["id"]));
+});
+
+const rollup = table("rollup", "rollup");
+const item = table("entity", "item");
+const itemKey = column(rollup, "dimension2");
+const grouped = (input: {
+	readonly where?: Predicate;
+	readonly joins?: readonly [Join, ...Join[]];
+	readonly groupBy?: readonly ScalarExpression[];
+}) => {
+	const validated = validateAuthoredFixture(
+		document({
+			query: aggregate(rollup, {
+				limit: 10,
+				where: input.where,
+				orderBy: [groupAscending("g0")],
+				joins: input.joins ?? [join("left", item, eq(column(item, "id"), itemKey))],
+				measures: [measure("total", { function: "sum", expr: column(rollup, "measure1") })],
+				groupBy: (input.groupBy ?? [itemKey, column(item, "name")]).map((expr, index) =>
+					field(`g${index}`, expr),
+				),
+			}),
+		}),
+		execution,
+	);
+	assert(validated.value !== null, validated.error ?? "invalid document");
+	const query = validated.value.queries["query"];
+	assert(query?.output.type === "aggregate");
+	return deferredJoins({ ...query, output: query.output });
+};
+
+it("defers a left join matched on its full primary key by a group when only groups read it", () => {
+	expect(grouped({})).toEqual({
+		groups: new Set([1]),
+		joins: [{ alias: "item", keys: [{ group: 0, field: "id", value: itemKey }] }],
+	});
+	for (const input of [
+		{ joins: [join("inner", item, eq(column(item, "id"), itemKey))] as const },
+		{ joins: [join("left", item, eq(column(item, "name"), itemKey))] as const },
+		{ joins: [join("left", item, eq(column(item, "id"), column(rollup, "dimension1")))] as const },
+		{ where: eq(column(item, "name"), literal("Item")) },
+		{ groupBy: [itemKey, concat(column(item, "name"), column(rollup, "dimension1"))] },
+		{ groupBy: [itemKey] },
+		{
+			groupBy: [column(item, "name")],
+			joins: [join("left", item, eq(column(item, "id"), literal("item-1")))] as const,
+		},
+	]) {
+		expect(grouped(input)).toBeUndefined();
+	}
 });

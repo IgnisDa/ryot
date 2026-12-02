@@ -1,4 +1,5 @@
 import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { energyUnits, unitSystems } from "../../shared/workout-units";
@@ -31,6 +32,16 @@ export const fitnessUserSettingsSchema: AuthoredAppSchema = {
 			label: catalogMessage("property.weekly-workout-goal"),
 			hint: catalogMessage("property.weekly-workout-goal-hint"),
 			description: "Workouts you aim to complete each week; Home tracks progress",
+		},
+		unitSystem: {
+			position: 0,
+			type: "enum",
+			defaultValue: "metric",
+			validation: { required: true },
+			choices: staticChoices(unitSystems),
+			label: catalogMessage("property.display-units"),
+			description:
+				"Display weights and distances in metric or imperial units; storage stays metric",
 		},
 		normalRestTime: {
 			position: 1,
@@ -68,6 +79,16 @@ export const fitnessUserSettingsSchema: AuthoredAppSchema = {
 			hint: catalogMessage("property.prompt-for-rest-timer-hint"),
 			description: "Ask before starting a rest timer when a set is confirmed",
 		},
+		energyUnit: {
+			position: 8,
+			type: "enum",
+			defaultValue: "kcal",
+			validation: { required: true },
+			choices: staticChoices(energyUnits),
+			label: catalogMessage("property.energy-unit"),
+			hint: catalogMessage("property.energy-unit-hint"),
+			description: "Display energy in kcal or kJ; recorded energy stays in kcal",
+		},
 		startTimerForDurationExercises: {
 			position: 7,
 			type: "boolean",
@@ -76,26 +97,6 @@ export const fitnessUserSettingsSchema: AuthoredAppSchema = {
 			label: catalogMessage("property.use-duration-countdowns"),
 			hint: catalogMessage("property.use-duration-countdowns-hint"),
 			description: "Offer a countdown when a duration-based set has a planned duration",
-		},
-		unitSystem: {
-			position: 0,
-			type: "enum",
-			defaultValue: "metric",
-			validation: { required: true },
-			label: catalogMessage("property.display-units"),
-			choices: { kind: "static", values: unitSystems.map((value) => ({ value })) },
-			description:
-				"Display weights and distances in metric or imperial units; storage stays metric",
-		},
-		energyUnit: {
-			position: 8,
-			type: "enum",
-			defaultValue: "kcal",
-			validation: { required: true },
-			label: catalogMessage("property.energy-unit"),
-			hint: catalogMessage("property.energy-unit-hint"),
-			description: "Display energy in kcal or kJ; recorded energy stays in kcal",
-			choices: { kind: "static", values: energyUnits.map((value) => ({ value })) },
 		},
 	},
 };

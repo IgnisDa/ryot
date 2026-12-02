@@ -51,13 +51,20 @@ const orderedLast = (path: string) => ({
 	},
 });
 
+const routing = { foldEntitySubject: "exercise-1", foldSessionSubject: "workout-1" };
+
 const decodeRecord = (record: Readonly<Record<string, unknown>>) =>
-	bindRecipe(workoutRecordsRecipe, { exerciseId: "exercise-1" }).decode({
-		data: { records: rows([record], { limit: 1, hasMore: false, nextCursor: null }) },
+	bindRecipe(workoutRecordsRecipe, { exerciseIds: ["exercise-1"] }).decode({
+		data: {
+			records: rows([{ ...record, ...routing }], { limit: 1, hasMore: false, nextCursor: null }),
+		},
 	});
 describe("workout record recipes", () => {
 	it("pages one exercise's sets in the stable null-last record order", () => {
-		const records = bindRecipe(workoutRecordsRecipe, { after: "cursor", exerciseId: "exercise-2" });
+		const records = bindRecipe(workoutRecordsRecipe, {
+			after: "cursor",
+			exerciseIds: ["exercise-2"],
+		});
 		const recordsQuery = records.document.queries.records;
 		if (recordsQuery?.output.type !== "rows") {
 			throw new Error("Expected workout record rows query");
@@ -127,7 +134,9 @@ describe("workout record recipes", () => {
 		if (decoded._tag === "Failure") {
 			throw decoded.failure;
 		}
-		expect(decoded.success.items).toEqual<unknown>([workoutRecord({ distance: 0 })]);
+		expect(decoded.success.items).toEqual<unknown>([
+			{ ...workoutRecord({ distance: 0 }), ...routing },
+		]);
 		expect(decodeRecord(workoutRecord({ exerciseKind: "unsupported" }))._tag).toBe("Failure");
 	});
 });

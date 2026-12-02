@@ -3,20 +3,21 @@ import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validat
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { TimeZone } from "@ryot-app/contract/schema/time-zone";
 import { UserBootstrap } from "@ryot-app/kernel-backend/modules/accounts/provisioning/bootstrap";
-import { FoldRebuildJob } from "@ryot-app/kernel-backend/modules/derived-values/marks";
+import { FoldMarks } from "@ryot-app/kernel-backend/modules/derived-values/marks";
 import { IntegrationsRepository } from "@ryot-app/kernel-backend/modules/integrations/repository";
 import { AccountAdmission } from "@ryot-app/kernel-backend/modules/mutations/account-admission";
 import { AppConfig } from "@ryot-app/kernel-backend/platform/config/service";
 import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
-import { JobQueue } from "@ryot-app/kernel-backend/platform/jobs/queue";
 import { Clock, Effect, Schema } from "effect";
 
+import { analyzeLegacyTablesSql, deferBulkLoadSql, withBulkConnection } from "./bulk-load";
 import {
 	buildCollectionEntityMigrationSql,
 	buildCollectionToEntityRelationshipMigrationSql,
 	buildMonitoringCollectionMigrationSql,
 	buildOwnedCollectionOwnershipMigrationSql,
 	buildWatchlistBacklogMigrationSql,
+	requireValidMigratedCollections,
 } from "./collection-mapping";
 import { buildLegacyCustomMediaCopySql } from "./custom-media-copy-sql";
 import {
@@ -517,8 +518,10 @@ export const migrateLegacyTables = Effect.gen(function* () {
 		logReportRows(connection, reportSequence),
 	);
 
-	const legacyIntegrationProgressCache = yield* withReservedConnection((connection) =>
+	const legacyIntegrationProgressCache = yield* withBulkConnection((connection) =>
 		Effect.gen(function* () {
+			yield* connection.executeRaw(analyzeLegacyTablesSql, []);
+			yield* connection.executeRaw(deferBulkLoadSql, []);
 			yield* connection.executeRaw(buildLegacyPersonDuplicateMergeSql(), []);
 			yield* connection.executeRaw(buildLegacyCustomMediaCopySql(), []);
 			yield* connection.executeRaw(createLegacyDescriptionInputsSql, []);
@@ -565,6 +568,7 @@ export const migrateLegacyTables = Effect.gen(function* () {
 				[],
 			);
 			yield* connection.executeRaw(buildCollectionEntityMigrationSql(collectionEntitySchema), []);
+			yield* requireValidMigratedCollections(connection);
 			yield* connection.executeRaw(buildExerciseMigrationSql(resolvedExerciseTargets), []);
 			yield* connection.executeRaw(
 				buildExerciseTaxonomyMigrationSql({
@@ -762,7 +766,7 @@ export const migrateLegacyTables = Effect.gen(function* () {
 		scriptSlug: youtubeMusicScript.slug,
 		installationIds: mediaInstallations.map(({ installationId }) => installationId),
 	});
-	yield* withReservedConnection((connection) =>
+	yield* withBulkConnection((connection) =>
 		Effect.gen(function* () {
 			yield* connection.executeRaw(buildNotificationPlatformMigrationSql(), []);
 			yield* migrateWorkoutRecords(connection, {
@@ -786,21 +790,15 @@ export const migrateLegacyTables = Effect.gen(function* () {
 			);
 		}),
 	);
-	const jobs = yield* JobQueue.make;
+	const folds = yield* FoldMarks;
 	yield* session.transaction(
-		Effect.forEach(
+		folds.queueRebuilds(
 			enabledUserIds.flatMap(({ id }) =>
 				[mediaPluginId, fitnessPluginId].map((pluginId) => ({
 					userId: UserId.make(id),
 					pluginId: PluginId.make(pluginId),
 				})),
 			),
-			(payload) =>
-				jobs.enqueue(FoldRebuildJob, payload, {
-					userId: payload.userId,
-					key: `${payload.userId}:${payload.pluginId}`,
-				}),
-			{ discard: true },
 		),
 	);
 	reportSequence = yield* withReservedConnection((connection) =>

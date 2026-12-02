@@ -1,6 +1,10 @@
+import { foldRollupSlots } from "@ryot-app/contract/modules/events/folds";
+import { projectionKeyValues } from "@ryot-app/contract/modules/plugins/manifest";
 import { stampRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored";
-import { PluginId } from "@ryot-app/contract/schema/brands";
+import { PluginId, UserId } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { TimeZone } from "@ryot-app/contract/schema/time-zone";
+import { FoldMarks } from "@ryot-app/kernel-backend/modules/derived-values/marks";
 import { RyotQLService } from "@ryot-app/kernel-backend/modules/ryotql/service";
 import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
 import * as tables from "@ryot-app/kernel-backend/schema/tables/combined";
@@ -9,9 +13,12 @@ import { isolatedDatabaseLayer } from "@ryot-app/kernel-backend/testing/isolated
 import { seedPluginRevision } from "@ryot-app/kernel-backend/testing/plugin-revision";
 import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 import type { AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
-import { Effect, Layer, Result } from "effect";
+import { DateTime, Effect, Layer, Result } from "effect";
 
 import { mediaEntitySchemas } from "../manifest/schemas/entity";
+import { builtinRelationshipSchemas } from "../manifest/schemas/relationship";
+import type { ConsumptionContribution } from "../shared/consumption-projection";
+import { consumptionRollup, consumptionRollupRow } from "../shared/consumption-rollup";
 import {
 	librarySummaryKind,
 	librarySummaryProperties,
@@ -64,7 +71,7 @@ const seed = Effect.gen(function* () {
 						mergeIdentityProperties: [],
 						propertiesSchema: { fields: {} },
 						pluginRevisionId: "media-revision",
-						name: { key: schema.slug, namespace: "media" },
+						name: { namespace: "media", key: `entity-schema.${schema.slug}.name` },
 						occursAtProperties:
 							"occursAtProperties" in schema && schema.occursAtProperties
 								? [...schema.occursAtProperties]
@@ -97,7 +104,7 @@ const seed = Effect.gen(function* () {
 });
 
 export const mediaDatabaseLayer = (prefix: string) =>
-	Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)).pipe(
+	Layer.mergeAll(RyotQLService.layer, FoldMarks.layer, Layer.effectDiscard(seed)).pipe(
 		Layer.provideMerge(isolatedDatabaseLayer(prefix)),
 		Layer.provide(makeAppConfigLayer()),
 	);
@@ -176,11 +183,12 @@ export const insertEpisodicTitle = (
 		readonly season?: number;
 		readonly airingAt?: Date;
 	}>,
+	properties: Record<string, unknown> = {},
 ) =>
 	Effect.gen(function* () {
 		const seasons = [...new Set(items.map(({ season }) => season ?? 1))];
 		yield* insertEntities([
-			{ id: parent, slug: kind },
+			{ id: parent, slug: kind, properties },
 			...(kind === "show"
 				? seasons.map((season) => ({
 						slug: "show-season",
@@ -268,10 +276,12 @@ export const executeRecipe = <Success, Parameters extends AuthoredAppSchema>(
 	user: MediaUser,
 	recipe: Recipe<Success, Parameters>,
 	argumentsValue: Recipe.Arguments<Recipe<Success, Parameters>>,
+	pages?: { readonly [query: string]: { readonly limit: number; readonly after?: string } },
 ) =>
 	Effect.gen(function* () {
 		const service = yield* RyotQLService;
 		const response = yield* service.executeForUser(user, null, "plugin", {
+			...(pages === undefined ? {} : { pages }),
 			arguments: argumentsValue,
 			source: { kind: "inline", document: stampRyotQLDocument("media", recipe.document) },
 		});
@@ -283,6 +293,9 @@ const derivedValueKey = [
 	tables.derivedValue.kind,
 	tables.derivedValue.targetId,
 ];
+
+const libraryKeys = builtinRelationshipSchemas().find(({ slug }) => slug === "in-media-library")
+	?.projection?.keys;
 
 export const storeLibrarySummary = (
 	user: MediaUser,
@@ -297,6 +310,12 @@ export const storeLibrarySummary = (
 			subjectEntityId: entityId,
 			pluginRevisionId: "media-revision",
 		};
+		const { sortAt, filterKey } = projectionKeyValues(libraryKeys, value);
+		const keys = {
+			filterKey,
+			targetSchemaSlug: "in-media-library",
+			sortAt: sortAt === null ? null : DateTime.toDateUtc(DateTime.makeUnsafe(sortAt)),
+		};
 		yield* session.run((db) =>
 			Effect.all([
 				db
@@ -307,18 +326,20 @@ export const storeLibrarySummary = (
 					.insert(tables.derivedValue)
 					.values({
 						...row,
+						...keys,
 						value,
 						kind: "relationship",
 						targetId: linkId(user, entityId, "in-media-library"),
 					})
-					.onConflictDoUpdate({ set: { value }, target: derivedValueKey }),
+					.onConflictDoUpdate({ set: { value, ...keys }, target: derivedValueKey }),
 			]),
 		);
 	});
 
 /**
  * Marks the fold subject `entityId` as a background-lane write leaves it while its fold job is queued,
- * or as a failed job leaves it, keeping its stored summary.
+ * or as a failed job leaves it, keeping its stored summary; a title that never folded gets the row the
+ * first such write creates.
  */
 export const markLibrarySummary = (
 	user: MediaUser,
@@ -328,9 +349,36 @@ export const markLibrarySummary = (
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
 		yield* session.run((db) =>
-			db.execute(
-				`update derived_value set status = '${status}' where user_id = '${user}' and kind = 'subject' and target_id = '${entityId}'`,
-			),
+			db
+				.insert(tables.derivedValue)
+				.values({
+					status,
+					value: {},
+					userId: user,
+					kind: "subject",
+					targetId: entityId,
+					pluginId: mediaPluginId,
+					subjectEntityId: entityId,
+					pluginRevisionId: "media-revision",
+				})
+				.onConflictDoUpdate({ set: { status }, target: derivedValueKey }),
+		);
+	});
+
+/** Records an unfinished rebuild of the user's Media folds, or removes it. */
+export const recordLibraryRebuild = (user: MediaUser, status: null | "failed" | "pending") =>
+	Effect.gen(function* () {
+		const session = yield* DatabaseSession;
+		yield* session.run((db) =>
+			status === null
+				? db.execute(`delete from derived_rebuild where user_id = '${user}'`)
+				: db
+						.insert(tables.derivedRebuild)
+						.values({ status, userId: user, pluginId: mediaPluginId })
+						.onConflictDoUpdate({
+							set: { status },
+							target: [tables.derivedRebuild.userId, tables.derivedRebuild.pluginId],
+						}),
 		);
 	});
 
@@ -372,5 +420,69 @@ export const moveAiring = (
 					`update derived_value set value = value || jsonb_build_object('nextRelease', jsonb_build_object('${timed ? "instant" : "date"}', ${at}::text)) where user_id = '${input.user}' and kind = 'relationship' and target_id = '${target}'`,
 				),
 			]),
+		);
+	});
+
+/**
+ * Stores the `consumption` rollup row the fold returns with each contribution and resolves the days
+ * of timed rows in `timeZone`, the user's reporting time zone, as the kernel does.
+ */
+export const storeConsumptionRollups = (input: {
+	readonly userId: string;
+	readonly pluginId: string;
+	readonly timeZone: TimeZone;
+	readonly rows: ReadonlyArray<{
+		readonly eventId: string;
+		readonly entityId: string;
+		readonly subjectEntityId: string;
+		readonly entitySchemaSlug: string;
+		readonly contribution: typeof ConsumptionContribution.Type;
+	}>;
+}) =>
+	Effect.gen(function* () {
+		const session = yield* DatabaseSession;
+		const marks = yield* FoldMarks;
+		yield* session.run((db) =>
+			db.insert(tables.derivedRollup).values(
+				input.rows.map((row) => {
+					const slots = foldRollupSlots(
+						consumptionRollup,
+						consumptionRollupRow(row.contribution, row),
+					);
+					return {
+						userId: input.userId,
+						targetId: row.eventId,
+						pluginId: input.pluginId,
+						rollup: consumptionRollup.slug,
+						subjectEntityId: row.subjectEntityId,
+						at: slots.at === null ? null : new Date(slots.at),
+						day: slots.date === null ? null : new Date(`${slots.date}T00:00:00.000Z`),
+						...Object.fromEntries(
+							slots.measures.map((value, index) => [`measure${index + 1}`, value]),
+						),
+						...Object.fromEntries(
+							slots.dimensions.map((value, index) => [`dimension${index + 1}`, value]),
+						),
+					};
+				}),
+			),
+		);
+		yield* session.transaction(marks.resolveTimeZone(UserId.make(input.userId), input.timeZone));
+	});
+
+/** Changes the user's reporting time zone and resolves their fold times in it, as saving preferences does. */
+export const setReportingTimeZone = (user: MediaUser, timeZone: TimeZone) =>
+	Effect.gen(function* () {
+		const session = yield* DatabaseSession;
+		const marks = yield* FoldMarks;
+		yield* session.transaction(
+			Effect.andThen(
+				session.run((db) =>
+					db.execute(
+						`update "user" set preferences = preferences || jsonb_build_object('reportingTimeZone', '${timeZone}') where id = '${user}'`,
+					),
+				),
+				marks.resolveTimeZone(UserId.make(user), timeZone),
+			),
 		);
 	});

@@ -111,6 +111,14 @@ to each user-owned link, such as a library item's status.
   properties.
 - The [fold](/plugins/reference/execution#folds) of the link's source entity returns the values.
 - RyotQL reads them through `relationship.projection` and `relationship.projectionStatus`.
+- Set `keys: { filter, sort }` to list links by their projection without reading every value. `filter`
+  names an `enum` output field with static choices of at most 256 characters, or a `string` field with
+  `validation.maxLength` of at most 256; `sort` names a different `datetime` field. RyotQL's
+  `relationshipProjection` table exposes them as `filterKey` and `sortKey` next to `value`,
+  `subjectEntityId`, `relationshipSchemaSlug` and `relationshipSchemaPluginId`. Filter by plugin,
+  schema and `filterKey`, then order by `sortKey` and `subjectEntityId` descending to page by index. A
+  value without the field matches no filter and sorts last, and changing the keys rebuilds the
+  projections.
 
 ## Client entry
 

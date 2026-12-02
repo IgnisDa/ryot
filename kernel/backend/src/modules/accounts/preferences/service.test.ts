@@ -35,7 +35,7 @@ class FakeAuthSettings extends Context.Service<
 	FakeAuthSettings,
 	{
 		readonly imageUpdates: Effect.Effect<ReadonlyArray<{ image: string; userId: UserId }>>;
-		readonly refreshZones: Effect.Effect<ReadonlyArray<{ userId: UserId; timeZone: TimeZone }>>;
+		readonly resolvedZones: Effect.Effect<ReadonlyArray<{ userId: UserId; timeZone: TimeZone }>>;
 		readonly preferenceUpdates: Effect.Effect<
 			ReadonlyArray<{ userId: UserId; preferences: UserPreferencesPatch }>
 		>;
@@ -54,7 +54,7 @@ const serviceLayer = () =>
 						const imageUpdates = yield* Ref.make<ReadonlyArray<{ image: string; userId: UserId }>>(
 							[],
 						);
-						const refreshZones = yield* Ref.make<
+						const resolvedZones = yield* Ref.make<
 							ReadonlyArray<{ userId: UserId; timeZone: TimeZone }>
 						>([]);
 						return Context.make(
@@ -69,13 +69,13 @@ const serviceLayer = () =>
 							Context.add(
 								FoldMarks,
 								partialFake<FoldMarks["Service"]>({
-									resolveRefreshes: (userId: UserId, timeZone: TimeZone) =>
-										Ref.update(refreshZones, (all) => [...all, { userId, timeZone }]),
+									resolveTimeZone: (userId: UserId, timeZone: TimeZone) =>
+										Ref.update(resolvedZones, (all) => [...all, { userId, timeZone }]),
 								}),
 							),
 							Context.add(FakeAuthSettings, {
 								imageUpdates: Ref.get(imageUpdates),
-								refreshZones: Ref.get(refreshZones),
+								resolvedZones: Ref.get(resolvedZones),
 								preferenceUpdates: Ref.get(preferenceUpdates),
 							}),
 						);
@@ -88,7 +88,7 @@ const serviceLayer = () =>
 
 layer(serviceLayer())((test) => {
 	test.effect(
-		"writes an explicit reporting time zone and resolves the user's fold refresh times in it",
+		"writes an explicit reporting time zone and resolves the user's fold times in it",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* UserSettingsService;
@@ -101,7 +101,7 @@ layer(serviceLayer())((test) => {
 					{ userId: user.id, preferences: { reportingTimeZone: timeZone } },
 					{ userId: user.id, preferences: { weekStart: 1 } },
 				]);
-				expect(yield* settings.refreshZones).toEqual([{ timeZone, userId: user.id }]);
+				expect(yield* settings.resolvedZones).toEqual([{ timeZone, userId: user.id }]);
 			}),
 		testTimeout,
 	);

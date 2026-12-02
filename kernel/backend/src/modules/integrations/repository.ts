@@ -16,7 +16,6 @@ import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle
 import { Context, Effect, Layer } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
-import { PluginRevisionActivation } from "#modules/plugins/packages/revision-activation";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
@@ -664,10 +663,3 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(AuthRepository.layer));
 }
-
-export const IntegrationPluginRevisionActivationLive = Layer.effect(
-	PluginRevisionActivation,
-	Effect.map(IntegrationsRepository, (repository) => ({
-		activated: repository.refreshClientProviderSpecificsForPlugin,
-	})),
-);

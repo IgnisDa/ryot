@@ -37,8 +37,6 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { eq as dbEq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 
-import { DefinitionCatalog } from "#modules/definitions/catalog";
-import { loadCatalogRelations, withCatalogRelations } from "#modules/definitions/catalog-relations";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { seedKernelDefinitions } from "#modules/definitions/test-support";
 import { PluginRepository } from "#modules/plugins/packages/repository";
@@ -294,22 +292,13 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						{ owner: null, id: "kernel-event" },
 					],
 				});
-				const savedViews = Effect.fn(function* (userId: string) {
-					const relations = yield* loadCatalogRelations(
-						yield* DefinitionCatalog,
-						userId,
-						new Set(["user_saved_view_effective"]),
-					);
-					return yield* session.run((db) =>
+				const savedViews = (userId: string) =>
+					session.run((db) =>
 						db.execute<{ id: string; slug: string; plugin_id: null | string }>(
-							withCatalogRelations(
-								relations,
-								sql`select id, slug, plugin_id from user_saved_view_effective`,
-							),
+							sql`select id, slug, plugin_id from user_saved_view_effective where user_id = ${userId}`,
 							"objects",
 						),
 					);
-				});
 				const ownerViews = yield* savedViews(owner);
 				const unicodeViews = yield* savedViews(unicodeUser);
 				const views = [...ownerViews, ...unicodeViews]

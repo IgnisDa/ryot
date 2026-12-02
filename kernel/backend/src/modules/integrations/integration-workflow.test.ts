@@ -17,7 +17,6 @@ import { Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { ChangeSets } from "#modules/changes/service";
-import { DefinitionCatalog, type UserCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { IngestionCaptures } from "#modules/imports/capture-service";
 import { IngestionExecution } from "#modules/imports/execution-service";
@@ -33,6 +32,7 @@ import {
 } from "#modules/imports/integration-ingestion";
 import { ImportsRepository } from "#modules/imports/repository";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
+import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { ActivityBody } from "#platform/workflow/scope";
 import { makeWorkflowEngine, workflowAccountsTestLayer } from "#testing/effect";
@@ -79,9 +79,7 @@ const rootCase = (
 		const dependencies = Layer.mergeAll(
 			unusedDataImportServices,
 			Layer.mock(DefinitionRepository)({}),
-			Layer.mock(DefinitionCatalog)({
-				forUser: () => Effect.succeed(partialFake<UserCatalog>({ integrationProviders: [] })),
-			}),
+			Layer.mock(IntegrationProviderCatalog)({ findName: () => Effect.succeed(null) }),
 			Layer.mock(IngestionCaptures)({}),
 			mutationAdmissionTestLayer,
 			workflowAccountsTestLayer,

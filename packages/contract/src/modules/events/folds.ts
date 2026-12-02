@@ -4,15 +4,20 @@ import { EntityId, EventId, RelationshipId } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { CalendarDate } from "../analytics/reporting";
+import type { PluginFoldRollup } from "../plugins/manifest";
 import { EventChange } from "./mutations";
 
 export const FOLD_LIMITS = {
+	rollups: 4,
 	changes: 500,
 	runSubjects: 25,
 	inputChanges: 500,
+	rollupMeasures: 32,
+	rollupDimensions: 4,
 	valueBytes: 262_144,
 	requestEntities: 100,
 	inputBytes: 1_048_576,
+	rollupDimensionLength: 512,
 };
 
 /** The value of a subject that merged or restored into this one, with the IDs it holds and what they became. */
@@ -73,18 +78,53 @@ export const FoldRefresh = Schema.Union([
 ]);
 export type FoldRefresh = typeof FoldRefresh.Type;
 
+/**
+ * The reporting day a rollup row counts toward: `date` itself, the day of `instant` in the user's
+ * reporting time zone, or none, so the row counts only toward ranges without a start or end.
+ */
+export const FoldRollupBucket = Schema.NullOr(
+	Schema.Union([strictStruct({ date: CalendarDate }), strictStruct({ instant: IsoUtcString })]),
+);
+export type FoldRollupBucket = typeof FoldRollupBucket.Type;
+
+/**
+ * One event's row of a declared rollup, keyed by the declaration's dimension and measure names.
+ * `rollupDimensionLength` counts UTF-16 code units.
+ */
+export const FoldRollupRow = strictStruct({
+	bucket: FoldRollupBucket,
+	measures: Schema.Record(Schema.String, Schema.NullOr(Schema.Finite)),
+	dimensions: Schema.Record(
+		Schema.String,
+		Schema.NullOr(Schema.String.check(Schema.isMaxLength(FOLD_LIMITS.rollupDimensionLength))),
+	),
+});
+export type FoldRollupRow = typeof FoldRollupRow.Type;
+
+/** A rollup row as the kernel stores it: its bucket's instant or date, and its values in declaration order. */
+export const foldRollupSlots = (declaration: PluginFoldRollup, row: FoldRollupRow) => ({
+	date: row.bucket !== null && "date" in row.bucket ? row.bucket.date : null,
+	measures: declaration.measures.map(({ name }) => row.measures[name] ?? null),
+	at: row.bucket !== null && "instant" in row.bucket ? row.bucket.instant : null,
+	dimensions: declaration.dimensions.map(({ name }) => row.dimensions[name] ?? null),
+});
+
 /** What a fold derived for one subject, and when to fold it again with no change. */
 export const FoldResult = strictStruct({
 	value: JsonValue,
 	refresh: Schema.optionalKey(FoldRefresh),
 	changes: Schema.Array(EventChange).check(Schema.isMaxLength(FOLD_LIMITS.changes)),
-	events: Schema.Array(
-		strictStruct({ eventId: EventId, properties: Schema.Record(Schema.String, JsonValue) }),
-	),
 	relationships: Schema.Array(
 		strictStruct({
 			relationshipId: RelationshipId,
 			properties: Schema.Record(Schema.String, JsonValue),
+		}),
+	),
+	events: Schema.Array(
+		strictStruct({
+			eventId: EventId,
+			properties: Schema.Record(Schema.String, JsonValue),
+			rollups: Schema.optionalKey(Schema.Record(Schema.String, FoldRollupRow)),
 		}),
 	),
 });

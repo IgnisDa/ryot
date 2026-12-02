@@ -25,16 +25,12 @@ import { stableStringify } from "@ryot-app/ts-utils/json";
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { Cache, Context, Duration, Effect, Exit, Layer, Schema } from "effect";
 
-import {
-	type CatalogSandboxProvider,
-	DefinitionCatalog,
-	type UserPlugin,
-} from "#modules/definitions/catalog";
-import { userPluginQuery } from "#modules/definitions/catalog-relations";
+import { DefinitionCatalog, type UserPlugin } from "#modules/definitions/catalog";
 import { referenceWhere } from "#platform/db/definition-owner";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 import * as schema from "#schema/tables/combined";
+import { userSandboxProvider } from "#schema/user-catalog";
 
 import { PluginConfigRevisions } from "../configuration/revisions";
 import {
@@ -359,10 +355,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				userId: UserId,
 				packageId: PluginPackageId,
 			) {
-				const plugins = (yield* catalogs.userPlugins(userId)).filter(
-					(plugin) => plugin.packageId === packageId,
-				);
-				const userPlugin = userPluginQuery(plugins).as("user_plugin");
+				const userPlugin = schema.userPlugin;
 				const rows = yield* database.run((db) =>
 					db
 						.select({
@@ -375,7 +368,8 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 						.innerJoin(
 							schema.pluginInstallation,
 							eq(schema.pluginInstallation.id, userPlugin.installationId),
-						),
+						)
+						.where(and(eq(userPlugin.userId, userId), eq(userPlugin.packageId, packageId))),
 				);
 				const isQuarantined = (row: (typeof rows)[number]) =>
 					row.health === "incompatible" &&
@@ -443,13 +437,12 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				scriptId: SandboxScriptId,
 				executingUserId: null | UserId,
 			) {
-				const userPlugin = userPluginQuery(
+				const revisionIds =
 					executingUserId === null
 						? []
-						: (yield* catalogs.userPlugins(executingUserId)).filter(
-								({ isExecutable }) => isExecutable,
-							),
-				).as("user_plugin");
+						: (yield* catalogs.userPlugins(executingUserId)).flatMap(
+								({ isExecutable, activeRevisionId }) => (isExecutable ? [activeRevisionId] : []),
+							);
 				const [row] = yield* executingUserId === null
 					? database.run((db) =>
 							db
@@ -465,15 +458,13 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 					: database.run((db) =>
 							db
 								.select(storedScriptFields)
-								.from(userPlugin)
-								.innerJoin(
-									schema.sandboxScript,
+								.from(schema.sandboxScript)
+								.where(
 									and(
 										eq(schema.sandboxScript.id, scriptId),
-										eq(schema.sandboxScript.pluginRevisionId, userPlugin.activeRevisionId),
+										inArray(schema.sandboxScript.pluginRevisionId, revisionIds),
 									),
 								)
-								.innerJoin(schema.plugin, eq(schema.plugin.id, userPlugin.pluginId))
 								.limit(1),
 						);
 				return row ? { ...row, id: SandboxScriptId.make(row.id) } : null;
@@ -519,11 +510,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				);
 			});
 			const listPrivateCronSchedules = Effect.fn(function* () {
-				const userPlugin = userPluginQuery(
-					(yield* catalogs.listUserPlugins(sql`p.owner_user_id is not null`)).filter(
-						({ scope, isExecutable }) => scope === "user" && isExecutable,
-					),
-				).as("user_plugin");
+				const userPlugin = schema.userPlugin;
 				const rows = yield* database.run((db) =>
 					db
 						.select({
@@ -538,6 +525,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 							schema.pluginRevision,
 							eq(schema.pluginRevision.id, userPlugin.activeRevisionId),
 						)
+						.where(and(eq(userPlugin.scope, "user"), eq(userPlugin.isExecutable, true)))
 						.orderBy(asc(userPlugin.userId), asc(userPlugin.packageId)),
 				);
 				return rows.flatMap(({ crons, userId, ...row }) =>
@@ -548,11 +536,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				cronSlug: string;
 				installationId: string;
 			}) {
-				const userPlugin = userPluginQuery(
-					(yield* catalogs.listUserPlugins(sql`i.id = ${input.installationId}`)).filter(
-						({ scope, isExecutable }) => scope === "user" && isExecutable,
-					),
-				).as("user_plugin");
+				const userPlugin = schema.userPlugin;
 				const [row] = yield* database.run((db) =>
 					db
 						.select({
@@ -565,6 +549,13 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 						.innerJoin(
 							schema.pluginRevision,
 							eq(schema.pluginRevision.id, userPlugin.activeRevisionId),
+						)
+						.where(
+							and(
+								eq(userPlugin.installationId, input.installationId),
+								eq(userPlugin.scope, "user"),
+								eq(userPlugin.isExecutable, true),
+							),
 						)
 						.limit(1),
 				);
@@ -682,24 +673,23 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 					}),
 				);
 			});
-			const querySchemaProviders = Effect.fn(function* (
-				userId: UserId,
-				filter: (provider: CatalogSandboxProvider) => boolean = () => true,
-			) {
-				const { providers } = yield* catalogs.sandboxProviders(yield* catalogs.forUser(userId));
-				const rows = providers
-					.filter(filter)
-					.map((provider) => ({
-						id: provider.id,
-						slug: provider.slug,
-						name: provider.name,
-						pluginId: provider.pluginId,
-						createdAt: provider.createdAt,
-						updatedAt: provider.updatedAt,
-						pluginScope: provider.pluginScope,
-						information: provider.information,
-						rootEntitySchemaSlug: provider.rootEntitySchemaSlug,
-					}));
+			const querySchemaProviders = Effect.fn(function* (userId: UserId, filter: SQL | undefined) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({
+							id: userSandboxProvider.id,
+							slug: userSandboxProvider.slug,
+							name: userSandboxProvider.name,
+							pluginId: userSandboxProvider.pluginId,
+							createdAt: userSandboxProvider.createdAt,
+							updatedAt: userSandboxProvider.updatedAt,
+							pluginScope: userSandboxProvider.pluginScope,
+							information: userSandboxProvider.information,
+							rootEntitySchemaSlug: userSandboxProvider.rootEntitySchemaSlug,
+						})
+						.from(userSandboxProvider)
+						.where(and(eq(userSandboxProvider.userId, userId), filter)),
+				);
 				return rows
 					.map((row) => ({
 						provider: { ...row, id: SandboxProviderId.make(row.id) },
@@ -715,18 +705,23 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				userId: UserId,
 				id: SandboxProviderId,
 			) {
-				const [row] = yield* querySchemaProviders(userId, (provider) => provider.id === id);
+				const [row] = yield* querySchemaProviders(userId, eq(userSandboxProvider.id, id));
 				return row?.provider ?? null;
 			});
 			const findProviderAvailableToUserByReference = Effect.fn(function* (
 				userId: UserId,
 				reference: DeclarationReference,
 			) {
+				const pluginId = definitionOwnerPluginId(reference.owner);
+				if (pluginId === null) {
+					return null;
+				}
 				const [row] = yield* querySchemaProviders(
 					userId,
-					(provider) =>
-						provider.slug === reference.slug &&
-						provider.pluginId === definitionOwnerPluginId(reference.owner),
+					and(
+						eq(userSandboxProvider.slug, reference.slug),
+						eq(userSandboxProvider.pluginId, pluginId),
+					),
 				);
 				return row?.provider ?? null;
 			});
@@ -829,6 +824,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 							.select({
 								revisionId: schema.definitionProvider.pluginRevisionId,
 								scriptSlug: schema.definitionProviderOperation.scriptSlug,
+								optionsSchema: schema.definitionProviderOperation.optionsSchema,
 								rootEntitySchemaSlug: schema.definitionProvider.rootEntitySchemaSlug,
 							})
 							.from(schema.plugin)
@@ -874,14 +870,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 							reason: scriptSlug ? "script_unavailable" : "unsupported_operation",
 						});
 					}
-					return {
-						...script,
-						optionsSchema:
-							"searchOptionsSchema" in script.metadata &&
-							script.metadata.searchOptionsSchema !== undefined
-								? stampAppSchema(provider.pluginId, script.metadata.searchOptionsSchema)
-								: null,
-					};
+					return { ...script, optionsSchema: definition.optionsSchema };
 				});
 			const populatesEntitySchema = Effect.fn(function* (input: {
 				readonly userId: null | UserId;

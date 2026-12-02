@@ -4,6 +4,7 @@ import type {
 } from "@ryot-app/contract/modules/plugins/manifest-text";
 import { imagesField, videosField } from "@ryot-app/contract/schema/core";
 import type { AppPropertyDefinition } from "@ryot-app/contract/schema/property-schema";
+import { staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import {
 	exerciseForces,
@@ -46,41 +47,41 @@ export const exercisePropertiesSchema: AuthoredAppSchema = {
 	fields: {
 		videos: videosField("Demonstration videos for this exercise"),
 		images: imagesField("Cover and demonstration images for this exercise"),
+		kind: {
+			type: "enum",
+			immutable: true,
+			validation: { required: true },
+			choices: staticChoices(exerciseKinds),
+			label: catalogMessage("property.kind"),
+			description: "Which measurements are used to track sets of this exercise",
+		},
 		instructions: {
 			type: "array",
 			label: catalogMessage("property.instructions"),
 			description: "Step-by-step instructions for performing this exercise",
 			items: { type: "string", description: "Item", label: catalogMessage("property.item") },
 		},
-		kind: {
-			type: "enum",
-			immutable: true,
-			validation: { required: true },
-			label: catalogMessage("property.kind"),
-			description: "Which measurements are used to track sets of this exercise",
-			choices: { kind: "static", values: exerciseKinds.map((value) => ({ value })) },
-		},
 
 		force: {
 			type: "enum",
+			choices: staticChoices(exerciseForces),
 			label: catalogMessage("property.force"),
 			description: "Direction of force applied: pull, push, or static hold",
-			choices: { kind: "static", values: exerciseForces.map((value) => ({ value })) },
 		},
 
 		mechanic: {
 			type: "enum",
+			choices: staticChoices(exerciseMechanics),
 			label: catalogMessage("property.mechanic"),
-			choices: { kind: "static", values: exerciseMechanics.map((value) => ({ value })) },
 			description:
 				"Whether the exercise uses multiple joints (compound) or a single joint (isolation)",
 		},
 
 		level: {
 			type: "enum",
+			choices: staticChoices(exerciseLevels),
 			label: catalogMessage("property.level"),
 			description: "Recommended experience level: beginner, intermediate, or expert",
-			choices: { kind: "static", values: exerciseLevels.map((value) => ({ value })) },
 		},
 	},
 };
@@ -100,6 +101,12 @@ const workoutSetFields: Record<WorkoutSetField, AppPropertyDefinition<AuthoredSc
 		type: "datetime",
 		label: catalogMessage("property.rest-timer-started-at"),
 		description: "Date and time the rest timer was started after this set",
+	},
+	setLot: {
+		type: "enum",
+		choices: staticChoices(workoutSetLots),
+		label: catalogMessage("property.set-lot"),
+		description: "Set type: normal, warm_up, drop, or failure",
 	},
 	setOrder: {
 		type: "integer",
@@ -131,11 +138,12 @@ const workoutSetFields: Record<WorkoutSetField, AppPropertyDefinition<AuthoredSc
 		validation: { minimum: 0, maximum: 10 },
 		description: "Rate of perceived exertion from 0 (no effort) to 10 (maximal effort)",
 	},
-	setLot: {
+	exerciseKind: {
 		type: "enum",
-		label: catalogMessage("property.set-lot"),
-		description: "Set type: normal, warm_up, drop, or failure",
-		choices: { kind: "static", values: workoutSetLots.map((value) => ({ value })) },
+		validation: { required: true },
+		choices: staticChoices(exerciseKinds),
+		label: catalogMessage("property.exercise-kind"),
+		description: "Exercise kind this set was logged under",
 	},
 	duration: {
 		type: "number",
@@ -179,13 +187,6 @@ const workoutSetFields: Record<WorkoutSetField, AppPropertyDefinition<AuthoredSc
 		normalize: { round: { scale: workoutSetScales.pace } },
 		description: "Speed calculated as kilometers per second from canonical metric measurements",
 	},
-	exerciseKind: {
-		type: "enum",
-		validation: { required: true },
-		label: catalogMessage("property.exercise-kind"),
-		description: "Exercise kind this set was logged under",
-		choices: { kind: "static", values: exerciseKinds.map((value) => ({ value })) },
-	},
 	personalBests: {
 		type: "array",
 		validation: { required: true },
@@ -195,7 +196,7 @@ const workoutSetFields: Record<WorkoutSetField, AppPropertyDefinition<AuthoredSc
 			type: "enum",
 			description: "Item",
 			label: catalogMessage("property.item"),
-			choices: { kind: "static", values: personalBestTypes.map((value) => ({ value })) },
+			choices: staticChoices(personalBestTypes),
 		},
 	},
 };
@@ -340,6 +341,13 @@ const workoutTemplateSetProperties: Readonly<
 		validation: { minimum: 0, maximum: 10 },
 		description: "Planned rate of perceived exertion from 0 (no effort) to 10 (maximal effort)",
 	},
+	setLot: {
+		type: "enum",
+		validation: { required: true },
+		choices: staticChoices(workoutSetLots),
+		label: catalogMessage("property.set-lot"),
+		description: "Set type: normal, warm_up, drop, or failure",
+	},
 	weight: {
 		type: "number",
 		validation: { minimum: 0 },
@@ -360,13 +368,6 @@ const workoutTemplateSetProperties: Readonly<
 		label: catalogMessage("property.distance"),
 		normalize: { round: { scale: workoutSetScales.distance } },
 		description: "Distance planned for this set in kilometers (km)",
-	},
-	setLot: {
-		type: "enum",
-		validation: { required: true },
-		label: catalogMessage("property.set-lot"),
-		description: "Set type: normal, warm_up, drop, or failure",
-		choices: { kind: "static", values: workoutSetLots.map((value) => ({ value })) },
 	},
 };
 

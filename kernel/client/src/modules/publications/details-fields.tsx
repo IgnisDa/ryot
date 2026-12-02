@@ -17,7 +17,6 @@ export function PublicationDetailsFields(props: {
 				{(control) => (
 					<TextField
 						{...control}
-						maxLength={120}
 						value={props.title}
 						onChange={(event) => props.onTitleChange(event.target.value)}
 					/>

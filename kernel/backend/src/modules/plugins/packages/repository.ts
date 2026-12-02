@@ -1,6 +1,7 @@
 import { DbError } from "@ryot-app/contract/errors";
 import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import type { PluginRevisionClient } from "@ryot-app/contract/modules/plugins/schemas";
 import {
 	type PluginPackageId,
 	SandboxProviderId,
@@ -61,13 +62,17 @@ type PersistedScript = { readonly source: string } & Omit<NormalizedPluginScript
 const retainedScriptExecution = (now: Date) => sql<boolean>`(exists (
 	select 1 from ${schema.automationRun} r
 	where r.sandbox_script_id = ${schema.sandboxScript.id}
-	or (r.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
-		and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${now}))
+) or exists (
+	select 1 from ${schema.automationRun} r
+	where r.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
+	and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${now})
+) or exists (
+	select 1 from ${schema.sandboxWorkflowReference} w
+	where w.script_id = ${schema.sandboxScript.id}
 ) or exists (
 	select 1 from ${schema.sandboxWorkflowReference} w
 	join ${schema.sandboxScript} pinned on pinned.id = w.script_id
-	where w.script_id = ${schema.sandboxScript.id}
-	or pinned.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
+	where pinned.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
 ))`;
 
 type LoadedPluginRevision = PluginRevision & {
@@ -953,6 +958,33 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					return artifact;
 				},
 			);
+			const findRevisionClient = Effect.fn("PluginRepository.findRevisionClient")(function* (
+				pluginId: string,
+				contentHash: string,
+			) {
+				const [revision] = yield* database.run((db) =>
+					db
+						.select({
+							ownerId: schema.plugin.ownerId,
+							clientEntities: sql<
+								PluginRevisionClient["clientEntities"]
+							>`${schema.pluginRevision.client} -> 'entities'`,
+							assistantStarters: sql<
+								PluginRevisionClient["assistantStarters"]
+							>`${schema.pluginRevision.client} -> 'assistantStarters'`,
+						})
+						.from(schema.pluginRevision)
+						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginRevision.pluginId))
+						.where(
+							and(
+								eq(schema.pluginRevision.pluginId, pluginId),
+								eq(schema.pluginRevision.contentHash, contentHash),
+							),
+						)
+						.limit(1),
+				);
+				return revision ?? null;
+			});
 			const findClientArtifactForSource = Effect.fn("PluginRepository.findClientArtifactForSource")(
 				function* (input: { readonly pluginId: string; readonly contentHash: string }) {
 					const [revision] = yield* database.run((db) =>
@@ -1514,6 +1546,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				tryLockIngestion,
 				findByContentHash,
 				listPrivateForUser,
+				findRevisionClient,
 				lockIngestionShared,
 				persistKernelScript,
 				hasEntityReferences,

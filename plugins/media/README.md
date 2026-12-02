@@ -113,8 +113,11 @@ Games use `video-game-to-video-game` from original to derivative. IGDB `version_
 precedence over `parent_game`; Bundle edges are omitted. Reverse lookups page outgoing groups
 through durable continuations and reconcile authoritatively only after complete coverage.
 Incoming groups remain authoritative. Overview rails group derivatives by relationship kind;
-bounded ordering favors ports/remakes/remasters over mods/DLC. Game type is shown unless Main Game.
-Time-to-beat fields may be absent; only platform names are guaranteed across providers.
+their first page favors ports/remakes/remasters over mods/DLC, and a longer list opens a paged
+view of every derivative. Game type is shown unless Main Game.
+Time-to-beat fields may be absent and share the completion extents' keys; only platform names are
+guaranteed across providers. `shared/game-platforms.ts` owns platform names and aliases. Providers,
+operations and the `media.consumption` policy write its spelling; other names are kept as written.
 
 ### Groups
 
@@ -158,8 +161,11 @@ explicit library-membership scope.
 
 Cross-schema home recipes live in `shared/`; `manifest/query-recipes.ts` owns saved-view data sources.
 
-- `lifecycle-list-recipes.ts` lists library media by current state and recent activity, with the
-  library summary's next-up episode and flat progress.
+- `lifecycle-list-recipes.ts` lists library media by stored state and recent activity, with the
+  library summary's next-up episode and flat progress. A title lists once it has folded; the list
+  reports how many library titles it cannot show yet because their first fold is pending or failed,
+  and whether a rebuild of the Media folds is running, during which that count is only a lower
+  bound. The home screen shows that as one note above its rails.
 - `discovery-recipes.ts` selects suggestions from the latest completion that still has suggestions
   and interleaves the latest per-schema trending ranks. Both exclude known NSFW entries.
 - Collection recommendations (`collectionPages.recommendations`) rank every title that collection
@@ -170,7 +176,7 @@ Cross-schema home recipes live in `shared/`; `manifest/query-recipes.ts` owns sa
 - `upcoming-recipes.ts` feeds the home Upcoming rail from four sources: unwatched regular show and
   podcast episodes of in-progress, caught-up or monitored titles; anime airings after the latest
   watched episode for in-progress or monitored anime; and monitored, incomplete flat releases
-  (anime premieres included). States come from the library summary. Dates use server-local today through the typed `daysAhead` argument in the account reporting
+  (anime premieres included). States come from the stored library summary, so a title that has not folded follows only through monitoring. Dates use server-local today through the typed `daysAhead` argument in the account reporting
   timezone; anime airings use that civil-midnight instant window, excluding the
   provider's UTC-midnight premiere entry that the release source already lists. Undated items
   never appear, and stored dates are shown without waiting on provider freshness. Each source
@@ -254,10 +260,11 @@ remain separate identities even when their names match catalog genres.
 
 `allowNsfw` is an installation preference; entity language is kernel-owned. The user settings also
 hold one "Where you consume" list per builtin media type (`consumedOnBook` through
-`consumedOnVisualNovel`, mapped from schema slugs in `shared/consumed-on-settings.ts`): at most 30
-sources of at most 100 characters, seeded with per-type defaults. The Log activity sheet suggests
+`consumedOnVisualNovel`, mapped from schema slugs in `shared/remembered-lists.ts`), seeded with
+per-type defaults; logging appends each new value. The Log activity sheet suggests
 the list for the item's type first, then the item's own history and recent sources (each element of
-stored `consumedOn` arrays), ignoring case. Images contain remote
+stored `consumedOn` arrays), ignoring case. For games these are storefronts; `platformsVideoGame`
+holds the user's platforms, suggested after the ones the game was released on. Images contain remote
 URLs or managed keys plus a declared purpose. Provider artwork may include language and sized
 renditions. Translation writes a separate primary artwork field. Canonical image lists stay
 independent of the user's content language.
@@ -532,25 +539,30 @@ clears the link in the same write. The composer's **About** select lists the 20 
 the chosen subject and resets when the subject changes. When a finished completion opens the
 composer, the select waits for that background log to settle and then chooses the newest completion
 unless the user chose already. `shared/review-link-recipes.ts` resolves links for a timeline in
-queries of at most 100 event IDs: review rows say what they are about in the schema's activity
+queries of at most 100 event IDs, paging the reviews that name them: review rows say what they are about in the schema's activity
 vocabulary ("About your watch on Nov 3, 2026"), and consumption rows a review names show a
 **Reviewed** badge that opens that review. Show and podcast watch days aggregate completions, so the
 activity recipe starts from the newest 100 reviews naming a watch-day completion and attaches each
-named completion to its watch day by day, episode and source.
+named completion to its watch day by day, episode and source; more such reviews mark the activity
+partial, deferring to History.
 
 `media-activity-log` writes one logged activity for a builtin media item: a completion, progress
 (percent for flat media, a cumulative `position` in episodes for anime and possibly fractional
 chapters or volumes for manga), a backlog/on-hold/dropped status,
-or completions for up to 500 show or podcast episodes of one parent. Completions and progress keep
+or completions for up to 500 show or podcast episodes of one parent, the events one change set may
+write; the Log activity sheet sends a longer backfill as consecutive submissions. Completions and progress keep
 an optional `startedOn`; episode batches carry no start or time spent. Dates must satisfy
 `startedOn ≤ finishedOn ≤ submittedAt`; "now" and unknown dates use `submittedAt`. Picked dates are
 day-only by default and keep their `calendarDate`; **Add time** switches the sheet to local date and
 time inputs in the user's time zone, and a timed entry writes an exact instant without
 `calendarDate`. Time spent is entered as hours and minutes with the UI SDK `DurationField`. The operation reads
 only and returns one change set: every event create, keyed by `<eventSchemaSlug>:<entityId>`, and a
-settings patch that appends each trimmed source of an entry to the settings list of the item's type
-(a show or podcast for episodes) unless a case-insensitive match exists, stopping when the list holds
-30; status entries never patch settings. The kernel commits the change set atomically under the
+settings patch that appends each trimmed source and the platform of an entry to the settings lists of
+the item's type (a show or podcast for episodes) unless a case-insensitive match exists, stopping when
+a list holds 30. Sources, time spent, platform and completion extent travel as `details`;
+`shared/activity-details.ts` declares each with the events and media types that record it, and the
+manifest, log and edit operations, inherited completion facts and analytics derive from it. A detail
+the record does not declare is refused; episode batches take only sources. The kernel commits the change set atomically under the
 submission's idempotency key, so a retried submission writes nothing twice and a policy rejection of
 any event rejects the whole log with the policy's message. A settings read that fails or returns a
 malformed list is logged and leaves settings unpatched. It is protected in demo sessions. The header and the empty activity tab open
@@ -761,21 +773,23 @@ entityProperties }` over its history schemas. `entityProperties` names what the 
 `airingAt`, `publishDate` and `episodeNumber`. An episode with a parent session belongs to the parent's
 fold, and a sessionless special to its own.
 
-`backend/media-fold.sandbox.ts` reads the subject, its history and, for a Show or Podcast, its required
-episodes through the static recipes in `backend/fold/recipes.ts`, routing events with
-`foldSubjectEventPredicate`. `backend/fold/history.ts` derives automatic completions and
+`backend/media-fold.sandbox.ts` reads, once per run and for all its subjects, the subjects, their
+library links and summaries, and for replaying subjects their histories (packed into pages by event
+count) and, where the replay judges a coverage completion, a Show's or Podcast's required episodes,
+through the static recipes in `backend/fold/recipes.ts`, routing events with
+`foldSubjectEventPredicate`; incremental reads stay per subject. `backend/fold/history.ts` derives automatic completions and
 `backend/fold/consumption.ts` allocates consumption contributions. Each run returns the completions to
-change, one contribution per consumption event, the library summary of each `in-media-library` link,
-and the fold's value.
+change, one contribution per consumption event with its `consumption` rollup row, the library summary
+of each `in-media-library` link, and the fold's value.
 
 **Library summary.** It holds the lifecycle state, release date and latest activity, and for a Show or
 Podcast its aired, upcoming, completed and in-progress regular-episode counts, next-up episode and
 next release (the instant, else the date, of its first upcoming regular episode). The fold returns that
 release as its refresh time, so the title refolds when the episode arrives. `librarySummary` in
-`shared/library-summary.ts` is the one reader: lists, cards and Upcoming read the stored summary once
-the title has folded, even while `pending` or `failed`, and compute it live only for a title that never
-folded or is outside the library. Browse and signal schedules read only the stored summary, since a
-schedule cannot read the clock.
+`shared/library-summary.ts` is the one reader. Lists, Upcoming, browse and signal schedules read only
+the stored summary, even while `pending` or `failed`; the `in-media-library` projection declares
+`lifecycleState` and `lastActivityAt` as its keys, so library lists filter and page by index. Title
+presentations also compute it live for a title that never folded or is outside the library.
 
 **Coverage completions.** The fold replays history in order, resetting coverage at each cycle boundary.
 A new Show or Podcast completion needs a terminal production status (`Ended`, `Canceled` or
@@ -808,7 +822,8 @@ request holds at most 100 entities, so sync batches are capped at 100 items.
 reads the whole history; `backend/fold/incremental.ts` handles a change list without it:
 
 - Each touched title or episode replays from the latest unsourced completion before its earliest
-  change, plus touched source runs in full. On an Anime or Manga a changed completion decides whether
+  change, plus touched source runs in full. A game replays its whole history, because a completion
+  closes only its platform's run. On an Anime or Manga a changed completion decides whether
   earlier progress completes, so that replay starts at the previous explicit completion.
 - A Show or Podcast replays in full unless the change is an append (every changed event created after
   every existing consumption event) that cannot complete it. An append can only restore a `waiting`
@@ -865,7 +880,9 @@ Progress, completion, independent item, dropped and on-hold events carry these f
 | `progressPages`    | Finite nonnegative cumulative pages, on Book/Comic Book progress or status events. Exclusive with percent and positional progress. No rounding or conversion to percent on submission.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `progressPercent`  | Source-supported percent in `(0, 100]`, retained without decimal rounding. Exclusive with page/episode/chapter quantities. Missing denominator does not establish an absolute amount.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `position`         | `MediaPosition`: `{ unit: "episodes" \| "chapters" \| "volumes", position: number, volume?: number }`, on Anime/Manga events. On progress, dropped and on-hold it is the cumulative consumed-through position: Anime in integer episodes, Manga in chapters or volumes, either of which may be fractional. On `item-complete` it is required and identifies one independent item, never a quantity; Manga items may be chapters or volumes. On `list-state` it is the snapshot position, and on reviews the reviewed item. Optional `volume` is chapter context only, valid only with chapters, and contributes no volume quantity. |
-| `consumedOn`       | Optional array of 1 to 10 sources, each 1 to 100 trimmed characters and unique ignoring case; absent when there are none. Operations accept `null` in an edit patch to remove it. `shared/consumed-on.ts` owns the schema.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `consumedOn`       | Optional array of one or more sources, each nonblank after trimming and unique ignoring case; absent when there are none. Operations accept `null` in an edit patch to remove it. `shared/consumed-on.ts` owns the schema.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `platform`         | Optional, games only: the hardware of one playthrough, on progress, completion, dropped and on-hold events, nonblank text in its catalog spelling. Part of the run's identity.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `completionExtent` | Optional, game completions only: `mainStory`, `mainAndExtras` or `completionist`. Never inferred, so an automatic completion carries none.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `timeSpent`        | Finite nonnegative cumulative minutes in this run, including on progress. Original manual time is recorded evidence. Empty means unknown; explicit zero is known.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `calendarDate`     | Valid `YYYY-MM-DD` date-only evidence within one day of the UTC date of `occurredAt`. Keep this calendar day in every reporting timezone. Never use it in hourly activity.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `dateUnknown`      | `true` means no reliable consumption date. Cannot coexist with `calendarDate`. The row's `occurredAt` is then only a deterministic ordering timestamp.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -907,7 +924,7 @@ must use the target's unit/property mapping. Automatic completions must supply r
 they cannot recapture current providers. A create carrying `sourceRun` must supply its basis, including
 an explicitly unavailable total. Historical restore/migration supplies these facts directly.
 
-Progress-derived completions copy their source's basis, calendar date, time spent, sources, and source run;
+Progress-derived completions copy their source's basis, calendar date, source run and inherited details;
 coverage-derived parent completions have only the parent episode basis and closing date evidence. Each
 occurrence carries a `key` fixed when it is created from its source event; the completion stores it as
 `completionKey`, which identifies derived output. Editing a completion makes it explicit, and deleting
@@ -940,6 +957,9 @@ A local run's unit is fixed by its first cumulative position; a position in anot
 run. The plan retains that first position's basis, and an observation without a position (such as
 the completion closing a volume run) is measured against it, so it estimates the remaining volumes
 rather than the chapter total.
+Games may have an open run per platform. A platform's observation continues its run, else adopts the
+latest run without a platform, else starts one; an observation without a platform continues the latest
+run. A completion closes only its own run. A cross-save playthrough logged on two platforms is two runs.
 
 Recorded quantities take precedence over estimates through their last recorded high-water anchor.
 The positive increases in recorded amounts are attributed to their own observations. Lower or equal
@@ -977,26 +997,41 @@ filters contributions before aggregation on the source `calendarDate` or `occurr
 copies. The consumption policy keeps a `calendarDate` within one day of the UTC date of `occurredAt`,
 so each bounded period also pads its `occurredAt` scan by two days on either side of the
 start-inclusive, end-exclusive date window, which the event `(user, plugin, schema, occurred_at)`
-index serves. `shared/analytics-recipes.ts` builds static Analytics documents from these predicates.
-Client queries pass stable typed arguments from `reportingArguments(selection)`; execution binds
+index serves. Records and title activity read contributions this way.
+
+`shared/consumption-rollup.ts` declares the `consumption` rollup on every Media fold and builds its
+row from a contribution: the event's entity schema slug as `mediaType` and its own entity as
+`entityId`; per unit the `Known`, `Missing` and `Superseded` counts and the `Recorded` and `Estimated`
+amounts (zero without that unit); and `activeObservations`, `titleCompletions` and
+`episodeCompletions`. Its bucket follows attribution: date-only evidence counts on its date, an
+instant on its day in the reporting time zone, and unknown dates only in all-time totals. Summary
+types, active days and distinct titles, trends, hours and rankings sum these rows, filtering the
+period on their reporting day, so they read one stored row per contribution. Once folds have
+settled, their results equal the same computation over the events' contributions; while a subject's
+fold is pending or failed they show its last fold's numbers, which the processing note flags. `shared/analytics-recipes.ts` builds static Analytics documents from these predicates and
+rows. Client queries pass stable typed arguments from `reportingArguments(selection)`; execution binds
 the server clock and account reporting timezone to resolve windows and grouping expressions:
 
-- `mediaAnalyticsSummaryRecipe` is one document: processing from the projection status of consumption
-  events, the undated count from `dateUnknown` source rows, and per period the per-media-type measures with distinct titles and active days, global
+- `mediaAnalyticsSummaryRecipe` is one document: processing from the fold backlog of the titles whose
+  consumption it covers, the undated count from `dateUnknown` source rows, and per period the per-media-type measures with distinct titles and active days, global
   active days, and per-type reviews (rated count and average, on the review's own date, for Media
   entities only). Previous-period queries remain in the document; their predicates disable them
   without comparison, for all-time ranges, and for daily consistency reads. The summary and trend decoders read the bound selection from a plugin projection and
   expose `previous: null` when no comparison period applies, while an enabled empty comparison
   retains its empty report. Processing is pending
-  while any consumption event's subject is pending and failed when its fold failed.
-- `mediaAnalyticsTrendRecipe` groups by one local calendar bucket per row (date-only evidence keeps
-  its UTC calendar date) for the current and optional previous period, optionally for one media type.
+  while the fold of a title with consumption in scope, or an unfinished rebuild of the Media folds, is
+  pending, and failed when one failed. A title's activity reads its processing the same way.
+- `mediaAnalyticsTrendRecipe` groups by the calendar bucket of each row's reporting day for the
+  current and optional previous period, optionally for one media type.
   The contract's bucket limit bounds rows, so there is no client windowing. The daily heatmap reuses
   it with day grouping over at most the last 366 days of the period.
-- `mediaAnalyticsHoursRecipe` groups exact instants by local hour. Rankings are one grouped aggregate
-  of period contributions per title, paged with a grouped cursor; records page source rows with
-  cursors. Rows carry the media type slug and message labels from the entity and event definitions;
-  the client renders those labels in the active locale.
+- `mediaAnalyticsHoursRecipe` groups timed rows by local hour. Rankings are one grouped aggregate
+  of period rows per title, paged with a grouped cursor, that reads title names only for the page it
+  returns; a ranked title whose entity no longer exists has no name until its fold settles and shows
+  as unavailable. Records page source rows with cursors. Rows carry the media type slug and its
+  message label: summary types and rankings read labels in a separate `mediaTypeLabels` query of the
+  plugin's entity schemas, while reviews and records join them per row through `mediaTypeJoin`, and
+  records also carry event schema labels. The client renders those labels in the active locale.
 
 Values are always shown; a pending or failed state adds a processing note. Analytics queries refresh
 on the kernel's projection page refresh when consumption processing settles.

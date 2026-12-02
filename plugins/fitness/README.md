@@ -44,9 +44,8 @@ The strict properties are:
 }
 ```
 
-Each array has at most 100 items. `policy.workout-exercise` captures applicable effective
-taxonomy links on creation, reading its batch's exercises 100 per query, and rejects overflow
-rather than truncating; it allows updates, whose
+`policy.workout-exercise` captures applicable effective taxonomy links on creation, reading its
+batch's exercises 100 per query and paging the links of any exercise with more than 100; it allows updates, whose
 immutability the kernel event group enforces. Replacing an occurrence's exercise deletes its anchor
 and creates a new one so the replacement's taxonomy is captured, recreating its kept sets with their
 original times; position-only moves update it. All target/equipment IDs are declared `entity-id` references, so ordinary backup
@@ -91,7 +90,7 @@ plugin `reference` remains part of the cache key. Root cursors and limits use re
 
 | Recipe                             | Additional input                           | Result                                                                           | Named queries |
 | ---------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------- | ------------- |
-| `fitnessAnalyticsTotalsRecipe`     | optional `filterId`/`filterKind`           | Counts, entered measurements, derived metrics, missing-data and processing state | 4             |
+| `fitnessAnalyticsTotalsRecipe`     | optional `filterId`/`filterKind`           | Counts, entered measurements, derived metrics, missing-data and processing state | 5             |
 | `fitnessAnalyticsTrendRecipe`      | `metric`, optional `filterId`/`filterKind` | Sparse buckets with observations, known values and processing state              | 3             |
 | `fitnessWorkoutStartsByHourRecipe` | optional `filterId`/`filterKind`           | 24 reporting-timezone bins of workout starts                                     | 1             |
 | `historicalFitnessRankingRecipe`   | `kind`, optional `filterId`/`filterKind`   | 100-row cursor page of retained-taxonomy counts and weighted sets                | 3             |
@@ -115,12 +114,14 @@ from the server clock and calendar boundaries, coarsen to the bucket limit, and 
 which preserves the first page's requested selection in cursor arguments. Drills use each result's
 resolved selection, and charts use its execution time zone.
 
-Processing state is one `"ready" | "pending" | "failed"` value from the shared RyotQL recipe helpers.
-Analytics totals and derived trend buckets count the projection status of the sets they already
-aggregate, so the state describes that period or bucket; workout cards and set rows read it from
-that workout's sets. Values that exist are always shown; pending or failed state adds a note and
-never hides them. Screens show one note from the processing query, which reads the projection status of
-the user's `workout-set` events, narrowed to one workout or exercise on its screen. Queries refresh on
+Processing state is one `"ready" | "pending" | "failed"` value from the shared RyotQL recipe helpers,
+which read the fold backlog: a set is processing while the fold of its exercise, or an unfinished
+rebuild of the Fitness folds, is pending or has failed. Analytics totals read it for the exercises of
+the sets they aggregate and derived trend buckets for each set, so the state describes that period or
+bucket; workout cards read it for that workout's sets and set rows for their own set.
+Values that exist are always shown; pending or failed state adds a note and never hides them. Screens
+show one note from the processing query over the user's `workout-set` events, narrowed to one
+workout or exercise on its screen. Queries refresh on
 the kernel's projection page refresh when a fold job finishes.
 Set queries inner join each set's occurrence by user, plugin, session, exercise, order and recorded
 kind; the kernel's unique anchor positions keep that join one-to-one, and taxonomy filters reuse the
@@ -394,8 +395,9 @@ belongs to the [kernel client](../../kernel/client/README.md#ios-live-activities
   every set; `backend/exercise-records.ts` updates from a change list instead, keeping the bests
   before the earliest change and reading only later sets whose candidate lies between the maximum
   there and the largest changed candidate (none when no changed set sets a best). It replays when an
-  added set's workout is missing. Both reads are static recipes in `shared/workout-record-recipes.ts`
-  routed by `foldSubjectEventPredicate`. A value stays visible while its revision is active; pending
+  added set's workout is missing. A run counts the sets of its replaying exercises and reads them
+  packed into pages. Both reads are static recipes in `shared/workout-record-recipes.ts` routed by
+  `foldSubjectEventPredicate`. A value stays visible while its revision is active; pending
   or failed status is shown until processing finishes.
 
 Domain recipes author static documents with typed flat parameters. Factories configure plugin

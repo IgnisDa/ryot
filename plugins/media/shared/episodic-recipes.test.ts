@@ -202,6 +202,9 @@ const decodeActivity = (
 			watchDays: aggregateRows(input.watchDays ?? [WATCH_DAY_ROW]),
 			totals: rows([
 				{
+					episodeTotal: 0,
+					watchedTotal: 0,
+					upcomingTotal: 0,
 					consumedAmount: 66,
 					historyEventCount: 0,
 					unknownAmountCount: 0,
@@ -611,6 +614,9 @@ describe("episodic media recipes", () => {
 					}),
 					totals: rows([
 						{
+							episodeTotal: 0,
+							watchedTotal: 0,
+							upcomingTotal: 0,
 							consumedAmount: 66,
 							completionCount: 1,
 							historyEventCount: 0,

@@ -1,4 +1,5 @@
 import { generateId } from "better-auth";
+import { sql } from "drizzle-orm";
 import { index, integer, jsonb, primaryKey, snakeCase, text } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
@@ -39,15 +40,17 @@ export const event = snakeCase.table(
 			table.userId,
 			table.entityId,
 			table.eventSchemaSlug,
-			table.occurredAt.desc(),
-			table.createdAt.desc(),
-			table.id.desc(),
+			table.occurredAt,
+			table.createdAt,
+			sql`${table.id} collate "C"`,
 		),
 		index("event_user_schema_occurred_at_idx").on(
 			table.userId,
 			table.eventSchemaPluginId,
 			table.eventSchemaSlug,
 			table.occurredAt,
+			table.createdAt,
+			sql`${table.id} collate "C"`,
 		),
 		index("event_user_session_entity_schema_idx").on(
 			table.userId,
@@ -58,9 +61,9 @@ export const event = snakeCase.table(
 		index("event_user_session_order_idx").on(
 			table.userId,
 			table.sessionEntityId,
-			table.occurredAt.desc(),
-			table.createdAt.desc(),
-			table.id.desc(),
+			table.occurredAt,
+			table.createdAt,
+			sql`${table.id} collate "C"`,
 		),
 	],
 );

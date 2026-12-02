@@ -7,6 +7,7 @@ export * from "@ryot-app/ryotql";
 export { JsonValue } from "@ryot-app/contract/schema/json";
 export { IsoDateString } from "@ryot-app/ryotql-recipes/codecs";
 export { withinPeriod } from "@ryot-app/ryotql-recipes/periods";
+export { rollupSource } from "@ryot-app/ryotql-recipes/rollups";
 export { librarySearchQuery } from "@ryot-app/ryotql-recipes/library-search";
 export { entityIdentitySelection } from "@ryot-app/ryotql-recipes/entity-identity";
 export {
@@ -19,17 +20,12 @@ export {
 	reportingTimeZone,
 } from "@ryot-app/ryotql/authoring";
 export {
-	type FoldDeclarations,
-	foldEventImageSelection,
-	foldSubjectEventPredicate,
-} from "@ryot-app/ryotql-recipes/fold-events";
-
-export {
 	eventIsAfter,
 	latestEventField,
 	eventOrderAscending,
 	eventOrderDescending,
 } from "@ryot-app/ryotql-recipes/event-expressions";
+
 export {
 	property,
 	propertyDate,
@@ -39,12 +35,11 @@ export {
 	propertyBoolean,
 } from "@ryot-app/ryotql-recipes/properties";
 export {
-	ProjectionProcessing,
-	projectionProcessing,
-	projectionStatusMeasures,
-	projectionProcessingState,
-} from "@ryot-app/ryotql-recipes/projection-status";
-
+	type FoldDeclarations,
+	foldEventImageSelection,
+	foldSubjectEventPredicate,
+	foldEventSubjectSelection,
+} from "@ryot-app/ryotql-recipes/fold-events";
 export type {
 	Join,
 	OrderBy,
@@ -57,7 +52,22 @@ export type {
 	FieldSelection,
 	ScalarExpression,
 	AggregateOrdering,
+	ParameterExpression,
 } from "@ryot-app/contract/modules/ryotql/authored";
+
+export {
+	foldedEvent,
+	foldedEvents,
+	eventProcessing,
+	type FoldRouting,
+	type FoldCoverage,
+	foldStatusMeasures,
+	ProjectionProcessing,
+	foldBacklogPredicate,
+	projectionProcessing,
+	projectionProcessingState,
+	projectionProcessingMeasures,
+} from "@ryot-app/ryotql-recipes/projection-status";
 
 export {
 	reportingWindow,

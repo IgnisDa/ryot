@@ -12,7 +12,9 @@ import {
 	showEpisodicKindConfig,
 } from "@ryot-app/media-plugin/shared/lifecycle-expressions";
 import {
+	type MediaActivityEntry,
 	type MediaActivityPatch,
+	type MediaActivityWhen,
 	MediaEventSnapshot,
 } from "@ryot-app/media-plugin/shared/media-activity-operations";
 import { randomUuid } from "@ryot-app/testing/random";
@@ -52,6 +54,11 @@ const readContext = (client: Parameters<typeof mediaReferenceForEntity>[0], enti
 		assertPresent(context, "Expected an activity log context");
 		return context;
 	});
+
+const finishedInJanuary = (day: string): MediaActivityWhen => ({
+	kind: "date",
+	finishedOn: `2026-01-${day}T12:00:00.000Z`,
+});
 
 const readEvents = (
 	client: Parameters<typeof mediaReferenceForEntity>[0],
@@ -135,11 +142,10 @@ describe("Media activity log operation", () => {
 					submittedAt,
 					submissionId: yield* randomUuid,
 					entry: {
-						timeSpent: 95,
 						kind: "complete",
 						when: { kind: "now" },
-						consumedOn: ["Cinema"],
 						entityId: now.entityId,
+						details: { timeSpent: 95, consumedOn: ["Cinema"] },
 					},
 				}),
 			).toEqual({ count: 1 });
@@ -201,7 +207,7 @@ describe("Media activity log operation", () => {
 				logMediaActivity(client, {
 					submittedAt: nowIso(),
 					submissionId: crypto.randomUUID(),
-					entry: { entityId, consumedOn, kind: "complete", when: { kind: "now" } },
+					entry: { entityId, kind: "complete", when: { kind: "now" }, details: { consumedOn } },
 				});
 			expect(yield* log(movie.entityId, ["Criterion Channel"])).toEqual({ count: 1 });
 			const afterFirst = yield* mediaSettings();
@@ -276,7 +282,12 @@ describe("Media activity log operation", () => {
 				logMediaActivity(client, {
 					submittedAt,
 					submissionId: crypto.randomUUID(),
-					entry: { entityId, consumedOn, kind: "complete", when: { finishedOn, kind: "date" } },
+					entry: {
+						entityId,
+						kind: "complete",
+						details: { consumedOn },
+						when: { finishedOn, kind: "date" },
+					},
 				});
 
 			yield* complete(first.entityId, ["Plex", "Emby"], "2026-01-01T12:00:00.000Z");
@@ -299,6 +310,75 @@ describe("Media activity log operation", () => {
 		}),
 	);
 
+	it.live("completes only the playthrough on the recorded platform", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const { entityId } = yield* createBuiltinMediaLifecycleFixture(client, {
+				entitySchemaSlug: "video-game",
+			});
+			const submittedAt = nowIso();
+			const log = (entry: MediaActivityEntry) =>
+				logMediaActivity(client, { entry, submittedAt, submissionId: crypto.randomUUID() });
+
+			yield* log({
+				entityId,
+				kind: "progress",
+				progressPercent: 30,
+				when: finishedInJanuary("01"),
+				details: { platform: "switch 2" },
+			});
+			yield* log({
+				entityId,
+				kind: "progress",
+				progressPercent: 60,
+				details: { platform: "PC" },
+				when: finishedInJanuary("02"),
+			});
+			yield* log({
+				entityId,
+				kind: "complete",
+				when: finishedInJanuary("03"),
+				details: { platform: "PC", completionExtent: "mainStory" },
+			});
+
+			const [completion] = yield* readEvents(client, entityId, "complete");
+			assertPresent(completion, "Expected the game completion");
+			expect(completion.properties).toMatchObject({
+				platform: "PC",
+				completionExtent: "mainStory",
+			});
+			const context = yield* readContext(client, entityId);
+			expect(context.state).toBe("complete");
+			expect(context.platforms).toEqual(["PC", "Nintendo Switch 2"]);
+			const { settings } = yield* findMediaPluginUserSettings(client);
+			expect(settings.platformsVideoGame).toEqual([
+				"PC",
+				"PlayStation 5",
+				"Xbox Series X|S",
+				"Nintendo Switch",
+				"Steam Deck",
+				"Nintendo Switch 2",
+			]);
+
+			yield* log({
+				entityId,
+				kind: "progress",
+				progressPercent: 100,
+				when: finishedInJanuary("04"),
+				details: { platform: "Nintendo Switch 2" },
+			});
+			const completions = yield* pollUntil(
+				"the automatic completion of the other playthrough",
+				readEvents(client, entityId, "complete").pipe(
+					Effect.map((events) => (events.length === 2 ? events : null)),
+				),
+			);
+			const other = completions.find(({ id }) => id !== completion.id);
+			expect(other?.properties).toMatchObject({ platform: "Nintendo Switch 2" });
+			expect(other?.properties).not.toHaveProperty("completionExtent");
+		}),
+	);
+
 	it.live("logs book progress as just started and as a percent", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
@@ -316,7 +396,12 @@ describe("Media activity log operation", () => {
 			yield* logMediaActivity(client, {
 				submittedAt,
 				submissionId: yield* randomUuid,
-				entry: { entityId, kind: "progress", progressPercent: 40, consumedOn: ["Kindle"] },
+				entry: {
+					entityId,
+					kind: "progress",
+					progressPercent: 40,
+					details: { consumedOn: ["Kindle"] },
+				},
 			});
 
 			const events = yield* readEvents(client, entityId, "progress");
@@ -467,7 +552,7 @@ describe("Media activity log operation", () => {
 					assertPresent(updated, "Expected the edited progress");
 					return updated;
 				});
-			const timed = yield* edit(logged, { timeSpent: 30 });
+			const timed = yield* edit(logged, { details: { timeSpent: 30 } });
 			expect(timed.properties).toMatchObject({
 				timeSpent: 30,
 				startedOn: "2026-01-08T00:00:00.000Z",
@@ -675,7 +760,7 @@ describe("Media activity log operation", () => {
 					kind: "episodes",
 					parentEntityId: showId,
 					when: { kind: "unknown" },
-					consumedOn: ["Plex", "Netflix"],
+					details: { consumedOn: ["Plex", "Netflix"] },
 					episodeEntityIds: [episodeId(1, 1), episodeId(1, 2)],
 				},
 			});
@@ -722,7 +807,7 @@ describe("Media activity log operation", () => {
 					when: { kind: "now" },
 					parentEntityId: podcastId,
 					episodeEntityIds: [first],
-					consumedOn: ["Pocket Casts"],
+					details: { consumedOn: ["Pocket Casts"] },
 				},
 			});
 

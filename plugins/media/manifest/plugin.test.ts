@@ -18,7 +18,7 @@ import { manifest as googleBooksSearchManifest } from "../backend/providers/book
 import { manifest as igdbSearchOptionsManifest } from "../backend/providers/video-game/igdb/search-options.sandbox";
 import { manifest as igdbSearchManifest } from "../backend/providers/video-game/igdb/search.sandbox";
 import { manifest as monitoringTargetsManifest } from "../backend/workflows/media-monitoring-targets.sandbox";
-import { consumedOnSettingKeys } from "../shared/consumed-on-settings";
+import { consumptionRollup } from "../shared/consumption-rollup";
 import {
 	isMediaChildEntitySchemaSlug,
 	mediaEntityEditors,
@@ -31,6 +31,7 @@ import {
 	mediaLibraryMemberEntitySchemaSlugs,
 } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
+import { consumedOnSettingKeys, platformSettingKeys } from "../shared/remembered-lists";
 import { mediaPlugin } from "./plugin";
 import { mediaSavedViews } from "./saved-views";
 
@@ -999,6 +1000,7 @@ const mediaFold = (
 	}>
 ) => ({
 	entityProperties,
+	rollups: [consumptionRollup],
 	scriptSlug: "fold.media-history",
 	eventSchemaSlugs: mediaFoldEventSchemaSlugs,
 });
@@ -1011,7 +1013,7 @@ const titleReads = (entitySchemaSlug: string, ...status: ReadonlyArray<string>) 
 	properties: [...status, "publishDate", "publishYear"],
 });
 
-it("folds media history on every library member schema, replaying on what the fold reads", () => {
+it("folds media history on every library member schema, replaying on what the fold reads and rolling up consumption", () => {
 	const folds = new Map(
 		mediaPlugin.entitySchemas.flatMap((schema) =>
 			"fold" in schema ? [[schema.slug, schema.fold] as const] : [],
@@ -1085,9 +1087,9 @@ it("edits credits from media, membership from groups, and children under a fixed
 	}
 });
 
-it("declares viewing country, upcoming controls, and one bounded where-you-consume list per media type", () => {
+it("declares viewing country, upcoming controls, and unbounded where-you-consume and platform lists", () => {
 	const fields = new Map(Object.entries(mediaPlugin.userSettingsSchema.fields));
-	const keys = Object.values(consumedOnSettingKeys);
+	const keys = [...Object.values(consumedOnSettingKeys), ...Object.values(platformSettingKeys)];
 	expect(sortBy([...fields.keys()], (key) => key)).toEqual(
 		sortBy(
 			["allowNsfw", "upcomingDaysAhead", "upcomingOnePerTitle", "viewingRegion", ...keys],
@@ -1124,16 +1126,17 @@ it("declares viewing country, upcoming controls, and one bounded where-you-consu
 			choice,
 		);
 	}
-	expect(new Set([...fields.values()].map(({ position }) => position)).size).toBe(15);
+	expect(new Set([...fields.values()].map(({ position }) => position)).size).toBe(16);
 	for (const key of keys) {
-		expect(fields.get(key)).toMatchObject({
-			type: "array",
-			validation: { maxItems: 30 },
-			items: { type: "string", validation: { maxLength: 100 } },
-		});
+		expect(fields.get(key)).toMatchObject({ type: "array", items: { type: "string" } });
+		expect(fields.get(key)).not.toHaveProperty("validation");
 	}
 	expect(fields.get("consumedOnVideoGame")).toMatchObject({
 		label: catalogMessage("user-setting.consumed-on.video-game"),
+		defaultValue: ["Steam", "PlayStation Store", "Xbox Store", "Nintendo eShop", "GOG", "Physical"],
+	});
+	expect(fields.get("platformsVideoGame")).toMatchObject({
+		label: catalogMessage("user-setting.platforms.video-game"),
 		defaultValue: ["PC", "PlayStation 5", "Xbox Series X|S", "Nintendo Switch", "Steam Deck"],
 	});
 	expect(fields.get("consumedOnMovie")).toMatchObject({

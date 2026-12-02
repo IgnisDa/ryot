@@ -7,7 +7,7 @@ import {
 	SubmissionEnvelope,
 } from "@ryot-app/plugin-kit/schema";
 
-import { ConsumedOn } from "./consumed-on";
+import { MediaActivityDetails, MediaActivityDetailsPatch } from "./activity-details";
 import { MediaPosition } from "./consumption";
 
 export const mediaActivityStatuses = ["backlog", "on_hold", "dropped"] as const;
@@ -15,8 +15,6 @@ export const mediaActivityStatuses = ["backlog", "on_hold", "dropped"] as const;
 export const MAX_ACTIVITY_EPISODES = 500;
 
 const MAX_ACTIVITY_DELETE_EVENTS = 500;
-
-const TimeSpent = Schema.Finite.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0)));
 
 const ProgressPercent = Schema.Finite.pipe(
 	Schema.check(Schema.isGreaterThan(0)),
@@ -41,16 +39,14 @@ export const MediaActivityEntry = Schema.Union([
 		when: MediaActivityWhen,
 		entityId: NonBlankString,
 		kind: Schema.Literal("complete"),
-		timeSpent: Schema.optional(TimeSpent),
-		consumedOn: Schema.optional(ConsumedOn),
+		details: Schema.optionalKey(MediaActivityDetails),
 	}),
 	Schema.Struct({
 		entityId: NonBlankString,
 		kind: Schema.Literal("progress"),
-		timeSpent: Schema.optional(TimeSpent),
-		consumedOn: Schema.optional(ConsumedOn),
 		when: Schema.optional(MediaActivityWhen),
 		position: Schema.optional(MediaPosition),
+		details: Schema.optionalKey(MediaActivityDetails),
 		progressPercent: Schema.optional(ProgressPercent),
 		progressPages: Schema.optional(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))),
 	}).pipe(
@@ -67,12 +63,15 @@ export const MediaActivityEntry = Schema.Union([
 		entityId: NonBlankString,
 		kind: Schema.Literal("status"),
 		status: Schema.Literals(mediaActivityStatuses),
+		details: Schema.optionalKey(MediaActivityDetails),
 	}),
 	Schema.Struct({
 		when: MediaActivityWhen,
 		parentEntityId: NonBlankString,
 		kind: Schema.Literal("episodes"),
-		consumedOn: Schema.optional(ConsumedOn),
+		details: Schema.optionalKey(
+			Schema.Struct({ consumedOn: MediaActivityDetails.fields.consumedOn }),
+		),
 		episodeEntityIds: Schema.Array(NonBlankString).pipe(
 			Schema.check(Schema.isMinLength(1)),
 			Schema.check(Schema.isMaxLength(MAX_ACTIVITY_EPISODES)),
@@ -145,8 +144,7 @@ export const MediaActivityPatch = Schema.Struct({
 	position: Schema.optional(MediaPosition),
 	when: Schema.optional(MediaActivityEditWhen),
 	episodeEntityId: Schema.optional(NonBlankString),
-	timeSpent: Schema.optional(Schema.NullOr(TimeSpent)),
-	consumedOn: Schema.optional(Schema.NullOr(ConsumedOn)),
+	details: Schema.optional(MediaActivityDetailsPatch),
 	progressPercent: Schema.optional(Schema.NullOr(ProgressPercent)),
 	progressPages: Schema.optional(
 		Schema.NullOr(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))),

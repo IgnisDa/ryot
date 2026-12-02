@@ -10,7 +10,7 @@ import type * as SqlConnection from "effect/sql/SqlConnection";
 import type { QualifiedSchema } from "./migration-resolution";
 import { insertAnomalyReport, insertReportRows } from "./shared";
 
-const batchSize = 500;
+const batchSize = 2000;
 const reportPhase = "workout sets -> event records";
 
 const WorkoutRecordRowSchema = Schema.Struct({

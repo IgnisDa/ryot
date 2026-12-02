@@ -1,6 +1,6 @@
 import type { Message } from "@ryot-app/i18n/message";
 import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
-import { Result, Schema, SchemaGetter } from "effect";
+import { DateTime, Option, Result, Schema, SchemaGetter } from "effect";
 
 import { PluginPackageId, SignalSchemaSlug } from "../../schema/brands";
 import { Entitlement } from "../../schema/entitlement";
@@ -18,6 +18,7 @@ import {
 	AutomationRetryPolicy,
 	AutomationSource,
 } from "../automations/lifecycle";
+import { FOLD_LIMITS } from "../events/folds";
 import { authoredBrowseFieldTexts, AuthoredEntitySchemaBrowse } from "../filters/browse";
 import { relationshipEnds } from "../relationships/orientation";
 import {
@@ -343,6 +344,39 @@ export const PluginProjection = strictStruct({ propertiesSchema: PluginAppSchema
 
 export type PluginProjection = Schema.Schema.Type<typeof PluginProjection>;
 
+/** Projection fields the kernel stores as typed columns, so lists filter and order links by them. */
+export const PluginProjectionKeys = strictStruct({
+	sort: Schema.NonEmptyString,
+	filter: Schema.NonEmptyString,
+});
+
+export type PluginProjectionKeys = Schema.Schema.Type<typeof PluginProjectionKeys>;
+
+/** The key columns stored with validated projection properties; an absent or invalid key is null. */
+export const projectionKeyValues = (
+	keys: undefined | PluginProjectionKeys,
+	properties: Readonly<Record<string, unknown>>,
+) => {
+	const text = (field: string | undefined) => {
+		const value = field === undefined ? undefined : properties[field];
+		return typeof value === "string" ? value : null;
+	};
+	return {
+		filterKey: text(keys?.filter),
+		sortAt: Option.getOrNull(
+			Option.map(
+				Schema.decodeUnknownOption(Schema.DateTimeUtcFromString)(text(keys?.sort)),
+				DateTime.formatIso,
+			),
+		),
+	};
+};
+
+const PluginRelationshipProjection = strictStruct({
+	propertiesSchema: PluginAppSchema,
+	keys: Schema.optional(PluginProjectionKeys),
+});
+
 export const PluginEventSchema = strictStruct({
 	name: ManifestText,
 	slug: pluginManifestSlug,
@@ -395,6 +429,42 @@ export const PluginEntityEditor = strictStruct({
 
 export type PluginEntityEditor = Schema.Schema.Type<typeof PluginEntityEditor>;
 
+const reservedRollupNames = ["at", "day", "rollup", "eventId", "pluginId", "subjectEntityId"];
+
+const PluginFoldRollupName = Schema.String.pipe(
+	Schema.check(
+		Schema.makeFilter(
+			(value) =>
+				(/^[a-z][A-Za-z0-9]*$/.test(value) && !reservedRollupNames.includes(value)) ||
+				`Expected a camelCase rollup field name other than ${reservedRollupNames.join(", ")}`,
+		),
+	),
+);
+
+/**
+ * Per-event rows a fold stores for aggregation. The order of `dimensions` and `measures` fixes the
+ * stored slot of each name, so reordering them changes what stored rows mean.
+ */
+export const PluginFoldRollup = strictStruct({
+	slug: pluginManifestSlug,
+	dimensions: Schema.Array(
+		strictStruct({ name: PluginFoldRollupName, type: Schema.Literals(["string", "entity"]) }),
+	).check(Schema.isMaxLength(FOLD_LIMITS.rollupDimensions)),
+	measures: Schema.Array(
+		strictStruct({ name: PluginFoldRollupName, type: Schema.Literals(["number", "count"]) }),
+	).check(Schema.isMinLength(1), Schema.isMaxLength(FOLD_LIMITS.rollupMeasures)),
+}).pipe(
+	Schema.check(
+		Schema.makeFilter(
+			({ measures, dimensions }) =>
+				new Set([...dimensions, ...measures].map(({ name }) => name)).size ===
+					dimensions.length + measures.length || "Expected distinct dimension and measure names",
+		),
+	),
+);
+
+export type PluginFoldRollup = Schema.Schema.Type<typeof PluginFoldRollup>;
+
 /**
  * `entityProperties` names the properties of the plugin's entities that the fold reads: of its
  * subjects, and of the entities and sessions its events are on. A change to one replays the subjects
@@ -408,6 +478,16 @@ export const PluginEntityFold = strictStruct({
 			entitySchemaSlug: pluginManifestSlug,
 			properties: Schema.NonEmptyArray(Schema.NonEmptyString),
 		}),
+	),
+	rollups: Schema.optional(
+		Schema.Array(PluginFoldRollup).check(
+			Schema.isMaxLength(FOLD_LIMITS.rollups),
+			Schema.makeFilter(
+				(rollups) =>
+					new Set(rollups.map(({ slug }) => slug)).size === rollups.length ||
+					"Expected distinct rollup slugs",
+			),
+		),
 	),
 });
 
@@ -445,10 +525,10 @@ export const PluginRelationshipSchema = strictStruct({
 	slug: pluginManifestSlug,
 	propertiesSchema: PluginAppSchema,
 	keyed: Schema.optional(Schema.Literal(true)),
-	projection: Schema.optional(PluginProjection),
 	sourceEntitySchemaSlug: Schema.NullOr(Schema.String),
 	targetEntitySchemaSlug: Schema.NullOr(Schema.String),
 	retention: Schema.optional(PluginRelationshipRetention),
+	projection: Schema.optional(PluginRelationshipProjection),
 	userWritePolicy: Schema.optional(PluginRelationshipUserWritePolicy),
 });
 

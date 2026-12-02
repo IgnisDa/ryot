@@ -7,6 +7,7 @@ import {
 	descending,
 	entitySchemaPredicate,
 	eq,
+	eventProcessing,
 	exists,
 	first,
 	isNotNull,
@@ -36,7 +37,7 @@ import { exerciseKindSchema } from "./exercise-kinds";
 import { workoutSetMetric, workoutSetVolume } from "./fitness-metrics";
 import { catalogMessage } from "./messages.generated";
 import { workoutSelection, workoutTemplateInclude } from "./query-recipes";
-import { PersonalBestSchema } from "./workout-records";
+import { fitnessFolds, PersonalBestSchema } from "./workout-records";
 import { WorkoutSetLotSchema } from "./workout-set";
 import type { WorkoutTaxonomy } from "./workout-taxonomy-recipes";
 import { DurationUnitSchema } from "./workout-units";
@@ -254,11 +255,17 @@ export const workoutDetailsSetsRecipe = (input: {
 					setOrder: selectedField(propertyNumber(set, "setOrder"), NullableNumber),
 					confirmedAt: selectedField(propertyDate(set, "confirmedAt"), nullableString),
 					exerciseKind: selectedField(propertyText(set, "exerciseKind"), exerciseKindSchema),
-					recordStatus: selectedField(column(set, "projectionStatus"), ProjectionProcessing),
 					setLot: selectedField(propertyText(set, "setLot"), Schema.NullOr(WorkoutSetLotSchema)),
 					personalBests: selectedField(
 						projectionProperty(set, "personalBests"),
 						Schema.NullOr(Schema.Array(PersonalBestSchema)),
+					),
+					recordStatus: selectedField(
+						eventProcessing(set, {
+							alias: "workoutSetBacklog",
+							routing: { folds: fitnessFolds, reference: input.reference },
+						}),
+						ProjectionProcessing,
 					),
 				},
 			}),

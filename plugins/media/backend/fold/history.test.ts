@@ -190,6 +190,27 @@ describe("media history fold", () => {
 	);
 
 	it.effect(
+		"copies the platform and time of progress onto its completion but never how much was finished",
+		() =>
+			Effect.gen(function* () {
+				const progress = event("progress-1", {
+					eventSchemaSlug: "progress",
+					properties: {
+						timeSpent: 600,
+						progressPercent: 100,
+						platform: "Steam Deck",
+						consumptionBasis: basis,
+						completionExtent: "completionist",
+					},
+				});
+				const [completion] = completions((yield* fold([progress])).events);
+				expect(completion?.properties).toMatchObject({ timeSpent: 600, platform: "Steam Deck" });
+				expect(completion?.properties).not.toHaveProperty("completionExtent");
+			}),
+		testTimeout,
+	);
+
+	it.effect(
 		"keeps a deleted automatic completion suppressed and an edited one explicit",
 		() =>
 			Effect.gen(function* () {

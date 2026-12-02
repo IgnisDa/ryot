@@ -70,10 +70,23 @@ inactive or removed plugins render `message.unavailable`.
 
 ## User plugin state
 
-`DefinitionCatalog` reads a user's installations, their plugins, and the configuration revisions they
-pin in one statement and derives listing, definition effectiveness, and executability in memory, so
-every writer, including backup restore and one-time migrations, is observed without triggers.
+`user_plugin` stores each user's resolved installations: listing, definition effectiveness,
+executability, and the configuration revision they run with. The `user_plugin_resolved` view is the
+rule. Statement triggers on `plugin_installation`, `plugin`, and `plugin_config_revision` refresh the
+affected rows through `ryot_refresh_user_plugin`, and deletes cascade, so every writer, including
+backup restore and one-time migrations, is observed. Boot refreshes and analyzes every row, which
+repairs stored rows when a release changes the rule or a schema migration, which runs without the
+triggers, changes their inputs. Account disablement is not stored; readers join
+`"user"`.
 Listed plugins include hidden and installing installations, but exclude incompatible ones.
+
+A refresh sees its own transaction's writes and those other transactions committed before it ran,
+not their uncommitted ones, so writers that change different inputs of one installation never run
+concurrently: installation writers hold the user's ingestion key exclusively, or the shared key
+while changing only the installation rows they update; system package writers hold the global key
+exclusively, and private package writers their owner's key. A new writer of these tables follows the
+same locking.
+
 Catalog operations resolve one `listPluginsAvailableToUser` snapshot and thread it through multi-row
 work rather than rereading different catalog states. `listOperationsAvailableToUser` combines one
 executable snapshot with a batched operation-script metadata read at its pinned revision IDs for the
@@ -83,6 +96,42 @@ each) because revision rows and their scripts never change. Executable lookups l
 operations, dependencies, name, and script hashes; listings additionally load the client section and
 artifact imports. Catalog changes publish a transactional
 `pg_notify` that clients use to refetch.
+
+## Client catalog
+
+The client catalog is the `plugin-client-catalog` recipe: small per-user installation rows, each
+naming its active revision's content hash, plus the user's catalog version. A revision's large
+client data (entity routes and presentations, assistant starters) is served by
+`GET /plugins/revisions/:pluginId/:contentHash/:clientBuild` with
+`private, max-age=31536000, immutable`, to users who can see the plugin: system plugins, or private
+plugins they own. Like the message catalogs, it is an HTTP read rather than catalog rows because it
+is immutable per-revision content, not per-user state, so a URL can cache it. The server ignores
+`clientBuild`; it scopes each cached body to the client build whose decoder accepted it, so a
+release that reshapes the payload never meets an old cached body. Clients fetch it once per server,
+plugin, and content hash.
+
+`GET /plugins/events` opens with `connected`, whose data is `{ version }`; `catalog-invalidated`
+follows each committed catalog change, including a completed backup restore. The version is an MD5
+over the user's `user_plugin`, `plugin_installation`, `saved_view`, and `saved_view_override` rows,
+which hold the catalog's per-user inputs; RyotQL exposes the same expression as
+`user.pluginCatalogVersion`. The hub registers a stream before reading its version, so a change
+committed during the read is still delivered. A client refetches on `connected` only when the
+version differs from the one its catalog was read with.
+
+## Catalog views
+
+The `user_*` views (`user_entity_schema`, `user_event_schema`, `user_relationship_schema`,
+`user_signal_schema`, `user_saved_view_effective`, `user_calendar_source_effective`,
+`user_import_source`, `user_integration_provider`, `user_sandbox_provider`, and
+`user_sandbox_provider_operation`) hold every user's effective catalog rows. Kernel definitions apply
+to every user, including disabled accounts; a plugin's definitions apply to the users who list it,
+from its active revision; executable declarations need an executable installation. Every user also
+gets the kernel `data-json` import source and integration provider. The views embed kernel constants
+and depend on table columns, so schema migrations run without them and the triggers above, and boot
+recreates them afterwards. `DefinitionCatalog` resolves the same definition rules in memory for
+TypeScript readers; `definitions/catalog.test.ts` keeps the two equal. Import sources, integration
+providers, and sandbox providers have no in-memory rule, and only the view computes built-in saved-view
+identities and revisions: readers of those query the views.
 
 ## Plugin artifacts and revision identity
 

@@ -14,6 +14,8 @@ export class PluginsApi extends Context.Service<PluginsApi>()(
 					api.run(scope, (client) => client.plugins.messages({ params: { locale } })),
 				invoke: (scope: ApiScope, request: ContractRequest<"plugins", "invoke">) =>
 					api.run(scope, (client) => client.plugins.invoke(request)),
+				revisionClient: (scope: ApiScope, request: ContractRequest<"plugins", "revisionClient">) =>
+					api.run(scope, (client) => client.plugins.revisionClient(request)),
 				saveUserSettings: (
 					scope: ApiScope,
 					request: ContractRequest<"plugins", "saveUserSettings">,

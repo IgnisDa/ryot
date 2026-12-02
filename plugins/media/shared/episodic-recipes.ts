@@ -477,6 +477,7 @@ export const episodicEpisodeProgressQuery = <const EpisodeFields extends Selecte
 	});
 };
 
+/** Reviews linked to watch days inline; more mark the activity partial and defer to History. */
 const WATCH_DAY_REVIEW_LIMIT = 100;
 
 type EpisodicWatchDayInput = {
@@ -972,7 +973,26 @@ export const mediaEpisodicRecipes = <
 						entityId(parent, input.entityId),
 					),
 					selection: {
-						...consumptionTotalsSelection(watchEvent, consumptionScope, "minutes"),
+						...consumptionTotalsSelection({
+							unit: "minutes",
+							event: watchEvent,
+							scope: consumptionScope,
+							reference: input.reference,
+						}),
+						...episodicScopedCoverageSelection({
+							parent,
+							alias: `${config.alias}Headline`,
+							scope: (episode) => {
+								const regular = episodicEpisodeQuery(
+									config.config,
+									parent,
+									episode,
+									`${config.alias}HeadlineScope`,
+									"any",
+								);
+								return { joins: regular.joins, where: regular.where };
+							},
+						}),
 						historyEventCount: selectedField(
 							count(
 								historyEvent,
@@ -1056,6 +1076,13 @@ export const mediaEpisodicRecipes = <
 					consumptionMissing: totals?.unknownAmountCount ?? 0,
 					events: events.sort(compareMediaActivityDescending),
 					consumptionProcessing: totals?.consumptionProcessing ?? "ready",
+					headline: {
+						watched: totals?.watchedTotal ?? 0,
+						total:
+							(totals?.episodeTotal ?? 0) + (totals?.upcomingTotal ?? 0) === 0
+								? undefined
+								: (totals?.episodeTotal ?? 0),
+					},
 					truncated:
 						coverage.pageInfo.hasMore ||
 						watchDays.pageInfo.hasMore ||
@@ -1063,6 +1090,7 @@ export const mediaEpisodicRecipes = <
 						seasonEvents.pageInfo.hasMore ||
 						episodeEvents.pageInfo.hasMore ||
 						episodeProgress.pageInfo.hasMore ||
+						watchDayReviews.pageInfo.hasMore ||
 						collectionEvents.pageInfo.hasMore,
 					hasMoreActivities:
 						(totals?.historyEventCount ?? 0) >
@@ -1077,6 +1105,7 @@ export const mediaEpisodicRecipes = <
 						seasonEvents.pageInfo.hasMore ||
 						episodeEvents.pageInfo.hasMore ||
 						episodeProgress.pageInfo.hasMore ||
+						watchDayReviews.pageInfo.hasMore ||
 						collectionEvents.pageInfo.hasMore,
 				});
 			},

@@ -33,7 +33,11 @@ import {
 	sumOf,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import type { AuthoredAppSchema, PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import {
+	type AuthoredAppSchema,
+	type PluginIdentityReference,
+	staticChoices,
+} from "@ryot-app/plugin-kit/schema";
 
 import { consumptionEventSlugs } from "./consumption-projection";
 import {
@@ -88,7 +92,7 @@ const activityParameterFields = {
 		type: "enum-array",
 		label: catalogMessage("query-parameter.media-types"),
 		description: "Restrict activity to these media types",
-		choices: { kind: "static", values: builtinMediaEntitySchemaSlugs.map((value) => ({ value })) },
+		choices: staticChoices(builtinMediaEntitySchemaSlugs),
 	},
 } as const;
 const activityParameters = parameters({ fields: activityParameterFields });

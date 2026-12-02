@@ -2,7 +2,7 @@ import { Result } from "@ryot-app/plugin-client-sdk/effect";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 
 import { podcastRecipes } from "../../../shared/podcast-recipes";
-import { rowsResult } from "../query-result-fixture";
+import { headlineTotals, rowsResult } from "../query-result-fixture";
 import { servedProviderName } from "../served-names";
 import { artworkSummaryFixture } from "../summary-fixture";
 
@@ -120,6 +120,7 @@ export const decodePodcastActivity = (
 				},
 				totals: rows([
 					{
+						...headlineTotals(input.coverage ?? [podcastCoverageRow]),
 						completionCount: 4,
 						historyEventCount: 0,
 						consumedAmount: 9150,

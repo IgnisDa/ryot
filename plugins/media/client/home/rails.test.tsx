@@ -57,6 +57,7 @@ const libraryData = (input: {
 	readonly show?: readonly unknown[];
 	readonly podcast?: readonly unknown[];
 }) => ({
+	processing: { titles: 0, rebuilding: false, state: "ready" as const },
 	flat: decodeRecipe(
 		bindRecipe(flatByLifecycleStateRecipe({ reference: { kind: "self" } }), {
 			limit: 20,

@@ -6,14 +6,19 @@ import {
 	type FoldEventImage,
 	FoldInput,
 	FoldOutput,
+	type FoldRun,
 	foldSubjects,
+	readFoldSubjects,
 } from "@ryot-app/plugin-backend-sdk/folds";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { executeRyotqlRecipe, foldSubjectRows } from "@ryot-app/plugin-backend-sdk/ryotql";
 
 import { exerciseKindSchema } from "../shared/exercise-kinds";
 import {
+	workoutRecordCountsRecipe,
+	workoutRecordPageSize,
 	workoutRecordRangeArguments,
 	workoutRecordRangeRecipe,
+	type WorkoutRecordSet,
 	workoutRecordsRecipe,
 	workoutStartsRecipe,
 } from "../shared/workout-record-recipes";
@@ -54,19 +59,41 @@ const setOf = Effect.fnUntraced(function* (image: FoldEventImage) {
 	};
 });
 
+const setsPage = (
+	host: ScriptHost,
+	exerciseIds: ReadonlyArray<string>,
+	after: string | undefined,
+) =>
+	executeRyotqlRecipe(
+		host.executeRyotql,
+		workoutRecordsRecipe,
+		{ exerciseIds },
+		{ pages: { records: { after } } },
+	);
+
+const loadSets = ({ replaying }: FoldRun<ExerciseRecordsValue>, host: ScriptHost) =>
+	Effect.gen(function* () {
+		const exerciseIds = replaying.map(({ subjectEntityId }) => subjectEntityId);
+		return yield* readFoldSubjects({
+			pageSize: workoutRecordPageSize,
+			loadPage: (ids, after) => setsPage(host, ids, after),
+			counts:
+				exerciseIds.length === 0
+					? []
+					: yield* executeRyotqlRecipe(host.executeRyotql, workoutRecordCountsRecipe, {
+							exerciseIds,
+						}),
+		});
+	});
+
+const replayed = (sets: ReadonlyArray<WorkoutRecordSet>) => {
+	const result = replayExerciseRecords(sets);
+	return { changes: [], relationships: [], value: result.value, events: result.events };
+};
+
 const replay = (exerciseId: string, host: ScriptHost) =>
-	readAllPages((after) =>
-		executeRyotqlRecipe(
-			host.executeRyotql,
-			workoutRecordsRecipe,
-			{ exerciseId },
-			{ pages: { records: { after } } },
-		),
-	).pipe(
-		Effect.map((sets) => {
-			const replayed = replayExerciseRecords(sets);
-			return { changes: [], relationships: [], value: replayed.value, events: replayed.events };
-		}),
+	readAllPages((after) => setsPage(host, [exerciseId], after)).pipe(
+		Effect.map((sets) => replayed(foldSubjectRows([exerciseId], sets).get(exerciseId) ?? [])),
 	);
 
 export default defineScript({
@@ -74,8 +101,10 @@ export default defineScript({
 	input: FoldInput,
 	output: FoldOutput,
 	run: foldSubjects({
+		load: loadSets,
 		value: ExerciseRecordsValue,
-		replay: ({ subjectEntityId }, host) => replay(subjectEntityId, host),
+		replay: ({ subjectEntityId }, _host, sets) =>
+			Effect.succeed(replayed(sets.get(subjectEntityId) ?? [])),
 		update: ({ value, changes, subjectEntityId }, host) =>
 			Effect.gen(function* () {
 				const { added, retracted } = foldChangeImages(changes);

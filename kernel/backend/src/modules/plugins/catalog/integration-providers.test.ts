@@ -3,6 +3,7 @@ import { describe, expect } from "bun:test";
 import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import { PluginId, PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
 import { testPluginPackageId } from "@ryot-app/contract/testing";
+import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { assert } from "@ryot-app/testing/assert";
 import { arrayContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
@@ -119,6 +120,29 @@ describe("revision-backed integration providers", () => {
 					assert(resolved?.script);
 					expect(resolved.script.pluginRevisionId).toBe(first.revisionId);
 					expect(resolved.provider.configContext.ownerUserId).toBe(owner);
+				}),
+			testTimeout,
+		);
+	});
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
+			"names the kernel data-json provider and the caller's own plugin providers",
+			() =>
+				Effect.gen(function* () {
+					const installed = yield* installRevisionPackage(packageWithProviders("notes"), owner);
+					const other = yield* installRevisionPackage(
+						packageWithProviders("notes"),
+						UserId.make("recipient"),
+					);
+					const catalog = yield* IntegrationProviderCatalog.make;
+					expect(yield* catalog.findName(owner, "data-json", null)).toEqual(
+						kernelMessage("definition.integration-provider.data-json.name"),
+					);
+					expect(
+						yield* catalog.findName(owner, "notes-sink", installed.installation.id),
+					).toMatchObject({ key: "test.sink" });
+					expect(yield* catalog.findName(owner, "notes-sink", null)).toBeNull();
+					expect(yield* catalog.findName(owner, "notes-sink", other.installation.id)).toBeNull();
 				}),
 			testTimeout,
 		);

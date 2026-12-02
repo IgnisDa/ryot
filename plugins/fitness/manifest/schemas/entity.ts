@@ -1,4 +1,4 @@
-import { reviewRatingField } from "@ryot-app/plugin-kit/schema";
+import { reviewRatingField, staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { exerciseTargetKinds } from "../../shared/taxonomy";
@@ -97,7 +97,7 @@ export const fitnessEntitySchemas = [
 					validation: { required: true },
 					label: catalogMessage("property.kind"),
 					description: "Type of anatomical target",
-					choices: { kind: "static", values: exerciseTargetKinds.map((value) => ({ value })) },
+					choices: staticChoices(exerciseTargetKinds),
 				},
 			},
 		},

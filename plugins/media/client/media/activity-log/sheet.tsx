@@ -1,11 +1,8 @@
 import type { DisplayText, Text } from "@ryot-app/plugin-client-sdk/react";
 import {
 	localDay,
-	paginationItems,
 	useDisplayText,
 	useFormatters,
-	usePluginIdentity,
-	usePluginUserSettings,
 	useRyotInfiniteQuery,
 	useRyotQuery,
 	useRyotSchedule,
@@ -14,10 +11,8 @@ import {
 import {
 	ActionForm,
 	Button,
-	Chip,
 	DateTimeField,
 	Dialog,
-	DurationField,
 	Field,
 	FieldMessage,
 	RadioGroup,
@@ -26,20 +21,14 @@ import {
 	StatusMessage,
 	Stepper,
 	Switch,
-	TagInput,
 	TextField,
 } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";
-import { type RefObject, useEffect, useMemo, useState } from "react";
+import { type RefObject, useMemo, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
-import {
-	CONSUMED_ON_ITEM_LIMIT,
-	CONSUMED_ON_SOURCES_LIMIT,
-	consumedOnSettingKey,
-} from "../../../shared/consumed-on-settings";
-import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
+import { MAX_ACTIVITY_EPISODES } from "../../../shared/media-activity-operations";
 import { type MediaText, useMediaMessages } from "../../messages";
 import {
 	ActivitySeasonSelector,
@@ -48,6 +37,7 @@ import {
 	PodcastEpisodes,
 	ShowEpisodes,
 } from "../episode-picker";
+import { ActivityDetailFields } from "./details";
 import {
 	activityLogContextQuery,
 	type ActivityLogSubmission,
@@ -61,20 +51,16 @@ import {
 	type ActivityEpisode,
 	activityIntents,
 	activityPositionTotal,
-	activityRuntimeHint,
 	activityStatusNote,
 	activityStatusOptions,
 	type ActivityTimeDraft,
 	activityUnitTotal,
 	type ActivityWhenKind,
 	addActivityTime,
-	BACKFILL_LIMIT,
 	backfillSummary,
-	consumedOnSuggestions,
 	convertedAmount,
 	defaultSeasonNumber,
 	draftProgressPercent,
-	EARLIER_MAX_PAGES,
 	episodeCode,
 	episodeCodeMessage,
 	episodeStateLabel,
@@ -93,13 +79,7 @@ type Earlier =
 	| { readonly status: "none" }
 	| { readonly status: "loading" }
 	| { readonly status: "error"; readonly retry: () => void }
-	| {
-			readonly status: "ready";
-			readonly tooMany: boolean;
-			readonly episodes: readonly ActivityEpisode[];
-	  };
-
-const FIRST_PAGE: null | string = null;
+	| { readonly status: "ready"; readonly episodes: readonly ActivityEpisode[] };
 
 const whenOption = (value: ActivityWhenKind, label: Text) => ({ value, label, content: label });
 
@@ -131,7 +111,6 @@ type Body = {
 	readonly backfill: boolean;
 	readonly draft: ActivityDraft;
 	readonly logger: MediaActivityLogger;
-	readonly suggestions: readonly string[];
 	readonly onSelect: (id: string) => void;
 	readonly pager: undefined | EpisodePager;
 	readonly seasonNumber: number | undefined;
@@ -183,57 +162,6 @@ export function MediaActivityLogSheet(props: {
 		);
 	}
 	return <ActivityLogDialog {...props} context={result.data} name={result.data.name} />;
-}
-
-export function SourceField(props: {
-	readonly value: readonly string[];
-	readonly logger: MediaActivityLogger;
-	readonly suggestions: readonly string[];
-	readonly onChange: (value: readonly string[]) => void;
-}) {
-	const displayText = useDisplayText();
-	const text = useMediaMessages();
-	const selected = (suggestion: string) =>
-		props.value.some((value) => value.toLowerCase() === suggestion.toLowerCase());
-	const full = props.value.length >= CONSUMED_ON_SOURCES_LIMIT;
-	const toggle = (suggestion: string) =>
-		props.onChange(
-			selected(suggestion)
-				? props.value.filter((value) => value.toLowerCase() !== suggestion.toLowerCase())
-				: [...props.value, suggestion],
-		);
-	return (
-		<div className="flex flex-col gap-2">
-			<Field optional label={text("log.source.label", { verb: props.logger.copy.verb })}>
-				{(control) => (
-					<TagInput
-						{...control}
-						values={props.value}
-						onChange={props.onChange}
-						maxLength={CONSUMED_ON_ITEM_LIMIT}
-						maxItems={CONSUMED_ON_SOURCES_LIMIT}
-						removeIcon={<AppIcon name="x" size={14} />}
-						placeholder={text("log.source.placeholder")}
-					/>
-				)}
-			</Field>
-			{props.suggestions.length === 0 ? null : (
-				<div className="flex flex-wrap gap-1.5">
-					{props.suggestions.map((suggestion) => (
-						<button
-							type="button"
-							key={suggestion}
-							onClick={() => toggle(suggestion)}
-							aria-pressed={selected(suggestion)}
-							disabled={full && !selected(suggestion)}
-						>
-							<Chip checked={selected(suggestion)} label={displayText(suggestion)} />
-						</button>
-					))}
-				</div>
-			)}
-		</div>
-	);
 }
 
 export function PositionProgress(props: {
@@ -558,39 +486,78 @@ function useEarlierEpisodes(props: {
 		{ kind: kind ?? "show", parentEntityId: entityId, episodeEntityId: episodeId ?? "" },
 		{
 			enabled,
-			initialPageParam: FIRST_PAGE,
-			getPageInput: (input, after) => ({ ...input, after }),
-			getNextPageParam: (page) => (page.hasMore ? page.nextCursor : null),
+			initialPageParam: null,
+			getNextPageParam: () => null,
+			getPageInput: (input) => input,
 		},
 	);
-	const { pages, retry, isError, isPending, isFetching, hasNextPage, fetchNextPage } = query;
-	const pagesLoaded = pages.length;
-	useEffect(() => {
-		if (hasNextPage && !isFetching && !isError && pagesLoaded < EARLIER_MAX_PAGES) {
-			fetchNextPage();
-		}
-	}, [fetchNextPage, hasNextPage, isError, isFetching, pagesLoaded]);
+	const { pages, retry, isError, isPending } = query;
 	const earlier = useMemo((): Earlier => {
 		if (isError) {
 			return { retry, status: "error" };
 		}
-		if (isPending || (hasNextPage && pagesLoaded < EARLIER_MAX_PAGES)) {
+		if (isPending) {
 			return { status: "loading" };
 		}
-		const episodes = paginationItems(
-			pages,
-			(page) => page.items,
-			(item) => item.id,
-		).map((item) => ({
-			id: item.id,
-			name: item.name,
-			state: "untracked" as const,
-			seasonNumber: item.seasonNumber,
-			episodeNumber: item.episodeNumber,
-		}));
-		return { episodes, status: "ready", tooMany: episodes.length > BACKFILL_LIMIT };
-	}, [hasNextPage, isError, isPending, pages, pagesLoaded, retry]);
+		const episodes = pages
+			.flat()
+			.map((item) => ({
+				id: item.id,
+				name: item.name,
+				state: "untracked" as const,
+				seasonNumber: item.seasonNumber,
+				episodeNumber: item.episodeNumber,
+			}));
+		return { episodes, status: "ready" };
+	}, [isError, isPending, pages, retry]);
 	return enabled ? earlier : { status: "none" };
+}
+
+function ActivityLogFields(props: Body) {
+	const { draft, today, logger, context } = props;
+	const text = useMediaMessages();
+	const errors = activityDraftErrors({ text, draft, today, logger, context });
+	return (
+		<>
+			{draft.intent === "episode" ? <EpisodeStep {...props} /> : null}
+			{draft.intent === "progress" && logger.family === "positional" ? (
+				<PositionProgress
+					draft={draft}
+					logger={logger}
+					context={context}
+					error={errors.position}
+					onChange={props.onChange}
+				/>
+			) : null}
+			{draft.intent === "progress" && logger.family === "flat" ? (
+				<FlatProgress
+					draft={draft}
+					logger={logger}
+					context={context}
+					error={errors.percent}
+					onChange={props.onChange}
+				/>
+			) : null}
+			{draft.intent === "status" ? (
+				<StatusPicker draft={draft} logger={logger} context={context} onChange={props.onChange} />
+			) : (
+				<WhenField
+					today={today}
+					draft={draft}
+					logger={logger}
+					error={errors.when}
+					onChange={props.onChange}
+				/>
+			)}
+			<ActivityDetailFields
+				draft={draft}
+				logger={logger}
+				context={context}
+				timeError={errors.time}
+				onChange={props.onChange}
+			/>
+		</>
+	);
 }
 
 function StatusPicker(props: {
@@ -650,7 +617,6 @@ function EpisodeStep(props: Body) {
 	const { pager, logger, context, earlier, selected } = props;
 	const text = useMediaMessages();
 	const formatters = useFormatters();
-	const special = logger.family === "show" && selected?.seasonNumber === 0;
 	const summary =
 		earlier.status === "ready" && earlier.episodes.length > 0
 			? backfillSummary(text, formatters, logger, earlier.episodes)
@@ -694,24 +660,7 @@ function EpisodeStep(props: Body) {
 			{earlier.status === "loading" ? (
 				<StatusMessage tone="pending">{text("log.episodes.earlier-loading")}</StatusMessage>
 			) : null}
-			{earlier.status === "ready" && earlier.tooMany && !special ? (
-				<Row
-					title={text("log.backfill.title")}
-					description={text("log.backfill.too-many", {
-						count: BACKFILL_LIMIT,
-						verb: logger.copy.verb,
-					})}
-					trailing={
-						<Switch
-							disabled
-							checked={false}
-							onChange={() => undefined}
-							label={text("log.backfill.switch")}
-						/>
-					}
-				/>
-			) : null}
-			{summary === undefined || earlier.status !== "ready" || earlier.tooMany ? null : (
+			{summary === undefined || earlier.status !== "ready" ? null : (
 				<Row
 					title={summary.label}
 					description={summary.detail}
@@ -726,98 +675,6 @@ function EpisodeStep(props: Body) {
 				/>
 			)}
 		</div>
-	);
-}
-
-function ActivityLogFields(props: Body) {
-	const { draft, today, logger, context } = props;
-	const text = useMediaMessages();
-	const formatters = useFormatters();
-	const errors = activityDraftErrors({ text, draft, today, logger, context });
-	const [details, setDetails] = useState(false);
-	const finished = draft.intent === "finished";
-	const timePrimary = logger.family === "flat" && logger.timePrimary === true;
-	return (
-		<>
-			{draft.intent === "episode" ? <EpisodeStep {...props} /> : null}
-			{draft.intent === "progress" && logger.family === "positional" ? (
-				<PositionProgress
-					draft={draft}
-					logger={logger}
-					context={context}
-					error={errors.position}
-					onChange={props.onChange}
-				/>
-			) : null}
-			{draft.intent === "progress" && logger.family === "flat" ? (
-				<FlatProgress
-					draft={draft}
-					logger={logger}
-					context={context}
-					error={errors.percent}
-					onChange={props.onChange}
-				/>
-			) : null}
-			{draft.intent === "status" ? (
-				<StatusPicker draft={draft} logger={logger} context={context} onChange={props.onChange} />
-			) : null}
-			{finished || draft.intent === "episode" || draft.intent === "progress" ? (
-				<WhenField
-					today={today}
-					draft={draft}
-					logger={logger}
-					error={errors.when}
-					onChange={props.onChange}
-				/>
-			) : null}
-			{finished && timePrimary ? (
-				<DurationField
-					value={draft}
-					error={errors.time}
-					onChange={props.onChange}
-					label={text("log.time-played")}
-					hint={activityRuntimeHint(text, formatters, null)}
-				/>
-			) : null}
-			{draft.intent === "progress" ? (
-				<DurationField
-					value={draft}
-					error={errors.time}
-					onChange={props.onChange}
-					label={text("log.time-cumulative")}
-					hint={text("log.time-cumulative-hint")}
-				/>
-			) : null}
-			{draft.intent === "status" ? null : (
-				<SourceField
-					logger={logger}
-					value={draft.consumedOn}
-					suggestions={props.suggestions}
-					onChange={(consumedOn) => props.onChange({ consumedOn })}
-				/>
-			)}
-			{finished && !timePrimary ? (
-				<div className="flex flex-col gap-3">
-					<Button
-						variant="link"
-						className="self-start"
-						aria-expanded={details}
-						onClick={() => setDetails(!details)}
-					>
-						{details ? text("log.details-hide") : text("log.details-show")}
-					</Button>
-					{details ? (
-						<DurationField
-							value={draft}
-							error={errors.time}
-							onChange={props.onChange}
-							label={text("property.time-spent")}
-							hint={activityRuntimeHint(text, formatters, context.runtime)}
-						/>
-					) : null}
-				</div>
-			) : null}
-		</>
 	);
 }
 
@@ -840,12 +697,6 @@ function ActivityLogForm(
 	const [backfill, setBackfill] = useState(true);
 	const patch = (next: Partial<ActivityDraft>) => setDraft((current) => ({ ...current, ...next }));
 	const locked = log.isSending;
-	const settings = usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
-	const settingKey = consumedOnSettingKey(context.schemaSlug);
-	const suggestions = consumedOnSuggestions(
-		settingKey === undefined ? undefined : settings.data?.[settingKey],
-		context.consumedOn,
-	);
 
 	const selected =
 		pager === undefined
@@ -867,9 +718,7 @@ function ActivityLogForm(
 			: undefined;
 	const earlier = useEarlierEpisodes({ entityId, kind: checking, episodeId: selected?.id });
 	const earlierIds =
-		backfill && earlier.status === "ready" && !earlier.tooMany
-			? earlier.episodes.map((episode) => episode.id)
-			: [];
+		backfill && earlier.status === "ready" ? earlier.episodes.map((episode) => episode.id) : [];
 	const episodeEntityIds = selected === undefined ? [] : [...earlierIds, selected.id];
 	const errors = activityDraftErrors({ text, draft, today, logger, context });
 	const waiting =
@@ -895,13 +744,32 @@ function ActivityLogForm(
 			return;
 		}
 		const onReview = labels.offerReview ? props.onReview : undefined;
-		log.submit(
-			{
-				label: labels.success,
-				entry: activityEntryDraft({ draft, logger, context, entityId, episodeEntityIds }),
-			},
-			{ onAccepted: onReview ?? props.onClose },
-		);
+		const chunks = [episodeEntityIds.slice(0, MAX_ACTIVITY_EPISODES)];
+		for (
+			let start = MAX_ACTIVITY_EPISODES;
+			start < episodeEntityIds.length;
+			start += MAX_ACTIVITY_EPISODES
+		) {
+			chunks.push(episodeEntityIds.slice(start, start + MAX_ACTIVITY_EPISODES));
+		}
+		const send = (index: number) =>
+			log.submit(
+				{
+					label: labels.success,
+					entry: activityEntryDraft({
+						draft,
+						logger,
+						context,
+						entityId,
+						episodeEntityIds: chunks[index] ?? [],
+					}),
+				},
+				{
+					onAccepted:
+						index + 1 < chunks.length ? () => send(index + 1) : (onReview ?? props.onClose),
+				},
+			);
+		send(0);
 	};
 	return (
 		<Dialog
@@ -951,7 +819,6 @@ function ActivityLogForm(
 						selected={selected}
 						onBackfill={setBackfill}
 						onSelect={props.onSelect}
-						suggestions={suggestions}
 						onSeason={props.onSeason}
 						seasonNumber={seasonNumber}
 					/>

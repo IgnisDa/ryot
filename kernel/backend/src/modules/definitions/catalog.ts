@@ -1,17 +1,7 @@
-import {
-	dataJsonImportInputSchema,
-	dataJsonIntegrationSettingsSchema,
-} from "@ryot-app/contract/modules/imports/data-json";
-import {
-	type AuthoredAppSchema,
-	stampAppSchema,
-} from "@ryot-app/contract/modules/plugins/manifest-text";
 import type { PluginPackageReference } from "@ryot-app/contract/modules/plugins/references";
 import { resolvePluginDocument } from "@ryot-app/contract/modules/ryotql/authored";
 import { PluginId, type PluginPackageId } from "@ryot-app/contract/schema/brands";
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { and, asc, eq, getTableColumns, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, isNull, or, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer, Result } from "effect";
 
@@ -21,9 +11,7 @@ import { type WriteScope, writeState, WriteTransaction } from "#platform/db/writ
 import { compareNullableText } from "#platform/order";
 import * as schema from "#schema/tables/combined";
 
-export type PluginScope = "user" | "system";
-
-export type CatalogImportSource = Executable & ImportSourceRow;
+export type PluginScope = UserPlugin["scope"];
 
 export type CatalogSavedView = Owner & Effective & SavedViewRow;
 
@@ -33,35 +21,17 @@ export type CatalogEntitySchema = Owner & Effective & EntitySchemaRow;
 
 export type CatalogSignalSchema = Owner & Effective & SignalSchemaRow;
 
-export type CatalogIntegrationProvider = Executable & IntegrationProviderRow;
 export type CatalogRelationshipSchema = Owner & Effective & RelationshipSchemaRow;
+export type UserCatalog = DefinitionCatalogRows & {
+	readonly userId: string;
+	readonly plugins: ReadonlyArray<UserPlugin>;
+};
 export type CatalogCalendarSource = Effective &
 	CalendarSourceRow & {
 		readonly pluginId: string;
 		readonly pluginScope: PluginScope;
 		readonly packageId: PluginPackageId;
 	};
-export type CatalogSandboxProvider = typeof schema.sandboxProvider.$inferSelect & {
-	readonly userId: string;
-	readonly installationId: string;
-	readonly pluginScope: PluginScope;
-	readonly packageId: PluginPackageId;
-};
-export type CatalogSandboxProviderOperation = {
-	readonly userId: string;
-	readonly pluginId: string;
-	readonly operation: string;
-	readonly providerId: string;
-	readonly packageId: PluginPackageId;
-	readonly optionsSchema: null | AppSchema;
-};
-export type UserCatalog = DefinitionCatalogRows & {
-	readonly userId: string;
-	readonly plugins: ReadonlyArray<UserPlugin>;
-	readonly revisions: ReadonlyMap<string, RevisionCatalog>;
-	readonly importSources: ReadonlyArray<CatalogImportSource>;
-	readonly integrationProviders: ReadonlyArray<CatalogIntegrationProvider>;
-};
 export const isReadyPackage =
 	(reference: PluginPackageReference) =>
 	(plugin: UserPlugin): boolean =>
@@ -71,36 +41,17 @@ export const isReadyPackage =
 		plugin.isDefinitionEffective &&
 		plugin.isExecutable;
 
-export type UserPlugin = {
-	readonly userId: string;
-	readonly pluginId: string;
-	readonly isHidden: boolean;
-	readonly isListed: boolean;
-	readonly sortOrder: number;
-	readonly scope: PluginScope;
-	readonly isExecutable: boolean;
-	readonly installationId: string;
-	readonly activeRevisionId: string;
+export type UserPlugin = typeof schema.userPlugin.$inferSelect & {
 	readonly isAccountDisabled: boolean;
-	readonly ownerUserId: null | string;
-	readonly packageId: PluginPackageId;
-	readonly health: InstallationHealth;
-	readonly isDefinitionEffective: boolean;
-	readonly configRevisionId: null | string;
 };
 type Effective = { readonly isEffective: boolean };
-type ProviderRow = typeof schema.definitionProvider.$inferSelect;
 type SavedViewRow = typeof schema.definitionSavedView.$inferSelect;
 
 type EntitySchemaRow = typeof schema.definitionEntitySchema.$inferSelect;
 type SignalSchemaRow = typeof schema.definitionSignalSchema.$inferSelect;
 type CalendarSourceRow = typeof schema.definitionCalendarSource.$inferSelect;
-type InstallationHealth = (typeof schema.pluginInstallation.$inferSelect)["health"];
 type RelationshipSchemaRow = typeof schema.definitionRelationshipSchema.$inferSelect;
 type GlobalCatalog = DefinitionCatalogRows & { readonly plugins: ReadonlyArray<GlobalPlugin> };
-
-/** Every user's catalog: kernel rows apply to all users, and each user's catalog holds only plugin rows. */
-type AllUsersCatalog = { readonly kernel: UserCatalog; readonly users: ReadonlyArray<UserCatalog> };
 
 type Owner = {
 	readonly pluginId: null | string;
@@ -108,31 +59,10 @@ type Owner = {
 	readonly packageId: null | PluginPackageId;
 };
 
-type Executable = Owner & {
-	readonly userId: string;
-	readonly installationId: null | string;
-	readonly configRevisionId: null | string;
-};
-
 type EventSchemaRow = typeof schema.definitionEventSchema.$inferSelect & {
 	readonly entitySchemaSlug: string;
 	readonly pluginRevisionId: null | string;
 };
-type RevisionSections = Pick<
-	typeof schema.pluginRevision.$inferSelect,
-	"hooks" | "client" | "scripts" | "queries" | "signalSchemas" | "userSettingsSchema"
->;
-
-type ImportSourceRow = Omit<
-	typeof schema.definitionImportSource.$inferSelect,
-	"pluginRevisionId"
-> & { readonly workflowScriptId: null | string; readonly pluginRevisionId: null | string };
-
-type IntegrationProviderRow = {
-	readonly scriptId: null | string;
-	readonly pluginRevisionId: null | string;
-} & Omit<typeof schema.definitionIntegrationProvider.$inferSelect, "pluginRevisionId">;
-
 type GlobalPlugin = {
 	readonly pluginId: string;
 	readonly isExecutable: boolean;
@@ -141,15 +71,18 @@ type GlobalPlugin = {
 	readonly configRevisionId: null | string;
 };
 
-type ProviderOperationRow = typeof schema.definitionProviderOperation.$inferSelect & {
-	readonly script: null | {
-		readonly id: string;
-		readonly kind: null | string;
-		readonly providerId: null | string;
-		readonly providerOperation: null | string;
-		readonly searchOptionsSchema: null | AuthoredAppSchema;
-	};
-};
+type RevisionSections = Pick<
+	typeof schema.pluginRevision.$inferSelect,
+	| "hooks"
+	| "client"
+	| "scripts"
+	| "queries"
+	| "workflows"
+	| "configSchema"
+	| "signalSchemas"
+	| "oauthProviders"
+	| "userSettingsSchema"
+>;
 
 type DefinitionCatalogRows = {
 	readonly savedViews: ReadonlyArray<CatalogSavedView>;
@@ -162,16 +95,12 @@ type DefinitionCatalogRows = {
 
 type RevisionCatalog = {
 	readonly sections: RevisionSections;
-	readonly providers: ReadonlyArray<ProviderRow>;
 	readonly savedViews: ReadonlyArray<SavedViewRow>;
 	readonly eventSchemas: ReadonlyArray<EventSchemaRow>;
 	readonly entitySchemas: ReadonlyArray<EntitySchemaRow>;
 	readonly signalSchemas: ReadonlyArray<SignalSchemaRow>;
-	readonly importSources: ReadonlyArray<ImportSourceRow>;
 	readonly calendarSources: ReadonlyArray<CalendarSourceRow>;
-	readonly providerOperations: ReadonlyArray<ProviderOperationRow>;
 	readonly relationshipSchemas: ReadonlyArray<RelationshipSchemaRow>;
-	readonly integrationProviders: ReadonlyArray<IntegrationProviderRow>;
 };
 
 const kernelOwner: Owner = { pluginId: null, packageId: null, pluginScope: null };
@@ -196,22 +125,21 @@ export const catalogOrder =
 	};
 
 const emptyRevision: RevisionCatalog = {
-	providers: [],
 	savedViews: [],
 	eventSchemas: [],
 	entitySchemas: [],
-	importSources: [],
 	signalSchemas: [],
 	calendarSources: [],
-	providerOperations: [],
 	relationshipSchemas: [],
-	integrationProviders: [],
 	sections: {
 		hooks: [],
 		scripts: [],
+		workflows: [],
 		signalSchemas: [],
 		client: undefined,
 		queries: undefined,
+		oauthProviders: undefined,
+		configSchema: { fields: {} },
 		userSettingsSchema: undefined,
 	},
 };
@@ -233,123 +161,6 @@ const revisionWhere = (column: PgColumn, ids: ReadonlyArray<null | string>) => {
 		revisionIds.length > 0 ? inArray(column, revisionIds) : undefined,
 	);
 };
-
-const resolveUserPlugin = (row: {
-	readonly userId: string;
-	readonly pluginId: string;
-	readonly isHidden: boolean;
-	readonly sortOrder: number;
-	readonly installationId: string;
-	readonly accountDisabled: boolean;
-	readonly ownerUserId: null | string;
-	readonly packageId: PluginPackageId;
-	readonly health: InstallationHealth;
-	readonly activeRevisionId: null | string;
-	readonly environmentConfigIsUsable: boolean;
-	readonly installationConfigIsUsable: boolean;
-	readonly environmentConfigRevisionId: null | string;
-	readonly installationConfigRevisionId: null | string;
-	readonly installationConfigPluginRevisionId: null | string;
-}): ReadonlyArray<UserPlugin> => {
-	if (row.activeRevisionId === null) {
-		return [];
-	}
-	const system = row.ownerUserId === null;
-	const configIsUsable = system
-		? row.environmentConfigIsUsable
-		: row.installationConfigPluginRevisionId === row.activeRevisionId &&
-			row.installationConfigIsUsable;
-	return [
-		{
-			userId: row.userId,
-			health: row.health,
-			pluginId: row.pluginId,
-			isHidden: row.isHidden,
-			sortOrder: row.sortOrder,
-			packageId: row.packageId,
-			ownerUserId: row.ownerUserId,
-			scope: system ? "system" : "user",
-			installationId: row.installationId,
-			activeRevisionId: row.activeRevisionId,
-			isAccountDisabled: row.accountDisabled,
-			isListed: row.health !== "incompatible",
-			isExecutable: !row.isHidden && row.health === "ready" && configIsUsable,
-			configRevisionId: system ? row.environmentConfigRevisionId : row.installationConfigRevisionId,
-			isDefinitionEffective:
-				!row.isHidden && (row.health === "ready" || (system && row.health === "installing")),
-		},
-	];
-};
-
-const environmentConfig = sql.raw("environment_config");
-const installationConfig = sql.raw("installation_config");
-
-const userPluginsQuery = (where: SQL) => sql`
-	select i.user_id as "userId", i.plugin_id as "pluginId", i.id as "installationId", i.health,
-		i.is_hidden as "isHidden", i.sort_order as "sortOrder", p.package_id as "packageId",
-		u.disabled_at is not null as "accountDisabled",
-		p.owner_user_id as "ownerUserId", p.active_revision_id as "activeRevisionId",
-		p.environment_config_revision_id as "environmentConfigRevisionId",
-		i.active_config_revision_id as "installationConfigRevisionId",
-		${installationConfig}.plugin_revision_id as "installationConfigPluginRevisionId",
-		coalesce(${installationConfig}.encrypted_payload is not null and ${installationConfig}.owner_user_id = i.user_id
-			and ${installationConfig}.plugin_installation_id = i.id, false) as "installationConfigIsUsable",
-		coalesce(${environmentConfig}.plugin_revision_id = p.active_revision_id and ${environmentConfig}.encrypted_payload is not null
-			and ${environmentConfig}.owner_user_id is null, false) as "environmentConfigIsUsable"
-	from plugin_installation i
-	join plugin p on p.id = i.plugin_id
-	join "user" u on u.id = i.user_id
-	left join plugin_config_revision ${installationConfig} on ${installationConfig}.id = i.active_config_revision_id
-	left join plugin_config_revision ${environmentConfig} on ${environmentConfig}.id = p.environment_config_revision_id
-	where i.uninstalled_at is null and p.status = 'active' and (p.owner_user_id is null or p.owner_user_id = i.user_id)
-		and ${where}
-	order by i.user_id, i.sort_order, p.package_id
-`;
-
-type UserPluginRow = Parameters<typeof resolveUserPlugin>[0];
-
-const dataJsonImportSource = (userId: string): CatalogImportSource => ({
-	userId,
-	plan: null,
-	position: 0,
-	pluginId: null,
-	packageId: null,
-	exportHelp: null,
-	slug: "data-json",
-	pluginScope: null,
-	installationId: null,
-	pluginRevisionId: null,
-	workflowScriptId: null,
-	configRevisionId: null,
-	workflowScriptSlug: null,
-	workflowSlug: "data-json",
-	requiredPluginConfigKeys: [],
-	id: `kernel:data-json:${userId}`,
-	inputSchema: dataJsonImportInputSchema,
-	name: kernelMessage("definition.import-source.data-json.name"),
-	description: kernelMessage("definition.import-source.data-json.description"),
-});
-
-const dataJsonIntegrationProvider = (userId: string): CatalogIntegrationProvider => ({
-	userId,
-	plan: null,
-	lot: "sink",
-	position: 0,
-	scriptId: null,
-	pluginId: null,
-	packageId: null,
-	scriptSlug: null,
-	slug: "data-json",
-	pluginScope: null,
-	entitlement: null,
-	installationId: null,
-	configRevisionId: null,
-	pluginRevisionId: null,
-	id: `kernel:data-json:${userId}`,
-	settingsSchema: dataJsonIntegrationSettingsSchema,
-	name: kernelMessage("definition.integration-provider.data-json.name"),
-	description: kernelMessage("definition.integration-provider.data-json.description"),
-});
 
 export const pluginOwner = (plugin: Pick<UserPlugin, "scope" | "pluginId" | "packageId">) => ({
 	pluginId: plugin.pluginId,
@@ -446,39 +257,15 @@ const resolveUserCatalog = (
 			Object.assign({}, row, pluginOwner(plugin), { isEffective: plugin.isDefinitionEffective }),
 		),
 	);
-	const executable = plugins.filter(({ isExecutable }) => isExecutable);
-	const executableOwner = (plugin: UserPlugin) => ({
-		userId,
-		...pluginOwner(plugin),
-		installationId: plugin.installationId,
-		configRevisionId: plugin.configRevisionId,
-	});
 	return {
 		userId,
 		plugins,
-		revisions,
 		savedViews,
 		eventSchemas,
 		entitySchemas,
 		signalSchemas,
 		calendarSources,
 		relationshipSchemas,
-		importSources: [
-			...executable.flatMap((plugin) =>
-				revisionOf(plugin).importSources.map((row) =>
-					Object.assign({}, row, executableOwner(plugin)),
-				),
-			),
-			dataJsonImportSource(userId),
-		],
-		integrationProviders: [
-			...executable.flatMap((plugin) =>
-				revisionOf(plugin).integrationProviders.map((row) =>
-					Object.assign({}, row, executableOwner(plugin)),
-				),
-			),
-			dataJsonIntegrationProvider(userId),
-		],
 	};
 };
 
@@ -526,8 +313,8 @@ type RunUserPluginsSlot = {
 };
 
 /**
- * One sandbox run's snapshot of its user's installed plugins. Its host calls read this snapshot, so
- * an installation change applies from the next run.
+ * One sandbox run's snapshot of its user's installed plugins, which its host calls' `DefinitionCatalog`
+ * reads share. SQL reads, including the catalog views, see committed installations instead.
  */
 export const RunUserPlugins = Context.Reference<null | RunUserPluginsSlot>(
 	"@ryot-app/kernel-backend/modules/definitions/catalog/RunUserPlugins",
@@ -613,86 +400,6 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 								.orderBy(asc(schema.definitionCalendarSource.position)),
 						)
 					: [];
-				const importSources = pluginRows
-					? yield* session.run((db) =>
-							db
-								.select({
-									...getTableColumns(schema.definitionImportSource),
-									workflowScriptId: schema.sandboxScript.id,
-								})
-								.from(schema.definitionImportSource)
-								.leftJoin(
-									schema.sandboxScript,
-									and(
-										eq(
-											schema.sandboxScript.pluginRevisionId,
-											schema.definitionImportSource.pluginRevisionId,
-										),
-										eq(schema.sandboxScript.slug, schema.definitionImportSource.workflowScriptSlug),
-									),
-								)
-								.where(inArray(schema.definitionImportSource.pluginRevisionId, revisionIds))
-								.orderBy(asc(schema.definitionImportSource.position)),
-						)
-					: [];
-				const integrationProviders = pluginRows
-					? yield* session.run((db) =>
-							db
-								.select({
-									...getTableColumns(schema.definitionIntegrationProvider),
-									scriptId: schema.sandboxScript.id,
-								})
-								.from(schema.definitionIntegrationProvider)
-								.leftJoin(
-									schema.sandboxScript,
-									and(
-										eq(
-											schema.sandboxScript.pluginRevisionId,
-											schema.definitionIntegrationProvider.pluginRevisionId,
-										),
-										eq(schema.sandboxScript.slug, schema.definitionIntegrationProvider.scriptSlug),
-									),
-								)
-								.where(inArray(schema.definitionIntegrationProvider.pluginRevisionId, revisionIds))
-								.orderBy(asc(schema.definitionIntegrationProvider.position)),
-						)
-					: [];
-				const providers = pluginRows
-					? yield* session.run((db) =>
-							db
-								.select()
-								.from(schema.definitionProvider)
-								.where(inArray(schema.definitionProvider.pluginRevisionId, revisionIds))
-								.orderBy(asc(schema.definitionProvider.position)),
-						)
-					: [];
-				const providerOperations = pluginRows
-					? yield* session.run((db) =>
-							db
-								.select({
-									...getTableColumns(schema.definitionProviderOperation),
-									scriptId: schema.sandboxScript.id,
-									scriptProviderId: schema.sandboxScript.providerId,
-									scriptKind: sql<null | string>`${schema.sandboxScript.metadata} ->> 'kind'`,
-									scriptSearchOptionsSchema: sql<null | AuthoredAppSchema>`${schema.sandboxScript.metadata} -> 'searchOptionsSchema'`,
-									scriptProviderOperation: sql<
-										null | string
-									>`${schema.sandboxScript.metadata} ->> 'providerOperation'`,
-								})
-								.from(schema.definitionProviderOperation)
-								.leftJoin(
-									schema.sandboxScript,
-									and(
-										eq(
-											schema.sandboxScript.pluginRevisionId,
-											schema.definitionProviderOperation.pluginRevisionId,
-										),
-										eq(schema.sandboxScript.slug, schema.definitionProviderOperation.scriptSlug),
-									),
-								)
-								.where(inArray(schema.definitionProviderOperation.pluginRevisionId, revisionIds)),
-						)
-					: [];
 				const sections = pluginRows
 					? yield* session.run((db) =>
 							db
@@ -702,7 +409,10 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 									client: schema.pluginRevision.client,
 									queries: schema.pluginRevision.queries,
 									scripts: schema.pluginRevision.scripts,
+									workflows: schema.pluginRevision.workflows,
+									configSchema: schema.pluginRevision.configSchema,
 									signalSchemas: schema.pluginRevision.signalSchemas,
+									oauthProviders: schema.pluginRevision.oauthProviders,
 									userSettingsSchema: schema.pluginRevision.userSettingsSchema,
 								})
 								.from(schema.pluginRevision)
@@ -715,47 +425,16 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 				const signals = groupByRevision(signalSchemas);
 				const views = groupByRevision(savedViews);
 				const calendars = groupByRevision(calendarSources);
-				const imports = groupByRevision(importSources);
-				const integrations = groupByRevision(integrationProviders);
-				const declaredProviders = groupByRevision(providers);
-				const operations = groupByRevision(
-					providerOperations.map(
-						({
-							scriptId,
-							scriptKind,
-							scriptProviderId,
-							scriptProviderOperation,
-							scriptSearchOptionsSchema,
-							...row
-						}) =>
-							Object.assign(row, {
-								script:
-									scriptId === null
-										? null
-										: {
-												id: scriptId,
-												kind: scriptKind,
-												providerId: scriptProviderId,
-												providerOperation: scriptProviderOperation,
-												searchOptionsSchema: scriptSearchOptionsSchema,
-											},
-							}),
-					),
-				);
 				for (const id of ids) {
 					const declared = sections.find((section) => section.id === id);
 					loaded.set(id, {
 						savedViews: views.get(id) ?? [],
 						eventSchemas: events.get(id) ?? [],
 						signalSchemas: signals.get(id) ?? [],
-						importSources: imports.get(id) ?? [],
 						entitySchemas: entities.get(id) ?? [],
 						calendarSources: calendars.get(id) ?? [],
-						providers: declaredProviders.get(id) ?? [],
 						sections: declared ?? emptyRevision.sections,
-						providerOperations: operations.get(id) ?? [],
 						relationshipSchemas: relationships.get(id) ?? [],
-						integrationProviders: integrations.get(id) ?? [],
 					});
 				}
 				return loaded;
@@ -786,12 +465,23 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 			});
 
 			const listUserPlugins = Effect.fn("DefinitionCatalog.listUserPlugins")(function* (
-				where: SQL,
+				userId?: string,
 			) {
-				const rows = yield* session.run((db) =>
-					db.execute<UserPluginRow>(userPluginsQuery(where), "objects"),
+				return yield* session.run((db) =>
+					db
+						.select({
+							...getTableColumns(schema.userPlugin),
+							isAccountDisabled: sql<boolean>`${schema.user.disabledAt} is not null`,
+						})
+						.from(schema.userPlugin)
+						.innerJoin(schema.user, eq(schema.user.id, schema.userPlugin.userId))
+						.where(userId === undefined ? undefined : eq(schema.userPlugin.userId, userId))
+						.orderBy(
+							asc(schema.userPlugin.userId),
+							asc(schema.userPlugin.sortOrder),
+							asc(schema.userPlugin.packageId),
+						),
 				);
-				return rows.flatMap(resolveUserPlugin);
 			});
 
 			/**
@@ -801,7 +491,7 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 			 */
 			const userPlugins = (userId: string, scope?: WriteScope) =>
 				Effect.flatMap(RunUserPlugins, (run) => {
-					const load = listUserPlugins(sql`i.user_id = ${userId}`);
+					const load = listUserPlugins(userId);
 					if (scope) {
 						const known = scopedUserPlugins(scope);
 						const read = known.get(userId);
@@ -834,21 +524,6 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 				const plugins = yield* userPlugins(userId, scope);
 				const resolved = yield* catalogs(plugins.map(({ activeRevisionId }) => activeRevisionId));
 				return resolveUserCatalog(userId, plugins, resolved.kernel, resolved.revisions);
-			});
-
-			const allUsers = Effect.fn("DefinitionCatalog.allUsers")(function* () {
-				const plugins = yield* listUserPlugins(sql`true`);
-				const resolved = yield* catalogs(plugins.map(({ activeRevisionId }) => activeRevisionId));
-				const byUser = new Map<string, Array<UserPlugin>>();
-				for (const plugin of plugins) {
-					byUser.set(plugin.userId, [...(byUser.get(plugin.userId) ?? []), plugin]);
-				}
-				return {
-					kernel: resolveUserCatalog("", [], resolved.kernel, resolved.revisions),
-					users: [...byUser].map(([userId, owned]) =>
-						resolveUserCatalog(userId, owned, emptyRevision, resolved.revisions),
-					),
-				} satisfies AllUsersCatalog;
 			});
 
 			const globalPlugins = Effect.fn("DefinitionCatalog.globalPlugins")(function* () {
@@ -884,73 +559,6 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 				return (yield* catalogs([revisionId])).revisions.get(revisionId) ?? emptyRevision;
 			});
 
-			const sandboxProviders = Effect.fn("DefinitionCatalog.sandboxProviders")(function* (
-				catalog: UserCatalog,
-			) {
-				const executable = catalog.plugins.filter(({ isExecutable }) => isExecutable);
-				const rows =
-					executable.length > 0
-						? yield* session.run((db) =>
-								db
-									.select()
-									.from(schema.sandboxProvider)
-									.where(
-										inArray(
-											schema.sandboxProvider.pluginId,
-											executable.map(({ pluginId }) => pluginId),
-										),
-									),
-							)
-						: [];
-				const providers: Array<CatalogSandboxProvider> = [];
-				const operations: Array<CatalogSandboxProviderOperation> = [];
-				for (const row of rows) {
-					const plugin = executable.find(({ pluginId }) => pluginId === row.pluginId);
-					const declaring = plugin && catalog.revisions.get(plugin.activeRevisionId);
-					if (
-						!plugin ||
-						!declaring ||
-						!declaring.providers.some(
-							(declared) =>
-								declared.slug === row.slug &&
-								declared.rootEntitySchemaSlug === row.rootEntitySchemaSlug,
-						) ||
-						!declaring.entitySchemas.some(({ slug }) => slug === row.rootEntitySchemaSlug)
-					) {
-						continue;
-					}
-					providers.push({
-						...row,
-						userId: catalog.userId,
-						pluginScope: plugin.scope,
-						packageId: plugin.packageId,
-						installationId: plugin.installationId,
-					});
-					for (const declared of declaring.providerOperations) {
-						const script = declared.script;
-						if (
-							declared.providerSlug === row.slug &&
-							script?.providerId === row.id &&
-							script.kind === "provider" &&
-							script.providerOperation === declared.operation
-						) {
-							operations.push({
-								providerId: row.id,
-								userId: catalog.userId,
-								pluginId: row.pluginId,
-								packageId: plugin.packageId,
-								operation: declared.operation,
-								optionsSchema:
-									declared.operation === "search" && script.searchOptionsSchema !== null
-										? stampAppSchema(row.pluginId, script.searchOptionsSchema)
-										: null,
-							});
-						}
-					}
-				}
-				return { providers, operations };
-			});
-
 			const declaredQuery = Effect.fn("DefinitionCatalog.declaredQuery")(function* (
 				userId: string,
 				reference: PluginPackageReference,
@@ -981,19 +589,22 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 			return {
 				global,
 				forUser,
-				allUsers,
 				revision,
 				userPlugins,
 				declaredQuery,
 				globalPlugins,
 				listUserPlugins,
-				sandboxProviders,
 				replaceKernel: Effect.sync(() => {
 					kernel = null;
 				}),
 				kernel: Effect.map(catalogs([]), (resolved) => resolved.kernel),
 				revisions: (ids: ReadonlyArray<string>) =>
-					Effect.map(catalogs(ids), ({ revisions: resolved }) => resolved),
+					Effect.map(
+						catalogs(ids),
+						({ revisions: resolved }) =>
+							(id: string) =>
+								resolved.get(id) ?? emptyRevision,
+					),
 			};
 		}),
 	},

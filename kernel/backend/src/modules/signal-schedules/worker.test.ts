@@ -43,7 +43,7 @@ import { EntitlementService, entitlementServiceFrom } from "#platform/entitlemen
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
-import { SignalScheduleRepository } from "./repository";
+import { type SignalScheduleCursor, SignalScheduleRepository } from "./repository";
 import { signalScheduleBounds, signalScheduleNextDue, SignalScheduleWorker } from "./worker";
 
 const now = new Date("2026-10-29T02:30:00.000Z");
@@ -611,6 +611,59 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(services))))((test) => 
 					.pipe(Effect.map((targets) => targets.map(({ slug }) => slug)));
 			expect(yield* slugs([])).toEqual(["schedule"]);
 			expect(yield* slugs(["pro"])).toEqual(["pro-schedule", "schedule"]);
+		}),
+	);
+
+	test.effect("pages targets by cursor without skipping or repeating one", () =>
+		Effect.gen(function* () {
+			yield* reset;
+			const { pluginId } = yield* Fixture;
+			const session = yield* DatabaseSession;
+			const repository = yield* SignalScheduleRepository;
+			const paged = ["paged-a", "paged-b", "paged-c"];
+			yield* session.run((db) =>
+				db
+					.insert(tables.user)
+					.values(paged.map((id) => ({ id, name: id, email: `${id}@example.test` }))),
+			);
+			yield* session.run((db) =>
+				db.insert(tables.pluginInstallation).values(paged.map((userId) => ({ userId, pluginId }))),
+			);
+			yield* session.run((db) =>
+				db
+					.insert(tables.notificationSubscription)
+					.values(
+						paged.map((userId) => ({
+							userId,
+							signalSchemaPluginId: pluginId,
+							signalSchemaSlug: "fixture.signal",
+						})),
+					),
+			);
+			const list = (limit: number, after: null | SignalScheduleCursor) =>
+				repository
+					.listTargets({ limit, after, now: new Date(start), entitlements: ["pro"] })
+					.pipe(
+						Effect.map((targets) =>
+							targets.map((target) => ({
+								slug: target.slug,
+								userId: target.userId,
+								pluginId: target.pluginId,
+							})),
+						),
+					);
+			const all = yield* list(50, null);
+			const pages: Array<ReadonlyArray<SignalScheduleCursor>> = [];
+			let after: null | SignalScheduleCursor = null;
+			do {
+				const page: ReadonlyArray<SignalScheduleCursor> = yield* list(3, after);
+				pages.push(page);
+				after = page.length < 3 ? null : (page.at(-1) ?? null);
+			} while (after !== null);
+			expect(all).toHaveLength(8);
+			expect(pages.map((page) => page.length)).toEqual([3, 3, 2]);
+			expect(pages.flat()).toEqual(all);
+			yield* session.run((db) => db.delete(tables.user).where(inArray(tables.user.id, paged)));
 		}),
 	);
 

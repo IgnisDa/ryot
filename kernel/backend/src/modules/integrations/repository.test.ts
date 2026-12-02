@@ -11,6 +11,7 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginRevisionActivationLive } from "#modules/plugins/layer";
 import { PluginIngestionLock } from "#modules/plugins/packages/ingestion-lock";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
@@ -25,7 +26,7 @@ import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer, makeConfigProviderLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { IntegrationPluginRevisionActivationLive, IntegrationsRepository } from "./repository";
+import { IntegrationsRepository } from "./repository";
 
 const owner = UserId.make("owner");
 const timestamp = new Date("2026-09-23T00:00:00.000Z");
@@ -263,7 +264,7 @@ const committedDatabaseLayer = seedOwner.pipe(
 			Layer.provide(
 				Layer.succeed(SystemPlugins, { sources: [], packageIds: new Set<PluginPackageId>() }),
 			),
-			Layer.provide(IntegrationPluginRevisionActivationLive),
+			Layer.provide(PluginRevisionActivationLive),
 			Layer.provideMerge(repositories),
 		),
 	),
@@ -295,7 +296,7 @@ describe("integration client settings projection", () => {
 			Layer.provide(
 				Layer.succeed(SystemPlugins, { sources: [], packageIds: new Set<PluginPackageId>() }),
 			),
-			Layer.provide(IntegrationPluginRevisionActivationLive),
+			Layer.provide(PluginRevisionActivationLive),
 			Layer.provideMerge(repositoryLayer),
 			Layer.provideMerge(revisionDatabaseLayer),
 		),

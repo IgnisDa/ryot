@@ -114,12 +114,6 @@ export const mediaDeclaredQueries = {
 		description:
 			"Group dated media consumption by reporting calendar day, week, month, or year for the selected and comparison periods, optionally restricted to a title or media type.",
 	},
-	"library-by-state": {
-		title: "Find library titles by state",
-		document: libraryByLifecycleStateRecipe(reference).document,
-		description:
-			"Find titles saved in your media library by lifecycle states and optional media types. Flat titles, shows, and podcasts have separate cursor pages named flat, show, and podcast.",
-	},
 	"activity-history": {
 		title: "Summarize media activity",
 		document: mediaActivityRecipe(reference).document,
@@ -166,6 +160,12 @@ export const mediaDeclaredQueries = {
 		document: collectionRecommendationsRecipe({ reference }).document,
 		description:
 			"Recommend titles suggested by a collection's members that are not yet in it, ordered by how many members suggest them. Bind collectionId and optionally searchText; page recommendations for more titles.",
+	},
+	"library-by-state": {
+		title: "Find library titles by state",
+		document: libraryByLifecycleStateRecipe(reference).document,
+		description:
+			"Find titles saved in your media library by lifecycle states and optional media types. Flat titles, shows, and podcasts have separate cursor pages named flat, show, and podcast. A title is listed once it has been processed; processing counts the titles of those media types still waiting for it, says whether a reprocessing of the library is running, and reports whether processing is ready, pending, or failed.",
 	},
 	reviews: {
 		title: "Read reviews",

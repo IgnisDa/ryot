@@ -4,7 +4,7 @@ import { encodePluginCatalogInvalidatedMessage } from "@ryot-app/contract/module
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Duration, Effect, Fiber, Layer, Option, Queue, Stream } from "effect";
+import { Context, Deferred, Duration, Effect, Fiber, Layer, Option, Queue, Stream } from "effect";
 import { TestClock } from "effect/testing";
 
 import { Broadcast } from "#platform/broadcast";
@@ -18,10 +18,21 @@ import {
 	PluginCatalogInvalidatorLive,
 	PluginInvalidationSubscriber,
 } from "./events";
+import { PluginCatalogVersions } from "./version";
 
 const decode = (value: Uint8Array) => new TextDecoder().decode(value);
+const connectedFrame = (userId: string) =>
+	`event: connected\ndata: {"version":"version-${userId}"}\n\n`;
 
-layer(PluginCatalogHub.layer)((test) => {
+const hubLayer = PluginCatalogHub.layer.pipe(
+	Layer.provide(
+		Layer.succeed(PluginCatalogVersions, {
+			forUser: (userId) => Effect.succeed(`version-${userId}`),
+		}),
+	),
+);
+
+layer(hubLayer)((test) => {
 	test.effect(
 		"registers user-scoped queues and removes them with their scope",
 		() =>
@@ -36,8 +47,8 @@ layer(PluginCatalogHub.layer)((test) => {
 						const first = yield* hub.subscribe(firstUser);
 						const second = yield* hub.subscribe(secondUser);
 						released = first;
-						expect(decode(yield* Queue.take(first))).toBe("event: connected\ndata:\n\n");
-						expect(decode(yield* Queue.take(second))).toBe("event: connected\ndata:\n\n");
+						expect(decode(yield* Queue.take(first))).toBe(connectedFrame("user-1"));
+						expect(decode(yield* Queue.take(second))).toBe(connectedFrame("user-2"));
 
 						yield* hub.broadcast(firstUser);
 						expect(decode(yield* Queue.take(first))).toBe("event: catalog-invalidated\ndata:\n\n");
@@ -56,7 +67,7 @@ layer(PluginCatalogHub.layer)((test) => {
 	);
 });
 
-layer(PluginCatalogHub.layer)((test) => {
+layer(hubLayer)((test) => {
 	test.effect(
 		"emits a heartbeat after 25 seconds",
 		() =>
@@ -67,7 +78,7 @@ layer(PluginCatalogHub.layer)((test) => {
 					Stream.runForEach((message) => Queue.offer(messages, decode(message))),
 					Effect.forkChild,
 				);
-				expect(yield* Queue.take(messages)).toBe("event: connected\ndata:\n\n");
+				expect(yield* Queue.take(messages)).toBe(connectedFrame("user-1"));
 				yield* TestClock.adjust("25 seconds");
 				expect(yield* Queue.take(messages)).toBe(": ping\n\n");
 				yield* Fiber.interrupt(fiber);
@@ -76,7 +87,7 @@ layer(PluginCatalogHub.layer)((test) => {
 	);
 });
 
-layer(PluginCatalogHub.layer)((test) => {
+layer(hubLayer)((test) => {
 	test.effect(
 		"streams a user invalidation after the initial connection",
 		() =>
@@ -88,7 +99,7 @@ layer(PluginCatalogHub.layer)((test) => {
 					Stream.runForEach((message) => Queue.offer(messages, decode(message))),
 					Effect.forkChild,
 				);
-				expect(yield* Queue.take(messages)).toBe("event: connected\ndata:\n\n");
+				expect(yield* Queue.take(messages)).toBe(connectedFrame("user-1"));
 				yield* hub.broadcast(userId);
 				expect(yield* Queue.take(messages)).toBe("event: catalog-invalidated\ndata:\n\n");
 				yield* Fiber.interrupt(fiber);
@@ -99,11 +110,60 @@ layer(PluginCatalogHub.layer)((test) => {
 
 const invalidatedFrame = "event: catalog-invalidated\ndata:\n\n";
 
+class VersionReads extends Context.Service<
+	VersionReads,
+	{ readonly started: Deferred.Deferred<void>; readonly release: Deferred.Deferred<void> }
+>()("@ryot-app/kernel-backend/modules/plugins/catalog/events.test/VersionReads") {}
+
+const gatedHubLayer = PluginCatalogHub.layer.pipe(
+	Layer.provideMerge(
+		Layer.effect(
+			PluginCatalogVersions,
+			Effect.map(VersionReads, ({ started, release }) => ({
+				forUser: (userId: UserId) =>
+					Deferred.succeed(started, undefined).pipe(
+						Effect.andThen(Deferred.await(release)),
+						Effect.as(`version-${userId}`),
+					),
+			})),
+		),
+	),
+	Layer.provideMerge(
+		Layer.effect(
+			VersionReads,
+			Effect.all({ started: Deferred.make<void>(), release: Deferred.make<void>() }),
+		),
+	),
+);
+
+layer(gatedHubLayer)((test) => {
+	test.effect(
+		"queues an invalidation published while the connected version is read",
+		() =>
+			Effect.scoped(
+				Effect.gen(function* () {
+					const hub = yield* PluginCatalogHub;
+					const { started, release } = yield* VersionReads;
+					const userId = UserId.make("user-1");
+					const subscription = yield* Effect.forkChild(hub.subscribe(userId));
+					yield* Deferred.await(started);
+					yield* hub.broadcast(userId);
+					yield* Deferred.succeed(release, undefined);
+					const queue = yield* Fiber.join(subscription);
+
+					expect(decode(yield* Queue.take(queue))).toBe(invalidatedFrame);
+					expect(decode(yield* Queue.take(queue))).toBe(connectedFrame("user-1"));
+				}),
+			),
+		testTimeout,
+	);
+});
+
 const deliveryLayer = Layer.mergeAll(
 	PluginCatalogInvalidatorLive,
 	PluginInvalidationSubscriber.layer,
 ).pipe(
-	Layer.provideMerge(PluginCatalogHub.layer),
+	Layer.provideMerge(hubLayer),
 	Layer.provideMerge(Layer.effect(Broadcast, Broadcast.make)),
 	Layer.provideMerge(isolatedDatabaseLayer("plugin_catalog_events")),
 );

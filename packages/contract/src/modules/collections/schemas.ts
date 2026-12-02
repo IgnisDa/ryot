@@ -106,33 +106,19 @@ export const MembershipResponse = Schema.Struct({ memberOf: MembershipRelationsh
 
 export type MembershipResponse = typeof MembershipResponse.Type;
 
-export const maximumCollectionNameLength = 200;
-
-const CollectionName = Schema.String.pipe(
-	Schema.check(
-		Schema.makeFilter(
-			(value) =>
-				value.trim().length <= maximumCollectionNameLength ||
-				`Collection names are at most ${maximumCollectionNameLength} characters`,
-		),
-	),
-);
-
-const CollectionDescription = Schema.String.pipe(Schema.check(Schema.isMaxLength(2000)));
-
 export const CreateCollectionBody = Schema.Struct({
-	name: CollectionName,
-	description: Schema.optional(CollectionDescription),
+	name: Schema.String,
+	description: Schema.optional(Schema.String),
 	fields: Schema.optional(Schema.Array(CollectionField)),
 });
 
 export type CreateCollectionBody = typeof CreateCollectionBody.Type;
 
 export const UpdateCollectionBody = Schema.Struct({
-	name: CollectionName,
+	name: Schema.String,
 	collectionId: EntityId,
 	fields: Schema.Array(CollectionField),
-	description: Schema.NullOr(CollectionDescription),
+	description: Schema.NullOr(Schema.String),
 });
 
 export type UpdateCollectionBody = typeof UpdateCollectionBody.Type;

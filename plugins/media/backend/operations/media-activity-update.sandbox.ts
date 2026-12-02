@@ -13,6 +13,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/ryotql";
 import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
 
+import { mediaActivityDetailKeys } from "../../shared/activity-details";
 import { mediaPositionError } from "../../shared/consumption";
 import {
 	podcastEpisodicKindConfig,
@@ -38,17 +39,10 @@ import {
 } from "./media-activity-edits";
 import { reviewsNamingConsumption } from "./media-review-consumption";
 
-const lockedField = (key: string) => {
-	switch (key) {
-		case "timeSpent":
-		case "startedOn":
-		case "consumedOn":
-		case "dateUnknown":
-			return key;
-		default:
-			return "progress";
-	}
-};
+const lockedField = (key: string) =>
+	key === "startedOn" || key === "dateUnknown" ? key : (detailKey(key) ?? "progress");
+
+const detailKey = (key: string) => mediaActivityDetailKeys.find((detail) => detail === key);
 
 const episodeParentId = (
 	host: Pick<ScriptHost, "executeRyotql">,
@@ -181,13 +175,12 @@ const buildPatch = (
 				properties.remove.push("dateUnknown");
 			}
 		}
-		if (patch.consumedOn !== undefined) {
-			yield* allow("consumedOn");
-			assign(properties, "consumedOn", patch.consumedOn);
-		}
-		if (patch.timeSpent !== undefined) {
-			yield* allow("timeSpent");
-			assign(properties, "timeSpent", patch.timeSpent);
+		for (const key of mediaActivityDetailKeys) {
+			const value = patch.details?.[key];
+			if (value !== undefined) {
+				yield* allow(key);
+				assign(properties, key, value);
+			}
 		}
 		if (patch.progressPercent !== undefined) {
 			yield* allow("progressPercent");

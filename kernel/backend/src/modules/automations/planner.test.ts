@@ -425,7 +425,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								(text) => text.includes('from "automation_run"') && !text.includes("count("),
 							),
 						).toHaveLength(1);
-						const catalogs = yield* (yield* DefinitionCatalog).listUserPlugins(sql`true`);
+						const catalogs = yield* (yield* DefinitionCatalog).listUserPlugins();
 						const scripts = yield* session.run((db) =>
 							db
 								.select()
@@ -669,7 +669,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						).pipe(Effect.withTracer(makeRecordingTracer(spans)));
 						expect(
 							recordedStatements(spans).filter((text) =>
-								text.includes("from plugin_installation i"),
+								text.includes('from "user_plugin" inner join "user"'),
 							),
 						).toHaveLength(2);
 					}),

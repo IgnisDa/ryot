@@ -327,7 +327,6 @@ function RenameDialog(props: {
 							{...control}
 							required
 							value={title}
-							maxLength={60}
 							onChange={(event) => setTitle(event.target.value)}
 						/>
 					)}

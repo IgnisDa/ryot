@@ -483,7 +483,7 @@ it.live("accepts Media ranking records, real source correction, and offline refr
 		);
 		const rankingTable = frame.getByRole("table", { exact: true, name: "Media entity rankings" });
 		yield* rankingTable.waitForFunction((table) => table.querySelectorAll("tbody tr").length === 3);
-		expect(yield* rankingTable.getByRole("link").allTextContents()).toEqual(
+		expect(yield* rankingTable.getByRole("link").allTextContents()).toEqual<unknown>(
 			ranking.items.map(({ name }) => name),
 		);
 		for (const [entity, category, activity, titles] of [

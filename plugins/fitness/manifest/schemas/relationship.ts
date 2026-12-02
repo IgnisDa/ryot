@@ -1,3 +1,5 @@
+import { staticChoices } from "@ryot-app/plugin-kit/schema";
+
 import { catalogMessage } from "../../shared/messages.generated";
 import { exerciseTargetRoles } from "../../shared/taxonomy";
 import { durationUnits } from "../../shared/workout-units";
@@ -37,8 +39,8 @@ export const fitnessRelationshipSchemas = () =>
 					},
 					defaultDurationUnit: {
 						type: "enum",
+						choices: staticChoices(durationUnits),
 						label: catalogMessage("property.duration-unit"),
-						choices: { kind: "static", values: durationUnits.map((value) => ({ value })) },
 						description: "Preferred set duration display unit; recorded durations stay in seconds",
 					},
 				},
@@ -61,8 +63,8 @@ export const fitnessRelationshipSchemas = () =>
 					role: {
 						type: "enum",
 						label: catalogMessage("property.role"),
+						choices: staticChoices(exerciseTargetRoles),
 						description: "How this target is involved in the exercise",
-						choices: { kind: "static", values: exerciseTargetRoles.map((value) => ({ value })) },
 					},
 				},
 			},

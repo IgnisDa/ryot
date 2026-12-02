@@ -1,5 +1,5 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import type { FoldResult } from "@ryot-app/plugin-backend-sdk/folds";
+import { type FoldResult, foldRollupRow } from "@ryot-app/plugin-backend-sdk/folds";
 import { EventId } from "@ryot-app/plugin-kit/schema";
 
 import {
@@ -9,6 +9,7 @@ import {
 	type ConsumptionRunCursor,
 	consumptionRunForObservation,
 	emptyConsumptionAllocationState,
+	emptyConsumptionRunCursor,
 	emptyConsumptionRunPlan,
 	planConsumptionObservation,
 } from "../../shared/consumption-allocation";
@@ -16,6 +17,7 @@ import {
 	ConsumptionContribution,
 	consumptionContribution,
 } from "../../shared/consumption-projection";
+import { consumptionRollup, consumptionRollupRow } from "../../shared/consumption-rollup";
 import { MediaSandboxError } from "../lib/failures";
 import { type FoldEvent, isConsumption, type ProgressCompletion, sourceRunOf } from "./events";
 import { compareHistory, compareText } from "./history";
@@ -35,7 +37,8 @@ const allocationFailure = (cause: unknown) =>
  * Allocates each consumption event's contribution, title by title, in source-run groups and then
  * history order. Retained boundaries close their progress runs, and automatic completions join them.
  * A run holding a `context` event is only partly known, so it contributes nothing. A progress event's
- * projection also records the completion the fold wrote from it.
+ * projection also records the completion the fold wrote from it, and each contribution carries its
+ * `consumption` rollup row.
  */
 export const consumptionContributions = Effect.fn("consumptionContributions")(function* (input: {
 	readonly context?: ReadonlySet<string>;
@@ -62,12 +65,11 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 			(left, right) =>
 				compareText(left.group, right.group) || compareHistory(left.event, right.event),
 		);
-		const runs: Array<{
-			runKey: string;
-			events: Array<FoldEvent>;
-			observations: Array<ConsumptionObservation>;
-		}> = [];
-		let cursor: ConsumptionRunCursor = { unit: null, runKey: null, closedBy: null };
+		const runs = new Map<
+			string,
+			{ events: Array<FoldEvent>; observations: Array<ConsumptionObservation> }
+		>();
+		let cursor: ConsumptionRunCursor = emptyConsumptionRunCursor();
 		for (const { event } of rows) {
 			const automatic = input.automatic.get(event.id);
 			const observation = yield* Schema.decodeUnknownEffect(ConsumptionObservation)({
@@ -85,15 +87,15 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 				try: () => consumptionRunForObservation(cursor, observation),
 			});
 			cursor = next.cursor;
-			const last = runs.at(-1);
-			if (last?.runKey === next.runKey) {
-				last.observations.push(observation);
-				last.events.push(event);
+			const run = runs.get(next.runKey);
+			if (run === undefined) {
+				runs.set(next.runKey, { events: [event], observations: [observation] });
 			} else {
-				runs.push({ events: [event], runKey: next.runKey, observations: [observation] });
+				run.observations.push(observation);
+				run.events.push(event);
 			}
 		}
-		for (const run of runs) {
+		for (const run of runs.values()) {
 			if (run.events.some(({ id }) => input.context?.has(id) === true)) {
 				continue;
 			}
@@ -106,11 +108,16 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 				});
 				state = next.state;
 				const completion = input.records.get(observation.id);
+				const contribution = consumptionContribution(next.allocation);
 				contributions.push({
 					eventId: EventId.make(observation.id),
+					rollups: foldRollupRow(
+						consumptionRollup,
+						consumptionRollupRow(contribution, observation),
+					),
 					properties: {
 						contribution: yield* Schema.encodeEffect(Schema.toCodecJson(ConsumptionContribution))(
-							consumptionContribution(next.allocation),
+							contribution,
 						),
 						...(completion === undefined ? {} : { completion }),
 					},

@@ -24,7 +24,8 @@ import {
 } from "@ryot-app/plugin-ui-sdk/table";
 import { useMemo } from "react";
 
-import { type MediaText, useMediaMessages } from "../messages";
+import { gameCompletionExtentMessage } from "../../shared/video-game";
+import { type MediaText, useMediaCopy, useMediaMessages } from "../messages";
 import {
 	analyticsHourLabel,
 	type AnalyticsInput,
@@ -348,6 +349,7 @@ function SourceFacts(props: {
 	const format = useMetricFormat();
 	const formatters = useFormatters();
 	const text = useMediaMessages();
+	const { local } = useMediaCopy();
 	const units = useAnalyticsUnits();
 	const { facts } = props.row;
 	const lines = [
@@ -422,6 +424,17 @@ function SourceFacts(props: {
 					{
 						label: text("analytics.records.fact-consumed-on"),
 						value: formatters.list({ type: "unit", style: "short" }).format(facts.consumedOn),
+					},
+				]),
+		...(facts.platform === undefined
+			? []
+			: [{ value: facts.platform, label: text("property.platform") }]),
+		...(facts.completionExtent === undefined
+			? []
+			: [
+					{
+						label: text("property.completion-extent"),
+						value: local(gameCompletionExtentMessage(facts.completionExtent)),
 					},
 				]),
 		...(facts.dateUnknown === true

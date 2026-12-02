@@ -52,24 +52,36 @@ export const declaredQueries = {
 Shared recipes import their builders from `@ryot-app/plugin-kit/ryotql`. The shim exports query
 builders and helpers, not application recipes.
 
-| Helper                                                  | Purpose                                                                                                                     |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Query builders, `defineRecipe`                          | Everything `@ryot-app/ryotql` exports                                                                                       |
-| `IsoDateString`                                         | Date codec                                                                                                                  |
-| Event expressions                                       | `eventIsAfter`, `latestEventField`, `eventOrderAscending`, `eventOrderDescending`                                           |
-| `withinPeriod`                                          | A half-open reporting-period predicate that is empty for all time                                                           |
-| `countAll`, `sumOf`, `countIf`, `NullableNumber`        | Common aggregate measures and their codec                                                                                   |
-| `projectionStatusMeasures`, `projectionProcessingState` | Derive one `ProjectionProcessing` (`"ready" \| "pending" \| "failed"`) from an aggregate over `event` or `eventStream` rows |
-| `projectionProcessing`                                  | The same value as a correlated expression for row selections                                                                |
-| `foldSubjectEventPredicate`, `foldEventImageSelection`  | Read fold history; see [Folds](/plugins/reference/execution#folds)                                                          |
-| Reporting helpers                                       | `reportingParameterFields`, `reportingPeriodPredicate` and related builders                                                 |
+| Helper                                                                              | Purpose                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Query builders, `defineRecipe`                                                      | Everything `@ryot-app/ryotql` exports                                                                                                                                                                                                                                                  |
+| `IsoDateString`                                                                     | Date codec                                                                                                                                                                                                                                                                             |
+| Event expressions                                                                   | `eventIsAfter`, `latestEventField`, `eventOrderAscending`, `eventOrderDescending`                                                                                                                                                                                                      |
+| `withinPeriod`                                                                      | A half-open reporting-period predicate that is empty for all time                                                                                                                                                                                                                      |
+| `countAll`, `sumOf`, `countIf`, `NullableNumber`                                    | Common aggregate measures and their codec                                                                                                                                                                                                                                              |
+| `foldedEvents`, `foldedEvent`                                                       | A read's fold coverage: the events it aggregates, or one event row. Given the plugin's fold declarations (`FoldRouting`), each event belongs to its session's fold when the session's schema folds the event's schema, and otherwise to its own entity's fold, as the kernel routes it |
+| `foldBacklogPredicate`, `foldStatusMeasures`, `projectionProcessingState`           | Derive one `ProjectionProcessing` (`"ready" \| "pending" \| "failed"`) from an aggregate over the `foldBacklog` rows a coverage waits on                                                                                                                                               |
+| `projectionProcessing`                                                              | The same value for row selections, over the events a row reads                                                                                                                                                                                                                         |
+| `eventProcessing`                                                                   | The same value for one event row                                                                                                                                                                                                                                                       |
+| `projectionProcessingMeasures`                                                      | Failed and pending counts of the rows an aggregate reads, for per-bucket processing                                                                                                                                                                                                    |
+| `foldSubjectEventPredicate`, `foldEventImageSelection`, `foldEventSubjectSelection` | Read fold history; see [Folds](/plugins/reference/execution#folds)                                                                                                                                                                                                                     |
+| `rollupSource`                                                                      | Read a fold's declared rollup rows from the `rollup` table; see [Rollups](/plugins/reference/execution#rollups)                                                                                                                                                                        |
+| Reporting helpers                                                                   | `reportingParameterFields`, `reportingPeriodPredicate` and related builders                                                                                                                                                                                                            |
 
 ### Recipe rules
 
 - `defineRecipe` omits a query whose value is `undefined` from the document and maps it as
   `undefined`. Use that for disabled comparisons instead of always-false predicates.
-- Read projection status from `eventStream` rows when a stream key covers the scope, since one stream
-  row stands for all of its events.
+- Derive processing from fold coverage rather than from `event.projectionStatus`. An aggregate
+  rooted at `foldBacklog` with `foldBacklogPredicate` visits only the unsettled subjects and the
+  plugin's unfinished rebuild. `projectionProcessing`, `eventProcessing` and
+  `projectionProcessingMeasures` check the backlog once per event or aggregated row, so they cost a
+  lookup per row. Either way an event whose subject has settled counts as ready even if its fold
+  wrote it no projection.
+- Read fold progress from the `foldBacklog` table: one `pending` or `failed` row per `entityId` whose
+  fold has not settled, keyed with its `pluginId`, and one row with a null `entityId` while a rebuild of
+  that plugin's folds has not reached every entity. That row is `failed` once the rebuild has given up,
+  and stays until the next rebuild of the plugin.
 - Shared reporting recipes import the neutral helpers from `@ryot-app/plugin-kit/schema` and take the
   `ResolvedReportingSelection` that the client query resolved with the supplied clock during
   execution.

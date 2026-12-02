@@ -30,7 +30,6 @@ import { useExerciseLabels, useFitnessMessages } from "../messages";
 import { EditorSheet } from "./editor-sheet";
 import {
 	emptyFilters,
-	maxPickerPresets,
 	type PickerExercise,
 	type PickerFilters,
 	type PickerSort,
@@ -202,7 +201,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 	};
 	const savePreset = () => {
 		const name = presetName.trim();
-		if (name === "" || name.length > 80) {
+		if (name === "") {
 			setPresetNameError(true);
 			return;
 		}
@@ -273,7 +272,6 @@ export function ExercisePicker(props: ExercisePickerProps) {
 					options={options.data}
 					onFilter={changeFilter}
 					presets={presets.presets}
-					presetsFull={presets.full}
 					onApplyPreset={applyPreset}
 					onDeletePreset={deletePreset}
 					activePresetId={activePresetId}
@@ -294,16 +292,10 @@ export function ExercisePicker(props: ExercisePickerProps) {
 						name={presetName}
 						onSave={savePreset}
 						onName={setPresetName}
+						canSave={presets.canWrite}
 						nameError={presetNameError}
-						used={presets.presets.length}
 						onCancel={() => setSavingPreset(false)}
-						canSave={presets.canWrite && !presets.full}
 					/>
-				) : null}
-				{presets.full && !replacing ? (
-					<Notice tone="info" icon={<AppIcon size={16} name="info" />}>
-						{text("client.presets.full", { max: maxPickerPresets })}
-					</Notice>
 				) : null}
 				{presets.status === "error" ? (
 					<Notice

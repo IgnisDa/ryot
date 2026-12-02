@@ -20,6 +20,7 @@ import {
 	type MediaFlatActivityCopy,
 	mediaPositionLabel,
 } from "./activity-copy";
+import { mediaActivityDetailsLabel } from "./activity-details";
 import { createMediaHistoryQuery, type MediaHistoryRecipe } from "./activity-history";
 import type { MediaActivityLogger } from "./activity-log/state";
 import {
@@ -94,15 +95,6 @@ export type MediaFlatSchemaActivityView<Extra = unknown> = MediaFlatActivityView
 	Extra
 >;
 
-export type MediaOverviewRail = {
-	readonly key: string;
-	/** A plain string is provider text, shown as written. */
-	readonly title: string | LocalMessage;
-	readonly items: readonly (MediaSavedViewPresentationSubject & {
-		readonly isInMediaLibrary: boolean;
-	})[];
-};
-
 export type MediaFlatActivityResult<Extra = unknown> = {
 	readonly truncated: boolean;
 	readonly completionCount: number;
@@ -110,6 +102,23 @@ export type MediaFlatActivityResult<Extra = unknown> = {
 	readonly consumedAmount: null | number;
 	readonly events: readonly MediaFlatActivityEvent<Extra>[];
 	readonly consumptionProcessing: "ready" | "failed" | "pending";
+};
+
+export type MediaOverviewRail = {
+	readonly key: string;
+	/** A plain string is provider text, shown as written. */
+	readonly title: string | LocalMessage;
+	readonly items: readonly (MediaSavedViewPresentationSubject & {
+		readonly isInMediaLibrary: boolean;
+	})[];
+	/** Opens the whole list when the rail shows only its first page. */
+	readonly action?:
+		| undefined
+		| ((context: {
+				readonly compact: boolean;
+				readonly entityId: string;
+				readonly safeAreaTop: number;
+		  }) => ReactNode);
 };
 
 export type MediaFlatSchemaDescriptor<
@@ -292,10 +301,13 @@ export const defineFlatMediaSchema = <
 	const activityRender = (copy: MediaCopy): MediaActivityRowRender<MediaFlatSchemaRow<Extra>> => ({
 		rowLabel: (row) => activityRowLabel(copy, row),
 		segment: descriptor.activityCopy(copy).segment,
-		rowSource: (row) => (row.type === "progress" ? row.source : undefined),
 		rowRun: (row) =>
 			(row.type === "progress" || row.type === "completion") && row.run !== undefined
 				? mediaActivityRunLabel(copy, row.run)
+				: undefined,
+		rowSource: (row) =>
+			row.type === "progress" || row.type === "completion" || row.type === "beat"
+				? mediaActivityDetailsLabel(copy, row.events[0]?.properties ?? {})
 				: undefined,
 		rowBody: (row) => {
 			if (row.type === "review") {
@@ -430,6 +442,7 @@ export const defineFlatMediaSchema = <
 								items={rail.items}
 								title={rail.title}
 								aspect={() => descriptor.aspect}
+								action={rail.action?.({ compact, entityId, safeAreaTop })}
 							/>
 						))}
 					</>

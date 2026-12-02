@@ -17,6 +17,7 @@ import { PluginPackageId, pluginPackageSegments } from "@ryot-app/contract/schem
 import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validation";
 import { parseAppSchemaPropertiesSafe } from "@ryot-app/contract/schema/property-values";
 import type { SignalSchemaDefinition } from "@ryot-app/definitions/snapshot";
+import { stableStringify } from "@ryot-app/ts-utils/json";
 import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
 import { Cron, Effect, Result, Schema } from "effect";
 
@@ -28,6 +29,9 @@ export class PluginValidationError extends Schema.TaggedError<
 >()("PluginValidationError", { issues: Schema.Array(Schema.String) }) {}
 
 const reservedPluginPublisher = "ryot";
+
+// Filter keys are stored in a btree index, whose entries must stay well under PostgreSQL's limit.
+const PROJECTION_FILTER_KEY_MAX_LENGTH = 256;
 const fail = (issue: string) => new PluginValidationError({ issues: [issue] });
 
 const assertSlug = (kind: string, slug: string) =>
@@ -375,6 +379,12 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 		const declaredEventSlugs = new Set(
 			manifest.entitySchemas.flatMap((schema) => schema.eventSchemas.map(({ slug }) => slug)),
 		);
+		const projectedEventSlugs = new Set(
+			manifest.entitySchemas.flatMap((schema) =>
+				schema.eventSchemas.flatMap(({ slug, projection }) => (projection ? [slug] : [])),
+			),
+		);
+		const rollupDeclarations = new Map<string, string>();
 		for (const entity of manifest.entitySchemas) {
 			for (const event of entity.eventSchemas) {
 				if (event.projection) {
@@ -402,6 +412,24 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 						return yield* fail(`Entity fold input schema ${slug} is not declared`);
 					}
 				}
+				const rollups = entity.fold.rollups ?? [];
+				if (
+					rollups.length > 0 &&
+					!entity.fold.eventSchemaSlugs.some((slug) => projectedEventSlugs.has(slug))
+				) {
+					return yield* fail(
+						`Entity fold of ${entity.slug} declares rollups but folds no event schema with a projection`,
+					);
+				}
+				for (const rollup of rollups) {
+					const declaration = stableStringify({ rollup, scriptSlug: entity.fold.scriptSlug });
+					if ((rollupDeclarations.get(rollup.slug) ?? declaration) !== declaration) {
+						return yield* fail(
+							`Rollup ${rollup.slug} must be declared identically, with the same script, by every fold that declares it`,
+						);
+					}
+					rollupDeclarations.set(rollup.slug, declaration);
+				}
 				for (const read of entity.fold.entityProperties) {
 					const fields = manifest.entitySchemas.find(({ slug }) => slug === read.entitySchemaSlug)
 						?.propertiesSchema.fields;
@@ -423,6 +451,27 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 					relationship.projection,
 					relationship.propertiesSchema,
 				);
+				const { keys, propertiesSchema } = relationship.projection;
+				const field = (name: string) =>
+					Object.hasOwn(propertiesSchema.fields, name) ? propertiesSchema.fields[name] : undefined;
+				const filter = keys === undefined ? undefined : field(keys.filter);
+				const boundedFilter =
+					filter?.type === "enum"
+						? filter.choices.kind === "static" &&
+							filter.choices.values.every(
+								({ value }) => value.length <= PROJECTION_FILTER_KEY_MAX_LENGTH,
+							)
+						: filter?.type === "string" &&
+							(filter.validation?.maxLength ?? Number.POSITIVE_INFINITY) <=
+								PROJECTION_FILTER_KEY_MAX_LENGTH;
+				if (
+					keys !== undefined &&
+					(keys.filter === keys.sort || !boundedFilter || field(keys.sort)?.type !== "datetime")
+				) {
+					return yield* fail(
+						`Relationship projection keys of ${relationship.slug} must name a filter field that is a static enum or a string with a maxLength of at most ${PROJECTION_FILTER_KEY_MAX_LENGTH}, and a different datetime sort field`,
+					);
+				}
 			}
 		}
 		for (const hook of manifest.hooks) {

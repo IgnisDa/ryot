@@ -5,6 +5,7 @@ import { normalizeVndbDescription } from "@ryot-app/media-plugin/backend/lib/vnd
 import { Clock, Effect, Exit, Schema } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 
+import { disableOccursAtSql, enableOccursAtSql } from "./bulk-load";
 import { insertReportRows } from "./shared";
 
 export const createLegacyDescriptionInputsSql = `
@@ -66,9 +67,7 @@ const DescriptionInput = Schema.Struct({
 });
 
 const decodeInputs = Schema.decodeUnknownEffect(Schema.Array(DescriptionInput));
-const decodeUpdated = Schema.decodeUnknownEffect(
-	Schema.Array(Schema.Struct({ id: Schema.String })),
-);
+const decodeIds = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ id: Schema.String })));
 const encodePatches = Schema.encodeEffect(
 	Schema.fromJsonString(
 		Schema.Array(
@@ -76,7 +75,7 @@ const encodePatches = Schema.encodeEffect(
 		),
 	),
 );
-const batchSize = 250;
+const batchSize = 10000;
 
 const normalizeDescription = Effect.fn("normalizeLegacyDescription")(function* (
 	input: typeof DescriptionInput.Type,
@@ -100,27 +99,28 @@ const normalizeDescriptions = Effect.fn("normalizeDescriptions")(function* (
 	connection: SqlConnection.Connection,
 ) {
 	const startedAt = yield* Clock.currentTimeMillis;
-	yield* connection.executeRaw(
-		`DO $$
-		DECLARE index_rec record;
-		BEGIN
-			CREATE TEMP TABLE _legacy_description_indexes ON COMMIT DROP AS
-			SELECT namespace.nspname, index_class.relname, pg_get_indexdef(index_class.oid) AS definition
-			FROM pg_index index_entry
-			INNER JOIN pg_class index_class ON index_class.oid = index_entry.indexrelid
-			INNER JOIN pg_namespace namespace ON namespace.oid = index_class.relnamespace
-			WHERE index_entry.indrelid = '"entity"'::regclass
-				AND NOT index_entry.indisunique
-				AND NOT EXISTS (
-					SELECT 1 FROM pg_constraint constraint_entry
-					WHERE constraint_entry.conindid = index_entry.indexrelid
-				);
-			FOR index_rec IN SELECT * FROM _legacy_description_indexes ORDER BY relname LOOP
-				EXECUTE format('DROP INDEX %I.%I', index_rec.nspname, index_rec.relname);
-			END LOOP;
-		END $$;`,
-		[],
-	);
+	const missing = yield* connection
+		.execute(
+			`SELECT inputs."entityId" AS id FROM _legacy_description_inputs inputs
+			LEFT JOIN "entity" entity ON entity.id = inputs."entityId" AND entity."properties" ? 'description'
+			WHERE entity.id IS NULL
+			ORDER BY inputs."entityId" LIMIT 20`,
+			[],
+			undefined,
+		)
+		.pipe(Effect.flatMap(decodeIds), Effect.orDie);
+	if (missing.length > 0) {
+		return yield* Effect.die(
+			new Error(
+				`Legacy descriptions: staged descriptions have no copied target; sample: ${missing
+					.map(({ id }) => id)
+					.join(
+						", ",
+					)}. Missing copied descriptions block migration. Keep the dump and report a migration defect.`,
+			),
+		);
+	}
+	yield* connection.executeRaw(disableOccursAtSql, []);
 	const counts = new Map<string, number>();
 	let cursor: null | string = null;
 	for (;;) {
@@ -148,32 +148,18 @@ const normalizeDescriptions = Effect.fn("normalizeDescriptions")(function* (
 				Effect.orDie,
 			),
 		);
-		const encodedPatches = yield* encodePatches(patches).pipe(Effect.orDie);
-		const updated = yield* connection
-			.execute(
+		const changed = patches.filter(
+			({ description }, index) => description !== inputs[index]?.description,
+		);
+		if (changed.length > 0) {
+			yield* connection.executeRaw(
 				`UPDATE "entity" entity
-			SET "content_generation" = entity."content_generation" + CASE
-					WHEN entity."properties" -> 'description' IS DISTINCT FROM COALESCE(to_jsonb(patch.description), 'null'::jsonb) THEN 1
-					ELSE 0
-				END,
+			SET "content_generation" = entity."content_generation" + 1,
 				"properties" = jsonb_set(entity."properties", '{description}', COALESCE(to_jsonb(patch.description), 'null'::jsonb))
 			FROM jsonb_to_recordset($1::jsonb) AS patch("entityId" text, description text)
-			WHERE entity.id = patch."entityId" AND entity."properties" ? 'description'
-			RETURNING entity.id`,
-				[encodedPatches],
-				undefined,
-			)
-			.pipe(Effect.flatMap(decodeUpdated), Effect.orDie);
-		if (updated.length !== inputs.length) {
-			return yield* Effect.die(
-				new Error(
-					`Legacy descriptions: expected ${inputs.length} targets, updated ${updated.length}; staged sample: ${inputs
-						.slice(0, 20)
-						.map((input) => input.entityId)
-						.join(
-							", ",
-						)}. Missing copied descriptions block migration. Keep the dump and report a migration defect.`,
-				),
+			WHERE entity.id = patch."entityId"
+				AND entity."properties" -> 'description' IS DISTINCT FROM COALESCE(to_jsonb(patch.description), 'null'::jsonb)`,
+				[yield* encodePatches(changed).pipe(Effect.orDie)],
 			);
 		}
 		for (const input of inputs) {
@@ -182,17 +168,8 @@ const normalizeDescriptions = Effect.fn("normalizeDescriptions")(function* (
 			cursor = input.entityId;
 		}
 	}
-	yield* connection.executeRaw(
-		`DO $$
-		DECLARE index_rec record;
-		BEGIN
-			FOR index_rec IN SELECT definition FROM _legacy_description_indexes ORDER BY relname LOOP
-				EXECUTE index_rec.definition;
-			END LOOP;
-			ANALYZE "entity";
-		END $$;`,
-		[],
-	);
+	yield* connection.executeRaw(enableOccursAtSql, []);
+	yield* connection.executeRaw(`DO $$ BEGIN ANALYZE "entity"; END $$;`, []);
 	const elapsedSeconds = ((yield* Clock.currentTimeMillis) - startedAt) / 1000;
 	yield* insertReportRows(connection, [
 		{

@@ -32,8 +32,6 @@ import { cardHeadingClass, sectionHeadingClass } from "./styles";
 
 type Note = ExerciseDetails["notes"][number];
 
-const maxNoteLength = 2000;
-
 const createNote = createRyotBackgroundSubmission({
 	packageId: PLUGIN_PACKAGE_ID,
 	input: ({ input }) => input.note,
@@ -192,7 +190,6 @@ function NoteEditor(props: {
 				rows={3}
 				id={inputId}
 				value={text}
-				maxLength={maxNoteLength}
 				onChange={(event) => setText(event.currentTarget.value)}
 			/>
 			<RatingInput
@@ -333,7 +330,6 @@ function NoteComposer(props: {
 				id={inputId}
 				value={text}
 				ref={textArea}
-				maxLength={maxNoteLength}
 				onChange={(event) => setText(event.currentTarget.value)}
 				placeholder={messages("client.exercise.notes.placeholder")}
 			/>

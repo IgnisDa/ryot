@@ -2,6 +2,7 @@ import type {
 	AuthoredAppSchema,
 	ManifestText,
 } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import {
 	ConsumptionBasisProperty,
@@ -10,11 +11,6 @@ import {
 	mediaPositionUnits,
 } from "../../shared/consumption";
 import { catalogMessage } from "../../shared/messages.generated";
-
-const staticChoices = (values: ReadonlyArray<string>) => ({
-	kind: "static" as const,
-	values: values.map((value) => ({ value })),
-});
 
 export const consumptionBasisField = {
 	type: "object" as const,

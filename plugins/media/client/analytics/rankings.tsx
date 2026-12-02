@@ -39,6 +39,10 @@ import { mediaAnalyticsRankingQuery } from "./queries";
 
 type RankingRow = MediaAnalyticsRanking["items"][number];
 
+/** A title whose entity no longer exists keeps its row until its fold settles. */
+const rankedTitle = (row: Pick<RankingRow, "name">, text: MediaText) =>
+	row.name ?? text("summary.unavailable-title");
+
 type RankingTableProps = {
 	readonly items: readonly RankingRow[];
 	readonly onDrill: (request: RecordsDrillRequest) => void;
@@ -107,7 +111,7 @@ const rankingColumns = (
 				className="font-medium text-accent-text"
 				to={{ kind: "entity", entityId: row.entityId }}
 			>
-				{row.name}
+				{rankedTitle(row, text)}
 			</PluginLink>
 		),
 	},
@@ -152,12 +156,14 @@ const rankingColumns = (
 					size="sm"
 					variant="link"
 					disabled={drill === null}
-					aria-label={text("analytics.rankings.view-records-label", { name: row.name })}
 					onClick={() => {
 						if (drill !== null) {
 							onDrill(drill);
 						}
 					}}
+					aria-label={text("analytics.rankings.view-records-label", {
+						name: rankedTitle(row, text),
+					})}
 				>
 					{text("analytics.rankings.view-records")}
 				</Button>
@@ -216,10 +222,10 @@ function RankingResults(props: {
 				.slice(0, 10)
 				.map((row) => ({
 					key: row.entityId,
-					label: displayText(row.name),
 					value: row.activeObservations ?? 0,
+					label: displayText(rankedTitle(row, text)),
 				})),
-		[displayText, rows],
+		[displayText, rows, text],
 	);
 	const loadedCaption =
 		firstPage === undefined
@@ -241,9 +247,9 @@ function RankingResults(props: {
 			return null;
 		}
 		return {
-			title: row.name,
 			activeOnly: true,
 			entityId: row.entityId,
+			title: rankedTitle(row, text),
 			selection: firstPage.reporting.selection,
 			mediaType: { slug: row.mediaType, label: t(row.label) },
 			periodCaption: periodCaption(firstPage.reporting.resolved.current),

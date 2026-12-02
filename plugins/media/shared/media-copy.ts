@@ -1,6 +1,6 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
-import type { AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
+import { type AuthoredAppSchema, staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "./messages.generated";
 
@@ -64,7 +64,7 @@ export const mediaCopySpecification = (value: keyof typeof specificationLabels) 
 	specificationLabels[value];
 
 const DateOnly = Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/));
-const ChannelLayout = Schema.NonEmptyString.check(Schema.isMaxLength(64));
+const ChannelLayout = Schema.NonEmptyString;
 
 export const MediaCopyDetails = Schema.Struct({
 	is3d: Schema.optionalKey(Schema.Boolean),
@@ -95,15 +95,7 @@ const choice = <Value extends string>(
 	label: LocalMessage,
 	description: string,
 	labelValue?: (value: NoInfer<Value>) => LocalMessage,
-) => ({
-	label,
-	description,
-	type: "enum" as const,
-	choices: {
-		kind: "static" as const,
-		values: type.map((value) => ({ value, label: labelValue?.(value) })),
-	},
-});
+) => ({ label, description, type: "enum" as const, choices: staticChoices(type, labelValue) });
 
 export const mediaCopyFields = {
 	resolution: choice(
@@ -158,7 +150,7 @@ export const mediaCopyFields = {
 	),
 	audioChannels: {
 		type: "string",
-		validation: { minLength: 1, maxLength: 64 },
+		validation: { minLength: 1 },
 		description: "Source-reported channel layout",
 		label: catalogMessage("ownership.audio-channels"),
 	},

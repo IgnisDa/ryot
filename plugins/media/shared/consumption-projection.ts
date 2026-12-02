@@ -1,13 +1,6 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
 
-import {
-	ConsumptionAllocation,
-	ConsumptionAllocationState,
-	ConsumptionRunCursor,
-	ConsumptionRunPlan,
-	emptyConsumptionAllocationState,
-	emptyConsumptionRunPlan,
-} from "./consumption-allocation";
+import { ConsumptionAllocation } from "./consumption-allocation";
 
 const Measure = Schema.Struct({
 	recorded: Schema.Finite,
@@ -43,36 +36,3 @@ export const consumptionEventSlugs = [
 	"dropped",
 	"on_hold",
 ] as const;
-
-export const ConsumptionPosition = Schema.Struct({
-	id: Schema.String,
-	group: Schema.String,
-	orderKey: Schema.String,
-	occurredAt: Schema.String,
-	orderCreatedAt: Schema.String,
-});
-export type ConsumptionPosition = typeof ConsumptionPosition.Type;
-
-export const ConsumptionCheckpoint = Schema.Struct({
-	plan: ConsumptionRunPlan,
-	cursor: ConsumptionRunCursor,
-	runKey: Schema.NullOr(Schema.String),
-	allocation: ConsumptionAllocationState,
-	after: Schema.NullOr(ConsumptionPosition),
-	start: Schema.NullOr(ConsumptionPosition),
-	phase: Schema.Literals(["plan", "replay"]),
-});
-export type ConsumptionCheckpoint = typeof ConsumptionCheckpoint.Type;
-
-export const initialConsumptionCheckpoint = (
-	after: ConsumptionCheckpoint["after"] = null,
-	cursor: ConsumptionCheckpoint["cursor"] = { unit: null, runKey: null, closedBy: null },
-): ConsumptionCheckpoint => ({
-	after,
-	cursor,
-	start: after,
-	runKey: null,
-	phase: "plan",
-	plan: emptyConsumptionRunPlan(),
-	allocation: emptyConsumptionAllocationState(),
-});

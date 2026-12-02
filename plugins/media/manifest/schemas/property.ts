@@ -12,6 +12,7 @@ import {
 	translatableStringField,
 } from "@ryot-app/contract/schema/core";
 import type { AppPropertyDefinition } from "@ryot-app/contract/schema/property-schema";
+import { staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { creditRoleCodes } from "../../shared/credit-roles";
 import { mediaImagePurposes } from "../../shared/media-image";
@@ -54,7 +55,7 @@ const mediaImageItem = {
 			type: "enum",
 			description: "Purpose",
 			label: catalogMessage("property.purpose"),
-			choices: { kind: "static", values: mediaImagePurposes.map((value) => ({ value })) },
+			choices: staticChoices(mediaImagePurposes),
 		}),
 	},
 } satisfies AppPropertyDefinition<AuthoredSchemaText>;
@@ -99,8 +100,8 @@ const watchProvidersField = (description: string) =>
 						type: "enum-array",
 						validation: { minItems: 1 },
 						label: catalogMessage("property.offers"),
+						choices: staticChoices(watchProviderOffers),
 						description: "How the title is offered here",
-						choices: { kind: "static", values: watchProviderOffers.map((value) => ({ value })) },
 					},
 				}),
 			},
@@ -143,9 +144,9 @@ const unlinkedCreatorItemSchema = objectItems({
 	role: stringField(catalogMessage("property.role"), "Role as the source names it"),
 	roleCode: {
 		type: "enum",
+		choices: staticChoices(creditRoleCodes),
 		label: catalogMessage("property.role-code"),
 		description: "Standard role derived by the provider rather than named by it",
-		choices: { kind: "static", values: creditRoleCodes.map((value) => ({ value })) },
 	},
 });
 
@@ -204,8 +205,8 @@ export const showPropertiesSchema: AuthoredAppSchema = {
 				type: required({
 					type: "enum",
 					label: catalogMessage("property.type"),
+					choices: staticChoices(showEpisodeOrderTypes),
 					description: "Kind of order the provider reports",
-					choices: { kind: "static", values: showEpisodeOrderTypes.map((value) => ({ value })) },
 				}),
 				groups: required({
 					type: "array",
@@ -472,20 +473,20 @@ export const videoGamePropertiesSchema: AuthoredAppSchema = {
 			label: catalogMessage("property.time-to-beat"),
 			description: "Estimated time to complete the game at different paces",
 			properties: {
-				hastily: {
-					type: "integer",
-					label: catalogMessage("property.rushed-minutes"),
-					description: "Minutes to finish when rushing through",
-				},
-				completely: {
+				completionist: {
 					type: "integer",
 					description: "Minutes to finish everything",
 					label: catalogMessage("property.completionist-minutes"),
 				},
-				normally: {
+				mainStory: {
 					type: "integer",
-					description: "Minutes to finish at a typical pace",
 					label: catalogMessage("property.main-story-minutes"),
+					description: "Minutes to finish the main story without notable extras",
+				},
+				mainAndExtras: {
+					type: "integer",
+					label: catalogMessage("property.main-and-extras-minutes"),
+					description: "Minutes to finish the main story with some extras such as side quests",
 				},
 			},
 		},

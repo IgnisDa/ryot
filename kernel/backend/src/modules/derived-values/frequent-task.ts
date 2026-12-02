@@ -14,5 +14,10 @@ export const foldRefreshFrequentTask: CronTask<never, FoldMarks | DatabaseSessio
 			const session = yield* DatabaseSession;
 			const marks = yield* FoldMarks;
 			yield* session.transaction(marks.queueRefreshes(REFRESH_LIMIT));
-		}).pipe(Effect.catchCause((cause) => Effect.logWarning("fold refresh queueing failed", cause))),
+			yield* session.transaction(marks.failRebuilds(null));
+		}).pipe(
+			Effect.catchCause((cause) =>
+				Effect.logWarning("fold refresh or rebuild settling failed", cause),
+			),
+		),
 };

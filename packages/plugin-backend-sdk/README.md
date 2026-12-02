@@ -120,10 +120,15 @@ the original result.
 
 Fold scripts use `FoldInput`, `FoldOutput`, `FoldSubjectInput`, `FoldResult`, `FoldEventChange`,
 `FoldEventImage` and `FOLD_LIMITS` from `@ryot-app/plugin-backend-sdk/folds`. A run lists several
-subjects; `foldSubjects({ value, replay, update })` builds the run's `run` from per-subject handlers,
-decoding stored and absorbed values strictly with `value`, and `foldChangeImages` splits a change list.
-`foldSubjectEventPredicate` and `foldEventImageSelection` from `ryotql` read a subject's events as the
-kernel routes them. See
+subjects; `foldSubjects({ value, load, replay, update })` builds the run's `run` from per-subject
+handlers, decoding stored and absorbed values strictly with `value`. `load` runs once per run with its
+subject IDs and the decoded subjects that replay, and its result reaches every handler.
+`readFoldSubjects` reads the rows of several subjects given how many each has: subjects whose rows
+share a page together, and any other alone, so that no page scans another page's rows.
+`foldChangeImages` splits a change list.
+`foldSubjectEventPredicate` and `foldEventImageSelection` from `ryotql` read the events of a list of
+subjects as the kernel routes them; `foldEventSubjectSelection` adds the subjects each event belongs
+to and `foldSubjectRows` groups the rows by subject. See
 [folds](../../kernel/backend/src/modules/derived-values/README.md).
 
 Before-stage policies receive one batch envelope: `automation` holds shared invocation metadata and

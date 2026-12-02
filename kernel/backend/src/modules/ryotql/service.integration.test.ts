@@ -1760,6 +1760,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							name: "Owner",
 							createdAt: anyOf(String),
 							email: "owner@example.test",
+							pluginCatalogVersion: anyOf(String),
 							twoFactorStatus: { enabled: false, available: true },
 							preferences: {
 								weekStart: null,

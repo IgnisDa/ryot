@@ -32,7 +32,7 @@ const recorded: ReadonlyArray<{
 	{
 		name: "user_rows",
 		rows: ownRows("user_id"),
-		tables: ["event", "derived_value", "plugin_installation"],
+		tables: ["event", "derived_value", "derived_rollup", "derived_rebuild", "plugin_installation"],
 	},
 	{ name: "plugins", tables: ["plugin"], rows: ownRows("owner_user_id") },
 	{ rows: entityRows, name: "translations", tables: ["entity_translation"] },

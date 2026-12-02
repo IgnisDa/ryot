@@ -3,10 +3,12 @@ import {
 	column,
 	conditional,
 	eq,
+	foldBacklogPredicate,
+	foldedEvents,
+	foldStatusMeasures,
 	inArray,
 	jsonArrayCount,
 	literal,
-	projectionStatusMeasures,
 	propertyNumber,
 	propertyText,
 	schemaOwnerPredicate,
@@ -18,6 +20,7 @@ import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 import { projectionNumber, projectionProperty } from "./entity-selections";
 import { exerciseKinds } from "./exercise-kinds";
 import type { WorkoutDetails } from "./workout-details-recipes";
+import { fitnessFolds } from "./workout-records";
 import { requiredWorkoutMeasurementsByKind } from "./workout-set";
 import type { ConvertedMeasure } from "./workout-units";
 
@@ -78,13 +81,23 @@ export const workoutSetProcessing = (
 	where: ReturnType<typeof and> = and(),
 ) => {
 	const set = table("event", "workoutSetProcessing");
-	return selectedAggregate(set, {
-		measures: projectionStatusMeasures(set),
-		where: and(
-			schemaOwnerPredicate(set, "eventSchemaPluginId", reference),
-			eq(column(set, "eventSchemaSlug"), literal("workout-set")),
-			where,
-		),
+	const backlog = table("foldBacklog", "workoutSetBacklog");
+	return selectedAggregate(backlog, {
+		measures: foldStatusMeasures(backlog),
+		where: foldBacklogPredicate(backlog, {
+			reference,
+			covers: foldedEvents(
+				{
+					from: set,
+					where: and(
+						schemaOwnerPredicate(set, "eventSchemaPluginId", reference),
+						eq(column(set, "eventSchemaSlug"), literal("workout-set")),
+						where,
+					),
+				},
+				{ reference, folds: fitnessFolds },
+			),
+		}),
 	});
 };
 

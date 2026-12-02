@@ -31,6 +31,7 @@ import {
 	MediaPosition,
 	SourceProgress,
 } from "../../shared/consumption";
+import { canonicalGamePlatform } from "../../shared/game-platforms";
 import { catalogMessage } from "../../shared/messages.generated";
 
 export const manifest = defineManifest({
@@ -51,6 +52,7 @@ export const manifest = defineManifest({
 				"completionKey",
 				"sourceRun",
 				"sourceProgress",
+				"platform",
 			],
 		},
 	},
@@ -98,7 +100,7 @@ const targetRecipe = (() => {
 })();
 const reject = (reason: LocalMessage) => ({ reason, action: "reject" }) as const;
 
-const decide = Effect.fn("retainConsumptionFacts")(function* (
+const decideBasis = Effect.fn("retainConsumptionFacts")(function* (
 	payload: AutomationPolicyInput["automation"]["payload"],
 	host: Pick<ScriptHost, "executeRyotql">,
 ) {
@@ -232,6 +234,34 @@ const decide = Effect.fn("retainConsumptionFacts")(function* (
 					},
 				},
 			},
+		},
+	} as const;
+});
+
+/** Writes a platform in its catalog spelling, alongside the basis decision. */
+const decide = Effect.fn("canonicalConsumptionFacts")(function* (
+	payload: AutomationPolicyInput["automation"]["payload"],
+	host: Pick<ScriptHost, "executeRyotql">,
+) {
+	const decision = yield* decideBasis(payload, host);
+	if (
+		payload.resource !== "event" ||
+		payload.operation === "delete" ||
+		decision.action === "reject"
+	) {
+		return decision;
+	}
+	const platform = payload.draft.properties["platform"];
+	const canonical = typeof platform === "string" ? canonicalGamePlatform(platform) : null;
+	if (canonical === null || canonical === platform) {
+		return decision;
+	}
+	const set = decision.action === "transform" ? decision.patch.draft.properties.set : {};
+	return {
+		action: "transform",
+		patch: {
+			resource: "event",
+			draft: { properties: { remove: [], set: { ...set, platform: canonical } } },
 		},
 	} as const;
 });

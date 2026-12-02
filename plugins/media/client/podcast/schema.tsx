@@ -25,10 +25,10 @@ export const podcastActivityCoverage = (
 ): MediaEpisodicCoverage => {
 	const [episodes] = result.coverage;
 	if (episodes === undefined) {
-		return { rows: [], headline: { watched: 0, total: undefined } };
+		return { rows: [], headline: result.headline };
 	}
 	return {
-		headline: { total: episodes.episodeTotal, watched: episodes.watchedTotal },
+		headline: result.headline,
 		rows: [
 			{
 				key: episodes.id,

@@ -14,7 +14,7 @@ import {
 
 import type { ApiScope } from "#/api/scope";
 import { PluginCatalogEventsService } from "#/modules/plugins/catalog/events";
-import { pluginCatalogQuery } from "#/modules/plugins/catalog/service";
+import { type LoadedPluginCatalog, pluginCatalogQuery } from "#/modules/plugins/catalog/service";
 
 type PluginCatalogContextValue = {
 	readonly refetch: () => void;
@@ -54,24 +54,30 @@ export function useIngestionCatalogRefresh(refetch: () => void) {
 export function PluginCatalogProvider(props: {
 	readonly scope: ApiScope;
 	readonly children: ReactNode;
-	readonly initialCatalog: PluginClientCatalog;
+	readonly initialCatalog: LoadedPluginCatalog;
 	readonly runtime: PluginCatalogProviderRuntime;
 }) {
 	const { userId, serverUrl } = props.scope;
-	const { refetch, data: catalog = props.initialCatalog } = useRyotQuery(
+	const { refetch, data = props.initialCatalog } = useRyotQuery(
 		pluginCatalogQuery,
 		props.initialCatalog,
+		{ refreshOnMutation: false },
 	);
 	const [invalidationRevision, setInvalidationRevision] = useState(0);
-	const refreshCatalog = useEffectEvent(() => {
+	const onInvalidated = useEffectEvent(() => {
 		setInvalidationRevision((revision) => revision + 1);
 		refetch();
+	});
+	const onConnected = useEffectEvent((version: string) => {
+		if (version !== data.version) {
+			onInvalidated();
+		}
 	});
 
 	useEffect(() => {
 		const subscription = props.runtime.runFork(
 			Effect.flatMap(PluginCatalogEventsService, (service) =>
-				service.subscribe({ userId, serverUrl }, refreshCatalog),
+				service.subscribe({ userId, serverUrl }, { onConnected, onInvalidated }),
 			),
 		);
 		return () => {
@@ -79,6 +85,7 @@ export function PluginCatalogProvider(props: {
 		};
 	}, [props.runtime, serverUrl, userId]);
 
+	const catalog = data.entries;
 	const value = useMemo(
 		() => ({ catalog, refetch, invalidationRevision }),
 		[catalog, refetch, invalidationRevision],

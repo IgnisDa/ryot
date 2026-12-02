@@ -163,16 +163,6 @@ export type AppNumberPropertyValidation = AppPropertyValidationBase & {
 	readonly exclusiveMinimum?: number | undefined;
 };
 
-export type AppStringProperty<Text = DisplayText> = AppPropertyBase<
-	AppStringPropertyValidation,
-	Text
-> & {
-	readonly type: "string";
-	readonly defaultValue?: string | undefined;
-	readonly format?: undefined | AppStringPropertyFormat;
-	readonly reference?: undefined | AppStringPropertyReference;
-};
-
 export type AppObjectProperty<Text = DisplayText> = AppPropertyBase<
 	AppObjectPropertyValidation,
 	Text
@@ -194,6 +184,18 @@ export type AppPropertyDefinition<Text = DisplayText> =
 	| AppBooleanProperty<Text>
 	| AppDateTimeProperty<Text>
 	| AppEnumArrayProperty<Text>;
+
+export type AppStringProperty<Text = DisplayText> = AppPropertyBase<
+	AppStringPropertyValidation,
+	Text
+> & {
+	readonly type: "string";
+	readonly defaultValue?: string | undefined;
+	readonly format?: undefined | AppStringPropertyFormat;
+	/** Values offered while typing; any other text is still accepted. */
+	readonly suggestions?: undefined | ReadonlyArray<string>;
+	readonly reference?: undefined | AppStringPropertyReference;
+};
 
 export type AppSchemaRuleCondition =
 	| AppSchemaLeafRuleCondition<"exists">
@@ -380,6 +382,14 @@ const stringPropertyReferenceSchema = strictStruct({
 	required: Schema.optional(Schema.Literal(true)),
 	kind: Schema.Literals(["entity-id", "relationship-id", "event-id", "entity-source"]),
 });
+
+const suggestionsSchema = Schema.Array(nonEmptyTrimmedString).pipe(
+	Schema.check(
+		Schema.makeFilter(
+			(values) => new Set(values).size === values.length || "Expected unique suggestions",
+		),
+	),
+);
 
 const dynamicAppChoicesSchema = strictStruct({
 	source: nonEmptyTrimmedString,
@@ -632,6 +642,7 @@ const appSchemaCodecs = <Text>(text: Schema.Codec<Text, unknown>) => {
 		...propertyBaseFields,
 		type: Schema.Literal("string"),
 		defaultValue: Schema.optional(Schema.String),
+		suggestions: Schema.optional(suggestionsSchema),
 		validation: Schema.optional(stringValidationSchema),
 		format: Schema.optional(stringPropertyFormatSchema),
 		reference: Schema.optional(stringPropertyReferenceSchema),

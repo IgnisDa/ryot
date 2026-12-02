@@ -31,9 +31,13 @@ const activityAggregates = new Set([
 	"reviews",
 	"mediaTypes",
 	"showTotals",
+	"processing",
 	"podcastTotals",
 ]);
 const emptyActivityResult = (name: string) => {
+	if (name === "processing") {
+		return { type: "aggregate", items: [{ titles: 0, failed: 0, pending: 0, rebuilds: 0 }] };
+	}
 	if (name === "figures") {
 		return { type: "aggregate", items: [{ minutes: 0, finished: 0, minutesMissing: 0 }] };
 	}
@@ -228,6 +232,49 @@ describe("home gate", () => {
 	);
 
 	it.live(
+		"shows one note for titles the library rails cannot list yet",
+		() =>
+			Effect.gen(function* () {
+				const notes = [
+					{
+						role: "status",
+						counts: { titles: 2, failed: 0, pending: 2, rebuilds: 0 },
+						text: "2 titles are still processing and not listed yet.",
+					},
+					{
+						role: "status",
+						counts: { titles: 2, failed: 0, pending: 3, rebuilds: 1 },
+						text: "Your library is still processing. Some titles may not be listed yet.",
+					},
+					{
+						role: "alert",
+						counts: { titles: 1, failed: 1, pending: 0, rebuilds: 0 },
+						text: "Some titles could not be processed and are not listed.",
+					},
+				] as const;
+				for (const note of notes) {
+					const view = mountHome(
+						homeAdapter({
+							gate: 1,
+							responses: { processing: { type: "aggregate", items: [note.counts] } },
+						}).adapter,
+					);
+					yield* Effect.promise(() =>
+						waitFor(() => expect(view.container.textContent).toContain(note.text)),
+					);
+					expect(
+						Array.from(
+							view.container.querySelectorAll(`[role="${note.role}"]`),
+							(element) => element.textContent,
+						),
+					).toEqual([note.text]);
+					view.unmount();
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"fails open to the rails when the library count errors",
 		() =>
 			Effect.gen(function* () {
@@ -284,8 +331,8 @@ describe("home gate", () => {
 							.filter((names) => !names.includes("library"))
 							.map((names) => [...names].sort()),
 					).toEqual([
-						["flat", "podcast", "show"],
-						["flat", "podcast", "show"],
+						["flat", "podcast", "processing", "show"],
+						["flat", "podcast", "processing", "show"],
 						["anime", "podcastTotals", "podcasts", "releases", "showTotals", "shows"],
 					]);
 					expect(view.container.textContent).not.toContain("Start your media library");
@@ -398,8 +445,8 @@ describe("home sections", () => {
 
 				expect(documents()).toEqual([
 					["library"],
-					["flat", "podcast", "show"],
-					["flat", "podcast", "show"],
+					["flat", "podcast", "processing", "show"],
+					["flat", "podcast", "processing", "show"],
 					["anime", "podcastTotals", "podcasts", "releases", "showTotals", "shows"],
 				]);
 				expect(observers.map(({ rootMargin }) => rootMargin)).toEqual([

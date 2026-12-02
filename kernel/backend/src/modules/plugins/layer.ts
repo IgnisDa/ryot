@@ -1,15 +1,14 @@
 import { DbError } from "@ryot-app/contract/errors";
+import { PluginId } from "@ryot-app/contract/schema/brands";
 import { Effect, Layer } from "effect";
 
 import { ObjectStorageServiceLive, UploadServicesLive } from "#modules/assets/layer";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { FoldMarks } from "#modules/derived-values/marks";
 import { ScriptGarbageCollectorLive } from "#modules/garbage-collection/layer";
 import { IngestionRetirementLive } from "#modules/imports/layer";
 import { IngestionRetirement } from "#modules/imports/retirement-service";
-import {
-	IntegrationPluginRevisionActivationLive,
-	IntegrationsRepository,
-} from "#modules/integrations/repository";
+import { IntegrationsRepository } from "#modules/integrations/repository";
 import { SavedViewPluginReferencesProvidedLive } from "#modules/saved-views/layer";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 
@@ -19,6 +18,7 @@ import {
 	PluginCatalogInvalidatorLive,
 	PluginInvalidationSubscriber,
 } from "./catalog/events";
+import { PluginCatalogVersions } from "./catalog/version";
 import {
 	PluginInstallationLifecycleDispatcher,
 	PluginInstallationLifecycleDispatcherLive,
@@ -30,13 +30,24 @@ import { PluginIngestionLock } from "./packages/ingestion-lock";
 import { PluginIngestionRetirement } from "./packages/ingestion-retirement";
 import { PluginIngestionService } from "./packages/ingestion-service";
 import { PluginRepository } from "./packages/repository";
+import { PluginRevisionActivation } from "./packages/revision-activation";
 import { SystemPlugins } from "./packages/system";
 import { SystemPluginBootstrap } from "./packages/system-bootstrap";
 import { PluginValidationWorker } from "./packages/validation-worker";
 
-export const PluginRevisionActivationLive = IntegrationPluginRevisionActivationLive.pipe(
-	Layer.provide(IntegrationsRepository.layer),
-);
+export const PluginRevisionActivationLive = Layer.effect(
+	PluginRevisionActivation,
+	Effect.gen(function* () {
+		const integrations = yield* IntegrationsRepository;
+		const folds = yield* FoldMarks;
+		return {
+			activated: (pluginId: string) =>
+				integrations
+					.refreshClientProviderSpecificsForPlugin(pluginId)
+					.pipe(Effect.andThen(folds.queueRevisionReplays(PluginId.make(pluginId)))),
+		};
+	}),
+).pipe(Layer.provide(Layer.merge(IntegrationsRepository.layer, FoldMarks.layer)));
 
 export const PluginIngestionLockLive = PluginIngestionLock.layer.pipe(
 	Layer.provide(
@@ -49,8 +60,12 @@ export const PluginIngestionLockLive = PluginIngestionLock.layer.pipe(
 	),
 );
 
+export const PluginCatalogHubLive = PluginCatalogHub.layer.pipe(
+	Layer.provide(PluginCatalogVersions.layer),
+);
+
 export const PluginInvalidationSubscriberLive = PluginInvalidationSubscriber.layer.pipe(
-	Layer.provide(PluginCatalogHub.layer),
+	Layer.provide(PluginCatalogHubLive),
 );
 
 const pluginIngestionRetirement = Layer.effect(

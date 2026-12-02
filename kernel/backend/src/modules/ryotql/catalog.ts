@@ -17,6 +17,7 @@ import { sql } from "drizzle-orm";
 import { API_KEY_SCOPES_PERMISSION } from "#modules/accounts/auth/api-key-scopes";
 import type { DefinitionReadContext } from "#modules/definitions/read-context";
 import { ingestionReadinessMetadataSql } from "#modules/plugins/catalog/readiness-projection";
+import { pluginCatalogVersion } from "#modules/plugins/catalog/version";
 import type {
 	PluginSchemaScope,
 	ScriptPluginRevision,
@@ -364,10 +365,12 @@ const entity: TableBinding<"entity"> = {
 	},
 };
 
+// A user's declarations all match that user's events, and repeating the user match in the join makes
+// the planner treat it as a filter that leaves one row.
 const projectionDeclarations = (userId: null | string) => sql`
-	select distinct d.user_id, d.plugin_id, d.entity_schema_slug, d.slug
+	select ${userId === null ? sql`d.user_id, ` : sql``}d.plugin_id, d.entity_schema_slug, d.slug
 	from user_event_schema d where d.is_effective and d.projection is not null
-	and ${userId === null ? sql`true` : sql`d.user_id = ${userId}`}`;
+	${userId === null ? sql`` : sql`and d.user_id = ${userId}`}`;
 
 /** A fold output's status: failed with its subject's last fold job, pending while one is queued or before the output exists. */
 const derivedStatus = (value: string, subject: string) =>
@@ -397,8 +400,8 @@ const eventSource: CatalogSource = (context) => {
 						(coalesce(p.subject_entity_id, e.entity_id), coalesce(p.subject_entity_id, e.session_entity_id))
 					order by f.status = 'failed' desc limit 1) f on true
 				left join entity subject on subject.id = e.entity_id
-				left join ${declarations} d on d.user_id = e.user_id and d.entity_schema_slug = subject.entity_schema_slug
-					and d.plugin_id is not distinct from e.event_schema_plugin_id and d.slug = e.event_schema_slug`
+				left join ${declarations} d on ${context.userId === null ? sql`d.user_id = e.user_id and ` : sql``}d.entity_schema_slug = subject.entity_schema_slug
+					and coalesce(d.plugin_id, '') = coalesce(e.event_schema_plugin_id, '') and d.slug = e.event_schema_slug`
 					: sql``
 			}
 		)`,
@@ -447,6 +450,101 @@ const eventScope: TableBinding<"eventScope"> = {
 		revision: column("revision"),
 		entityId: column("entity_id"),
 		eventSchemaPluginId: column("event_schema_plugin_id"),
+	},
+};
+
+const relationshipProjection: TableBinding<"relationshipProjection"> = {
+	relation: "derived_value",
+	policies: {
+		user: {
+			type: "owned",
+			column: "user_id",
+			includeGlobal: false,
+			where: "kind = 'relationship'",
+		},
+	},
+	fields: {
+		value: column("value"),
+		sortKey: column("sort_at"),
+		filterKey: column("filter_key"),
+		relationshipId: column("target_id"),
+		subjectEntityId: column("subject_entity_id"),
+		relationshipSchemaPluginId: column("plugin_id"),
+		relationshipSchemaSlug: column("target_schema_slug"),
+	},
+};
+
+const rollup: TableBinding<"rollup"> = {
+	relation: "derived_rollup",
+	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
+	fields: {
+		at: column("at"),
+		day: column("day"),
+		rollup: column("rollup"),
+		eventId: column("target_id"),
+		measure1: column("measure1"),
+		measure2: column("measure2"),
+		measure3: column("measure3"),
+		measure4: column("measure4"),
+		measure5: column("measure5"),
+		measure6: column("measure6"),
+		measure7: column("measure7"),
+		measure8: column("measure8"),
+		measure9: column("measure9"),
+		pluginId: column("plugin_id"),
+		measure10: column("measure10"),
+		measure11: column("measure11"),
+		measure12: column("measure12"),
+		measure13: column("measure13"),
+		measure14: column("measure14"),
+		measure15: column("measure15"),
+		measure16: column("measure16"),
+		measure17: column("measure17"),
+		measure18: column("measure18"),
+		measure19: column("measure19"),
+		measure20: column("measure20"),
+		measure21: column("measure21"),
+		measure22: column("measure22"),
+		measure23: column("measure23"),
+		measure24: column("measure24"),
+		measure25: column("measure25"),
+		measure26: column("measure26"),
+		measure27: column("measure27"),
+		measure28: column("measure28"),
+		measure29: column("measure29"),
+		measure30: column("measure30"),
+		measure31: column("measure31"),
+		measure32: column("measure32"),
+		dimension1: column("dimension1"),
+		dimension2: column("dimension2"),
+		dimension3: column("dimension3"),
+		dimension4: column("dimension4"),
+		subjectEntityId: column("subject_entity_id"),
+	},
+};
+
+const foldBacklogSource: CatalogSource = (context) => ({
+	ctes: noCtes,
+	from: sql`(select s.user_id, s.plugin_id, s.target_id as entity_id, s.status from ${context.source} s
+		union all select r.user_id, r.plugin_id, null, r.status from derived_rebuild r
+		where r.user_id = ${context.userId})`,
+});
+
+const foldBacklog: TableBinding<"foldBacklog"> = {
+	relation: "derived_value",
+	source: foldBacklogSource,
+	fields: {
+		status: column("status"),
+		pluginId: column("plugin_id"),
+		entityId: column("entity_id"),
+	},
+	policies: {
+		user: {
+			type: "owned",
+			column: "user_id",
+			includeGlobal: false,
+			where: "kind = 'subject' and status <> 'ready'",
+		},
 	},
 };
 
@@ -538,9 +636,7 @@ const plugin: TableBinding<"plugin"> = {
 		contentHash: pluginActiveRevisionField("revision.content_hash"),
 		environmentConfigRevisionId: column("environment_config_revision_id"),
 		configSchema: pluginActiveRevisionField("revision.client_config_schema"),
-		clientEntities: pluginActiveRevisionField("revision.client -> 'entities'"),
 		userSettingsSchema: pluginActiveRevisionField("revision.user_settings_schema"),
-		assistantStarters: pluginActiveRevisionField("revision.client -> 'assistantStarters'"),
 		clientCollectionPages: pluginActiveRevisionField("revision.client -> 'collectionPages'"),
 		scope: {
 			resolve: ({ sqlAlias }) =>
@@ -1152,6 +1248,9 @@ const user: TableBinding<"user"> = {
 		disabledAt: column("disabled_at"),
 		preferences: column("preferences"),
 		twoFactorEnabled: column("two_factor_enabled"),
+		pluginCatalogVersion: {
+			resolve: ({ sqlAlias }) => pluginCatalogVersion(sql.raw(`${sqlAlias}.id`)),
+		},
 		twoFactorStatus: {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(`jsonb_build_object(
@@ -1393,11 +1492,13 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	apiKey,
 	entity,
 	plugin,
+	rollup,
 	reminder,
 	backupRun,
 	importRun,
 	savedView,
 	eventScope,
+	foldBacklog,
 	publication,
 	eventSchema,
 	integration,
@@ -1428,6 +1529,7 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	notificationDelivery,
 	assistantConversation,
 	migrationReportDetail,
+	relationshipProjection,
 	userLifecycleOperation,
 	sandboxProviderOperation,
 	notificationSubscription,

@@ -3,7 +3,7 @@ import { TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
 import type { ProjectionProcessing } from "@ryot-app/plugin-kit/ryotql";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 
-import { rowsResult } from "../query-result-fixture";
+import { headlineTotals, rowsResult } from "../query-result-fixture";
 import { episodicFixtureRecipes } from "./recipes";
 
 export const EPISODIC_ACTIVITY_INPUT = {
@@ -210,12 +210,13 @@ const progressRows = (items: readonly Record<string, unknown>[]) =>
 
 export const decodeEpisodicActivity = (input: ActivityRows = {}) => {
 	const hasMore = input.truncated === true;
+	const coverage = input.coverage ?? [episodicCoverageRow];
 	return Result.getOrThrow(
 		episodicActivityFixtureRecipe.decode({
 			data: {
 				seasonEvents: activityRows([], false),
+				coverage: activityRows(coverage, false),
 				watchDayReviews: activityRows(input.watchDayReviews ?? [], false),
-				coverage: activityRows(input.coverage ?? [episodicCoverageRow], false),
 				episodeProgress: progressRows(input.episodeProgress ?? [episodicProgressRow]),
 				episodeEvents: activityRows(input.episodeEvents ?? [episodicEpisodeReviewEventRow], false),
 				collectionEvents: activityRows(
@@ -241,6 +242,7 @@ export const decodeEpisodicActivity = (input: ActivityRows = {}) => {
 						{
 							historyEventCount: 0,
 							completionCount: input.watchCount ?? 1,
+							...headlineTotals(coverage),
 							consumedAmount: input.consumedAmount ?? 116,
 							unknownAmountCount: input.unknownAmountCount ?? 0,
 							consumptionProcessing: input.consumptionProcessing ?? "ready",

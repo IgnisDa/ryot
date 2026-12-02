@@ -14,17 +14,22 @@ import {
 import type { Entitlement } from "@ryot-app/contract/schema/entitlement";
 import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import type { Message } from "@ryot-app/i18n/message";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
-import { type CatalogIntegrationProvider, DefinitionCatalog } from "#modules/definitions/catalog";
-import { integrationProviderQuery } from "#modules/definitions/catalog-relations";
+import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
+import { userIntegrationProvider as provider } from "#schema/user-catalog";
 
 import { type CatalogScript, catalogScriptFields } from "../packages/persisted-projections";
 import { ingestionReadinessMetadata } from "./readiness-metadata";
 import type { pluginConfigContextFor } from "./runtime-resolver";
+
+export type ResolvedIntegrationProvider = {
+	readonly script: null | CatalogScript;
+	readonly provider: RegisteredIntegrationProvider;
+};
 
 export type RegisteredIntegrationProvider = {
 	readonly slug: string;
@@ -48,41 +53,30 @@ const queryProvidersForSession = (
 	database: DatabaseSession["Service"],
 	catalogs: DefinitionCatalog["Service"],
 ) =>
-	Effect.fn(function* (
-		userId: UserId,
-		filter: (provider: CatalogIntegrationProvider) => boolean = () => true,
-	) {
-		const provider = integrationProviderQuery(
-			(yield* catalogs.forUser(userId)).integrationProviders.filter(filter),
-		).as("user_integration_provider");
+	Effect.fn(function* (userId: UserId, filter?: SQL) {
 		const rows = yield* database.run((db) =>
 			db
 				.select({
 					lot: provider.lot,
+					plan: provider.plan,
 					slug: provider.slug,
 					name: provider.name,
 					pluginId: provider.pluginId,
 					script: catalogScriptFields,
+					packageId: provider.packageId,
 					scriptSlug: provider.scriptSlug,
 					pluginScope: provider.pluginScope,
 					description: provider.description,
 					entitlement: provider.entitlement,
-					scripts: schema.pluginRevision.scripts,
 					installationId: provider.installationId,
 					settingsSchema: provider.settingsSchema,
-					workflows: schema.pluginRevision.workflows,
-					packageId: schema.pluginRevision.packageId,
 					pluginRevisionId: provider.pluginRevisionId,
 					configRevisionId: provider.configRevisionId,
-					configSchema: schema.pluginRevision.configSchema,
-					oauthProviders: schema.pluginRevision.oauthProviders,
-					integrationProviders: schema.pluginRevision.integrationProviders,
 					configuredKeys: sql<
 						ReadonlyArray<string>
 					>`coalesce(${schema.pluginConfigRevision.configuredKeys}, '{}')`,
 				})
 				.from(provider)
-				.innerJoin(schema.pluginRevision, eq(schema.pluginRevision.id, provider.pluginRevisionId))
 				.leftJoin(
 					schema.pluginConfigRevision,
 					and(
@@ -98,62 +92,56 @@ const queryProvidersForSession = (
 						eq(schema.sandboxScript.id, provider.scriptId),
 						eq(schema.sandboxScript.pluginRevisionId, provider.pluginRevisionId),
 					),
-				),
+				)
+				.where(and(eq(provider.userId, userId), isNotNull(provider.pluginId), filter)),
+		);
+		const revisionOf = yield* catalogs.revisions(
+			rows.flatMap(({ pluginRevisionId }) => (pluginRevisionId === null ? [] : [pluginRevisionId])),
 		);
 		return rows
 			.flatMap(
 				({
+					plan,
 					script,
-					scripts,
 					pluginId,
-					workflows,
+					packageId,
 					pluginScope,
-					configSchema,
 					configuredKeys,
 					installationId,
-					oauthProviders,
 					configRevisionId,
 					pluginRevisionId,
-					integrationProviders,
 					...row
-				}): ReadonlyArray<{
-					readonly script: null | CatalogScript;
-					readonly provider: RegisteredIntegrationProvider;
-				}> => {
+				}): ReadonlyArray<ResolvedIntegrationProvider> => {
 					if (
 						pluginId === null ||
+						packageId === null ||
 						installationId === null ||
 						pluginRevisionId === null ||
 						pluginScope === null
 					) {
 						return [];
 					}
+					const { sections } = revisionOf(pluginRevisionId);
 
-					const result: {
-						readonly script: null | CatalogScript;
-						readonly provider: RegisteredIntegrationProvider;
-					} = {
+					const result: ResolvedIntegrationProvider = {
 						script: script && { ...script, pluginId, id: SandboxScriptId.make(script.id) },
 						provider: {
+							plan: plan ?? undefined,
 							readinessMetadata: ingestionReadinessMetadata(
-								{ scripts, workflows, configSchema, oauthProviders },
+								sections,
 								configuredKeys,
 								configRevisionId !== null,
 							),
-							plan: integrationProviders.flatMap((declared) =>
-								declared.slug === row.slug && declared.lot !== "push" && declared.plan
-									? [declared.plan]
-									: [],
-							)[0],
 							...row,
 							pluginId,
+							packageId,
 							pluginScope,
 							installationId,
 							reference: { slug: row.slug, owner: definitionOwner(pluginId) },
 							configContext: {
-								configSchema,
 								pluginRevisionId,
 								kind: "revision" as const,
+								configSchema: sections.configSchema,
 								pluginConfigRevisionId: configRevisionId,
 								ownerUserId: pluginScope === "user" ? userId : null,
 							},
@@ -173,10 +161,8 @@ export class IntegrationProviderCatalog extends Context.Service<IntegrationProvi
 	"@ryot-app/kernel-backend/modules/plugins/catalog/integration-providers/IntegrationProviderCatalog",
 	{
 		make: Effect.gen(function* () {
-			const queryProviders = queryProvidersForSession(
-				yield* DatabaseSession,
-				yield* DefinitionCatalog,
-			);
+			const database = yield* DatabaseSession;
+			const queryProviders = queryProvidersForSession(database, yield* DefinitionCatalog);
 			const listResolvedForUser = Effect.fn("IntegrationProviderCatalog.listResolvedForUser")(
 				(userId: UserId) => queryProviders(userId),
 			);
@@ -185,11 +171,13 @@ export class IntegrationProviderCatalog extends Context.Service<IntegrationProvi
 				userId: UserId,
 				reference: DeclarationReference,
 			) {
+				const pluginId = definitionOwnerPluginId(reference.owner);
+				if (pluginId === null) {
+					return null;
+				}
 				const [resolved] = yield* queryProviders(
 					userId,
-					(provider) =>
-						provider.slug === reference.slug &&
-						provider.pluginId === definitionOwnerPluginId(reference.owner),
+					and(eq(provider.slug, reference.slug), eq(provider.pluginId, pluginId)),
 				);
 				return resolved?.provider ?? null;
 			});
@@ -198,8 +186,7 @@ export class IntegrationProviderCatalog extends Context.Service<IntegrationProvi
 				function* (userId: UserId, providerSlug: string, installationId: string) {
 					const [resolved] = yield* queryProviders(
 						userId,
-						(provider) =>
-							provider.slug === providerSlug && provider.installationId === installationId,
+						and(eq(provider.slug, providerSlug), eq(provider.installationId, installationId)),
 					);
 					return resolved ?? null;
 				},
@@ -213,7 +200,29 @@ export class IntegrationProviderCatalog extends Context.Service<IntegrationProvi
 				return (yield* resolveOwnedForUser(userId, providerSlug, installationId))?.provider ?? null;
 			});
 
-			return { findForUser, findOwnedForUser, listResolvedForUser, resolveOwnedForUser };
+			const findName = Effect.fn("IntegrationProviderCatalog.findName")(function* (
+				userId: UserId,
+				providerSlug: string,
+				installationId: null | string,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ name: provider.name })
+						.from(provider)
+						.where(
+							and(
+								eq(provider.userId, userId),
+								eq(provider.slug, providerSlug),
+								installationId === null
+									? isNull(provider.installationId)
+									: eq(provider.installationId, installationId),
+							),
+						),
+				);
+				return row?.name ?? null;
+			});
+
+			return { findName, findForUser, findOwnedForUser, listResolvedForUser, resolveOwnedForUser };
 		}),
 	},
 ) {

@@ -15,10 +15,10 @@ const includeRows = (items: readonly Row[]) => ({
 	pageInfo: { limit: 100, hasMore: false },
 });
 
-const aggregateRows = (consumedOn: readonly string[]) => ({
+const aggregateRows = (values: readonly string[]) => ({
 	type: "aggregate" as const,
 	pageInfo: { limit: 10, hasMore: false, nextCursor: null },
-	items: consumedOn.map((value) => ({ consumedOn: value, lastUsedAt: "2026-03-01T00:00:00.000Z" })),
+	items: values.map((value) => ({ value, lastUsedAt: "2026-03-01T00:00:00.000Z" })),
 });
 
 export const contextTarget = (overrides: Row = {}) => ({
@@ -33,6 +33,7 @@ export const contextTarget = (overrides: Row = {}) => ({
 	state: "untracked",
 	schemaSlug: "movie",
 	progressPercent: null,
+	platformReleases: null,
 	seasons: includeRows([]),
 	showNextUp: includeRows([]),
 	podcastNextUp: includeRows([]),
@@ -77,6 +78,7 @@ export type ActivityLogFake = {
 	readonly episodeSeason?: number;
 	readonly target?: Row | undefined;
 	readonly recent?: readonly string[];
+	readonly platforms?: readonly string[];
 	readonly consumedOn?: readonly string[];
 	readonly earlier?: Readonly<Record<string, Pages>>;
 	readonly seasons?: Readonly<Record<number, Pages>>;
@@ -102,7 +104,9 @@ export const activityLogQuery =
 			requests.push("context");
 			return Effect.succeed({
 				data: {
+					recentPlatforms: aggregateRows([]),
 					recentConsumedOn: aggregateRows(fake.recent ?? []),
+					entityPlatforms: aggregateRows(fake.platforms ?? []),
 					entityConsumedOn: aggregateRows(fake.consumedOn ?? []),
 					target: rowsResult(fake.target === undefined ? [] : [fake.target], {
 						limit: 1,

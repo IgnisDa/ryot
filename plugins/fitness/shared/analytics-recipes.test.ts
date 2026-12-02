@@ -32,6 +32,7 @@ const decode = (pending: number, failed = 0) =>
 			recipeResponse(recipe, {
 				entries: aggregate({ entries: 2 }),
 				readings: aggregate({ readings: 5 }),
+				processing: aggregate({ failed, pending }),
 				workouts: aggregate({
 					workouts: 3,
 					calories: 0,
@@ -41,9 +42,7 @@ const decode = (pending: number, failed = 0) =>
 					calorieWorkouts: 1,
 				}),
 				sets: aggregate({
-					failed,
 					sets: 4,
-					pending,
 					volume: 200,
 					distance: null,
 					repetitions: 40,

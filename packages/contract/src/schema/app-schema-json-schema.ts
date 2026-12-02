@@ -96,6 +96,7 @@ const propertySchema = <Text>(
 				type: "string",
 				...(property.format?.kind === "email" ? { format: "email" } : {}),
 				...(property.format?.kind === "url" ? { format: "uri" } : {}),
+				...(property.suggestions === undefined ? {} : { examples: property.suggestions }),
 			};
 			break;
 		case "datetime":

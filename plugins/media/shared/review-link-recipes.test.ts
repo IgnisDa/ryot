@@ -56,7 +56,7 @@ describe("review link recipes", () => {
 			Result.getOrThrow(
 				recipe.decode({ data: { reviews: rows([review]), occurrences: rows([occurrence]) } }),
 			),
-		).toEqual<unknown>({ reviews: [review], occurrences: [occurrence] });
+		).toEqual<unknown>({ reviews: [review], nextReviews: null, occurrences: [occurrence] });
 	});
 
 	it("lists an entity's recent occurrences newest first", () => {

@@ -151,12 +151,14 @@ describe("immutable plugin revisions", () => {
 						{ tables: 1, name: "collection_order_delete" },
 						{ tables: 1, name: "collection_order_insert" },
 						{ tables: 1, name: "collection_order_update" },
-						{ tables: 8, name: "ryot_data_change_delete" },
-						{ tables: 8, name: "ryot_data_change_insert" },
-						{ tables: 8, name: "ryot_data_change_update" },
+						{ tables: 10, name: "ryot_data_change_delete" },
+						{ tables: 10, name: "ryot_data_change_insert" },
+						{ tables: 10, name: "ryot_data_change_update" },
 						{ tables: 1, name: "ryot_entity_occurs_at" },
 						{ tables: 1, name: "ryot_entity_occurs_at_revision" },
 						{ tables: 1, name: "ryot_plugin_revision_immutable" },
+						{ tables: 1, name: "ryot_user_plugin_insert" },
+						{ tables: 3, name: "ryot_user_plugin_update" },
 					]);
 					const updated = yield* Effect.result(
 						session.run((db) =>

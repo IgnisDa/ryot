@@ -4,9 +4,11 @@ import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ObjectStorageServiceLive, UploadServicesLive } from "#modules/assets/layer";
 import { AutomationsRepository } from "#modules/automations/repository";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { FoldMarks } from "#modules/derived-values/marks";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
 import { EventsRepository } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
+import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginBackupRestoreLive } from "#modules/plugins/layer";
@@ -107,6 +109,8 @@ export const BackupJobsLive = Layer.merge(
 				UploadServicesLive,
 				ObjectStorageServiceLive,
 				BackupAccountCleanlinessLive,
+				FoldMarks.layer,
+				PluginCatalogInvalidatorLive,
 			),
 		),
 	),

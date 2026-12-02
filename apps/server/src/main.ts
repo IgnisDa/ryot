@@ -12,8 +12,13 @@ import { RYOT_VERSION } from "@ryot-app/kernel-backend/platform/build-info";
 import { DatabaseOwner } from "@ryot-app/kernel-backend/platform/db/ownership";
 import { Config, ConfigProvider, Effect, Layer } from "effect";
 
+import { GamePlaythroughCutoverLive } from "./migrations/game-playthrough-cutover";
 import { LegacyHistoryHandoffLive } from "./migrations/history-handoff";
-import { LegacyDataMigrationLive, LegacyTableRenameLive } from "./migrations/layers";
+import {
+	LegacyBulkLoadRestoreLive,
+	LegacyDataMigrationLive,
+	LegacyTableRenameLive,
+} from "./migrations/layers";
 import { MediaArtworkCutoverLive } from "./migrations/media-artwork-cutover";
 import {
 	MediaCopyCutoverLive,
@@ -31,6 +36,8 @@ const MigrationSequenceLive = InternalOAuthProvisioningLive.pipe(
 	Layer.flatMap(() => LegacyDataMigrationLive),
 	Layer.flatMap(() => MediaCopyCutoverLive),
 	Layer.flatMap(() => MediaArtworkCutoverLive),
+	Layer.flatMap(() => GamePlaythroughCutoverLive),
+	Layer.flatMap(() => LegacyBulkLoadRestoreLive),
 );
 
 // Handed-off legacy history is admitted once the runtime has registered the import workflows.

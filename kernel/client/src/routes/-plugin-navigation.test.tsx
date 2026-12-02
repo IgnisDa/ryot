@@ -64,6 +64,7 @@ import { connectFrame } from "#/modules/pages/bridge/session.test-support";
 import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { PluginCatalogService } from "#/modules/plugins/catalog/service";
+import { loadedPluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import type { ProviderAddService } from "#/modules/provider-add/service";
 import { ClientStorage } from "#/persistence/storage";
 import { getRouter } from "#/router";
@@ -291,7 +292,7 @@ function mount(options: {
 				load: () =>
 					Effect.sync(() => {
 						catalogLoads += 1;
-						return entries;
+						return loadedPluginCatalog(entries);
 					}),
 			}),
 			DeviceRouteStubs,

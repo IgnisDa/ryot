@@ -6,8 +6,10 @@ import {
 	type FoldEventImage,
 	FoldInput,
 	type FoldRefresh,
+	type FoldRollupRow,
 	type FoldSubjectInput,
 } from "@ryot-app/contract/modules/events/folds";
+import type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -18,25 +20,36 @@ import {
 	UserId,
 } from "@ryot-app/contract/schema/brands";
 import { TimeZone } from "@ryot-app/contract/schema/time-zone";
+import {
+	defaultUserPreferences,
+	type UserPreferencesPatch,
+} from "@ryot-app/contract/schema/user-preferences";
 import { IsoUtcString } from "@ryot-app/contract/schema/utils";
 import { testPluginPackageId } from "@ryot-app/contract/testing";
 import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
 import { SANDBOX_LIMITS, sandboxContextError } from "@ryot-app/sandbox/protocol/limits";
 import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
+import { partialFake } from "@ryot-app/testing/fakes";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
-import { Context, DateTime, Effect, Layer, Option, Ref, Schema } from "effect";
+import { Context, DateTime, Effect, Exit, Layer, Option, Ref, Schema } from "effect";
 import type { SecureRandom } from "effect/crypto";
 import { TestClock } from "effect/testing";
 
+import { AuthRepository } from "#modules/accounts/auth/repository";
+import { AuthService } from "#modules/accounts/auth/service";
+import { UserSettingsService } from "#modules/accounts/preferences/service";
 import { noLifecycleWorkLayer } from "#modules/automations/lifecycle.test-support";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EventMutationsLive } from "#modules/events/layer";
 import { EventMutations } from "#modules/events/mutations";
 import { EventsRepository } from "#modules/events/repository";
+import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginRevisionActivationLive } from "#modules/plugins/layer";
+import { PluginRevisionActivation } from "#modules/plugins/packages/revision-activation";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
@@ -54,7 +67,7 @@ import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
 import { FoldJobsLive } from "./jobs";
-import { FoldJob, FoldMarks } from "./marks";
+import { FoldJob, FoldMarks, FoldRebuildJob } from "./marks";
 import { type ApplyFoldChanges, type FoldMode, Folds, type FoldWriter } from "./service";
 
 const userId = UserId.make("owner");
@@ -77,20 +90,56 @@ const propertiesSchema = {
 
 const eventSchemaName = { key: "test.changed", namespace: KERNEL_NAMESPACE };
 
-const foldedPackage = (packageId: PluginPackageId, version: string, scriptHash = "fold") => {
+const linkProjectionSchema = {
+	unknownKeys: "strict" as const,
+	fields: {
+		lastAt: { description: "Last", type: "datetime" as const, label: { key: "test.last" } },
+		state: {
+			description: "State",
+			type: "string" as const,
+			label: { key: "test.state" },
+			validation: { maxLength: 32 },
+		},
+		phase: {
+			description: "Phase",
+			type: "string" as const,
+			label: { key: "test.phase" },
+			validation: { maxLength: 32 },
+		},
+	},
+};
+
+const activityRollup = {
+	slug: "activity",
+	dimensions: [
+		{ name: "kind", type: "string" },
+		{ name: "item", type: "entity" },
+	],
+	measures: [
+		{ name: "amount", type: "number" },
+		{ type: "count", name: "occurrences" },
+	],
+} as const satisfies PluginFoldRollup;
+
+const foldedPackage = (
+	packageId: PluginPackageId,
+	version: string,
+	scriptHash = "fold",
+	keys = { sort: "lastAt", filter: "state" },
+	rollups: ReadonlyArray<PluginFoldRollup> = [activityRollup],
+) => {
 	const plugin = revisionPackage("folded", "v1", "folded-entity", packageId);
 	const [entity] = plugin.manifest.entitySchemas;
-	assert(entity);
+	const [link] = plugin.manifest.relationshipSchemas;
+	assert(entity && link);
 	const manifest = {
 		...plugin.manifest,
+		relationshipSchemas: [
+			{ ...link, projection: { keys, propertiesSchema: linkProjectionSchema } },
+		],
 		entitySchemas: [
 			{
 				...entity,
-				fold: {
-					scriptSlug: "folded.task",
-					eventSchemaSlugs: ["changed"] as const,
-					entityProperties: [{ properties: ["kind"] as const, entitySchemaSlug: "folded-entity" }],
-				},
 				eventSchemas: [
 					{
 						slug: "changed",
@@ -99,6 +148,12 @@ const foldedPackage = (packageId: PluginPackageId, version: string, scriptHash =
 						projection: { propertiesSchema: authoredSchema },
 					},
 				],
+				fold: {
+					rollups,
+					scriptSlug: "folded.task",
+					eventSchemaSlugs: ["changed"] as const,
+					entityProperties: [{ properties: ["kind"] as const, entitySchemaSlug: "folded-entity" }],
+				},
 			},
 		],
 	};
@@ -151,6 +206,7 @@ const testLayer = FoldJobsLive.pipe(
 			FoldMarks.layer,
 			JobQueue.layer,
 			noLifecycleWorkLayer,
+			PluginRevisionActivationLive,
 		),
 	),
 	Layer.provideMerge(Layer.merge(revisionDatabaseLayer, makeAppConfigLayer())),
@@ -163,7 +219,13 @@ const runFoldJob = (entityIds: ReadonlyArray<EntityId>, attempt = 1) =>
 		return yield* handler.run({ userId, entityIds }, { attempt, id: "fold-job" });
 	});
 
-type Projected = { readonly eventId: string; readonly properties: { readonly value: unknown } };
+type LinkProjected = { readonly properties: object; readonly relationshipId: string };
+
+type Projected = {
+	readonly eventId: string;
+	readonly properties: { readonly value: unknown };
+	readonly rollups?: Readonly<Record<string, FoldRollupRow>>;
+};
 
 type SubjectFold = (
 	subject: FoldSubjectInput,
@@ -172,6 +234,7 @@ type SubjectFold = (
 	readonly refresh?: FoldRefresh;
 	readonly events: ReadonlyArray<Projected>;
 	readonly changes?: ReadonlyArray<unknown>;
+	readonly relationships?: ReadonlyArray<LinkProjected>;
 }>;
 
 const countingFold: SubjectFold = (subject) =>
@@ -192,9 +255,13 @@ const runsOf = (subject: FoldSubjectInput) =>
  * Installs a fold over `count` new subjects, recording every run's subjects after checking that its
  * input fits the context bound the run declares.
  */
-const setup = Effect.fn(function* (fold: SubjectFold = countingFold, count?: number) {
+const setup = Effect.fn(function* (
+	fold: SubjectFold = countingFold,
+	count?: number,
+	owner: null | UserId = userId,
+) {
 	const packageId = testPluginPackageId();
-	const installed = yield* installRevisionPackage(foldedPackage(packageId, "v1"), userId);
+	const installed = yield* installRevisionPackage(foldedPackage(packageId, "v1"), owner);
 	const runs: Array<ReadonlyArray<Recorded>> = [];
 	const recorded: Array<Recorded> = [];
 	yield* Ref.set(yield* InstalledFold, (call) =>
@@ -529,6 +596,114 @@ const claimOrder = Effect.flatMap(DatabaseSession, (session) =>
 	),
 );
 
+const linkKeys = (relationshipId: string) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db.execute<{ slug: null | string; sort: null | string; filter: null | string }>(
+				`select target_schema_slug as slug, filter_key as filter,
+					to_char(sort_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as sort
+				from derived_value where user_id = '${userId}' and kind = 'relationship' and target_id = '${relationshipId}'`,
+				"objects",
+			),
+		),
+	);
+
+const insertLink = (pluginId: string, sourceEntityId: EntityId, targetEntityId: EntityId) =>
+	Effect.gen(function* () {
+		const id = yield* randomUuid;
+		const session = yield* DatabaseSession;
+		yield* session.run((db) =>
+			db
+				.insert(tables.relationship)
+				.values({
+					id,
+					userId,
+					sourceEntityId,
+					targetEntityId,
+					relationshipSchemaPluginId: pluginId,
+					relationshipSchemaSlug: "folded-link",
+				}),
+		);
+		return id;
+	});
+
+const rollupRows = (subject: string) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db.execute<{
+				at: null | string;
+				day: null | string;
+				kind: null | string;
+				item: null | string;
+				amount: null | number;
+				occurrences: null | number;
+			}>(
+				`select dimension1 as kind, dimension2 as item, measure1 as amount, measure2 as occurrences,
+					to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at,
+					to_char(day at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as day
+				from derived_rollup where user_id = '${userId}' and subject_entity_id = '${subject}'
+				order by dimension1`,
+				"objects",
+			),
+		),
+	);
+
+/** Projects events as `listingFold` does, each with the rollups `rollups` holds for its value. */
+const rollupFold =
+	(
+		session: DatabaseSession["Service"],
+		rollups: ReadonlyMap<string, Readonly<Record<string, FoldRollupRow>>>,
+	): SubjectFold =>
+	(subject) =>
+		Effect.map(listingFold(session)(subject), (output) => ({
+			...output,
+			events: output.events.map((event) => {
+				const rows = rollups.get(String(event.properties.value));
+				return rows === undefined ? event : { ...event, rollups: rows };
+			}),
+		}));
+
+const rebuildMarker = Effect.flatMap(DatabaseSession, (session) =>
+	session.run((db) =>
+		db
+			.select({ status: tables.derivedRebuild.status, revision: tables.derivedRebuild.revision })
+			.from(tables.derivedRebuild)
+			.where(eq(tables.derivedRebuild.userId, userId)),
+	),
+);
+
+const foldedRevisions = (entityId: EntityId) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db
+				.selectDistinct({ id: tables.derivedValue.pluginRevisionId })
+				.from(tables.derivedValue)
+				.where(eq(tables.derivedValue.subjectEntityId, entityId)),
+		),
+	);
+
+const runRebuildJob = (pluginId: PluginId, attempt = 1, id = "fold-rebuild-job") =>
+	Effect.gen(function* () {
+		const handler = (yield* JobHandlers).get("fold-rebuild");
+		assert(handler);
+		return yield* handler.run({ userId, pluginId }, { id, attempt });
+	});
+
+/** Moves the rebuild's queued job to `status`, as the worker does, and returns its ID. */
+const settleRebuildJob = (pluginId: PluginId, status: "failed" | "running") =>
+	Effect.gen(function* () {
+		const session = yield* DatabaseSession;
+		const [row] = yield* session.run((db) =>
+			db.execute<{ id: string }>(
+				`update job set status = '${status}' where kind = 'fold-rebuild'
+				and key = '${userId}:${pluginId}' and status = 'queued' returning id`,
+				"objects",
+			),
+		);
+		assert(row);
+		return row.id;
+	});
+
 const changeShape = (changes: null | undefined | ReadonlyArray<FoldEventChange>) =>
 	(changes ?? [])
 		.map(({ after, before }) => [
@@ -617,7 +792,7 @@ layer(testLayer)((test) => {
 	);
 
 	test.effect(
-		"queues a replay after an install only when the fold's script or event schemas change",
+		"queues a replay after an install only when the fold's script, event schemas or rollups change",
 		() =>
 			Effect.scoped(
 				Effect.gen(function* () {
@@ -647,16 +822,14 @@ layer(testLayer)((test) => {
 							.from(tables.job)
 							.where(eq(tables.job.kind, "fold-rebuild")),
 					);
-					const revisionOf = session.run((db) =>
-						db
-							.selectDistinct({ id: tables.derivedValue.pluginRevisionId })
-							.from(tables.derivedValue)
-							.where(eq(tables.derivedValue.subjectEntityId, first)),
-					);
-					const reinstall = (version: string, scriptHash: string) =>
+					const reinstall = (
+						version: string,
+						scriptHash: string,
+						rollups?: ReadonlyArray<PluginFoldRollup>,
+					) =>
 						Effect.gen(function* () {
 							const next = yield* installRevisionPackage(
-								foldedPackage(packageId, version, scriptHash),
+								foldedPackage(packageId, version, scriptHash, undefined, rollups),
 								userId,
 							);
 							yield* session.transaction(
@@ -666,8 +839,15 @@ layer(testLayer)((test) => {
 						});
 					const same = yield* reinstall("v2", "fold");
 					expect(yield* replays).toEqual([]);
-					expect(yield* revisionOf).toEqual([{ id: same.revisionId }]);
-					yield* reinstall("v3", "changed-fold");
+					expect(yield* foldedRevisions(first)).toEqual([{ id: same.revisionId }]);
+					yield* reinstall("v3", "fold", [
+						{ ...activityRollup, measures: activityRollup.measures.toReversed() },
+					]);
+					expect(yield* replays).toHaveLength(1);
+					yield* session.run((db) =>
+						db.delete(tables.job).where(eq(tables.job.kind, "fold-rebuild")),
+					);
+					yield* reinstall("v4", "changed-fold");
 					expect(yield* replays).toHaveLength(1);
 				}),
 			),
@@ -1313,7 +1493,7 @@ layer(testLayer)((test) => {
 				const marks = yield* FoldMarks;
 				yield* setReportingTimeZone("America/New_York");
 				yield* session.transaction(
-					marks.resolveRefreshes(userId, TimeZone.make("America/New_York")),
+					marks.resolveTimeZone(userId, TimeZone.make("America/New_York")),
 				);
 				expect(yield* refreshOf(first)).toEqual([
 					{ on: "2026-12-01", at: "2026-12-01T05:00:00.000Z" },
@@ -1426,6 +1606,534 @@ layer(testLayer)((test) => {
 					{ changes: null, subjectEntityId: first },
 					{ changes: null, subjectEntityId: first },
 				]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(testLayer)((test) => {
+	test.effect(
+		"stores a link projection's filter and sort keys with each patch and replay, and under new keys after a rebuild",
+		() =>
+			Effect.gen(function* () {
+				const links = new Map<string, ReadonlyArray<LinkProjected>>();
+				const { first, second, installed, packageId } = yield* setup((subject) =>
+					Effect.map(countingFold(subject), (output) => ({
+						...output,
+						relationships: links.get(subject.subjectEntityId) ?? [],
+					})),
+				);
+				const link = yield* insertLink(installed.pluginId, first, second);
+				const project = (properties: object) =>
+					links.set(first, [{ properties, relationshipId: link }]);
+				project({ state: "open", phase: "early", lastAt: "2026-01-02T00:00:00.000Z" });
+				yield* createChanged(installed.pluginId, first, ["one"]);
+				expect(yield* linkKeys(link)).toEqual([
+					{ filter: "open", slug: "folded-link", sort: "2026-01-02T00:00:00.000Z" },
+				]);
+				project({ phase: "early", state: "closed", lastAt: "2026-01-03T05:30:00+05:30" });
+				yield* createChanged(installed.pluginId, first, ["two"]);
+				expect(yield* linkKeys(link)).toEqual([
+					{ filter: "closed", slug: "folded-link", sort: "2026-01-03T00:00:00.000Z" },
+				]);
+				project({ phase: "late" });
+				yield* (yield* Folds).failed(userId, [first]);
+				yield* createChanged(installed.pluginId, first, ["three"]);
+				expect(yield* linkKeys(link)).toEqual([{ sort: null, filter: null, slug: "folded-link" }]);
+
+				const session = yield* DatabaseSession;
+				const marks = yield* FoldMarks;
+				const next = yield* installRevisionPackage(
+					foldedPackage(packageId, "v2", "fold", { sort: "lastAt", filter: "phase" }),
+					userId,
+				);
+				const pluginId = PluginId.make(next.pluginId);
+				yield* session.transaction(marks.queueRevisionReplay({ userId, pluginId }));
+				expect(yield* subjectState(first)).toEqual([{ replay: true, status: "pending" }]);
+				yield* runRebuildJob(pluginId);
+				yield* runFoldJob([first]);
+				expect(yield* linkKeys(link)).toEqual([
+					{ sort: null, filter: "late", slug: "folded-link" },
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"leaves a pending subject row behind every path that queues a fold",
+		() =>
+			Effect.gen(function* () {
+				const { ids, installed } = yield* setup(countingFold, 4);
+				const [written, linked, requested, absorbed] = ids;
+				assert(written && linked && requested && absorbed);
+				const session = yield* DatabaseSession;
+				const marks = yield* FoldMarks;
+				yield* background((transaction) =>
+					createValues(transaction, installed.pluginId, written, ["one"]),
+				);
+				yield* background((transaction) =>
+					marks.markRefolds(transaction, [{ userId, entityId: linked }]),
+				);
+				yield* session.transaction(
+					marks.request(
+						{ userId, entityIds: [requested], pluginId: PluginId.make(installed.pluginId) },
+						new WriteTransaction(),
+					),
+				);
+				yield* background((transaction) =>
+					marks.absorb(transaction, {
+						userId,
+						ids: new Map(),
+						references: [{ from: written, into: absorbed }],
+					}),
+				);
+				for (const entityId of ids) {
+					expect(yield* subjectState(entityId)).toEqual([{ replay: true, status: "pending" }]);
+				}
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"marks a rebuild's subjects pending, clears the outputs of subjects it no longer folds, and records the rebuild until its last page or until no attempt of it is left",
+		() =>
+			Effect.gen(function* () {
+				const { first, installed } = yield* setup();
+				const pluginId = PluginId.make(installed.pluginId);
+				yield* createChanged(installed.pluginId, first, ["one"]);
+				const session = yield* DatabaseSession;
+				const unfolded = EntityId.make(yield* randomUuid);
+				yield* session.run((db) =>
+					db
+						.insert(tables.entity)
+						.values({ userId, id: unfolded, name: "Unfolded", entitySchemaSlug: "unfolded" }),
+				);
+				yield* session.run((db) =>
+					db
+						.insert(tables.derivedValue)
+						.values(
+							(["subject", "event", "relationship"] as const).map((kind) => ({
+								kind,
+								userId,
+								pluginId,
+								value: {},
+								subjectEntityId: unfolded,
+								pluginRevisionId: installed.revisionId,
+								targetId: kind === "subject" ? unfolded : `${kind}-output`,
+							})),
+						),
+				);
+				yield* session.run((db) =>
+					db
+						.insert(tables.derivedRollup)
+						.values({
+							userId,
+							pluginId,
+							rollup: "activity",
+							dimension1: "stale",
+							targetId: "event-output",
+							subjectEntityId: unfolded,
+						}),
+				);
+				const marks = yield* FoldMarks;
+				yield* session.transaction(marks.queueRebuilds([{ userId, pluginId }]));
+				yield* session.transaction(marks.queueRebuilds([{ userId, pluginId }]));
+				expect(yield* subjectState(first)).toEqual([{ replay: true, status: "pending" }]);
+				expect(yield* subjectState(unfolded)).toEqual([{ replay: true, status: "pending" }]);
+				expect(yield* rebuildMarker).toEqual([{ revision: 1, status: "pending" }]);
+
+				yield* runRebuildJob(pluginId);
+				expect(yield* rebuildMarker).toEqual([]);
+				expect(yield* subjectState(unfolded)).toEqual([{ replay: true, status: "ready" }]);
+				expect(yield* derived(unfolded)).toEqual([
+					{ value: {}, kind: "subject", targetId: unfolded },
+				]);
+				expect(yield* rollupRows(unfolded)).toEqual([]);
+				yield* runFoldJob([first]);
+				expect(yield* subjectState(first)).toEqual([{ replay: false, status: "ready" }]);
+
+				yield* session.run((db) =>
+					db.execute(`create function refuse_fold_jobs() returns trigger language plpgsql
+						as $$ begin raise exception 'fold jobs are refused'; end $$`),
+				);
+				yield* session.run((db) =>
+					db.execute(`create trigger refuse_fold_jobs before insert on job for each row
+						when (new.kind = 'fold') execute function refuse_fold_jobs()`),
+				);
+				const fails = (attempt: number, id: string) =>
+					Effect.map(Effect.exit(runRebuildJob(pluginId, attempt, id)), Exit.isFailure);
+				const last = FoldRebuildJob.maxAttempts;
+				yield* session.transaction(marks.queueRebuilds([{ userId, pluginId }]));
+				const older = yield* settleRebuildJob(pluginId, "running");
+				expect(yield* fails(1, older)).toBe(true);
+				expect(yield* rebuildMarker).toEqual([{ revision: 0, status: "pending" }]);
+				yield* session.transaction(marks.queueRebuilds([{ userId, pluginId }]));
+				expect(yield* fails(last, older)).toBe(true);
+				expect(yield* rebuildMarker).toEqual([{ revision: 1, status: "pending" }]);
+				const failJob = (id: string) =>
+					session.run((db) => db.execute(`update job set status = 'failed' where id = '${id}'`));
+				yield* failJob(older);
+				const newer = yield* settleRebuildJob(pluginId, "running");
+				expect(yield* fails(last, newer)).toBe(true);
+				expect(yield* rebuildMarker).toEqual([{ revision: 1, status: "failed" }]);
+				yield* failJob(newer);
+
+				yield* session.transaction(marks.queueRebuilds([{ userId, pluginId }]));
+				yield* settleRebuildJob(pluginId, "failed");
+				expect(yield* rebuildMarker).toEqual([{ revision: 2, status: "pending" }]);
+				yield* session.transaction(marks.failRebuilds(null));
+				expect(yield* rebuildMarker).toEqual([{ revision: 2, status: "failed" }]);
+				yield* session.run((db) => db.execute("drop trigger refuse_fold_jobs on job"));
+			}),
+		testTimeout,
+	);
+});
+
+layer(testLayer)((test) => {
+	test.effect(
+		"stores each projected event's rollup rows on its reporting day, replaced on replay, patched with its event and moved by a time-zone change",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const rollups = new Map<string, Readonly<Record<string, FoldRollupRow>>>();
+				const { first, second, installed } = yield* setup(rollupFold(session, rollups));
+				const row = (bucket: FoldRollupRow["bucket"], kind: string, occurrences: number) => ({
+					activity: {
+						bucket,
+						measures: { occurrences, amount: occurrences / 2 },
+						dimensions: { kind, item: kind === "timed" ? first : null },
+					},
+				});
+				rollups.set("timed", row({ instant: "2026-03-01T19:00:00.000Z" }, "timed", 3));
+				rollups.set("dated", row({ date: "2026-03-01" }, "dated", 2));
+				rollups.set("undated", row(null, "undated", 1));
+				const timed = {
+					item: first,
+					amount: 1.5,
+					kind: "timed",
+					occurrences: 3,
+					at: "2026-03-01T19:00:00.000Z",
+					day: "2026-03-02T00:00:00.000Z",
+				};
+				const dated = {
+					at: null,
+					amount: 1,
+					item: null,
+					kind: "dated",
+					occurrences: 2,
+					day: "2026-03-01T00:00:00.000Z",
+				};
+				const undated = {
+					at: null,
+					day: null,
+					item: null,
+					amount: 0.5,
+					occurrences: 1,
+					kind: "undated",
+				};
+				yield* setReportingTimeZone("Asia/Kolkata");
+				const [timedEvent, datedEvent] = yield* createChanged(installed.pluginId, first, [
+					"timed",
+					"dated",
+				]);
+				assert(timedEvent && datedEvent);
+				expect(yield* rollupRows(first)).toEqual([dated, timed]);
+
+				yield* write((transaction) =>
+					changeValue(transaction, installed.pluginId, timedEvent.id, "plain"),
+				);
+				expect(yield* rollupRows(first)).toEqual([dated]);
+				yield* write((transaction) =>
+					changeValue(transaction, installed.pluginId, timedEvent.id, "undated"),
+				);
+				expect(yield* rollupRows(first)).toEqual([dated, undated]);
+				yield* write((transaction) =>
+					changeValue(transaction, installed.pluginId, datedEvent.id, null),
+				);
+				expect(yield* rollupRows(first)).toEqual([undated]);
+
+				yield* session.run((db) =>
+					db.execute(`update derived_rollup set measure2 = 9 where subject_entity_id = '${first}'`),
+				);
+				yield* session.run((db) =>
+					db.execute(`insert into derived_rollup (user_id, plugin_id, subject_entity_id, target_id, rollup)
+						values ('${userId}', '${installed.pluginId}', '${first}', 'departed', 'activity')`),
+				);
+				yield* (yield* Folds).failed(userId, [first]);
+				yield* createChanged(installed.pluginId, first, ["timed"]);
+				expect(yield* rollupRows(first)).toEqual([timed, undated]);
+
+				const repository = yield* AuthRepository.make;
+				const settings = yield* UserSettingsService.make.pipe(
+					Effect.provideService(
+						AuthService,
+						partialFake<AuthService["Service"]>({
+							updateUserPreferences: (id: UserId, patch: UserPreferencesPatch) =>
+								Effect.asVoid(repository.patchUserPreferences(id, patch)),
+						}),
+					),
+				);
+				yield* settings.updatePreferences(
+					{
+						id: userId,
+						image: null,
+						name: "Owner",
+						email: "owner@example.test",
+						preferences: defaultUserPreferences,
+					},
+					{ reportingTimeZone: TimeZone.make("America/New_York") },
+				);
+				expect(yield* rollupRows(first)).toEqual([
+					{ ...timed, day: "2026-03-01T00:00:00.000Z" },
+					undated,
+				]);
+
+				yield* createChanged(installed.pluginId, second, ["dated"]);
+				yield* session.run((db) => db.execute(`delete from entity where id = '${first}'`));
+				expect(yield* rollupRows(first)).toEqual([]);
+				expect(yield* rollupRows(second)).toEqual([dated]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"fails a fold whose rollup row names an undeclared rollup or does not match its declaration",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const rollups = new Map<string, Readonly<Record<string, FoldRollupRow>>>();
+				const { first, installed } = yield* setup(rollupFold(session, rollups));
+				yield* background((transaction) =>
+					createValues(transaction, installed.pluginId, first, ["counted"]),
+				);
+				const valid = {
+					bucket: null,
+					measures: { amount: null, occurrences: 1 },
+					dimensions: { item: null, kind: "counted" },
+				};
+				const folds = yield* Folds;
+				const fold = Effect.flatMap(
+					writer(() => Effect.void),
+					(folding) => folds.fold({ userId, lane: "background", entityIds: [first] }, folding),
+				);
+				for (const [slug, invalid] of [
+					["other", valid],
+					["activity", { ...valid, measures: { amount: 1 } }],
+					["activity", { ...valid, dimensions: { ...valid.dimensions, extra: "x" } }],
+					["activity", { ...valid, measures: { amount: 1, occurrences: -1 } }],
+					["activity", { ...valid, measures: { amount: 1, occurrences: 1.5 } }],
+					["activity", { ...valid, measures: { amount: 1, occurrences: null } }],
+				] as const) {
+					rollups.set("counted", { [slug]: invalid });
+					assertExitFails(
+						yield* Effect.exit(fold),
+						new DbError({ message: `Fold returned an invalid ${slug} rollup row` }),
+					);
+				}
+				rollups.set("counted", { activity: valid });
+				expect(yield* fold).toBe(true);
+				expect(yield* rollupRows(first)).toEqual([
+					{ at: null, day: null, item: null, amount: null, occurrences: 1, kind: "counted" },
+				]);
+			}),
+		testTimeout,
+	);
+});
+
+const recipient = UserId.make("recipient");
+
+/** The folded package with no fold and no projected relationships, so its fold signature is empty. */
+const unfoldedPackage = (packageId: PluginPackageId, version: string) => {
+	const plugin = foldedPackage(packageId, version);
+	return {
+		...plugin,
+		manifest: {
+			...plugin.manifest,
+			entitySchemas: plugin.manifest.entitySchemas.map(({ fold: _fold, ...schema }) => schema),
+			relationshipSchemas: plugin.manifest.relationshipSchemas.map(
+				({ projection: _projection, ...schema }) => schema,
+			),
+		},
+	};
+};
+
+const installFor = (pluginId: string, owner: UserId) =>
+	Effect.gen(function* () {
+		const installations = yield* PluginInstallationRepository;
+		yield* (yield* DatabaseSession).transaction(
+			installations.upsertState({
+				pluginId,
+				config: {},
+				sortOrder: 0,
+				userId: owner,
+				health: "ready",
+				isHidden: false,
+			}),
+		);
+	});
+
+const activate = (pluginId: string) =>
+	Effect.gen(function* () {
+		const activation = yield* PluginRevisionActivation;
+		yield* (yield* DatabaseSession).transaction(activation.activated(pluginId));
+	});
+
+const runRevisionReplayJob = (pluginId: string) =>
+	Effect.gen(function* () {
+		const handler = (yield* JobHandlers).get("fold-revision-replay");
+		assert(handler);
+		return yield* handler.run({ pluginId }, { attempt: 1, id: "fold-revision-replay-job" });
+	});
+
+const queuedJobs = (kind: string, key: string) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db
+				.select({ id: tables.job.id })
+				.from(tables.job)
+				.where(
+					and(eq(tables.job.kind, kind), eq(tables.job.key, key), eq(tables.job.status, "queued")),
+				),
+		),
+	);
+
+const rebuildsOf = (pluginId: string, owner: UserId = userId) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db
+				.select({ status: tables.derivedRebuild.status })
+				.from(tables.derivedRebuild)
+				.where(
+					and(
+						eq(tables.derivedRebuild.userId, owner),
+						eq(tables.derivedRebuild.pluginId, pluginId),
+					),
+				),
+		),
+	);
+
+layer(testLayer)((test) => {
+	test.effect(
+		"replays an upgraded system plugin's folds for each ready installation, with or without folded values",
+		() =>
+			Effect.gen(function* () {
+				const { first, second, installed, packageId } = yield* setup(countingFold, 2, null);
+				yield* installFor(installed.pluginId, recipient);
+				yield* createEvents(installed.pluginId, [
+					{ value: "one", entityId: first },
+					{ value: "two", entityId: second },
+				]);
+
+				const next = yield* installRevisionPackage(foldedPackage(packageId, "v2", "changed-fold"));
+				yield* activate(next.pluginId);
+				yield* runRevisionReplayJob(next.pluginId);
+				expect(yield* rebuildsOf(next.pluginId)).toEqual([{ status: "pending" }]);
+				expect(yield* rebuildsOf(next.pluginId, recipient)).toEqual([{ status: "pending" }]);
+				expect(yield* queuedJobs("fold-rebuild", `${userId}:${next.pluginId}`)).toHaveLength(1);
+				expect(yield* queuedJobs("fold-rebuild", `${recipient}:${next.pluginId}`)).toHaveLength(1);
+				expect(yield* subjectState(first)).toEqual([{ replay: true, status: "pending" }]);
+				expect(yield* subjectState(second)).toEqual([{ replay: true, status: "pending" }]);
+				expect(yield* foldedRevisions(first)).toEqual([{ id: next.revisionId }]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"moves folded values to an upgraded revision that keeps the fold signature",
+		() =>
+			Effect.gen(function* () {
+				const { first, installed, packageId } = yield* setup(countingFold, 2, null);
+				yield* createChanged(installed.pluginId, first, ["one"]);
+				expect(yield* foldedRevisions(first)).toEqual([{ id: installed.revisionId }]);
+
+				const next = yield* installRevisionPackage(foldedPackage(packageId, "v2"));
+				yield* activate(next.pluginId);
+				yield* runRevisionReplayJob(next.pluginId);
+				expect(yield* rebuildsOf(next.pluginId)).toEqual([]);
+				expect(yield* foldedRevisions(first)).toEqual([{ id: next.revisionId }]);
+				expect(yield* subjectState(first)).toEqual([{ replay: false, status: "ready" }]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"settles a revision that drops its fold and replays nothing more on the next activation",
+		() =>
+			Effect.gen(function* () {
+				const { first, installed, packageId } = yield* setup(countingFold, 2, null);
+				yield* installFor(installed.pluginId, recipient);
+				yield* createChanged(installed.pluginId, first, ["one"]);
+
+				const next = yield* installRevisionPackage(unfoldedPackage(packageId, "v2"));
+				const pluginId = PluginId.make(next.pluginId);
+				yield* activate(pluginId);
+				yield* runRevisionReplayJob(pluginId);
+				expect(yield* rebuildsOf(pluginId)).toEqual([{ status: "pending" }]);
+				expect(yield* rebuildsOf(pluginId, recipient)).toEqual([]);
+				yield* runRebuildJob(pluginId);
+				expect(yield* rebuildsOf(pluginId)).toEqual([]);
+				expect(yield* subjectState(first)).toEqual([{ replay: true, status: "ready" }]);
+
+				yield* activate(pluginId);
+				yield* runRevisionReplayJob(pluginId);
+				expect(yield* rebuildsOf(pluginId)).toEqual([]);
+				expect(yield* rebuildsOf(pluginId, recipient)).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"replays a private package update's folds for its owner",
+		() =>
+			Effect.gen(function* () {
+				const { first, installed, packageId } = yield* setup();
+				yield* createChanged(installed.pluginId, first, ["one"]);
+
+				const next = yield* installRevisionPackage(
+					foldedPackage(packageId, "v2", "changed-fold"),
+					userId,
+				);
+				yield* activate(next.pluginId);
+				yield* runRevisionReplayJob(next.pluginId);
+				expect(yield* rebuildsOf(next.pluginId)).toEqual([{ status: "pending" }]);
+				expect(yield* subjectState(first)).toEqual([{ replay: true, status: "pending" }]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"shares one queued replay job between repeated activations",
+		() =>
+			Effect.gen(function* () {
+				const { installed } = yield* setup();
+				yield* activate(installed.pluginId);
+				yield* activate(installed.pluginId);
+				expect(yield* queuedJobs("fold-revision-replay", installed.pluginId)).toHaveLength(1);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"skips an installation that is not ready",
+		() =>
+			Effect.gen(function* () {
+				const { first, installed, packageId } = yield* setup();
+				yield* createChanged(installed.pluginId, first, ["one"]);
+
+				const next = yield* installRevisionPackage(
+					foldedPackage(packageId, "v2", "changed-fold"),
+					userId,
+				);
+				yield* (yield* DatabaseSession).run((db) =>
+					db
+						.update(tables.pluginInstallation)
+						.set({ health: "installing" })
+						.where(eq(tables.pluginInstallation.id, next.installation.id)),
+				);
+				yield* activate(next.pluginId);
+				yield* runRevisionReplayJob(next.pluginId);
+				expect(yield* rebuildsOf(next.pluginId)).toEqual([]);
+				expect(yield* foldedRevisions(first)).toEqual([{ id: installed.revisionId }]);
 			}),
 		testTimeout,
 	);

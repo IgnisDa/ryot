@@ -71,8 +71,8 @@ const book: MediaActivityLogger = {
 };
 const game: MediaActivityLogger = {
 	family: "flat",
-	timePrimary: true,
 	copy: { verb: "play", kind: "video_game" },
+	prominentDetails: ["platform", "consumedOn", "timeSpent", "completionExtent"],
 };
 const anime: MediaActivityLogger = {
 	units: ["episodes"],
@@ -376,11 +376,10 @@ it.live(
 				yield* submitted(mounted);
 				expect(mounted.requests).toEqual<unknown>([
 					operation({
-						timeSpent: 130,
 						kind: "complete",
-						consumedOn: ["Plex"],
 						entityId: "entity-1",
 						when: { kind: "now" },
+						details: { timeSpent: 130, consumedOn: ["Plex"] },
 					}),
 				]);
 				yield* closedWith(mounted, "Heat marked as watched.");
@@ -415,7 +414,7 @@ it.live(
 						kind: "complete",
 						entityId: "entity-1",
 						when: { kind: "now" },
-						consumedOn: ["Netflix", "Hulu", "plex", "Criterion"],
+						details: { consumedOn: ["Netflix", "Hulu", "plex", "Criterion"] },
 					}),
 				]);
 			} finally {
@@ -524,22 +523,39 @@ it.live(
 );
 
 it.live(
-	"shows time played inline for a game",
+	"records a game's platform, store, time and extent inline, suggesting its released platforms first",
 	() =>
 		Effect.gen(function* () {
-			const mounted = mountLog({ logger: game });
+			const mounted = mountLog({
+				logger: game,
+				fake: {
+					platforms: ["Steam Deck"],
+					target: contextTarget({
+						schemaSlug: "video-game",
+						platformReleases: [{ name: "PlayStation 5" }],
+					}),
+				},
+			});
 			try {
 				const dialog = yield* openLog(mounted);
 				expect(queryByRole(dialog, "button", { name: "More details" })).toBeNull();
+				expect(getByText(dialog, "Where did you get it?")).toBeDefined();
+				press(dialog, "Steam Deck");
+				press(dialog, "PlayStation 5");
+				clickRyotElement(radio(dialog, "Main + extras"));
 				input(getByLabelText(dialog, "Minutes"), "90");
 				press(dialog, "Mark as played");
 				yield* submitted(mounted);
 				expect(mounted.requests).toEqual<unknown>([
 					operation({
-						timeSpent: 90,
 						kind: "complete",
 						entityId: "entity-1",
 						when: { kind: "now" },
+						details: {
+							timeSpent: 90,
+							platform: "PlayStation 5",
+							completionExtent: "mainAndExtras",
+						},
 					}),
 				]);
 			} finally {
@@ -799,7 +815,7 @@ it.live(
 						progressPages: 120,
 						entityId: "entity-1",
 						when: { kind: "now" },
-						consumedOn: ["Kindle"],
+						details: { consumedOn: ["Kindle"] },
 					}),
 				]);
 			} finally {
@@ -835,7 +851,7 @@ it.live(
 						input: objectContaining({
 							eventId: "event-1",
 							patch: objectContaining({
-								consumedOn: ["Kindle", "Libby"],
+								details: { consumedOn: ["Kindle", "Libby"] },
 								when: objectContaining({
 									kind: "date",
 									calendarDate: "2026-10-11",
@@ -853,7 +869,7 @@ it.live(
 					}),
 				);
 				expect(request?.input).toHaveProperty("patch", {
-					consumedOn: ["Kindle", "Libby"],
+					details: { consumedOn: ["Kindle", "Libby"] },
 					when: {
 						kind: "date",
 						calendarDate: "2026-10-11",
@@ -994,7 +1010,7 @@ it.live(
 						kind: "progress",
 						entityId: "entity-1",
 						when: { kind: "now" },
-						consumedOn: ["Crunchyroll"],
+						details: { consumedOn: ["Crunchyroll"] },
 						position: { position: 14, unit: "episodes" },
 					}),
 				]);
@@ -1260,8 +1276,8 @@ it.live(
 					operation({
 						kind: "episodes",
 						parentEntityId: "entity-1",
-						consumedOn: ["Living room"],
 						episodeEntityIds: ["s2e5", "s2e6"],
+						details: { consumedOn: ["Living room"] },
 						when: {
 							kind: "date",
 							calendarDate: "2026-10-18",
@@ -1404,7 +1420,7 @@ it.live(
 						kind: "episodes",
 						parentEntityId: "entity-1",
 						episodeEntityIds: ["s2e5"],
-						consumedOn: ["Living room"],
+						details: { consumedOn: ["Living room"] },
 						when: {
 							kind: "date",
 							calendarDate: "2026-10-18",
@@ -1467,7 +1483,7 @@ it.live(
 						when: { kind: "now" },
 						parentEntityId: "entity-1",
 						episodeEntityIds: ["s0e1"],
-						consumedOn: ["Living room"],
+						details: { consumedOn: ["Living room"] },
 					}),
 				]);
 			} finally {
@@ -1546,7 +1562,7 @@ it.live(
 						when: { kind: "now" },
 						parentEntityId: "entity-1",
 						episodeEntityIds: ["s2e4"],
-						consumedOn: ["Living room"],
+						details: { consumedOn: ["Living room"] },
 					}),
 				]);
 			} finally {
@@ -1560,7 +1576,7 @@ const earlierPage = (page: number, length = 100) =>
 	Array.from({ length }, (_, index) => earlierRow(1, page * 100 + index + 1));
 
 it.live(
-	"disables the earlier toggle past the 499 episode cap",
+	"backfills every earlier episode, in submissions the kernel can write at once",
 	() =>
 		Effect.gen(function* () {
 			const mounted = mountLog({
@@ -1569,55 +1585,20 @@ it.live(
 			});
 			try {
 				const dialog = yield* openLog(mounted);
-				yield* eventually(() =>
-					expect(getByText(dialog, /More than 499 earlier episodes are unwatched/)).toBeDefined(),
-				);
-				expect(mounted.queries.filter((name) => name === "earlier")).toHaveLength(5);
-				const toggle = getByRole(dialog, "switch", { name: "Mark earlier episodes" });
-				expect(toggle.hasAttribute("disabled")).toBe(true);
-				expect(toggle.getAttribute("aria-checked")).toBe("false");
-				press(dialog, "Mark S2·E5 watched");
-				yield* submitted(mounted);
-				expect(mounted.requests).toMatchObject([
-					{ input: { entry: { episodeEntityIds: ["s2e5"] } } },
-				]);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"backfills up to 499 earlier episodes across several pages",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: show,
-				fake: showFake({
-					earlier: {
-						s2e5: [0, 1, 2, 3, 4].map((page) => earlierPage(page, page === 4 ? 99 : 100)),
-					},
-				}),
-			});
-			try {
-				const dialog = yield* openLog(mounted);
 				const submit = yield* Effect.promise(() =>
-					waitFor(() => getByRole(dialog, "button", { name: "Mark 500 episodes watched" })),
+					waitFor(() => getByRole(dialog, "button", { name: "Mark 601 episodes watched" })),
 				);
+				expect(mounted.queries.filter((name) => name === "earlier")).toHaveLength(6);
 				clickRyotElement(submit);
-				yield* submitted(mounted);
-				expect(mounted.queries.filter((name) => name === "earlier")).toHaveLength(5);
-				expect(mounted.requests).toEqual<unknown>([
-					operation({
-						kind: "episodes",
-						when: { kind: "now" },
-						parentEntityId: "entity-1",
-						episodeEntityIds: [
-							...Array.from({ length: 499 }, (_, index) => `s1e${index + 1}`),
-							"s2e5",
-						],
-					}),
+				yield* eventually(() => expect(mounted.requests).toHaveLength(2));
+				const earlier = Array.from({ length: 600 }, (_, index) => `s1e${index + 1}`);
+				expect(mounted.requests).toMatchObject([
+					{ input: { entry: { kind: "episodes", episodeEntityIds: earlier.slice(0, 500) } } },
+					{
+						input: {
+							entry: { kind: "episodes", episodeEntityIds: [...earlier.slice(500), "s2e5"] },
+						},
+					},
 				]);
 			} finally {
 				mounted.view.unmount();

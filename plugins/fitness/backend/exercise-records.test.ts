@@ -35,6 +35,12 @@ const workoutRecord = (id: string, weight: number, occurredAt: string) => ({
 	exerciseKind: "reps_and_weight" as const,
 });
 
+const routed = (record: ReturnType<typeof workoutRecord>, exerciseId = "exercise-1") => ({
+	...record,
+	foldEntitySubject: exerciseId,
+	foldSessionSubject: record.sessionEntityId,
+});
+
 const page = <Item>(items: ReadonlyArray<Item>, nextCursor: null | string) => ({
 	items,
 	type: "rows" as const,
@@ -49,16 +55,22 @@ it.effect(
 			const pages = [
 				page(
 					[
-						workoutRecord("set-1", 25, "2026-01-01T00:00:00.000Z"),
-						workoutRecord("set-2", 20, "2026-01-02T00:00:00.000Z"),
+						routed(workoutRecord("set-1", 25, "2026-01-01T00:00:00.000Z")),
+						routed(workoutRecord("set-2", 20, "2026-01-02T00:00:00.000Z")),
 					],
 					"next",
 				),
-				page([workoutRecord("set-3", 30, "2026-01-03T00:00:00.000Z")], null),
+				page([routed(workoutRecord("set-3", 30, "2026-01-03T00:00:00.000Z"))], null),
 			];
 			const host = defineSandboxTestHost(manifest, {
 				executeRyotql: (document) =>
 					Effect.sync(() => {
+						if (
+							document.source.kind === "inline" &&
+							"exercises" in document.source.document.queries
+						) {
+							return { data: { exercises: page([{ count: 3, id: "exercise-1" }], null) } };
+						}
 						const records = pages[calls.length];
 						calls.push(bindTestRequest(document));
 						return { data: { records } };
@@ -93,6 +105,86 @@ it.effect(
 		}),
 	testTimeout,
 );
+
+const exerciseIds = Array.from({ length: 25 }, (_, index) => `exercise-${index}`);
+
+/** Replays `subjects`, each holding `size` sets, counting the calls each query takes. */
+const replayRun = Effect.fnUntraced(function* (subjects: ReadonlyArray<string>, size: number) {
+	const calls = { counts: 0, records: 0 };
+	const sets = exerciseIds.flatMap((exerciseId, index) =>
+		Array.from({ length: size }, (_, set) =>
+			routed(
+				workoutRecord(
+					`${exerciseId}-set-${set}`,
+					20 + ((set * 7 + index) % 13),
+					new Date(Date.UTC(2026, 0, 1 + set)).toISOString(),
+				),
+				exerciseId,
+			),
+		),
+	);
+	const host = defineSandboxTestHost(manifest, {
+		executeRyotql: (request) =>
+			Effect.gen(function* () {
+				const requested = yield* Schema.decodeUnknownEffect(Schema.Array(Schema.String))(
+					request.arguments?.["exerciseIds"],
+				).pipe(Effect.orDie);
+				const queries = request.source.kind === "inline" ? request.source.document.queries : {};
+				if ("exercises" in queries) {
+					calls.counts += 1;
+					return {
+						data: {
+							exercises: page(
+								requested.map((id) => ({ id, count: size })),
+								null,
+							),
+						},
+					};
+				}
+				calls.records += 1;
+				const start = Number(request.pages?.["records"]?.after ?? 0);
+				const end = start + 100;
+				const matching = sets.filter(({ foldEntitySubject }) =>
+					requested.includes(foldEntitySubject),
+				);
+				return {
+					data: {
+						records: page(matching.slice(start, end), end < matching.length ? String(end) : null),
+					},
+				};
+			}),
+	});
+	const input = yield* Schema.decodeEffect(FoldInput)({
+		subjects: subjects.map((subjectEntityId) => ({
+			value: null,
+			absorbed: [],
+			changes: null,
+			subjectEntityId,
+		})),
+	});
+	const output = yield* definition.run(input, host);
+	return { calls, output };
+});
+
+for (const { size, records } of [
+	{ size: 0, records: 0 },
+	{ size: 4, records: 1 },
+	{ size: 30, records: 9 },
+	{ size: 800, records: 200 },
+]) {
+	it.effect(
+		`replays a run of exercises with ${size} sets each as each replays alone, in ${records} set reads`,
+		() =>
+			Effect.gen(function* () {
+				const shared = yield* replayRun(exerciseIds, size);
+				const alone = yield* Effect.forEach(exerciseIds, (id) => replayRun([id], size));
+				expect(shared.output.subjects).toEqual(alone.flatMap(({ output }) => output.subjects));
+				expect(shared.output.subjects[3]?.events).toHaveLength(size);
+				expect(shared.calls).toEqual({ records, counts: 1 });
+			}),
+		testTimeout,
+	);
+}
 
 const weightedSet = (
 	id: string,
@@ -190,7 +282,14 @@ const foldHost = (input: {
 			Effect.sync(() => {
 				const queries = request.source.kind === "inline" ? request.source.document.queries : {};
 				if (!("workouts" in queries)) {
-					return { data: { records: page(input.records, null) } };
+					return {
+						data: {
+							records: page(
+								input.records.map((record) => routed(record)),
+								null,
+							),
+						},
+					};
 				}
 				const after = request.pages?.["workouts"]?.after;
 				input.workoutReads.push(after);

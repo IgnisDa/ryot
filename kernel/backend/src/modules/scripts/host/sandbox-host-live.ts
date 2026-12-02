@@ -15,6 +15,7 @@ import { Reactivity } from "effect/reactivity";
 
 import { RunUserPlugins, runUserPlugins } from "#modules/definitions/catalog";
 import { AppConfig, databaseConnectionBudget } from "#platform/config/service";
+import { sessionParameters } from "#platform/db/postgres";
 import { DatabaseConnectionLimit, DatabaseSession } from "#platform/db/session";
 import { CurrentJobId } from "#platform/jobs/worker";
 import { ServerRun } from "#platform/server-run";
@@ -50,6 +51,7 @@ const dedicatedConnections = Effect.fnUntraced(function* (
 		max: databaseConnectionBudget(config)[pool],
 		acquire: PgClient.makeClient({
 			url: config.database.url,
+			startupParameters: sessionParameters,
 			connectTimeout: config.database.connectionTimeoutMs,
 		}).pipe(Effect.provideService(Reactivity.Reactivity, reactivity)),
 	});

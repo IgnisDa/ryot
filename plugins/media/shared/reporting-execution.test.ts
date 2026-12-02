@@ -5,6 +5,7 @@ import { stampRyotQLDocument } from "@ryot-app/contract/modules/ryotql/authored"
 import { PluginId, PluginRevisionId } from "@ryot-app/contract/schema/brands";
 import { TimeZone } from "@ryot-app/contract/schema/time-zone";
 import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
+import { FoldMarks } from "@ryot-app/kernel-backend/modules/derived-values/marks";
 import { RyotQLService } from "@ryot-app/kernel-backend/modules/ryotql/service";
 import { DatabaseSession } from "@ryot-app/kernel-backend/platform/db/session";
 import * as tables from "@ryot-app/kernel-backend/schema/tables/combined";
@@ -34,6 +35,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Result, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
+import { storeConsumptionRollups } from "../tests/media-database";
 import { mediaAnalyticsSummaryRecipe, mediaAnalyticsTrendRecipe } from "./analytics-recipes";
 import { consumptionPeriod } from "./consumption-recipes";
 import { PLUGIN_PACKAGE_ID } from "./plugin-identity";
@@ -104,6 +106,13 @@ const eventTimes = {
 		"2026-11-02T00:00:00-05:00",
 	],
 };
+const contribution = (at: string) => ({
+	titleCompletions: 1,
+	episodeCompletions: 0,
+	activeObservation: true,
+	attribution: { value: at, kind: "instant" as const },
+	minutes: { recorded: 6, estimated: 0, missing: false, supersededEstimate: false },
+});
 const seed = Effect.gen(function* () {
 	const session = yield* DatabaseSession;
 	yield* session.run((db) =>
@@ -158,21 +167,29 @@ const seed = Effect.gen(function* () {
 							subjectEntityId: entityId,
 							targetId: `${entityId}-${index}`,
 							pluginRevisionId: "report-revision",
-							value: {
-								contribution: {
-									titleCompletions: 1,
-									activeObservation: true,
-									attribution: { value: at, kind: "instant" },
-									minutes: { recorded: 6, estimated: 0, missing: false, supersededEstimate: false },
-								},
-							},
+							value: { contribution: contribution(at) },
 						})),
 					),
 				);
 		}),
 	);
+	yield* storeConsumptionRollups({
+		userId: "report-owner",
+		pluginId: "report-plugin",
+		timeZone: TimeZone.make("America/New_York"),
+		rows: Object.entries(eventTimes).flatMap(([entityId, times]) =>
+			times.map((at, index) => ({
+				entityId,
+				entitySchemaSlug: "root",
+				subjectEntityId: entityId,
+				contribution: contribution(at),
+				eventId: `${entityId}-${index}`,
+			})),
+		),
+	});
 });
 const database = Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)).pipe(
+	Layer.provideMerge(FoldMarks.layer),
 	Layer.provideMerge(isolatedDatabaseLayer("media_reporting")),
 	Layer.provide(makeAppConfigLayer()),
 );

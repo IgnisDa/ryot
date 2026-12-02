@@ -47,8 +47,14 @@ const aggregate = (items: readonly Record<string, null | number | string>[]) => 
 	type: "aggregate" as const,
 	pageInfo: { limit: 100, hasMore: false, nextCursor: null },
 });
+const labels = {
+	items: [],
+	type: "rows" as const,
+	pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+};
 const reportResponse = (argumentsValue: Readonly<Record<string, unknown>> = {}) => ({
 	data: {
+		labels,
 		currentTypes: aggregate([]),
 		previousTypes: aggregate([]),
 		currentReviews: aggregate([]),
@@ -66,6 +72,7 @@ const cursorResponse = (
 	items: readonly Record<string, JsonValue>[] = [],
 ) => ({
 	data: {
+		labels,
 		[key]:
 			key === "ranking"
 				? {
@@ -317,7 +324,7 @@ describe("Media analytics query adapters", () => {
 		);
 	}
 	it.live(
-		"executes one nine-query summary and labels it from the same captured clock across refresh",
+		"executes one ten-query summary and labels it from the same captured clock across refresh",
 		() =>
 			Effect.gen(function* () {
 				const clock = createTestRyotClock();
@@ -326,7 +333,7 @@ describe("Media analytics query adapters", () => {
 				try {
 					yield* Effect.promise(() => waitFor(() => expect(page.queryRequests()).toHaveLength(1)));
 					for (const request of page.queryRequests()) {
-						expect(Object.keys(bindTestRequest(request.request).queries)).toHaveLength(9);
+						expect(Object.keys(bindTestRequest(request.request).queries)).toHaveLength(10);
 						expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
 						page.replyQuery(request.requestId, {
 							outcome: "success",

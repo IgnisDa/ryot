@@ -39,6 +39,7 @@ const response = {
 	data: {
 		entries: aggregate({ entries: 0 }),
 		readings: aggregate({ readings: 0 }),
+		processing: aggregate({ failed: 0, pending: 0 }),
 		workouts: aggregate({
 			workouts: 0,
 			activeDays: 0,
@@ -49,8 +50,6 @@ const response = {
 		}),
 		sets: aggregate({
 			sets: 0,
-			failed: 0,
-			pending: 0,
 			volume: null,
 			distance: null,
 			personalBests: 0,
@@ -147,7 +146,7 @@ describe("fitness analytics section queries", () => {
 						),
 					).toBe(true);
 					for (const request of page.queryRequests()) {
-						expect(Object.keys(bindTestRequest(request.request).queries)).toHaveLength(4);
+						expect(Object.keys(bindTestRequest(request.request).queries)).toHaveLength(5);
 						page.replyQuery(request.requestId, { response, outcome: "success" });
 					}
 					yield* Effect.promise(() =>

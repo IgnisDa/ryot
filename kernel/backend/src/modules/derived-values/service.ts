@@ -5,9 +5,14 @@ import {
 	FoldAbsorbed,
 	FoldEventImage,
 	FoldOutput,
+	foldRollupSlots,
 	type FoldSubjectInput,
 	type FoldSubjectOutput,
 } from "@ryot-app/contract/modules/events/folds";
+import {
+	type PluginProjectionKeys,
+	projectionKeyValues,
+} from "@ryot-app/contract/modules/plugins/manifest";
 import type { PluginId, UserId } from "@ryot-app/contract/schema/brands";
 import { AutomationExecutionId, EntityId } from "@ryot-app/contract/schema/brands";
 import { JsonValue } from "@ryot-app/contract/schema/json";
@@ -24,6 +29,7 @@ import { eventMutation } from "#modules/changes/changes";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import type { EventMutation } from "#modules/events/mutations";
+import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
 import { ScriptCalls } from "#modules/scripts/executions/calls";
 import { FoldScripts, FoldScriptsLive } from "#modules/scripts/executions/fold-scripts";
 import { DatabaseSession } from "#platform/db/session";
@@ -41,6 +47,7 @@ import {
 	readFoldEvents,
 	refreshTime,
 	type ResolvedFold,
+	rollupDaySql,
 	sourceEntities,
 } from "./marks";
 
@@ -73,12 +80,6 @@ type Binding = NonNullable<Effect.Success<ReturnType<FoldScripts["Service"]["res
 
 type Results = ReadonlyArray<{ readonly prepared: Prepared; readonly item: FoldSubjectOutput }>;
 
-type Target = {
-	readonly id: string;
-	readonly subjectEntityId: string;
-	readonly propertiesSchema: AppSchema<unknown>;
-};
-
 type Changed = {
 	readonly subject: FoldSubject;
 	readonly command: DomainLifecycleCommand;
@@ -92,11 +93,18 @@ type Run = {
 	readonly subjects: ReadonlyArray<Prepared>;
 };
 
-type OutputRow = {
-	readonly value: JsonValue;
+type RollupRow = ReturnType<typeof foldRollupSlots> & {
+	readonly rollup: string;
 	readonly targetId: string;
 	readonly subjectEntityId: string;
-	readonly kind: "event" | "relationship";
+};
+
+type Target = {
+	readonly id: string;
+	readonly subjectEntityId: string;
+	readonly schemaSlug: null | string;
+	readonly propertiesSchema: AppSchema<unknown>;
+	readonly keys: undefined | PluginProjectionKeys;
 };
 
 /**
@@ -111,6 +119,16 @@ type Prepared = {
 	readonly input: FoldSubjectInput;
 	readonly absorbed: ReadonlyArray<string>;
 	readonly consumed: ReadonlyArray<Consumed>;
+};
+
+type OutputRow = {
+	readonly value: JsonValue;
+	readonly targetId: string;
+	readonly sortAt: null | string;
+	readonly subjectEntityId: string;
+	readonly filterKey: null | string;
+	readonly schemaSlug: null | string;
+	readonly kind: "event" | "relationship";
 };
 
 type StoredRow = {
@@ -130,6 +148,31 @@ class FoldFailed extends Schema.TaggedError<FoldFailed, { readonly brand: unique
 ) {}
 
 const REBUILD_PAGE = 500;
+
+const namesExactly = (entries: ReadonlyArray<{ readonly name: string }>, values: object) =>
+	entries.length === Object.keys(values).length &&
+	entries.every(({ name }) => Object.hasOwn(values, name));
+
+const slots = (prefix: string, count: number) =>
+	Array.from({ length: count }, (_, index) => `${prefix}${index + 1}`);
+
+const rollupDimensions = slots("dimension", FOLD_LIMITS.rollupDimensions);
+
+const rollupMeasures = slots("measure", FOLD_LIMITS.rollupMeasures);
+
+const rollupValueColumns = sql.raw([...rollupDimensions, ...rollupMeasures].join(", "));
+
+const rollupValues = sql.raw(
+	[
+		...rollupDimensions.map((_, index) => `r.dimensions ->> ${index}`),
+		...rollupMeasures.map((_, index) => `(r.measures ->> ${index})::double precision`),
+	].join(", "),
+);
+
+const rollupColumns = ["subject_entity_id", "at", "day", ...rollupDimensions, ...rollupMeasures];
+
+const rollupRow = (prefix: string) =>
+	sql.raw(rollupColumns.map((name) => `${prefix}${name}`).join(", "));
 
 // A subject costs its JSON bytes plus the separator before it; the first subject needs none.
 const RUN_CAPACITY = FOLD_LIMITS.inputBytes - JSON.stringify({ subjects: [] }).length + 1;
@@ -198,6 +241,8 @@ export class Folds extends Context.Service<Folds>()(
 			const calls = yield* ScriptCalls;
 			const random = yield* SecureRandom.SecureRandom;
 
+			const publishUpdated = (userId: UserId) =>
+				publishDerivedDataUpdated(userId).pipe(Effect.provideService(DatabaseSession, session));
 			const { route, declarations, queuePending, queueResolved } = marks;
 
 			const outputTargets = Effect.fn("Folds.outputTargets")(function* (
@@ -238,7 +283,9 @@ export class Folds extends Context.Service<Folds>()(
 					if (propertiesSchema && owner) {
 						eventTargets.set(row.id, {
 							id: row.id,
+							keys: undefined,
 							propertiesSchema,
+							schemaSlug: null,
 							subjectEntityId: owner.entityId,
 						});
 					}
@@ -272,6 +319,8 @@ export class Folds extends Context.Service<Folds>()(
 										id,
 										{
 											id,
+											schemaSlug: slug,
+											keys: projection.keys,
 											subjectEntityId: sourceEntityId,
 											propertiesSchema: projection.propertiesSchema,
 										},
@@ -298,16 +347,63 @@ export class Folds extends Context.Service<Folds>()(
 						if (target?.subjectEntityId !== subjectEntityId) {
 							return yield* failure(`Fold returned a value for an unrelated ${kind}`);
 						}
-						const value = yield* parseAppSchemaProperties({
+						const invalid = () => failure(`Fold returned invalid ${kind} properties`);
+						const properties = yield* parseAppSchemaProperties({
 							kind: "Projection",
 							properties: output.properties,
 							propertiesSchema: target.propertiesSchema,
-						}).pipe(
-							Effect.flatMap(Schema.decodeUnknownEffect(JsonValue)),
-							Effect.mapError(() => failure(`Fold returned invalid ${kind} properties`)),
+						}).pipe(Effect.mapError(invalid));
+						const value = yield* Schema.decodeUnknownEffect(JsonValue)(properties).pipe(
+							Effect.mapError(invalid),
 						);
-						return { kind, value, subjectEntityId, targetId: output.id } satisfies OutputRow;
+						return {
+							kind,
+							value,
+							subjectEntityId,
+							targetId: output.id,
+							schemaSlug: target.schemaSlug,
+							...projectionKeyValues(target.keys, properties),
+						} satisfies OutputRow;
 					}),
+				);
+			});
+
+			/**
+			 * The rollup rows of a subject's event outputs, each of a rollup its fold declares, with exactly
+			 * the declared dimensions and measures and counts that are non-negative integers.
+			 */
+			const rolledUp = Effect.fnUntraced(function* (
+				declaration: FoldDeclaration,
+				subjectEntityId: string,
+				events: FoldSubjectOutput["events"],
+			) {
+				const declared = new Map(
+					(declaration.rollups ?? []).map((rollup) => [rollup.slug, rollup]),
+				);
+				return yield* Effect.forEach(
+					events.flatMap(({ eventId, rollups }) =>
+						Object.entries(rollups ?? {}).map(([rollup, row]) => ({ row, rollup, eventId })),
+					),
+					({ row, rollup, eventId }) => {
+						const rollupDeclaration = declared.get(rollup);
+						if (
+							!rollupDeclaration ||
+							!namesExactly(rollupDeclaration.dimensions, row.dimensions) ||
+							!namesExactly(rollupDeclaration.measures, row.measures) ||
+							rollupDeclaration.measures.some(({ name, type }) => {
+								const value = row.measures[name];
+								return type === "count" && !(Number.isSafeInteger(value) && Number(value) >= 0);
+							})
+						) {
+							return failure(`Fold returned an invalid ${rollup} rollup row`);
+						}
+						return Effect.succeed({
+							rollup,
+							subjectEntityId,
+							targetId: eventId,
+							...foldRollupSlots(rollupDeclaration, row),
+						} satisfies RollupRow);
+					},
 				);
 			});
 
@@ -461,10 +557,15 @@ export class Folds extends Context.Service<Folds>()(
 				return runs.flat();
 			});
 
+			/**
+			 * Reads the user's reporting time zone and keeps it until the commit, so a time-zone change,
+			 * which locks the user before it resolves derived times again, waits for this write.
+			 */
 			const reportingTimeZone = Effect.fnUntraced(function* (userId: UserId) {
 				const [row] = yield* session.run((db) =>
 					db.execute<{ timeZone: unknown }>(
-						sql`select preferences ->> 'reportingTimeZone' as "timeZone" from "user" where id = ${userId}`,
+						sql`select preferences ->> 'reportingTimeZone' as "timeZone" from "user" where id = ${userId}
+						for share`,
 						"objects",
 					),
 				);
@@ -478,21 +579,24 @@ export class Folds extends Context.Service<Folds>()(
 			 * subject consumes exactly what it read: its absorbed values and each stored change still at the
 			 * version it read. A subject becomes ready only while no write marked it since the run read it;
 			 * otherwise its script may have read part of that write, so its next fold replays. Its refresh
-			 * time is resolved in the user's reporting time zone. Returns each subject's revision after the
-			 * write.
+			 * time and its rollup rows' days are resolved in the user's reporting time zone. Returns each
+			 * subject's revision after the write.
 			 */
 			const write = Effect.fnUntraced(function* (
 				userId: UserId,
 				pluginId: PluginId,
 				revision: string,
+				timeZone: TimeZone,
 				subjects: ReadonlyArray<{
 					readonly value: JsonValue;
 					readonly prepared: Prepared;
 					readonly rows: ReadonlyArray<OutputRow>;
+					readonly rollups: ReadonlyArray<RollupRow>;
 					readonly refresh: FoldSubjectOutput["refresh"];
 				}>,
 			) {
 				const rows = subjects.flatMap((subject) => subject.rows);
+				const rollups = subjects.flatMap((subject) => subject.rollups);
 				const entityIdOf = ({ prepared }: (typeof subjects)[number]) =>
 					prepared.entry.subject.entityId;
 				const replayed = subjects.flatMap((subject) =>
@@ -525,12 +629,33 @@ export class Folds extends Context.Service<Folds>()(
 									removed,
 								)}::jsonb) as r("entityId" text, "targetId" text))`),
 						);
+						yield* session.run((db) =>
+							db.execute(sql`delete from derived_rollup where user_id = ${userId}
+								and (subject_entity_id, target_id) in (select * from jsonb_to_recordset(${JSON.stringify(
+									removed,
+								)}::jsonb) as r("entityId" text, "targetId" text))`),
+						);
 					}
 					yield* session.run((db) =>
 						db.execute(sql`delete from derived_value v where v.user_id = ${userId}
 							and v.subject_entity_id in (${foldValuesSql(patched)}) and v.kind = 'relationship'
 							and not exists (select 1 from relationship r where r.id = v.target_id
 								and r.source_entity_id = v.subject_entity_id)`),
+					);
+				}
+				const returned = subjects.flatMap((subject) =>
+					subject.prepared.input.changes === null
+						? []
+						: subject.rows.flatMap((row) => (row.kind === "event" ? [row.targetId] : [])),
+				);
+				if (replayed.length > 0 || returned.length > 0) {
+					yield* session.run((db) =>
+						db.execute(sql`delete from derived_rollup where user_id = ${userId}
+							and (subject_entity_id in (${foldValuesSql(replayed)})
+								or target_id in (${foldValuesSql(returned)}))
+							and (target_id, rollup) not in (select * from jsonb_to_recordset(${JSON.stringify(
+								rollups.map((row) => ({ rollup: row.rollup, targetId: row.targetId })),
+							)}::jsonb) as r("targetId" text, rollup text))`),
 					);
 				}
 				const absorbed = subjects.flatMap(({ prepared }) => prepared.absorbed);
@@ -558,24 +683,46 @@ export class Folds extends Context.Service<Folds>()(
 					yield* session.run((db) =>
 						db.execute(sql`
 							insert into derived_value as v
-								(user_id, kind, target_id, subject_entity_id, plugin_id, plugin_revision_id, value)
+								(user_id, kind, target_id, subject_entity_id, plugin_id, plugin_revision_id, value,
+									target_schema_slug, filter_key, sort_at)
 							select ${userId}, r.kind, r."targetId", r."subjectEntityId", ${pluginId}, ${revision},
-								coalesce(r.value, 'null'::jsonb)
+								coalesce(r.value, 'null'::jsonb), r."schemaSlug", r."filterKey", r."sortAt"
 							from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb)
-								as r(kind text, "targetId" text, "subjectEntityId" text, value jsonb)
+								as r(kind text, "targetId" text, "subjectEntityId" text, value jsonb,
+									"schemaSlug" text, "filterKey" text, "sortAt" timestamptz)
 							order by 2, 3
 							on conflict (user_id, kind, target_id) do update set value = excluded.value,
 								revision = v.revision + 1, subject_entity_id = excluded.subject_entity_id,
-								plugin_revision_id = excluded.plugin_revision_id, updated_at = now()
+								plugin_revision_id = excluded.plugin_revision_id,
+								target_schema_slug = excluded.target_schema_slug, filter_key = excluded.filter_key,
+								sort_at = excluded.sort_at, updated_at = now()
 							where v.value is distinct from excluded.value
 								or v.subject_entity_id <> excluded.subject_entity_id
 								or v.plugin_revision_id <> excluded.plugin_revision_id
+								or (v.target_schema_slug, v.filter_key, v.sort_at)
+									is distinct from (excluded.target_schema_slug, excluded.filter_key, excluded.sort_at)
 						`),
 					);
 				}
-				const timeZone = subjects.some(({ refresh }) => refresh !== undefined)
-					? yield* reportingTimeZone(userId)
-					: null;
+				if (rollups.length > 0) {
+					const day = rollupDaySql(sql`r.at`, timeZone);
+					yield* session.run((db) =>
+						db.execute(sql`
+							insert into derived_rollup as d
+								(user_id, plugin_id, subject_entity_id, target_id, rollup, at, day, ${rollupValueColumns})
+							select ${userId}, ${pluginId}, r."subjectEntityId", r."targetId", r.rollup, r.at,
+								case when r.at is null then r.date::timestamp at time zone 'UTC' else ${day} end,
+								${rollupValues}
+							from jsonb_to_recordset(${JSON.stringify(rollups)}::jsonb)
+								as r("subjectEntityId" text, "targetId" text, rollup text, at timestamptz, date date,
+									dimensions jsonb, measures jsonb)
+							order by 4, 5
+							on conflict (user_id, target_id, rollup) do update
+								set (${rollupRow("")}) = (${rollupRow("excluded.")})
+							where (${rollupRow("d.")}) is distinct from (${rollupRow("excluded.")})
+						`),
+					);
+				}
 				const written = yield* session.run((db) =>
 					db.execute<{ targetId: string; revision: number }>(
 						sql`update derived_value v set value = coalesce(s.value, 'null'::jsonb),
@@ -586,12 +733,12 @@ export class Folds extends Context.Service<Folds>()(
 							plugin_revision_id = ${revision}, updated_at = now()
 						from jsonb_to_recordset(${JSON.stringify(
 							subjects.map((subject) => {
-								const refresh = timeZone === null ? null : refreshTime(subject.refresh, timeZone);
+								const refresh = refreshTime(subject.refresh, timeZone);
 								return {
 									value: subject.value,
+									refreshAt: refresh.at,
+									refreshOn: refresh.on,
 									entityId: entityIdOf(subject),
-									refreshAt: refresh?.at ?? null,
-									refreshOn: refresh?.on ?? null,
 									revision: subject.prepared.revision,
 								};
 							}),
@@ -656,7 +803,7 @@ export class Folds extends Context.Service<Folds>()(
 				transaction: WriteTransaction,
 				run: Run,
 				results: Results,
-				lane: ExecutionLane,
+				input: { readonly timeZone: TimeZone; readonly lane: ExecutionLane },
 			) {
 				const changed: Array<Changed> = [];
 				if (results.length === 0) {
@@ -694,6 +841,11 @@ export class Folds extends Context.Service<Folds>()(
 							})),
 						)),
 					];
+					const rollups = yield* rolledUp(
+						prepared.entry.declaration,
+						subject.entityId,
+						item.events,
+					);
 					const changes = yield* Effect.forEach(item.changes, (change) =>
 						eventMutation(change, (reference) =>
 							reference.kind === "existing"
@@ -701,12 +853,12 @@ export class Folds extends Context.Service<Folds>()(
 								: Effect.fail(failure("Fold event creates name existing entities")),
 						),
 					);
-					writes.push({ rows, prepared, value: item.value, refresh: item.refresh });
+					writes.push({ rows, rollups, prepared, value: item.value, refresh: item.refresh });
 					if (changes.length > 0) {
 						changed.push({
 							subject,
 							changes,
-							command: yield* commandOf(subject, run.binding.principal, lane),
+							command: yield* commandOf(subject, run.binding.principal, input.lane),
 						});
 					}
 				}
@@ -716,6 +868,7 @@ export class Folds extends Context.Service<Folds>()(
 						run.userId,
 						run.pluginId,
 						run.binding.pluginPin.revisionId,
+						input.timeZone,
 						writes,
 					),
 				};
@@ -748,6 +901,7 @@ export class Folds extends Context.Service<Folds>()(
 				apply: ApplyFoldChanges,
 			) {
 				const ids = run.subjects.map(({ entry }) => entry.subject.entityId).sort();
+				const timeZone = yield* reportingTimeZone(run.userId);
 				yield* lockSubjects(ids);
 				const versions = new Map(
 					(yield* session.run((db) =>
@@ -771,7 +925,10 @@ export class Folds extends Context.Service<Folds>()(
 				if (kept.length > 0) {
 					yield* failed(run.userId, subjectIds(kept));
 				}
-				const { changed, revisions } = yield* persist(transaction, run, applied, input.lane);
+				const { changed, revisions } = yield* persist(transaction, run, applied, {
+					timeZone,
+					lane: input.lane,
+				});
 				yield* applyChanges(transaction, changed, apply);
 				return {
 					revisions,
@@ -853,6 +1010,7 @@ export class Folds extends Context.Service<Folds>()(
 				const rows = yield* session.run((db) =>
 					db.execute<{
 						entityId: string;
+						hasSubjectRow: boolean;
 						eventSchemaSlug: null | string;
 						sessionEntityId: null | string;
 						hasProjectedRelationship: boolean;
@@ -861,18 +1019,24 @@ export class Folds extends Context.Service<Folds>()(
 							select distinct source_entity_id as entity_id from relationship
 							where user_id = ${input.userId} and relationship_schema_plugin_id = ${input.pluginId}
 								and relationship_schema_slug in (${foldValuesSql(input.projectedRelationships)})
+						), subject_rows as (
+							select target_id as entity_id from derived_value
+							where user_id = ${input.userId} and plugin_id = ${input.pluginId} and kind = 'subject'
 						), page as (
 							select entity_id from (
 								select entity_id from event
 								where user_id = ${input.userId} and event_schema_plugin_id = ${input.pluginId}
 								union select entity_id from relationship_subjects
+								union select entity_id from subject_rows
 							) subjects
 							where ${input.after}::text is null or entity_id > ${input.after}
 							order by entity_id limit ${REBUILD_PAGE}
 						)
 						select distinct page.entity_id as "entityId", v.session_entity_id as "sessionEntityId",
-							v.event_schema_slug as "eventSchemaSlug", r.entity_id is not null as "hasProjectedRelationship"
+							v.event_schema_slug as "eventSchemaSlug", r.entity_id is not null as "hasProjectedRelationship",
+							s.entity_id is not null as "hasSubjectRow"
 						from page left join relationship_subjects r on r.entity_id = page.entity_id
+						left join subject_rows s on s.entity_id = page.entity_id
 						left join event v on v.entity_id = page.entity_id
 							and v.user_id = ${input.userId} and v.event_schema_plugin_id = ${input.pluginId}
 						order by 1`,
@@ -881,7 +1045,7 @@ export class Folds extends Context.Service<Folds>()(
 				);
 				const resolved = yield* route({
 					subjects: rows
-						.filter((row) => row.hasProjectedRelationship)
+						.filter((row) => row.hasProjectedRelationship || row.hasSubjectRow)
 						.map((row) => ({ userId: input.userId, entityId: EntityId.make(row.entityId) })),
 					sources: rows.flatMap((row) =>
 						row.eventSchemaSlug === null
@@ -898,9 +1062,17 @@ export class Folds extends Context.Service<Folds>()(
 					),
 				});
 				const entities = new Set(rows.map((row) => row.entityId));
+				const routed = new Set(resolved.map(({ subject }) => subject.entityId));
 				return {
 					resolved,
 					after: entities.size < REBUILD_PAGE ? null : (rows.at(-1)?.entityId ?? null),
+					unrouted: [
+						...new Set(
+							rows.flatMap((row) =>
+								row.hasSubjectRow && !routed.has(EntityId.make(row.entityId)) ? [row.entityId] : [],
+							),
+						),
+					],
 				};
 			});
 
@@ -918,12 +1090,47 @@ export class Folds extends Context.Service<Folds>()(
 							schema.projection !== null,
 					)
 					.map((schema) => schema.slug);
+				const [marker] = yield* session.run((db) =>
+					db.execute<{ revision: number }>(
+						sql`select revision from derived_rebuild
+						where user_id = ${input.userId} and plugin_id = ${input.pluginId}`,
+						"objects",
+					),
+				);
 				let after: null | string = null;
 				do {
 					const page = yield* session.transaction(
 						Effect.gen(function* () {
 							const found = yield* subjectsOfPlugin({ ...input, after, projectedRelationships });
 							yield* queueResolved(found.resolved);
+							if (found.unrouted.length > 0) {
+								const unrouted = foldValuesSql(found.unrouted);
+								yield* session.run((db) =>
+									db.execute(sql`update derived_value set status = 'ready'
+										where user_id = ${input.userId} and kind = 'subject' and status = 'pending'
+											and target_id in (${unrouted})`),
+								);
+								yield* session.run((db) =>
+									db.execute(sql`delete from derived_value
+										where user_id = ${input.userId} and plugin_id = ${input.pluginId}
+											and kind in ('event', 'relationship') and subject_entity_id in (${unrouted})`),
+								);
+								yield* session.run((db) =>
+									db.execute(sql`delete from derived_rollup
+										where user_id = ${input.userId} and plugin_id = ${input.pluginId}
+											and subject_entity_id in (${unrouted})`),
+								);
+							}
+							if (found.after === null && marker !== undefined) {
+								yield* session.run((db) =>
+									db.execute(sql`delete from derived_rebuild
+										where user_id = ${input.userId} and plugin_id = ${input.pluginId}
+											and revision = ${marker.revision}`),
+								);
+							}
+							if (found.after === null || found.unrouted.length > 0) {
+								yield* publishUpdated(input.userId);
+							}
 							return found.after;
 						}),
 					);

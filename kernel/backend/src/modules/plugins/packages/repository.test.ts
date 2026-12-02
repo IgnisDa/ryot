@@ -17,7 +17,6 @@ import { it, layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
 import { DateTime, Effect, Result } from "effect";
 
-import { DefinitionCatalog } from "#modules/definitions/catalog";
 import {
 	clientArtifactMatches,
 	ClientArtifactsRepository,
@@ -39,6 +38,7 @@ import {
 const owner = UserId.make("owner");
 const expired = new Date(0);
 const cleanupNow = new Date("2026-09-16T00:00:00Z");
+const unexpired = new Date("2026-09-17T00:00:00Z");
 const cleanupInput = { limit: 500, now: cleanupNow };
 
 it("matches immutable client artifacts by exact bytes", () => {
@@ -658,10 +658,12 @@ describe("plugin repository revisions", () => {
 					const session = yield* DatabaseSession;
 					const initialPackage = revisionPackage();
 					const first = yield* installRevisionPackage(initialPackage);
-					const catalog = yield* DefinitionCatalog;
-					const providerOperations = Effect.map(
-						Effect.flatMap(catalog.forUser(owner), catalog.sandboxProviders),
-						({ operations }) => operations,
+					const providerOperations = session.run((db) =>
+						db.execute<{ operation: string; providerId: string; optionsSchema: unknown }>(
+							sql`select provider_id as "providerId", operation, options_schema as "optionsSchema"
+								from user_sandbox_provider_operation where user_id = ${owner} order by provider_id, operation`,
+							"objects",
+						),
 					);
 					const old = yield* providerOperations;
 					yield* installRevisionPackage(
@@ -937,6 +939,212 @@ describe("plugin repository revisions", () => {
 							}),
 						);
 						expect(expiredRows).toHaveLength(0);
+					}
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
+			"keeps a script alive through each retention reference on its own",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const repository = yield* PluginRepository;
+					const initial = revisionPackage();
+					const first = yield* installRevisionPackage(initial, owner);
+					const second = yield* installRevisionPackage(
+						revisionPackage("fixture", "v2", "fixture-entity", initial.manifest.metadata.packageId),
+						owner,
+					);
+					const scripts = yield* session.run((db) => db.select().from(tables.sandboxScript));
+					const scriptIn = (revisionId: string, slug: string) => {
+						const script = scripts.find(
+							(candidate) => candidate.pluginRevisionId === revisionId && candidate.slug === slug,
+						);
+						assert(script);
+						return script;
+					};
+					const automation = scriptIn(first.revisionId, "fixture.automation");
+					const task = scriptIn(first.revisionId, "fixture.task");
+					const newer = scriptIn(second.revisionId, "fixture.task");
+					const configRevisionId = first.installation.activeConfigRevisionId;
+					assert(configRevisionId);
+					yield* session.run((db) =>
+						db
+							.insert(tables.automationTrigger)
+							.values({
+								depth: 0,
+								source: "api",
+								operation: "emit",
+								category: "signal",
+								lane: "interactive",
+								occurredAt: expired,
+								id: "liveness-trigger",
+								resourceKind: "signal",
+								initiatorKind: "system",
+								payloadPrunedAt: expired,
+								executionId: "liveness-command",
+								rootExecutionId: "liveness-command",
+							}),
+					);
+					const run = (
+						overrides: Partial<typeof tables.automationRun.$inferInsert>,
+					): typeof tables.automationRun.$inferInsert => ({
+						status: "failed",
+						id: "liveness-run",
+						hookName: "Fixture",
+						artifactsExpireAt: expired,
+						scriptSlug: automation.slug,
+						triggerId: "liveness-trigger",
+						hookSlug: "fixture.automation",
+						scriptContentHash: automation.contentHash,
+						retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
+						...overrides,
+					});
+					const revisionRun = (overrides: Partial<typeof tables.automationRun.$inferInsert>) =>
+						run({
+							executionUserId: "owner",
+							pluginId: first.pluginId,
+							pluginRevisionId: first.revisionId,
+							pluginConfigRevisionId: configRevisionId,
+							...overrides,
+						});
+					const reference = { executionId: "liveness-workflow" };
+					const cases = [
+						{ alive: [], name: "no reference", dead: [automation, task] },
+						{
+							dead: [task],
+							alive: [automation],
+							name: "a run of the script",
+							run: run({ sandboxScriptId: automation.id }),
+						},
+						{
+							dead: [],
+							alive: [automation, task],
+							name: "a running run of the revision",
+							run: revisionRun({ status: "running", sandboxScriptId: automation.id }),
+						},
+						{
+							dead: [],
+							alive: [automation, task],
+							name: "a run of the revision with unexpired artifacts",
+							run: revisionRun({
+								status: "succeeded",
+								artifactsExpireAt: unexpired,
+								sandboxScriptId: automation.id,
+							}),
+						},
+						{
+							dead: [task],
+							alive: [automation],
+							name: "an expired run of the revision",
+							run: revisionRun({ status: "succeeded", sandboxScriptId: automation.id }),
+						},
+						{
+							dead: [],
+							alive: [automation, task],
+							name: "a workflow reference to a sibling script",
+							workflowReference: { ...reference, scriptId: task.id },
+						},
+						{
+							alive: [],
+							dead: [automation, task],
+							name: "a workflow reference to another revision",
+							workflowReference: { ...reference, scriptId: newer.id },
+						},
+					];
+					for (const { dead, alive, run: runValues, workflowReference } of cases) {
+						yield* session.run((db) => db.delete(tables.automationRun));
+						yield* session.run((db) => db.delete(tables.sandboxWorkflowReference));
+						if (runValues) {
+							yield* session.run((db) => db.insert(tables.automationRun).values(runValues));
+						}
+						if (workflowReference) {
+							yield* session.run((db) =>
+								db.insert(tables.sandboxWorkflowReference).values(workflowReference),
+							);
+						}
+						const hashes = yield* repository.listPersistedLivenessContentHashes(cleanupNow);
+						expect(alive.every(({ contentHash }) => hashes.includes(contentHash))).toBe(true);
+						expect(dead.some(({ contentHash }) => hashes.includes(contentHash))).toBe(false);
+					}
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
+			"prunes a config payload unless a workflow reference names its installation or plugin",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const repository = yield* PluginRepository;
+					const installations = yield* PluginInstallationRepository;
+					const mine = yield* installRevisionPackage(revisionPackage(), owner);
+					const other = yield* installRevisionPackage(
+						revisionPackage("other", "v1", "other-entity"),
+						owner,
+					);
+					const scriptOf = (revisionId: string) =>
+						session
+							.run((db) =>
+								db
+									.select()
+									.from(tables.sandboxScript)
+									.where(eq(tables.sandboxScript.pluginRevisionId, revisionId)),
+							)
+							.pipe(
+								Effect.map(([script]) => {
+									assert(script);
+									return script;
+								}),
+							);
+					const mineScript = yield* scriptOf(mine.revisionId);
+					const otherScript = yield* scriptOf(other.revisionId);
+					const cases = [
+						{ pruned: true, reference: null },
+						{
+							pruned: false,
+							reference: { scriptId: otherScript.id, pluginInstallationId: mine.installation.id },
+						},
+						{ pruned: false, reference: { scriptId: mineScript.id, pluginInstallationId: null } },
+						{ pruned: true, reference: { scriptId: otherScript.id, pluginInstallationId: null } },
+					];
+					for (const [index, { pruned, reference }] of cases.entries()) {
+						yield* session.run((db) => db.delete(tables.sandboxWorkflowReference));
+						const [active] = yield* session.run((db) =>
+							db
+								.select()
+								.from(tables.pluginInstallation)
+								.where(eq(tables.pluginInstallation.id, mine.installation.id)),
+						);
+						const targetId = active?.activeConfigRevisionId;
+						assert(targetId);
+						yield* installations.updateState({
+							sortOrder: 0,
+							isHidden: false,
+							id: mine.installation.id,
+							config: { token: `token-${index}` },
+						});
+						if (reference) {
+							yield* session.run((db) =>
+								db
+									.insert(tables.sandboxWorkflowReference)
+									.values({ ...reference, executionId: "prune-workflow" }),
+							);
+						}
+						yield* repository.pruneRevisionArtifacts({ ...cleanupInput, retryWindowDays: 7 });
+						const [target] = yield* session.run((db) =>
+							db
+								.select()
+								.from(tables.pluginConfigRevision)
+								.where(eq(tables.pluginConfigRevision.id, targetId)),
+						);
+						assert(target);
+						expect(target.encryptedPayload === null).toBe(pruned);
 					}
 				}),
 			testTimeout,

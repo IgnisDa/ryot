@@ -76,6 +76,7 @@ const totals = (overrides: Partial<Totals> = {}) => {
 		data: {
 			entries: aggregate({ entries: value.measurementEntries }),
 			readings: aggregate({ readings: value.measurementReadings }),
+			processing: aggregate({ failed: value.failed, pending: value.pending }),
 			workouts: aggregate({
 				workouts: value.workouts,
 				calories: value.calories,
@@ -87,8 +88,6 @@ const totals = (overrides: Partial<Totals> = {}) => {
 			sets: aggregate({
 				sets: value.sets,
 				volume: value.volume,
-				failed: value.failed,
-				pending: value.pending,
 				distance: value.distance,
 				repetitions: value.repetitions,
 				plannedRest: value.plannedRest,

@@ -16,12 +16,13 @@ import {
 } from "#modules/assets/storage/managed-assets";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
-import { FoldRebuildJob } from "#modules/derived-values/marks";
+import { FoldMarks } from "#modules/derived-values/marks";
+import { PluginCatalogInvalidator } from "#modules/plugins/catalog/events";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
 import { AppConfig } from "#platform/config/service";
 import { retryOnSerializationFailure } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
-import { JobQueue, makeJobKind } from "#platform/jobs/queue";
+import { makeJobKind } from "#platform/jobs/queue";
 import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
 
 import { validateArchiveStream } from "../archive/archive";
@@ -126,7 +127,8 @@ export const RestoreBackupOperationsLive = Layer.effect(
 		const managedAssets = yield* ManagedAssetsService;
 		const objectStorage = yield* ObjectStorageService;
 		const cleanliness = yield* BackupAccountCleanliness;
-		const jobs = yield* JobQueue.make;
+		const folds = yield* FoldMarks;
+		const invalidator = yield* PluginCatalogInvalidator;
 
 		const begin = (payload: RestoreBackupPayload) =>
 			asRestoreError(
@@ -279,13 +281,13 @@ export const RestoreBackupOperationsLive = Layer.effect(
 								assetLocators,
 								blobs,
 							);
-							for (const pluginId of new Set(pluginIdByKey.values())) {
-								yield* jobs.enqueue(
-									FoldRebuildJob,
-									{ userId: payload.userId, pluginId: PluginId.make(pluginId) },
-									{ userId: payload.userId, key: `${payload.userId}:${pluginId}` },
-								);
-							}
+							yield* folds.queueRebuilds(
+								[...new Set(pluginIdByKey.values())].map((pluginId) => ({
+									userId: payload.userId,
+									pluginId: PluginId.make(pluginId),
+								})),
+							);
+							yield* invalidator.user(payload.userId);
 							if (!(yield* repository.completeRun(payload))) {
 								return yield* Effect.die("Backup restore could not be completed");
 							}

@@ -1,10 +1,13 @@
 import { usePluginScreenSurface, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
 import { createRyotQuery, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { Skeleton } from "@ryot-app/plugin-ui-sdk";
+import { Skeleton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import type { RefObject } from "react";
 
-import { libraryMediaCountRecipe } from "../../shared/lifecycle-list-recipes";
+import {
+	type LibraryListProcessing,
+	libraryMediaCountRecipe,
+} from "../../shared/lifecycle-list-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaMessageBuilder, useMediaMessages } from "../messages";
 import { ActivitySection } from "./activity-section";
@@ -58,8 +61,10 @@ export function HomeBody(props: {
 	if (gate.data === 0) {
 		return <FirstRun compact={compact} />;
 	}
+	const processing = continuing.data?.processing ?? backlog.data?.processing;
 	return (
 		<div className={compact ? "flex flex-col gap-6" : "flex flex-col gap-8"}>
+			{processing === undefined ? null : <LibraryProcessingNotice processing={processing} />}
 			<ContinueRail today={today} compact={compact} result={continuing} />
 			<UpcomingSection today={today} compact={compact} />
 			<BacklogRail result={backlog} compact={compact} />
@@ -92,4 +97,23 @@ function HomeSkeleton() {
 			))}
 		</div>
 	);
+}
+
+/** Why the library rails may be missing titles: they have not finished processing, or failed to. */
+function LibraryProcessingNotice(props: { readonly processing: LibraryListProcessing }) {
+	const text = useMediaMessages();
+	const { state, titles, rebuilding } = props.processing;
+	if (state === "failed") {
+		return <StatusMessage tone="error">{text("home.library-processing.failed")}</StatusMessage>;
+	}
+	if (rebuilding) {
+		return (
+			<StatusMessage tone="pending">{text("home.library-processing.rebuilding")}</StatusMessage>
+		);
+	}
+	return titles > 0 ? (
+		<StatusMessage tone="pending">
+			{text("home.library-processing.pending", { count: titles })}
+		</StatusMessage>
+	) : null;
 }

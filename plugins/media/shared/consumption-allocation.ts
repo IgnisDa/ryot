@@ -21,6 +21,7 @@ export const ConsumptionObservation = Schema.Struct({
 	properties: Schema.Struct({
 		consumptionBasis: ConsumptionBasis,
 		timeSpent: Schema.optionalKey(Nonnegative),
+		platform: Schema.optionalKey(Schema.String),
 		position: Schema.optionalKey(MediaPosition),
 		sourceRun: Schema.optionalKey(Schema.String),
 		progressPages: Schema.optionalKey(Nonnegative),
@@ -285,12 +286,30 @@ export const allocateConsumptionObservation = (
 	};
 };
 
-export const ConsumptionRunCursor = Schema.Struct({
-	runKey: Schema.NullOr(Schema.String),
-	closedBy: Schema.NullOr(Schema.String),
+const OpenConsumptionRun = Schema.Struct({
+	runKey: Schema.String,
 	unit: Schema.NullOr(MediaPositionUnit),
+	platform: Schema.NullOr(Schema.String),
+});
+type OpenConsumptionRun = typeof OpenConsumptionRun.Type;
+
+export const ConsumptionRunCursor = Schema.Struct({
+	/** Runs no completion has closed yet, the most recently observed first. */
+	open: Schema.Array(OpenConsumptionRun),
+	closed: Schema.NullOr(Schema.Struct({ runKey: Schema.String, closedBy: Schema.String })),
 });
 export type ConsumptionRunCursor = typeof ConsumptionRunCursor.Type;
+
+export const emptyConsumptionRunCursor = (): ConsumptionRunCursor => ({ open: [], closed: null });
+
+/**
+ * An observation on a platform continues that platform's run, else adopts the latest run without a
+ * platform; one without a platform continues the latest run.
+ */
+const latestOpenRun = (open: ReadonlyArray<OpenConsumptionRun>, platform: null | string) =>
+	platform === null
+		? open[0]
+		: (open.find((run) => run.platform === platform) ?? open.find((run) => run.platform === null));
 
 export const consumptionRunForObservation = (
 	cursor: ConsumptionRunCursor,
@@ -306,26 +325,33 @@ export const consumptionRunForObservation = (
 		return { cursor, runKey: JSON.stringify([observation.entityId, "item", observation.id]) };
 	}
 	if (observation.automatic?.rule === "progress") {
-		if (cursor.runKey === null || cursor.closedBy !== observation.automatic.sourceEventId) {
+		if (cursor.closed?.closedBy !== observation.automatic.sourceEventId) {
 			throw new Error("Automatic completion has no matching retained run boundary");
 		}
-		return { cursor, runKey: cursor.runKey };
+		return { cursor, runKey: cursor.closed.runKey };
 	}
-	const unit = cumulativePosition(observation)?.unit;
-	const fresh =
-		cursor.runKey === null ||
-		cursor.closedBy !== null ||
-		(unit !== undefined && cursor.unit !== null && cursor.unit !== unit);
-	const runKey = fresh
-		? JSON.stringify([observation.entityId, "event", observation.id])
-		: cursor.runKey;
+	const unit = cumulativePosition(observation)?.unit ?? null;
+	const platform = observation.properties.platform ?? null;
+	const latest = latestOpenRun(cursor.open, platform);
+	const run =
+		unit !== null && typeof latest?.unit === "string" && latest.unit !== unit ? undefined : latest;
+	const runKey = run?.runKey ?? JSON.stringify([observation.entityId, "event", observation.id]);
+	const closes = observation.closesRun || observation.eventSchemaSlug === "complete";
+	const others = cursor.open.filter((candidate) => candidate !== latest);
 	return {
 		runKey,
 		cursor: {
-			runKey,
-			unit: unit ?? (fresh ? null : cursor.unit),
-			closedBy:
-				observation.closesRun || observation.eventSchemaSlug === "complete" ? observation.id : null,
+			closed: closes ? { runKey, closedBy: observation.id } : cursor.closed,
+			open: closes
+				? others
+				: [
+						{
+							runKey,
+							unit: unit ?? run?.unit ?? null,
+							platform: platform ?? run?.platform ?? null,
+						},
+						...others,
+					],
 		},
 	};
 };

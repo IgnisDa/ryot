@@ -9,10 +9,7 @@ export const exerciseNoteOperationSlugs = {
 
 const ExerciseNoteId = Schema.String.pipe(Schema.check(Schema.isMinLength(1)));
 
-const ExerciseNoteText = Schema.Trim.pipe(
-	Schema.check(Schema.isMinLength(1)),
-	Schema.check(Schema.isMaxLength(2000)),
-);
+const ExerciseNoteText = Schema.Trim.pipe(Schema.check(Schema.isMinLength(1)));
 
 export const ExerciseNoteCreateInput = Schema.Struct({
 	text: ExerciseNoteText,

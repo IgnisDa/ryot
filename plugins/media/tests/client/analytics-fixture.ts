@@ -1,6 +1,5 @@
 import { Result } from "@ryot-app/plugin-client-sdk/effect";
 import { type Reported, reportingExecution } from "@ryot-app/plugin-client-sdk/plugin";
-import { table } from "@ryot-app/plugin-kit/ryotql";
 import { reportingArguments } from "@ryot-app/ryotql-recipes/reporting-parameters";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 
@@ -9,7 +8,8 @@ import type {
 	MediaAnalyticsProcessing,
 	MediaAnalyticsSummary,
 } from "../../client/analytics/model";
-import { consumptionMeasures, mediaAnalyticsSummaryRecipe } from "../../shared/analytics-recipes";
+import { mediaAnalyticsSummaryRecipe } from "../../shared/analytics-recipes";
+import { consumptionRollup } from "../../shared/consumption-rollup";
 import { servedTypeName } from "./served-names";
 
 export const reportingSelectionResponse = (argumentsValue: Readonly<Record<string, unknown>>) => ({
@@ -32,7 +32,7 @@ type Period = {
 };
 
 export const zeroMeasures = Object.fromEntries(
-	Object.keys(consumptionMeasures(table("event", "fixture"))).map((key) => [key, 0]),
+	consumptionRollup.measures.map(({ name }) => [name, 0]),
 );
 
 export const analyticsTypeRow = (mediaType: string, values: Row = {}): Row => ({
@@ -99,6 +99,17 @@ export const analyticsSummary = (
 						pending: options.processing === "pending" ? 1 : 0,
 					},
 				]),
+				labels: {
+					type: "rows",
+					pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+					items: [
+						...new Map(
+							[options.current?.types ?? defaultTypes, options.previous?.types ?? defaultTypes]
+								.flat()
+								.map((row) => [row["mediaType"], { label: row["label"], slug: row["mediaType"] }]),
+						).values(),
+					],
+				},
 			},
 		}),
 	);

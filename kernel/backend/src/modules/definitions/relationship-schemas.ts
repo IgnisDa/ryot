@@ -10,7 +10,7 @@ import {
 } from "@ryot-app/contract/schema/brands";
 import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import type {
-	DefinitionProjection,
+	DefinitionRelationshipProjection,
 	RelationshipSchemaDefinition,
 } from "@ryot-app/definitions/snapshot";
 import type { Message } from "@ryot-app/i18n/message";
@@ -26,9 +26,9 @@ type RelationshipSchemaScope = {
 	readonly pluginId: null | string;
 	readonly id: RelationshipSchemaSlug;
 	readonly propertiesSchema: AppSchema;
-	readonly projection?: undefined | DefinitionProjection;
 	readonly sourceEntitySchemaSlug: null | EntitySchemaSlug;
 	readonly targetEntitySchemaSlug: null | EntitySchemaSlug;
+	readonly projection?: undefined | DefinitionRelationshipProjection;
 	readonly userWritePolicy?: undefined | PluginRelationshipUserWritePolicy;
 };
 

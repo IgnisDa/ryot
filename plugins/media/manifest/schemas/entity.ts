@@ -4,10 +4,7 @@ import type {
 } from "@ryot-app/contract/modules/plugins/manifest-text";
 import { reviewPropertyFields } from "@ryot-app/plugin-kit/schema";
 
-import {
-	CONSUMED_ON_ITEM_LIMIT,
-	CONSUMED_ON_SOURCES_LIMIT,
-} from "../../shared/consumed-on-settings";
+import { mediaActivityDetailFields } from "../../shared/activity-details";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaPositionField, withConsumptionFacts } from "./consumption";
 import {
@@ -30,33 +27,10 @@ import {
 	visualNovelPropertiesSchema,
 } from "./property";
 
-const consumedOnField = {
-	consumedOn: {
-		type: "array" as const,
-		label: catalogMessage("property.consumed-on"),
-		validation: { maxItems: CONSUMED_ON_SOURCES_LIMIT },
-		description:
-			"The sources or platforms where this content was consumed (e.g. Netflix, Jellyfin)",
-		items: {
-			type: "string" as const,
-			description: "A source or platform",
-			label: catalogMessage("property.source"),
-			validation: { maxLength: CONSUMED_ON_ITEM_LIMIT },
-		},
-	},
-};
-
 const startedOnField = {
 	type: "datetime" as const,
 	label: catalogMessage("property.started-on"),
 	description: "Date and time you started consuming this media",
-};
-
-const timeSpentField = {
-	type: "number" as const,
-	validation: { minimum: 0 },
-	label: catalogMessage("property.time-spent"),
-	description: "Time spent consuming this media in minutes",
 };
 
 const withStartedOn = (schema: AuthoredAppSchema): AuthoredAppSchema => ({
@@ -64,14 +38,17 @@ const withStartedOn = (schema: AuthoredAppSchema): AuthoredAppSchema => ({
 	fields: { startedOn: startedOnField, ...schema.fields },
 });
 
-const withTimeSpent = (schema: AuthoredAppSchema): AuthoredAppSchema => ({
+const withActivityDetails = (
+	entitySchemaSlug: string | undefined,
+	eventSchemaSlug: string,
+	schema: AuthoredAppSchema,
+): AuthoredAppSchema => ({
 	...schema,
-	fields: { ...schema.fields, timeSpent: timeSpentField },
+	fields: { ...schema.fields, ...mediaActivityDetailFields(entitySchemaSlug, eventSchemaSlug) },
 });
 
 const progressPercentPropertiesSchema = (): AuthoredAppSchema => ({
 	fields: {
-		...consumedOnField,
 		progressPercent: {
 			type: "number" as const,
 			validation: { maximum: 100, exclusiveMinimum: 0 },
@@ -119,7 +96,7 @@ const progressPropertiesSchemaByEntity = (
 
 const statusPropertiesSchemaByEntity = (entitySchemaSlug: string | undefined): AuthoredAppSchema =>
 	entitySchemaSlug === "show" || entitySchemaSlug === "podcast"
-		? { fields: { ...consumedOnField } }
+		? { fields: {} }
 		: progressPropertiesSchemaByEntity(entitySchemaSlug);
 
 const listStateDateComponent = (label: ManifestText, description: string, maximum?: number) => ({
@@ -284,7 +261,13 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => [
 		slug: "progress",
 		name: catalogMessage("event-schema.progress.name"),
 		propertiesSchema: withConsumptionFacts(
-			withStartedOn(withTimeSpent(progressPropertiesSchemaByEntity(entitySchemaSlug))),
+			withStartedOn(
+				withActivityDetails(
+					entitySchemaSlug,
+					"progress",
+					progressPropertiesSchemaByEntity(entitySchemaSlug),
+				),
+			),
 		),
 	},
 	{
@@ -296,42 +279,50 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => [
 		slug: "dropped",
 		name: catalogMessage("event-schema.dropped.name"),
 		propertiesSchema: withStartedOn(
-			withTimeSpent(withConsumptionFacts(statusPropertiesSchemaByEntity(entitySchemaSlug))),
+			withActivityDetails(
+				entitySchemaSlug,
+				"dropped",
+				withConsumptionFacts(statusPropertiesSchemaByEntity(entitySchemaSlug)),
+			),
 		),
 	},
 	{
 		slug: "on_hold",
 		name: catalogMessage("event-schema.on-hold.name"),
 		propertiesSchema: withStartedOn(
-			withTimeSpent(withConsumptionFacts(statusPropertiesSchemaByEntity(entitySchemaSlug))),
+			withActivityDetails(
+				entitySchemaSlug,
+				"on_hold",
+				withConsumptionFacts(statusPropertiesSchemaByEntity(entitySchemaSlug)),
+			),
 		),
 	},
 	{
 		slug: "complete",
 		name: catalogMessage("event-schema.complete.name"),
-		propertiesSchema: withConsumptionFacts({
-			fields: {
-				...consumedOnField,
-				timeSpent: timeSpentField,
-				startedOn: startedOnField,
-				completionKey: {
-					type: "string" as const,
-					label: catalogMessage("property.automatic-completion-identity"),
-					description: "Key of the completion occurrence that derived this record",
+		propertiesSchema: withConsumptionFacts(
+			withActivityDetails(entitySchemaSlug, "complete", {
+				fields: {
+					startedOn: startedOnField,
+					completionKey: {
+						type: "string" as const,
+						label: catalogMessage("property.automatic-completion-identity"),
+						description: "Key of the completion occurrence that derived this record",
+					},
+					completionSilent: {
+						type: "boolean" as const,
+						label: catalogMessage("property.silent-history-correction"),
+						description: "Whether creating this derived record must skip external delivery",
+					},
+					dateUnknown: {
+						type: "boolean" as const,
+						label: catalogMessage("property.date-unknown"),
+						description:
+							"Whether the completion date is unknown; occurredAt is the real completion time otherwise",
+					},
 				},
-				completionSilent: {
-					type: "boolean" as const,
-					label: catalogMessage("property.silent-history-correction"),
-					description: "Whether creating this derived record must skip external delivery",
-				},
-				dateUnknown: {
-					type: "boolean" as const,
-					label: catalogMessage("property.date-unknown"),
-					description:
-						"Whether the completion date is unknown; occurredAt is the real completion time otherwise",
-				},
-			},
-		}),
+			}),
+		),
 	},
 	...(entitySchemaSlug === "anime" || entitySchemaSlug === "manga"
 		? [
@@ -339,19 +330,19 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => [
 				{
 					slug: "item-complete",
 					name: catalogMessage("event-schema.item-complete.name"),
-					propertiesSchema: withConsumptionFacts({
-						fields: {
-							...consumedOnField,
-							timeSpent: timeSpentField,
-							startedOn: startedOnField,
-							position: mediaPositionField(entitySchemaSlug, {
-								required: true,
-								label: catalogMessage("property.consumed-item"),
-								description:
-									"One independent numbered occurrence, not cumulative progress or title completion",
-							}),
-						},
-					}),
+					propertiesSchema: withConsumptionFacts(
+						withActivityDetails(entitySchemaSlug, "item-complete", {
+							fields: {
+								startedOn: startedOnField,
+								position: mediaPositionField(entitySchemaSlug, {
+									required: true,
+									label: catalogMessage("property.consumed-item"),
+									description:
+										"One independent numbered occurrence, not cumulative progress or title completion",
+								}),
+							},
+						}),
+					),
 				},
 			]
 		: []),

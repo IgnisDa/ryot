@@ -99,10 +99,10 @@ fan-out. Snapshot metadata is applied only to rows allocated by this restore.
 
 Event archives contain source rows and their schema-backed properties, including the events folds
 wrote. Restore remaps typed references, drops [event references](../events/README.md#event-references)
-whose event is not in the archive, and queues a `fold-rebuild` job for each restored plugin, in the
-data transaction, instead of trusting archived calculations; completed restore does not mean completed
-folds. Unavailable plugins, configuration and artifacts do not gain authority or become ready through
-restore.
+whose event is not in the archive, and [rebuilds the folds](../derived-values/README.md#revisions-and-replays)
+of each restored plugin in the data transaction instead of trusting archived calculations; completed
+restore does not mean completed folds. Unavailable plugins, configuration and artifacts do not gain
+authority or become ready through restore.
 
 `fold-values.ndjson` carries each subject's fold value, which only the plugin can read. Restore stores it
 as an `absorbed` row with a map of every archived entity and event ID it found in the value, alone or
@@ -163,7 +163,7 @@ Client page compositions are derived from restored compiled artifacts and curren
 Private plugin backups contain no authoring source. Manifest configuration, integration settings and the user assistant provider key may be redacted. Managed assets use content-addressed locators.
 
 Account restore retains user-owned canonical data, relationships, event facts, and required snapshot
-dependencies. Enrichment requests, generated translations, and job and workflow state are not exported.
+dependencies. Enrichment requests, generated translations, resolved user plugins, and job and workflow state are not exported.
 Snapshot translation overlays supplied by an archive bind their source generation to the destination
 entity's current canonical generation. Dependencies have no related-completion stamp; foreground
 interest rechecks them lazily. The archive version remains 1.

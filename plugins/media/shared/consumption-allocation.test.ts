@@ -12,6 +12,7 @@ import {
 	type ConsumptionRunCursor,
 	consumptionRunForObservation,
 	emptyConsumptionAllocationState,
+	emptyConsumptionRunCursor,
 	emptyConsumptionRunPlan,
 	planConsumptionObservation,
 } from "./consumption-allocation";
@@ -33,11 +34,20 @@ const observation = (
 	properties: { consumptionBasis: { total: 100, unit: "pages", property: "pages" }, ...properties },
 });
 
-const timed = (id: string, timeSpent?: number): ConsumptionObservation =>
+const timed = (
+	id: string,
+	timeSpent?: number,
+	properties: Partial<ConsumptionObservation["properties"]> = {},
+	eventSchemaSlug: ConsumptionObservation["eventSchemaSlug"] = "progress",
+): ConsumptionObservation =>
 	observation(
 		id,
-		{ consumptionBasis: { unit: "minutes" }, ...(timeSpent === undefined ? {} : { timeSpent }) },
-		{ entityId: "game", entitySchemaSlug: "video-game" },
+		{
+			consumptionBasis: { unit: "minutes" },
+			...(timeSpent === undefined ? {} : { timeSpent }),
+			...properties,
+		},
+		{ eventSchemaSlug, entityId: "game", entitySchemaSlug: "video-game" },
 	);
 
 const movie = (
@@ -60,7 +70,7 @@ const allocate = (history: readonly ConsumptionObservation[]) => {
 	const runs = new Map<string, ConsumptionObservation[]>();
 	for (const event of history) {
 		const next = consumptionRunForObservation(
-			cursors.get(event.entityId) ?? { unit: null, runKey: null, closedBy: null },
+			cursors.get(event.entityId) ?? emptyConsumptionRunCursor(),
 			event,
 		);
 		cursors.set(event.entityId, next.cursor);
@@ -497,6 +507,37 @@ describe("canonical consumption allocation", () => {
 			[false, []],
 			[false, []],
 		]);
+	});
+	it("measures interleaved playthroughs on two platforms as separate cumulative runs", () => {
+		expect(
+			amounts(
+				allocate([
+					timed("a", 300, { platform: "PC" }),
+					timed("b", 180, { platform: "PlayStation 5" }),
+					timed("c", 420, { platform: "PC" }),
+				]),
+				"minutes",
+			),
+		).toEqual([300, 180, 120]);
+	});
+	it("closes only the completed platform's run", () => {
+		const result = allocate([
+			timed("pc-1", 300, { platform: "PC" }),
+			timed("ps5-1", 180, { platform: "PlayStation 5" }),
+			timed("ps5-done", 200, { platform: "PlayStation 5" }, "complete"),
+			timed("pc-2", 360, { platform: "PC" }),
+			timed("ps5-again", 60, { platform: "PlayStation 5" }),
+		]);
+		expect(amounts(result, "minutes")).toEqual([300, 180, 20, 60, 60]);
+	});
+	it("lets a platform adopt an unspecified run and an unspecified record join the latest run", () => {
+		const result = allocate([
+			timed("start", 60),
+			timed("pc", 120, { platform: "PC" }),
+			timed("later", 150),
+			timed("done", 200, { platform: "PC" }, "complete"),
+		]);
+		expect(amounts(result, "minutes")).toEqual([60, 60, 30, 50]);
 	});
 	it("keeps planning and replay state bounded for a long unfinished run", () => {
 		let plan = emptyConsumptionRunPlan();

@@ -1,8 +1,9 @@
 import {
+	decodePluginCatalogConnectedMessage,
 	PLUGIN_CATALOG_CONNECTED_EVENT,
 	PLUGIN_CATALOG_INVALIDATED_EVENT,
 } from "@ryot-app/contract/modules/plugins/contract";
-import { Context, Duration, Effect, Layer, Schedule } from "effect";
+import { Context, Duration, Effect, Layer, Result, Schedule } from "effect";
 
 import { requestAuthorization } from "#/api/authenticated";
 import {
@@ -22,16 +23,27 @@ const reconnectSchedule = Schedule.exponential("1 second").pipe(
 	Schedule.jittered,
 );
 
+export type PluginCatalogListeners = {
+	readonly onInvalidated: () => void;
+	readonly onConnected: (version: string) => void;
+};
+
 const makePluginCatalogEventsService = (
 	tokens: OAuthTokenService["Service"],
 	open: EventStreamFactory,
 	reconnect: Schedule.Schedule<unknown>,
 ) => ({
-	subscribe: (scope: ApiScope, onCatalogChanged: () => void) => {
+	subscribe: (scope: ApiScope, listeners: PluginCatalogListeners) => {
 		const url = `${serverApiUrl(scope.serverUrl)}/plugins/events`;
-		const onEvent = (type: string) => {
-			if (type === PLUGIN_CATALOG_INVALIDATED_EVENT || type === PLUGIN_CATALOG_CONNECTED_EVENT) {
-				onCatalogChanged();
+		const onEvent = (type: string, data: string) => {
+			if (type === PLUGIN_CATALOG_INVALIDATED_EVENT) {
+				listeners.onInvalidated();
+			}
+			if (type === PLUGIN_CATALOG_CONNECTED_EVENT) {
+				const connected = decodePluginCatalogConnectedMessage(data);
+				if (Result.isSuccess(connected)) {
+					listeners.onConnected(connected.success.version);
+				}
 			}
 		};
 
@@ -59,7 +71,12 @@ const makePluginCatalogEventsService = (
 
 export class PluginCatalogEventsService extends Context.Service<
 	PluginCatalogEventsService,
-	{ readonly subscribe: (scope: ApiScope, onCatalogChanged: () => void) => Effect.Effect<never> }
+	{
+		readonly subscribe: (
+			scope: ApiScope,
+			listeners: PluginCatalogListeners,
+		) => Effect.Effect<never>;
+	}
 >()("@ryot-app/kernel-client/modules/plugins/catalog/events/PluginCatalogEventsService") {
 	static readonly layer = Layer.effect(
 		this,

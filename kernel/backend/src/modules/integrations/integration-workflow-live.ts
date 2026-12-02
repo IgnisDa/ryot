@@ -18,7 +18,6 @@ import { DurableClock } from "effect/workflow";
 
 import { KernelSignals } from "#modules/automations/kernel-signals";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { runDataImportWorkflow } from "#modules/imports/data-workflow";
 import { makeIngestionLifecycle } from "#modules/imports/ingestion-lifecycle";
 import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
@@ -28,6 +27,7 @@ import {
 	IntegrationIngestionLive,
 } from "#modules/imports/layer";
 import { admitWorkflow } from "#modules/mutations/workflow-dispatch";
+import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { implementWorkflow, makeActivity } from "#platform/workflow/scope";
 
@@ -228,17 +228,12 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 				success: Message,
 				error: IntegrationRunError,
 				name: "integration-provider-name",
-				execute: Effect.flatMap(DefinitionCatalog, (catalogs) =>
-					catalogs.forUser(payload.userId),
+				execute: Effect.flatMap(IntegrationProviderCatalog, (catalog) =>
+					catalog.findName(payload.userId, integration.provider, integration.pluginInstallationId),
 				).pipe(
 					Effect.mapBoth({
 						onFailure: toIntegrationWorkflowError,
-						onSuccess: (catalog) =>
-							catalog.integrationProviders.find(
-								(provider) =>
-									provider.slug === integration.provider &&
-									provider.installationId === integration.pluginInstallationId,
-							)?.name ?? unavailableMessage,
+						onSuccess: (name) => name ?? unavailableMessage,
 					}),
 				),
 			});
@@ -275,7 +270,7 @@ export const IntegrationWorkflowDefinitionsLive = implementWorkflow(
 			IntegrationIngestionLive,
 			IngestionExecutionLive,
 			DataImportServicesLive,
-			DefinitionCatalog.layer,
+			IntegrationProviderCatalog.layer,
 		),
 	),
 );

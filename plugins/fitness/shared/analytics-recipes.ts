@@ -14,6 +14,10 @@ import {
 	entitySchemaPredicate,
 	eq,
 	exists,
+	foldBacklogPredicate,
+	foldedEvent,
+	foldedEvents,
+	foldStatusMeasures,
 	groupAscending,
 	gt,
 	inArray,
@@ -26,8 +30,8 @@ import {
 	measureDescending,
 	NullableNumber,
 	parameters,
+	projectionProcessingMeasures,
 	projectionProcessingState,
-	projectionStatusMeasures,
 	propertyDate,
 	propertyJson,
 	propertyNumber,
@@ -45,7 +49,11 @@ import {
 	sumOf,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import { type PluginIdentityReference, REPORTING_BUCKET_LIMIT } from "@ryot-app/plugin-kit/schema";
+import {
+	type PluginIdentityReference,
+	REPORTING_BUCKET_LIMIT,
+	staticChoices,
+} from "@ryot-app/plugin-kit/schema";
 
 import { personalBestAwardCount, workoutSetMetric, workoutSetVolume } from "./fitness-metrics";
 import { catalogMessage } from "./messages.generated";
@@ -55,6 +63,7 @@ import {
 	workoutMeasures,
 	workoutRangeSources,
 } from "./workout-list-recipes";
+import { fitnessFolds } from "./workout-records";
 import {
 	muscleRoleSetWeight,
 	occurrenceHasTaxonomy,
@@ -158,17 +167,18 @@ export const fitnessAnalyticsTotalsRecipe = (structural: {
 	const entry = table("entity", "analyticsEntry");
 	const reading = table("event", "analyticsReading");
 	const metric = table("entity", "analyticsMetric");
+	const backlog = table("foldBacklog", "analyticsBacklog");
 	return defineRecipe({
 		parameters: args.schema,
-		map: ({ sets, entries, workouts, readings }) =>
+		map: ({ sets, entries, workouts, readings, processing }) =>
 			Result.succeed({
 				...workouts,
 				...sets,
 				measurementEntries: entries.entries,
 				measurementReadings: readings.readings,
 				personalBests: sets.personalBests ?? 0,
-				processing: projectionProcessingState(sets),
 				personalBestSets: sets.personalBestSets ?? 0,
+				processing: projectionProcessingState(processing),
 				missingDurationWorkouts: workouts.workouts - (workouts.timedWorkouts ?? 0),
 				missingCalorieWorkouts: workouts.workouts - (workouts.calorieWorkouts ?? 0),
 			}),
@@ -180,6 +190,16 @@ export const fitnessAnalyticsTotalsRecipe = (structural: {
 					range(propertyDate(entry, "occurredAt")),
 				),
 			}),
+			processing: selectedAggregate(backlog, {
+				measures: foldStatusMeasures(backlog),
+				where: foldBacklogPredicate(backlog, {
+					reference: input.reference,
+					covers: foldedEvents(
+						{ from: source.set, where: source.setWhere, joins: source.setJoins },
+						{ folds: fitnessFolds, reference: input.reference },
+					),
+				}),
+			}),
 			readings: selectedAggregate(reading, {
 				measures: { readings: countAll },
 				joins: [join("inner", metric, eq(column(reading, "entityId"), column(metric, "id")))],
@@ -189,6 +209,19 @@ export const fitnessAnalyticsTotalsRecipe = (structural: {
 					entitySchemaPredicate(metric, "measurement-metric", input.reference),
 					range(column(reading, "occurredAt")),
 				),
+			}),
+			sets: selectedAggregate(source.set, {
+				where: source.setWhere,
+				joins: source.setJoins,
+				measures: {
+					...setMeasures(source.set),
+					sets: countAll,
+					repetitions: sumOf(workoutSetMetric(source.set, "reps")),
+					distance: sumOf(workoutSetMetric(source.set, "distance")),
+					plannedRest: sumOf(propertyNumber(source.set, "restTime")),
+					setDuration: sumOf(workoutSetMetric(source.set, "duration")),
+					personalBestSets: countIf(gt(personalBestAwardCount(source.set), literal(0))),
+				},
 			}),
 			workouts: selectedAggregate(source.workout, {
 				where: source.workoutWhere,
@@ -206,20 +239,6 @@ export const fitnessAnalyticsTotalsRecipe = (structural: {
 						},
 						Schema.Finite,
 					),
-				},
-			}),
-			sets: selectedAggregate(source.set, {
-				where: source.setWhere,
-				joins: source.setJoins,
-				measures: {
-					...setMeasures(source.set),
-					...projectionStatusMeasures(source.set),
-					sets: countAll,
-					repetitions: sumOf(workoutSetMetric(source.set, "reps")),
-					distance: sumOf(workoutSetMetric(source.set, "distance")),
-					plannedRest: sumOf(propertyNumber(source.set, "restTime")),
-					setDuration: sumOf(workoutSetMetric(source.set, "duration")),
-					personalBestSets: countIf(gt(personalBestAwardCount(source.set), literal(0))),
 				},
 			}),
 		},
@@ -347,9 +366,9 @@ const trendParameters = parameters({
 		metric: {
 			type: "enum",
 			defaultValue: "workouts",
+			choices: staticChoices(fitnessTrendMetrics),
 			label: catalogMessage("query-parameter.metric"),
 			description: "Workout or set measurement to group over the selected period",
-			choices: { kind: "static", values: fitnessTrendMetrics.map((value) => ({ value })) },
 		},
 	},
 });
@@ -465,7 +484,14 @@ export const fitnessAnalyticsTrendRecipe = (input: Input) => {
 				orderBy: [groupAscending("at")],
 				groupBy: trendGroupBy(source.setStartedAt),
 				where: and(source.setWhere, enabled(["volume", "personalBests"])),
-				measures: { ...trendMeasures(derivedValue), ...projectionStatusMeasures(source.set) },
+				measures: {
+					...trendMeasures(derivedValue),
+					...projectionProcessingMeasures({
+						reference: input.reference,
+						alias: "derivedTrendBacklog",
+						covers: foldedEvent(source.set, { folds: fitnessFolds, reference: input.reference }),
+					}),
+				},
 			}),
 		},
 	});

@@ -22,9 +22,13 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-backend-sdk/ryotql";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+import { EntityId, rememberValues } from "@ryot-app/plugin-kit/schema";
 
-import { CONSUMED_ON_LIST_LIMIT, consumedOnSettingKey } from "../../shared/consumed-on-settings";
+import {
+	mediaActivityDetailKeys,
+	mediaActivityDetailKeysFor,
+	type MediaActivityDetails,
+} from "../../shared/activity-details";
 import { mediaPositionError } from "../../shared/consumption";
 import { entityId } from "../../shared/entity-selections";
 import { episodicEpisodeMembership } from "../../shared/episodic-recipes";
@@ -41,6 +45,7 @@ import {
 } from "../../shared/media-activity-operations";
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
+import { rememberedDetails, rememberedListSettingKey } from "../../shared/remembered-lists";
 
 const EPISODE_MEMBERSHIP_PAGE_SIZE = 100;
 
@@ -143,17 +148,13 @@ const completeEvent = (
 	id: string,
 	when: MediaActivityWhen,
 	submittedAt: string,
-	extras: {
-		readonly timeSpent?: number | undefined;
-		readonly consumedOn?: undefined | readonly string[];
-	},
+	details: MediaActivityDetails,
 ): ActivityEvent =>
 	activityEvent(id, {
 		eventSchemaSlug: "complete",
 		occurredAt: when.kind === "date" ? when.finishedOn : submittedAt,
 		properties: {
-			...(extras.consumedOn === undefined ? {} : { consumedOn: extras.consumedOn }),
-			...(extras.timeSpent === undefined ? {} : { timeSpent: extras.timeSpent }),
+			...details,
 			...(when.kind === "date" && when.startedOn !== undefined
 				? { startedOn: when.startedOn }
 				: {}),
@@ -169,9 +170,27 @@ type ActivityHost = Pick<ScriptHost, "executeRyotql">;
 type SettingsHost = Pick<ScriptHost, "log" | "getUserSettings">;
 
 type BuiltEvents = {
-	readonly schemaSlug?: string | undefined;
+	readonly schemaSlug: string;
+	readonly details: MediaActivityDetails;
 	readonly events: readonly ActivityEvent[];
 };
+
+/** The details, refusing any the event does not declare. */
+const declaredDetails = (
+	details: MediaActivityDetails,
+	entitySchemaSlug: string,
+	eventSchemaSlug: string,
+) =>
+	Effect.gen(function* () {
+		const declared = mediaActivityDetailKeysFor(entitySchemaSlug, eventSchemaSlug);
+		const field = mediaActivityDetailKeys.find(
+			(key) => details[key] !== undefined && !declared.includes(key),
+		);
+		if (field !== undefined) {
+			return yield* reject(catalogMessage("rejection.activity.detail-unsupported", { field }));
+		}
+		return details;
+	});
 
 const findTarget = (host: ActivityHost, id: string) =>
 	Effect.gen(function* () {
@@ -188,9 +207,14 @@ const buildEvents = (
 ): Effect.Effect<BuiltEvents, unknown> =>
 	Effect.gen(function* () {
 		if (entry.kind === "status") {
-			yield* findTarget(host, entry.entityId);
+			const { schemaSlug } = yield* findTarget(host, entry.entityId);
+			const details = yield* declaredDetails(entry.details ?? {}, schemaSlug, entry.status);
 			return {
-				events: [activityEvent(entry.entityId, { properties: {}, eventSchemaSlug: entry.status })],
+				details,
+				schemaSlug,
+				events: [
+					activityEvent(entry.entityId, { properties: details, eventSchemaSlug: entry.status }),
+				],
 			};
 		}
 		if (entry.kind === "complete") {
@@ -198,9 +222,11 @@ const buildEvents = (
 			if (!lifecycleSchemaSlugs.has(schemaSlug)) {
 				return yield* reject(catalogMessage("rejection.activity.cannot-complete-directly"));
 			}
+			const details = yield* declaredDetails(entry.details ?? {}, schemaSlug, "complete");
 			return {
+				details,
 				schemaSlug,
-				events: [completeEvent(entry.entityId, entry.when, submittedAt, entry)],
+				events: [completeEvent(entry.entityId, entry.when, submittedAt, details)],
 			};
 		}
 		if (entry.kind === "progress") {
@@ -229,7 +255,9 @@ const buildEvents = (
 			if (positionError !== undefined) {
 				return yield* reject(positionError);
 			}
+			const details = yield* declaredDetails(entry.details ?? {}, schemaSlug, "progress");
 			return {
+				details,
 				schemaSlug,
 				events: [
 					activityEvent(entry.entityId, {
@@ -243,9 +271,8 @@ const buildEvents = (
 							...(entry.when?.kind === "date" && entry.when.startedOn !== undefined
 								? { startedOn: entry.when.startedOn }
 								: {}),
-							...(entry.timeSpent === undefined ? {} : { timeSpent: entry.timeSpent }),
+							...details,
 							...(entry.progressPages === undefined ? {} : { progressPages: entry.progressPages }),
-							...(entry.consumedOn === undefined ? {} : { consumedOn: entry.consumedOn }),
 							...(entry.progressPercent === undefined
 								? {}
 								: { progressPercent: entry.progressPercent }),
@@ -283,41 +310,52 @@ const buildEvents = (
 		}
 		return {
 			schemaSlug,
-			events: entry.episodeEntityIds.map((id) => completeEvent(id, entry.when, submittedAt, entry)),
+			details: entry.details ?? {},
+			events: entry.episodeEntityIds.map((id) =>
+				completeEvent(id, entry.when, submittedAt, entry.details ?? {}),
+			),
 		};
 	});
 
-const rememberedConsumedOn = (
-	host: SettingsHost,
-	schemaSlug: string,
-	consumedOn: readonly string[],
-) =>
+const detailValues = (
+	details: MediaActivityDetails,
+	detail: (typeof rememberedDetails)[number],
+) => {
+	const value = details[detail];
+	if (value === undefined) {
+		return [];
+	}
+	return typeof value === "string" ? [value] : value;
+};
+
+/** The settings patch that remembers each new source and platform in the lists of `schemaSlug`. */
+const rememberedLists = (host: SettingsHost, schemaSlug: string, details: MediaActivityDetails) =>
 	Effect.gen(function* () {
-		const key = consumedOnSettingKey(schemaSlug);
-		if (key === undefined) {
+		const lists = rememberedDetails.flatMap((detail) => {
+			const key = rememberedListSettingKey(detail, schemaSlug);
+			const values = detailValues(details, detail);
+			return key === undefined || values.length === 0 ? [] : [{ key, values }];
+		});
+		if (lists.length === 0) {
 			return undefined;
 		}
 		const settings = yield* host.getUserSettings();
-		const current = yield* Schema.decodeUnknownEffect(Schema.Array(Schema.String))(settings[key]);
-		const remembered = new Set(current.map((value) => value.toLowerCase()));
-		const added: string[] = [];
-		for (const value of consumedOn) {
-			if (current.length + added.length >= CONSUMED_ON_LIST_LIMIT) {
-				break;
-			}
-			if (!remembered.has(value.toLowerCase())) {
-				remembered.add(value.toLowerCase());
-				added.push(value);
+		const patch: Record<string, readonly string[]> = {};
+		for (const { key, values } of lists) {
+			const current = yield* Schema.decodeUnknownEffect(Schema.Array(Schema.String))(settings[key]);
+			const next = rememberValues(current, values);
+			if (next !== undefined) {
+				patch[key] = next;
 			}
 		}
-		return added.length === 0 ? undefined : { [key]: [...current, ...added] };
+		return Object.keys(patch).length === 0 ? undefined : patch;
 	}).pipe(
 		Effect.catch((error) =>
 			host
 				.log([
 					{
 						level: "warning",
-						message: "Could not add the activity source to the user's settings",
+						message: "Could not remember the activity details in the user's settings",
 						attributes: {
 							schemaSlug,
 							reason: error instanceof Error ? error.message : "Unknown failure",
@@ -340,12 +378,8 @@ export default defineOperation({
 	output: MediaActivityLogOutput,
 	run: (input, host) =>
 		Effect.gen(function* () {
-			const { events, schemaSlug } = yield* buildEvents(input, host);
-			const { entry } = input;
-			const settings =
-				schemaSlug !== undefined && entry.kind !== "status" && entry.consumedOn !== undefined
-					? yield* rememberedConsumedOn(host, schemaSlug, entry.consumedOn)
-					: undefined;
+			const { events, details, schemaSlug } = yield* buildEvents(input, host);
+			const settings = yield* rememberedLists(host, schemaSlug, details);
 			return {
 				output: { count: events.length },
 				changes: { ...(settings === undefined ? {} : { settings }), events: { changes: events } },

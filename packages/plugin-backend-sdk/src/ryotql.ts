@@ -7,6 +7,7 @@ export * from "@ryot-app/ryotql";
 export { JsonValue } from "@ryot-app/contract/schema/json";
 export { IsoDateString } from "@ryot-app/ryotql-recipes/codecs";
 export { withinPeriod } from "@ryot-app/ryotql-recipes/periods";
+export { rollupSource } from "@ryot-app/ryotql-recipes/rollups";
 export { librarySearchQuery } from "@ryot-app/ryotql-recipes/library-search";
 export { entityIdentitySelection } from "@ryot-app/ryotql-recipes/entity-identity";
 export { entityEventScopeRevisionRecipe } from "@ryot-app/ryotql-recipes/event-scope";
@@ -22,23 +23,18 @@ export {
 	reportingTimeZone,
 } from "@ryot-app/ryotql/authoring";
 export {
-	type FoldDeclarations,
-	foldEventImageSelection,
-	foldSubjectEventPredicate,
-} from "@ryot-app/ryotql-recipes/fold-events";
-export {
 	eventReadRecipe,
 	entityReadRecipe,
 	type EventReadResult,
 	type EntityReadResult,
 } from "@ryot-app/ryotql-recipes/scripts";
-
 export {
 	eventIsAfter,
 	latestEventField,
 	eventOrderAscending,
 	eventOrderDescending,
 } from "@ryot-app/ryotql-recipes/event-expressions";
+
 export {
 	property,
 	propertyDate,
@@ -48,10 +44,24 @@ export {
 	propertyBoolean,
 } from "@ryot-app/ryotql-recipes/properties";
 export {
+	foldSubjectRows,
+	type FoldDeclarations,
+	foldEventImageSelection,
+	foldSubjectEventPredicate,
+	foldEventSubjectSelection,
+} from "@ryot-app/ryotql-recipes/fold-events";
+export {
+	foldedEvent,
+	foldedEvents,
+	eventProcessing,
+	type FoldRouting,
+	type FoldCoverage,
+	foldStatusMeasures,
 	ProjectionProcessing,
+	foldBacklogPredicate,
 	projectionProcessing,
-	projectionStatusMeasures,
 	projectionProcessingState,
+	projectionProcessingMeasures,
 } from "@ryot-app/ryotql-recipes/projection-status";
 export {
 	reportingWindow,

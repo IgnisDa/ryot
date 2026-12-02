@@ -47,7 +47,7 @@ export class UserSettingsService extends Context.Service<UserSettingsService>()(
 					return yield* Object.keys(patch).length === 0 ? Effect.void : update;
 				}
 				return yield* session.transaction(
-					update.pipe(Effect.andThen(folds.resolveRefreshes(user.id, reportingTimeZone))),
+					update.pipe(Effect.andThen(folds.resolveTimeZone(user.id, reportingTimeZone))),
 				);
 			});
 			const initializeInterfaceLocale = (user: CurrentUserValue, locale: string) =>

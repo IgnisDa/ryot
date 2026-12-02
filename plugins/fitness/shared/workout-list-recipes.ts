@@ -65,7 +65,7 @@ import { personalBestAwardCount, workoutSetVolume } from "./fitness-metrics";
 import { catalogMessage } from "./messages.generated";
 import { workoutTemplateInclude } from "./query-recipes";
 import { exerciseTargetInclude } from "./taxonomy-recipes";
-import { PersonalBestSchema } from "./workout-records";
+import { fitnessFolds, PersonalBestSchema } from "./workout-records";
 import {
 	muscleRoleSetWeight,
 	occurrenceHasTaxonomy,
@@ -96,7 +96,6 @@ export const workoutTotals = (workout: Table, setAlias: string) => {
 	const sets = workoutSets(set, workout);
 	return {
 		setCount: count(set, { where: sets }),
-		processing: projectionProcessing(set, sets),
 		personalBests: sum(set, personalBestAwardCount(set), { where: sets }),
 		exerciseCount: countDistinct(set, propertyNumber(set, "exerciseOrder"), { where: sets }),
 	};
@@ -116,6 +115,18 @@ const workoutWhere = (
 		contains(column(workout, "name"), search),
 		where,
 	);
+
+const workoutProcessing = (workout: Table, reference: Reference) => {
+	const set = table("event", "processingWorkoutSet");
+	return selectedField(
+		projectionProcessing({
+			alias: "processingWorkoutBacklog",
+			routing: { reference, folds: fitnessFolds },
+			events: { from: set, where: workoutSets(set, workout) },
+		}),
+		ProjectionProcessing,
+	);
+};
 
 const workoutVolume = (workout: Table) => {
 	const set = table("event", "volumeWorkoutSet");
@@ -264,12 +275,12 @@ const workoutCardSource = (workout: Table, reference: Reference) => {
 		selection: {
 			muscleCount: muscles.count,
 			volume: workoutVolume(workout),
+			processing: workoutProcessing(workout, reference),
 			setCount: selectedField(totals.setCount, Schema.Finite),
 			name: selectedField(column(workout, "name"), Schema.String),
 			startedAt: selectedField(startedAt(workout), nullableString),
 			entityId: selectedField(column(workout, "id"), Schema.String),
 			exerciseCount: selectedField(totals.exerciseCount, Schema.Finite),
-			processing: selectedField(totals.processing, ProjectionProcessing),
 			personalBests: selectedField(totals.personalBests, NullableNumber),
 			endedAt: selectedField(propertyDate(workout, "endedAt"), nullableString),
 			repeatedFromId: selectedField(repeatedFromId(workout, reference), nullableString),

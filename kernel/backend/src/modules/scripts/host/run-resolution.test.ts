@@ -72,7 +72,7 @@ const testLayer = Layer.mergeAll(
 ).pipe(Layer.provideMerge(revisionDatabaseLayer), Layer.provide(makeAppConfigLayer()));
 
 const catalogStatements = (spans: ReadonlyArray<Tracer.Span>) =>
-	recordedStatements(spans).filter((text) => text.includes("from plugin_installation i"));
+	recordedStatements(spans).filter((text) => text.includes('from "user_plugin" inner join "user"'));
 
 const installQueryingScript = Effect.gen(function* () {
 	const session = yield* DatabaseSession;

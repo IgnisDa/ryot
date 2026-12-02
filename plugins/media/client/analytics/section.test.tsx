@@ -111,8 +111,15 @@ const aggregate = (items: readonly Record<string, null | number | string>[]) => 
 	pageInfo: { limit: 100, hasMore: false, nextCursor: null },
 });
 
+const labels = (items: readonly Readonly<Record<string, unknown>>[] = []) => ({
+	items,
+	type: "rows" as const,
+	pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+});
+
 const summaryResponse = (pending = 0) => ({
 	data: {
+		labels: labels(),
 		currentTypes: aggregate([]),
 		previousTypes: aggregate([]),
 		currentReviews: aggregate([]),
@@ -427,6 +434,12 @@ describe("media analytics section", () => {
 						outcome: "success",
 						response: {
 							data: {
+								labels: labels([
+									{
+										slug: "book",
+										label: { namespace: "media-owner", key: "entity-schema.book.name" },
+									},
+								]),
 								ranking: {
 									type: "aggregate",
 									pageInfo: { limit: 100, hasMore: false, nextCursor: null },
@@ -437,9 +450,7 @@ describe("media analytics section", () => {
 											name: "Ranked title",
 											activeObservations: 1,
 											episodeCompletions: 0,
-											labelNamespace: "media-owner",
 											entityId: "title/ranked-title",
-											labelKey: "entity-schema.book.name",
 										},
 									],
 								},

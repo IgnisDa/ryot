@@ -125,8 +125,12 @@ execution ignored termination (its handle is reported in a `fatal` frame first),
 
 Each lane has its own worker pool; background workers run at lower priority. Runs wait for a CPU-active
 slot (released while an isolate waits on host calls or timers) and for a memory reservation of their
-heap, external-memory, and run-frame bytes. After `--max-executions` runs or when RSS reaches
-`--max-rss`, the sidecar sends `draining`, rejects new runs, finishes admitted ones, and exits.
+heap, external-memory, and run-frame bytes. Every run builds a fresh isolate, but workers share
+V8 code caches keyed by the verified module SHA-256: 16 MiB per sidecar, least recently used evicted
+first. A module compiled without a cache, or whose cache V8 rejects, stores the cache V8 produces
+right after compilation, so it covers eagerly compiled functions only. After `--max-executions`
+runs or when RSS reaches `--max-rss`, the sidecar sends `draining`, rejects new runs, finishes
+admitted ones, and exits.
 
 ### Linux syscall policy
 

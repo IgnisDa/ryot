@@ -1,4 +1,5 @@
-import { Effect, Match, Schema } from "effect";
+import { EVENT_STREAM_HEARTBEAT_INTERVAL } from "@ryot-app/contract/event-stream";
+import { Duration, Effect, Match, Schema } from "effect";
 
 export type EventStreamFactory = (
 	url: string,
@@ -27,6 +28,8 @@ export class EventStreamClosed extends Schema.TaggedError<
 >()("EventStreamClosed", { cause: Schema.Unknown }) {}
 
 const LINE_BREAK = /\r\n|\r|\n/;
+
+const IDLE_TIMEOUT = Duration.times(EVENT_STREAM_HEARTBEAT_INTERVAL, 2.5);
 
 const readEventStream = (body: ReadableStream<Uint8Array>, onEvent: EventStreamListener) =>
 	Effect.acquireUseRelease(
@@ -73,7 +76,12 @@ const readEventStream = (body: ReadableStream<Uint8Array>, onEvent: EventStreamL
 					const chunk = yield* Effect.tryPromise({
 						try: () => reader.read(),
 						catch: (cause) => new EventStreamClosed({ cause }),
-					});
+					}).pipe(
+						Effect.timeoutOrElse({
+							duration: IDLE_TIMEOUT,
+							orElse: () => Effect.fail(new EventStreamClosed({ cause: "event stream went idle" })),
+						}),
+					);
 					if (chunk.done) {
 						break;
 					}
