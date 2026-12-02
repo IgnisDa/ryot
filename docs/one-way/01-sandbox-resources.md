@@ -50,6 +50,8 @@ Decided on 2 Dec:
    folds keep the concurrency T3 thread `9c061dfc-76fa-441c-b990-a98d423f8fbb` found the
    `workers − 1` rule took away; that rule counted workers, not slots. Fold latency at 2 and 3+ slots
    is part of this phase's measurement.
+4. **2.5 GiB servers get one slot** (the user's decision). Shrinking slots to give them a second one
+   back is separate work after this phase, done only with measurements.
 
 ## Done when
 

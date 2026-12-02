@@ -1,9 +1,29 @@
 # Design Note
 
-Written on 2 Dec at `03dfcd87df` for user approval before phase 1. It settles the interfaces the phase
-files leave open. Each phase file's **Target** and **Decisions** still apply; where this note is more
-specific, this note wins. Names below are proposals that the implementing phase may adjust only to fit
-existing naming, not to change the shape.
+Written on 2 Dec at `03dfcd87df` and approved by the user the same day, with the decisions below. It
+settles the interfaces the phase files leave open. Each phase file's **Target** and **Decisions** still
+apply; where this note is more specific, this note wins. Names below are proposals that the
+implementing phase may adjust only to fit existing naming, not to change the shape.
+
+## Approved decisions
+
+1. **2.5 GiB servers get one slot**, like 2 GiB servers. Sandbox RSS peaked at 131 MiB against a
+   1,024 MiB budget, so smaller slots may give 2.5 GiB servers a second slot back; that is separate
+   work after phase 1, done only with measurements.
+2. **User-facing importers and integrations stay as they are.** Every import source and integration
+   a user can pick today keeps its name, input files or payloads, settings, webhook URLs and tokens,
+   run reports and summaries. Only the internals behind them change. The merge gate in decision 3
+   applies to each one, so `data-json` must not get slower when it moves onto the shared pipeline
+   (436 records/s for events in [baseline.md](baseline.md)). If the shared pipeline cannot reach that,
+   the phase stops and asks the user; it does not keep a second path.
+3. **Merge gate.** A phase is blocked if any p50 in its paired run (base commit and head, same setup)
+   is more than 10% slower, or if any new failure, timeout or refusal appears. A p50 between 5% and
+   10% slower is explained in the PR.
+4. **Workflows wake only through the job queue**, accepting one notification and claim per wake.
+5. **Duplicate webhook deliveries are ignored for every source**, when the sender repeats a
+   submission key. Under decision 2, this adds no required field, setting or URL change for plugin
+   integrations: a delivery without a key behaves as today.
+6. **This note is approved.** Phase 1 may start.
 
 ## End state
 
@@ -171,6 +191,7 @@ user's principal with the kernel definition owner. `data-workflow.ts` is deleted
 capabilities a source declares (manual upload, webhook, sync), replacing `catalog/import-sources.ts`
 and `catalog/integration-providers.ts`. Every webhook delivery creates one run; a delivery's
 submission key is the run's idempotency key for every source, which is what Data webhooks do today.
+What users see of each source and integration does not change (approved decision 2).
 
 **Records.** `packages/contract/src/modules/data-records` defines `DataEntityRecord`
 (`custom | provider | bootstrap | existing`), `DataRelationshipRecord` and `DataEventRecord`, with the
@@ -218,7 +239,8 @@ defineFold({ slug, subject, events, rollups?, value, load, replay, update })
 
 ## How each phase is measured
 
-Against [baseline.md](baseline.md), on the same setup the baseline number came from:
+Against [baseline.md](baseline.md), on the same setup the baseline number came from, with the merge
+gate in approved decision 3:
 
 | Phase | Gate                                                                                                       |
 | ----- | ---------------------------------------------------------------------------------------------------------- |

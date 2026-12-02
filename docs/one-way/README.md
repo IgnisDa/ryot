@@ -67,6 +67,14 @@ Product decisions (the user's):
    See [phase 3](03-writes.md) and [phase 4](04-data-intake.md).
 4. **A config key must change something in the application**; a key no code reads is removed. All
    keys were read on 2 Dec. See [phase 6](06-dry-and-settings.md#settings).
+5. **2.5 GiB servers get one slot**, like 2 GiB servers. See [design.md](design.md#approved-decisions).
+6. **User-facing importers and integrations stay as they are**; only their internals change, and
+   none gets slower. See [design.md](design.md#approved-decisions).
+7. **Duplicate webhook deliveries are ignored for every source** when the sender repeats a submission
+   key; nothing else about plugin integrations changes.
+8. **Workflows wake only through the job queue.**
+9. **Merge gate:** a phase is blocked by a p50 more than 10% slower in its paired run, or by any new
+   failure, timeout or refusal. See [design.md](design.md#approved-decisions).
 
 Technical decisions, in summary:
 
@@ -79,8 +87,9 @@ Technical decisions, in summary:
 ## Rules for every phase
 
 - Delete the old path in the same PR as the new one.
-- Measure before merging, on the same dataset as the baseline. A regression blocks the merge; fix
-  the cause rather than working around it.
+- Measure before merging, on the same dataset and setup as the baseline, as a paired run of the
+  phase's base commit and head. A regression past the merge gate blocks the merge; fix the cause
+  rather than working around it. Don't re-measure numbers that are already fresh.
 - Follow the root `AGENTS.md` workflow: affected checks, then tests, then review, then
   `.agents/skills/codebase-cleanup`, then `bun run check` and the affected Turbo `--filter` runs.
 - Update the owning READMEs and `apps/docs` in the same PR, and this directory's status table.
@@ -93,7 +102,7 @@ Technical decisions, in summary:
 
 | Phase                                          | Prefix                 | Depends on | Parallel with                  | Status      |
 | ---------------------------------------------- | ---------------------- | ---------- | ------------------------------ | ----------- |
-| [0. Design note and baseline](00-design-and-baseline.md) | `[one-way-design]`     | –          | –                              | Baseline recorded; design awaiting approval |
+| [0. Design note and baseline](00-design-and-baseline.md) | `[one-way-design]`     | –          | –                              | Done (`387121e105`, approved 2 Dec) |
 | [1. Sandbox resources](01-sandbox-resources.md)          | `[one-way-sandbox]`    | 0          | 6a                             | Not started |
 | [2. Background execution](02-background-execution.md)    | `[one-way-execution]`  | 1          | 6a                             | Not started |
 | [3. Writes](03-writes.md)                                | `[one-way-writes]`     | 2          | 6a                             | Not started |

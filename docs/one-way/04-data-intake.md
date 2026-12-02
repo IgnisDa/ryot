@@ -30,6 +30,9 @@
 - **One source model for imports and integrations**, with one catalog.
 - **One record schema** for backup sections and `data-json` records, with one decoder, validator and
   reference mapper used by export, restore and import. The archive format stays version 1.
+- **What users see does not change** (the user's decision): every import source and integration keeps
+  its name, inputs, settings, webhook URLs and tokens, run reports and summaries, and none gets slower.
+  `data-json` must keep its baseline speed on the shared pipeline; if it can't, stop and ask the user.
 - **Restore** (the user's decision): its own command, atomic and silent, built only from the shared
   decoder, validator, mapper and the repository inserts from phase 3.
 
@@ -59,4 +62,7 @@ Decided on 2 Dec:
 
 - One import workflow; `data-workflow.ts` and the separate Data webhook path are gone.
 - Backup restore and `data-json` import decode records through the same code.
-- Import throughput and restore time and memory are no worse than baseline.
+- Import throughput (each family in `e2e/src/api/perf/imports.test.ts`) and restore time and memory
+  pass the merge gate.
+- The user-facing import and integration E2E files pass without changes to what they submit or
+  assert about reports.
