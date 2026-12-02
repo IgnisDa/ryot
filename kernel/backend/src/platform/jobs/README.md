@@ -47,7 +47,8 @@ attempt and status. Database settlement failures retry without running the handl
 - At startup, work left `running` by a crash is requeued without spending its attempt, so a job on its
   last attempt, such as an after hook with one attempt, runs that attempt again. Each job counts its
   crashes; one that was running during three crashes is presumed to be what stops the backend and
-  fails, completing its deferred, instead of looping. If a newer job is queued under the same key, it
+  fails, completing its deferred, instead of looping. A workflow activation is no exception: its
+  execution stays active, unactivated, as when an activation runs out of attempts. If a newer job is queued under the same key, it
   supersedes the interrupted job. There is no lease renewal or timer-based reclamation.
 
 Handlers run at least once, so they must be idempotent by their own natural keys.

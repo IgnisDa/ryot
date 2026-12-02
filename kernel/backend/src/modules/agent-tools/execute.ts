@@ -1,6 +1,5 @@
 import type { Capability } from "@ryot-app/contract/schema/capability";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { Message } from "@ryot-app/i18n/message";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { type Effect, Schema } from "effect";
 
@@ -14,12 +13,8 @@ export type WriteRequest = {
 
 /** A caller's confirmation of the writes of code it runs. */
 export type WriteGate = {
-	readonly authorize: (
-		request: WriteRequest,
-	) => Effect.Effect<
-		{ readonly approved: true } | { readonly reason: Message; readonly approved: false },
-		AgentRunSuspended
-	>;
+	/** Whether the caller approves the write. */
+	readonly authorize: (request: WriteRequest) => Effect.Effect<boolean, AgentRunSuspended>;
 };
 /** The caller cannot decide a write yet, such as an MCP client that answers in its next request. */
 export class AgentRunSuspended extends Schema.TaggedError<

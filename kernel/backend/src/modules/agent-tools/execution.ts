@@ -69,8 +69,8 @@ const PendingWriteJson = Schema.fromJsonString(PendingWrite);
 /** A write the caller never confirms is declined after this long. */
 const CALLER_CONFIRMATION_TTL = Duration.minutes(30);
 
-export const agentExecutionId = (userId: UserId, key: string, code: string) =>
-	`agent-${sha256Hex(stableStringify([userId, key, code]))}`;
+export const agentExecutionId = (userId: UserId, key: string) =>
+	`agent-${sha256Hex(stableStringify([userId, key]))}`;
 
 const pendingWriteKey = (executionId: string) => `agent-write/${executionId}`;
 
@@ -350,7 +350,7 @@ export const prepareAgentExecution = Effect.fn("prepareAgentExecution")(function
 	const compiler = yield* SandboxCompiler;
 	const userId = account.user.id;
 	const { accessClass } = account.authorization;
-	const executionId = agentExecutionId(userId, input.key, input.code);
+	const executionId = agentExecutionId(userId, input.key);
 	const source = executeSource(
 		input.code,
 		referencedCapabilities(input.code, yield* catalog.list(account)),

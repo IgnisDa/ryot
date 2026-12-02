@@ -25,7 +25,6 @@ import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
 import { Context, Effect, Layer, Schema } from "effect";
-import type { Headers as PlatformHeaders } from "effect/http";
 
 import type { AuthService } from "#modules/accounts/auth/service";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
@@ -50,11 +49,7 @@ import {
 export type AgentAccount = Effect.Success<
 	ReturnType<AuthService["Service"]["resolveTrustedAccount"]>
 >;
-type CapabilityInvocation = {
-	readonly resource?: string;
-	readonly idempotencyKey?: string;
-	readonly headers?: PlatformHeaders.Headers;
-};
+type CapabilityInvocation = { readonly idempotencyKey?: string };
 type CatalogEntry = {
 	readonly capability: Capability;
 	readonly document?: RyotQLDocument;
@@ -309,13 +304,7 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 						? {}
 						: { idempotencyKey: invocation.idempotencyKey }),
 				};
-				const result = yield* invocation.headers === undefined
-					? operations.invokeTrusted({ ...operationInput, userId: user.id })
-					: operations.invoke({
-							...operationInput,
-							headers: invocation.headers,
-							credentialTarget: { resource: invocation.resource },
-						});
+				const result = yield* operations.invokeTrusted({ ...operationInput, userId: user.id });
 				return yield* Schema.encodeEffect(Schema.toCodecJson(PluginInvokeResult))(result).pipe(
 					Effect.orDie,
 				);

@@ -236,11 +236,11 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					if (write === null || invocation.confirm === null) {
 						return yield* Effect.die("A write waits for a caller that cannot confirm it");
 					}
-					const decision = yield* invocation.confirm.authorize(write);
+					const approved = yield* invocation.confirm.authorize(write);
 					yield* session.transaction(
 						completions.complete(
 							agentWriteDecision(executionId, write.index),
-							decision.approved ? null : "declined",
+							approved ? null : "declined",
 						),
 					);
 					answered = write.index;

@@ -73,12 +73,14 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 					const previous = yield* get(input.id);
 					if (previous) {
 						const { completes } = input;
-						if (completes !== undefined) {
-							yield* session.run((db) =>
-								db.update(table).set({ completes }).where(eq(table.id, input.id)),
-							);
-						}
-						return { cancelled: [], row: previous };
+						// The update waits for a settlement in flight, so the row it returns shows that settlement.
+						const [current] =
+							completes === undefined
+								? [previous]
+								: yield* session.run((db) =>
+										db.update(table).set({ completes }).where(eq(table.id, input.id)).returning(),
+									);
+						return { cancelled: [], row: current ?? previous };
 					}
 					const [compatible] = yield* session.run((db) =>
 						db

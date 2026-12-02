@@ -117,10 +117,7 @@ const makeHarness = Effect.fn(function* (call?: AgentToolsService["Service"]["ca
 						}
 						const decision = yield* input.confirm.authorize(write);
 						return {
-							result: {
-								truncated: false,
-								value: { name: input.name, approved: decision.approved },
-							},
+							result: { truncated: false, value: { name: input.name, approved: decision } },
 						} as const;
 					})),
 		},

@@ -366,7 +366,7 @@ const registryPackage = (name: string): NormalizedPlugin => {
 	};
 };
 
-const approvingGate: WriteGate = { authorize: () => Effect.succeed({ approved: true }) };
+const approvingGate: WriteGate = { authorize: () => Effect.succeed(true) };
 const call = (
 	name: string,
 	args: JsonValue,

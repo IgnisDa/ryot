@@ -8,9 +8,8 @@ import {
 	type RenameAssistantConversationBody,
 	type SubmitAssistantTurnBody,
 } from "@ryot-app/contract/modules/assistant/schemas";
-import { ExecuteInput } from "@ryot-app/contract/schema/agent-tool";
 import { AssistantConversationId, AssistantTurnId, UserId } from "@ryot-app/contract/schema/brands";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { DurableDeferred } from "effect/workflow";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
@@ -98,11 +97,7 @@ export const makeAssistantService = Effect.fn(function* (
 		const stored = state?.calls.find((candidate) => candidate.id === toolCallId);
 		if (stored?.call.kind === "capability") {
 			const { parentId, hostCallIndex } = stored.call;
-			const parent = state?.calls.find((candidate) => candidate.id === parentId);
-			const { code } = yield* Schema.decodeUnknownEffect(ExecuteInput)(
-				parent?.call.kind === "tool" ? parent.call.arguments : null,
-			).pipe(Effect.orDie);
-			const executionId = agentExecutionId(userId, assistantCallKey(turnId, parentId), code);
+			const executionId = agentExecutionId(userId, assistantCallKey(turnId, parentId));
 			yield* session.transaction(
 				completions.complete(
 					agentWriteDecision(executionId, hostCallIndex),

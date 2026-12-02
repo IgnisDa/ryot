@@ -75,8 +75,8 @@ diagnostics pass through as JSON.
 `prepareAgentExecution` (`execution.ts`) compiles the code into the payload of a
 [script-execution workflow](../scripts/README.md#agent-scripts); code that does not compile settles
 with its diagnostics, and an unavailable compiler fails the call without starting anything, so the
-same request runs once it recovers. The execution ID hashes the user, the caller's idempotency key and
-the code. MCP starts the workflow and waits for it; an assistant turn runs it as a child. Its result
+same request runs once it recovers. The execution ID hashes the user and the caller's idempotency key,
+so a retried call finds its execution and its writes keep their idempotency keys. MCP starts the workflow and waits for it; an assistant turn runs it as a child. Its result
 is `{ logs, error, executionId, value }`, bounded like every tool result.
 
 Each `ryot.call` is one `invokeCapability` host call, which `AgentCapabilityCallsLive` runs in the

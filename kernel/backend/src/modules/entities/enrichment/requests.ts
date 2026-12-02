@@ -69,8 +69,11 @@ export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 						const { row, cancelled } = yield* repository.ensure(input);
 						yield* settled(cancelled);
 						const owner = row?.joinedTo ? yield* repository.get(row.joinedTo) : row;
-						// A request that joined settled work is settled for its waiter already.
-						if (input.completes !== undefined && owner && terminalStates.has(owner.state)) {
+						// A request that settled, or joined settled work, is settled for its waiter already.
+						if (
+							input.completes !== undefined &&
+							((row && terminalStates.has(row.state)) || (owner && terminalStates.has(owner.state)))
+						) {
 							yield* completions.complete(input.completes, null);
 						}
 						return row;

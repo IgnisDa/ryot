@@ -7,7 +7,6 @@ import {
 } from "@ryot-app/contract/oauth";
 import { approvalSubject, type ApprovalTarget } from "@ryot-app/contract/schema/approval";
 import { JsonValue } from "@ryot-app/contract/schema/json";
-import type { Message } from "@ryot-app/i18n/message";
 import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { generateId } from "better-auth";
@@ -58,11 +57,6 @@ const confirmationMessage = (target: ApprovalTarget, input: JsonValue) => {
 	const subject = approvalSubject(target, (packageId) => packageId);
 	return `Allow ${subject.title} (${subject.source})?\n\n${subject.description}\n\nInput:\n${stableStringify(input)}`;
 };
-
-const writeDecision = (
-	approved: boolean,
-): { readonly approved: true } | { readonly reason: Message; readonly approved: false } =>
-	approved ? { approved: true } : { approved: false, reason: changeDeclined };
 
 const mcpConfirmation = Effect.gen(function* () {
 	const context = yield* McpSchema.McpRequestContext;
@@ -206,7 +200,7 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 																`write-${write.index}`,
 																{ kind: "capability", capability: write.capability },
 																write.input,
-															).pipe(Effect.map(writeDecision)),
+															),
 													},
 									});
 								}).pipe(
