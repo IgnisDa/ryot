@@ -16,7 +16,6 @@ import type { EntityId, RelationshipId, UserId } from "@ryot-app/contract/schema
 import { Effect, Schema } from "effect";
 import { zip } from "effect/Array";
 
-import type { LifecycleDispatchPlan } from "#modules/automations/lifecycle/planning";
 import {
 	acceptedPolicyRequests,
 	matchPolicies,
@@ -343,7 +342,7 @@ export const makePreparedRelationshipMutations = (
 	) {
 		yield* assertActiveTransaction;
 		if (tokens.length === 0) {
-			return { results: [], dispatch: [] };
+			return [];
 		}
 		const mutations = tokens.map(({ mutation }) => mutation);
 		const pinOf = yield* primitives.verifyWrites(mutations.map(mutationWriteCheck), transaction);
@@ -411,23 +410,21 @@ export const makePreparedRelationshipMutations = (
 			}),
 		);
 		const persisted = zip(sources, yield* primitives.persistSources(transaction, sources));
-		const dispatch: LifecycleDispatchPlan[] = [];
 		const results: RelationshipWriteResult[] = [];
 		for (const [index, [{ mutation }, { payload, ...result }]] of persisted.entries()) {
 			const change =
 				payload === null ? null : yield* primitives.planChange(transaction, { payload, mutation });
 			yield* recordRelationshipImportItem(keys, mutation, result.operation);
 			if (change !== null && batchId !== null) {
-				dispatch.push(...change.dispatch);
 				yield* planner.recordBatchChange(transaction, batchId, {
 					index,
-					payload: change.change,
+					payload: change,
 					scopeUserId: mutation.input.scope === "user" ? mutation.input.userId : null,
 				});
 			}
 			results.push(result);
 		}
-		return { results, dispatch };
+		return results;
 	});
 	return { persistPrepared, prepareUserChanges, findUserRelationshipInputs };
 };

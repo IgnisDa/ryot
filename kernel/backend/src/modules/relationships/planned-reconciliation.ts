@@ -11,10 +11,6 @@ import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Effect } from "effect";
 import { zip } from "effect/Array";
 
-import type {
-	CommittedLifecycleWork,
-	LifecycleDispatchPlan,
-} from "#modules/automations/lifecycle/planning";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { mutationUserIds } from "#modules/mutations/account-admission";
 import { catalogDefinitionFingerprint } from "#modules/plugins/catalog/runtime-resolver";
@@ -76,7 +72,6 @@ export const makePlannedRelationshipReconciliation = (
 			scope.scope === "user"
 				? yield* definitions.findUserRelationshipSchemas(scope.userId, references, transaction)
 				: yield* definitions.findGlobalRelationshipSchemas(references);
-		const dispatch: LifecycleDispatchPlan[] = [];
 		const result: Array<PlannedRelationshipReconciliationResult[number]> = [];
 		for (const [groupIndex, group] of groups.entries()) {
 			const reference = group.relationshipSchema;
@@ -234,7 +229,6 @@ export const makePlannedRelationshipReconciliation = (
 				deletedCount: prepared.filter(({ request }) => request?.operation === "delete").length,
 			};
 			let changedIndex = 0;
-			const groupDispatch: LifecycleDispatchPlan[] = [];
 			const planned = yield* primitives.planSources(
 				prepared.map((item) => ({ mutation: item, before: item.before, request: item.request })),
 				rows,
@@ -263,7 +257,7 @@ export const makePlannedRelationshipReconciliation = (
 					changedIndex === 0,
 				);
 				changedIndex += 1;
-				const { change, dispatch: itemDispatch } = yield* primitives.planChange(transaction, {
+				const change = yield* primitives.planChange(transaction, {
 					payload,
 					population,
 					mutation: item,
@@ -273,9 +267,8 @@ export const makePlannedRelationshipReconciliation = (
 					scopeUserId,
 					payload: change,
 				});
-				groupDispatch.push(...itemDispatch);
 			}
-			groupDispatch.push(...(yield* planner.planBatch(transaction, batchScope)));
+			yield* planner.planBatch(transaction, batchScope);
 			const groupResult = {
 				upserted: desired.length,
 				created: counts.createdCount,
@@ -283,12 +276,8 @@ export const makePlannedRelationshipReconciliation = (
 				deleted: counts.deletedCount,
 			};
 			result.push(groupResult);
-			dispatch.push(...groupDispatch);
 		}
-		return {
-			result,
-			dispatch,
-		} satisfies CommittedLifecycleWork<PlannedRelationshipReconciliationResult>;
+		return result;
 	});
 	return { persistPlannedReconciliation };
 };

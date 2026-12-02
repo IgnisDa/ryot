@@ -5,7 +5,7 @@ entity IDs from its execution ID and item identity, so it finds its earlier rows
 new ones.
 
 The entity persistence operation builds change evidence in the source-write transaction.
-Matching hook plans, dispatch references, and batch evidence commit with the source. Result codecs do not contain universal before/after outcomes.
+Matching hook runs, their jobs, and batch evidence commit with the source. Result codecs do not contain universal before/after outcomes.
 Prepared policy inputs still retain the source snapshot needed to detect concurrent changes.
 
 Provider population commits its entities through `commitPopulation`, and each collection write

@@ -52,7 +52,7 @@ const reconcileGlobal = (
 				scope: "global",
 			}),
 		);
-		return committed.result;
+		return committed;
 	});
 
 const automationCommand = (id: string) => {

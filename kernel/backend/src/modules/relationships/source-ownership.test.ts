@@ -165,7 +165,7 @@ layer(relationshipChangeSetsLayer({ userWritePolicy: "source-owner" }))((test) =
 						{ scope: "global" },
 					),
 				);
-				expect(result.result).toMatchObject([{ created: 1 }]);
+				expect(result).toMatchObject([{ created: 1 }]);
 			}),
 		testTimeout,
 	);

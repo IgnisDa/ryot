@@ -19,12 +19,10 @@ import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
 import {
 	type LifecycleBatchChange,
 	type LifecycleBatchInput,
-	type LifecycleDispatchPlan,
 	LifecyclePlanner,
 	type LifecyclePlanningResult,
 	lifecycleRunId,
 	LifecycleWork,
-	toLifecycleDispatchPlan,
 } from "#modules/automations/lifecycle/planning";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
@@ -59,9 +57,9 @@ const compareIdentity = (a: AutomationRun, b: AutomationRun) =>
 const orderedRuns = (values: ReadonlyArray<AutomationRun>) => [...values].sort(compareIdentity);
 
 type OpenBatch = {
+	sealed: boolean;
 	maxItems: number;
 	readonly candidates: ReadonlyArray<BatchHookPin>;
-	dispatch: null | ReadonlyArray<LifecycleDispatchPlan>;
 	readonly changes: Array<LifecycleBatchChange & { readonly index: number }>;
 };
 
@@ -333,7 +331,7 @@ export const LifecyclePlannerLive = Layer.effect(
 					source: input.command.causation.source,
 				}),
 			)).flat();
-			batches.set(id, { candidates, changes: [], dispatch: null, maxItems: limits.batchMaxItems });
+			batches.set(id, { candidates, changes: [], sealed: false, maxItems: limits.batchMaxItems });
 			return { id, hasCandidates: candidates.length > 0 };
 		});
 		const recordBatchChange = Effect.fn("LifecyclePlanner.recordBatchChange")(function* (
@@ -359,8 +357,8 @@ export const LifecyclePlannerLive = Layer.effect(
 			if (!contents) {
 				return yield* new DbError({ message: `Missing batch decision ${id}` });
 			}
-			if (contents.dispatch) {
-				return contents.dispatch;
+			if (contents.sealed) {
+				return undefined;
 			}
 			const { candidates } = contents;
 			const changes = sortBy(contents.changes, (change) => change.index).flatMap(
@@ -393,39 +391,29 @@ export const LifecyclePlannerLive = Layer.effect(
 				);
 				return matchesCommittedItem ? Math.min(globalMaxItems, hook.batchMaxItems) : globalMaxItems;
 			}, contents.maxItems);
-			const planned = yield* Effect.forEach(
+			yield* Effect.forEach(
 				yield* lifecycleBatchTriggers(input, maxItems, changes),
 				(trigger) => plan({ trigger, transaction, pinnedBatchCandidates: candidates }),
+				{ discard: true },
 			);
-			const dispatch = planned.flatMap((item) =>
-				item.trigger === null ? [] : [toLifecycleDispatchPlan(item)],
-			);
-			contents.dispatch = dispatch;
-			return dispatch;
+			contents.sealed = true;
+			return undefined;
 		});
 		const planChanges = (
 			changes: ReadonlyArray<AutomationTrigger>,
 			transaction: WriteTransaction,
-		): Effect.Effect<ReadonlyArray<ReadonlyArray<LifecycleDispatchPlan>>, DbError> =>
+		): Effect.Effect<void, DbError> =>
 			Effect.gen(function* () {
-				const [first] = changes;
-				if (first === undefined) {
-					return [];
+				if (changes.length === 0) {
+					return;
 				}
-				const plans = yield* Effect.forEach(changes, (trigger) =>
-					Effect.map(plan({ trigger, transaction }), (planned) =>
-						planned.trigger === null ? [] : [toLifecycleDispatchPlan(planned)],
-					),
-				);
-				const derived = (yield* planChanges(
-					yield* work.derive(changes, transaction),
-					transaction,
-				)).flat();
-				const [leading = [], ...rest] = plans;
-				return [[...leading, ...derived], ...rest];
+				yield* Effect.forEach(changes, (trigger) => plan({ trigger, transaction }), {
+					discard: true,
+				});
+				yield* planChanges(yield* work.derive(changes, transaction), transaction);
 			});
 		const planChange = (input: { trigger: AutomationTrigger }, transaction: WriteTransaction) =>
-			Effect.map(planChanges([input.trigger], transaction), (plans) => plans.flat());
+			planChanges([input.trigger], transaction);
 		return {
 			plan,
 			planBatch,

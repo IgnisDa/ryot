@@ -31,7 +31,6 @@ import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import {
 	type LifecycleBatchInput,
-	type LifecycleDispatchPlan,
 	LifecyclePersistenceError,
 	LifecyclePlanner,
 } from "#modules/automations/lifecycle/planning";
@@ -894,7 +893,6 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 				}
 				const written = yield* persistSnapshots.persistMany(transaction, items, decision, rows);
 				const entities: ListedEntity[] = [];
-				const dispatch: LifecycleDispatchPlan[] = [];
 				for (const outcome of outcomes) {
 					if ("kept" in outcome) {
 						entities.push(outcome.kept);
@@ -904,10 +902,9 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 					if (!work) {
 						return yield* Effect.die("A persisted entity save is missing its result");
 					}
-					entities.push(work.result.entity);
-					dispatch.push(...work.dispatch);
+					entities.push(work.entity);
 				}
-				return { entities, dispatch };
+				return entities;
 			});
 			/**
 			 * Plans and persists provider upserts in the caller's transaction through the save path, with
@@ -1006,15 +1003,13 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 				);
 				const positions = new Map(representedItems.map(({ index }, position) => [index, position]));
 				const results = yield* Effect.forEach(representatives, (representative) => {
-					const entity = saved.entities[positions.get(representative) ?? -1];
+					const entity = saved[positions.get(representative) ?? -1];
 					return entity
 						? Effect.succeed({ entity })
 						: Effect.die("Planned provider upsert is missing its result");
 				});
-				return {
-					results,
-					dispatch: [...saved.dispatch, ...(yield* planEntityBatch(transaction, input.batch))],
-				};
+				yield* planEntityBatch(transaction, input.batch);
+				return results;
 			});
 			/**
 			 * Prepares keeping the entity `match` finds unchanged, or null when it finds none. Committing it
@@ -1343,15 +1338,9 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 								batchIndex: index,
 							}));
 							yield* attachments.removeEntities(persisted.map(({ input }) => input.entityId));
-							const written = yield* persistDeletes.persistMany(
-								transaction,
-								persisted,
-								decision,
-								rows,
-							);
-							const batch = yield* planEntityBatch(transaction, batchScope);
-							const dispatch = [...written.results.flatMap((item) => item.dispatch), ...batch];
-							return { dispatch, deleted: persisted.map(({ input }) => input.entityId) };
+							yield* persistDeletes.persistMany(transaction, persisted, decision, rows);
+							yield* planEntityBatch(transaction, batchScope);
+							return persisted.map(({ input }) => input.entityId);
 						}),
 						[
 							...mutationUserIds(lifecycle, null),
@@ -1465,14 +1454,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 							userId,
 							entitySchemas: items.map((item) => item.entitySchema),
 						});
-						const settled = new Map<
-							number,
-							{
-								entityId: EntityId;
-								wasInserted: boolean;
-								dispatch: ReadonlyArray<LifecycleDispatchPlan>;
-							}
-						>();
+						const settled = new Map<number, { entityId: EntityId; wasInserted: boolean }>();
 						const existing = yield* repository.findUserEntitiesWithoutProvenance({
 							userId,
 							scopes: unique.map(({ item }) => ensureScopeOf(item)),
@@ -1481,7 +1463,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 						for (const entry of unique) {
 							const found = existing.get(ensureScopeKey(ensureScopeOf(entry.item)));
 							if (found) {
-								settled.set(entry.index, { dispatch: [], wasInserted: false, entityId: found.id });
+								settled.set(entry.index, { wasInserted: false, entityId: found.id });
 								continue;
 							}
 							if (!entry.prepared) {
@@ -1502,22 +1484,15 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 							if (!work) {
 								return yield* Effect.die("Ensured entity is missing its result");
 							}
-							settled.set(batchIndex, { ...work.result, dispatch: work.dispatch });
+							settled.set(batchIndex, work);
 						}
-						const batch = yield* planEntityBatch(transaction, batchScope);
-						return yield* Effect.forEach(representatives, (representative, index) => {
+						yield* planEntityBatch(transaction, batchScope);
+						return yield* Effect.forEach(representatives, (representative) => {
 							const saved = settled.get(representative);
 							if (!saved) {
 								return Effect.die("Ensured entity is missing its result");
 							}
-							return Effect.succeed({
-								entityId: saved.entityId,
-								wasInserted: saved.wasInserted,
-								dispatch: [
-									...(representative === index ? saved.dispatch : []),
-									...(index === representatives.length - 1 ? batch : []),
-								],
-							});
+							return Effect.succeed(saved);
 						});
 					}),
 					mutationUserIds(lifecycle, userId),

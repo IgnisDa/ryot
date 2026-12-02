@@ -20,10 +20,7 @@ import type {
 	OwnedManagedAssetPropertyRecord,
 } from "#lib/domain/managed-asset-writes";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
-import type {
-	LifecycleDispatchPlan,
-	LifecyclePlanner,
-} from "#modules/automations/lifecycle/planning";
+import type { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { type AccountAdmission, mutationUserIds } from "#modules/mutations/account-admission";
 import type { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { CatalogDefinitionFingerprint } from "#modules/plugins/catalog/runtime-resolver";
@@ -258,7 +255,7 @@ export const makePersistMutation = <E, R, Result>({
 				"Provider identity changed while policies ran; resubmit with a new command",
 			);
 		}
-		const results: Array<{ result: Result; dispatch: ReadonlyArray<LifecycleDispatchPlan> }> = [];
+		const results: Result[] = [];
 		for (const { item, before } of writes) {
 			const { input } = item;
 			let entity: null | ListedEntity = before;
@@ -313,14 +310,13 @@ export const makePersistMutation = <E, R, Result>({
 						...(input.lifecycle.population ? { population: input.lifecycle.population } : {}),
 					}
 				: undefined;
-			const dispatch = evidence
-				? yield* planner.planChange(
-						{ trigger: yield* lifecycleTrigger(input.lifecycle, input.scopeUserId, evidence) },
-						transaction,
-					)
-				: [];
-			const result = resultOf(entity, input.operation === "create" && before === null);
-			results.push({ result, dispatch });
+			if (evidence) {
+				yield* planner.planChange(
+					{ trigger: yield* lifecycleTrigger(input.lifecycle, input.scopeUserId, evidence) },
+					transaction,
+				);
+			}
+			results.push(resultOf(entity, input.operation === "create" && before === null));
 			if (input.operation !== "delete" && input.lifecycle.kernelCollection !== true) {
 				yield* keys.recordImportItem(
 					input.lifecycle,

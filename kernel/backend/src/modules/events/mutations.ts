@@ -30,7 +30,6 @@ import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
 import {
 	type LifecycleBatchInput,
-	type LifecycleDispatchPlan,
 	LifecyclePlanner,
 } from "#modules/automations/lifecycle/planning";
 import {
@@ -793,7 +792,6 @@ export class EventMutations extends Context.Service<EventMutations>()(
 					[...selections.keys()].map((key, index) => [key, currentSchemas[index] ?? null]),
 				);
 				const results = [];
-				const dispatch: Array<LifecycleDispatchPlan> = [];
 				const triggers: Array<AutomationTrigger> = [];
 				const assetOwners: Array<Parameters<typeof assets.lock>[0][number]> = [];
 				const validatedRows: Array<{
@@ -965,14 +963,13 @@ export class EventMutations extends Context.Service<EventMutations>()(
 					});
 				}
 				if (preparedBatch === null) {
-					return { results, dispatch };
+					return results;
 				}
-				const planned = yield* planner.planChanges(triggers, transaction);
-				dispatch.push(...planned.flat());
+				yield* planner.planChanges(triggers, transaction);
 				if (input.sealBatch !== false) {
-					dispatch.push(...(yield* planner.planBatch(transaction, batch)));
+					yield* planner.planBatch(transaction, batch);
 				}
-				return { results, dispatch };
+				return results;
 			});
 			const persistBatches = Effect.fn("EventMutations.persistBatches")(function* (
 				transaction: WriteTransaction,
@@ -988,7 +985,6 @@ export class EventMutations extends Context.Service<EventMutations>()(
 				},
 			) {
 				const results = [];
-				const dispatch: Array<LifecycleDispatchPlan> = [];
 				let offset = input.batchIndexOffset ?? 0;
 				for (const prepared of input.batches) {
 					const work = yield* persist(transaction, {
@@ -999,10 +995,9 @@ export class EventMutations extends Context.Service<EventMutations>()(
 						batchIndexOffset: offset,
 					});
 					offset += prepared.prepared.items.length;
-					results.push(...work.results);
-					dispatch.push(...work.dispatch);
+					results.push(...work);
 				}
-				return { results, dispatch, batchIndexOffset: offset };
+				return { results, batchIndexOffset: offset };
 			});
 			const clearPendingReferences = (transaction: WriteTransaction) =>
 				Effect.suspend(() =>

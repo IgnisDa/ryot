@@ -36,11 +36,7 @@ import { zip } from "effect/Array";
 
 import { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-writes";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
-import {
-	type LifecycleDispatchPlan,
-	LifecyclePlanner,
-	toLifecycleDispatchPlan,
-} from "#modules/automations/lifecycle/planning";
+import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import {
 	applyPolicies,
 	type LifecyclePolicies,
@@ -94,6 +90,7 @@ import {
 	PluginUserSettingsPatchError,
 	PluginUserSettingsWriter,
 } from "#modules/plugins/preferences/user-settings-writer";
+import type { RelationshipWriteResult } from "#modules/relationships/mutation-support";
 import {
 	acceptRelationshipPolicies,
 	matchRelationshipPolicies,
@@ -1181,24 +1178,21 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			) {
 				const { saves } = prepared;
 				if (saves.length === 0) {
-					return { entities: [], dispatch: [] };
+					return [];
 				}
-				const work = yield* entities.persistPreparedSaves(
+				const saved = yield* entities.persistPreparedSaves(
 					transaction,
 					saves.map((save) => save.prepared),
 					acceptEntity,
 					entityBatch(prepared.command),
 					0,
 				);
-				return {
-					dispatch: work.dispatch,
-					entities: yield* Effect.forEach(saves, ({ itemIdentity }, index) => {
-						const saved = work.entities[index];
-						return saved
-							? Effect.succeed({ itemIdentity, entity: saved })
-							: Effect.die("A persisted entity save is missing its result");
-					}),
-				};
+				return yield* Effect.forEach(saves, ({ itemIdentity }, index) => {
+					const entity = saved[index];
+					return entity
+						? Effect.succeed({ entity, itemIdentity })
+						: Effect.die("A persisted entity save is missing its result");
+				});
 			});
 			/**
 			 * The source writes: the event groups' capture and the clears' and merges' locks and rechecks,
@@ -1220,7 +1214,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const events: NonNullable<Changes["events"]> = input.events ?? { changes: [] };
 				const userDataWrites = [...prepared.clears, ...prepared.merges];
 				const main = groups.find(({ group }) => group.main)?.batches ?? [];
-				const dispatch: LifecycleDispatchPlan[] = [];
 				const relationshipResults: Array<CommitResult["relationships"][number]> = [];
 				const recorded: EventBatch[] = [];
 				const sources =
@@ -1297,13 +1290,11 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const saved = yield* persistSaves(prepared, transaction, acceptEntity);
 				if (!sources) {
 					return {
-						dispatch: saved.dispatch,
-						entities: saved.entities,
+						entities: saved,
 						relationships: relationshipResults,
 						committed: { events: [] } satisfies CommittedChanges,
 					};
 				}
-				dispatch.push(...saved.dispatch);
 				if (userId !== null) {
 					yield* eventMutations.lockPreparedChanges({ userId, batches: main });
 					if (prepared.relationships.length > 0) {
@@ -1316,19 +1307,18 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						const writes = prepared.relationships.flatMap((write) =>
 							write.prepared === null ? [] : [{ write, token: write.prepared }],
 						);
-						const work =
+						const written: ReadonlyArray<RelationshipWriteResult> =
 							writes.length === 0
-								? { results: [], dispatch: [] }
+								? []
 								: yield* relationships.persistPrepared(
 										transaction,
 										yield* Effect.forEach(writes, ({ token }) => accept(token)),
 										batch,
 									);
-						dispatch.push(...work.dispatch);
 						const results = new Map(
 							zip(
 								writes.map(({ write }) => write),
-								work.results,
+								written,
 							),
 						);
 						for (const write of prepared.relationships) {
@@ -1339,7 +1329,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 									: { ...result, itemIdentity: write.itemIdentity },
 							);
 						}
-						dispatch.push(...(yield* planner.planBatch(transaction, batch)));
+						yield* planner.planBatch(transaction, batch);
 					}
 					const recordedChanges: EventMutation[] = [];
 					for (const event of input.relationships?.events ?? []) {
@@ -1398,7 +1388,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				});
 				const persisted = Effect.gen(function* () {
 					const results: Array<CommittedChanges["events"][number]> = [];
-					const persistedDispatch: LifecycleDispatchPlan[] = [];
 					let batchIndexOffset = 0;
 					const persistedGroups =
 						recorded.length === 0 || userId === null
@@ -1421,9 +1410,8 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						if (group.main) {
 							results.push(...work.results);
 						}
-						persistedDispatch.push(...work.dispatch);
 					}
-					return { results, dispatch: persistedDispatch };
+					return results;
 				});
 				const written = yield* independent
 					? persisted.pipe(
@@ -1436,19 +1424,13 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							),
 						)
 					: persisted.pipe(Effect.catchTag("EventReferenceUnavailable", eventReferenceBadRequest));
-				dispatch.push(...written.dispatch);
-				dispatch.push(...(yield* planner.planBatch(transaction, eventBatch)));
-				const root = rootId === undefined ? undefined : saved.entities[0]?.entity;
+				yield* planner.planBatch(transaction, eventBatch);
+				const root = rootId === undefined ? undefined : saved[0]?.entity;
 				const committed: CommittedChanges = {
-					events: written.results,
+					events: written,
 					...(root === undefined ? {} : { entityId: root.id }),
 				};
-				return {
-					dispatch,
-					committed,
-					entities: saved.entities,
-					relationships: relationshipResults,
-				};
+				return { committed, entities: saved, relationships: relationshipResults };
 			});
 			/**
 			 * Writes the prepared changes with their validated policies and event batches: the settings
@@ -1481,15 +1463,8 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					accept,
 					validated.entities,
 				);
-				const dispatch = [...sources.dispatch];
 				if (prepared.ensures) {
-					for (const ensured of yield* entities.persistPreparedEnsures(
-						transaction,
-						prepared.ensures,
-						validated.entities,
-					)) {
-						dispatch.push(...ensured.dispatch);
-					}
+					yield* entities.persistPreparedEnsures(transaction, prepared.ensures, validated.entities);
 				}
 				const deleted: EntityId[] = [];
 				for (const deletes of prepared.deletes) {
@@ -1498,23 +1473,18 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						deletes,
 						validated.entities,
 					);
-					deleted.push(...work.deleted);
-					dispatch.push(...work.dispatch);
+					deleted.push(...work);
 				}
 				const cleared = [];
 				for (const clear of prepared.clears) {
-					const work = yield* clear.write(transaction, accept);
-					cleared.push(work.result);
-					dispatch.push(...work.dispatch);
+					cleared.push(yield* clear.write(transaction, accept));
 				}
 				const merged = [];
 				for (const merge of prepared.merges) {
-					const work = yield* merge.write(transaction, accept);
-					merged.push(work.result);
-					dispatch.push(...work.dispatch);
+					merged.push(yield* merge.write(transaction, accept));
 				}
 				if (sources.entities.length > 0) {
-					dispatch.push(...(yield* entities.planEntityBatch(transaction, entityBatch(command))));
+					yield* entities.planEntityBatch(transaction, entityBatch(command));
 				}
 				const outcomes =
 					options.events?.independent === true
@@ -1534,18 +1504,15 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							])
 						: [];
 				return {
-					dispatch,
-					result: {
-						merged,
-						cleared,
-						deleted,
-						outcomes,
-						signals: [],
-						entities: sources.entities,
-						committed: sources.committed,
-						relationships: sources.relationships,
-					} satisfies CommitResult,
-				};
+					merged,
+					cleared,
+					deleted,
+					outcomes,
+					signals: [],
+					entities: sources.entities,
+					committed: sources.committed,
+					relationships: sources.relationships,
+				} satisfies CommitResult;
 			});
 			const apply = Effect.fnUntraced(function* <A, Refusal = never>(
 				input: Changes,
@@ -1598,7 +1565,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						? ({ scope: "global" } as const)
 						: ({ scope: "user", userId: input.userId } as const);
 				const globalWrites = Effect.fnUntraced(function* (transaction: WriteTransaction) {
-					const dispatch: LifecycleDispatchPlan[] = [];
 					const saved: Array<CommitResult["entities"][number]> = [];
 					const upsertedIds = new Map<string, EntityId>();
 					const globalEntities = input.globalEntities ?? [];
@@ -1631,12 +1597,12 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 									: itemCommand(command, itemIdentity),
 							});
 						}
-						const work = yield* entities.persistPlannedProviderUpserts(transaction, {
+						const globalUpserts = yield* entities.persistPlannedProviderUpserts(transaction, {
 							items,
 							batch: { command, identity: ["global-entities"] },
 						});
 						for (const [index, item] of items.entries()) {
-							const result = work.results[index];
+							const result = globalUpserts[index];
 							if (!result) {
 								return yield* Effect.die("A global entity upsert is missing its result");
 							}
@@ -1646,7 +1612,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							);
 							saved.push({ entity: result.entity, itemIdentity: item.itemIdentity });
 						}
-						dispatch.push(...work.dispatch);
 					}
 					const resolve = (reference: GlobalEntityReference) => {
 						if (reference.kind === "existing") {
@@ -1686,15 +1651,9 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						}),
 					);
 					if (groups.length > 0) {
-						const work = yield* relationships.persistPlannedReconciliation(
-							transaction,
-							groups,
-							command,
-							scope,
-						);
-						dispatch.push(...work.dispatch);
+						yield* relationships.persistPlannedReconciliation(transaction, groups, command, scope);
 					}
-					return { dispatch, entities: saved };
+					return saved;
 				});
 				const writeAll = Effect.fnUntraced(function* (
 					transaction: WriteTransaction,
@@ -1703,9 +1662,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					const batches = yield* eventBatches(prepared, validated);
 					yield* Ref.set(writeKept, batches.kept);
 					const written = yield* writePrepared(prepared, transaction, validated, batches);
-					const dispatch = [...written.dispatch];
 					const global = yield* globalWrites(transaction);
-					dispatch.push(...global.dispatch);
 					if (input.population) {
 						yield* entities.persistPopulation(
 							transaction,
@@ -1719,17 +1676,15 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					}
 					for (const [index, trigger] of (input.triggers ?? []).entries()) {
 						yield* writeChecks.check(command, trigger.owner, input.userId, transaction);
-						dispatch.push(
-							...(yield* planner.planChange(
-								{
-									trigger: yield* lifecycleTrigger(
-										itemCommand(command, `trigger:${index}`),
-										trigger.scopeUserId,
-										trigger.change,
-									),
-								},
-								transaction,
-							)),
+						yield* planner.planChange(
+							{
+								trigger: yield* lifecycleTrigger(
+									itemCommand(command, `trigger:${index}`),
+									trigger.scopeUserId,
+									trigger.change,
+								),
+							},
+							transaction,
 						);
 					}
 					const planned: Array<CommitResult["signals"][number]> = [];
@@ -1747,7 +1702,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							transaction,
 						);
 						planned.push({ plan, itemIdentity: signal.itemIdentity });
-						dispatch.push(toLifecycleDispatchPlan(plan));
 					}
 					if (script) {
 						for (const notice of script.authority.notifications) {
@@ -1765,9 +1719,9 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						);
 					}
 					const result: CommitResult = {
-						...written.result,
+						...written,
 						signals: planned,
-						entities: [...written.result.entities, ...global.entities],
+						entities: [...written.entities, ...global],
 					};
 					if (precondition && wroteAnything(result)) {
 						yield* precondition.written(result).pipe(
@@ -1777,14 +1731,9 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							),
 						);
 					}
-					return { dispatch, value: yield* receipt.record(result) };
+					return { value: yield* receipt.record(result) };
 				});
-				const settled = (
-					value: A,
-				): { readonly value: A; readonly dispatch: ReadonlyArray<LifecycleDispatchPlan> } => ({
-					value,
-					dispatch: [],
-				});
+				const settled = (value: A) => ({ value });
 				const unchecked = (writes: WriteTransaction) =>
 					Effect.map(settledByReceipt(receipt, writes, precondition), (stopped) =>
 						stopped === null || "refused" in stopped ? stopped : settled(stopped.value),

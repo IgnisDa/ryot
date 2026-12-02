@@ -553,7 +553,7 @@ export const makeRelationshipMutationPrimitives = ({
 			...input.payload,
 			...(input.population === undefined ? {} : { population: input.population }),
 		};
-		const dispatch = yield* planner.planChange(
+		yield* planner.planChange(
 			{
 				trigger: yield* lifecycleTrigger(
 					command,
@@ -563,7 +563,7 @@ export const makeRelationshipMutationPrimitives = ({
 			},
 			transaction,
 		);
-		return { change, dispatch };
+		return change;
 	});
 	const lockMutations = Effect.fnUntraced(function* (
 		mutations: ReadonlyArray<Mutation>,

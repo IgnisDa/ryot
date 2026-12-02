@@ -26,7 +26,6 @@ import {
 	type LifecyclePlanner,
 	type LifecyclePlanningResult,
 	LifecycleWork,
-	toLifecycleDispatchPlan,
 } from "#modules/automations/lifecycle/planning";
 import {
 	AutomationPolicyExecutionError,
@@ -59,7 +58,7 @@ export const withLifecycleBatchPlanning = (
 		executionId: AutomationTrigger["causation"]["executionId"];
 		payload: Parameters<typeof lifecycleBatchTriggers>[2][number]["payload"];
 	}> = [];
-	const sealed = new Map<string, ReadonlyArray<ReturnType<typeof toLifecycleDispatchPlan>>>();
+	const sealed = new Set<string>();
 	const recordPlan = (input: Parameters<LifecyclePlanner["Service"]["plan"]>[0]) =>
 		planner.plan(input).pipe(
 			Effect.tap((result) => {
@@ -83,21 +82,16 @@ export const withLifecycleBatchPlanning = (
 		plan: recordPlan,
 		lockCatalog: () => Effect.void,
 		recordBatchChange: () => Effect.void,
+		planChange: (input, transaction) => Effect.asVoid(recordPlan({ ...input, transaction })),
+		planChanges: (triggers, transaction) =>
+			Effect.forEach(triggers, (trigger) => recordPlan({ trigger, transaction }), {
+				discard: true,
+			}),
 		prepareBatch: (_transaction, input) =>
 			Effect.succeed({
 				hasCandidates,
 				id: stableStringify([input.command.itemIdentity, ...input.identity]),
 			}),
-		planChange: (input, transaction) =>
-			Effect.map(recordPlan({ ...input, transaction }), (result) =>
-				result.trigger === null ? [] : [toLifecycleDispatchPlan(result)],
-			),
-		planChanges: (triggers, transaction) =>
-			Effect.forEach(triggers, (trigger) =>
-				Effect.map(recordPlan({ trigger, transaction }), (result) =>
-					result.trigger === null ? [] : [toLifecycleDispatchPlan(result)],
-				),
-			),
 		planBatch: (transaction, input) =>
 			Effect.gen(function* () {
 				const identity = stableStringify([
@@ -106,27 +100,18 @@ export const withLifecycleBatchPlanning = (
 					input.resource,
 					input.identity,
 				]);
-				const previous = sealed.get(identity);
-				if (previous) {
-					return previous;
+				if (sealed.has(identity)) {
+					return;
 				}
 				const relevant = changes
 					.splice(0)
 					.filter(({ executionId }) => executionId === input.command.causation.executionId);
-				const planned = yield* Effect.forEach(
+				yield* Effect.forEach(
 					yield* lifecycleBatchTriggers(input, maxItems, relevant),
-					(trigger) =>
-						planner
-							.plan({ trigger, transaction })
-							.pipe(
-								Effect.map((result) =>
-									result.trigger === null ? [] : [toLifecycleDispatchPlan(result)],
-								),
-							),
+					(trigger) => planner.plan({ trigger, transaction }),
+					{ discard: true },
 				);
-				const dispatch = planned.flat();
-				sealed.set(identity, dispatch);
-				return dispatch;
+				sealed.add(identity);
 			}),
 	};
 };

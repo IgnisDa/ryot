@@ -90,6 +90,12 @@ const nested = <A, E, R>(body: Effect.Effect<A, E, R>) =>
 		const session = yield* DatabaseSession;
 		return yield* (yield* session.isTransactionActive) ? body : session.transaction(body);
 	});
+const plannedRunHookSlugs = Effect.gen(function* () {
+	const runs = yield* (yield* DatabaseSession).run((db) =>
+		db.select({ hookSlug: tables.scriptRun.hookSlug }).from(tables.scriptRun),
+	);
+	return runs.map(({ hookSlug }) => hookSlug);
+});
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
 const plannerLayer = (maxRuns = 100, batchMaxItems = 200) =>
@@ -1695,7 +1701,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								causation: triggerFixture("unused").causation,
 							},
 						};
-						const chunked = yield* nested(
+						yield* nested(
 							Effect.gen(function* () {
 								const transaction = new WriteTransaction();
 								const decision = yield* planner.prepareBatch(transaction, {
@@ -1715,7 +1721,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								return yield* nested(planner.planBatch(transaction, input));
 							}),
 						);
-						expect(chunked).toHaveLength(2);
 						const triggers = yield* session.run((db) =>
 							db
 								.select({
@@ -1731,7 +1736,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								)
 								.sort((left, right) => left - right),
 						).toEqual([1, 2]);
-						expect(chunked.flatMap(({ runs }) => runs)).toHaveLength(2);
+						expect(yield* plannedRunHookSlugs).toHaveLength(2);
 					}),
 				testTimeout,
 			);
@@ -1764,7 +1769,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							afterHookPackage("v1", { batchMaxItems: 50, frequency: "batch" }),
 							owner,
 						);
-						const dispatch = yield* nested(
+						yield* nested(
 							Effect.gen(function* () {
 								const transaction = new WriteTransaction();
 								const decision = yield* planner.prepareBatch(transaction, {
@@ -1805,8 +1810,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						expect(committedIds).toHaveLength(200);
 						expect(new Set(committedIds).size).toBe(200);
 						expect([...committedIds].sort()).toEqual<unknown>(ids);
-						expect(dispatch).toHaveLength(4);
-						expect(dispatch.flatMap(({ runs }) => runs)).toHaveLength(4);
+						expect(yield* plannedRunHookSlugs).toHaveLength(4);
 					}),
 				testTimeout,
 			);
@@ -1853,7 +1857,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							},
 						};
 						const ids = Array.from({ length: 11 }, (_, index) => `mixed-${index}`);
-						const dispatch = yield* nested(
+						yield* nested(
 							Effect.gen(function* () {
 								const transaction = new WriteTransaction();
 								const decision = yield* planner.prepareBatch(transaction, {
@@ -1884,7 +1888,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								)
 								.sort((left, right) => left - right),
 						).toEqual([3, 4, 4]);
-						expect(dispatch.flatMap(({ runs }) => runs)).toHaveLength(6);
+						expect(yield* plannedRunHookSlugs).toHaveLength(6);
 					}),
 				testTimeout,
 			);
@@ -1955,7 +1959,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							},
 						};
 						const ids = Array.from({ length: 60 }, (_, index) => `fixture-${index}`);
-						const dispatch = yield* nested(
+						yield* nested(
 							Effect.gen(function* () {
 								const transaction = new WriteTransaction();
 								const decision = yield* planner.prepareBatch(transaction, {
@@ -1984,9 +1988,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						);
 						expect(batches).toHaveLength(1);
 						expect(batches[0]?.items).toHaveLength(60);
-						expect(
-							dispatch.flatMap(({ runs }) => runs).map(({ hookSlug }) => hookSlug),
-						).toEqual<unknown>(["fixture.fixture-batch"]);
+						expect(yield* plannedRunHookSlugs).toEqual<unknown>(["fixture.fixture-batch"]);
 					}),
 				testTimeout,
 			);

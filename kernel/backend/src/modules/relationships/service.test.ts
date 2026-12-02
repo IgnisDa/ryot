@@ -803,9 +803,7 @@ describe("Relationships lifecycle owner", () => {
 								{ scope: "global" },
 							),
 						);
-						expect(reconciled.result).toEqual([
-							{ created: 1, updated: 0, deleted: 0, upserted: 1 },
-						]);
+						expect(reconciled).toEqual([{ created: 1, updated: 0, deleted: 0, upserted: 1 }]);
 						const relationships = yield* session.run((db) =>
 							db.select({ properties: tables.relationship.properties }).from(tables.relationship),
 						);
@@ -1134,20 +1132,14 @@ describe("Relationships lifecycle owner", () => {
 								{ userId, scope: "user" },
 							),
 						);
-						expect(work.result).toEqual([{ created: 1, updated: 0, deleted: 0, upserted: 1 }]);
-						const triggers = yield* session.run((db) =>
-							db
-								.select({
-									id: tables.automationTrigger.id,
-									operation: tables.automationTrigger.operation,
-								})
-								.from(tables.automationTrigger),
-						);
+						expect(work).toEqual([{ created: 1, updated: 0, deleted: 0, upserted: 1 }]);
 						expect(
-							work.dispatch.map(
-								({ triggerId }) => triggers.find(({ id }) => id === triggerId)?.operation,
+							yield* session.run((db) =>
+								db
+									.select({ operation: tables.automationTrigger.operation })
+									.from(tables.automationTrigger),
 							),
-						).toEqual(["create"]);
+						).toEqual([{ operation: "create" }]);
 						expect(
 							(yield* session.run((db) => db.select().from(tables.automationTrigger))).map(
 								({ scopeUserId }) => scopeUserId,
@@ -1181,7 +1173,7 @@ describe("Relationships lifecycle owner", () => {
 									{ userId, scope: "user" },
 								),
 							),
-						).toMatchObject({ result: [{ created: 0, updated: 0, deleted: 1, upserted: 0 }] });
+						).toMatchObject([{ created: 0, updated: 0, deleted: 1, upserted: 0 }]);
 						expect(
 							(yield* session.run((db) => db.select().from(tables.relationship))).map(
 								({ userId: relationshipUserId }) => relationshipUserId,
@@ -1268,7 +1260,12 @@ describe("Relationships lifecycle owner", () => {
 							),
 						).toEqual([]);
 
-						expect((yield* persistPrepared(creation)).dispatch).toEqual([]);
+						yield* persistPrepared(creation);
+						expect(
+							(yield* session.run((db) => db.select().from(tables.automationTrigger))).filter(
+								({ category }) => category === "change",
+							),
+						).toEqual([]);
 
 						const rejectedInput = yield* installPolicyFixture();
 						yield* repository.createRelationship(new WriteTransaction(), rejectedInput);
