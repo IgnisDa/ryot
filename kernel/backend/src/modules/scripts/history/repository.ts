@@ -13,11 +13,15 @@ import { insertChunkSize } from "#platform/db/bind-parameters";
 import { DatabaseSession } from "#platform/db/session";
 import { job } from "#schema/tables/jobs";
 import { scriptRun as table } from "#schema/tables/script-runs";
+import { workflowExecution } from "#schema/tables/workflow-executions";
 
 import { boundScriptRunOutcome, type ScriptRunOutcome } from "./outcome";
 
 /** A run as its owner records it before it executes. */
-export type NewScriptRun = Pick<
+export type NewScriptRun = {
+	readonly historyPayload: null | JsonValue;
+	readonly historyPayloadTruncated: boolean;
+} & Pick<
 	ScriptRun,
 	| "id"
 	| "kind"
@@ -33,10 +37,7 @@ export type NewScriptRun = Pick<
 	| "artifactsExpireAt"
 	| "scriptContentHash"
 	| "pluginConfigRevisionId"
-> & {
-	readonly historyPayload: JsonValue | null;
-	readonly historyPayloadTruncated: boolean;
-};
+>;
 
 const terminal = ["succeeded", "failed", "skipped"] as const;
 
@@ -57,7 +58,9 @@ const decodeRow = ({
 		`Invalid script run ${row.id}`,
 	);
 
-const immutableFields = (run: Omit<NewScriptRun, "historyPayload" | "historyPayloadTruncated">) => ({
+const immutableFields = (
+	run: Omit<NewScriptRun, "historyPayload" | "historyPayloadTruncated">,
+) => ({
 	id: run.id,
 	kind: run.kind,
 	pluginId: run.pluginId,
@@ -148,8 +151,8 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 					db
 						.update(table)
 						.set({
-							status: "running",
 							finishedAt: null,
+							status: "running",
 							startedAt: sql`coalesce(${table.startedAt}, ${now})`,
 						})
 						.where(eq(table.id, id)),
@@ -158,7 +161,7 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 				session.run((db) =>
 					db
 						.update(table)
-						.set({ skipReason, status: "skipped", finishedAt: now })
+						.set({ skipReason, finishedAt: now, status: "skipped" })
 						.where(eq(table.id, id)),
 				);
 			const record = Effect.fn("ScriptRunRepository.record")(function* (
@@ -173,6 +176,52 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 						.update(table)
 						.set({ ...bounded, status, finishedAt: status === "queued" ? null : now })
 						.where(eq(table.id, id)),
+				);
+			});
+			/**
+			 * Records a workflow execution's run as running. It expires on queuing: its live execution's workflow
+			 * reference keeps its artifacts, so the row never extends their retention. Recording again keeps the first.
+			 */
+			const startWorkflow = Effect.fn("ScriptRunRepository.startWorkflow")(function* (
+				run: { readonly sandboxScriptId: NonNullable<ScriptRun["sandboxScriptId"]> } & Pick<
+					ScriptRun,
+					| "id"
+					| "pluginId"
+					| "scriptSlug"
+					| "executionUserId"
+					| "pluginRevisionId"
+					| "scriptContentHash"
+					| "pluginConfigRevisionId"
+				>,
+				now: Date,
+			) {
+				yield* session.run((db) =>
+					db
+						.insert(table)
+						.values({
+							...run,
+							queuedAt: now,
+							startedAt: now,
+							kind: "workflow",
+							status: "running",
+							artifactsExpireAt: now,
+						})
+						.onConflictDoNothing(),
+				);
+			});
+			/** Settles a running workflow run; a settled one keeps its outcome. */
+			const finishWorkflow = Effect.fn("ScriptRunRepository.finishWorkflow")(function* (
+				id: string,
+				status: "failed" | "succeeded",
+				outcome: ScriptRunOutcome,
+				now: Date,
+			) {
+				const bounded = yield* boundScriptRunOutcome(outcome);
+				yield* session.run((db) =>
+					db
+						.update(table)
+						.set({ ...bounded, status, finishedAt: now })
+						.where(and(eq(table.id, id), eq(table.status, "running"))),
 				);
 			});
 			const clearExpiredScriptPins = Effect.fn("ScriptRunRepository.clearExpiredScriptPins")(
@@ -197,22 +246,22 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 					});
 				},
 			);
-			const clearHistoryPayloads = Effect.fn("ScriptRunRepository.clearHistoryPayloads")(
-				function* (triggerIds: ReadonlyArray<string>) {
-					if (triggerIds.length === 0) {
-						return;
-					}
-					yield* session.run((db) =>
-						db
-							.update(table)
-							.set({ historyPayload: null, historyPayloadTruncated: false })
-							.where(inArray(table.triggerId, [...triggerIds])),
-					);
-				},
-			);
+			const clearHistoryPayloads = Effect.fn("ScriptRunRepository.clearHistoryPayloads")(function* (
+				triggerIds: ReadonlyArray<string>,
+			) {
+				if (triggerIds.length === 0) {
+					return;
+				}
+				yield* session.run((db) =>
+					db
+						.update(table)
+						.set({ historyPayload: null, historyPayloadTruncated: false })
+						.where(inArray(table.triggerId, [...triggerIds])),
+				);
+			});
 			/**
-			 * Deletes runs queued before the history cutoff once they are settled. An after-hook run whose job is
-			 * gone is settled too: a crash on its last attempt leaves it running.
+			 * Deletes runs queued before the history cutoff once they are settled. A run whose job or active
+			 * workflow execution is gone is settled too: a crash can leave it running.
 			 */
 			const deleteExpired = Effect.fn("ScriptRunRepository.deleteExpired")(function* (input: {
 				now: Date;
@@ -228,6 +277,10 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 							and(
 								eq(table.kind, "after-hook"),
 								sql`not exists (select 1 from ${job} where ${job.id} = ${table.id})`,
+							),
+							and(
+								eq(table.kind, "workflow"),
+								sql`not exists (select 1 from ${workflowExecution} where ${workflowExecution.executionId} = ${table.id} and ${workflowExecution.status} = 'active')`,
 							),
 						),
 					);
@@ -250,8 +303,10 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 				record,
 				findById,
 				insertQueued,
+				startWorkflow,
 				listByTrigger,
 				deleteExpired,
+				finishWorkflow,
 				clearHistoryPayloads,
 				clearExpiredScriptPins,
 			};

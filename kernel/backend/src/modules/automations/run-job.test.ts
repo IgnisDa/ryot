@@ -1,11 +1,9 @@
 import { expect } from "bun:test";
 
-import type { SandboxFailureKind } from "@ryot-app/contract/errors";
 import {
 	AutomationPluginAfterRun,
 	AutomationTrigger,
 } from "@ryot-app/contract/modules/automations/lifecycle";
-import { SANDBOX_FAILURE_KINDS } from "@ryot-app/contract/modules/scripts/wire";
 import {
 	AutomationHookSlug,
 	AutomationRunId,
@@ -22,7 +20,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
 import { triggerFixture } from "./lifecycle.test-support";
-import { classifyAutomationSandboxError, prepareAutomationInvocation } from "./run-job-live";
+import { prepareAutomationInvocation } from "./run-job-live";
 
 const trigger = triggerFixture();
 const accountUserId = UserId.make("owner");
@@ -348,29 +346,3 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-const classify = (kind: SandboxFailureKind) =>
-	classifyAutomationSandboxError({ kind, phase: "execute", message: "failed" });
-
-it("classifies an operation rejection raised by an automation script as a business failure", () => {
-	expect(
-		classifyAutomationSandboxError({
-			phase: "execute",
-			message: "Not allowed",
-			kind: "script-failure",
-			data: { code: "operation-rejected", reason: { namespace: "test", key: "test.declined" } },
-		}),
-	).toBe("business-failure");
-});
-
-it("maps every sandbox failure kind onto its automation failure kind", () => {
-	expect(classify("timeout")).toBe("sandbox-timeout");
-	expect(classify("infrastructure")).toBe("sandbox-infrastructure");
-	expect(classify("resource-unavailable")).toBe("resource-unavailable");
-	expect(classify("invalid-input")).toBe("invalid-input");
-	expect(classify("invalid-output")).toBe("invalid-output");
-	expect(classify("missing-artifact")).toBe("missing-artifact");
-	expect(classify("external-uncertain")).toBe("external-uncertain-outcome");
-	expect(classify("script-failure")).toBe("business-failure");
-	expect(SANDBOX_FAILURE_KINDS.map(classify)).toHaveLength(SANDBOX_FAILURE_KINDS.length);
-});

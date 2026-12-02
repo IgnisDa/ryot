@@ -273,7 +273,10 @@ diagnostics belong only to explicit author/admin/test surfaces; unexpected cause
 The [garbage collector](../garbage-collection/README.md) uses persisted liveness under the ingestion
 fence. Current revisions, source-zero scripts, active workflows, and retained automation pins protect
 their artifacts. Completion/cancellation releases workflow references. Pruning deletes unreferenced
-database rows transactionally, not compiled caches/files.
+database rows transactionally, not compiled caches/files. Every `ScriptExecutionWorkflow` execution,
+children and activities included, has a `workflow` row in the `script_run` history: pinning records
+it running, and releasing its reference settles it with its output or error and the logs and timing of
+its last replay. The row expires as it is queued, so it never extends artifact retention.
 
 Pinning a workflow (`SandboxWorkflowPinning.establish`) runs no script: it admits the account,
 resolves the exact pin and registers the workflow reference. It joins the caller's active transaction,

@@ -31,6 +31,7 @@ import { user } from "#schema/tables/auth";
 import { makeAppConfigLayer, testExecutionId, workflowEngineTestLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
+import { recordedScriptRunsLayer } from "../history/repository.test-support";
 import { SandboxDurableHostDispatcher } from "../host/durable-dispatcher";
 import { SandboxPluginScriptResolver } from "../registry/plugin-script-resolver";
 import { SandboxRepository } from "../registry/repository";
@@ -232,6 +233,7 @@ export const realSandboxLayer = (
 					registerInTransaction: () => Effect.succeed({ status: "registered" as const }),
 				}),
 				scriptChanges,
+				recordedScriptRunsLayer,
 			);
 			const execution = implementWorkflow(ScriptExecutionWorkflow, runScriptExecutionWorkflow).pipe(
 				Layer.provideMerge(artifacts),

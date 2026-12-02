@@ -1,6 +1,10 @@
-import type { ScriptRun } from "@ryot-app/contract/modules/automations/lifecycle";
+import type { SandboxFailureKind, SandboxRunError } from "@ryot-app/contract/errors";
+import type {
+	AutomationFailureKind,
+	ScriptRun,
+} from "@ryot-app/contract/modules/automations/lifecycle";
 import { ScriptRunLog } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { JsonValue } from "@ryot-app/contract/schema/json";
 import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
 import { makeSandboxObservabilityCollector } from "@ryot-app/sandbox/host/observability";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
@@ -17,9 +21,41 @@ export type ScriptRunOutcome = Pick<
 	"logs" | "error" | "output" | "timing" | "failureKind"
 >;
 
+const SCRIPT_RUN_FAILURE_KINDS: Record<SandboxFailureKind, AutomationFailureKind> = {
+	timeout: "sandbox-timeout",
+	"invalid-input": "invalid-input",
+	"invalid-output": "invalid-output",
+	"script-failure": "business-failure",
+	"missing-artifact": "missing-artifact",
+	infrastructure: "sandbox-infrastructure",
+	"resource-unavailable": "resource-unavailable",
+	"external-uncertain": "external-uncertain-outcome",
+};
+
+export const scriptRunFailureKind = (kind: SandboxFailureKind) => SCRIPT_RUN_FAILURE_KINDS[kind];
+
+/** A sandbox failure as a run records it: its failure kind, and the boundary reason's code if it has one. */
+export const scriptRunFailure = (error: Pick<SandboxRunError, "data" | "kind" | "message">) => {
+	const failureKind = scriptRunFailureKind(error.kind);
+	return { failureKind, error: { message: error.message, code: error.data?.code ?? failureKind } };
+};
+
+/** A finished sandbox call as a run records it. */
+export const sandboxScriptRunOutcome = (result: {
+	readonly value: unknown;
+	readonly logs: ReadonlyArray<string>;
+	readonly timing?: undefined | ScriptRun["timing"];
+	readonly error: null | Pick<SandboxRunError, "data" | "kind" | "message">;
+}): ScriptRunOutcome => ({
+	timing: result.timing ?? null,
+	output: Schema.is(JsonValue)(result.value) ? result.value : null,
+	logs: result.logs.map((message) => ({ message, level: "info" as const })),
+	...(result.error === null ? { error: null, failureKind: null } : scriptRunFailure(result.error)),
+});
+
 const historyBytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value), "utf8");
 
-const boundOutput = (output: JsonValue | null): JsonValue | null => {
+const boundOutput = (output: null | JsonValue): null | JsonValue => {
 	const serialized = stableStringify(output);
 	if (utf8ByteLength(serialized) <= SCRIPT_RUN_HISTORY_BYTES) {
 		return output;

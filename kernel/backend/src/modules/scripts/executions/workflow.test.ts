@@ -50,6 +50,7 @@ import {
 	type WorkflowEngineOverrides,
 } from "#testing/effect";
 
+import { RecordedScriptRuns, recordedScriptRunsLayer } from "../history/repository.test-support";
 import { SandboxDurableHostDispatcher } from "../host/durable-dispatcher";
 import { KernelWorkflowReferences } from "../registry/kernel-workflow-references";
 import { SandboxPluginScriptResolver } from "../registry/plugin-script-resolver";
@@ -157,6 +158,7 @@ const recordingLayer = <A, E, R, R2>(build: Effect.Effect<Layer.Layer<A, E, R>, 
 	Layer.unwrap(build).pipe(
 		Layer.provideMerge(recordedChangesLayer),
 		Layer.provideMerge(workflowTestCallsLayer),
+		Layer.provideMerge(recordedScriptRunsLayer),
 	);
 
 const activityEngineLayer = (executionId: string, overrides?: WorkflowEngineOverrides) =>
@@ -381,6 +383,7 @@ layer(
 
 const controlledWorkflowDependencies = Layer.mergeAll(
 	mutationAdmissionTestLayer,
+	recordedScriptRunsLayer,
 	Layer.mock(ExecutionFileStore)({ retain: () => Effect.void, release: () => Effect.void }),
 	Layer.mock(SandboxPluginScriptResolver)({ findActiveScriptById: () => Effect.die("unused") }),
 	unusedKernelWorkflowReferencesLayer,
@@ -1357,6 +1360,33 @@ for (const code of ["package-identity-conflict", "installation-unavailable"] as 
 									cachedEntry(inlineFirst),
 									{ request: inlineSecond, value: { value: "written", state: "success" } },
 								],
+							]);
+							expect(yield* yield* RecordedScriptRuns).toEqual([
+								{
+									type: "start",
+									run: {
+										id: executionId,
+										scriptSlug: "inline",
+										pluginId: pluginRevision.id,
+										sandboxScriptId: inlineScriptId,
+										scriptContentHash: "inline-hash",
+										pluginRevisionId: pluginRevision.revisionId,
+										executionUserId: retainedUserSubject.userId,
+										pluginConfigRevisionId: pluginRevision.configRevisionId,
+									},
+								},
+								{
+									type: "finish",
+									id: executionId,
+									status: "failed",
+									outcome: {
+										logs: [],
+										timing: null,
+										output: null,
+										error: { code, message: failure.message },
+										failureKind: mode === "execution" ? "resource-unavailable" : "business-failure",
+									},
+								},
 							]);
 						}),
 					testTimeout,

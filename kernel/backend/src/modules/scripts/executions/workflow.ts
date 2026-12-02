@@ -30,7 +30,7 @@ import { SANDBOX_LIMITS, sandboxWorkflowJournalByteError } from "@ryot-app/sandb
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
-import { Cause, Context, Duration, Effect, Exit, Layer, Option, Schema } from "effect";
+import { Cause, Context, DateTime, Duration, Effect, Exit, Layer, Option, Schema } from "effect";
 import { DurableClock, DurableDeferred, Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -39,6 +39,8 @@ import { AccountAdmission } from "#modules/mutations/account-admission";
 import { admitWorkflow, dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { isDeclaredExecutableCall } from "#modules/scripts/authorization/executable-dependencies";
 import { samePluginPin, ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
+import { sandboxScriptRunOutcome, type ScriptRunOutcome } from "#modules/scripts/history/outcome";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { sandboxStartedAt } from "#modules/scripts/host/execution-context";
 import type {
 	SandboxHttpProgress,
@@ -862,22 +864,74 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 			const { principal } = yield* pinning.establish(payload, executionId);
 			const artifacts = yield* ExecutionFileStore;
 			yield* artifacts.retain(artifactOwnerOf(payload, executionId), executionId);
+			yield* (yield* ScriptRunRepository).startWorkflow(
+				{
+					id: executionId,
+					scriptSlug: principal.scriptSlug,
+					sandboxScriptId: principal.scriptId,
+					scriptContentHash: principal.contentHash,
+					pluginId: principal.pluginRevision?.id ?? null,
+					executionUserId: pinningOwnership(payload).userId,
+					pluginRevisionId: principal.pluginRevision?.revisionId ?? null,
+					pluginConfigRevisionId: principal.pluginRevision?.configRevisionId ?? null,
+				},
+				yield* DateTime.nowAsDate,
+			);
 			return { startedAt, principal };
 		}).pipe(Effect.mapError(rethrowSandboxFailure("infrastructure"))),
 	});
 
-	const releaseReference = makeActivity({
-		error: SandboxRunError,
-		name: "release-sandbox-workflow-reference",
-		execute: Effect.gen(function* () {
-			const artifacts = yield* ExecutionFileStore;
-			yield* artifacts.release(artifactOwnerOf(payload, executionId), executionId);
-			if (pin.principal.pluginRevision) {
-				const references = yield* SandboxWorkflowReferenceRepository;
-				yield* references.release(executionId);
-			}
-		}).pipe(Effect.mapError(rethrowSandboxFailure("infrastructure"))),
-	});
+	const releaseReference = (settlement: {
+		readonly outcome: ScriptRunOutcome;
+		readonly status: "failed" | "succeeded";
+	}) =>
+		makeActivity({
+			error: SandboxRunError,
+			name: "release-sandbox-workflow-reference",
+			execute: Effect.gen(function* () {
+				const artifacts = yield* ExecutionFileStore;
+				yield* artifacts.release(artifactOwnerOf(payload, executionId), executionId);
+				if (pin.principal.pluginRevision) {
+					const references = yield* SandboxWorkflowReferenceRepository;
+					yield* references.release(executionId);
+				}
+				yield* (yield* ScriptRunRepository).finishWorkflow(
+					executionId,
+					settlement.status,
+					settlement.outcome,
+					yield* DateTime.nowAsDate,
+				);
+			}).pipe(Effect.mapError(rethrowSandboxFailure("infrastructure"))),
+		});
+	// The replay that ended the run supplies its logs and timing; a run that ends before any replay has none.
+	let ended: undefined | SandboxReplayResult;
+	const runOutcome = (
+		value: unknown,
+		error: null | Pick<SandboxRunError, "data" | "kind" | "message">,
+	) => sandboxScriptRunOutcome({ value, error, timing: ended?.timing, logs: ended?.logs ?? [] });
+	const settleOutput = (output: unknown) => {
+		if (payload.resultMode === "execution" && Schema.is(SandboxExecutionResultSchema)(output)) {
+			return {
+				outcome: runOutcome(output.value, output.error),
+				status: output.error === null ? ("succeeded" as const) : ("failed" as const),
+			};
+		}
+		return { status: "succeeded" as const, outcome: runOutcome(output, null) };
+	};
+	const settleFailure = <E>(cause: Cause.Cause<E>) => {
+		const error = Option.getOrElse(
+			Option.filter(
+				Cause.findErrorOption(cause),
+				(failure): failure is E & SandboxRunError => failure instanceof SandboxRunError,
+			),
+			() =>
+				new SandboxRunError({
+					kind: "infrastructure",
+					message: unknownToMessage(Cause.squash(cause)),
+				}),
+		);
+		return { status: "failed" as const, outcome: runOutcome(null, error) };
+	};
 
 	const replayKind = sandboxMetricKind(pin.principal.metadata);
 	const originalInstance = yield* WorkflowInstance;
@@ -986,6 +1040,7 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 			});
 		});
 		for (let step = 0; journal.entries.length <= SANDBOX_WORKFLOW_MAX_STEPS; step += 1) {
+			ended = undefined;
 			const replay = yield* processReplay({
 				lane: payload.lane,
 				context: payload.input,
@@ -998,6 +1053,7 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 				executionId: `${currentExecutionId}-replay-${step}`,
 				...(stepPayload.grants ? { grants: stepPayload.grants } : {}),
 			});
+			ended = replay;
 			if (replay.error) {
 				yield* recordObservedReplay(replay, step, "failed");
 				return yield* failReplay(
@@ -1138,12 +1194,12 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 				: Effect.fail(error),
 		),
 		Effect.matchCauseEffect({
-			onSuccess: (output) => releaseReference.pipe(Effect.as(output)),
+			onSuccess: (output) => releaseReference(settleOutput(output)).pipe(Effect.as(output)),
 			onFailure: (cause) =>
 				Effect.flatMap(WorkflowInstance, (instance) =>
 					instance.suspended && Cause.hasInterruptsOnly(cause)
 						? Effect.failCause(cause)
-						: releaseReference.pipe(Effect.andThen(Effect.failCause(cause))),
+						: releaseReference(settleFailure(cause)).pipe(Effect.andThen(Effect.failCause(cause))),
 				),
 		}),
 	);

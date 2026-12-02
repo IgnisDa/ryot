@@ -44,6 +44,8 @@ import { implementWorkflow } from "#platform/workflow/scope";
 import { fakeDatabaseSession, workflowAccountsTestService } from "#testing/effect";
 import { postgresWorkflowEngineTestLayer } from "#testing/workflow-engine";
 
+import { ScriptRunRepository } from "../history/repository";
+import type { RecordedScriptRunCall } from "../history/repository.test-support";
 import { SandboxDurableHostDispatcher } from "../host/durable-dispatcher";
 import type { ScriptInlineProgress } from "../host/http-progress";
 import { httpProgressPhases } from "../host/http-progress.test-support";
@@ -137,6 +139,7 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 	const dispatches: number[] = [];
 	const mutations: number[] = [];
 	const committed: ScriptChangesInput[] = [];
+	const scriptRuns: RecordedScriptRunCall[] = [];
 	const interrupted: string[] = [];
 	const reads: string[] = [];
 	const replays: string[] = [];
@@ -208,6 +211,16 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 		}),
 		Layer.mock(ExecutionFileStore)({ retain: () => Effect.void, release: () => Effect.void }),
 		Layer.mock(SandboxWorkflowReferenceRepository)({ release: () => Effect.die("unused") }),
+		Layer.mock(ScriptRunRepository)({
+			startWorkflow: (run) =>
+				Effect.sync(() => {
+					scriptRuns.push({ run, type: "start" });
+				}),
+			finishWorkflow: (id, status, outcome) =>
+				Effect.sync(() => {
+					scriptRuns.push({ id, status, outcome, type: "finish" });
+				}),
+		}),
 		harnessOptions.dispatcher
 			? Layer.succeed(SandboxDurableHostDispatcher, harnessOptions.dispatcher)
 			: Layer.mock(SandboxDurableHostDispatcher)({ dispatch: () => Effect.die("unused") }),
@@ -401,6 +414,7 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 		journals,
 		committed,
 		mutations,
+		scriptRuns,
 		activities,
 		dispatches,
 		interrupted,
@@ -459,6 +473,19 @@ it.effect.each(invalidInlineProgressCases)(
 			expect(h.clockSchedules).toEqual([]);
 			expect(h.dispatches).toEqual([]);
 			expect(h.slots.size).toBe(0);
+			expect(h.scriptRuns.map(({ type }) => type)).toEqual(["start", "finish"]);
+			expect(h.scriptRuns[1]).toMatchObject({
+				id: executionId,
+				status: "failed",
+				outcome: {
+					output: null,
+					failureKind: "business-failure",
+					error: {
+						code: "business-failure",
+						message: "Sandbox inline progress does not match the pending replay",
+					},
+				},
+			});
 		}),
 	testTimeout,
 );
@@ -513,10 +540,33 @@ it.effect(
 			expect(first._tag).toBe("Suspended");
 			expect(h.dispatches).toEqual([0, 1]);
 			expect([...h.slots.keys()]).toEqual(["checkpoint-0/sandbox-request-0"]);
+			expect(h.scriptRuns).toEqual([
+				{
+					type: "start",
+					run: {
+						pluginId: null,
+						id: executionId,
+						executionUserId: null,
+						pluginRevisionId: null,
+						sandboxScriptId: scriptId,
+						pluginConfigRevisionId: null,
+						scriptSlug: "workflow.checkpoint",
+						scriptContentHash: "checkpoint-content",
+					},
+				},
+			]);
 			h.state.blocked = false;
 			const resumed = yield* h.fresh().body;
 			assert(resumed._tag === "Complete");
 			expect(yield* resumed.exit).toBe("done");
+			expect(h.scriptRuns.slice(1)).toEqual([
+				{
+					type: "finish",
+					id: executionId,
+					status: "succeeded",
+					outcome: { logs: [], error: null, timing: null, output: "done", failureKind: null },
+				},
+			]);
 			expect(h.dispatches).toEqual([0, 1, 1]);
 			expect(h.mutations).toEqual([0, 1]);
 			expect(h.journals.at(-1)?.map(({ request }) => request.index)).toEqual([0, 1]);

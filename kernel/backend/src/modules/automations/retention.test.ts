@@ -50,6 +50,19 @@ const run = (input: {
 	startedAt: input.status === "running" ? input.queuedAt : null,
 });
 
+const workflowRun = (id: string, status: "running" | "succeeded") => ({
+	id,
+	status,
+	queuedAt: old,
+	startedAt: old,
+	artifactsExpireAt: old,
+	kind: "workflow" as const,
+	scriptContentHash: "hash",
+	scriptSlug: "kernel.fixture",
+	finishedAt: status === "running" ? null : old,
+	sandboxScriptId: status === "running" ? "kernel-script" : null,
+});
+
 type Collection = NonNullable<Parameters<ScriptGarbageCollector["Service"]["collect"]>[0]>;
 
 class ScriptCollections extends Context.Service<
@@ -229,6 +242,52 @@ describe("AutomationRetention", () => {
 								{ id: "queued", payloadPrunedAt: null },
 								{ id: "shared", payloadPrunedAt: now },
 								{ id: "unexpired", payloadPrunedAt: null },
+							]);
+						}),
+					);
+				}),
+			testTimeout,
+		);
+	});
+	layer(retentionLayer)((test) => {
+		test.effect(
+			"deletes a settled or orphaned workflow run and keeps one whose execution is active",
+			() =>
+				Effect.gen(function* () {
+					yield* (yield* DatabaseSession).run((db) =>
+						Effect.gen(function* () {
+							yield* db
+								.insert(tables.sandboxScript)
+								.values({
+									name: "Kernel",
+									source: "source",
+									id: "kernel-script",
+									contentHash: "hash",
+									compiledCode: "code",
+									slug: "kernel.fixture",
+									metadata: { kind: "workflow", runtimeImports: [] },
+								});
+							yield* db
+								.insert(tables.scriptRun)
+								.values([
+									workflowRun("live-workflow", "running"),
+									workflowRun("orphaned-workflow", "running"),
+									workflowRun("settled-workflow", "succeeded"),
+								]);
+							yield* db
+								.insert(tables.workflowExecution)
+								.values({
+									status: "active",
+									executionId: "live-workflow",
+									rootExecutionId: "live-workflow",
+									workflowName: "ScriptExecutionWorkflow",
+									rootWorkflowName: "ScriptExecutionWorkflow",
+								});
+							expect(yield* (yield* AutomationRetention).runBatch(now, 10)).toMatchObject({
+								deletedRuns: 2,
+							});
+							expect(yield* db.select({ id: tables.scriptRun.id }).from(tables.scriptRun)).toEqual([
+								{ id: "live-workflow" },
 							]);
 						}),
 					);

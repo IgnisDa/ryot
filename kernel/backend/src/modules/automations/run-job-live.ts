@@ -1,7 +1,6 @@
-import type { DbError, SandboxFailureKind } from "@ryot-app/contract/errors";
+import type { DbError } from "@ryot-app/contract/errors";
 import {
 	AutomationAfterPayload,
-	type AutomationFailureKind,
 	AutomationInput,
 	type AutomationRun,
 	type AutomationTrigger,
@@ -25,7 +24,7 @@ import {
 	SandboxScriptId,
 	type UserId,
 } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { eq } from "drizzle-orm";
@@ -39,13 +38,16 @@ import {
 	type ScriptCallResult,
 	ScriptCalls,
 } from "#modules/scripts/executions/calls";
-import type { StampedSandboxExecutionError } from "#modules/scripts/executions/result";
 import {
 	ScriptChanges,
 	scriptChangesFailure,
 	type ScriptChangesRejected,
 } from "#modules/scripts/executions/script-changes";
-import type { ScriptRunOutcome } from "#modules/scripts/history/outcome";
+import {
+	sandboxScriptRunOutcome,
+	scriptRunFailureKind,
+	type ScriptRunOutcome,
+} from "#modules/scripts/history/outcome";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
@@ -442,21 +444,6 @@ export const AutomationRunOperationsLive = Layer.effect(
 	}),
 );
 
-const AUTOMATION_FAILURE_KINDS: Record<SandboxFailureKind, AutomationFailureKind> = {
-	timeout: "sandbox-timeout",
-	"invalid-input": "invalid-input",
-	"invalid-output": "invalid-output",
-	"script-failure": "business-failure",
-	"missing-artifact": "missing-artifact",
-	infrastructure: "sandbox-infrastructure",
-	"resource-unavailable": "resource-unavailable",
-	"external-uncertain": "external-uncertain-outcome",
-};
-
-export const classifyAutomationSandboxError = (
-	error: StampedSandboxExecutionError,
-): AutomationFailureKind => AUTOMATION_FAILURE_KINDS[error.kind];
-
 const rejectedChangesSettlement = (
 	settlement: AutomationRunSettlement,
 	error: ScriptChangesRejected,
@@ -467,7 +454,7 @@ const rejectedChangesSettlement = (
 		runId: settlement.runId,
 		outcome: {
 			...settlement.outcome,
-			failureKind: AUTOMATION_FAILURE_KINDS[failure.kind],
+			failureKind: scriptRunFailureKind(failure.kind),
 			error: { code: failure.code, message: failure.message },
 		},
 	};
@@ -480,23 +467,6 @@ const preparationOutcome = (error: AutomationPreparationError): ScriptRunOutcome
 	failureKind: error.kind,
 	error: { message: error.message, code: error.data?.code ?? error.kind },
 });
-
-const sandboxOutcome = (result: ScriptCallResult<ChangesOutput>): ScriptRunOutcome => {
-	const common = {
-		timing: result.timing ?? null,
-		output: Schema.is(JsonValue)(result.value) ? result.value : null,
-		logs: result.logs.map((message) => ({ message, level: "info" as const })),
-	};
-	if (result.error === null) {
-		return { ...common, error: null, failureKind: null };
-	}
-	const failureKind = classifyAutomationSandboxError(result.error);
-	return {
-		...common,
-		failureKind,
-		error: { message: result.error.message, code: result.error.data?.code ?? failureKind },
-	};
-};
 
 /**
  * Runs one attempt of an after-hook run. A retryable failure on an attempt the job may repeat queues the run
@@ -526,7 +496,7 @@ export const runScriptRunJob = Effect.fn("ScriptRunJob")(function* (
 		...prepared,
 		executionId: `${automationRunExecutionId(payload.runId)}-attempt-${job.attempt}`,
 	});
-	const outcome = sandboxOutcome(result);
+	const outcome = sandboxScriptRunOutcome(result);
 	if (result.error !== null) {
 		if (
 			outcome.failureKind !== null &&
