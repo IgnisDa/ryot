@@ -436,11 +436,7 @@ describe("isolated deployment-global sandbox HTTP rate limiting", () => {
 				"pending",
 			);
 			expect(requestTimestamps).toHaveLength(1);
-			const pressure = yield* clientB.adminCall((c) =>
-				c.testSupport.sampleOperationalPressure({
-					payload: { executionIds: [secondJob.executionId] },
-				}),
-			);
+			const pressure = yield* clientB.adminCall((c) => c.testSupport.sampleOperationalPressure());
 			expect(pressure.sandbox.activeExecutions).toBe(0);
 
 			yield* stopTestProcess(apiProcessB);

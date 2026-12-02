@@ -30,9 +30,7 @@ import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { it, layer } from "@voila.dev/effect-bun-test";
-import type { SQL } from "drizzle-orm";
-import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
-import { Context, Deferred, Effect, type Exit, Layer, Metric, Ref, Schema, Stream } from "effect";
+import { Context, Deferred, Effect, type Exit, Layer, Ref, Schema, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
@@ -43,18 +41,14 @@ import {
 	emptyScriptsDigest,
 	makeUserPrincipal,
 } from "#modules/scripts/authorization/principal.test-support";
-import { appendWorkflowJournal } from "#modules/scripts/replay/journal";
-import { inspectSandboxJournal, pinSandboxJournal } from "#modules/scripts/replay/journal-store";
 import { DatabaseSession } from "#platform/db/session";
 import { makeActivity } from "#platform/workflow/scope";
-import { sandboxJournalEntry } from "#schema/tables/sandbox-journal";
 import {
 	makeWorkflowActivityEngine,
 	makeWorkflowEngine,
 	testExecutionId,
 	type WorkflowEngineOverrides,
 } from "#testing/effect";
-import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { SandboxDurableHostDispatcher } from "../host/durable-dispatcher";
 import { KernelWorkflowReferences } from "../registry/kernel-workflow-references";
@@ -70,12 +64,7 @@ import {
 	scriptRepositoryLayer,
 	unusedKernelWorkflowReferencesLayer,
 } from "./fixtures.test-support";
-import {
-	executeSandboxExecution,
-	type SandboxExecutionQueuePayload,
-	SandboxProjectionMissing,
-	type SandboxReplayResult,
-} from "./queues";
+import { executeSandboxReplay, type SandboxReplayInput, type SandboxReplayResult } from "./replay";
 import { ScriptChanges } from "./script-changes";
 import {
 	performSandboxWorkflowChild,
@@ -390,81 +379,6 @@ layer(
 	);
 });
 
-type JournalFields = Parameters<EffectPgDatabase["select"]>[0];
-
-/**
- * The admission fake, except that the sandbox journal lives in a migrated database and each append is recorded as
- * `index:count`.
- */
-const journalDatabaseLayer = Layer.effect(
-	DatabaseSession,
-	Effect.gen(function* () {
-		const fake = Context.get(yield* Layer.build(mutationAdmissionTestLayer), DatabaseSession);
-		const real = Context.get(
-			yield* Layer.build(isolatedDatabaseLayer("sandbox_workflow")),
-			DatabaseSession,
-		);
-		const calls = yield* WorkflowTestCalls;
-		const journalSelect = (fields: JournalFields) => (table: typeof sandboxJournalEntry) => ({
-			where: (condition: SQL | undefined) =>
-				Object.assign(
-					real.run((db) => db.select(fields).from(table).where(condition)),
-					{
-						orderBy: (...order: ReadonlyArray<SQL>) =>
-							real.run((db) =>
-								db
-									.select(fields)
-									.from(table)
-									.where(condition)
-									.orderBy(...order),
-							),
-					},
-				),
-		});
-		const journalInsert = {
-			values: (rows: ReadonlyArray<typeof sandboxJournalEntry.$inferInsert>) => ({
-				onConflictDoNothing: () =>
-					calls.record("appends", `${rows[0]?.entryIndex}:${rows.length}`).pipe(
-						Effect.andThen(
-							real.run((db) =>
-								db
-									.insert(sandboxJournalEntry)
-									.values([...rows])
-									.onConflictDoNothing(),
-							),
-						),
-					),
-			}),
-		};
-		return {
-			...fake,
-			run: (statement) =>
-				fake.run((db) =>
-					statement(
-						new Proxy(db, {
-							get: (target, property, receiver) => {
-								if (property === "select") {
-									return (fields: JournalFields) => ({
-										from: (table: typeof sandboxJournalEntry) =>
-											table === sandboxJournalEntry
-												? journalSelect(fields)(table)
-												: target.select(fields).from(table),
-									});
-								}
-								if (property === "insert") {
-									return (table: typeof sandboxJournalEntry) =>
-										table === sandboxJournalEntry ? journalInsert : target.insert(table);
-								}
-								const value: unknown = Reflect.get(target, property, receiver);
-								return value;
-							},
-						}),
-					),
-				),
-		};
-	}),
-);
-
 const controlledWorkflowDependencies = Layer.mergeAll(
 	mutationAdmissionTestLayer,
 	Layer.mock(ExecutionFileStore)({ retain: () => Effect.void, release: () => Effect.void }),
@@ -554,7 +468,7 @@ const hotSwapLayer = recordingLayer(
 		);
 		const artifactsLayer = compiledArtifactsLayer(repositoryLayer);
 		return Layer.mergeAll(
-			journalDatabaseLayer,
+			mutationAdmissionTestLayer,
 			activityEngineLayer(hotSwapExecutionId),
 			Layer.mock(ExecutionFileStore)({ retain: () => Effect.void, release: () => Effect.void }),
 			artifactsLayer,
@@ -656,7 +570,7 @@ layer(withWorkflowPinning(hotSwapLayer))("hot-swapped workflow script", (test) =
 					payload,
 					executionId,
 					(executionPayload) =>
-						executeSandboxExecution(executionPayload).pipe(
+						executeSandboxReplay(executionPayload).pipe(
 							Effect.mapError(
 								(error) =>
 									new SandboxRunError({ kind: "script-failure", message: unknownToMessage(error) }),
@@ -902,7 +816,7 @@ layer(
 				resolutionMode: "exact" as const,
 				subject: { type: "user" as const, userId: UserId.make("interrupted-user") },
 			};
-			const processReplay = (sandboxPayload: SandboxExecutionQueuePayload) =>
+			const processReplay = (sandboxPayload: SandboxReplayInput) =>
 				Effect.succeed({
 					logs: [],
 					inline: [],
@@ -1273,7 +1187,7 @@ const inlineWorkflowLayer = (executionId: string, principal?: ScriptExecutionPri
 			Effect.gen(function* () {
 				const calls = yield* WorkflowTestCalls;
 				return Layer.mergeAll(
-					journalDatabaseLayer,
+					mutationAdmissionTestLayer,
 					Layer.mock(ExecutionFileStore)({
 						retain: () => calls.record("artifact-retained", executionId),
 						release: () => calls.record("artifact-released", executionId),
@@ -1346,20 +1260,11 @@ const firstInlineReplay = {
 	inline: [cachedEntry(inlineFirst)],
 	value: { journalLength: 0, state: "pending" as const, requests: [inlineFirst, inlineSecond] },
 };
-const projectionMissingReplay = Effect.fail(new SandboxProjectionMissing());
-const findReplayMetric = (outcome: string) =>
-	Effect.map(Metric.snapshot, (snapshots) =>
-		snapshots.find(
-			(snapshot) =>
-				snapshot.id === "ryot.sandbox.workflow_replays" &&
-				snapshot.attributes?.["outcome"] === outcome,
-		),
-	);
 const runInlineWorkflow = <R>(
 	executionId: string,
 	processReplay: (
-		payload: SandboxExecutionQueuePayload,
-	) => Effect.Effect<SandboxReplayResult, SandboxRunError | SandboxProjectionMissing, R>,
+		payload: SandboxReplayInput,
+	) => Effect.Effect<SandboxReplayResult, SandboxRunError, R>,
 ) =>
 	runScriptExecutionWorkflowBody(
 		{
@@ -1409,10 +1314,12 @@ for (const code of ["package-identity-conflict", "installation-unavailable"] as 
 								kind: "script-failure",
 								message: "Sandbox installation is unavailable",
 							});
-							const replay = (input: SandboxExecutionQueuePayload) =>
-								input.journalLength === 0
+							const replay = (input: SandboxReplayInput) =>
+								input.journal.length === 0
 									? Effect.succeed(firstInlineReplay)
-									: Effect.fail(failure);
+									: calls
+											.record("replay-journal", input.journal)
+											.pipe(Effect.andThen(Effect.fail(failure)));
 							const run = runScriptExecutionWorkflowBody(
 								{
 									input: {},
@@ -1445,14 +1352,11 @@ for (const code of ["package-identity-conflict", "installation-unavailable"] as 
 							expect(yield* calls.entries("references-retained")).toEqual([executionId]);
 							expect(yield* calls.entries("references-released")).toEqual([executionId]);
 							expect(yield* calls.entries("artifact-released")).toEqual([executionId]);
-							const session = yield* DatabaseSession;
-							const inspection = yield* inspectSandboxJournal(session, executionId, 2);
-							assert(inspection !== null);
-							expect(
-								yield* readPinnedJournal(pinSandboxJournal(session, executionId, inspection)),
-							).toEqual([
-								cachedEntry(inlineFirst),
-								{ request: inlineSecond, value: { value: "written", state: "success" } },
+							expect(yield* calls.entries("replay-journal")).toEqual([
+								[
+									cachedEntry(inlineFirst),
+									{ request: inlineSecond, value: { value: "written", state: "success" } },
+								],
 							]);
 						}),
 					testTimeout,
@@ -1650,13 +1554,7 @@ for (const envelopeCase of failedEnvelopeCases) {
 	}
 }
 
-const inlineIds = {
-	lost: testExecutionId("inline-lost"),
-	race: testExecutionId("inline-race"),
-	missing: testExecutionId("inline-missing"),
-	ordering: testExecutionId("inline-workflow"),
-	recurring: testExecutionId("inline-recurring"),
-};
+const inlineIds = { ordering: testExecutionId("inline-workflow") };
 
 layer(inlineWorkflowLayer(inlineIds.ordering))("inline workflow journal", (test) => {
 	test.effect(
@@ -1667,9 +1565,9 @@ layer(inlineWorkflowLayer(inlineIds.ordering))("inline workflow journal", (test)
 			return Effect.gen(function* () {
 				const calls = yield* WorkflowTestCalls;
 				const result = yield* runInlineWorkflow(inlineIds.ordering, (sandboxPayload) => {
-					replayJournalLengths.push(sandboxPayload.journalLength);
+					replayJournalLengths.push(sandboxPayload.journal.length);
 					return Effect.succeed(
-						sandboxPayload.journalLength === 0
+						sandboxPayload.journal.length === 0
 							? firstInlineReplay
 							: {
 									...replayBase,
@@ -1688,119 +1586,8 @@ layer(inlineWorkflowLayer(inlineIds.ordering))("inline workflow journal", (test)
 				expect(result).toEqual({ done: true });
 				expect(yield* calls.entries("dispatched")).toEqual([1]);
 				expect(replayJournalLengths).toEqual([0, 2]);
-				expect(yield* calls.entries("appends")).toEqual(["0:2"]);
 			});
 		},
-		testTimeout,
-	);
-});
-
-layer(inlineWorkflowLayer(inlineIds.race))("inline workflow journal", (test) => {
-	test.effect(
-		"loads the enqueued journal when an older activation re-appends a prefix",
-		() =>
-			Effect.gen(function* () {
-				const calls = yield* WorkflowTestCalls;
-				const session = yield* DatabaseSession;
-				yield* runInlineWorkflow(inlineIds.race, (sandboxPayload) => {
-					if (sandboxPayload.journalLength === 0) {
-						return Effect.succeed(firstInlineReplay);
-					}
-					return Effect.gen(function* () {
-						yield* appendWorkflowJournal(inlineIds.race, 0, [cachedEntry(inlineFirst)]);
-						const inspection = yield* inspectSandboxJournal(
-							session,
-							inlineIds.race,
-							sandboxPayload.journalLength,
-						);
-						assert(inspection !== null);
-						const loaded = yield* readPinnedJournal(
-							pinSandboxJournal(session, inlineIds.race, inspection),
-						);
-						yield* calls.record("loaded", loaded);
-						return {
-							...replayBase,
-							inline: [],
-							pendingInline: [],
-							value: {
-								output: null,
-								journalLength: 2,
-								state: "completed" as const,
-								requests: [inlineFirst, inlineSecond],
-							},
-						};
-					});
-				});
-
-				expect(yield* calls.entries("loaded")).toEqual([
-					[
-						cachedEntry(inlineFirst),
-						{ request: inlineSecond, value: { value: "written", state: "success" } },
-					],
-				]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(inlineWorkflowLayer(inlineIds.missing))("inline workflow journal", (test) => {
-	test.effect(
-		"re-appends the full journal and retries after the projection is lost",
-		() =>
-			Effect.gen(function* () {
-				const calls = yield* WorkflowTestCalls;
-				let lost = true;
-				const result = yield* runInlineWorkflow(inlineIds.missing, (sandboxPayload) => {
-					if (sandboxPayload.journalLength === 0) {
-						return Effect.succeed(firstInlineReplay);
-					}
-					if (lost) {
-						lost = false;
-						return projectionMissingReplay;
-					}
-					return Effect.succeed({
-						...replayBase,
-						inline: [],
-						pendingInline: [],
-						value: {
-							journalLength: 2,
-							output: { done: true },
-							state: "completed" as const,
-							requests: [inlineFirst, inlineSecond],
-						},
-					});
-				});
-				const replays = yield* findReplayMetric("missing");
-
-				expect(result).toEqual({ done: true });
-				expect(yield* calls.entries("appends")).toEqual(["0:2", "0:2"]);
-				expect(yield* calls.entries("dispatched")).toEqual([1]);
-				expect(replays?.state).toMatchObject({ count: 1 });
-			}).pipe(Effect.provideService(Metric.MetricRegistry, new Map())),
-		testTimeout,
-	);
-});
-
-layer(inlineWorkflowLayer(inlineIds.lost))("inline workflow journal", (test) => {
-	test.effect(
-		"fails with resource-unavailable after bounded projection rebuilds",
-		() =>
-			Effect.gen(function* () {
-				const calls = yield* WorkflowTestCalls;
-				let replays = 0;
-				const error = yield* Effect.flip(
-					runInlineWorkflow(inlineIds.lost, (sandboxPayload) => {
-						replays += 1;
-						return sandboxPayload.journalLength === 0
-							? Effect.succeed(firstInlineReplay)
-							: projectionMissingReplay;
-					}),
-				);
-
-				expect(error).toMatchObject({ kind: "resource-unavailable" });
-				expect(replays).toBe(4);
-				expect(yield* calls.entries("appends")).toEqual(["0:2", "0:2", "0:2"]);
-			}),
 		testTimeout,
 	);
 });
@@ -1969,7 +1756,7 @@ layer(
 							pendingInline: [],
 							status: "completed" as const,
 							value:
-								sandboxPayload.journalLength === 0
+								sandboxPayload.journal.length === 0
 									? { requests, journalLength: 0, state: "pending" as const }
 									: {
 											requests,
@@ -2222,55 +2009,6 @@ layer(
 						callerAuthority: { pluginRevision, scriptId: "parent-script" },
 					},
 				]);
-			}),
-		testTimeout,
-	);
-});
-
-const recurringRequests = (length: number) => [
-	inlineFirst,
-	inlineSecond,
-	...Array.from({ length: length - 1 }, (_, offset) =>
-		inlineCachedRequest(offset + 2, "setCachedValue"),
-	),
-];
-
-layer(inlineWorkflowLayer(inlineIds.recurring))("inline workflow journal", (test) => {
-	test.effect(
-		"counts only consecutive projection losses against the rebuild bound",
-		() =>
-			Effect.gen(function* () {
-				const outcomes = ["missing", "pending", "missing", "pending", "missing", "done"];
-				const result = yield* runInlineWorkflow(inlineIds.recurring, (sandboxPayload) => {
-					const length = sandboxPayload.journalLength;
-					const outcome = length === 0 ? "first" : outcomes.shift();
-					if (outcome === "first") {
-						return Effect.succeed(firstInlineReplay);
-					}
-					if (outcome === "missing") {
-						return projectionMissingReplay;
-					}
-					return Effect.succeed({
-						...replayBase,
-						inline: [],
-						pendingInline: [],
-						value:
-							outcome === "pending"
-								? {
-										journalLength: length,
-										state: "pending" as const,
-										requests: recurringRequests(length),
-									}
-								: {
-										journalLength: length,
-										output: { done: true },
-										state: "completed" as const,
-										requests: recurringRequests(length - 1),
-									},
-					});
-				});
-
-				expect(result).toEqual({ done: true });
 			}),
 		testTimeout,
 	);

@@ -25,8 +25,6 @@ import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { createPluginConfigEncryption } from "#platform/config/plugin-config-encryption";
-import type { DatabaseSession } from "#platform/db/session";
-import { fakeDatabaseSession } from "#testing/effect";
 
 import { OperationalGateRepository } from "./operational-gate-repository";
 import { OperationalGateService } from "./operational-gate-service";
@@ -101,7 +99,7 @@ class FakeWorkflowLoad extends Context.Service<
 	"@ryot-app/kernel-backend/modules/test-support/operational-gate-service.test/FakeWorkflowLoad",
 ) {}
 
-const workflowLoadLayer = (options: { database?: Layer.Layer<DatabaseSession> } = {}) =>
+const workflowLoadLayer = () =>
 	Layer.unwrap(
 		Effect.gen(function* () {
 			const enqueued = yield* Ref.make<ReadonlyArray<unknown>>([]);
@@ -135,7 +133,7 @@ const workflowLoadLayer = (options: { database?: Layer.Layer<DatabaseSession> } 
 							completeRecovery: () => Effect.die("unused"),
 							snapshot: () => ({ totalExecutions: 0, activeExecutions: 0, maxActiveExecutions: 0 }),
 						}),
-						options.database ?? mutationAdmissionTestLayer,
+						mutationAdmissionTestLayer,
 						pluginConfigEncryptionKey,
 						mockImports({ createManualRun: () => Effect.succeed(importRun) }),
 						Layer.succeed(OperationalGateRepository, { runningScope: () => Effect.succeed(scope) }),
@@ -229,44 +227,6 @@ layer(workflowLoadLayer())((test) => {
 						},
 					},
 				]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	workflowLoadLayer({
-		database: fakeDatabaseSession({
-			execute: () =>
-				Effect.succeed([{ deadlocks: 0, waiting_advisory_locks: 0, lock_waiting_connections: 0 }]),
-			select: () => ({
-				from: () => ({
-					where: () => ({
-						groupBy: () =>
-							Effect.succeed([
-								{ entries: 2, lastIndex: 1 },
-								{ entries: 3, lastIndex: 2 },
-								{ entries: 2, lastIndex: 3 },
-								{ entries: 1, lastIndex: 1 },
-							]),
-					}),
-				}),
-			}),
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"counts contiguous journal entries and detects holes",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* OperationalGateService;
-				const pressure = yield* service.samplePressure(["valid", "longest", "hole", "late"]);
-
-				expect(pressure.journal).toEqual({
-					projectionCount: 4,
-					projectionErrors: 2,
-					maxJournalEntries: 3,
-				});
 			}),
 		testTimeout,
 	);

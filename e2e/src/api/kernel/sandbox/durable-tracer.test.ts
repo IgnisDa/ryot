@@ -5,14 +5,11 @@ import { Effect } from "effect";
 import {
 	createAuthenticatedClient,
 	createRatedItem,
-	deleteSandboxReplayProjection,
 	enqueueSandboxScript,
 	installTestPluginBundle,
 	pollSandboxResult,
-	pollUntil,
 	ratedItemEntitySchema,
 	requireCompletedSandboxValue,
-	sampleOperationalPressure,
 	uninstallTestPlugin,
 } from "~/fixtures/kernel";
 import { requireArray, requireObjectRecord, requirePresent } from "~/support/assertions";
@@ -154,7 +151,7 @@ describe("universal durable sandbox tracer", () => {
 				plugin.scriptIds[scriptSlug],
 				"Durable tracer script was not installed",
 			);
-			const { jobId, executionId } = yield* enqueueSandboxScript(userId, {
+			const { jobId } = yield* enqueueSandboxScript(userId, {
 				scriptId,
 				lane: "interactive",
 				context: {
@@ -163,15 +160,6 @@ describe("universal durable sandbox tracer", () => {
 					failureUrl: `${http.url}/failure`,
 				},
 			});
-			yield* pollUntil(
-				"durable tracer journal projection",
-				sampleOperationalPressure([executionId]).pipe(
-					Effect.map((pressure) =>
-						pressure.journal.maxJournalEntries >= 7 ? pressure.journal.maxJournalEntries : null,
-					),
-				),
-			);
-			expect((yield* deleteSandboxReplayProjection(executionId)).deleted).toBe(true);
 			const value = requireObjectRecord(
 				requireCompletedSandboxValue(yield* pollSandboxResult(userId, jobId), "durable tracer"),
 				"Durable tracer result must be an object",

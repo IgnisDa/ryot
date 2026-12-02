@@ -25,7 +25,6 @@ import { SandboxCompiler } from "#modules/scripts/registry/compiler";
 import { Broadcast } from "#platform/broadcast";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
-import { JobHandlers, JobWorkerLive } from "#platform/jobs/worker";
 import { ServerRun } from "#platform/server-run";
 import { implementWorkflow } from "#platform/workflow/scope";
 import { user } from "#schema/tables/auth";
@@ -41,7 +40,6 @@ import {
 	compiledArtifactsLayer,
 	unusedKernelWorkflowReferencesLayer,
 } from "./fixtures.test-support";
-import { SandboxReplayJobsLive } from "./queues";
 import { ScriptChanges } from "./script-changes";
 import { ScriptExecutionService } from "./service";
 import {
@@ -236,13 +234,7 @@ export const realSandboxLayer = (
 				scriptChanges,
 			);
 			const execution = implementWorkflow(ScriptExecutionWorkflow, runScriptExecutionWorkflow).pipe(
-				Layer.provideMerge(
-					JobWorkerLive.pipe(
-						Layer.provideMerge(SandboxReplayJobsLive),
-						Layer.provideMerge(JobHandlers.layer),
-						Layer.provideMerge(artifacts),
-					),
-				),
+				Layer.provideMerge(artifacts),
 				Layer.provideMerge(
 					Layer.mergeAll(
 						dispatcher,

@@ -4,13 +4,11 @@ import { Deferred, Effect } from "effect";
 
 import {
 	createAuthenticatedClient,
-	deleteSandboxReplayProjection,
 	enqueueSandboxScript,
 	installTestPluginBundle,
 	pollSandboxResult,
 	pollUntil,
 	requireCompletedSandboxValue,
-	sampleOperationalPressure,
 	uninstallTestPlugin,
 } from "~/fixtures/kernel";
 import { requireArray, requireNumber } from "~/support/assertions";
@@ -95,19 +93,16 @@ describe("Youtubei durable tracer", () => {
 				uninstallTestPlugin,
 			);
 			const { userId } = yield* createAuthenticatedClient();
-			const { jobId, executionId } = yield* enqueueSandboxScript(userId, {
+			const { jobId } = yield* enqueueSandboxScript(userId, {
 				lane: "interactive",
 				scriptId: plugin.scriptIds[scriptSlug] ?? plugin.scriptId,
 				context: { firstUrl: `${http.url}/first`, secondUrl: `${http.url}/second` },
 			});
 
 			yield* pollUntil(
-				"Youtubei tracer first durable request",
-				sampleOperationalPressure([executionId]).pipe(
-					Effect.map((pressure) => (pressure.journal.maxJournalEntries >= 1 ? true : null)),
-				),
+				"Youtubei tracer checkpoint request",
+				Effect.sync(() => (http.requests.some(({ path }) => path === "/checkpoint") ? true : null)),
 			);
-			expect((yield* deleteSandboxReplayProjection(executionId)).deleted).toBe(true);
 			yield* Deferred.succeed(secondRequestReleased, undefined);
 
 			const value = requireArray(

@@ -1,6 +1,5 @@
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import type { Effect } from "effect";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { MiB, SANDBOX_LIMITS } from "../protocol/limits";
 
@@ -42,10 +41,17 @@ export const chunkSandboxJournalEntry = (text: string) => {
 	return { pin, chunks };
 };
 
-export type SandboxJournalFault = "failed" | "changed" | "missing";
-
 export type SandboxPinnedJournal = SandboxJournalInspection & {
-	readonly fault: () => undefined | SandboxJournalFault;
-	// Null once the projection is unavailable; `fault` then says why.
+	// A fresh copy, which the reader zeroes once it is sent; null outside the pinned entries.
 	readonly readChunk: (index: number, chunk: number) => Effect.Effect<null | Uint8Array>;
+};
+
+/** Pins journal entries the caller holds as JSON text. */
+export const memorySandboxJournal = (texts: ReadonlyArray<string>): SandboxPinnedJournal => {
+	const chunked = texts.map(chunkSandboxJournalEntry);
+	return {
+		entries: chunked.map(({ pin }) => pin),
+		bytes: chunked.reduce((sum, { pin }, index) => sum + pin[0] + (index === 0 ? 0 : 1), 2),
+		readChunk: (index, chunk) => Effect.sync(() => chunked[index]?.chunks[chunk]?.slice() ?? null),
+	};
 };

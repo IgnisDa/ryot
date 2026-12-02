@@ -6,7 +6,7 @@ import { Effect, Schema } from "effect";
 
 import { encodeJson } from "./host-call-args.test-support";
 import {
-	chunkSandboxJournalEntry,
+	memorySandboxJournal,
 	SANDBOX_JOURNAL_CHUNK_BYTES,
 	type SandboxPinnedJournal,
 } from "./pinned-journal";
@@ -19,22 +19,15 @@ const decodeEntry = (text: string) =>
 export const emptyPinnedJournal: SandboxPinnedJournal = {
 	bytes: 2,
 	entries: [],
-	fault: () => undefined,
 	readChunk: () => Effect.succeed(null),
 };
 
 export const memoryPinnedJournal = Effect.fnUntraced(function* (
 	entries: ReadonlyArray<WorkflowReplayJournalEntry>,
 ): Effect.fn.Return<SandboxPinnedJournal> {
-	const encoded = yield* Effect.forEach(entries, ({ value, request }) =>
-		Effect.map(encodeJson({ value, request }), chunkSandboxJournalEntry),
+	return memorySandboxJournal(
+		yield* Effect.forEach(entries, ({ value, request }) => encodeJson({ value, request })),
 	);
-	return {
-		fault: () => undefined,
-		entries: encoded.map(({ pin }) => pin),
-		bytes: encoded.reduce((sum, { pin }, index) => sum + pin[0] + (index === 0 ? 0 : 1), 2),
-		readChunk: (index, chunk) => Effect.sync(() => encoded[index]?.chunks[chunk]?.slice() ?? null),
-	};
 });
 
 export const readPinnedJournal = Effect.fnUntraced(function* (journal: SandboxPinnedJournal) {

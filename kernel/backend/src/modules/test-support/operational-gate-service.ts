@@ -7,7 +7,7 @@ import { AutomationExecutionId, type ImportRunId } from "@ryot-app/contract/sche
 import { IsoUtcString } from "@ryot-app/contract/schema/utils";
 import { SandboxSidecarSupervisor } from "@ryot-app/sandbox/host/supervisor";
 import { sandboxContextError } from "@ryot-app/sandbox/protocol/limits";
-import { inArray, or, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 
 import { IngestionExecution } from "#modules/imports/execution-service";
@@ -17,7 +17,6 @@ import { AccountAdmission } from "#modules/mutations/account-admission";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
-import { sandboxJournalEntry } from "#schema/tables/sandbox-journal";
 
 import { OperationalGateRepository } from "./operational-gate-repository";
 
@@ -234,9 +233,7 @@ export class OperationalGateService extends Context.Service<OperationalGateServi
 				},
 			);
 
-			const samplePressure = Effect.fn("OperationalGateService.samplePressure")(function* (
-				executionIds: ReadonlyArray<string>,
-			) {
+			const samplePressure = Effect.gen(function* () {
 				const [pressure] = yield* session.run((database) =>
 					database.execute<PressureRow>(
 						sql`
@@ -252,38 +249,9 @@ export class OperationalGateService extends Context.Service<OperationalGateServi
 					return yield* Effect.die(new Error("Operational pressure query returned no row"));
 				}
 
-				const journals = yield* session.run((db) =>
-					db
-						.select({
-							entries: sql<number>`count(*)::int`,
-							lastIndex: sql<number>`max(${sandboxJournalEntry.entryIndex})::int`,
-						})
-						.from(sandboxJournalEntry)
-						.where(
-							or(
-								inArray(sandboxJournalEntry.executionId, [...executionIds]),
-								...executionIds.map(
-									(executionId) =>
-										sql`starts_with(${sandboxJournalEntry.executionId}, ${`${executionId}-checkpoint-`})`,
-								),
-							),
-						)
-						.groupBy(sandboxJournalEntry.executionId),
-				);
-				const projectionErrors = journals.filter(
-					({ entries, lastIndex }) => lastIndex !== entries - 1,
-				).length;
-				const maxJournalEntries = Math.max(
-					0,
-					...journals
-						.filter(({ entries, lastIndex }) => lastIndex === entries - 1)
-						.map(({ entries }) => entries),
-				);
-
 				return {
 					sandbox: supervisor.snapshot(),
 					locks: { waitingAdvisoryLocks: pressure.waiting_advisory_locks },
-					journal: { projectionErrors, maxJournalEntries, projectionCount: journals.length },
 					database: {
 						deadlocks: pressure.deadlocks,
 						lockWaitingConnections: pressure.lock_waiting_connections,

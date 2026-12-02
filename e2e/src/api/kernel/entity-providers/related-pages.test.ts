@@ -190,8 +190,7 @@ describe("paged related-entity groups", () => {
 		() =>
 			Effect.gen(function* () {
 				const externalId = `studio-${yield* randomUuid}`;
-				const before = (yield* sampleOperationalPressure([yield* randomUuid])).sandbox
-					.totalExecutions;
+				const before = (yield* sampleOperationalPressure()).sandbox.totalExecutions;
 
 				const company = yield* importStudio(externalId);
 				expect(yield* relatedMovieIds(company.id)).toEqual([]);
@@ -203,8 +202,7 @@ describe("paged related-entity groups", () => {
 						Effect.map((found) => (found.length === MOVIE_IDS.length ? found : null)),
 					),
 				);
-				const after = (yield* sampleOperationalPressure([yield* randomUuid])).sandbox
-					.totalExecutions;
+				const after = (yield* sampleOperationalPressure()).sandbox.totalExecutions;
 				expect(after - before).toBeGreaterThanOrEqual(4);
 
 				yield* setStudioResults(

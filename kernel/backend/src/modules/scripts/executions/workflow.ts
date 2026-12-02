@@ -27,7 +27,8 @@ import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
 import { sanitizeSandboxExecutionSegment } from "@ryot-app/sandbox/host/filesystem-grants";
 import { sandboxMetricKind } from "@ryot-app/sandbox/host/metrics";
 import { SANDBOX_LIMITS, sandboxWorkflowJournalByteError } from "@ryot-app/sandbox/protocol/limits";
-import { jsonByteLength, jsonValueEquals } from "@ryot-app/ts-utils/json";
+import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
+import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { Cause, Context, Duration, Effect, Exit, Layer, Option, Schema } from "effect";
 import { DurableClock, DurableDeferred, Workflow } from "effect/workflow";
@@ -43,8 +44,6 @@ import type {
 	SandboxHttpProgress,
 	ScriptInlineProgress,
 } from "#modules/scripts/host/http-progress";
-import { appendWorkflowJournal, hashWorkflowCallArgs } from "#modules/scripts/replay/journal";
-import { clearSandboxJournal } from "#modules/scripts/replay/journal-store";
 import { DatabaseSession } from "#platform/db/session";
 import {
 	recordSandboxWorkflowReplayFinished,
@@ -66,14 +65,11 @@ import {
 	SandboxWorkflowReferenceRepository,
 } from "../registry/workflow-references";
 import {
-	processSandboxExecutionQueue,
-	type SandboxExecutionQueuePayload,
-	type SandboxExecutionResolutionMode,
-	type SandboxProjectionMissing,
+	recordedSandboxReplay,
 	sandboxRecoveryExecutionId,
+	type SandboxReplayInput,
 	type SandboxReplayResult,
-	settledSandboxReplay,
-} from "./queues";
+} from "./replay";
 import {
 	type SandboxExecutionResult,
 	SandboxExecutionResult as SandboxExecutionResultSchema,
@@ -87,7 +83,10 @@ import {
 } from "./workflow-payload";
 
 const SANDBOX_WORKFLOW_MAX_STEPS = 1_000;
-const SANDBOX_WORKFLOW_MAX_PROJECTION_REBUILDS = 2;
+
+type SandboxExecutionResolutionMode = "exact" | "active";
+
+const hashWorkflowCallArgs = (args: unknown) => sha256Base64Url(stableStringify(args));
 
 const SandboxWorkflowPin = Schema.Struct({
 	startedAt: Schema.String,
@@ -360,14 +359,11 @@ export class SandboxWorkflowPinning extends Context.Service<SandboxWorkflowPinni
 	static readonly layer = Layer.effect(this, this.make);
 }
 
-const processPinnedSandbox = Effect.fn("processPinnedSandbox")(function* (
-	payload: SandboxExecutionQueuePayload,
+const replayPinnedSandbox = Effect.fn("replayPinnedSandbox")(function* (
+	payload: SandboxReplayInput,
 ) {
 	for (let attempt = 0; ; attempt++) {
-		const result = yield* processSandboxExecutionQueue({
-			...payload,
-			recoveryAttempt: attempt,
-		}).pipe(
+		const result = yield* recordedSandboxReplay({ ...payload, recoveryAttempt: attempt }).pipe(
 			Effect.asSome,
 			Effect.catchTag("SandboxRecoverySuspended", () => Effect.succeedNone),
 		);
@@ -853,8 +849,8 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 	payload: ScriptExecutionWorkflowPayloadValue,
 	executionId: string,
 	processReplay: (
-		payload: SandboxExecutionQueuePayload,
-	) => Effect.Effect<SandboxReplayResult, SandboxRunError | SandboxProjectionMissing, R>,
+		payload: SandboxReplayInput,
+	) => Effect.Effect<SandboxReplayResult, SandboxRunError, R>,
 ) {
 	const pin = yield* makeActivity({
 		error: SandboxRunError,
@@ -924,11 +920,6 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 					).pipe(Effect.asVoid, Effect.mapError(changesFailure)),
 				});
 
-	const clearCheckpointJournal = (index: number) =>
-		Effect.flatMap(DatabaseSession, (session) =>
-			clearSandboxJournal(session, `${executionId}-checkpoint-${index}`),
-		).pipe(Effect.mapError(rethrowSandboxFailure("infrastructure")));
-
 	const replayWorkflow = Effect.fnUntraced(function* () {
 		const currentExecutionId = checkpointStore
 			? `${executionId}-checkpoint-${revision}`
@@ -949,8 +940,6 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 			executionId: currentExecutionId,
 		};
 		const journal = makeReplayJournal();
-		let projected = 0;
-		let projectionRebuilds = 0;
 		const recordReplay = (outcome: SandboxReplayOutcome, durationMs: number) =>
 			recordSandboxWorkflowReplayFinished({
 				outcome,
@@ -997,45 +986,18 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 			});
 		});
 		for (let step = 0; journal.entries.length <= SANDBOX_WORKFLOW_MAX_STEPS; step += 1) {
-			const replayPayload: SandboxExecutionQueuePayload = {
+			const replay = yield* processReplay({
 				lane: payload.lane,
 				context: payload.input,
 				startedAt: pin.startedAt,
 				principal: pin.principal,
+				journal: [...journal.entries],
 				workflowExecutionId: currentExecutionId,
 				...(payload.activity ? { activity: true } : {}),
 				...(checkpoint === undefined ? {} : { checkpoint }),
-				journalLength: journal.entries.length,
 				executionId: `${currentExecutionId}-replay-${step}`,
 				...(stepPayload.grants ? { grants: stepPayload.grants } : {}),
-			};
-			const settled = yield* settledSandboxReplay(replayPayload);
-			const replay = Option.isSome(settled)
-				? settled.value
-				: yield* appendWorkflowJournal(
-						currentExecutionId,
-						projected,
-						journal.entries.slice(projected),
-					).pipe(
-						Effect.andThen(() => {
-							projected = journal.entries.length;
-							return Effect.scoped(processReplay(replayPayload));
-						}),
-						Effect.catchTag("SandboxProjectionMissing", () => Effect.void),
-					);
-			if (replay === undefined) {
-				yield* recordReplay("missing", 0);
-				projectionRebuilds += 1;
-				if (projectionRebuilds > SANDBOX_WORKFLOW_MAX_PROJECTION_REBUILDS) {
-					return yield* sandboxFailure(
-						"resource-unavailable",
-						`Sandbox workflow projection remained missing after ${SANDBOX_WORKFLOW_MAX_PROJECTION_REBUILDS} consecutive rebuilds`,
-					);
-				}
-				projected = 0;
-				continue;
-			}
-			projectionRebuilds = 0;
+			});
 			if (replay.error) {
 				yield* recordObservedReplay(replay, step, "failed");
 				return yield* failReplay(
@@ -1090,7 +1052,6 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 					{ state: "active", revision: revision + 1, checkpoint: observed.checkpoint },
 					`checkpoint-${revision}`,
 				);
-				yield* clearCheckpointJournal(revision);
 				checkpoint = observed.checkpoint;
 				revision += 1;
 				return advanced;
@@ -1155,7 +1116,6 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 			}
 			if (checkpointStore && revision > 0) {
 				yield* checkpointStore.save({ output, state: "completed" }, `checkpoint-${revision}`);
-				yield* clearCheckpointJournal(revision);
 			}
 			return output;
 		}
@@ -1196,7 +1156,7 @@ export const runScriptExecutionWorkflow = Effect.fn("ScriptExecutionWorkflow")(f
 	yield* admitWorkflow(accountOf(payload)).pipe(
 		Effect.mapError(rethrowSandboxFailure("infrastructure")),
 	);
-	return yield* runScriptExecutionWorkflowBody(payload, executionId, processPinnedSandbox);
+	return yield* runScriptExecutionWorkflowBody(payload, executionId, replayPinnedSandbox);
 });
 
 export const executeScriptExecutionWorkflow = Effect.fn("executeScriptExecutionWorkflow")(

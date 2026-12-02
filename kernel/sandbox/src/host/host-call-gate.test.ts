@@ -1289,7 +1289,7 @@ layer(gateLayer)((test) => {
 				});
 				expect(yield* read(unavailable, 0, "unavailable-handle", 0, MiB)).toEqual({
 					success: false,
-					error: "Sandbox workflow journal projection is unavailable",
+					error: "Sandbox workflow journal chunk is unavailable",
 				});
 				expect(
 					yield* read(unavailable, 1, "unavailable-handle", smallBytes + largeBytes, 1),
@@ -1324,7 +1324,6 @@ const enterLazy = (
 	});
 
 const maximumJournal: SandboxPinnedJournal = {
-	fault: () => undefined,
 	bytes: 8 * 12 * MiB + 9,
 	readChunk: () => Effect.succeed(new Uint8Array(MiB)),
 	entries: Array.from({ length: 8 }, (_, index) => [12 * MiB, 12, String(index)] as const),

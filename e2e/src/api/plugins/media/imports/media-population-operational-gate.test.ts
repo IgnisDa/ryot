@@ -59,10 +59,7 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("media population operational gate", () 
 						name: "Phase 3 Operational Gate Book",
 					}),
 				});
-				const baseline = yield* sampleOperationalPressure(
-					[`phase-3-baseline-${yield* randomUuid}`],
-					target,
-				);
+				const baseline = yield* sampleOperationalPressure(target);
 				const startedAt = yield* Clock.currentTimeMillis;
 				const prefix = yield* randomUuid;
 				const runs = yield* Effect.forEach(
@@ -86,7 +83,6 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("media population operational gate", () 
 					{ concurrency: "unbounded" },
 				);
 				const deadline = startedAt + GATE_TIMEOUT_MS;
-				const executionIds = runs.flatMap((run) => run.executionIds);
 				let finalPressure = baseline;
 				let maxWaitingAdvisoryLocks = 0;
 				let maxConcurrentPendingRuns = 0;
@@ -106,7 +102,7 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("media population operational gate", () 
 					}
 					const [pressure, results] = yield* Effect.all(
 						[
-							sampleOperationalPressure(executionIds, target),
+							sampleOperationalPressure(target),
 							Effect.forEach(runs, (run) => getMediaPopulationGateResult(run, target), {
 								concurrency: "unbounded",
 							}),
@@ -162,9 +158,6 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("media population operational gate", () 
 				expect(maxActiveSandboxExecutions).toBeGreaterThanOrEqual(2);
 				expect(maxWaitingAdvisoryLocks).toBe(0);
 				expect(deadlockCount).toBe(0);
-				expect(finalPressure.journal.projectionErrors).toBe(0);
-				expect(finalPressure.journal.projectionCount).toBeGreaterThanOrEqual(4);
-				expect(finalPressure.journal.maxJournalEntries).toBeGreaterThan(0);
 				expect(sandboxExecutionCount).toBeGreaterThanOrEqual(EXPECTED_MINIMUM_SANDBOX_EXECUTIONS);
 				return resultCounts;
 			}),

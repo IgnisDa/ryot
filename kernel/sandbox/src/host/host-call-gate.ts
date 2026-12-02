@@ -543,7 +543,7 @@ const journalRead: GateAction = (state, options, frame, frameArgs) =>
 		state.readBytes += chunkBytes;
 		const bytes = yield* journalSource.readChunk(index, chunk);
 		if (bytes === null) {
-			return frameFailure(frame, "Sandbox workflow journal projection is unavailable");
+			return frameFailure(frame, "Sandbox workflow journal chunk is unavailable");
 		}
 		if (bytes.byteLength !== chunkBytes) {
 			bytes.fill(0);

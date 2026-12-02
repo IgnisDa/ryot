@@ -14,10 +14,5 @@ export const getMediaPopulationGateResult = (
 		}),
 	);
 
-export const sampleOperationalPressure = (
-	executionIds: ReadonlyArray<string>,
-	target = getSharedHarnessTarget(),
-) =>
-	getApiClient(target).adminCall((client) =>
-		client.testSupport.sampleOperationalPressure({ payload: { executionIds } }),
-	);
+export const sampleOperationalPressure = (target = getSharedHarnessTarget()) =>
+	getApiClient(target).adminCall((client) => client.testSupport.sampleOperationalPressure());

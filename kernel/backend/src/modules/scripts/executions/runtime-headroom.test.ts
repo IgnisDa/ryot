@@ -61,7 +61,7 @@ import {
 	compiledArtifactsLayer,
 	unusedKernelWorkflowReferencesLayer,
 } from "./fixtures.test-support";
-import { processSandboxExecutionQueue, SandboxReplayJobsLive } from "./queues";
+import { recordedSandboxReplay } from "./replay";
 import { ScriptExecutionWorkflowPayload } from "./workflow-payload";
 
 type CompiledFixture = Effect.Success<ReturnType<SandboxCompiler["Service"]["compile"]>>;
@@ -290,7 +290,6 @@ const makeHeadroomLayer = Layer.provideMerge(
 				dispatcher.pipe(Layer.provide(Layer.merge(sandboxRuntime, infrastructure))),
 			);
 			const worker = JobWorkerLive.pipe(
-				Layer.provide(SandboxReplayJobsLive),
 				Layer.provide(JobHandlers.layer),
 				Layer.provideMerge(executionServices),
 			);
@@ -305,9 +304,9 @@ const makeHeadroomLayer = Layer.provideMerge(
 					yield* Effect.forEach(
 						[0, 1],
 						(slot) =>
-							processSandboxExecutionQueue({
+							recordedSandboxReplay({
 								startedAt,
-								journalLength: 0,
+								journal: [],
 								lane: "background",
 								context: payload.input,
 								principal: fixture.principal,

@@ -83,11 +83,6 @@ export const pollSandboxResult = (executingUserId: string, jobId: string) =>
 		}),
 	);
 
-export const deleteSandboxReplayProjection = (executionId: string) =>
-	getApiClient().adminCall((client) =>
-		client.testSupport.deleteSandboxReplayProjection({ payload: { executionId } }),
-	);
-
 export function requireCompletedSandboxValue(result: SandboxResult, label = "sandbox job") {
 	assertCompleted(result, label);
 	if (result.error) {

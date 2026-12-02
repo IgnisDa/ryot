@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 
-import { SandboxRunError } from "@ryot-app/contract/errors";
 import { SandboxProviderId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
 import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
 import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
@@ -14,18 +13,14 @@ import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { layer } from "@voila.dev/effect-bun-test";
-import { eq } from "drizzle-orm";
-import { Context, Effect, Layer, Ref, Schema } from "effect";
+import { Cause, Context, Effect, Exit, Layer, Option, Ref, Schema } from "effect";
+import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
-import { appendWorkflowJournal } from "#modules/scripts/replay/journal";
-import { DatabaseSession } from "#platform/db/session";
-import { sandboxJournalEntry } from "#schema/tables/sandbox-journal";
-import { testExecutionId } from "#testing/effect";
+import { makeWorkflowEngine, testExecutionId } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { SandboxDurableHostDispatcher } from "../host/durable-dispatcher";
 import { SandboxPluginScriptResolver } from "../registry/plugin-script-resolver";
-import { SandboxRepository } from "../registry/repository";
 import { SandboxWorkflowReferenceRepository } from "../registry/workflow-references";
 import {
 	compiledArtifactsLayer,
@@ -33,20 +28,15 @@ import {
 	scriptRepositoryLayer,
 	unusedKernelWorkflowReferencesLayer,
 } from "./fixtures.test-support";
-import {
-	executeSandboxExecution,
-	SandboxProjectionMissing,
-	SandboxRecoverySuspended,
-} from "./queues";
-import { SandboxWorkflowPinning } from "./workflow";
+import { executeSandboxReplay, recordedSandboxReplay, SandboxRecoverySuspended } from "./replay";
+import { SandboxWorkflowPinning, ScriptExecutionWorkflow } from "./workflow";
 
 const queuedReplay = {
-	journalLength: 0,
+	journal: [],
 	workflowExecutionId: "workflow-id",
 	startedAt: "2026-01-01T00:00:00.000Z",
 };
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
-const journalEntries = (executionId: string) => eq(sandboxJournalEntry.executionId, executionId);
 
 const dispatcherLayer = Layer.succeed(SandboxDurableHostDispatcher, {
 	dispatch: () => Effect.die("durable dispatch is not expected"),
@@ -66,9 +56,10 @@ class RecordedRuns extends Context.Service<
 	RecordedRuns,
 	{
 		readonly reserved: Effect.Effect<ReadonlyArray<string>>;
+		readonly recovered: Effect.Effect<ReadonlyArray<string>>;
 		readonly runs: Effect.Effect<ReadonlyArray<RuntimeRunInput>>;
 	}
->()("@ryot-app/kernel-backend/modules/scripts/executions/queues.test/RecordedRuns") {}
+>()("@ryot-app/kernel-backend/modules/scripts/executions/replay.test/RecordedRuns") {}
 
 const runtimeSandboxLayer = (
 	respond: (input: RuntimeRunInput) => Effect.Effect<Omit<RuntimeRunResult, "recovery">>,
@@ -77,6 +68,7 @@ const runtimeSandboxLayer = (
 		Effect.gen(function* () {
 			const runs = yield* Ref.make<ReadonlyArray<RuntimeRunInput>>([]);
 			const reserved = yield* Ref.make<ReadonlyArray<string>>([]);
+			const recovered = yield* Ref.make<ReadonlyArray<string>>([]);
 			const stub = stubRuntimeSandboxExecutor((input) =>
 				Ref.update(runs, (all) => [...all, input]).pipe(
 					Effect.andThen(respond(input)),
@@ -85,6 +77,8 @@ const runtimeSandboxLayer = (
 			);
 			const runtime = {
 				...stub,
+				completeRecovery: (identity: { readonly executionId: string }) =>
+					Ref.update(recovered, (all) => [...all, identity.executionId]),
 				reserve: (principal: RuntimeRunInput["principal"], lane: RuntimeRunInput["lane"]) =>
 					Ref.update(reserved, (all) => [...all, lane]).pipe(
 						Effect.andThen(stub.reserve(principal, lane)),
@@ -92,7 +86,11 @@ const runtimeSandboxLayer = (
 			};
 			return Layer.merge(
 				Layer.succeed(SandboxExecutor, runtime),
-				Layer.succeed(RecordedRuns, { runs: Ref.get(runs), reserved: Ref.get(reserved) }),
+				Layer.succeed(RecordedRuns, {
+					runs: Ref.get(runs),
+					reserved: Ref.get(reserved),
+					recovered: Ref.get(recovered),
+				}),
 			);
 		}),
 	);
@@ -102,7 +100,7 @@ type InlineSettlement = { lane: string; context: unknown; startedAt: string; exe
 class RecordedSettlements extends Context.Service<
 	RecordedSettlements,
 	{ readonly settlements: Effect.Effect<ReadonlyArray<InlineSettlement>> }
->()("@ryot-app/kernel-backend/modules/scripts/executions/queues.test/RecordedSettlements") {}
+>()("@ryot-app/kernel-backend/modules/scripts/executions/replay.test/RecordedSettlements") {}
 
 const settlingDispatcherLayer = Layer.unwrap(
 	Effect.gen(function* () {
@@ -150,7 +148,7 @@ const hotSwapArtifactsLayer = compiledArtifactsLayer(hotSwapRepositoryLayer);
 class ActiveScript extends Context.Service<
 	ActiveScript,
 	{ readonly activate: (id: typeof historicalScriptId) => Effect.Effect<void> }
->()("@ryot-app/kernel-backend/modules/scripts/executions/queues.test/ActiveScript") {}
+>()("@ryot-app/kernel-backend/modules/scripts/executions/replay.test/ActiveScript") {}
 
 const hotSwapResolverLayer = Layer.unwrap(
 	Effect.gen(function* () {
@@ -171,7 +169,7 @@ layer(
 	SandboxWorkflowPinning.layer.pipe(
 		Layer.provideMerge(
 			Layer.mergeAll(
-				isolatedDatabaseLayer("sandbox_queues"),
+				isolatedDatabaseLayer("sandbox_replay"),
 				dispatcherLayer,
 				unusedKernelWorkflowReferencesLayer,
 				Layer.mock(SandboxWorkflowReferenceRepository)({}),
@@ -221,7 +219,7 @@ layer(
 					metadata: historical.metadata,
 					contentHash: historical.contentHash,
 				};
-				const pending = yield* executeSandboxExecution({
+				const pending = yield* executeSandboxReplay({
 					principal,
 					lane: "interactive",
 					...queuedReplay,
@@ -231,7 +229,7 @@ layer(
 				expect(pending.value).toBe("pending:pinned-v1");
 
 				yield* (yield* ActiveScript).activate(activeScriptId);
-				const replayed = yield* executeSandboxExecution({
+				const replayed = yield* executeSandboxReplay({
 					principal,
 					lane: "interactive",
 					...queuedReplay,
@@ -273,7 +271,6 @@ const queuedArtifactsLayer = compiledArtifactsLayer(queuedRepositoryLayer);
 
 layer(
 	Layer.mergeAll(
-		isolatedDatabaseLayer("sandbox_queues"),
 		dispatcherLayer,
 		unusedKernelWorkflowReferencesLayer,
 		queuedArtifactsLayer,
@@ -296,7 +293,7 @@ layer(
 		"executes the exact queued row and preserves provider identity",
 		() =>
 			Effect.gen(function* () {
-				const result = yield* executeSandboxExecution({
+				const result = yield* executeSandboxReplay({
 					lane: "interactive",
 					...queuedReplay,
 					context: {},
@@ -311,7 +308,7 @@ layer(
 						providerId: SandboxProviderId.make("provider-id"),
 					},
 				});
-				yield* executeSandboxExecution({
+				yield* executeSandboxReplay({
 					lane: "interactive",
 					...queuedReplay,
 					context: {},
@@ -375,7 +372,6 @@ const inlineRequest = {
 
 layer(
 	Layer.mergeAll(
-		isolatedDatabaseLayer("sandbox_queues"),
 		settlingDispatcherLayer,
 		unusedKernelWorkflowReferencesLayer,
 		inlineArtifactsLayer,
@@ -403,17 +399,16 @@ layer(
 	),
 )((test) => {
 	test.effect(
-		"durable_replay_pins_inspected_journal_without_loading_values",
+		"durable_replay_pins_the_journal_it_is_given",
 		() =>
 			Effect.gen(function* () {
-				const workflowExecutionId = testExecutionId("inspected-replay");
+				const workflowExecutionId = testExecutionId("pinned-replay");
 				const journal = [{ value: { output: "日本語" }, request: { ...inlineRequest, index: 0 } }];
-				yield* appendWorkflowJournal(workflowExecutionId, 0, journal);
-				yield* executeSandboxExecution({
+				yield* executeSandboxReplay({
 					lane: "interactive",
 					...queuedReplay,
+					journal,
 					context: {},
-					journalLength: 1,
 					workflowExecutionId,
 					principal: inlinePrincipal([]),
 					executionId: `${workflowExecutionId}-replay-1`,
@@ -432,23 +427,21 @@ layer(
 			return Effect.gen(function* () {
 				const before = (yield* (yield* RecordedRuns).runs).length;
 				const reservedBefore = (yield* (yield* RecordedRuns).reserved).length;
-				yield* appendWorkflowJournal(
-					inlineWorkflowId,
-					0,
-					[0, 1, 2].map((index) => ({ value: null, request: { ...inlineRequest, index } })),
-				);
-				yield* executeSandboxExecution({
-					journalLength: 3,
+				yield* executeSandboxReplay({
 					lane: "background",
 					context: { item: 1 },
 					workflowExecutionId: inlineWorkflowId,
 					startedAt: "2026-01-01T00:00:00.000Z",
 					executionId: `${inlineWorkflowId}-replay-2`,
 					principal: inlinePrincipal(["invokeCapability", "getCachedValue", "log"]),
+					journal: [0, 1, 2].map((index) => ({
+						value: null,
+						request: { ...inlineRequest, index },
+					})),
 				});
-				yield* executeSandboxExecution({
+				yield* executeSandboxReplay({
 					context: {},
-					journalLength: 0,
+					journal: [],
 					lane: "interactive",
 					workflowExecutionId: "other-id",
 					executionId: "other-id-replay-0",
@@ -485,15 +478,13 @@ layer(
 		() =>
 			Effect.gen(function* () {
 				const workflowExecutionId = testExecutionId("recovery-suspended");
-				yield* appendWorkflowJournal(workflowExecutionId, 0, []);
 				const runtime = stubRuntimeSandboxExecutor(() =>
 					Effect.fail(new SidecarRecoverySuspended({ instance: "instance-1" })),
 				);
-				const exit = yield* executeSandboxExecution({
+				const exit = yield* executeSandboxReplay({
 					lane: "interactive",
 					...queuedReplay,
 					context: {},
-					journalLength: 0,
 					workflowExecutionId,
 					principal: inlinePrincipal([]),
 					executionId: `${workflowExecutionId}-replay-0`,
@@ -503,97 +494,120 @@ layer(
 			}),
 		testTimeout,
 	);
-
-	test.effect(
-		"durable_replay_reports_projection_faults_over_the_script_outcome",
-		() =>
-			Effect.gen(function* () {
-				const session = yield* DatabaseSession;
-				const replay = Effect.fnUntraced(function* (
-					label: string,
-					fault: (entries: ReturnType<typeof journalEntries>) => Effect.Effect<unknown, unknown>,
-				) {
-					const workflowExecutionId = testExecutionId(label);
-					const entries = journalEntries(workflowExecutionId);
-					yield* appendWorkflowJournal(workflowExecutionId, 0, [
-						{ value: "small", request: { ...inlineRequest, index: 0 } },
-					]);
-					const runtime = stubRuntimeSandboxExecutor((input) =>
-						Effect.gen(function* () {
-							yield* fault(entries).pipe(Effect.orDie);
-							expect(
-								yield* input.replayJournal?.readChunk(0, 0) ?? Effect.die("unpinned"),
-							).toBeNull();
-							return {
-								logs: [],
-								inline: [],
-								error: null,
-								success: true,
-								harvest: null,
-								pendingInline: [],
-								executionId: input.executionId,
-								value: "script caught the failed read",
-								timing: { totalMs: 1, executionMs: 1 },
-								recovery: recoveryIdentity(input.executionId),
-							};
-						}),
-					);
-					return yield* executeSandboxExecution({
-						lane: "interactive",
-						...queuedReplay,
-						context: {},
-						journalLength: 1,
-						workflowExecutionId,
-						principal: inlinePrincipal([]),
-						executionId: `${workflowExecutionId}-replay-1`,
-					}).pipe(Effect.provideService(SandboxExecutor, runtime), Effect.result);
-				});
-
-				const changed = yield* replay("projection-changed", (entries) =>
-					session.run((db) => db.update(sandboxJournalEntry).set({ pin: "7:1:0" }).where(entries)),
-				);
-				assert(changed._tag === "Failure" && changed.failure instanceof SandboxRunError);
-				expect(changed.failure).toMatchObject({
-					kind: "infrastructure",
-					message: "Sandbox workflow journal changed after inspection",
-				});
-				const missing = yield* replay("projection-lost", (entries) =>
-					session.run((db) => db.delete(sandboxJournalEntry).where(entries)),
-				);
-				assert(missing._tag === "Failure" && missing.failure instanceof SandboxProjectionMissing);
-			}),
-		testTimeout,
-	);
 });
+
+const recordingEngine = Effect.sync(() => {
+	const steps = new Map<string, Exit.Exit<unknown, unknown>>();
+	const engine = makeWorkflowEngine({
+		deferredResult: (deferred) =>
+			Effect.sync(() => Option.fromUndefinedOr(steps.get(deferred.name))),
+		deferredDone: (_deferred, completion) =>
+			Effect.sync(() => {
+				steps.set(completion.deferredName, completion.exit);
+			}),
+	});
+	return {
+		steps,
+		run: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+			effect.pipe(
+				Effect.provideService(WorkflowEngine, engine),
+				Effect.provideService(
+					WorkflowInstance,
+					WorkflowInstance.initial(ScriptExecutionWorkflow, "recorded-workflow"),
+				),
+			),
+	};
+});
+
+const recordedInput = {
+	lane: "background" as const,
+	...queuedReplay,
+	context: {},
+	principal: inlinePrincipal([]),
+	workflowExecutionId: "recorded-workflow",
+	executionId: "recorded-workflow-replay-0",
+};
 
 layer(
 	Layer.mergeAll(
-		isolatedDatabaseLayer("sandbox_queues"),
 		dispatcherLayer,
 		unusedKernelWorkflowReferencesLayer,
-		compiledArtifactsLayer(
-			Layer.mock(SandboxRepository)({ getScript: () => Effect.die("script must not load") }),
+		inlineArtifactsLayer,
+		runtimeSandboxLayer((input) =>
+			Effect.succeed({
+				logs: [],
+				inline: [],
+				error: null,
+				success: true,
+				harvest: null,
+				pendingInline: [],
+				value: "recorded",
+				executionId: input.executionId,
+				timing: { totalMs: 1, executionMs: 1 },
+			}),
 		),
-		runtimeSandboxLayer(() => Effect.die("sandbox must not start")),
 	),
 )((test) => {
 	test.effect(
-		"reports a lost journal projection without starting the sandbox",
+		"records a replay's outcome and reads it instead of running the script again",
 		() =>
 			Effect.gen(function* () {
-				const result = yield* Effect.exit(
-					executeSandboxExecution({
-						lane: "interactive",
-						...queuedReplay,
-						context: {},
-						journalLength: 2,
-						principal: inlinePrincipal([]),
-						executionId: "workflow-id-replay-1",
-					}),
-				);
+				const engine = yield* recordingEngine;
+				const first = yield* engine.run(recordedSandboxReplay(recordedInput));
+				const second = yield* engine.run(recordedSandboxReplay(recordedInput));
+				const recorded = yield* RecordedRuns;
 
-				assertExitFails(result, new SandboxProjectionMissing());
-				expect(yield* (yield* RecordedRuns).runs).toEqual([]);
+				expect(second).toEqual(first);
+				expect(first.value).toBe("recorded");
+				expect([...engine.steps.keys()]).toEqual(["sandbox-replay/recorded-workflow-replay-0"]);
+				expect((yield* recorded.runs).map(({ executionId }) => executionId)).toEqual([
+					"recorded-workflow-replay-0",
+				]);
+				expect(yield* recorded.recovered).toEqual([
+					"recorded-workflow-replay-0",
+					"recorded-workflow-replay-0",
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"records a typed replay failure but runs the replay again after a defect",
+		() =>
+			Effect.gen(function* () {
+				const engine = yield* recordingEngine;
+				let runs = 0;
+				const failing = (failure: Effect.Effect<never, SidecarRecoverySuspended>) =>
+					stubRuntimeSandboxExecutor(() => Effect.suspend(() => ((runs += 1), failure)));
+				const suspended = failing(
+					Effect.fail(new SidecarRecoverySuspended({ instance: "instance-1" })),
+				);
+				for (let attempt = 0; attempt < 2; attempt += 1) {
+					assertExitFails(
+						yield* engine.run(
+							recordedSandboxReplay(recordedInput).pipe(
+								Effect.provideService(SandboxExecutor, suspended),
+								Effect.exit,
+							),
+						),
+						new SandboxRecoverySuspended({ instance: "instance-1" }),
+					);
+				}
+				expect(runs).toBe(1);
+
+				const crashed = failing(Effect.die("sandbox crashed"));
+				const crashedInput = { ...recordedInput, executionId: "recorded-workflow-replay-1" };
+				for (let attempt = 0; attempt < 2; attempt += 1) {
+					const exit = yield* engine.run(
+						recordedSandboxReplay(crashedInput).pipe(
+							Effect.provideService(SandboxExecutor, crashed),
+							Effect.exit,
+						),
+					);
+					assert(Exit.isFailure(exit) && Cause.hasDies(exit.cause));
+				}
+				expect(runs).toBe(3);
+				expect([...engine.steps.keys()]).toEqual(["sandbox-replay/recorded-workflow-replay-0"]);
 			}),
 		testTimeout,
 	);
