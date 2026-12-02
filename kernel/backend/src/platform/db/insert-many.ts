@@ -2,7 +2,8 @@ import { getTableColumns, type InferInsertModel, is, SQL, sql } from "drizzle-or
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 
-export const INSERT_BATCH_ROWS = 1_000;
+// Bounds the column text one statement serializes, which backup restore's memory budget depends on.
+export const INSERT_BATCH_ROWS = 100;
 
 const insertable = (column: PgColumn) =>
 	(column.generated === undefined || column.generated.type === "byDefault") &&
@@ -23,13 +24,8 @@ const driverValue = (column: PgColumn, value: unknown) => {
 	return mapped instanceof Date ? mapped.toISOString() : String(mapped);
 };
 
-// The driver cannot type an array whose elements are all null, so each column binds as array text.
-const arrayLiteral = (values: ReadonlyArray<null | string>) =>
-	`{${values
-		.map((value) =>
-			value === null ? "NULL" : `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`,
-		)
-		.join(",")}}`;
+const arrayElement = (value: null | string) =>
+	value === null ? "NULL" : `"${value.replaceAll(/[\\"]/g, "\\$&")}"`;
 
 const columnSource = (
 	column: PgColumn,
@@ -57,16 +53,17 @@ const columnSource = (
 			return sql`null`;
 		}
 	}
-	const bound = values.map((value) => {
+	// The driver cannot type an array whose elements are all null, so each column binds as array text.
+	const literal = values.map((value) => {
 		if (value !== undefined) {
-			return driverValue(column, value);
+			return arrayElement(driverValue(column, value));
 		}
 		if (generate === undefined) {
 			throw new Error(`insertRows rows disagree on column '${column.name}'`);
 		}
-		return driverValue(column, generate());
+		return arrayElement(driverValue(column, generate()));
 	});
-	params.push(sql`${arrayLiteral(bound)}::${sql.raw(type)}[]`);
+	params.push(sql`${`{${literal.join(",")}}`}::${sql.raw(type)}[]`);
 	return sql.raw(`u.c${index}`);
 };
 
