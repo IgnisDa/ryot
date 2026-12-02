@@ -112,6 +112,14 @@ To measure a V1 backup, keep the data and the server on a Docker network created
    `Bun.serve` that appends each `/v1/traces` body to a file is enough. Server time per request is the
    root HTTP span's duration.
 
+`src/api/perf/imports.test.ts` (`RUN_IMPORT_PERF=1`) runs on the e2e harness, never against real
+data: it creates users and imports generated records. It times a Fitness OpenScale CSV import (a
+plugin source) and two `data-json` documents, one of events on one entity and one of entities each
+with a relationship and an event, from run creation to completion. It appends one line per import
+to `IMPORT_PERF_OUT` with record count, p50 and max milliseconds and records per second.
+`IMPORT_PERF_ROWS` (default `3201`) sets the size and `IMPORT_PERF_SAMPLES` (default `3`) the
+samples, each with a fresh user.
+
 Compare reports by label. Round-trip time includes the forwarder; statements per request count every
 application statement that ran during the request, so background work shows up as noise in the max.
 

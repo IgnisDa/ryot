@@ -69,7 +69,9 @@ V10 migration only, including about 12 s of server boot:
 | `file3.sql` | 2 m 24 s | 1 m 10 s |
 | `file2.sql` | 8 m 51 s | 2 m 56 s |
 
-`file4.sql` is corrupt and can't be restored. Phase 3 must not regress these.
+`file4.sql` is corrupt and can't be restored. Phase 3 must not regress these. These are
+migration-only runs off the measurement host; the campaign's host migration of `file2` (3,743 s to
+listening) predates #1889.
 
 ### #1878 (`write-pipeline`, merged into `ultra-rewrite`)
 
@@ -108,41 +110,36 @@ four-user concurrency run).
 
 ## Where to measure
 
-- **Measurement host: every number that counts.** The real V1 dumps live only there, and its two
+- **Measurement host: every real-data number.** The real V1 dumps live only there, and its two
   shared cores are what the 250 ms target is about. Access is in thread
   `34da0f1c-d086-4c85-8c7b-ddef7bae9c71`. Build images locally for linux/amd64, never on the host;
   touch only the measurement containers. The demo app and its database run on the same host: stop
   them only with the user's approval, start them again when done, and record in `baseline.md` whether
   they ran, since the #1887 campaign shows that changes read times.
-- **Rerun the campaign's probes at the phase's starting commit.** The commits listed above change
-  migration, fold scheduling and list reads, so the campaign's after side is not the starting point.
-  Use its numbers to check that the rerun is in the same range, and explain any large gap.
-- **Local Docker clone (2 CPU / 4 GB): direction only.** Use it for the size count, for checking that
-  a new probe works before taking it to the host, and for quick checks during a phase. Never use it as
-  the number a phase is compared against. Follow the performance doc's load rule: one heavy job at a
-  time, after checking `uptime`.
+- **Don't re-measure fresh numbers.** The #1887 campaign and #1889 are the baseline for what they
+  cover; phase 0 measured only what no PR had. The commits after `2d9c99a141` are not in the campaign,
+  so a phase's merge gate on the host is a paired run: the phase's base commit and its head, restored
+  from the same dump under the same conditions, as the campaign did. `baseline.md` is the reference
+  both sides of that run are checked against.
+- **Synthetic probes run on the local e2e harness.** The import probe and the backup workload use
+  generated data, so they need no real dump. A phase compares them on the same harness and machine,
+  base against head.
+- **Local Docker clone (2 CPU / 4 GB): direction only.** Use it for checking that a probe works before
+  taking it to the host, and for quick checks during a phase. Follow the performance doc's load rule:
+  one heavy job at a time, after checking `uptime`.
 
 ## Baseline
 
-Record these at the phase's starting commit and keep them in this directory as `baseline.md`. Take
-host numbers from the measurement host, as described in [Where to measure](#where-to-measure):
+[baseline.md](baseline.md) holds the numbers each phase is checked against:
 
-- **Size.** Lines per category and area, using the same method as the README's table:
-  `git ls-files -z | xargs -0 wc -l`, then classify paths. Tests are `.test.`, `.spec.`,
-  `test-support`, `testing` and `e2e/`; drizzle `snapshot.json`, non-English message catalogs, lockfiles
-  and markdown are counted separately.
-- **Performance**, on the measurement host, same datasets as the performance doc. The first three
-  probes and the fold drain repeat the #1887 campaign; the rest are new:
-  - `e2e/src/api/perf/library-check.test.ts` (reads);
-  - `e2e/src/api/perf/warm-writes.test.ts` (writes), including the multi-user run;
-  - `e2e/src/api/perf/flow-probes.test.ts`;
-  - fold drain time after migration, host calls per fold attempt, and sandbox and app container peak
-    memory;
-  - sandbox runs per write and `reserveRun` wait percentiles;
-  - import throughput for one large import of each source family (generic plugin source and `data-json`);
-  - backup export and restore time and peak memory
-    (`kernel/backend/src/modules/backups/streaming-memory.workload.ts`);
-  - V10 migration time on `file.sql`.
+- **Size**, counted at the phase's starting commit.
+- **From the #1887 campaign:** reads, writes (owner, median user, four users), sandbox attempts and
+  host calls per write, `reserveRun` waits, fold drain, cron database time, sandbox and container
+  memory.
+- **From #1889:** V10 migration time on `file.sql`, `file3.sql` and `file2.sql`.
+- **Measured in phase 0**, because no PR had them: import throughput for a plugin source and for
+  `data-json` (`e2e/src/api/perf/imports.test.ts`), and backup export and restore time and peak memory
+  (`kernel/backend/src/modules/backups/streaming-memory.workload.ts`).
 
 ## Design note
 

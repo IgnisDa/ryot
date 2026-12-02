@@ -93,7 +93,7 @@ Technical decisions, in summary:
 
 | Phase                                          | Prefix                 | Depends on | Parallel with                  | Status      |
 | ---------------------------------------------- | ---------------------- | ---------- | ------------------------------ | ----------- |
-| [0. Design note and baseline](00-design-and-baseline.md) | `[one-way-design]`     | –          | –                              | Not started |
+| [0. Design note and baseline](00-design-and-baseline.md) | `[one-way-design]`     | –          | –                              | Baseline recorded; design awaiting approval |
 | [1. Sandbox resources](01-sandbox-resources.md)          | `[one-way-sandbox]`    | 0          | 6a                             | Not started |
 | [2. Background execution](02-background-execution.md)    | `[one-way-execution]`  | 1          | 6a                             | Not started |
 | [3. Writes](03-writes.md)                                | `[one-way-writes]`     | 2          | 6a                             | Not started |
