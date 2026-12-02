@@ -30,6 +30,20 @@ records each of its events `unsuccessful`. The commit owns every property and as
 record, so a record it refuses fails at `database_commit`. Cancellation is checked before each record
 or run.
 
+An entity intent may declare a run key. The commit that writes its entity records the key in the
+run's `key` import items, with the entity's ID, schema and item identity, so an intent of a later item
+can name that entity by `{ runKey }` in any entity reference. Each chunk reads the keys it declares or
+names in one activity and adds the keys its own items commit. An intent naming a key no earlier item
+committed is recorded `unsuccessful` with `input-transformation-failed` and left out of its item,
+which still commits. An item declaring a key another item already committed fails with that code; the
+item that committed it is recognized by its identity, so a replay commits again as before.
+
+Consecutive items that only create events, none coalesced, about entities their run keys or event
+subject IDs name commit as one independent-events change set in one activity, keyed by the first such
+item's record. Every event keeps the identity, outcome and issue it would have in its own item. An
+item its own commit would refuse as a whole, such as one with an event of a declared event group, is
+left out of the change set and fails as it would alone; a failure of the whole commit fails each item.
+
 Each generic record's intents use item identities `<record>:<operationId>`, where `<record>` is
 the ingestion identity of the subject entity's operation. Provider entities resolve in their own
 activities first; the record's entities, relationships and events then commit as one change set in
@@ -187,9 +201,12 @@ everything else a run produces, one row per `kind`:
 - `outcome`: what happened to one operation, when it did not simply succeed.
 - `result`: what a committed write did, recorded in that write's transaction so reconciliation can
   count it.
+- `key`: an entity committed under a run key, recorded in that commit's transaction.
 
-A submission key lives in `idempotency_key` and outlives the run it names, so retrying a submission
-whose report was deleted does not import it again.
+A submission key, a `data-json` upload's or any webhook delivery's `Idempotency-Key`, lives in
+`idempotency_key` with the request's digest and outlives the run it names, so retrying a submission
+whose report was deleted does not import it again. A repeat with the same digest answers that run;
+another digest under the key is a `submission-key-conflict`.
 
 A plugin source's run may be started with an admission key, kept in `import_run.admission_key` and
 unique per user and source. Starting again with that key returns the run once its plan is pinned, even

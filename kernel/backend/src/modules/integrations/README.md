@@ -1,8 +1,9 @@
 # Integrations
 
 This module owns integration CRUD, sink webhook ingress, yank admission, and integration run
-orchestration. Plugin sinks create one run per delivery; kernel Data webhooks reuse a run by
-submission key. Only yank admission is idle-gated.
+orchestration. Every webhook delivery creates one run, and a delivery's `Idempotency-Key` is that
+run's submission key for every source: a repeat with the same key and body answers the first run. Only
+yank admission is idle-gated.
 
 ## Sync Worklist
 
@@ -29,8 +30,9 @@ validates its generic document through import admission.
 
 `integrationWebhookContentTypes` declares accepted types; other types receive `415` before entering
 the module. Contract clients encode through its first entry, so `application/json` remains first.
-Execution receives no request headers except `content-type`; Data admission consumes
-`idempotency-key` without forwarding it.
+Execution receives no request headers except `content-type`; admission consumes `idempotency-key`
+without forwarding it. A plugin delivery's key is claimed in the transaction that creates its run, with
+a digest of its content type and body; a delivery without one is admitted as before.
 
 Plugin admission failures log the integration ID and, for database failures, SQLSTATE and constraint
 name. Request bodies, webhook tokens, and database error messages are not logged.

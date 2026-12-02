@@ -90,6 +90,28 @@ Alternatives are declared with `defineExecutableAlternatives`; see
 
 ### Import writes
 
+A chunk's items name their entities by `alias`, local to the item. An entity intent may also declare
+a `runKey`, and every entity reference (`entityAlias`, `sessionEntityAlias`, `sourceAlias`,
+`targetAlias`, `subjectEntityAlias`) accepts `{ runKey }` instead of an alias, which names the entity
+an earlier item of the same run committed under that key, in this chunk or an earlier one.
+
+```ts title="An event-only item"
+{
+  recordId: "reading-2",
+  entities: [],
+  relationships: [],
+  subjectEntityAlias: { runKey: "metric:weight" },
+  events: [{ operationId: "reading-2", entityAlias: { runKey: "metric:weight" }, ... }],
+}
+```
+
+- A run key that no earlier item committed fails the intents that name it with
+  `input-transformation-failed`; the rest of the item still commits.
+- An item declaring a run key another item of the run already committed fails with
+  `input-transformation-failed`.
+- Consecutive items that only create events, none coalesced, about entities earlier items committed
+  commit together as one change set. Each event keeps its own outcome and issues, as it would in its
+  own item.
 - Import writes use immutable captures, stable batch identities and kernel receipts.
 - Save the next cursor only after applying the batch and its required confirmation.
 - Cancellation preserves committed records; ambiguous external deliveries keep their existing retry
@@ -151,6 +173,11 @@ from `@ryot-app/ryotql-recipes`. With the selected catalog item, call
 
 Integration providers have a `lot` of `push`, `sink` or `yank`. Sink and yank providers name the
 script they run and may declare a [plan](#plans); push providers have no script.
+
+Each webhook delivery to a sink creates one run. A delivery may send an `Idempotency-Key` header: a
+repeat with the same key and body answers the first delivery's run without importing again, and a
+different body under the same key is refused with `submission-key-conflict`. A delivery without the
+header always creates a run.
 
 ## Run reports
 

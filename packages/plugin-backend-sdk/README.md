@@ -66,6 +66,11 @@ plugin supplies both calls so the compiler records the merge activity and the ke
 workflow as executable dependencies. `importActivityOperation` builds a progress activity
 operation.
 
+`genericImportChunkSchema` is the write chunk the kernel applies. An item's entity references are
+`genericImportEntityReferenceSchema`: an alias within the item, or `{ runKey }` naming the entity an
+earlier item of the run committed under that entity intent's `runKey`. The kernel's issues, batching
+of event-only items and replay rules are in the plugin reference's import writes section.
+
 ## Provider Paging
 
 `@ryot-app/plugin-backend-sdk/provider` exports `searchPageDetails(input, totalItems)` for search

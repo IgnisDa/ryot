@@ -131,7 +131,9 @@ and depend on table columns, so schema migrations run without them and the trigg
 recreates them afterwards. `DefinitionCatalog` resolves the same definition rules in memory for
 TypeScript readers; `definitions/catalog.test.ts` keeps the two equal. Import sources, integration
 providers, and sandbox providers have no in-memory rule, and only the view computes built-in saved-view
-identities and revisions: readers of those query the views.
+identities and revisions: readers of those query the views. `SourceCatalog` (`catalog/sources.ts`)
+reads both ingestion views into one entry type, a source with the capability it declares: `upload`
+for an import source, `webhook`, `sync` or `push` for a sink, yank or push integration provider.
 
 ## Plugin artifacts and revision identity
 
