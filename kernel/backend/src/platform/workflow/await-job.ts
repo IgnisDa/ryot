@@ -4,6 +4,7 @@ import { DurableDeferred } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { DatabaseSession } from "#platform/db/session";
+import type { DeferredCompletion } from "#platform/jobs/completion";
 import {
 	type EnqueueOptions,
 	type JobKind,
@@ -27,10 +28,30 @@ export class JobFailed extends Schema.TaggedError<JobFailed, { readonly brand: u
 ) {}
 
 /**
- * Queues a job and suspends the workflow until the job settles for good. The job completes a durable
- * deferred in the transaction that settles it, which wakes the workflow; a body that runs again after
- * that finds the deferred and queues nothing.
+ * Suspends the workflow until settled work completes the named durable deferred. `register` runs only
+ * while the deferred is unrecorded, so a body that runs again after the completion registers nothing; it
+ * hands the work the target to complete in the transaction that settles it.
  */
+export const awaitCompletion = Effect.fnUntraced(function* <E, R>(
+	name: string,
+	register: (target: DeferredCompletion) => Effect.Effect<void, E, R>,
+) {
+	const engine = yield* WorkflowEngine;
+	const instance = yield* WorkflowInstance;
+	const deferred = DurableDeferred.make(`${yield* WorkflowStepScope}${name}`, {
+		error: Schema.String,
+	});
+	if (Option.isNone(yield* engine.deferredResult(deferred))) {
+		yield* register({
+			deferredName: deferred.name,
+			executionId: instance.executionId,
+			workflowName: instance.workflow._tag,
+		});
+	}
+	return yield* DurableDeferred.await(deferred);
+});
+
+/** Queues a job and suspends the workflow until the job settles for good. */
 export const awaitJob = Effect.fnUntraced(function* <
 	Payload extends JobPayloadSchema,
 	E = never,
@@ -38,32 +59,20 @@ export const awaitJob = Effect.fnUntraced(function* <
 >(kind: JobKind<Payload>, payload: Payload["Type"], { admit, ...options }: AwaitJobOptions<E, R>) {
 	const session = yield* DatabaseSession;
 	const jobs = yield* JobQueue;
-	const engine = yield* WorkflowEngine;
-	const instance = yield* WorkflowInstance;
-	const deferred = DurableDeferred.make(
-		`${yield* WorkflowStepScope}job/${kind.name}/${options.id}`,
-		{ error: Schema.String },
-	);
-	if (Option.isNone(yield* engine.deferredResult(deferred))) {
-		yield* session
+	return yield* awaitCompletion(`job/${kind.name}/${options.id}`, (completes) =>
+		session
 			.transaction(
 				Effect.gen(function* () {
 					if (admit !== undefined) {
 						yield* admit;
 					}
-					yield* jobs.enqueue(kind, payload, {
-						...options,
-						completes: {
-							deferredName: deferred.name,
-							executionId: instance.executionId,
-							workflowName: instance.workflow._tag,
-						},
-					});
+					yield* jobs.enqueue(kind, payload, { ...options, completes });
 				}),
 			)
-			.pipe(Effect.mapError((error) => new JobFailed({ message: unknownToMessage(error) })));
-	}
-	return yield* DurableDeferred.await(deferred).pipe(
-		Effect.mapError((message) => new JobFailed({ message })),
+			.pipe(Effect.mapError((error) => new JobFailed({ message: unknownToMessage(error) }))),
+	).pipe(
+		Effect.mapError((error) =>
+			error instanceof JobFailed ? error : new JobFailed({ message: error }),
+		),
 	);
 });

@@ -10,23 +10,23 @@ import { DatabaseSession } from "#platform/db/session";
 import { job } from "#schema/tables/jobs";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { type JobCompletion, JobCompletions } from "./completion";
+import { type DeferredCompletion, DeferredCompletions } from "./completion";
 import { type JobKind, JobQueue, makeJobKind } from "./queue";
 import { type JobContext, JobHandlers, JobWorkerLive, registerJobHandler } from "./worker";
 
 const Payload = Schema.Struct({ value: Schema.String });
 
-type Completed = { readonly error: null | string; readonly target: JobCompletion };
+type Completed = { readonly error: null | string; readonly target: DeferredCompletion };
 
 class CompletionRecords extends Context.Service<CompletionRecords, Queue.Queue<Completed>>()(
 	"@ryot-app/kernel-backend/platform/jobs/worker.test/CompletionRecords",
 ) {}
 
 const completionsLayer = Layer.effect(
-	JobCompletions,
+	DeferredCompletions,
 	Effect.gen(function* () {
 		const records = yield* CompletionRecords;
-		return JobCompletions.of({
+		return DeferredCompletions.of({
 			complete: (target, error) => Queue.offer(records, { error, target }).pipe(Effect.asVoid),
 		});
 	}),
@@ -38,7 +38,7 @@ const testLayer = Layer.mergeAll(
 	Layer.effect(Broadcast, Broadcast.make),
 ).pipe(Layer.provideMerge(isolatedDatabaseLayer("jobs")));
 
-const target = (deferredName: string): JobCompletion => ({
+const target = (deferredName: string): DeferredCompletion => ({
 	deferredName,
 	executionId: "execution",
 	workflowName: "workflow",
@@ -192,7 +192,7 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 		}),
 	);
 
-	test.effect("recovers an interrupted job at startup", () =>
+	test.effect("reruns a crashed attempt at startup without spending it", () =>
 		Effect.gen(function* () {
 			const kind = makeJobKind("abandoned", { payload: Payload });
 			const session = yield* DatabaseSession;
@@ -202,7 +202,7 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 					.values({
 						attempts: 1,
 						priority: 0,
-						maxAttempts: 5,
+						maxAttempts: 1,
 						id: "abandoned",
 						kind: kind.name,
 						backoffMs: 10_000,
@@ -216,64 +216,68 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 
 			expect(yield* nextRun(runs)).toEqual({
 				value: "y",
-				attempt: 2,
-				final: false,
+				attempt: 1,
+				final: true,
 				id: "abandoned",
 			});
 		}),
 	);
 
-	test.effect("startup keeps the newer keyed job and fails an exhausted attempt", () =>
-		Effect.gen(function* () {
-			const kind = makeJobKind("startup-settlement", { payload: Payload });
-			const session = yield* DatabaseSession;
-			const queue = yield* JobQueue;
-			yield* session.run((db) =>
-				db.insert(job).values([
-					{
-						priority: 0,
-						key: "same",
-						attempts: 1,
-						maxAttempts: 5,
-						kind: kind.name,
-						backoffMs: 10_000,
-						status: "running",
-						maxBackoffMs: 3_600_000,
-						payload: { value: "old" },
-						id: "superseded-at-startup",
-					},
-					{
-						priority: 0,
-						attempts: 5,
-						maxAttempts: 5,
-						kind: kind.name,
-						backoffMs: 10_000,
-						status: "running",
-						maxBackoffMs: 3_600_000,
-						id: "exhausted-at-startup",
-						completes: target("exhausted"),
-						payload: { value: "exhausted" },
-					},
-				]),
-			);
-			yield* queue.enqueue(kind, { value: "new" }, { key: "same" });
-			const { runs, record } = yield* recorder;
-			yield* startWorker(kind, (payload, context) =>
-				record(payload, context).pipe(Effect.andThen(Effect.never)),
-			);
-			expect((yield* nextRun(runs)).value).toBe("new");
-			const rows = yield* rowsOf(kind);
-			expect(rows).toHaveLength(2);
-			expect(rows.find((row) => row.id === "exhausted-at-startup")).toMatchObject({
-				attempts: 5,
-				status: "failed",
-			});
-			expect(yield* nextCompletion).toEqual({
-				target: target("exhausted"),
-				error: "Interrupted by backend shutdown",
-			});
-			expect(yield* Queue.size(runs)).toBe(0);
-		}),
+	test.effect(
+		"startup keeps the newer keyed job and fails a job that crashed the backend repeatedly",
+		() =>
+			Effect.gen(function* () {
+				const kind = makeJobKind("startup-settlement", { payload: Payload });
+				const session = yield* DatabaseSession;
+				const queue = yield* JobQueue;
+				yield* session.run((db) =>
+					db.insert(job).values([
+						{
+							priority: 0,
+							key: "same",
+							attempts: 1,
+							maxAttempts: 5,
+							kind: kind.name,
+							backoffMs: 10_000,
+							status: "running",
+							maxBackoffMs: 3_600_000,
+							payload: { value: "old" },
+							id: "superseded-at-startup",
+						},
+						{
+							crashes: 2,
+							priority: 0,
+							attempts: 1,
+							maxAttempts: 1,
+							kind: kind.name,
+							backoffMs: 10_000,
+							status: "running",
+							maxBackoffMs: 3_600_000,
+							id: "exhausted-at-startup",
+							completes: target("exhausted"),
+							payload: { value: "exhausted" },
+						},
+					]),
+				);
+				yield* queue.enqueue(kind, { value: "new" }, { key: "same" });
+				const { runs, record } = yield* recorder;
+				yield* startWorker(kind, (payload, context) =>
+					record(payload, context).pipe(Effect.andThen(Effect.never)),
+				);
+				expect((yield* nextRun(runs)).value).toBe("new");
+				const rows = yield* rowsOf(kind);
+				expect(rows).toHaveLength(2);
+				expect(rows.find((row) => row.id === "exhausted-at-startup")).toMatchObject({
+					crashes: 3,
+					attempts: 0,
+					status: "failed",
+				});
+				expect(yield* nextCompletion).toEqual({
+					target: target("exhausted"),
+					error: "Interrupted by backend shutdown 3 times",
+				});
+				expect(yield* Queue.size(runs)).toBe(0);
+			}),
 	);
 
 	test.effect("graceful shutdown requeues unfinished work without spending an attempt", () =>

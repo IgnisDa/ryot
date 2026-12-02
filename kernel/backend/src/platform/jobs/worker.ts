@@ -17,7 +17,7 @@ import { Broadcast } from "#platform/broadcast";
 import { DatabaseSession } from "#platform/db/session";
 import { job } from "#schema/tables/jobs";
 
-import { type JobCompletion, JobCompletions } from "./completion";
+import { type DeferredCompletion, DeferredCompletions } from "./completion";
 import { type JobKind, type JobPayloadSchema, jobWakeTopic } from "./queue";
 
 /** `final`: a failure of this attempt fails the job for good instead of queueing another. */
@@ -84,7 +84,7 @@ type KindState = {
 type SettledJob = {
 	readonly error: null | string;
 	readonly status: "failed" | "queued";
-	readonly completes: null | JobCompletion;
+	readonly completes: null | DeferredCompletion;
 };
 
 type ClaimedJob = {
@@ -93,7 +93,7 @@ type ClaimedJob = {
 	readonly attempts: number;
 	readonly payload: JsonValue;
 	readonly max_attempts: number;
-	readonly completes: null | JobCompletion;
+	readonly completes: null | DeferredCompletion;
 };
 
 class JobAttemptsExhausted extends Schema.TaggedError<
@@ -102,6 +102,7 @@ class JobAttemptsExhausted extends Schema.TaggedError<
 >()("JobAttemptsExhausted", {}) {}
 
 const IDLE_RECHECK = Duration.minutes(1);
+const MAX_CRASHES = 3;
 
 const retryDelay = sql`least(backoff_ms * power(2, attempts - 1), max_backoff_ms) * interval '1 millisecond'`;
 const retries = sql`attempts < max_attempts and (retry_until is null or now() + ${retryDelay} <= retry_until)`;
@@ -117,7 +118,7 @@ export const JobWorkerLive = Layer.effectDiscard(
 		const session = yield* DatabaseSession;
 		const handlers = yield* JobHandlers;
 		const wake = yield* Queue.sliding<void>(1);
-		const completions = yield* JobCompletions;
+		const completions = yield* DeferredCompletions;
 		const fibers = yield* FiberSet.make<void>();
 		const running = new Map<string, number>();
 		const signal = Queue.offer(wake, undefined);
@@ -138,11 +139,14 @@ export const JobWorkerLive = Layer.effectDiscard(
 					db.execute(sql`delete from ${job} r where r.status = 'running' and r.key is not null
  and exists (select 1 from ${job} q where q.kind = r.kind and q.key = r.key and q.status = 'queued')`),
 				);
+				// A crashed attempt is not spent; a job that stopped the backend MAX_CRASHES times fails.
 				yield* completeFailed(
 					yield* session.run((db) =>
 						db.execute<SettledJob>(
-							sql`update ${job} set status = case when attempts >= max_attempts then 'failed' else 'queued' end,
- error = 'Interrupted by backend shutdown', run_at = now(), updated_at = now() where status = 'running'
+							sql`update ${job} set attempts = attempts - 1, crashes = crashes + 1,
+ status = case when crashes + 1 >= ${MAX_CRASHES} then 'failed' else 'queued' end,
+ error = case when crashes + 1 >= ${MAX_CRASHES} then ${`Interrupted by backend shutdown ${MAX_CRASHES} times`}
+ else 'Interrupted by backend shutdown' end, run_at = now(), updated_at = now() where status = 'running'
  returning status, error, completes`,
 							"objects",
 						),

@@ -210,8 +210,8 @@ layer(mutationAdmissionTestLayer)((it) => {
 				let reads = 0;
 				const harness = makeHarness({ ready: () => (reads += 1) > 2 });
 				const fiber = yield* Effect.forkChild(harness.run("slow-import"));
-				yield* TestClock.adjust("1 second");
-				yield* TestClock.adjust("1 second");
+				yield* TestClock.adjust("1 minute");
+				yield* TestClock.adjust("1 minute");
 				yield* Fiber.join(fiber);
 
 				expect(reads).toBe(3);

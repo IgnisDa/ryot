@@ -1,0 +1,63 @@
+{
+	"type": "diff",
+	"version": "9",
+	"dialect": "postgres",
+	"id": "52bb8a9e-0252-4e3b-adbc-d381c866d1b1",
+	"prevIds": ["af5a5b2e-ce66-42ae-9269-01eee0bcdd05"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "entity_enrichment_request", "completes"],
+			"writes": [
+				"s|col|public.entity_enrichment_request.completes",
+				"n|col|public.entity_enrichment_request.completes",
+				"e|col|public.entity_enrichment_request.completes"
+			],
+			"reads": ["n|tbl|public.entity_enrichment_request", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "job", "crashes"],
+			"writes": [
+				"s|col|public.job.crashes",
+				"n|col|public.job.crashes",
+				"e|col|public.job.crashes"
+			],
+			"reads": ["n|tbl|public.job", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "entity_enrichment_request",
+				"name": "completes",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "job",
+				"name": "crashes",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "0",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		}
+	]
+}

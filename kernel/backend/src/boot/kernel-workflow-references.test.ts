@@ -318,7 +318,7 @@ const recordingPopulationLayer = (
 				Layer.succeed(
 					WorkflowEngine,
 					makeWorkflowActivityEngine(parentInstance, {
-						// An awaited wait job settles once it is queued.
+						// An awaited population settles once it is admitted.
 						deferredResult: (deferred) =>
 							Effect.map(Ref.get(waits), (all) =>
 								all.some(({ executionId }) => deferred.name.endsWith(`/${executionId}`))
@@ -328,14 +328,14 @@ const recordingPopulationLayer = (
 					}),
 				),
 				Layer.succeed(WorkflowInstance, parentInstance),
-				Layer.mock(JobQueue)({
-					enqueue: (_kind, payload) =>
-						Schema.decodeUnknownEffect(ProviderEntityPopulationPayload)(payload).pipe(
-							Effect.flatMap((decoded) => Ref.update(waits, (all) => [...all, decoded])),
-							Effect.as(true),
-						),
-				}),
+				Layer.mock(JobQueue)({ enqueue: () => Effect.succeed(true) }),
 				Layer.mock(EnrichmentRequests)({
+					ensure: (input) =>
+						Schema.decodeUnknownEffect(ProviderEntityPopulationPayload)(input.payload).pipe(
+							Effect.flatMap((decoded) => Ref.update(waits, (all) => [...all, decoded])),
+							Effect.as(enrichmentRequestRow(input)),
+							Effect.orDie,
+						),
 					get: (id) =>
 						Effect.map(waited(id), (payload) => {
 							if (!payload) {

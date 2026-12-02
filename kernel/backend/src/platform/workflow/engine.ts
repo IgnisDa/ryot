@@ -22,7 +22,7 @@ import {
 } from "effect/workflow/WorkflowEngine";
 
 import { DatabaseSession } from "#platform/db/session";
-import { JobCompletions } from "#platform/jobs/completion";
+import { DeferredCompletions } from "#platform/jobs/completion";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
 import { CurrentJobId, registerJobHandler } from "#platform/jobs/worker";
 
@@ -690,7 +690,7 @@ export const makePostgresWorkflowEngine = Effect.gen(function* () {
 		}),
 	});
 
-	const completions = JobCompletions.of({
+	const completions = DeferredCompletions.of({
 		complete: (target, error) =>
 			recordDeferred(
 				{ executionId: target.executionId, workflowName: target.workflowName },
@@ -702,7 +702,7 @@ export const makePostgresWorkflowEngine = Effect.gen(function* () {
 
 	return Context.make(WorkflowEngine, engine).pipe(
 		Context.add(WorkflowAccounts, accounts),
-		Context.add(JobCompletions, completions),
+		Context.add(DeferredCompletions, completions),
 	);
 });
 

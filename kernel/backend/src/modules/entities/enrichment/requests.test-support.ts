@@ -13,6 +13,7 @@ export const enrichmentRequestRow = (
 	createdAt: new Date(0),
 	state: "queued" as const,
 	retryOf: input.retryOf ?? null,
+	completes: input.completes ?? null,
 	inputHash: input.inputHash ?? null,
 	requesterUserId: input.requester ?? null,
 	populationPin: input.populationPin ?? null,

@@ -17,7 +17,6 @@ import { ProviderImportAdmission } from "./admission";
 import { ProviderAssetAdmission, ProviderAssetJobLive } from "./asset-sync";
 import { EntityEnrichmentService } from "./enrichment";
 import { EntityImportWorkflowOperationsLive } from "./operations-workflow";
-import { EntityPopulationWaitJobLive } from "./population-await";
 import { EntityPopulationJobLive } from "./population-job";
 import { EntityPopulationTriggerLive } from "./population-trigger-live";
 import { ProviderEntitySearchService } from "./search-service";
@@ -91,10 +90,7 @@ export const ProviderAssetJobProvidedLive = ProviderAssetJobLive.pipe(
 	),
 );
 
-export const EntityPopulationJobProvidedLive = Layer.merge(
-	EntityPopulationJobLive,
-	EntityPopulationWaitJobLive,
-).pipe(
+export const EntityPopulationJobProvidedLive = EntityPopulationJobLive.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			DefinitionRepository.layer,

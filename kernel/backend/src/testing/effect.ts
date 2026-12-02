@@ -19,7 +19,7 @@ import {
 	dieOnSessionState,
 	userWriteLockStatement,
 } from "#platform/db/session";
-import { JobCompletions } from "#platform/jobs/completion";
+import { DeferredCompletions } from "#platform/jobs/completion";
 import { WorkflowAccounts } from "#platform/workflow/account";
 import { testPgClientLayer } from "#testing/database";
 
@@ -120,17 +120,17 @@ export const workflowAccountsTestLayer = Layer.succeed(
 );
 
 // Jobs complete workflow deferreds only through the PostgreSQL engine.
-const jobCompletionsTestLayer = Layer.succeed(
-	JobCompletions,
-	JobCompletions.of({
-		complete: () => Effect.die("Job completion targets need the PostgreSQL workflow engine"),
+export const deferredCompletionsTestLayer = Layer.succeed(
+	DeferredCompletions,
+	DeferredCompletions.of({
+		complete: () => Effect.die("Deferred completions need the PostgreSQL workflow engine"),
 	}),
 );
 
 export const workflowEngineTestLayer = Layer.mergeAll(
 	workflowEngineMemoryLayer,
 	workflowAccountsTestLayer,
-	jobCompletionsTestLayer,
+	deferredCompletionsTestLayer,
 );
 
 type ConfigLeafValue =

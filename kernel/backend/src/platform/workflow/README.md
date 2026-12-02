@@ -49,9 +49,11 @@ its workflow finalizers do not run. A run that is still going when a deferred co
 sees the completion in the next activation. Completion publishes on `WorkflowExecutionNotifications`
 for waiters outside the engine.
 
-`awaitJob(kind, payload, options)` (`await-job.ts`) waits on a job: the workflow body queues the job
-with a `completes` target naming a durable deferred, unless the deferred is already recorded, and awaits
-that deferred. The job settles it for good on success or after its last attempt, and the workflow fails
+`awaitCompletion(name, register)` (`await-job.ts`) waits on settled work: unless the named durable
+deferred is already recorded, the workflow body hands its target to `register`, which stores it with
+the work, and the transaction that settles the work completes it through the `DeferredCompletions`
+port. `awaitJob(kind, payload, options)` builds on it: it queues the job with that target as its
+`completes`, and awaits the deferred. The job settles it for good on success or after its last attempt, and the workflow fails
 with `JobFailed` in the second case. The job's ID must be unique to the wait.
 
 Long executions run each chunk of work under `inWorkflowStepScope`, then call `forgetWorkflowSteps` once

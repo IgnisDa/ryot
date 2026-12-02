@@ -28,6 +28,7 @@ import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/wo
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
+import { deferredCompletionsTestLayer } from "#testing/effect";
 
 import { TranslationsRepository } from "./repository";
 import { type RequestFillInput, TranslationsService } from "./service";
@@ -39,7 +40,7 @@ const dependencies = Layer.mergeAll(
 	EnrichmentRequests.layer,
 	JobQueue.layer,
 	SandboxWorkflowPinning.layer.pipe(Layer.provide(Layer.mock(SandboxPluginScriptResolver)({}))),
-).pipe(Layer.provideMerge(revisionDatabaseLayer));
+).pipe(Layer.provideMerge(revisionDatabaseLayer), Layer.provide(deferredCompletionsTestLayer));
 
 const harness = Effect.fnUntraced(function* (
 	options: { interleave?: boolean; failAfterRetain?: boolean } = {},

@@ -1,18 +1,20 @@
 import { SandboxRunError, toSandboxRunError } from "@ryot-app/contract/errors";
 import { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
 import { EntityId } from "@ryot-app/contract/schema/brands";
-import { Duration, Effect } from "effect";
+import { Effect } from "effect";
 
-import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
+import {
+	enrichmentRequestIdentity,
+	EnrichmentRequests,
+} from "#modules/entities/enrichment/requests";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { DatabaseSession } from "#platform/db/session";
-import { makeJobKind } from "#platform/jobs/queue";
-import { registerJobHandler } from "#platform/jobs/worker";
-import { awaitJob } from "#platform/workflow/await-job";
+import { awaitCompletion } from "#platform/workflow/await-job";
+import { awaitWorkflowSettled } from "#platform/workflow/execution-notifications";
 import { makeActivity } from "#platform/workflow/scope";
 
 import { admitPopulation } from "./population-admission";
-import { ProviderEntityPopulationPayload } from "./population-job";
+import type { ProviderEntityPopulationPayload } from "./population-job";
 
 export const readEntityPopulation = Effect.fn("readEntityPopulation")(function* (
 	requestId: string,
@@ -40,7 +42,7 @@ export const readEntityPopulation = Effect.fn("readEntityPopulation")(function* 
 	return found;
 });
 
-/** Asks for a population once, then reads the request's outcome until it settles. */
+/** Asks for a population once from a job, then waits for its request to settle. */
 export const awaitPopulationRequest = Effect.fnUntraced(function* (
 	payload: ProviderEntityPopulationPayload,
 ) {
@@ -48,39 +50,30 @@ export const awaitPopulationRequest = Effect.fnUntraced(function* (
 	yield* session
 		.transaction(admitPopulation(payload))
 		.pipe(Effect.mapError((error) => toSandboxRunError(error, "infrastructure")));
-	for (let observation = 0; ; observation += 1) {
-		const entity = yield* readEntityPopulation(payload.executionId);
-		if (entity !== null) {
-			return entity;
-		}
-		yield* Effect.sleep(Duration.millis(Math.min(100 * 2 ** observation, 2_000)));
-	}
+	return yield* awaitWorkflowSettled({
+		backstop: "1 minute",
+		isSettled: (entity) => entity !== null,
+		read: readEntityPopulation(payload.executionId),
+		identities: [enrichmentRequestIdentity(payload.executionId)],
+	}).pipe(
+		Effect.filterOrElse(
+			(entity) => entity !== null,
+			() => Effect.die("Provider population wait ended unsettled"),
+		),
+	);
 });
 
-/** Settles once the population request does, whatever its outcome; the waiting workflow reads that outcome. */
-export const EntityPopulationWaitJob = makeJobKind("entity-population-wait", {
-	concurrency: 16,
-	payload: ProviderEntityPopulationPayload,
-});
-
-export const EntityPopulationWaitJobLive = registerJobHandler(EntityPopulationWaitJob, (payload) =>
-	awaitPopulationRequest(payload).pipe(Effect.catchTag("SandboxRunError", () => Effect.void)),
-);
-
-/** A workflow's durable wait for a population: a job settles with the request, then the workflow reads its outcome. */
+/**
+ * A workflow's durable wait for a population: the request completes the workflow's deferred when it
+ * settles, whatever its outcome, and the workflow then reads that outcome.
+ */
 export const awaitEntityPopulation = Effect.fn("awaitEntityPopulation")(function* (
 	payload: ProviderEntityPopulationPayload,
 ) {
-	const account = payload.command.accountUserId;
-	yield* awaitJob(EntityPopulationWaitJob, payload, {
-		id: payload.executionId,
-		priority: payload.command.causation.lane === "interactive" ? 0 : 1,
-		...(account === null ? {} : { userId: account }),
-	}).pipe(
-		Effect.mapError(
-			(error) => new SandboxRunError({ kind: "infrastructure", message: error.message }),
-		),
-	);
+	const session = yield* DatabaseSession;
+	yield* awaitCompletion(`population/${payload.executionId}`, (completes) =>
+		session.transaction(admitPopulation(payload, { completes })),
+	).pipe(Effect.mapError((error) => toSandboxRunError(error, "infrastructure")));
 	return yield* makeActivity({
 		success: ListedEntity,
 		error: SandboxRunError,

@@ -6,7 +6,7 @@ import { broadcastStatement } from "#platform/broadcast";
 import { DatabaseSession } from "#platform/db/session";
 import { job } from "#schema/tables/jobs";
 
-import type { JobCompletion } from "./completion";
+import type { DeferredCompletion } from "./completion";
 
 export const jobWakeTopic = "job";
 
@@ -40,7 +40,7 @@ export const makeJobKind = <Payload extends JobPayloadSchema>(
 export type EnqueueOptions = EnqueueBaseOptions &
 	(
 		| { readonly key?: string; readonly completes?: never }
-		| { readonly key?: never; readonly completes?: JobCompletion }
+		| { readonly key?: never; readonly completes?: DeferredCompletion }
 	);
 
 type EnqueueBaseOptions = {

@@ -72,7 +72,11 @@ work when that inventory is needed. Translation and generic update times cannot 
 An alert producer must refresh or defer stale candidates and define its window/catch-up policy before
 shipping; display queries can continue to show cached data. This feature sends no alerts.
 
-The job settles its request and releases its retained actor/script registration. The frequent cron fails at most 100 active requests per pass whose job no longer exists, such as one deleted with its account. Superseded terminal requests are pruned after 168 hours.
+The job settles its request and releases its retained actor/script registration. The transaction
+that settles a request, its joined requests or a cancelled one completes each waiting workflow's
+deferred (the `completes` target stored at admission) and notifies other waiters; a request that joins
+settled work completes its waiter at admission. Joining locks the joined request, so its settlement
+sees every request that joined it. The frequent cron fails at most 100 active requests per pass whose job no longer exists, such as one deleted with its account. Superseded terminal requests are pruned after 168 hours.
 
 ## Coordinated rollout
 

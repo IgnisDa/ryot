@@ -21,7 +21,7 @@ one is claimed only once the running one settles, so at most one job per kind an
 
 A job may instead complete a workflow deferred (`completes: { workflowName, executionId, deferredName }`).
 Such a job has no key. When it settles for good, by succeeding or by failing its last attempt, the
-worker calls the `JobCompletions` port in the transaction that deletes or fails the row. The workflow
+worker calls the `DeferredCompletions` port in the transaction that deletes or fails the row. The workflow
 engine implements the port: it writes the deferred's exit, with the job's error on failure, and queues the
 execution's activation. `awaitJob` in `platform/workflow` is the way a workflow waits on a job.
 
@@ -44,8 +44,10 @@ attempt and status. Database settlement failures retry without running the handl
 - A requeued failure runs again after its backoff, doubled per attempt and capped at its `maxBackoff`;
   otherwise the row stays `failed` with the error. The frequent cron deletes failed rows a week after their last attempt.
 - Graceful interruption requeues the job without counting the attempt.
-- At startup, work left `running` by a crash is requeued as a new attempt, or failed, completing its
-  deferred, if its last attempt was exhausted. If a newer job is queued under the same key, it
+- At startup, work left `running` by a crash is requeued without spending its attempt, so a job on its
+  last attempt, such as an after hook with one attempt, runs that attempt again. Each job counts its
+  crashes; one that was running during three crashes is presumed to be what stops the backend and
+  fails, completing its deferred, instead of looping. If a newer job is queued under the same key, it
   supersedes the interrupted job. There is no lease renewal or timer-based reclamation.
 
 Handlers run at least once, so they must be idempotent by their own natural keys.

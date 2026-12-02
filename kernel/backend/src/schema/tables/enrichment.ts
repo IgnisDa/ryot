@@ -11,6 +11,8 @@ import {
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+import type { DeferredCompletion } from "#platform/jobs/completion";
+
 import { user } from "./auth";
 import { sandboxProvider } from "./core";
 import { entity } from "./entities";
@@ -44,6 +46,8 @@ export const entityEnrichmentRequest = snakeCase.table(
 		level: text().$type<"base" | "full">(),
 		attempt: integer().notNull().default(0),
 		payload: jsonb().$type<unknown>().notNull(),
+		/** The deferred of the workflow waiting on this request, completed when the request settles. */
+		completes: jsonb().$type<DeferredCompletion>(),
 		failureKind: text().$type<SandboxFailureKind>(),
 		createdAt: timestamptz().notNull().defaultNow(),
 		populationMode: text().$type<"ensure" | "refresh">(),

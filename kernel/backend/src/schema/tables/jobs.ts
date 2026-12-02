@@ -2,7 +2,7 @@ import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { sql } from "drizzle-orm";
 import { check, index, integer, json, snakeCase, text, uniqueIndex } from "drizzle-orm/pg-core";
 
-import type { JobCompletion } from "#platform/jobs/completion";
+import type { DeferredCompletion } from "#platform/jobs/completion";
 
 import { user } from "./auth";
 import { timestamptz } from "./timestamps";
@@ -20,10 +20,11 @@ export const job = snakeCase.table(
 		backoffMs: integer().notNull(),
 		maxAttempts: integer().notNull(),
 		maxBackoffMs: integer().notNull(),
-		completes: json().$type<JobCompletion>(),
+		crashes: integer().notNull().default(0),
 		runAt: timestamptz().defaultNow().notNull(),
 		// Not jsonb, which refuses the NUL escapes a raw webhook body in a script input may hold.
 		payload: json().$type<JsonValue>().notNull(),
+		completes: json().$type<DeferredCompletion>(),
 		createdAt: timestamptz().defaultNow().notNull(),
 		updatedAt: timestamptz().defaultNow().notNull(),
 		status: text().$type<"failed" | "queued" | "running">().notNull(),

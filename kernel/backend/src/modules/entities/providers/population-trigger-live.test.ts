@@ -39,7 +39,11 @@ import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/wo
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
-import { makeAppConfigLayer, makeWorkflowEngine } from "#testing/effect";
+import {
+	deferredCompletionsTestLayer,
+	makeAppConfigLayer,
+	makeWorkflowEngine,
+} from "#testing/effect";
 
 import { EntityPopulationJob, ProviderEntityPopulationPayload } from "./population-job";
 import { EntityPopulationTriggerLive } from "./population-trigger-live";
@@ -187,7 +191,7 @@ const triggerLayer = (
 						}),
 					};
 				}),
-			).pipe(Layer.provide(EnrichmentRequests.layer));
+			).pipe(Layer.provide(EnrichmentRequests.layer), Layer.provide(deferredCompletionsTestLayer));
 			return EntityPopulationTriggerLive.pipe(
 				Layer.provide(Layer.merge(ScriptExecutionServiceLive, DomainWriteChecksLive)),
 				Layer.provideMerge(requestLayer),

@@ -42,7 +42,11 @@ import { ScriptExecutionServiceLive } from "#modules/scripts/layer";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
-import { makeAppConfigLayer, makeWorkflowEngine } from "#testing/effect";
+import {
+	deferredCompletionsTestLayer,
+	makeAppConfigLayer,
+	makeWorkflowEngine,
+} from "#testing/effect";
 
 import { EntityEnrichmentService } from "./enrichment";
 import { EntityPopulationJob } from "./population-job";
@@ -253,6 +257,7 @@ const retryLayer = (pluginOwner: null | UserId = null) =>
 		}),
 	).pipe(
 		Layer.provideMerge(Layer.merge(EnrichmentRequests.layer, JobQueue.layer)),
+		Layer.provide(deferredCompletionsTestLayer),
 		Layer.provideMerge(revisionDatabaseLayer),
 		Layer.provide(makeAppConfigLayer()),
 	);

@@ -38,7 +38,7 @@ import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
-import { workflowAccountsTestLayer } from "#testing/effect";
+import { deferredCompletionsTestLayer, workflowAccountsTestLayer } from "#testing/effect";
 
 import { EntityImportWorkflowOperations } from "./operations-workflow";
 import {
@@ -235,6 +235,7 @@ const populationLayer = () =>
 			const record = (entry: string) => Ref.update(recorded, (all) => [...all, entry]);
 			return Layer.mergeAll(
 				workflowAccountsTestLayer,
+				deferredCompletionsTestLayer,
 				Layer.mock(EnrichmentRequests)({
 					attachEntity: () => Effect.void,
 					requesterIds: () => Effect.succeed([]),

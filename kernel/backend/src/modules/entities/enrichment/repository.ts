@@ -4,9 +4,16 @@ import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
+import type { DeferredCompletion } from "#platform/jobs/completion";
 import { user } from "#schema/tables/auth";
 import { entityEnrichmentRequest as table } from "#schema/tables/enrichment";
 import { job } from "#schema/tables/jobs";
+
+/** A request that settled in the caller's transaction, whose waiters must hear of it there. */
+export type SettledEnrichmentRequest = {
+	readonly id: string;
+	readonly completes: null | DeferredCompletion;
+};
 
 export type EnrichmentRequestPatch = {
 	readonly attempt?: number;
@@ -30,6 +37,7 @@ export type EnrichmentRequestInput = {
 	readonly providerId: SandboxProviderId;
 	readonly inputHash?: string | undefined;
 	readonly cooldown?: boolean | undefined;
+	readonly completes?: DeferredCompletion;
 	readonly sourceContentGeneration?: number;
 	readonly populationMode?: "ensure" | "refresh";
 	readonly operation: "population" | "translation";
@@ -64,7 +72,13 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 					yield* lockTarget("population-admission");
 					const previous = yield* get(input.id);
 					if (previous) {
-						return previous;
+						const { completes } = input;
+						if (completes !== undefined) {
+							yield* session.run((db) =>
+								db.update(table).set({ completes }).where(eq(table.id, input.id)),
+							);
+						}
+						return { cancelled: [], row: previous };
 					}
 					const [compatible] = yield* session.run((db) =>
 						db
@@ -99,7 +113,9 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 								sql`case when ${table.state} = 'succeeded' then 1 else 0 end`,
 								desc(table.sequence),
 							)
-							.limit(1),
+							.limit(1)
+							// Its settlement waits for this admission, so it settles the request that joins it.
+							.for("share"),
 					);
 					joinedTo = compatible?.id ?? null;
 					const [capacity] = yield* session.run((db) =>
@@ -130,9 +146,11 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 						.values({ ...input, joinedTo, createdAt, requesterUserId: input.requester })
 						.onConflictDoNothing(),
 				);
+				let cancelled: ReadonlyArray<SettledEnrichmentRequest> = [];
 				if (input.operation === "population" && input.level === "full" && input.requester) {
-					yield* session.run((db) =>
-						db.execute(sql`with superseded as (
+					cancelled = yield* session.run((db) =>
+						db.execute<SettledEnrichmentRequest>(
+							sql`with superseded as (
 							select request.id from ${table} request
 							join ${job} queued on queued.key = request.id and queued.status = 'queued'
 							where request.operation = 'population' and request.level = 'base'
@@ -147,7 +165,10 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 							delete from ${job} where key in (select id from superseded) and status = 'queued'
 						)
 						update ${table} set state = 'cancelled', completed_at = ${createdAt}, payload = '{}'
-						where id in (select id from superseded)`),
+						where id in (select id from superseded)
+						returning id, completes`,
+							"objects",
+						),
 					);
 				}
 				const [row] = yield* session.run((db) =>
@@ -160,7 +181,7 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 								: eq(table.id, input.id),
 						),
 				);
-				return row ?? null;
+				return { cancelled, row: row ?? null };
 			});
 			const ownsPopulation = Effect.fn("EnrichmentRequestsRepository.ownsPopulation")(function* (
 				id: string,
@@ -308,7 +329,12 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 				limit: number,
 			) {
 				return yield* session.run((db) =>
-					db.execute<{ entity_id: null | string; requester_user_id: null | string }>(
+					db.execute<
+						SettledEnrichmentRequest & {
+							readonly entity_id: null | string;
+							readonly requester_user_id: null | string;
+						}
+					>(
 						sql`with orphaned as (
 							select request.id from ${table} request
 							where request.state in ('queued', 'running', 'retrying') and request.joined_to is null
@@ -318,7 +344,7 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 						update ${table} set state = 'failed', failure_kind = 'infrastructure', completed_at = now(), payload = '{}'
 						where state in ('queued', 'running', 'retrying')
 							and (id in (select id from orphaned) or joined_to in (select id from orphaned))
-						returning entity_id, requester_user_id`,
+						returning id, completes, entity_id, requester_user_id`,
 						"objects",
 					),
 				);
