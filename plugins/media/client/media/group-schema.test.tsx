@@ -34,13 +34,12 @@ const renderBody = (summary = decodeGroupSummary()) =>
 		<groupFixtureSchema.ScreenBody
 			compact
 			safeAreaTop={0}
-			activity={null}
 			settled={undefined}
 			refresh={() => undefined}
-			members={<p>Member rows</p>}
 			refreshOverview={() => undefined}
 			state={{ summary, status: "ready" }}
 			overview={{ status: "ready", overview: undefined }}
+			panels={{ activity: null, members: <p>Member rows</p> }}
 		/>,
 	);
 
@@ -142,12 +141,11 @@ describe("group detail screen", () => {
 			noopAdapter,
 			<creditGroupFixtureSchema.ScreenBody
 				compact
-				members={null}
 				safeAreaTop={0}
-				activity={null}
 				settled={undefined}
 				refresh={() => undefined}
 				refreshOverview={() => undefined}
+				panels={{ members: null, activity: null }}
 				state={{ status: "ready", summary: decodeGroupSummary() }}
 				overview={mapMediaOverview(readyQueryResult(decodeCreditGroupOverview()))}
 			/>,
