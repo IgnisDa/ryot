@@ -5,8 +5,7 @@ import { JsonValue } from "../../schema/json";
 import { TimeZone } from "../../schema/time-zone";
 import { strictStruct } from "../../schema/utils";
 import { PluginIdentityReference } from "../plugins/references";
-import type { CastTarget, JsonPath, TransformName } from "./grammar";
-import { DateBucketUnit, scalarOperations } from "./grammar";
+import { CastTarget, DateBucketUnit, JsonPath, TransformName } from "./grammar";
 
 export const TableReference = strictStruct({ alias: Schema.String, table: Schema.String }).annotate(
 	{ identifier: "RyotQLTableReference" },
@@ -36,137 +35,6 @@ export type JsonElementExpression = { readonly type: "jsonElement" };
 
 export type CurrentDateExpression = { readonly type: "currentDate" };
 
-export type ExistsExpression = { readonly type: "exists"; readonly query: CorrelatedQuerySet };
-
-export type JsonArrayCountExpression = {
-	readonly type: "jsonCount";
-	readonly array: ScalarExpression;
-	readonly where?: Predicate | undefined;
-};
-
-export type JsonArrayExistsExpression = {
-	readonly type: "jsonExists";
-	readonly array: ScalarExpression;
-	readonly where?: Predicate | undefined;
-};
-
-export type CorrelatedQuerySet = {
-	readonly from: TableReference;
-	readonly where?: Predicate | undefined;
-	readonly joins?: undefined | readonly [Join, ...Join[]];
-};
-
-export type JsonArrayFirstExpression = {
-	readonly type: "jsonFirst";
-	readonly array: ScalarExpression;
-	readonly select: ScalarExpression;
-	readonly where?: Predicate | undefined;
-	readonly orderBy: readonly [OrderBy, ...OrderBy[]];
-};
-
-export type AggregationSpec =
-	| { readonly function: "count" }
-	| { readonly expr: ScalarExpression; readonly function: "countDistinct" }
-	| {
-			readonly expr: ScalarExpression;
-			readonly function: "sum" | "average" | "maximum" | "minimum";
-	  };
-
-export type ScalarExpression =
-	| ColumnExpression
-	| ExistsExpression
-	| LiteralExpression
-	| PluginIdExpression
-	| CurrentDateExpression
-	| JsonElementExpression
-	| JsonArrayCountExpression
-	| JsonArrayFirstExpression
-	| JsonArrayExistsExpression
-	| { readonly type: "floor"; readonly expr: ScalarExpression }
-	| { readonly type: "round"; readonly expr: ScalarExpression }
-	| { readonly type: "integer"; readonly expr: ScalarExpression }
-	| { readonly type: "isNotNull"; readonly expr: ScalarExpression }
-	| { readonly timeZone: string; readonly type: "localDate"; readonly expr: ScalarExpression }
-	| { readonly timeZone: string; readonly type: "localHour"; readonly expr: ScalarExpression }
-	| { readonly type: "concat"; readonly values: readonly [ScalarExpression, ...ScalarExpression[]] }
-	| {
-			readonly type: "coalesce";
-			readonly values: readonly [ScalarExpression, ...ScalarExpression[]];
-	  }
-	| {
-			readonly type: "cast";
-			readonly expr: ScalarExpression;
-			readonly target: typeof CastTarget.Type;
-	  }
-	| {
-			readonly type: "jsonPath";
-			readonly expr: ScalarExpression;
-			readonly path: typeof JsonPath.Type;
-	  }
-	| {
-			readonly type: "transform";
-			readonly expr: ScalarExpression;
-			readonly name: typeof TransformName.Type;
-	  }
-	| {
-			readonly type: "aggregate";
-			readonly query: CorrelatedQuerySet;
-			readonly aggregation: AggregationSpec;
-	  }
-	| {
-			readonly timeZone: string;
-			readonly type: "dateBucket";
-			readonly expr: ScalarExpression;
-			readonly bucket: typeof DateBucketUnit.Type;
-	  }
-	| {
-			readonly type: "conditional";
-			readonly condition: Predicate;
-			readonly whenTrue: ScalarExpression;
-			readonly whenFalse: ScalarExpression;
-	  }
-	| {
-			readonly amount: number;
-			readonly type: "dateAdd";
-			readonly expr: ScalarExpression;
-			readonly unit: "day" | "hour" | "week" | "year" | "month";
-	  }
-	| {
-			readonly type: "first";
-			readonly select: ScalarExpression;
-			readonly query: CorrelatedQuerySet;
-			readonly orderBy: readonly [OrderBy, ...OrderBy[]];
-	  }
-	| {
-			readonly type: "arithmetic";
-			readonly left: ScalarExpression;
-			readonly right: ScalarExpression;
-			readonly operator: "add" | "divide" | "multiply" | "subtract";
-	  };
-
-export const CorrelatedQuerySet: Schema.Codec<CorrelatedQuerySet, unknown> = Schema.suspend(() =>
-	strictStruct({
-		from: TableReference,
-		where: Schema.optional(Predicate),
-		joins: Schema.optional(Schema.NonEmptyArray(Join)),
-	}),
-).annotate({ identifier: "RyotQLCorrelatedQuerySet" });
-
-export const AggregationSpec: Schema.Codec<AggregationSpec, unknown> = Schema.suspend(() =>
-	Schema.Union([
-		strictStruct({ function: Schema.Literal("count") }),
-		strictStruct({ expr: ScalarExpression, function: Schema.Literal("countDistinct") }),
-		strictStruct({
-			expr: ScalarExpression,
-			function: Schema.Literals(["average", "maximum", "minimum", "sum"]),
-		}),
-	]),
-).annotate({ identifier: "RyotQLAggregationSpec" });
-
-export const ExistsExpression: Schema.Codec<ExistsExpression, unknown> = Schema.suspend(() =>
-	strictStruct({ query: CorrelatedQuerySet, type: Schema.Literal("exists") }),
-).annotate({ identifier: "RyotQLExistsExpression" });
-
 export const JsonElementExpression: Schema.Codec<JsonElementExpression, unknown> = strictStruct({
 	type: Schema.Literal("jsonElement"),
 }).annotate({ identifier: "RyotQLJsonElementExpression" });
@@ -175,127 +43,10 @@ export const CurrentDateExpression: Schema.Codec<CurrentDateExpression, unknown>
 	type: Schema.Literal("currentDate"),
 }).annotate({ identifier: "RyotQLCurrentDateExpression" });
 
-export const ScalarExpression: Schema.Codec<ScalarExpression, unknown> = Schema.suspend(() =>
-	Schema.Union([
-		strictStruct({
-			unit: DateBucketUnit,
-			amount: Schema.Finite,
-			expr: ScalarExpression,
-			type: Schema.Literal("dateAdd"),
-		}),
-		ColumnExpression,
-		LiteralExpression,
-		PluginIdExpression,
-		ExistsExpression,
-		JsonElementExpression,
-		CurrentDateExpression,
-		JsonArrayExistsExpression,
-		JsonArrayFirstExpression,
-		JsonArrayCountExpression,
-		scalarOperations({
-			predicate: Predicate,
-			bucket: DateBucketUnit,
-			timeZone: Schema.String,
-			query: CorrelatedQuerySet,
-			expression: ScalarExpression,
-			aggregation: AggregationSpec,
-			ordering: Schema.NonEmptyArray(OrderBy),
-		}),
-	]),
-).annotate({ identifier: "RyotQLScalarExpression" });
-
-const IsNullPredicate = strictStruct({ expr: ScalarExpression, type: Schema.Literal("isNull") });
-
-const IsNotNullPredicate = strictStruct({
-	expr: ScalarExpression,
-	type: Schema.Literal("isNotNull"),
-});
-
-const InPredicate = strictStruct({
-	expr: ScalarExpression,
-	type: Schema.Literal("in"),
-	values: Schema.Array(ScalarExpression),
-});
-
-const ContainsPredicate = strictStruct({
-	left: ScalarExpression,
-	right: ScalarExpression,
-	type: Schema.Literal("contains"),
-});
-
-const StartsWithPredicate = strictStruct({
-	left: ScalarExpression,
-	right: ScalarExpression,
-	type: Schema.Literal("startsWith"),
-});
-
-const ComparisonOperator = Schema.Literals(["eq", "gt", "gte", "lt", "lte", "neq"]);
-
-const ComparisonPredicate = strictStruct({
-	left: ScalarExpression,
-	right: ScalarExpression,
-	operator: ComparisonOperator,
-	type: Schema.Literal("comparison"),
-});
-
-export type Predicate =
-	| ExistsExpression
-	| typeof InPredicate.Type
-	| JsonArrayExistsExpression
-	| typeof IsNullPredicate.Type
-	| typeof ContainsPredicate.Type
-	| typeof IsNotNullPredicate.Type
-	| typeof StartsWithPredicate.Type
-	| typeof ComparisonPredicate.Type
-	| { readonly type: "not"; readonly predicate: Predicate }
-	| { readonly type: "or"; readonly predicates: readonly Predicate[] }
-	| { readonly type: "and"; readonly predicates: readonly Predicate[] };
-
-export const Predicate: Schema.Codec<Predicate, unknown> = Schema.suspend(() =>
-	Schema.Union([
-		InPredicate,
-		IsNullPredicate,
-		ExistsExpression,
-		JsonArrayExistsExpression,
-		ContainsPredicate,
-		StartsWithPredicate,
-		IsNotNullPredicate,
-		ComparisonPredicate,
-		strictStruct({ predicate: Predicate, type: Schema.Literal("not") }),
-		strictStruct({ type: Schema.Literal("or"), predicates: Schema.Array(Predicate) }),
-		strictStruct({ type: Schema.Literal("and"), predicates: Schema.Array(Predicate) }),
-	]),
-).annotate({ identifier: "RyotQLPredicate" });
-
-const TableJoin = strictStruct({
-	on: Predicate,
-	table: TableReference,
-	type: Schema.Literals(["inner", "left"]),
-}).annotate({ identifier: "RyotQLTableJoin" });
-
-export const JsonElementsJoin = strictStruct({
-	alias: Schema.String,
-	expr: ScalarExpression,
-	type: Schema.Literal("jsonElements"),
-	mode: Schema.Literals(["inner", "left"]),
-}).annotate({ identifier: "RyotQLJsonElementsJoin" });
-export type JsonElementsJoin = typeof JsonElementsJoin.Type;
-
-export const Join = Schema.Union([TableJoin, JsonElementsJoin]).annotate({
-	identifier: "RyotQLJoin",
-});
-export type Join = typeof Join.Type;
-
 export const OutputFieldKey = Schema.NonEmptyString.annotate({
 	identifier: "RyotQLOutputFieldKey",
 });
 export type OutputFieldKey = typeof OutputFieldKey.Type;
-
-export const FieldSelection = strictStruct({
-	key: OutputFieldKey,
-	expr: ScalarExpression,
-}).annotate({ identifier: "RyotQLFieldSelection" });
-export type FieldSelection = typeof FieldSelection.Type;
 
 export const WildcardSelection = strictStruct({
 	tableAlias: Schema.String,
@@ -303,81 +54,516 @@ export const WildcardSelection = strictStruct({
 }).annotate({ identifier: "RyotQLWildcardSelection" });
 export type WildcardSelection = typeof WildcardSelection.Type;
 
-export const RowSelection = Schema.Union([FieldSelection, WildcardSelection]).annotate({
-	identifier: "RyotQLRowSelection",
-});
-export type RowSelection = typeof RowSelection.Type;
-
-export const OrderBy = strictStruct({
-	expr: ScalarExpression,
-	direction: Schema.Literals(["asc", "desc"]),
-}).annotate({ identifier: "RyotQLOrderBy" });
-export type OrderBy = typeof OrderBy.Type;
-
-export const JsonArrayExistsExpression: Schema.Codec<JsonArrayExistsExpression, unknown> =
-	Schema.suspend(() =>
-		strictStruct({
-			array: ScalarExpression,
-			where: Schema.optional(Predicate),
-			type: Schema.Literal("jsonExists"),
-		}),
-	).annotate({ identifier: "RyotQLJsonArrayExistsExpression" });
-
-export const JsonArrayFirstExpression: Schema.Codec<JsonArrayFirstExpression, unknown> =
-	Schema.suspend(() =>
-		strictStruct({
-			array: ScalarExpression,
-			select: ScalarExpression,
-			where: Schema.optional(Predicate),
-			type: Schema.Literal("jsonFirst"),
-			orderBy: Schema.NonEmptyArray(OrderBy),
-		}),
-	).annotate({ identifier: "RyotQLJsonArrayFirstExpression" });
-
-export const JsonArrayCountExpression: Schema.Codec<JsonArrayCountExpression, unknown> =
-	Schema.suspend(() =>
-		strictStruct({
-			array: ScalarExpression,
-			where: Schema.optional(Predicate),
-			type: Schema.Literal("jsonCount"),
-		}),
-	).annotate({ identifier: "RyotQLJsonArrayCountExpression" });
-
-export const AggregateMeasure = strictStruct({
-	key: Schema.String,
-	aggregation: AggregationSpec,
-}).annotate({ identifier: "RyotQLAggregateMeasure" });
-export type AggregateMeasure = typeof AggregateMeasure.Type;
-
 export const AggregateOrderBy = strictStruct({
 	key: Schema.String,
 	direction: Schema.Literals(["asc", "desc"]),
 }).annotate({ identifier: "RyotQLAggregateOrderBy" });
 export type AggregateOrderBy = typeof AggregateOrderBy.Type;
 
-export type Include = {
+export type FieldSelectionOf<D extends LanguageDialect> = {
 	readonly key: string;
-	readonly limit: number;
-	readonly from: TableReference;
-	readonly where?: Predicate | undefined;
-	readonly fields: readonly RowSelection[];
-	readonly orderBy: readonly [OrderBy, ...OrderBy[]];
-	readonly joins?: undefined | readonly [Join, ...Join[]];
-	readonly include?: undefined | readonly [Include, ...Include[]];
+	readonly expr: ScalarExpressionOf<D>;
 };
 
-export const Include: Schema.Codec<Include, unknown> = Schema.suspend(() =>
-	strictStruct({
+export type OrderByOf<D extends LanguageDialect> = {
+	readonly direction: "asc" | "desc";
+	readonly expr: ScalarExpressionOf<D>;
+};
+
+export type ExistsExpressionOf<D extends LanguageDialect> = {
+	readonly type: "exists";
+	readonly query: CorrelatedQuerySetOf<D>;
+};
+
+export type JsonArrayCountExpressionOf<D extends LanguageDialect> = {
+	readonly type: "jsonCount";
+	readonly array: ScalarExpressionOf<D>;
+	readonly where?: undefined | PredicateOf<D>;
+};
+
+export type JsonArrayExistsExpressionOf<D extends LanguageDialect> = {
+	readonly type: "jsonExists";
+	readonly array: ScalarExpressionOf<D>;
+	readonly where?: undefined | PredicateOf<D>;
+};
+
+export type CorrelatedQuerySetOf<D extends LanguageDialect> = {
+	readonly from: D["table"];
+	readonly where?: undefined | PredicateOf<D>;
+	readonly joins?: undefined | readonly [JoinOf<D>, ...JoinOf<D>[]];
+};
+
+export type JsonArrayFirstExpressionOf<D extends LanguageDialect> = {
+	readonly type: "jsonFirst";
+	readonly orderBy: D["ordering"];
+	readonly array: ScalarExpressionOf<D>;
+	readonly select: ScalarExpressionOf<D>;
+	readonly where?: undefined | PredicateOf<D>;
+};
+
+/**
+ * What an authored tree widens: its tables, the operands parameters may supply, ordering choices,
+ * and the expressions and predicates resolved away before execution.
+ */
+export interface LanguageDialect {
+	readonly table: unknown;
+	readonly amount: unknown;
+	readonly bucket: unknown;
+	readonly timeZone: unknown;
+	readonly inValues: unknown;
+	readonly ordering: unknown;
+	readonly predicate: unknown;
+	readonly expression: unknown;
+}
+
+export type AggregationSpecOf<D extends LanguageDialect> =
+	| { readonly function: "count" }
+	| { readonly function: "countDistinct"; readonly expr: ScalarExpressionOf<D> }
+	| {
+			readonly expr: ScalarExpressionOf<D>;
+			readonly function: "sum" | "average" | "maximum" | "minimum";
+	  };
+
+export type JoinOf<D extends LanguageDialect> =
+	| { readonly table: D["table"]; readonly on: PredicateOf<D>; readonly type: "left" | "inner" }
+	| {
+			readonly alias: string;
+			readonly type: "jsonElements";
+			readonly mode: "left" | "inner";
+			readonly expr: ScalarExpressionOf<D>;
+	  };
+
+export type IncludeOf<D extends LanguageDialect> = {
+	readonly key: string;
+	readonly limit: number;
+	readonly from: D["table"];
+	readonly orderBy: D["ordering"];
+	readonly where?: undefined | PredicateOf<D>;
+	readonly joins?: undefined | readonly [JoinOf<D>, ...JoinOf<D>[]];
+	readonly fields: readonly (WildcardSelection | FieldSelectionOf<D>)[];
+	readonly include?: undefined | readonly [IncludeOf<D>, ...IncludeOf<D>[]];
+};
+
+export type PredicateOf<D extends LanguageDialect> =
+	| D["predicate"]
+	| ExistsExpressionOf<D>
+	| JsonArrayExistsExpressionOf<D>
+	| { readonly type: "not"; readonly predicate: PredicateOf<D> }
+	| { readonly type: "isNull"; readonly expr: ScalarExpressionOf<D> }
+	| { readonly type: "isNotNull"; readonly expr: ScalarExpressionOf<D> }
+	| { readonly type: "or"; readonly predicates: readonly PredicateOf<D>[] }
+	| { readonly type: "and"; readonly predicates: readonly PredicateOf<D>[] }
+	| { readonly type: "in"; readonly values: D["inValues"]; readonly expr: ScalarExpressionOf<D> }
+	| {
+			readonly type: "contains";
+			readonly left: ScalarExpressionOf<D>;
+			readonly right: ScalarExpressionOf<D>;
+	  }
+	| {
+			readonly type: "startsWith";
+			readonly left: ScalarExpressionOf<D>;
+			readonly right: ScalarExpressionOf<D>;
+	  }
+	| {
+			readonly type: "comparison";
+			readonly left: ScalarExpressionOf<D>;
+			readonly right: ScalarExpressionOf<D>;
+			readonly operator: ComparisonOperator;
+	  };
+
+export type ScalarExpressionOf<D extends LanguageDialect> =
+	| D["expression"]
+	| ColumnExpression
+	| LiteralExpression
+	| PluginIdExpression
+	| CurrentDateExpression
+	| JsonElementExpression
+	| ExistsExpressionOf<D>
+	| JsonArrayCountExpressionOf<D>
+	| JsonArrayFirstExpressionOf<D>
+	| JsonArrayExistsExpressionOf<D>
+	| { readonly type: "floor"; readonly expr: ScalarExpressionOf<D> }
+	| { readonly type: "round"; readonly expr: ScalarExpressionOf<D> }
+	| { readonly type: "integer"; readonly expr: ScalarExpressionOf<D> }
+	| { readonly type: "isNotNull"; readonly expr: ScalarExpressionOf<D> }
+	| {
+			readonly type: "localDate";
+			readonly timeZone: D["timeZone"];
+			readonly expr: ScalarExpressionOf<D>;
+	  }
+	| {
+			readonly type: "localHour";
+			readonly timeZone: D["timeZone"];
+			readonly expr: ScalarExpressionOf<D>;
+	  }
+	| {
+			readonly type: "concat";
+			readonly values: readonly [ScalarExpressionOf<D>, ...ScalarExpressionOf<D>[]];
+	  }
+	| {
+			readonly type: "cast";
+			readonly expr: ScalarExpressionOf<D>;
+			readonly target: typeof CastTarget.Type;
+	  }
+	| {
+			readonly type: "jsonPath";
+			readonly path: typeof JsonPath.Type;
+			readonly expr: ScalarExpressionOf<D>;
+	  }
+	| {
+			readonly type: "coalesce";
+			readonly values: readonly [ScalarExpressionOf<D>, ...ScalarExpressionOf<D>[]];
+	  }
+	| {
+			readonly type: "transform";
+			readonly expr: ScalarExpressionOf<D>;
+			readonly name: typeof TransformName.Type;
+	  }
+	| {
+			readonly type: "aggregate";
+			readonly query: CorrelatedQuerySetOf<D>;
+			readonly aggregation: AggregationSpecOf<D>;
+	  }
+	| {
+			readonly type: "dateBucket";
+			readonly bucket: D["bucket"];
+			readonly timeZone: D["timeZone"];
+			readonly expr: ScalarExpressionOf<D>;
+	  }
+	| {
+			readonly type: "first";
+			readonly orderBy: D["ordering"];
+			readonly select: ScalarExpressionOf<D>;
+			readonly query: CorrelatedQuerySetOf<D>;
+	  }
+	| {
+			readonly type: "conditional";
+			readonly condition: PredicateOf<D>;
+			readonly whenTrue: ScalarExpressionOf<D>;
+			readonly whenFalse: ScalarExpressionOf<D>;
+	  }
+	| {
+			readonly type: "dateAdd";
+			readonly amount: D["amount"];
+			readonly expr: ScalarExpressionOf<D>;
+			readonly unit: "day" | "hour" | "week" | "year" | "month";
+	  }
+	| {
+			readonly type: "arithmetic";
+			readonly left: ScalarExpressionOf<D>;
+			readonly right: ScalarExpressionOf<D>;
+			readonly operator: "add" | "divide" | "multiply" | "subtract";
+	  };
+
+type ComparisonOperator = "eq" | "gt" | "lt" | "gte" | "lte" | "neq";
+
+/**
+ * The codecs of one dialect's tree. Recursive codecs come in suspended, since each dialect annotates
+ * its own; `identifier` names the codecs built here.
+ */
+export const languageCodecs = <
+	TableType,
+	TimeZoneType,
+	BucketType,
+	AmountType,
+	InValuesType,
+	OrderingType,
+	ExpressionType,
+	PredicateType,
+	QueryType,
+	AggregationType,
+	IncludeType,
+	ExistsType,
+	JsonExistsType,
+	JsonFirstType,
+	JsonCountType,
+>(input: {
+	readonly identifier: (name: string) => string;
+	readonly table: Schema.Codec<TableType, unknown>;
+	readonly query: Schema.Codec<QueryType, unknown>;
+	readonly amount: Schema.Codec<AmountType, unknown>;
+	readonly bucket: Schema.Codec<BucketType, unknown>;
+	readonly exists: Schema.Codec<ExistsType, unknown>;
+	readonly include: Schema.Codec<IncludeType, unknown>;
+	readonly timeZone: Schema.Codec<TimeZoneType, unknown>;
+	readonly inValues: Schema.Codec<InValuesType, unknown>;
+	readonly predicate: Schema.Codec<PredicateType, unknown>;
+	readonly jsonFirst: Schema.Codec<JsonFirstType, unknown>;
+	readonly jsonCount: Schema.Codec<JsonCountType, unknown>;
+	readonly expression: Schema.Codec<ExpressionType, unknown>;
+	readonly jsonExists: Schema.Codec<JsonExistsType, unknown>;
+	readonly aggregation: Schema.Codec<AggregationType, unknown>;
+	readonly ordering: (
+		orderBy: Schema.Codec<
+			{ readonly expr: ExpressionType; readonly direction: "asc" | "desc" },
+			unknown
+		>,
+	) => Schema.Codec<OrderingType, unknown>;
+}) => {
+	const orderBy = strictStruct({
+		expr: input.expression,
+		direction: Schema.Literals(["asc", "desc"]),
+	}).annotate({ identifier: input.identifier("OrderBy") });
+	const ordering = input.ordering(orderBy);
+	const tableJoin = strictStruct({
+		table: input.table,
+		on: input.predicate,
+		type: Schema.Literals(["inner", "left"]),
+	}).annotate({ identifier: input.identifier("TableJoin") });
+	const jsonElementsJoin = strictStruct({
+		alias: Schema.String,
+		expr: input.expression,
+		type: Schema.Literal("jsonElements"),
+		mode: Schema.Literals(["inner", "left"]),
+	}).annotate({ identifier: input.identifier("JsonElementsJoin") });
+	const join = Schema.Union([tableJoin, jsonElementsJoin]).annotate({
+		identifier: input.identifier("Join"),
+	});
+	const fieldSelection = strictStruct({ key: OutputFieldKey, expr: input.expression }).annotate({
+		identifier: input.identifier("FieldSelection"),
+	});
+	const rowSelection = Schema.Union([fieldSelection, WildcardSelection]).annotate({
+		identifier: input.identifier("RowSelection"),
+	});
+	const aggregateMeasure = strictStruct({
 		key: Schema.String,
-		from: TableReference,
-		where: Schema.optional(Predicate),
-		fields: Schema.Array(RowSelection),
-		orderBy: Schema.NonEmptyArray(OrderBy),
-		joins: Schema.optional(Schema.NonEmptyArray(Join)),
-		include: Schema.optional(Schema.NonEmptyArray(Include)),
-		limit: Schema.Int.pipe(Schema.check(Schema.isGreaterThan(0))),
-	}),
-).annotate({ identifier: "RyotQLInclude" });
+		aggregation: input.aggregation,
+	}).annotate({ identifier: input.identifier("AggregateMeasure") });
+	const binary = <Type extends string>(type: Type) =>
+		strictStruct({ left: input.expression, right: input.expression, type: Schema.Literal(type) });
+	const unary = <Type extends string>(type: Type) =>
+		strictStruct({ expr: input.expression, type: Schema.Literal(type) });
+	return {
+		Join: join,
+		OrderBy: orderBy,
+		RowSelection: rowSelection,
+		FieldSelection: fieldSelection,
+		JsonElementsJoin: jsonElementsJoin,
+		AggregateMeasure: aggregateMeasure,
+		exists: strictStruct({ query: input.query, type: Schema.Literal("exists") }),
+		jsonCount: strictStruct({
+			array: input.expression,
+			type: Schema.Literal("jsonCount"),
+			where: Schema.optional(input.predicate),
+		}),
+		jsonExists: strictStruct({
+			array: input.expression,
+			type: Schema.Literal("jsonExists"),
+			where: Schema.optional(input.predicate),
+		}),
+		query: strictStruct({
+			from: input.table,
+			where: Schema.optional(input.predicate),
+			joins: Schema.optional(Schema.NonEmptyArray(join)),
+		}),
+		jsonFirst: strictStruct({
+			orderBy: ordering,
+			array: input.expression,
+			select: input.expression,
+			type: Schema.Literal("jsonFirst"),
+			where: Schema.optional(input.predicate),
+		}),
+		aggregation: Schema.Union([
+			strictStruct({ function: Schema.Literal("count") }),
+			strictStruct({ expr: input.expression, function: Schema.Literal("countDistinct") }),
+			strictStruct({
+				expr: input.expression,
+				function: Schema.Literals(["average", "maximum", "minimum", "sum"]),
+			}),
+		]),
+		include: strictStruct({
+			orderBy: ordering,
+			from: input.table,
+			key: Schema.String,
+			fields: Schema.Array(rowSelection),
+			where: Schema.optional(input.predicate),
+			joins: Schema.optional(Schema.NonEmptyArray(join)),
+			include: Schema.optional(Schema.NonEmptyArray(input.include)),
+			limit: Schema.Int.pipe(Schema.check(Schema.isGreaterThan(0))),
+		}),
+		predicates: [
+			strictStruct({ expr: input.expression, values: input.inValues, type: Schema.Literal("in") }),
+			unary("isNull"),
+			input.exists,
+			input.jsonExists,
+			binary("contains"),
+			binary("startsWith"),
+			unary("isNotNull"),
+			strictStruct({
+				left: input.expression,
+				right: input.expression,
+				type: Schema.Literal("comparison"),
+				operator: Schema.Literals(["eq", "gt", "gte", "lt", "lte", "neq"]),
+			}),
+			strictStruct({ predicate: input.predicate, type: Schema.Literal("not") }),
+			strictStruct({ type: Schema.Literal("or"), predicates: Schema.Array(input.predicate) }),
+			strictStruct({ type: Schema.Literal("and"), predicates: Schema.Array(input.predicate) }),
+		] as const,
+		expressions: [
+			strictStruct({
+				unit: DateBucketUnit,
+				amount: input.amount,
+				expr: input.expression,
+				type: Schema.Literal("dateAdd"),
+			}),
+			ColumnExpression,
+			LiteralExpression,
+			PluginIdExpression,
+			input.exists,
+			JsonElementExpression,
+			CurrentDateExpression,
+			input.jsonExists,
+			input.jsonFirst,
+			input.jsonCount,
+			strictStruct({
+				type: Schema.Literal("coalesce"),
+				values: Schema.NonEmptyArray(input.expression),
+			}),
+			strictStruct({
+				type: Schema.Literal("concat"),
+				values: Schema.NonEmptyArray(input.expression),
+			}),
+			strictStruct({
+				condition: input.predicate,
+				whenTrue: input.expression,
+				whenFalse: input.expression,
+				type: Schema.Literal("conditional"),
+			}),
+			strictStruct({ target: CastTarget, expr: input.expression, type: Schema.Literal("cast") }),
+			strictStruct({
+				name: TransformName,
+				expr: input.expression,
+				type: Schema.Literal("transform"),
+			}),
+			unary("floor"),
+			unary("integer"),
+			unary("isNotNull"),
+			unary("round"),
+			strictStruct({
+				expr: input.expression,
+				timeZone: input.timeZone,
+				type: Schema.Literal("localDate"),
+			}),
+			strictStruct({
+				expr: input.expression,
+				timeZone: input.timeZone,
+				type: Schema.Literal("localHour"),
+			}),
+			strictStruct({
+				bucket: input.bucket,
+				expr: input.expression,
+				timeZone: input.timeZone,
+				type: Schema.Literal("dateBucket"),
+			}),
+			strictStruct({ path: JsonPath, expr: input.expression, type: Schema.Literal("jsonPath") }),
+			strictStruct({
+				query: input.query,
+				aggregation: input.aggregation,
+				type: Schema.Literal("aggregate"),
+			}),
+			strictStruct({
+				left: input.expression,
+				right: input.expression,
+				type: Schema.Literal("arithmetic"),
+				operator: Schema.Literals(["add", "divide", "multiply", "subtract"]),
+			}),
+			strictStruct({
+				orderBy: ordering,
+				query: input.query,
+				select: input.expression,
+				type: Schema.Literal("first"),
+			}),
+		] as const,
+	};
+};
+
+export type Join = JoinOf<ResolvedDialect>;
+
+export type OrderBy = OrderByOf<ResolvedDialect>;
+export type Include = IncludeOf<ResolvedDialect>;
+export type Predicate = PredicateOf<ResolvedDialect>;
+export type RowSelection = FieldSelection | WildcardSelection;
+export type FieldSelection = FieldSelectionOf<ResolvedDialect>;
+export type AggregationSpec = AggregationSpecOf<ResolvedDialect>;
+export type ExistsExpression = ExistsExpressionOf<ResolvedDialect>;
+export type ScalarExpression = ScalarExpressionOf<ResolvedDialect>;
+export type CorrelatedQuerySet = CorrelatedQuerySetOf<ResolvedDialect>;
+export type JsonElementsJoin = Extract<Join, { readonly type: "jsonElements" }>;
+export type JsonArrayCountExpression = JsonArrayCountExpressionOf<ResolvedDialect>;
+export type JsonArrayFirstExpression = JsonArrayFirstExpressionOf<ResolvedDialect>;
+export type JsonArrayExistsExpression = JsonArrayExistsExpressionOf<ResolvedDialect>;
+export type AggregateMeasure = { readonly key: string; readonly aggregation: AggregationSpec };
+export interface ResolvedDialect {
+	readonly amount: number;
+	readonly timeZone: string;
+	readonly predicate: never;
+	readonly expression: never;
+	readonly table: TableReference;
+	readonly bucket: typeof DateBucketUnit.Type;
+	readonly inValues: readonly ScalarExpression[];
+	readonly ordering: readonly [OrderBy, ...OrderBy[]];
+}
+
+const codecs = languageCodecs({
+	amount: Schema.Finite,
+	table: TableReference,
+	bucket: DateBucketUnit,
+	timeZone: Schema.String,
+	identifier: (name) => `RyotQL${name}`,
+	ordering: (orderBy) => Schema.NonEmptyArray(orderBy),
+	inValues: Schema.Array(Schema.suspend(() => ScalarExpression)),
+	include: Schema.suspend((): Schema.Codec<Include, unknown> => Include),
+	predicate: Schema.suspend((): Schema.Codec<Predicate, unknown> => Predicate),
+	exists: Schema.suspend((): Schema.Codec<ExistsExpression, unknown> => ExistsExpression),
+	query: Schema.suspend((): Schema.Codec<CorrelatedQuerySet, unknown> => CorrelatedQuerySet),
+	aggregation: Schema.suspend((): Schema.Codec<AggregationSpec, unknown> => AggregationSpec),
+	expression: Schema.suspend((): Schema.Codec<ScalarExpression, unknown> => ScalarExpression),
+	jsonFirst: Schema.suspend(
+		(): Schema.Codec<JsonArrayFirstExpression, unknown> => JsonArrayFirstExpression,
+	),
+	jsonCount: Schema.suspend(
+		(): Schema.Codec<JsonArrayCountExpression, unknown> => JsonArrayCountExpression,
+	),
+	jsonExists: Schema.suspend(
+		(): Schema.Codec<JsonArrayExistsExpression, unknown> => JsonArrayExistsExpression,
+	),
+});
+
+export const { Join, OrderBy, RowSelection, FieldSelection, JsonElementsJoin, AggregateMeasure } =
+	codecs;
+
+export const CorrelatedQuerySet: Schema.Codec<CorrelatedQuerySet, unknown> = codecs.query.annotate({
+	identifier: "RyotQLCorrelatedQuerySet",
+});
+
+export const AggregationSpec: Schema.Codec<AggregationSpec, unknown> = codecs.aggregation.annotate({
+	identifier: "RyotQLAggregationSpec",
+});
+
+export const ExistsExpression: Schema.Codec<ExistsExpression, unknown> = codecs.exists.annotate({
+	identifier: "RyotQLExistsExpression",
+});
+
+export const JsonArrayExistsExpression: Schema.Codec<JsonArrayExistsExpression, unknown> =
+	codecs.jsonExists.annotate({ identifier: "RyotQLJsonArrayExistsExpression" });
+
+export const JsonArrayFirstExpression: Schema.Codec<JsonArrayFirstExpression, unknown> =
+	codecs.jsonFirst.annotate({ identifier: "RyotQLJsonArrayFirstExpression" });
+
+export const JsonArrayCountExpression: Schema.Codec<JsonArrayCountExpression, unknown> =
+	codecs.jsonCount.annotate({ identifier: "RyotQLJsonArrayCountExpression" });
+
+export const Include: Schema.Codec<Include, unknown> = codecs.include.annotate({
+	identifier: "RyotQLInclude",
+});
+
+export const ScalarExpression: Schema.Codec<ScalarExpression, unknown> = Schema.Union(
+	codecs.expressions,
+).annotate({ identifier: "RyotQLScalarExpression" });
+
+export const Predicate: Schema.Codec<Predicate, unknown> = Schema.Union(codecs.predicates).annotate(
+	{ identifier: "RyotQLPredicate" },
+);
 
 export const Pagination = strictStruct({
 	after: Schema.optional(Schema.NonEmptyString),

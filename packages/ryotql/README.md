@@ -142,7 +142,11 @@ execute by reference. Page execution sources return `source-unavailable`.
 The backend loads and authorizes sources, resolves controls and saved entity selections, binds
 arguments and execution context, validates executable queries, and signs cursor identities inside the
 execution transaction. Import authored types when building or storing queries and executable
-`language` types after binding. Generic AppSchema definition validation lives in
+`language` types after binding. Both trees come from one parameterized definition in `language`:
+`AuthoredDialect` widens `ResolvedDialect` with source-entity tables, parameter operands, ordering
+choices, and the `parameter`, `now`, `choice`, `filter` and `whenSet` nodes binding removes.
+`languageMapper` rebuilds a resolved tree bottom-up; predicate folding is its predicate hook.
+Generic AppSchema definition validation lives in
 `contract/schema/app-schema-definition`; parameters use its explicit parameter-reference policy.
 
 An inline source may select `query` while retaining the full authored document for control
