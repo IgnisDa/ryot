@@ -303,6 +303,10 @@ is loading. Labels default to the kernel's "Load more" and "Loading more…"; ca
 `loadingLabel` only for more specific text. The component does not depend on query or transport
 services.
 
+`PagedReport` frames a paged reporting result: its count caption and refresh, first-load, refresh and
+failure notices with retry, the empty state, and Load more. Callers pass the paging state, copy, and
+the loaded content; `report` places the caption and first-load notices in the surrounding report.
+
 `RadioGroup` owns radiogroup semantics, roving focus, and Arrow/Home/End selection; disabled options
 are announced but never selected, focused by arrows, or used as the tab stop. Consumers provide
 visuals through `renderOption`. `ChipRadioGroup` is that composition for chip rows that scroll or
