@@ -290,9 +290,10 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 						userId: input.before.userId,
 					},
 				]);
-			const insertMany = Effect.fn("EventsRepository.insertMany")(function* (
-				rows: ReadonlyArray<EventInsertRow>,
-			) {
+			/** Inserts events, skipping conflicting IDs, and returns the rows it inserted, each once. */
+			const insertMany = Effect.fn("EventsRepository.insertMany")(function* <
+				R extends EventInsertRow,
+			>(rows: ReadonlyArray<R>) {
 				if (rows.length === 0) {
 					return [];
 				}
@@ -301,10 +302,11 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 					session.run((db) =>
 						insertRows(db, schema.event, chunk)
 							.onConflictDoNothing()
-							.returning(createdEventSelection),
+							.returning({ id: schema.event.id }),
 					),
 				);
-				return inserted.flat();
+				const ids = new Set(inserted.flat().map(({ id }) => id));
+				return rows.filter((row) => ids.delete(row.id));
 			});
 			const insertReferences = Effect.fn("EventsRepository.insertReferences")(function* (
 				rows: ReadonlyArray<typeof schema.eventReference.$inferInsert>,

@@ -1097,19 +1097,6 @@ const listedEntity = {
 	updatedAt: "2026-08-23T12:00:00.000Z",
 	entitySchemaSlug: EntitySchemaSlug.make("bootstrap-entity"),
 };
-const createdEvent = {
-	properties: {},
-	orderKey: null,
-	id: "restored",
-	entityId: "restored",
-	orderCreatedAt: null,
-	sessionEntityId: null,
-	createdAt: new Date(0),
-	updatedAt: new Date(0),
-	occurredAt: new Date(0),
-	eventSchemaSlug: "review",
-	eventSchemaPluginId: null,
-};
 
 const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}) =>
 	Layer.provideMerge(
@@ -1148,7 +1135,7 @@ const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}
 									insertMany: (batch) =>
 										Ref.update(eventBatchSizes, (all) => [...all, batch.length]).pipe(
 											Effect.andThen(Ref.update(restoredEvents, (all) => [...all, ...batch])),
-											Effect.as(options.duplicateEvents ? [] : batch.map(() => createdEvent)),
+											Effect.as(options.duplicateEvents ? [] : [...batch]),
 										),
 								}),
 							);
@@ -2917,7 +2904,7 @@ const assetRestoreLayer = (assetOwnerUserId: string) =>
 					}),
 					Layer.mock(EventsRepository, {
 						insertReferences: () => Effect.void,
-						insertMany: (batch) => Effect.succeed(batch.map(() => createdEvent)),
+						insertMany: (batch) => Effect.succeed([...batch]),
 					}),
 					Layer.mock(TranslationsRepository, {
 						insertMany: (translations) =>

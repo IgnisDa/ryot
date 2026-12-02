@@ -11,6 +11,7 @@ import {
 } from "@ryot-app/contract/schema/brands";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { slugify } from "@ryot-app/ts-utils/slug";
+import { generateId } from "better-auth";
 import { and, asc, count, eq, gt, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
@@ -241,13 +242,13 @@ export const ensureScopeKey = (input: {
 }) => stableStringify([input.entitySchemaSlug, input.entitySchemaPluginId]);
 
 const entityValues = (input: InsertEntityInput) => ({
-	id: input.id,
 	name: input.name,
 	createdAt: input.createdAt,
 	properties: input.properties,
 	externalId: input.externalId ?? null,
 	providerId: input.providerId ?? null,
 	entitySchemaSlug: input.entitySchemaSlug,
+	id: input.id ?? EntityId.make(generateId()),
 	updatedAt: input.updatedAt ?? input.createdAt,
 	entitySchemaPluginId: input.entitySchemaPluginId ?? null,
 	...(input.scope === "global"
@@ -836,14 +837,24 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 			const insertMany = Effect.fn("EntitiesRepository.insertMany")(function* (
 				inputs: ReadonlyArray<InsertEntityInput>,
 			) {
-				const rows = yield* Effect.forEach(chunksOf(inputs, INSERT_BATCH_ROWS), (chunk) =>
+				const values = inputs.map(entityValues);
+				const rows = yield* Effect.forEach(chunksOf(values, INSERT_BATCH_ROWS), (chunk) =>
 					session.run((db) =>
-						insertRows(db, schema.entity, chunk.map(entityValues))
+						insertRows(db, schema.entity, chunk)
 							.onConflictDoNothing()
-							.returning(entitySelection),
+							.returning({
+								id: schema.entity.id,
+								createdAt: schema.entity.createdAt,
+								updatedAt: schema.entity.updatedAt,
+							}),
 					),
 				);
-				return rows.flat().map(toListedEntity);
+				const inserted = new Map(rows.flat().map((row) => [row.id, row]));
+				return values.flatMap((value) => {
+					const row = inserted.get(value.id);
+					inserted.delete(value.id);
+					return row ? [toListedEntity({ ...value, ...row })] : [];
+				});
 			});
 
 			const reserveGlobalEntity = Effect.fn("EntitiesRepository.reserveGlobalEntity")(function* (

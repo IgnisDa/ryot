@@ -9,6 +9,7 @@ import {
 	RelationshipSchemaSlug,
 	UserId,
 } from "@ryot-app/contract/schema/brands";
+import { generateId } from "better-auth";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { chunksOf } from "effect/Array";
@@ -111,11 +112,6 @@ const relationshipSnapshotWithProvenanceSelection = {
 	relationshipSchemaPluginId: schema.relationship.relationshipSchemaPluginId,
 };
 
-const relationshipSelection = {
-	...relationshipSnapshotSelection,
-	wasInserted: sql<boolean>`(xmax = '0'::xid)`,
-};
-
 const ownedRelationshipSelection = {
 	...relationshipSnapshotSelection,
 	userId: schema.relationship.userId,
@@ -157,12 +153,12 @@ type RelationshipInsertInput = CreateRelationshipInput & {
 };
 
 const relationshipValues = (input: RelationshipInsertInput) => ({
-	id: input.id,
 	key: input.key ?? null,
 	createdAt: input.createdAt,
 	properties: input.properties,
 	sourceEntityId: input.sourceEntityId,
 	targetEntityId: input.targetEntityId,
+	id: input.id ?? RelationshipId.make(generateId()),
 	userId: input.scope === "user" ? input.userId : null,
 	relationshipSchemaSlug: input.relationshipSchemaSlug,
 	relationshipSchemaPluginId: input.relationshipSchemaPluginId ?? null,
@@ -341,14 +337,24 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 			const insertMany = Effect.fn("RelationshipsRepository.insertMany")(function* (
 				inputs: ReadonlyArray<RelationshipInsertInput>,
 			) {
-				const rows = yield* Effect.forEach(chunksOf(inputs, INSERT_BATCH_ROWS), (chunk) =>
+				const values = inputs.map(relationshipValues);
+				const rows = yield* Effect.forEach(chunksOf(values, INSERT_BATCH_ROWS), (chunk) =>
 					session.run((db) =>
-						insertRows(db, schema.relationship, chunk.map(relationshipValues))
+						insertRows(db, schema.relationship, chunk)
 							.onConflictDoNothing()
-							.returning({ ...relationshipSelection, userId: schema.relationship.userId }),
+							.returning({
+								id: schema.relationship.id,
+								createdAt: schema.relationship.createdAt,
+								updatedAt: schema.relationship.updatedAt,
+							}),
 					),
 				);
-				return rows.flat();
+				const inserted = new Map(rows.flat().map((row) => [row.id, row]));
+				return values.flatMap((value) => {
+					const row = inserted.get(value.id);
+					inserted.delete(value.id);
+					return row ? [{ ...value, ...row, wasInserted: true }] : [];
+				});
 			});
 
 			const createRelationships = Effect.fn("RelationshipsRepository.createRelationships")(
