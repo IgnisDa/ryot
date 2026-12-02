@@ -2,8 +2,9 @@ import { UserId } from "@ryot-app/contract/schema/brands";
 import { Effect, Schema } from "effect";
 
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
+import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
 import { makeJobKind } from "#platform/jobs/queue";
-import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
+import type { JobContext } from "#platform/jobs/worker";
 
 import { UserBootstrap } from "./bootstrap";
 
@@ -11,7 +12,6 @@ const UserBootstrapPayload = Schema.Struct({ userId: UserId, accountUserId: User
 type UserBootstrapPayload = typeof UserBootstrapPayload.Type;
 
 export const UserBootstrapJob = makeJobKind("user-bootstrap", {
-	concurrency: 4,
 	maxAttempts: 10,
 	payload: UserBootstrapPayload,
 });
@@ -35,4 +35,7 @@ export const runUserBootstrapJob = Effect.fn("UserBootstrapJob")(function* (
 	yield* bootstrapUser(payload.userId, payload.accountUserId);
 });
 
-export const UserBootstrapJobLive = registerJobHandler(UserBootstrapJob, runUserBootstrapJob);
+export const UserBootstrapJobLive = registerSandboxJobHandler(
+	UserBootstrapJob,
+	runUserBootstrapJob,
+);

@@ -2,18 +2,18 @@ import { toSandboxRunError, unknownToMessage } from "@ryot-app/contract/errors";
 import { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
 import type { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
 import { and, eq } from "drizzle-orm";
-import { Cause, Clock, Duration, Effect, type Exit, Layer, Option, Schema } from "effect";
+import { Cause, Clock, Duration, Effect, type Exit, Option, Schema } from "effect";
 import { DurableClock } from "effect/workflow";
 
 import { childLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { eventCreateChanges } from "#modules/changes/changes";
 import { ChangeSets } from "#modules/changes/service";
 import { AccountAdmission } from "#modules/mutations/account-admission";
+import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
-import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
-import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
+import type { JobContext } from "#platform/jobs/worker";
 import {
 	type ProviderImportPhase,
 	recordProviderImportBodyOutcome,
@@ -258,14 +258,7 @@ export const runEntityImportJob = Effect.fn("EntityImportJob")(function* (
 	yield* (yield* WorkflowExecutionNotifications).publish(entityImportIdentity(context.id));
 });
 
-export const EntityImportJobLive = Layer.unwrap(
-	Effect.map(AppConfig, (config) =>
-		registerJobHandler(
-			{ ...EntityImportJob, concurrency: config.sandbox.importConcurrency },
-			runEntityImportJob,
-		),
-	),
-);
+export const EntityImportJobLive = registerSandboxJobHandler(EntityImportJob, runEntityImportJob);
 
 /** Queues behind any import a person asked for, because a bulk import is not waiting on a screen. */
 const WORKFLOW_IMPORT_PRIORITY = 1_000;

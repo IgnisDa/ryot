@@ -14,8 +14,8 @@ import { Clock, Effect, Layer, Pool } from "effect";
 import { Reactivity } from "effect/reactivity";
 
 import { RunUserPlugins, runUserPlugins } from "#modules/definitions/catalog";
-import { AppConfig, databaseConnectionBudget } from "#platform/config/service";
-import { sessionParameters } from "#platform/db/postgres";
+import { AppConfig } from "#platform/config/service";
+import { databaseConnectionBudget, sessionParameters } from "#platform/db/postgres";
 import { DatabaseConnectionLimit, DatabaseSession } from "#platform/db/session";
 import { CurrentJobId } from "#platform/jobs/worker";
 import { ServerRun } from "#platform/server-run";
@@ -32,10 +32,8 @@ export const SandboxHostConfigLive = Layer.effect(
 		const serverRun = yield* ServerRun;
 		return {
 			runId: serverRun.id,
+			plan: config.sandbox.plan,
 			tempDirectory: config.fileStorage.localTempDir,
-			perUserSidecars: config.sandbox.perUserSidecars,
-			memoryBudgetMiB: config.sandbox.memoryBudgetMiB,
-			workerConcurrency: config.sandbox.workerConcurrency,
 		};
 	}),
 );
@@ -48,7 +46,7 @@ const dedicatedConnections = Effect.fnUntraced(function* (
 	return yield* Pool.makeWithTTL({
 		min: 0,
 		timeToLive: "60 seconds",
-		max: databaseConnectionBudget(config)[pool],
+		max: databaseConnectionBudget(config.sandbox.plan.slots)[pool],
 		acquire: PgClient.makeClient({
 			url: config.database.url,
 			startupParameters: sessionParameters,

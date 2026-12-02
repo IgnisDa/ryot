@@ -10,8 +10,8 @@ revision or another provider when an operation is absent.
 
 ## Import admission
 
-`POST /entity-providers/imports` queues an `entity-import` job, and at most
-`SANDBOX_IMPORT_CONCURRENCY` of them run in each process. A job's priority is how many imports its
+`POST /entity-providers/imports` queues an `entity-import` job, and at most one per sandbox slot
+runs at a time. A job's priority is how many imports its
 user already holds, so a large batch queues behind that user's earlier imports and level with another
 user's first. Imports that sandbox scripts or bulk import jobs wait on share these slots at a fixed
 lower priority: a bulk import is not waiting on a screen.

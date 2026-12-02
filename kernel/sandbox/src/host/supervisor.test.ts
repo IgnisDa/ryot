@@ -1,12 +1,10 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { SandboxRunError } from "@ryot-app/contract/errors";
 import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
 import { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
 import { hostSuccess } from "@ryot-app/plugin-backend-sdk/wire";
 import { assert } from "@ryot-app/testing/assert";
-import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
@@ -20,7 +18,6 @@ import {
 	Fiber,
 	Layer,
 	Metric,
-	Option,
 	Queue,
 	Schema,
 	Scope,
@@ -42,11 +39,10 @@ import { SandboxExecutionAuthority } from "./authority";
 import { SandboxSidecarClient } from "./client";
 import { SandboxHostConfig } from "./config";
 import { CRASH_WINDOW_MS } from "./crash-store";
-import { makeUserPluginRevision } from "./executor.test-support";
 import { idleBytes } from "./gate.test-support";
 import { hostCallArgs, hostCallFrame } from "./host-call-args.test-support";
 import { SandboxHostCallGate, type SandboxHostCallGateRegistration } from "./host-call-gate";
-import { makeSandboxHostConfigLayer } from "./host.test-support";
+import { makeSandboxHostConfigLayer, slotPlan } from "./host.test-support";
 import type { SandboxRunInput } from "./invocation";
 import { memoryPinnedJournal } from "./pinned-journal.test-support";
 import type { SandboxPrincipal } from "./principal";
@@ -327,7 +323,7 @@ const makeRecordingHarness = Effect.gen(function* () {
 	} satisfies HarnessService;
 });
 
-const configLayer = makeSandboxHostConfigLayer({ memoryBudgetMiB: Option.some(1904) });
+const configLayer = makeSandboxHostConfigLayer({ plan: slotPlan(1904) });
 const harnessLayer = Layer.effect(SupervisorTestHarness, makeRecordingHarness);
 const clientLayer = Layer.effect(
 	SandboxSidecarClient,
@@ -534,6 +530,7 @@ const makePrepare =
 				journal: undefined,
 				inlineEntries: Effect.succeed([]),
 				pendingEntries: Effect.succeed([]),
+				transientMemory: () => ({ used: 0, waiting: 0, capacity: 0 }),
 				extend: (milliseconds) =>
 					Effect.sync(() => {
 						settledMs += milliseconds;
@@ -649,11 +646,7 @@ const withSupervisor = <A, E, R>(
 			expect(harness.events.filter((event) => event.type === "exit-confirmed")).toHaveLength(
 				harness.connections.length,
 			);
-			expect(admission.snapshot()).toMatchObject({
-				runs: 0,
-				processes: 0,
-				bytes: idleBytes(admission),
-			});
+			expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 0, bytes: idleBytes });
 			return result;
 		}),
 	);
@@ -779,11 +772,7 @@ supervisorTest("starts lazy tiers once and stops them only when idle", () =>
 			yield* TestClock.adjust("1 second");
 			yield* Deferred.await(data.exitConfirmed);
 			expect(yield* clientConnection.exit).toBe(0);
-			expect(admission.snapshot()).toMatchObject({
-				runs: 0,
-				processes: 2,
-				bytes: idleBytes(admission),
-			});
+			expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 2, bytes: idleBytes });
 
 			const replacementFiber = yield* startRun(supervisor, harness, dataRuntimeImports).pipe(
 				Effect.forkScoped({ startImmediately: true }),
@@ -871,7 +860,7 @@ supervisorTest("respects generation and memory reservations when draining and re
 			yield* Deferred.await(old.closeRequested);
 			expect(old.finalized).toBe(false);
 			expect(admission.snapshot().processes).toBe(3);
-			expect(admission.snapshot().bytes).toBeGreaterThan(idleBytes(admission) + 128 * MiB);
+			expect(admission.snapshot().bytes).toBeGreaterThan(idleBytes + 128 * MiB);
 			expect(yield* Deferred.isDone(secondPrepareStarted)).toBe(false);
 
 			yield* harness.confirmClose(old.generation);
@@ -1065,16 +1054,12 @@ supervisorTest(
 				expect(data.finalized).toBe(false);
 				expect(yield* Deferred.isDone(data.exitConfirmed)).toBe(false);
 				expect(admission.snapshot().processes).toBe(3);
-				expect(admission.snapshot().bytes).toBeGreaterThan(idleBytes(admission));
+				expect(admission.snapshot().bytes).toBeGreaterThan(idleBytes);
 
 				yield* harness.confirmClose(data.generation);
 				yield* Fiber.join(interruption);
 				expect(data.finalized).toBe(true);
-				expect(admission.snapshot()).toMatchObject({
-					runs: 0,
-					processes: 2,
-					bytes: idleBytes(admission),
-				});
+				expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 2, bytes: idleBytes });
 			}),
 		),
 );
@@ -1802,275 +1787,43 @@ supervisorTest("admits honest maximum concurrency under per-handle bounds", () =
 	).pipe(Effect.withSpan("sandbox.supervisor.pending-bound-test")),
 );
 
-const owned = (owner: null | string, scriptSlug: string): SandboxPrincipal => {
-	const principal = makePrincipal([], scriptSlug);
-	return {
-		...principal,
-		pluginRevision: makeUserPluginRevision({
-			ownerId: owner === null ? null : UserId.make(owner),
-			compiledHashes: { [scriptSlug]: principal.contentHash },
-		}),
-	};
-};
-
-supervisorTest("rejects per-user sharding without an owner", () =>
-	Effect.gen(function* () {
-		const config = yield* SandboxHostConfig;
-		yield* withSupervisor(({ supervisor }) =>
-			Effect.gen(function* () {
-				for (const principal of [makePrincipal([], "unowned-script"), owned(null, "null-owner")]) {
-					assertExitFails(
-						yield* Effect.exit(supervisor.locate(principal)),
-						new SandboxRunError({
-							kind: "missing-artifact",
-							message: "Sandbox user-tier execution has no pinned owner",
-						}),
-					);
-				}
-			}),
-		).pipe(Effect.provideService(SandboxHostConfig, { ...config, perUserSidecars: true }));
-	}),
-);
-
-supervisorTest("shards the user tier into per-user sidecars by owner", () =>
-	Effect.gen(function* () {
-		const config = yield* SandboxHostConfig;
-		yield* withSupervisor(({ harness, supervisor }) =>
-			Effect.gen(function* () {
-				expect(yield* supervisor.locate(owned("alice", "alice-script"))).toMatchObject({
-					tier: "core",
-					trust: "user",
-					instance: "user/core/alice",
-				});
-				expect(yield* supervisor.locate(makePrincipal([], "system-script"))).toMatchObject({
-					instance: "system/core",
-				});
-				const shared = getConnection(harness, "user/core");
-				const aliceFiber = yield* startRun(supervisor, harness, [], {
-					principal: owned("alice", "alice-script"),
-				}).pipe(Effect.forkScoped({ startImmediately: true }));
-				const alice = yield* awaitConnection(harness, "user/core", shared.generation);
-				const aliceRun = yield* Queue.take(alice.nextRun);
-				const bobFiber = yield* startRun(supervisor, harness, [], {
-					principal: owned("bob", "bob-script"),
-				}).pipe(Effect.forkScoped({ startImmediately: true }));
-				const bob = yield* awaitConnection(harness, "user/core", alice.generation);
-				const bobRun = yield* Queue.take(bob.nextRun);
-				expect(harness.connections).toHaveLength(4);
-				expect(shared.sent).toEqual([]);
-				expect([alice.settings, bob.settings]).toMatchObject([
-					{ tier: "core", trust: "user" },
-					{ tier: "core", trust: "user" },
-				]);
-				expect(alice.generation).not.toBe(bob.generation);
-				yield* harness.complete(alice, aliceRun);
-				yield* harness.complete(bob, bobRun);
-				yield* Fiber.join(aliceFiber);
-				yield* Fiber.join(bobFiber);
-				yield* TestClock.adjust("61 seconds");
-				yield* Deferred.await(alice.exitConfirmed);
-				yield* Deferred.await(bob.exitConfirmed);
-				expect(shared.finalized).toBe(false);
-			}),
-		).pipe(
-			Effect.provideService(SandboxExecutionAuthority, {
-				resolve: (principal: SandboxPrincipal) =>
-					Effect.succeed(principal.scriptId.startsWith("system-") ? "system" : "user"),
-			}),
-			Effect.provideService(SandboxHostConfig, { ...config, perUserSidecars: true }),
-		);
-	}),
-);
-
-const withLaneSupervisor = <A, E, R>(work: Parameters<typeof withSupervisor<A, E, R>>[0]) =>
-	Effect.gen(function* () {
-		const config = yield* SandboxHostConfig;
-		const laneConfig = {
-			...config,
-			workerConcurrency: 3,
-			perUserSidecars: true,
-			memoryBudgetMiB: Option.some(1454),
-		};
-		const admission = yield* SandboxSidecarAdmission.make.pipe(
-			Effect.provideService(SandboxHostConfig, laneConfig),
-		);
-		expect(admission.plan.mode).toBe("lane");
-		return yield* withSupervisor(work).pipe(
-			Effect.provideService(SandboxSidecarAdmission, admission),
-			Effect.provideService(SandboxHostConfig, laneConfig),
-		);
-	});
-
-const startOwned = (
-	supervisor: SandboxSidecarSupervisor["Service"],
-	harness: HarnessService,
-	owner: string,
-	lane: ExecutionLane,
-	afterGeneration: number,
-) =>
-	Effect.gen(function* () {
-		const fiber = yield* startRun(supervisor, harness, [], {
-			lane,
-			principal: owned(owner, `${owner}-script`),
-		}).pipe(Effect.forkScoped({ startImmediately: true }));
-		const connection = yield* awaitConnection(harness, "user/core", afterGeneration);
-		return { fiber, connection, run: yield* Queue.take(connection.nextRun) };
-	});
-
 const exitedBefore = (harness: HarnessService, exited: number, connected: number) =>
 	harness.events.findIndex(
 		(event) => event.type === "exit-confirmed" && event.generation === exited,
 	) <
 	harness.events.findIndex((event) => event.type === "connect" && event.generation === connected);
 
-supervisorTest("preserves interactive headroom with lazy processes", () =>
-	withLaneSupervisor(({ harness, admission, supervisor }) =>
-		Effect.gen(function* () {
-			const shared = getConnection(harness, "user/core");
-			const background = yield* startOwned(
-				supervisor,
-				harness,
-				"alice",
-				"background",
-				shared.generation,
-			);
-			const interactive = yield* startOwned(
-				supervisor,
-				harness,
-				"bob",
-				"interactive",
-				background.connection.generation,
-			);
-			expect(admission.snapshot()).toMatchObject({ runs: 2, bytes: admission.plan.budget });
-			yield* harness.complete(background.connection, background.run);
-			yield* Fiber.join(background.fiber);
-			yield* TestClock.adjust("1 second");
-			yield* harness.complete(interactive.connection, interactive.run);
-			yield* Fiber.join(interactive.fiber);
-			expect(admission.snapshot()).toMatchObject({ processes: 4, interactiveBytes: 128 * MiB });
-			expect([background.connection.finalized, interactive.connection.finalized]).toEqual([
-				false,
-				false,
-			]);
+supervisorTest("reclaims an idle lazy process when a slot's bytes do not fit", () =>
+	Effect.gen(function* () {
+		const config = { ...(yield* SandboxHostConfig), plan: slotPlan(1100) };
+		const admission = yield* SandboxSidecarAdmission.make.pipe(
+			Effect.provideService(SandboxHostConfig, config),
+		);
+		yield* withSupervisor(({ harness, supervisor }) =>
+			Effect.gen(function* () {
+				const dataFiber = yield* startRun(supervisor, harness, dataRuntimeImports).pipe(
+					Effect.forkScoped({ startImmediately: true }),
+				);
+				const data = yield* awaitConnection(harness, "user/data");
+				yield* harness.complete(data, yield* Queue.take(data.nextRun));
+				yield* Fiber.join(dataFiber);
+				expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 3 });
+				expect(data.finalized).toBe(false);
 
-			const next = yield* startOwned(
-				supervisor,
-				harness,
-				"carol",
-				"background",
-				interactive.connection.generation,
-			);
-			expect(background.connection.finalized).toBe(true);
-			expect(interactive.connection.finalized).toBe(false);
-			expect(
-				exitedBefore(harness, background.connection.generation, next.connection.generation),
-			).toBe(true);
-			yield* harness.complete(next.connection, next.run);
-			yield* Fiber.join(next.fiber);
-		}),
-	),
-);
-
-supervisorTest("prevents admission deadlock through memory lock order", () =>
-	withLaneSupervisor(({ harness, admission, supervisor }) =>
-		Effect.gen(function* () {
-			const gate = yield* SandboxHostCallGate.make;
-			const parentSpan = yield* Effect.currentSpan;
-			const releaseHost = yield* Deferred.make<void>();
-			const registration = yield* gate.register({
-				parentSpan,
-				generation: 1,
-				handle: "permits",
-				instance: "user/data",
-				apiFunctions: {
-					httpCall: () => Deferred.await(releaseHost).pipe(Effect.as(hostSuccess(null))),
-				},
-				files: {
-					harvest: () => Effect.succeed(null),
-					scratchWrite: () => Effect.succeed(null),
-					artifactReadRange: () => Effect.die("Unexpected artifact read"),
-					filesystem: { scratch: false, artifact: false, namedArtifacts: [] },
-				},
-				input: {
-					context: {},
-					compiledFormat: 1,
-					lane: "background",
-					executionId: "lock-order",
-					compiledCode: moduleSource,
-					startedAt: "2026-01-01T00:00:00.000Z",
-					principal: {
-						...makePrincipal([], "lock-order"),
-						metadata: { kind: "script", runtimeImports: [], capabilities: ["httpCall"] },
-					},
-				},
-			});
-			const permitHolders = yield* Effect.forEach(
-				[0, 1, 2],
-				(seq) =>
-					hostCallFrame({
-						seq,
-						generation: 1,
-						name: "httpCall",
-						handle: "permits",
-						args: ["GET", `https://example.com/${"k".repeat(900_000)}`],
-					}).pipe(
-						Effect.flatMap((frame) => registration.dispatch(frame)),
-						Effect.forkScoped({ startImmediately: true }),
-					),
-				{ concurrency: "unbounded" },
-			);
-			yield* Effect.yieldNow;
-			expect(gate.transientMemory("background").waiting).toBeGreaterThan(0);
-
-			const shared = getConnection(harness, "user/core");
-			const alice = yield* startOwned(
-				supervisor,
-				harness,
-				"alice",
-				"background",
-				shared.generation,
-			);
-			yield* harness.complete(alice.connection, alice.run);
-			yield* Fiber.join(alice.fiber);
-			const leaseScope = yield* Scope.make();
-			const lease = yield* supervisor
-				.reserve(owned("alice", "alice-script"), "background")
-				.pipe(Scope.provide(leaseScope));
-			const carol = yield* startRun(supervisor, harness, [], {
-				lane: "background",
-				principal: owned("carol", "carol-script"),
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
-			yield* TestClock.adjust("1 second");
-			expect(admission.snapshot().waiting).toBeGreaterThan(0);
-			expect(alice.connection.finalized).toBe(false);
-
-			const retry = yield* supervisor
-				.run({
-					lease,
-					lane: "background",
-					prepare: makePrepare(harness),
-					executionId: yield* randomUuid,
-					pinHash: sha256Hex(moduleSource),
-					principal: owned("alice", "alice-script"),
-				})
-				.pipe(Effect.forkScoped({ startImmediately: true }));
-			yield* harness.complete(alice.connection, yield* Queue.take(alice.connection.nextRun));
-			yield* Fiber.join(retry);
-			yield* Scope.close(leaseScope, Exit.void);
-			const carolConnection = yield* awaitConnection(
-				harness,
-				"user/core",
-				alice.connection.generation,
-			);
-			expect(alice.connection.finalized).toBe(true);
-			yield* harness.complete(carolConnection, yield* Queue.take(carolConnection.nextRun));
-			yield* Fiber.join(carol);
-			expect(gate.transientMemory("background").waiting).toBeGreaterThan(0);
-			yield* Deferred.succeed(releaseHost, undefined);
-			yield* Effect.forEach(permitHolders, Fiber.join);
-			expect(gate.transientMemory("background")).toMatchObject({ used: 0, waiting: 0 });
-		}).pipe(Effect.withSpan("sandbox.supervisor.lock-order-test")),
-	),
+				const fullFiber = yield* startRun(supervisor, harness, [
+					"@ryot-app/plugin-backend-sdk/youtubei",
+				]).pipe(Effect.forkScoped({ startImmediately: true }));
+				const full = yield* awaitConnection(harness, "user/full");
+				expect(data.finalized).toBe(true);
+				expect(exitedBefore(harness, data.generation, full.generation)).toBe(true);
+				yield* harness.complete(full, yield* Queue.take(full.nextRun));
+				yield* Fiber.join(fullFiber);
+			}),
+		).pipe(
+			Effect.provideService(SandboxSidecarAdmission, admission),
+			Effect.provideService(SandboxHostConfig, config),
+		);
+	}),
 );
 
 supervisorTest("reuses the disposed isolate reservation on done decode", () =>
@@ -2122,11 +1875,11 @@ supervisorTest("includes near-heap-limit headroom in the isolate reservation", (
 			SANDBOX_LIMITS.sidecar.heapHeadroomBytes;
 		const runScope = yield* Scope.make();
 		yield* admission.reserveRun("system/core", "interactive").pipe(Scope.provide(runScope));
-		expect(admission.snapshot().bytes - idleBytes(admission)).toBeGreaterThan(isolateBytes);
+		expect(admission.snapshot().bytes - idleBytes).toBeGreaterThan(isolateBytes);
 		yield* Scope.close(runScope, Exit.void);
 
 		yield* withSupervisor(() => Effect.void);
-		const memoryBudget = admission.maximumActive * (isolateBytes + 4 * MiB);
+		const memoryBudget = (yield* SandboxHostConfig).plan.slots * (isolateBytes + 4 * MiB);
 		expect(harness.connections.map((connection) => connection.settings)).toMatchObject([
 			{ memoryBudget, maxRss: SANDBOX_LIMITS.sidecar.rssOverheadBytes + memoryBudget },
 			{ memoryBudget, maxRss: SANDBOX_LIMITS.sidecar.rssOverheadBytes + memoryBudget },
@@ -2153,6 +1906,6 @@ supervisorTest("includes near-heap-limit headroom in the isolate reservation", (
 			Effect.flip(overreporting(SandboxSidecarSupervisor.make)),
 		);
 		expect(rejected).toMatchObject({ message: "Sandbox sidecar startup failed" });
-		expect(admission.snapshot()).toMatchObject({ processes: 0, bytes: idleBytes(admission) });
+		expect(admission.snapshot()).toMatchObject({ processes: 0, bytes: idleBytes });
 	}),
 );

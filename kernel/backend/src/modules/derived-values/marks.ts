@@ -96,7 +96,6 @@ type QueuedSubject = ResolvedFold & {
 };
 
 export const FoldJob = makeJobKind("fold", {
-	concurrency: 4,
 	maxAttempts: 8,
 	backoff: Duration.seconds(1),
 	payload: Schema.Struct({

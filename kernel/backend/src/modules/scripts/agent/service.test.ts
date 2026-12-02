@@ -48,7 +48,7 @@ const completed = (run: AgentScriptRun) => {
 
 const agentLayer = AgentScriptService.layer.pipe(
 	Layer.provideMerge(AgentScriptRepository.layer),
-	Layer.provideMerge(realSandboxLayer({ perUserSidecars: true })),
+	Layer.provideMerge(realSandboxLayer()),
 	Layer.provide(BunCrypto.layerSecureRandom),
 );
 

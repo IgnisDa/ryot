@@ -32,7 +32,8 @@ import { makeSidecarFrameWriter } from "../protocol/framing";
 import { MiB, SANDBOX_LIMITS } from "../protocol/limits";
 import type { SidecarHostResultFrame } from "../protocol/messages";
 import { base64DecodedLength, SidecarHostCallFrame } from "../protocol/messages";
-import { SandboxSidecarAdmission } from "./admission";
+import type { SandboxSidecarAdmission } from "./admission";
+import { SandboxHostConfig } from "./config";
 import type { SandboxFileAccess } from "./file-access";
 import { makeFiles, makeSandboxAdmission, sandboxGateLayer } from "./gate.test-support";
 import { encodeJson, hostCallFrame } from "./host-call-args.test-support";
@@ -41,6 +42,7 @@ import {
 	type SandboxHostCallGateOptions,
 	type SandboxHostResultDelivery,
 } from "./host-call-gate";
+import { slotPlan } from "./host.test-support";
 import type { BoundHostFunction, SandboxRunInput } from "./invocation";
 import { SANDBOX_JSON_GRAPH_FACTOR } from "./json-bytes";
 import type { SandboxPinnedJournal } from "./pinned-journal";
@@ -869,32 +871,33 @@ layer(gateLayer)((test) => {
 						yield* permitFrame(0),
 						SANDBOX_TRANSIENT_MEMORY.ordinaryBytes,
 					);
-					for (const seq of [0, 1, 2, 3]) {
+					const fitting = Math.floor(registration.transientMemory().capacity / ordinary);
+					for (let seq = 0; seq < fitting; seq += 1) {
 						yield* registration.dispatch(yield* permitFrame(seq), replies.deliver);
 					}
-					expect(gate.transientMemory("background")).toMatchObject({
+					expect(registration.transientMemory()).toMatchObject({
 						waiting: 0,
-						used: 4 * ordinary,
+						used: fitting * ordinary,
 					});
 
 					const blocked = yield* registration
-						.dispatch(yield* permitFrame(4), replies.deliver)
+						.dispatch(yield* permitFrame(fitting), replies.deliver)
 						.pipe(Effect.forkScoped);
 					yield* Effect.yieldNow;
-					expect(gate.transientMemory("background")).toMatchObject({
+					expect(registration.transientMemory()).toMatchObject({
 						waiting: 1,
-						used: 4 * ordinary,
+						used: fitting * ordinary,
 					});
 					replies.written.shift()?.();
 					yield* Fiber.join(blocked);
-					expect(gate.transientMemory("background")).toMatchObject({
+					expect(registration.transientMemory()).toMatchObject({
 						waiting: 0,
-						used: 4 * ordinary,
+						used: fitting * ordinary,
 					});
 					for (const released of replies.written.splice(0)) {
 						released();
 					}
-					expect(gate.transientMemory("background")).toMatchObject({ used: 0, waiting: 0 });
+					expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 				}),
 			),
 		testTimeout,
@@ -915,11 +918,16 @@ layer(gateLayer)((test) => {
 						),
 					);
 					const replies = holdReplies();
-					for (const seq of [0, 1, 2, 3]) {
+					const ordinary = permitBytes(
+						yield* permitFrame(0),
+						SANDBOX_TRANSIENT_MEMORY.ordinaryBytes,
+					);
+					const fitting = Math.floor(registration.transientMemory().capacity / ordinary);
+					for (let seq = 0; seq < fitting; seq += 1) {
 						yield* registration.dispatch(yield* permitFrame(seq), replies.deliver);
 					}
 					const undecodable = yield* Schema.decodeEffect(SidecarHostCallFrame)({
-						seq: 4,
+						seq: fitting,
 						generation: 1,
 						type: "hostCall",
 						name: "httpCall",
@@ -928,7 +936,7 @@ layer(gateLayer)((test) => {
 					});
 					const waiting = yield* registration.dispatch(undecodable).pipe(Effect.forkScoped);
 					yield* Effect.yieldNow;
-					expect(gate.transientMemory("background").waiting).toBe(1);
+					expect(registration.transientMemory().waiting).toBe(1);
 					for (const released of replies.written.splice(0)) {
 						released();
 					}
@@ -936,7 +944,7 @@ layer(gateLayer)((test) => {
 						success: false,
 						error: "Sandbox host call arguments are invalid",
 					});
-					expect(gate.transientMemory("background")).toMatchObject({ used: 0, waiting: 0 });
+					expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 				}),
 			),
 		testTimeout,
@@ -973,7 +981,7 @@ layer(gateLayer)((test) => {
 							released();
 						}
 						yield* Scope.close(scope, Exit.void);
-						expect(gate.transientMemory("background")).toMatchObject({ used: 0, waiting: 0 });
+						expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 					}
 				}
 			}),
@@ -1010,7 +1018,7 @@ layer(gateLayer)((test) => {
 				yield* Deferred.await(started);
 				const closing = yield* Scope.close(scope, Exit.void).pipe(Effect.forkChild);
 				yield* Effect.yieldNow;
-				expect(gate.transientMemory("background")).toMatchObject({
+				expect(registration.transientMemory()).toMatchObject({
 					waiting: 0,
 					used: permitBytes(frame, SANDBOX_TRANSIENT_MEMORY.smallBytes),
 				});
@@ -1018,7 +1026,7 @@ layer(gateLayer)((test) => {
 				yield* Deferred.succeed(finish, undefined);
 				yield* Fiber.join(closing);
 				expect(frameValue(yield* Fiber.join(call))).toMatchObject({ success: false });
-				expect(gate.transientMemory("background")).toMatchObject({ used: 0, waiting: 0 });
+				expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 			}),
 		testTimeout,
 	);
@@ -1051,22 +1059,22 @@ layer(gateLayer)((test) => {
 							replies.deliver,
 						);
 					}
-					const before = gate.transientMemory("background").used;
+					const before = registration.transientMemory().used;
 					const impatient = yield* registration
 						.dispatch(yield* reserveBatch(2))
 						.pipe(Effect.forkScoped);
 					yield* Effect.yieldNow;
-					expect(gate.transientMemory("background").waiting).toBe(1);
+					expect(registration.transientMemory().waiting).toBe(1);
 					yield* TestClock.adjust("500 millis");
 					expect(frameValue(yield* Fiber.join(impatient))).toEqual({ defer: true });
 					expect(settled.count).toBe(0);
-					expect(gate.transientMemory("background")).toMatchObject({ waiting: 0, used: before });
+					expect(registration.transientMemory()).toMatchObject({ waiting: 0, used: before });
 
 					const patient = yield* registration
 						.dispatch(yield* reserveBatch(3))
 						.pipe(Effect.forkScoped);
 					yield* Effect.yieldNow;
-					expect(gate.transientMemory("background").waiting).toBe(1);
+					expect(registration.transientMemory().waiting).toBe(1);
 					for (const released of replies.written.splice(0)) {
 						released();
 					}
@@ -1118,7 +1126,7 @@ layer(gateLayer)((test) => {
 					expect(frameValue(yield* Fiber.join(racing))).toEqual({
 						results: [{ value: null, state: "success" }],
 					});
-					expect(gate.transientMemory("background").waiting).toBe(0);
+					expect(registration.transientMemory().waiting).toBe(0);
 				}),
 			),
 		testTimeout,
@@ -1196,24 +1204,24 @@ layer(gateLayer)((test) => {
 						),
 						(frame) => registration.dispatch(frame),
 					);
-				for (const index of [0, 1, 2, 3]) {
+				for (const index of [0, 1]) {
 					expect(frameValue(yield* batch(index))).toMatchObject({ results: [{ value }] });
 				}
 				const evidence = (yield* Effect.forEach(yield* registration.inlineEntries, (entry) =>
 					encodeJson(entry),
 				)).reduce((sum, text) => sum + new TextEncoder().encode(text).byteLength, 0);
-				expect(gate.transientMemory("background")).toMatchObject({
+				expect(registration.transientMemory()).toMatchObject({
 					waiting: 0,
 					used: SANDBOX_TRANSIENT_MEMORY.evidenceCopies * evidence,
 				});
 
-				const exhausted = yield* batch(4).pipe(Effect.forkChild);
+				const exhausted = yield* batch(2).pipe(Effect.forkChild);
 				yield* Effect.yieldNow;
 				yield* TestClock.adjust("500 millis");
 				expect(frameValue(yield* Fiber.join(exhausted))).toEqual({ defer: true });
-				expect(settled.count).toBe(4);
+				expect(settled.count).toBe(2);
 				yield* Scope.close(scope, Exit.void);
-				expect(gate.transientMemory("background")).toMatchObject({ used: 0, waiting: 0 });
+				expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 			}),
 		testTimeout,
 	);
@@ -1294,8 +1302,14 @@ layer(gateLayer)((test) => {
 	);
 });
 
-const gateFor = (admission: SandboxSidecarAdmission["Service"]) =>
-	SandboxHostCallGate.make.pipe(Effect.provideService(SandboxSidecarAdmission, admission));
+const gateFor = (memoryBudgetMiB: number) =>
+	SandboxHostCallGate.make.pipe(
+		Effect.provideService(SandboxHostConfig, {
+			runId: "test-run",
+			tempDirectory: "./work",
+			plan: slotPlan(memoryBudgetMiB),
+		}),
+	);
 
 const enterLazy = (
 	admission: SandboxSidecarAdmission["Service"],
@@ -1321,12 +1335,12 @@ const decodeFrameHandle = Schema.decodeUnknownEffect(
 );
 
 it.effect(
-	"keeps existing execution limits under interactive memory headroom",
+	"keeps an action's slot free while background work saturates its own",
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const admission = yield* makeSandboxAdmission(1454, 3);
-				const gate = yield* gateFor(admission);
+				const admission = yield* makeSandboxAdmission(1454);
+				const gate = yield* gateFor(1454);
 				yield* enterLazy(admission, "user/data", 1, "background");
 				const background = yield* gate.register(
 					makeOptions(
@@ -1352,7 +1366,7 @@ it.effect(
 					replies.deliver,
 				);
 				expect(replies.written).toHaveLength(2);
-				const backgroundMemory = gate.transientMemory("background");
+				const backgroundMemory = background.transientMemory();
 				const secondAdmitted = yield* Deferred.make<void>();
 				yield* Effect.scoped(
 					admission
@@ -1377,12 +1391,12 @@ it.effect(
 					}),
 				);
 				expect(frameValue(reply)).toEqual(hostSuccess("GET"));
-				expect(gate.transientMemory("interactive")).toMatchObject({ used: 0, waiting: 0 });
-				expect(gate.transientMemory("background")).toEqual(backgroundMemory);
+				expect(interactive.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
+				expect(background.transientMemory()).toEqual(backgroundMemory);
 				expect(admission.snapshot()).toMatchObject({
 					runs: 2,
 					waiting: 1,
-					bytes: admission.plan.budget,
+					bytes: admission.snapshot().capacity,
 				});
 				expect(yield* Deferred.isDone(secondAdmitted)).toBe(false);
 				for (const released of replies.written.splice(0)) {
@@ -1394,13 +1408,12 @@ it.effect(
 );
 
 it.effect(
-	"settles an interactive inline batch at the lane edge",
+	"settles an inline batch at the edge of its run's host-call memory",
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const admission = yield* makeSandboxAdmission(1454, 3);
-				expect(admission.plan.mode).toBe("lane");
-				const gate = yield* gateFor(admission);
+				const admission = yield* makeSandboxAdmission(1454);
+				const gate = yield* gateFor(1454);
 				yield* enterLazy(admission, "user/data", 1, "interactive");
 				const settled = { count: 0 };
 				const registration = yield* gate.register(
@@ -1445,14 +1458,12 @@ it.effect(
 );
 
 it.effect(
-	"progresses interactive host calls while background transient capacity is exhausted",
+	"progresses another run's host calls while one run's host-call memory is exhausted",
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const admission = yield* makeSandboxAdmission(1904, 3);
-				const gate = yield* gateFor(admission);
+				const gate = yield* gateFor(1904);
 				const lanes = new Map<string, ExecutionLane>([
-					["inline", "background"],
 					["results", "background"],
 					["interactive", "interactive"],
 				]);
@@ -1474,39 +1485,6 @@ it.effect(
 				});
 				const deliver: SandboxHostResultDelivery = (reply, released) =>
 					Effect.sync(() => writer.enqueue(reply, released));
-				const settlementStarted = yield* Deferred.make<void>();
-				const releaseSettlement = yield* Deferred.make<void>();
-				const inline = yield* gate.register(
-					makeOptions(
-						makeInput(["httpCall"], {
-							lane: "background",
-							workflowExecutionId: "exhausted-inline",
-							replayJournal: yield* memoryPinnedJournal([]),
-							inlineDurableHost: {
-								capabilities: ["httpCall"],
-								settle: (requests) =>
-									Deferred.succeed(settlementStarted, undefined).pipe(
-										Effect.andThen(Deferred.await(releaseSettlement)),
-										Effect.as(
-											requests.map((): WorkflowDurableResult => ({
-												value: null,
-												state: "success",
-											})),
-										),
-									),
-							},
-						}),
-						{},
-						makeFiles(),
-						"inline",
-					),
-				);
-				const settling = yield* inline
-					.dispatch(
-						yield* makeFrame(0, "inlineBatch", { requests: httpRequests(1) }, { handle: "inline" }),
-					)
-					.pipe(Effect.forkScoped);
-				yield* Deferred.await(settlementStarted);
 				const maximum = "x".repeat(SANDBOX_LIMITS.bridge.responseBytes - 1024);
 				const results = yield* gate.register(
 					makeOptions(
@@ -1516,22 +1494,20 @@ it.effect(
 						"results",
 					),
 				);
-				yield* results.dispatch(
-					yield* makeFrame(0, "httpCall", ["GET", "https://example.com/first"], {
-						handle: "results",
-					}),
-					deliver,
+				const resultFrame = (seq: number) =>
+					makeFrame(seq, "httpCall", ["GET", `https://example.com/${seq}`], { handle: "results" });
+				const fitting = Math.floor(
+					results.transientMemory().capacity /
+						permitBytes(yield* resultFrame(0), SANDBOX_TRANSIENT_MEMORY.ordinaryBytes),
 				);
+				for (let seq = 0; seq < fitting; seq += 1) {
+					yield* results.dispatch(yield* resultFrame(seq), deliver);
+				}
 				const blocked = yield* results
-					.dispatch(
-						yield* makeFrame(1, "httpCall", ["GET", "https://example.com/second"], {
-							handle: "results",
-						}),
-						deliver,
-					)
+					.dispatch(yield* resultFrame(fitting), deliver)
 					.pipe(Effect.forkScoped);
 				yield* Effect.yieldNow;
-				expect(gate.transientMemory("background")).toMatchObject({ waiting: 1 });
+				expect(results.transientMemory()).toMatchObject({ waiting: 1 });
 				writable = 1;
 				writer.flush();
 				expect(yield* writtenHandles).toEqual(["results"]);
@@ -1560,8 +1536,8 @@ it.effect(
 					yield* makeFrame(1, "journalRead", { offset: 0, length: MiB }, { handle: "interactive" }),
 					deliver,
 				);
-				expect(gate.transientMemory("interactive").used).toBeGreaterThan(0);
-				expect(gate.transientMemory("background")).toMatchObject({ waiting: 1 });
+				expect(interactive.transientMemory().used).toBeGreaterThan(0);
+				expect(results.transientMemory()).toMatchObject({ waiting: 1 });
 				writable = Number.POSITIVE_INFINITY;
 				writer.flush();
 				const handles = yield* writtenHandles;
@@ -1569,13 +1545,11 @@ it.effect(
 				const last = handles.lastIndexOf("interactive");
 				expect(first).toBe(1);
 				expect(handles.slice(first, last + 1).join(",")).not.toContain("results,results");
-				expect(gate.transientMemory("interactive")).toMatchObject({ used: 0, waiting: 0 });
+				expect(interactive.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 
-				yield* Deferred.succeed(releaseSettlement, undefined);
-				yield* Fiber.join(settling);
 				yield* Fiber.join(blocked);
 				writer.flush();
-				expect(gate.transientMemory("background")).toMatchObject({ waiting: 0 });
+				expect(results.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 			}),
 		),
 	testTimeout,
@@ -1586,8 +1560,7 @@ it.effect(
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const admission = yield* makeSandboxAdmission(1904);
-				const gate = yield* gateFor(admission);
+				const gate = yield* gateFor(1904);
 				const limit = SANDBOX_LIMITS.bridge.responseBytes;
 				let body = "";
 				const registration = yield* gate.register(
@@ -1615,51 +1588,48 @@ it.effect(
 						replies.deliver,
 					);
 					expect(frameValue(reply)).toEqual(accepted ? hostSuccess(text) : oversized);
-					expect(gate.transientMemory("interactive").used).toBe(
+					expect(registration.transientMemory().used).toBe(
 						permitBytes(frame, SANDBOX_TRANSIENT_MEMORY.ordinaryBytes),
 					);
-					expect(gate.transientMemory("interactive").used).toBeLessThanOrEqual(
-						admission.plan.pools.interactive,
+					expect(registration.transientMemory().used).toBeLessThanOrEqual(
+						registration.transientMemory().capacity,
 					);
 					replies.written.shift()?.();
 				}
-				expect(gate.transientMemory("interactive")).toMatchObject({ used: 0, waiting: 0 });
+				expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 			}),
 		),
 	testTimeout,
 );
 
 it.effect(
-	"sizes transient pools from the admission memory plan",
+	"gives each run its own host-call memory from its slot",
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
 				for (const budget of [1094, 1904]) {
-					const admission = yield* makeSandboxAdmission(budget);
-					const gate = yield* gateFor(admission);
-					expect([
-						gate.transientMemory("interactive").capacity,
-						gate.transientMemory("background").capacity,
-					]).toEqual([admission.plan.pools.interactive, admission.plan.pools.background]);
-					const registration = yield* gate.register(
-						makeOptions(
-							makeInput(["httpCall"], { lane: "background" }),
-							{ httpCall: successHostFunction() },
-							makeFiles(),
-							`wiring-${budget}`,
+					const gate = yield* gateFor(budget);
+					const [first, second] = yield* Effect.forEach(["first", "second"], (name) =>
+						gate.register(
+							makeOptions(
+								makeInput(["httpCall"], { lane: "background" }),
+								{ httpCall: successHostFunction() },
+								makeFiles(),
+								`${name}-${budget}`,
+							),
 						),
 					);
+					assert(first !== undefined && second !== undefined);
+					expect(first.transientMemory().capacity).toBe(slotPlan(budget).slotBytes.hostCalls);
 					const replies = holdReplies();
-					yield* registration.dispatch(
+					yield* first.dispatch(
 						yield* makeFrame(0, "httpCall", ["GET", "https://example.com/permit"], {
-							handle: `wiring-${budget}`,
+							handle: `first-${budget}`,
 						}),
 						replies.deliver,
 					);
-					const background = gate.transientMemory("background").used;
-					expect(gate.transientMemory("interactive").used).toBe(
-						admission.plan.mode === "shared" ? background : 0,
-					);
+					expect(first.transientMemory().used).toBeGreaterThan(0);
+					expect(second.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 					replies.written.shift()?.();
 				}
 			}),
@@ -1731,7 +1701,7 @@ layer(gateLayer)((test) => {
 		() =>
 			Effect.scoped(
 				Effect.gen(function* () {
-					const { gate, inFlight, afterClose, registration } = yield* closeLifecycle();
+					const { inFlight, afterClose, registration } = yield* closeLifecycle();
 					expect(frameValue(inFlight)).toMatchObject({
 						success: false,
 						error: "Sandbox execution is no longer active",
@@ -1743,13 +1713,13 @@ layer(gateLayer)((test) => {
 					expect(yield* registration.inlineEntries).toEqual([]);
 					expect(yield* registration.pendingEntries).toEqual([]);
 					expect(yield* registration.scriptBudget).toMatchObject({ remainingMs: 0 });
-					expect(gate.transientMemory("background").used).toBeGreaterThan(0);
-					return gate;
+					expect(registration.transientMemory().used).toBeGreaterThan(0);
+					return registration;
 				}),
 			).pipe(
-				Effect.tap((gate) =>
+				Effect.tap((registration) =>
 					Effect.sync(() => {
-						expect(gate.transientMemory("background")).toMatchObject({ used: 0, waiting: 0 });
+						expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 					}),
 				),
 			),
@@ -1959,11 +1929,11 @@ layer(gateLayer)((test) => {
 						.dispatch(yield* makeFrame(0, "getCachedValue", []))
 						.pipe(Effect.forkChild);
 					yield* Deferred.await(started);
-					expect(gate.transientMemory("background").used).toBeGreaterThan(0);
+					expect(registration.transientMemory().used).toBeGreaterThan(0);
 					yield* Fiber.interrupt(call);
 					const exit = yield* Fiber.await(call);
 					expect(Exit.isFailure(exit) && Cause.hasInterrupts(exit.cause)).toBe(true);
-					expect(gate.transientMemory("background")).toMatchObject({ used: 0, waiting: 0 });
+					expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 					hung = false;
 					const next = yield* registration.dispatch(yield* makeFrame(1, "getCachedValue", []));
 					expect(frameValue(next)).toMatchObject({ success: true, data: "after" });
@@ -1998,7 +1968,7 @@ layer(gateLayer)((test) => {
 						),
 					);
 					expect(Exit.isFailure(interrupted) && Cause.hasInterrupts(interrupted.cause)).toBe(true);
-					expect(gate.transientMemory("background")).toMatchObject({ used: 0, waiting: 0 });
+					expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 				}),
 			),
 		testTimeout,
@@ -2030,7 +2000,7 @@ layer(gateLayer)((test) => {
 					);
 					expect(Exit.isFailure(interrupted) && Cause.hasInterrupts(interrupted.cause)).toBe(true);
 					expect(yield* registration.inlineEntries).toEqual([]);
-					expect(gate.transientMemory("background")).toMatchObject({ used: 0, waiting: 0 });
+					expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 				}),
 			),
 		testTimeout,

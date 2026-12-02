@@ -3,11 +3,11 @@ import { describe, expect } from "bun:test";
 import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Option, Result, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 
 import { hostCallFrame } from "../host/host-call-args.test-support";
-import { sandboxMemoryPlan } from "../host/memory-plan";
+import { slotPlan } from "../host/host.test-support";
 import { sandboxTransientPermitBytes } from "../host/transient-memory";
 import { sidecarInboundFrames, sidecarOutboundFrames } from "./frame-codec.test-support";
 import { makeSidecarFrameReader, makeSidecarFrameWriter } from "./framing";
@@ -653,30 +653,27 @@ describe("sidecar framing", () => {
 	);
 });
 
-it("keeps Rust assemblies within the connection bound through lane pools", () => {
+it("keeps Rust assemblies within the connection bound through per-run host-call memory", () => {
 	const maximumText = "x".repeat(SIDECAR_PROTOCOL_LIMITS.messageBytes.hostResult - 1024);
 	const sliceText = "x".repeat(Math.ceil((4 * MiB) / 3));
 	const runText = "x".repeat(SIDECAR_PROTOCOL_LIMITS.messageBytes.run - 4096);
 	let largestQueue = 0;
-	for (const budget of [855, 1094, 1454, 1536, 1904]) {
-		const plan = Result.getOrThrow(sandboxMemoryPlan(Option.some(budget), 8 * 1024 * MiB));
-		const pools: ReadonlyArray<readonly [ExecutionLane, number]> =
-			plan.mode === "lane"
-				? [
-						["interactive", plan.pools.interactive],
-						["background", plan.pools.background],
-					]
-				: [["interactive", plan.pools.interactive]];
-		const lanes = new Map<string, ExecutionLane>([
-			["run-background", "background"],
-			["run-interactive", "interactive"],
-		]);
-		const frames: SidecarInboundLogicalMessage[] = [
-			runFrame("run-interactive", 0, runText),
-			runFrame("run-background", 0, runText),
-		];
-		let queuedBytes = 2 * runText.length;
-		for (const [lane, pool] of pools) {
+	for (const budget of [855, 1454, 2053, 3264]) {
+		const plan = slotPlan(budget);
+		const runs = Array.from(
+			{ length: plan.slots },
+			(_, index): readonly [string, ExecutionLane] => [
+				`run-${index}`,
+				index === 0 ? "interactive" : "background",
+			],
+		);
+		const lanes = new Map<string, ExecutionLane>(runs);
+		const frames: SidecarInboundLogicalMessage[] = runs.map(([handle]) =>
+			runFrame(handle, 0, runText),
+		);
+		let queuedBytes = runs.length * runText.length;
+		for (const [run, lane] of runs) {
+			const pool = plan.slotBytes.hostCalls;
 			const ordinary = sandboxTransientPermitBytes("httpCall", 0);
 			const maximum = Math.floor(pool / ordinary);
 			const slices = Math.floor(
@@ -684,8 +681,8 @@ it("keeps Rust assemblies within the connection bound through lane pools", () =>
 			);
 			for (let seq = 0; seq < maximum + slices; seq += 1) {
 				const text = seq < maximum ? maximumText : sliceText;
-				lanes.set(`${lane}-${seq}`, lane);
-				frames.push(hostResultFrame(`${lane}-${seq}`, seq, text));
+				lanes.set(`${run}-${seq}`, lane);
+				frames.push(hostResultFrame(`${run}-${seq}`, seq, text));
 				queuedBytes += text.length;
 			}
 		}
@@ -694,9 +691,9 @@ it("keeps Rust assemblies within the connection bound through lane pools", () =>
 		let writes = 0;
 		let released = 0;
 		const writer = makeSidecarFrameWriter({
-			maximumRunMessages: 2,
 			maximumControlMessages: 64,
 			maximumQueuedBytes: 256 * MiB,
+			maximumRunMessages: plan.slots,
 			lane: (handle) => lanes.get(handle),
 			write: (bytes) => {
 				for (const frame of decodeInboundBytes(bytes)) {

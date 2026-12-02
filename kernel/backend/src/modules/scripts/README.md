@@ -72,8 +72,8 @@ The current step's private call driver runs from the start on each activation. A
 stored success without recovery state to clear reuses that result: the body neither projects its
 journal nor offers the replay to the queue again. Other steps take the queue path: the body queues
 one replay job for the step on its lane, keyed by the step so a re-activation does not queue it twice,
-and waits on a durable deferred that the job completes. Each process runs as many replays as
-`sandbox.workerConcurrency`, of which at most half are background. The job clears recovery state after
+and waits on a durable deferred that the job completes. Each replay kind runs one job per sandbox
+slot, and sandbox admission decides which run goes first. The job clears recovery state after
 the result is stored. A step's script logs and replay metric are recorded once,
 by the activation that first observes its result, usually the one resumed when the result arrives;
 the metric's duration is the run's own.

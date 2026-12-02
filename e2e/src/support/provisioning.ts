@@ -121,10 +121,9 @@ export function buildApiEnv(input: {
 		SERVER_LOG_FILE: logFile,
 		DATABASE_URL: input.dbUrl,
 		PORT: input.port.toString(),
-		SANDBOX_WORKER_CONCURRENCY: "5",
 		FRONTEND_URL: input.frontendUrl,
-		// Memory admission reserves each run's worst case; the default budget admits about two.
-		SANDBOX_MEMORY_BUDGET_MIB: "2304",
+		// Five sandbox slots; the default budget plans two.
+		SANDBOX_MEMORY_BUDGET_MIB: "3264",
 		FILE_STORAGE_S3_REGION: "us-east-1",
 		FILE_STORAGE_S3_URL: input.s3Endpoint,
 		FILE_STORAGE_S3_ACCESS_KEY_ID: S3_ACCESS_KEY,

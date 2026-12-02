@@ -64,7 +64,7 @@ const unexpected: AgentCapabilityCall = () => Effect.die("Unexpected capability 
 
 const agentLayer = AgentScriptService.layer.pipe(
 	Layer.provideMerge(AgentScriptRepository.layer),
-	Layer.provideMerge(realSandboxLayer({ perUserSidecars: true })),
+	Layer.provideMerge(realSandboxLayer()),
 	Layer.provide(BunCrypto.layerSecureRandom),
 );
 
@@ -176,15 +176,13 @@ const OperationResult = Schema.Struct({ output: JsonValue });
 const sharedPermitAgentLayer = AgentScriptService.layer.pipe(
 	Layer.provideMerge(AgentScriptRepository.layer),
 	Layer.provideMerge(ScriptCalls.layer),
-	Layer.provideMerge(
-		realSandboxLayer({ workerConcurrency: 1, perUserSidecars: true, memoryBudgetMiB: 1094 }),
-	),
+	Layer.provideMerge(realSandboxLayer({ memoryBudgetMiB: 1094 })),
 	Layer.provide(BunCrypto.layerSecureRandom),
 );
 
 layer(sharedPermitAgentLayer)((test) => {
 	test.effect(
-		"runs an operation script from ryot.call under one shared sandbox permit",
+		"runs an operation script from ryot.call under one sandbox slot",
 		() =>
 			Effect.gen(function* () {
 				const calls = yield* ScriptCalls;

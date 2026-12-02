@@ -65,12 +65,12 @@ describe("system log config", () => {
 
 	layer(systemEnvironmentLayer())((test) => {
 		test.effect(
-			"defaults sandbox worker concurrency to the two-vCPU baseline",
+			"plans two sandbox slots from the default memory budget",
 			() =>
 				Effect.gen(function* () {
 					const result = yield* loaded;
 					assert(Exit.isSuccess(result));
-					expect(result.value.sandbox.workerConcurrency).toBe(2);
+					expect(result.value.sandbox.plan).toMatchObject({ slots: 2, backgroundLimit: 1 });
 				}),
 			testTimeout,
 		);
@@ -150,12 +150,8 @@ describe("validateSystemConfig sandbox capacity", () => {
 		);
 	});
 
-	for (const value of [0, -1, 1.5, Number.NaN]) {
-		for (const key of [
-			"SANDBOX_WORKER_CONCURRENCY",
-			"SANDBOX_IMPORT_CONCURRENCY",
-			"SANDBOX_MEMORY_BUDGET_MIB",
-		]) {
+	for (const value of [0, -1, 1.5, Number.NaN, 854]) {
+		for (const key of ["SANDBOX_MEMORY_BUDGET_MIB"]) {
 			layer(makeRequiredConfigLayer({ [key]: value }))((test) => {
 				test.effect(
 					`rejects ${key} ${value}`,

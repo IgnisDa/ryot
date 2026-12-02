@@ -1,10 +1,7 @@
 import type { SandboxTrust } from "./authority";
 
-export const sandboxInstanceKey = (
-	trust: typeof SandboxTrust.Type,
-	tier: string,
-	owner?: string,
-) => (owner === undefined ? `${trust}/${tier}` : `${trust}/${tier}/${owner}`);
+export const sandboxInstanceKey = (trust: typeof SandboxTrust.Type, tier: string) =>
+	`${trust}/${tier}`;
 
 export const residentInstance = (trust: typeof SandboxTrust.Type) => `${trust}/core`;
 

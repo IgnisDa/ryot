@@ -90,16 +90,13 @@ const foldingChanges = (results: Ref.Ref<ReadonlyArray<unknown>>) =>
 		}),
 	);
 
-const admissionLayer = (admission: {
-	readonly memoryBudgetMiB: number;
-	readonly workerConcurrency: number;
-}) =>
+const admissionLayer = (memoryBudgetMiB: number) =>
 	Layer.unwrap(
 		Effect.map(Ref.make<ReadonlyArray<unknown>>([]), (results) =>
 			Layer.merge(
 				Layer.succeed(FoldResults, results),
 				realSandboxLayer({
-					...admission,
+					memoryBudgetMiB,
 					scriptChanges: foldingChanges(results),
 					hostResult: { value: "cached", state: "success" },
 				}),
@@ -124,11 +121,11 @@ const runStep = Effect.gen(function* () {
 	return { result, executionId, folds: yield* Ref.get(yield* FoldResults) };
 });
 
-for (const [name, admission] of [
-	["one shared permit", { workerConcurrency: 1, memoryBudgetMiB: 1094 }],
-	["separate lanes", { workerConcurrency: 2, memoryBudgetMiB: 1904 }],
+for (const [name, memoryBudgetMiB] of [
+	["one slot", 1094],
+	["two slots", 1904],
 ] as const) {
-	layer(admissionLayer(admission))((test) => {
+	layer(admissionLayer(memoryBudgetMiB))((test) => {
 		test.effect(
 			`commits a workflow step whose changes run a fold under ${name}`,
 			() =>

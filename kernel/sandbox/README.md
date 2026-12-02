@@ -11,7 +11,7 @@ product eligibility, or implements product capabilities; the backend provides th
 
 | Port                        | Supplies                                                                                |
 | --------------------------- | --------------------------------------------------------------------------------------- |
-| `SandboxHostConfig`         | Run identity, temporary directory, worker concurrency, memory budget, per-user sidecars |
+| `SandboxHostConfig`         | Run identity, temporary directory and the slot plan                                     |
 | `SandboxHostCallScope`      | The bound that host-call work runs under (the backend's database lease)                 |
 | `SandboxHostFunctions`      | Per-run host functions, bound to the execution and limited to its eligible capabilities |
 | `SandboxExecutionAuthority` | The trust tier of a principal, reloaded from persisted authority                        |
@@ -21,35 +21,44 @@ product eligibility, or implements product capabilities; the backend provides th
 
 The Rust sidecar runs each invocation in a fresh isolate. The sidecar and backend use a duplex inherited socket with framed messages. An execution-scoped host-call gate validates each operation, and sealed SDK bindings expose only the approved host surface.
 
-`G` is global sandbox concurrency and defaults to 2. Pool sizing reserves `5 + G` connections for primary database work. Native host-call leases are capped at `G`; nested calls reuse their parent lease. `SandboxStateStore` has its own `G` connections, so recovery and crash protection never wait behind primary work.
+Capacity is counted in slots. `planSlots` in `memory-plan.ts` plans them once, at startup, from
+`SANDBOX_MEMORY_BUDGET_MIB`:
 
-Memory planning is computed/logged once at startup by `memory-plan.ts` and `transient-memory.ts`:
+- The budget cannot exceed half of effective memory. Without it, the budget is the smaller of 1536 MiB
+  and that half; unknown effective memory fails startup.
+- The two resident core sidecars take 256 MiB. Each slot then holds one run (298 MiB: isolate
+  headroom, stacks and staging, protocol frames, and Rust delivery and disposal overhead), the 128 MiB
+  of a lazy process for it, and the run's own 173 MiB of host-call memory: 599 MiB. A budget that
+  cannot hold one slot fails startup. With the default budget, 2 and 2.5 GiB of memory give one slot
+  and 3 GiB or more give two.
+- Everything else follows the slot count: job kinds whose handlers run sandbox scripts take one job
+  per slot, each sidecar lane has one worker thread per slot, and the backend's database pools are
+  sized from it.
 
-- `SANDBOX_MEMORY_BUDGET_MIB` cannot exceed half of effective memory. Without it, the budget is the
-  smaller of 1536 MiB and that half; unknown effective memory fails startup.
-- Admission reserves concurrency, process-start capacity, and memory atomically. Waiters hold no
-  partial reservation. `runBytes` includes isolate headroom, stacks/staging, protocol frames, and
-  Rust delivery/disposal overhead; isolate limits are listed below.
-- Lane mode requires two resident processes, two inline permits, and two interactive headrooms
-  (run plus lazy process). Its interactive/background transient pools are FIFO, never lent across
-  lanes, and bounded by an inline permit plus evidence allowance; remaining memory is dynamic.
-  Interactive pool allocation has priority, and background admission preserves dynamic room for one
-  interactive headroom, accounting for already-held interactive reservations.
-- Shared mode requires two resident processes, one inline permit, and one headroom. It has one
-  permit pool and no interactive reservation. Smaller budgets fail startup.
+`SandboxSidecarAdmission.reserveRun` is the only admission gate and the only place priority is
+decided. It takes a slot when one is free; otherwise the run waits in its lane's FIFO queue. An
+interactive waiter is served before any background waiter, and at most `max(1, slots - 1)` slots hold
+background runs, so with two or more slots an action never waits behind background work. With one
+slot an action can still wait for a running background run. The job queue adds no priority of its
+own, and the sidecar only orders CPU.
+
+- A slot is reserved together with the bytes of its run and, when its process is not running, of that
+  process, so admission never overcommits the planned memory. Waiters hold no partial reservation.
+  A run whose bytes do not fit because idle lazy processes hold them asks the supervisor to close the
+  least-recently-active idle lazy process, never one with runs, waiting attempts, recovery, or an
+  admission lease.
+- Each run's host calls draw only from that run's host-call memory, a FIFO pool of 173 MiB: one
+  maximum inline batch. There is no pool shared between runs.
 - A run keeps its lease while its host calls settle, so no host call may start a run: live runs bind
   and inline batches settle only activity and diagnostic capabilities, which start none, and service
   capabilities are dispatched by the workflow body.
 - At most 64 runs wait for admission, holding nothing; past that bound a reservation fails at once
   with `resource-unavailable`, which callers report rather than retry.
-- Two core sidecars remain resident; data/full tiers are lazy. Each lazy process reserves 128 MiB
-  until confirmed exit. Failed admission closes at most one least-recently-active idle lazy process,
-  never one with runs, waiting attempts, recovery, or an admission lease.
-- `SANDBOX_PER_USER_SIDECARS` gives each owner's user scripts separate lazy sidecars. Startup is
-  bounded to ten seconds, idle lifetime to 60 seconds; recycling occurs at 10,000 executions or the
-  assigned RSS limit.
+- Two core sidecars remain resident; data/full tiers are lazy and shared by every user. Each lazy
+  process reserves 128 MiB until confirmed exit. Startup is bounded to ten seconds, idle lifetime to
+  60 seconds; recycling occurs at 10,000 executions or the assigned RSS limit.
 
-Every execution carries a lane, `interactive` or `background`, chosen by its initiating backend path and never by script kind, context, archive data or host-call arguments. Provider search, plugin operations, HTTP writes and imports, and population or translation for an entity a live session is viewing are interactive; imports, integrations, cron, user bootstrap, plugin installation and fold jobs are background. Child and kernel-child workflows, durable host calls and lifecycle writes inherit their parent's lane; before-stage and required after-stage automation runs use the lane of the command that created their trigger, and async after-stage runs are background. The lane is part of every lifecycle command's causation (persisted on automation triggers) and of the sandbox workflow, queue and translation payloads, so replay, recovery and restart keep it. A missing lane fails decoding. The admission lease and the Rust run frame use the lane the run was reserved with; Rust runs background workers at lower thread priority, and background runs take at most half of `SANDBOX_WORKER_CONCURRENCY` (at least one). The backend frame writer sends control frames first, then alternates host-result frames between lanes, interactive first. Because the sidecar preallocates each chunked message at its first part, the writer starts a chunked message only while those still in flight fit the sidecar's 64 MiB per-connection cap. Non-interactive messages leave 12 MiB of that free for one maximum interactive host result.
+Every execution carries a lane, `interactive` or `background`, chosen by its initiating backend path and never by script kind, context, archive data or host-call arguments. Provider search, plugin operations, HTTP writes and imports, and population or translation for an entity a live session is viewing are interactive; imports, integrations, cron, user bootstrap, plugin installation and fold jobs are background. Child and kernel-child workflows, durable host calls and lifecycle writes inherit their parent's lane; before-stage and required after-stage automation runs use the lane of the command that created their trigger, and async after-stage runs are background. The lane is part of every lifecycle command's causation (persisted on automation triggers) and of the sandbox workflow, queue and translation payloads, so replay, recovery and restart keep it. A missing lane fails decoding. The admission lease and the Rust run frame use the lane the run was reserved with; Rust runs background workers at lower thread priority. The backend frame writer sends control frames first, then alternates host-result frames between lanes, interactive first. Because the sidecar preallocates each chunked message at its first part, the writer starts a chunked message only while those still in flight fit the sidecar's 64 MiB per-connection cap. Non-interactive messages leave 12 MiB of that free for one maximum interactive host result.
 
 On Linux, the launcher path is fixed at `/usr/local/libexec/ryot-sandbox-launcher`. The launcher, executable, and snapshots are fixed and root-owned; runtime UIDs are 1001/1002, with isolates running as UID 1002. Isolates are non-dumpable, have core dumps disabled and no environment, and inherit only the socket. Landlock and seccomp enforce deny-all policies. The launcher verifies pidfd identity and attestation before terminating a child; there is no fallback when a required control fails. On non-Linux systems, the sidecar runs from `dist/` and execution is explicitly unconfined.
 
@@ -77,7 +86,7 @@ Artifact reads use 1 MiB slices; scratch writes are limited to 256 KiB. Before d
 `SandboxStateStore` holds sidecar recovery state with a failure count capped at three. State exists only once a collateral failure is recorded: reads of a run without it store nothing, and the run returns no recovery identity, so its caller has nothing to clear. Reaching the cap suspends the queue until a healthy epoch. Recovery uses stable, exclusive probes. An owner/content pair is quarantined for one hour after three failures in ten minutes; probation probes run exclusively. System recovery state has a separate namespace. User-store failures fail closed.
 User-tier isolation identifies pinned plugin code by owner and executable-set digest, and user-owned
 agent code by its execution user and compiled-content hash. Agent code requires no plugin revision;
-per-user sidecars and crash quarantine use the same isolation identity.
+crash quarantine uses this isolation identity.
 
 ## Limits
 
@@ -102,7 +111,7 @@ Runtime and compiler limits are set by their owners, not environment settings. T
 | Isolate heap / external memory / CPU                                |               64 MiB / 16 MiB / 30 seconds |
 | Sandbox `executeRyotql` result                                      |                                      1 MiB |
 
-Compiler memory is sampled proportional set size in the Linux production image, not a cgroup hard ceiling. Non-Linux development keeps process, timeout, and concurrency bounds without claiming portable memory enforcement. Calls beyond per-session concurrency wait; cumulative budgets still apply. Each host call takes a FIFO transient-memory permit covering its decoded arguments and its result before decoding arguments, and holds it until the host work ends and the reply is written or purged. Every host capability declares its result bound, and the backend enforces an owner's limit where the value is produced. Sandbox `executeRyotql` results are measured as JSON by PostgreSQL across the document's named queries and fail with `result-too-large` before any rows leave the database. Session registration and removal are identity-aware so replacement, expiry, interruption, or a late finalizer cannot evict a newer session.
+Compiler memory is sampled proportional set size in the Linux production image, not a cgroup hard ceiling. Non-Linux development keeps process, timeout, and concurrency bounds without claiming portable memory enforcement. Calls beyond per-session concurrency wait; cumulative budgets still apply. Each host call takes a FIFO permit from its run's host-call memory covering its decoded arguments and its result before decoding arguments, and holds it until the host work ends and the reply is written or purged. Every host capability declares its result bound, and the backend enforces an owner's limit where the value is produced. Sandbox `executeRyotql` results are measured as JSON by PostgreSQL across the document's named queries and fail with `result-too-large` before any rows leave the database. Session registration and removal are identity-aware so replacement, expiry, interruption, or a late finalizer cannot evict a newer session.
 
 ## Daemon
 
@@ -125,7 +134,7 @@ execution ignored termination (its handle is reported in a `fatal` frame first),
 
 Each lane has its own worker pool; background workers run at lower priority. Runs wait for a CPU-active
 slot (released while an isolate waits on host calls or timers) and for a memory reservation of their
-heap, external-memory, and run-frame bytes. Every run builds a fresh isolate, but workers share
+heap, external-memory, and run-frame bytes, sized so that admitted runs always fit. Every run builds a fresh isolate, but workers share
 V8 code caches keyed by the verified module SHA-256: 16 MiB per sidecar, least recently used evicted
 first. A module compiled without a cache, or whose cache V8 rejects, stores the cache V8 produces
 right after compilation, so it covers eagerly compiled functions only. After `--max-executions`

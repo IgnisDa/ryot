@@ -29,7 +29,11 @@ import { Clock, Context, DateTime, Effect, Layer, Schema } from "effect";
 import { automationRunSubject } from "#modules/automations/lifecycle/command";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
-import { type ScriptCallResult, ScriptCalls } from "#modules/scripts/executions/calls";
+import {
+	registerSandboxJobHandler,
+	type ScriptCallResult,
+	ScriptCalls,
+} from "#modules/scripts/executions/calls";
 import type { StampedSandboxExecutionError } from "#modules/scripts/executions/result";
 import {
 	ScriptChanges,
@@ -38,7 +42,6 @@ import {
 } from "#modules/scripts/executions/script-changes";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
-import { registerJobHandler } from "#platform/jobs/worker";
 import { pluginRevision } from "#schema/tables/core";
 
 import {
@@ -485,4 +488,7 @@ export const runAutomationAttempt = Effect.fn("AutomationRunJob")(function* (
 	);
 });
 
-export const AutomationRunJobLive = registerJobHandler(AutomationRunJob, runAutomationAttempt);
+export const AutomationRunJobLive = registerSandboxJobHandler(
+	AutomationRunJob,
+	runAutomationAttempt,
+);

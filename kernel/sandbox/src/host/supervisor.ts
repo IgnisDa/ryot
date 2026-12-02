@@ -23,6 +23,7 @@ import { SecureRandom } from "effect/crypto";
 import { SANDBOX_LIMITS } from "../protocol/limits";
 import {
 	SIDECAR_GENERATION_MAX,
+	SIDECAR_PROTOCOL_LIMITS,
 	type SidecarDoneFrame,
 	type SidecarRunFrame,
 	type SidecarTier,
@@ -35,6 +36,7 @@ import { SandboxHostCallScope, SandboxHostConfig } from "./config";
 import type { SandboxHostCallGateRegistration, SandboxHostResultDelivery } from "./host-call-gate";
 import type { SandboxInlineProgress } from "./inline-progress";
 import { isResidentInstance, residentInstance, sandboxInstanceKey } from "./instance";
+import { isolateBytes } from "./memory-plan";
 import {
 	recordSandboxActiveExecutions,
 	recordSandboxAdmission,
@@ -44,7 +46,7 @@ import {
 	recordSandboxSidecarHostCall,
 	sandboxMetricKind,
 } from "./metrics";
-import { type SandboxPrincipal, sandboxUserIsolationIdentity } from "./principal";
+import type { SandboxPrincipal } from "./principal";
 import { SandboxSidecarQuarantine } from "./quarantine";
 import { type SandboxRecoveryIdentity, SandboxRecoveryStore } from "./recovery-store";
 import { selectSnapshotTier } from "./snapshot-tier";
@@ -168,7 +170,8 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;
-			const config = yield* SandboxHostConfig;
+			const { slots } = (yield* SandboxHostConfig).plan;
+			const isolateMemoryBytes = slots * (isolateBytes + SIDECAR_PROTOCOL_LIMITS.messageBytes.run);
 			const hostCallScope = yield* SandboxHostCallScope;
 			const client = yield* SandboxSidecarClient;
 			const admission = yield* SandboxSidecarAdmission;
@@ -201,21 +204,10 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 						message: "Sandbox runtime imports do not match a snapshot",
 					});
 				}
-				const shared = sandboxInstanceKey(trust, tier.success);
-				if (trust === "system" || !config.perUserSidecars) {
-					return { trust, instance: shared, tier: tier.success } satisfies ProcessKey;
-				}
-				const owner = sandboxUserIsolationIdentity(principal)?.ownerId;
-				if (owner == null) {
-					return yield* new SandboxRunError({
-						kind: "missing-artifact",
-						message: "Sandbox user-tier execution has no pinned owner",
-					});
-				}
 				return {
 					trust,
 					tier: tier.success,
-					instance: sandboxInstanceKey(trust, tier.success, owner),
+					instance: sandboxInstanceKey(trust, tier.success),
 				} satisfies ProcessKey;
 			});
 			const getInstance = Effect.fnUntraced(function* (key: ProcessKey) {
@@ -567,15 +559,15 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 										Effect.gen(function* () {
 											yield* admission.reserveProcess(entry.key.instance, generationId, lease);
 											const connection = yield* client.connect({
+												threads: slots,
 												tier: entry.key.tier,
 												trust: entry.key.trust,
 												generation: generationId,
-												threads: admission.maximumActive,
-												memoryBudget: admission.isolateMemoryBytes,
-												maxActive: Math.min(admission.maximumActive, navigator.hardwareConcurrency),
+												memoryBudget: isolateMemoryBytes,
+												maxActive: Math.min(slots, navigator.hardwareConcurrency),
 												maxRss: Math.min(
 													SANDBOX_LIMITS.sidecar.rssCeilingBytes,
-													SANDBOX_LIMITS.sidecar.rssOverheadBytes + admission.isolateMemoryBytes,
+													SANDBOX_LIMITS.sidecar.rssOverheadBytes + isolateMemoryBytes,
 												),
 											});
 											const ready = yield* connection.next.pipe(
@@ -1014,26 +1006,18 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 				yield* recordSandboxActiveExecutions(executions.activeExecutions);
 				yield* recordSandboxAdmission(admission.snapshot());
 				const now = yield* Clock.currentTimeMillis;
-				const gauges = new Map<string, Parameters<typeof recordSandboxSidecarGauges>[0]>();
 				for (const entry of instances.values()) {
 					const generation = entry.current;
-					const key = sandboxInstanceKey(entry.key.trust, entry.key.tier);
-					const previous = gauges.get(key);
-					gauges.set(key, {
+					yield* recordSandboxSidecarGauges({
 						tier: entry.key.tier,
 						trust: entry.key.trust,
-						runs: (previous?.runs ?? 0) + (generation?.runs.size ?? 0),
-						backoffMs: Math.max(previous?.backoffMs ?? 0, entry.nextStartAt - now),
-						hostCalls:
-							(previous?.hostCalls ?? 0) +
-							[...(generation?.runs.values() ?? [])].reduce(
-								(sum, activeRun) => sum + activeRun.pending,
-								0,
-							),
+						runs: generation?.runs.size ?? 0,
+						backoffMs: Math.max(0, entry.nextStartAt - now),
+						hostCalls: [...(generation?.runs.values() ?? [])].reduce(
+							(sum, activeRun) => sum + activeRun.pending,
+							0,
+						),
 					});
-				}
-				for (const gauge of gauges.values()) {
-					yield* recordSandboxSidecarGauges(gauge);
 				}
 			});
 			const reclaim = Effect.gen(function* () {

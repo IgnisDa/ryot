@@ -8,12 +8,13 @@ import { FoldMarks } from "#modules/derived-values/marks";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { ScriptPluginRevision } from "#modules/scripts/authorization/principal";
 import { runUserBootstrapScript } from "#modules/scripts/executions/bootstrap";
+import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 import { isSerializationFailure } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
-import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
+import type { JobContext } from "#platform/jobs/worker";
 
 import { PluginCatalogInvalidator } from "../catalog/events";
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
@@ -43,7 +44,6 @@ const PluginInstallationBootstrap = Schema.Struct({
 type PluginInstallationBootstrap = typeof PluginInstallationBootstrap.Type;
 
 export const PluginInstallationJob = makeJobKind("plugin-installation", {
-	concurrency: 4,
 	maxAttempts: 3,
 	payload: PluginInstallationPayload,
 });
@@ -384,7 +384,7 @@ export const runPluginInstallationJob = Effect.fn("PluginInstallationJob")(
 	(effect, payload) => Effect.annotateLogs(effect, { installationId: payload.installationId }),
 );
 
-export const PluginInstallationJobLive = registerJobHandler(
+export const PluginInstallationJobLive = registerSandboxJobHandler(
 	PluginInstallationJob,
 	runPluginInstallationJob,
 );

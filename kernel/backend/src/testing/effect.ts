@@ -1,4 +1,6 @@
 import { BunCrypto } from "@effect/platform-bun";
+import { slotPlan } from "@ryot-app/sandbox/host/host.test-support";
+import type { SlotPlan } from "@ryot-app/sandbox/host/memory-plan";
 import { derivedFake, partialFake } from "@ryot-app/testing/fakes";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { ConfigProvider, Context, Effect, Layer, Option, Redacted } from "effect";
@@ -121,7 +123,8 @@ export const workflowEngineTestLayer = Layer.merge(
 	workflowAccountsTestLayer,
 );
 
-type ConfigLeafValue = Option.Option<unknown> | ReadonlyArray<unknown> | Redacted.Redacted<unknown>;
+type ConfigLeafValue =
+	SlotPlan | Option.Option<unknown> | ReadonlyArray<unknown> | Redacted.Redacted<unknown>;
 
 type DeepPartial<T> = T extends ConfigLeafValue
 	? T
@@ -137,6 +140,7 @@ export const makeAppConfigLayer = (
 		nodeEnv: "test",
 		timezone: "Etc/GMT",
 		disableTelemetry: false,
+		sandbox: { plan: slotPlan(1536) },
 		frontendUrl: "http://localhost:3000",
 		database: { connectionTimeoutMs: 10_000, url: Redacted.make("unused") },
 		fileStorage: { s3: Option.none(), localDir: "./storage", localTempDir: "./work" },
@@ -151,12 +155,6 @@ export const makeAppConfigLayer = (
 			batchMaxItems: 200,
 			retryWindowDays: 7,
 			historyRetentionDays: 30,
-		},
-		sandbox: {
-			importConcurrency: 2,
-			workerConcurrency: 2,
-			perUserSidecars: false,
-			memoryBudgetMiB: Option.none(),
 		},
 		scheduler: {
 			disableDispatchers: false,

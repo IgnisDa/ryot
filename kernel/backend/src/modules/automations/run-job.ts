@@ -11,7 +11,6 @@ export const AutomationRunPayload = Schema.Struct({
 export type AutomationRunPayload = typeof AutomationRunPayload.Type;
 
 export const AutomationRunJob = makeJobKind("automation-run", {
-	concurrency: 16,
 	backoff: Duration.seconds(2),
 	payload: AutomationRunPayload,
 });

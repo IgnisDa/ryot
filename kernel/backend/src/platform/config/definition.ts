@@ -102,28 +102,7 @@ const sandbox = group(
 			label: "Memory budget (MiB)",
 			envKey: "SANDBOX_MEMORY_BUDGET_MIB",
 			description:
-				"Aggregate memory reservation budget for sandbox processes and execution buffers; derived as the smaller of 1536 MiB and half of effective memory when unset",
-		}),
-		perUserSidecars: booleanField({
-			defaultValue: false,
-			label: "Per-user sidecars",
-			envKey: "SANDBOX_PER_USER_SIDECARS",
-			description:
-				"Run each plugin owner's user-tier scripts in their own sidecar processes instead of shared ones; use when mutually untrusted users share an instance",
-		}),
-		importConcurrency: integerField({
-			defaultValue: 2,
-			label: "Import concurrency",
-			envKey: "SANDBOX_IMPORT_CONCURRENCY",
-			description:
-				"Maximum provider imports running at once across all instances; the rest wait in a queue. Keep it equal to the total SANDBOX_WORKER_CONCURRENCY of all instances",
-		}),
-		workerConcurrency: integerField({
-			defaultValue: 2,
-			label: "Worker concurrency",
-			envKey: "SANDBOX_WORKER_CONCURRENCY",
-			description:
-				"Global sandbox execution concurrency across trust and snapshot tiers; each process opens up to 5 + 3 × this many PostgreSQL connections, so keep it within available database and memory headroom",
+				"Memory reserved for sandbox processes and runs, at most half of effective memory; derived as the smaller of 1536 MiB and that half when unset. It decides how many sandbox runs, background jobs and database connections run at once",
 		}),
 	},
 );

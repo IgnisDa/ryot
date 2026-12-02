@@ -19,16 +19,16 @@ import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 import { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { ScriptInlineProgress } from "#modules/scripts/host/http-progress";
 import { inspectSandboxJournal, pinSandboxJournal } from "#modules/scripts/replay/journal-store";
-import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
-import { CurrentJobId, registerJobHandler } from "#platform/jobs/worker";
+import { CurrentJobId } from "#platform/jobs/worker";
 import { WorkflowStepScope } from "#platform/workflow/scope";
 
 import { isSandboxCapabilityAllowed } from "../authorization/capabilities";
 import { SandboxDurableHostDispatcher } from "../host/durable-dispatcher";
 import { ExecutableArtifacts } from "../registry/executable-artifacts";
 import { KernelWorkflowReferences } from "../registry/kernel-workflow-references";
+import { registerSandboxJobHandler } from "./calls";
 import { SandboxExecutionResult, stampSandboxExecutionError } from "./result";
 import { infrastructureRunError } from "./run-error";
 import { sandboxReplayPriority } from "./scheduling-key";
@@ -288,11 +288,6 @@ export const executeSandboxExecution = Effect.fn("executeSandboxExecution")(func
 	);
 });
 
-export const sandboxLaneCapacity = (workerConcurrency: number) => ({
-	total: workerConcurrency,
-	background: Math.max(1, Math.floor(workerConcurrency / 2)),
-});
-
 const runReplay = ({ token, payload }: typeof SandboxReplayJobPayload.Type) =>
 	executeSandboxExecution(payload).pipe(
 		Effect.mapError(toQueueError),
@@ -303,18 +298,7 @@ const runReplay = ({ token, payload }: typeof SandboxReplayJobPayload.Type) =>
 		Effect.asVoid,
 	);
 
-export const SandboxReplayJobsLive = Layer.unwrap(
-	Effect.map(AppConfig, (config) => {
-		const capacity = sandboxLaneCapacity(config.sandbox.workerConcurrency);
-		return Layer.merge(
-			registerJobHandler(
-				{ ...SandboxReplayInteractiveJob, concurrency: capacity.total },
-				runReplay,
-			),
-			registerJobHandler(
-				{ ...SandboxReplayBackgroundJob, concurrency: capacity.background },
-				runReplay,
-			),
-		);
-	}),
+export const SandboxReplayJobsLive = Layer.merge(
+	registerSandboxJobHandler(SandboxReplayInteractiveJob, runReplay),
+	registerSandboxJobHandler(SandboxReplayBackgroundJob, runReplay),
 );

@@ -22,7 +22,6 @@ import { compileTestScript } from "./compile.test-support";
 import { SandboxExecutor } from "./executor";
 import { makeUserPluginRevision } from "./executor.test-support";
 import { encodeJson } from "./host-call-args.test-support";
-import { SandboxHostCallGate } from "./host-call-gate";
 import { SandboxHostFunctions } from "./host-functions";
 import {
 	makeSandboxHostConfigLayer,
@@ -531,13 +530,9 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 				[cancelledExecutionId, neighbourExecutionId],
 				Effect.gen(function* () {
 					const admission = yield* SandboxSidecarAdmission;
-					const gate = yield* SandboxHostCallGate;
 					const service = yield* SandboxExecutor;
 					const control = yield* NativeServiceControl;
 					control.calls.length = 0;
-					for (const lane of ["interactive", "background"] as const) {
-						expect(gate.transientMemory(lane).capacity).toBe(admission.plan.pools[lane]);
-					}
 					const blocked = yield* compileTestScript(blockedDefinitionSource);
 					const neighbour = yield* compileTestScript(neighbourDefinitionSource);
 					const runFiber = yield* Effect.forkChild(

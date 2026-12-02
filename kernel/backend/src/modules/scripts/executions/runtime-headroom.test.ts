@@ -9,6 +9,7 @@ import { SandboxSidecarAdmission } from "@ryot-app/sandbox/host/admission";
 import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
 import { SandboxHostCallScope } from "@ryot-app/sandbox/host/config";
 import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
+import { slotPlan } from "@ryot-app/sandbox/host/host.test-support";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
@@ -144,7 +145,7 @@ const makeHeadroomLayer = Layer.provideMerge(
 				fourCallbacksStarted: yield* Deferred.make<void>(),
 			};
 			const appConfig = makeAppConfigLayer({
-				sandbox: { workerConcurrency: 2 },
+				sandbox: { plan: slotPlan(1536) },
 				fileStorage: { localTempDir: root },
 				database: { url: Redacted.make(applicationUrl.toString()) },
 			});

@@ -3,6 +3,8 @@ import {
 	assistantModelLimitsValid,
 } from "@ryot-app/contract/modules/assistant/schemas";
 import { isLoopbackOrigin } from "@ryot-app/contract/oauth";
+import { planSlots } from "@ryot-app/sandbox/host/memory-plan";
+import { MiB } from "@ryot-app/sandbox/protocol/limits";
 import type { LogLevel } from "effect";
 import {
 	Config,
@@ -138,16 +140,6 @@ const parseOtlpHeaders = (value: string): Result.Result<Record<string, string>, 
 		? Result.fail("it is set but contains no headers")
 		: Result.succeed(headers);
 };
-
-const fixedApplicationConnections = 5;
-
-export const databaseConnectionBudget = (config: {
-	readonly sandbox: { readonly workerConcurrency: number };
-}) => ({
-	sandboxState: config.sandbox.workerConcurrency,
-	sandboxDispatch: config.sandbox.workerConcurrency,
-	application: fixedApplicationConnections + config.sandbox.workerConcurrency,
-});
 
 export const validateSystemConfig = (system: SystemConfigValue) =>
 	Effect.gen(function* () {
@@ -362,22 +354,23 @@ export const validateSystemConfig = (system: SystemConfigValue) =>
 			);
 		}
 
-		const positiveIntegers = [
-			["SANDBOX_WORKER_CONCURRENCY", config.sandbox.workerConcurrency],
-			["SANDBOX_IMPORT_CONCURRENCY", config.sandbox.importConcurrency],
-			...Option.match(config.sandbox.memoryBudgetMiB, {
-				onNone: () => [],
-				onSome: (value) => [["SANDBOX_MEMORY_BUDGET_MIB", value] as const],
-			}),
-		] as const;
-		for (const [key, value] of positiveIntegers) {
-			if (!(Number.isInteger(value) && value >= 1)) {
-				return yield* Effect.fail(configError(`${key} (${value}) must be a positive integer.`));
-			}
+		const budgetMiB = config.sandbox.memoryBudgetMiB;
+		if (Option.isSome(budgetMiB) && !(Number.isInteger(budgetMiB.value) && budgetMiB.value >= 1)) {
+			return yield* Effect.fail(
+				configError(`SANDBOX_MEMORY_BUDGET_MIB (${budgetMiB.value}) must be a positive integer.`),
+			);
+		}
+		const plan = planSlots({
+			visibleMemoryBytes: process.constrainedMemory(),
+			budgetBytes: Option.map(budgetMiB, (mebibytes) => mebibytes * MiB),
+		});
+		if (Result.isFailure(plan)) {
+			return yield* Effect.fail(configError(`SANDBOX_MEMORY_BUDGET_MIB: ${plan.failure.message}.`));
 		}
 
 		return {
 			...config,
+			sandbox: { plan: plan.success },
 			frontendUrl: frontendUrl.origin,
 			server: { ...config.server, oidc, smtp, egressAllowedNetworks },
 			observability: { ...config.observability, otlp: { ...otlp, headers } },

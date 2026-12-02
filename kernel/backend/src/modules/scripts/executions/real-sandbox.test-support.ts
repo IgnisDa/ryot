@@ -4,9 +4,10 @@ import type { WorkflowDurableResult } from "@ryot-app/plugin-backend-sdk/workflo
 import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
 import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
 import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
+import { slotPlan } from "@ryot-app/sandbox/host/host.test-support";
 import { SandboxStateStore } from "@ryot-app/sandbox/host/state-store";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { Context, Effect, FileSystem, Layer, Option, Ref } from "effect";
+import { Context, Effect, FileSystem, Layer, Ref } from "effect";
 import { Reactivity } from "effect/reactivity";
 
 import {
@@ -72,8 +73,6 @@ export class RealSandboxScripts extends Context.Service<
 export const realSandboxLayer = (
 	options: {
 		readonly memoryBudgetMiB?: number;
-		readonly perUserSidecars?: boolean;
-		readonly workerConcurrency?: number;
 		readonly hostResult?: WorkflowDurableResult;
 		readonly scriptChanges?: Layer.Layer<ScriptChanges, never, ScriptCalls | RealSandboxScripts>;
 	} = {},
@@ -94,11 +93,7 @@ export const realSandboxLayer = (
 			);
 			const appConfig = makeAppConfigLayer({
 				fileStorage: { localTempDir: root },
-				sandbox: {
-					workerConcurrency: options.workerConcurrency ?? 2,
-					perUserSidecars: options.perUserSidecars ?? false,
-					memoryBudgetMiB: Option.fromUndefinedOr(options.memoryBudgetMiB),
-				},
+				sandbox: { plan: slotPlan(options.memoryBudgetMiB ?? 1536) },
 			});
 			const infrastructure = Layer.mergeAll(
 				Layer.succeed(SandboxExecutionAuthority, {

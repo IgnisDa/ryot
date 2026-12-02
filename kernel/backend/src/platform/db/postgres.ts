@@ -1,7 +1,7 @@
 import { PgClient } from "@effect/sql-pg";
 import { Duration, Effect, Layer } from "effect";
 
-import { AppConfig, databaseConnectionBudget } from "#platform/config/service";
+import { AppConfig } from "#platform/config/service";
 
 /**
  * Session defaults of every application connection. Reporting days are stored as UTC midnight and
@@ -11,13 +11,22 @@ import { AppConfig, databaseConnectionBudget } from "#platform/config/service";
  */
 export const sessionParameters = { jit: "off", timezone: "UTC" };
 
+const fixedConnections = 5;
+const connectionsPerRun = 1;
+
+export const databaseConnectionBudget = (slots: number) => ({
+	sandboxState: slots * connectionsPerRun,
+	sandboxDispatch: slots * connectionsPerRun,
+	application: fixedConnections + slots * connectionsPerRun,
+});
+
 export const PgClientLive = Layer.unwrap(
 	Effect.map(AppConfig, (config) =>
 		PgClient.layer({
 			url: config.database.url,
 			startupParameters: sessionParameters,
-			maxConnections: databaseConnectionBudget(config).application,
 			connectTimeout: Duration.millis(config.database.connectionTimeoutMs),
+			maxConnections: databaseConnectionBudget(config.sandbox.plan.slots).application,
 		}),
 	),
 );

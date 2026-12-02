@@ -4,7 +4,6 @@ import { Effect, Metric } from "effect";
 
 import { SIDECAR_INTERNAL_HOST_CALLS, type SidecarTier } from "../protocol/messages";
 import type { SandboxTrust } from "./authority";
-import type { SandboxMemoryPlan } from "./memory-plan";
 
 // Effect metrics carry no dedicated unit field; `OtlpMetrics` reads the OTLP unit from a `unit`
 // attribute, so every declaration below states its unit exactly once and inherits it on export.
@@ -147,7 +146,7 @@ const sandboxSidecarGauges = {
 
 const sandboxAdmissionWaiting = Metric.gauge("ryot.sandbox.admission.waiting", {
 	attributes: { unit: "{run}" },
-	description: "Sandbox runs waiting for memory admission",
+	description: "Sandbox runs waiting for a slot",
 });
 
 const sandboxAdmissionBytes = Metric.gauge("ryot.sandbox.admission.bytes", {
@@ -157,7 +156,7 @@ const sandboxAdmissionBytes = Metric.gauge("ryot.sandbox.admission.bytes", {
 
 const sandboxAdmissionPressure = Metric.gauge("ryot.sandbox.admission.pressure", {
 	attributes: { unit: "1" },
-	description: "Admitted sandbox memory as a fraction of the memory budget",
+	description: "Admitted sandbox memory as a fraction of the slot capacity",
 });
 
 const sandboxAdmissionWaitDuration = Metric.histogram("ryot.sandbox.admission.wait_duration", {
@@ -276,15 +275,14 @@ export const recordSandboxSidecarGauges = (input: {
 
 export const recordSandboxAdmission = (input: {
 	readonly bytes: number;
-	readonly budget: number;
 	readonly waiting: number;
-	readonly mode: SandboxMemoryPlan["mode"];
+	readonly capacity: number;
 }) =>
 	Effect.all(
 		[
-			observe(sandboxAdmissionWaiting, { mode: input.mode }, input.waiting),
-			observe(sandboxAdmissionBytes, { mode: input.mode }, input.bytes),
-			observe(sandboxAdmissionPressure, { mode: input.mode }, input.bytes / input.budget),
+			Metric.update(sandboxAdmissionWaiting, input.waiting),
+			Metric.update(sandboxAdmissionBytes, input.bytes),
+			Metric.update(sandboxAdmissionPressure, input.bytes / input.capacity),
 		],
 		{ discard: true },
 	);
