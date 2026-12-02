@@ -32,8 +32,12 @@ share the smaller of 1,536 MiB and half of that memory. You can set a different 
 `SANDBOX_MEMORY_BUDGET_MIB`, up to half of the visible memory. A plugin that uses too much memory
 fails only its own task. This budget only covers plugins, not Ryot as a whole.
 
-Ryot runs two imports at a time and queues the rest, so one person importing a large library does
-not hold everyone else up. Change this with `SANDBOX_IMPORT_CONCURRENCY`.
+The budget decides how many plugin tasks run at once: one for every 599 MiB left after the first
+256 MiB. With the default budget, a server with 2 or 2.5 GiB of memory runs one task at a time and
+a server with 3 GiB or more runs two. Background work such as imports and syncs never takes the
+last free task when there are two or more, so what you do in the app does not wait behind it. Ryot
+also runs that many imports at a time and queues the rest, so one person importing a large library
+does not hold everyone else up.
 
 ### PostgreSQL memory
 
@@ -53,9 +57,9 @@ not measured optima.
 - `effective_cache_size` tells the planner how much data the operating system can cache. Use 50% to
   75% of the container's memory and never more than the container has. The default is 4GB.
 - `work_mem` is the memory each sort or hash step of a query may use, so one query can use several
-  times it. Ryot opens 11 database connections by default, plus 3 for each unit you add to
-  `SANDBOX_WORKER_CONCURRENCY`. Keep `work_mem` multiplied by that many connections well inside
-  the memory left after `shared_buffers`.
+  times it. Ryot opens 5 database connections, plus 3 for each plugin task it can run at once: 11
+  with two tasks. Keep `work_mem` multiplied by that many connections well inside the memory left
+  after `shared_buffers`.
 - `maintenance_work_mem` applies to index builds and vacuuming, and each autovacuum worker can use
   it.
 - On SSD or NVMe storage, also set `random_page_cost=1.1`. Leave it at its default of 4 on spinning

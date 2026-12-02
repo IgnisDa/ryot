@@ -148,7 +148,7 @@ and plugin ID), shortcut key caps and the test user's data; month, weekday and l
 
 ## Capacity
 
-The shared harness uses at most six workers (no more than the available parallelism), sandbox worker concurrency 5 with a 2,304 MiB sandbox memory budget (memory admission reserves each run's worst case, and the derived default admits about two runs), an API database pool of 100, and PostgreSQL `max_connections=400`. Keep production Effect Cluster expiry behavior so recovery regressions remain visible. Do not raise worker, sandbox, or pool settings without fresh load evidence.
+The shared harness uses at most six workers (no more than the available parallelism), a 3,264 MiB sandbox memory budget, which plans five sandbox slots (the derived default plans two), an API database pool of 100, and PostgreSQL `max_connections=400`. Keep production Effect Cluster expiry behavior so recovery regressions remain visible. Do not raise worker, sandbox, or pool settings without fresh load evidence.
 
 Watch app-pool waits, cross-suite timeouts, connection ceilings, lock waits,
 stalled progress, and overlapping sandbox work.
