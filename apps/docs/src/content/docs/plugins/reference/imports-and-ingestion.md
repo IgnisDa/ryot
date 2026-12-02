@@ -106,12 +106,16 @@ an earlier item of the same run committed under that key, in this chunk or an ea
 ```
 
 - A run key that no earlier item committed fails the intents that name it with
-  `input-transformation-failed`; the rest of the item still commits.
+  `input-transformation-failed`; the rest of the item still commits, unless its events form an event
+  group, which then fails whole.
+- An event group needs a subject alias within the item; a `{ runKey }` subject only identifies the
+  record.
 - An item declaring a run key another item of the run already committed fails with
   `input-transformation-failed`.
 - Consecutive items that only create events, none coalesced, about entities earlier items committed
   commit together as one change set. Each event keeps its own outcome and issues, as it would in its
-  own item.
+  own item, except that a failure of the whole change set, such as a policy execution error, fails
+  every event in it.
 - Import writes use immutable captures, stable batch identities and kernel receipts.
 - Save the next cursor only after applying the batch and its required confirmation.
 - Cancellation preserves committed records; ambiguous external deliveries keep their existing retry

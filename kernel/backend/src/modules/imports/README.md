@@ -35,14 +35,19 @@ run's `key` import items, with the entity's ID, schema and item identity, so an 
 can name that entity by `{ runKey }` in any entity reference. Each chunk reads the keys it declares or
 names in one activity and adds the keys its own items commit. An intent naming a key no earlier item
 committed is recorded `unsuccessful` with `input-transformation-failed` and left out of its item,
-which still commits. An item declaring a key another item already committed fails with that code; the
-item that committed it is recognized by its identity, so a replay commits again as before.
+which still commits, unless the item's events commit as an event group, which then fails whole with
+that code. An item declaring a key another item already committed fails with that code; the item that
+committed it is recognized by its identity, so a replay commits again as before. A subject named by
+run key only identifies the record by `recordId`: an event group still needs a subject alias.
 
 Consecutive items that only create events, none coalesced, about entities their run keys or event
 subject IDs name commit as one independent-events change set in one activity, keyed by the first such
-item's record. Every event keeps the identity, outcome and issue it would have in its own item. An
-item its own commit would refuse as a whole, such as one with an event of a declared event group, is
-left out of the change set and fails as it would alone; a failure of the whole commit fails each item.
+item's record, after one cancellation check. Every event keeps the identity, outcome and issue it
+would have in its own item. An item its own commit would refuse as a whole, such as one with an event
+of a declared event group, is left out of the change set and fails as it would alone. A failure of the
+whole commit (a policy execution error, `mutation-conflict`, or `asset-forbidden` for an asset that
+changed after preparation) fails every event of the batch, not only those of the item that caused it,
+as a `data-json` run of events does.
 
 Each generic record's intents use item identities `<record>:<operationId>`, where `<record>` is
 the ingestion identity of the subject entity's operation. Provider entities resolve in their own
@@ -50,7 +55,7 @@ activities first; the record's entities, relationships and events then commit as
 one activity, under the command identity `<record>`. Its `importItem` commit holds the result in
 the account's idempotency key under that identity, so an activity retried after its commit replays
 the result instead of writing again. Before its providers resolve, a record is checked only against
-the import's own rules: unique entity aliases, a subject and memberships naming one of them, an
+the import's own rules: unique entity aliases, a subject alias and memberships naming one of them, an
 `existingOnly` intent naming an entity ID or match, coalescing only for admitted integrations, and no
 `global` scope for a private plugin. Its commit checks everything it writes under the plugin's
 authority. An intent's `entityId` or `match` is resolved inside the commit: a found entity is kept
@@ -147,7 +152,8 @@ The cancellation endpoint verifies ownership and rejects completed or failed run
 2. Interrupts the manual or integration root by its import run ID, so it stops without waiting for
    its next check, and returns without waiting for cleanup.
 
-The run is checked for the flag before each record, so a server that dies between the two steps
+The run is checked for the flag before each record or batch of event-only records, so a server that
+dies between the two steps
 loses only the promptness. A repeated request interrupts again. The root then interrupts a plugin's
 script and releases retained resources before conditionally changing `cancelling` to `cancelled`.
 

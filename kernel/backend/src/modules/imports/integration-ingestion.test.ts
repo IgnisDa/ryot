@@ -335,15 +335,15 @@ it.effect(
 				submissionKey: "delivery-1",
 				contentType: "application/json",
 			};
-			expect(yield* service.admitWebhook(integration, delivery)).toEqual({
-				...ingestionTestScope,
-				created: true,
-			});
-			expect(yield* service.admitWebhook(integration, delivery)).toEqual({
-				...ingestionTestScope,
-				created: false,
-			});
+			const blocked = { ...ingestionTestScope, release: true };
+			expect(yield* service.admitWebhook(integration, delivery)).toEqual(blocked);
+			expect(yield* service.admitWebhook(integration, delivery)).toEqual(blocked);
 			expect(test.calls.filter((call) => call.method === "envelope")).toHaveLength(1);
+			expect(yield* service.release(ingestionTestScope, integration)).toBe(true);
+			expect(yield* service.admitWebhook(integration, delivery)).toEqual({
+				...ingestionTestScope,
+				release: false,
+			});
 			assertExitFails(
 				yield* Effect.exit(service.admitWebhook(integration, { ...delivery, rawBody: "[]" })),
 				new ImportConflictError({
@@ -381,7 +381,7 @@ it.effect(
 			);
 			expect(test.calls.map((call) => call.method)).toEqual(["evaluate", "admit", "envelope"]);
 			yield* Deferred.succeed(durable, undefined);
-			expect(yield* Fiber.join(admission)).toEqual({ ...ingestionTestScope, created: true });
+			expect(yield* Fiber.join(admission)).toEqual({ ...ingestionTestScope, release: true });
 			expect(yield* service.release(ingestionTestScope, integration)).toBe(true);
 			const recovered = yield* service.recoverInput(ingestionTestScope);
 			expect(recovered.sourcePayload["integrationContext"]).toEqual(envelope);

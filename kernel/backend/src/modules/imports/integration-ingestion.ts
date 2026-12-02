@@ -410,7 +410,9 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 			});
 			/**
 			 * Creates a delivery's run and captures its envelope. A delivery with a submission key that
-			 * already names a run answers that run, `created: false`, or a conflict for another request.
+			 * already names a run answers that run, or a conflict for another request; while that run is
+			 * still blocked, the repeat captures its envelope if the first delivery did not. `release`
+			 * says whether the caller still releases the run.
 			 */
 			const admitWebhook = Effect.fn("IntegrationIngestion.admitWebhook")(function* (
 				integration: IntegrationIngestionSource,
@@ -488,13 +490,19 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 						),
 					);
 				const scope = { runId: admitted.runId, userId: integration.userId };
-				if (admitted.created && !failureReason) {
+				if (failureReason) {
+					return { ...scope, release: false };
+				}
+				const blocked =
+					admitted.created ||
+					(yield* repository.getIngestionRunControl(scope))?.status === "blocked";
+				if (blocked && (admitted.created || !(yield* inputReady(scope)))) {
 					yield* states.storeEnvelope(scope, {
 						rawBody: webhook.rawBody,
 						contentType: webhook.contentType,
 					});
 				}
-				return { ...scope, created: admitted.created };
+				return { ...scope, release: blocked };
 			});
 			const expire = Effect.fn("IntegrationIngestion.expire")(function* (scope: IngestionScope) {
 				const expired = yield* repository.expireBlocked({ scope, now: yield* DateTime.nowAsDate });

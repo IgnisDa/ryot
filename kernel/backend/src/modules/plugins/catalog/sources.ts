@@ -30,9 +30,6 @@ import { type CatalogScript, catalogScriptFields } from "../packages/persisted-p
 import { ingestionReadinessMetadata } from "./readiness-metadata";
 import type { pluginConfigContextFor } from "./runtime-resolver";
 
-/** One entry of the source catalog: what a plugin declares a user can import from, and how. */
-export type CatalogSource = UploadSource | IntegrationSource;
-
 export type ResolvedSource<Source extends CatalogSource> = {
 	readonly source: Source;
 	readonly script: null | CatalogScript;
@@ -56,6 +53,9 @@ export type UploadSource = SourceFields & {
 	readonly requiredPluginConfigKeys: ReadonlyArray<string>;
 	readonly configuredPluginConfigKeys: ReadonlyArray<string>;
 };
+
+/** One entry of the source catalog: what a plugin declares a user can import from, and how. */
+type CatalogSource = UploadSource | IntegrationSource;
 
 type SourceFields = {
 	readonly slug: string;

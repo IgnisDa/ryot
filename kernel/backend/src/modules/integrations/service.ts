@@ -543,7 +543,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 						{
 							rawBody: input.rawBody,
 							contentType: input.contentType,
-							submissionKey: input.submissionKey,
+							submissionKey: input.submissionKey?.trim() ? input.submissionKey : undefined,
 						},
 						failureReason,
 					)
@@ -573,7 +573,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				const scope = { runId: admitted.runId, userId: admitted.userId };
 				const run = { id: scope.runId };
 
-				if (!admitted.created || failureReason || !registered) {
+				if (!admitted.release || failureReason || !registered) {
 					return { runId: run.id };
 				}
 

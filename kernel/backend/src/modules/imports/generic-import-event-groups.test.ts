@@ -164,6 +164,13 @@ const chunkFixture = Effect.fnUntraced(function* (
 						runKeys.set(runKey, entity);
 					}
 				}),
+			runKeyEntities: (_scope, keys) =>
+				Effect.sync(() =>
+					keys.flatMap((runKey) => {
+						const entity = runKeys.get(runKey);
+						return entity === undefined ? [] : [{ ...entity, runKey }];
+					}),
+				),
 			getCapture: () =>
 				Effect.succeed({
 					ordinal: 0,
@@ -173,15 +180,6 @@ const chunkFixture = Effect.fnUntraced(function* (
 					phase: "application",
 					payload: { byteSize: 0, locator: "owned", checksum: "fingerprint" },
 				}),
-			runKeyEntities: (_scope, keys) =>
-				Effect.sync(() =>
-					Object.fromEntries(
-						keys.flatMap((key) => {
-							const entity = runKeys.get(key);
-							return entity === undefined ? [] : [[key, entity] as const];
-						}),
-					),
-				),
 			getIngestionRunControl: () =>
 				Effect.succeed(
 					ingestionTestRun({
@@ -555,6 +553,74 @@ layer(
 						);
 				expect(yield* texts(entityId)).toEqual(["One", "Two"]);
 				expect(yield* texts(fixture.subjectId)).toEqual(["Earlier"]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"fails an event-group item whole when one of its events names an uncommitted run key",
+		() =>
+			Effect.gen(function* () {
+				const fixture = yield* chunkFixture(
+					undefined,
+					(group, occurredAt): GenericImportWriteItem => ({
+						itemIndex: 0,
+						relationships: [],
+						recordId: "record",
+						sourceLabel: "fixture",
+						sourceIdentifier: "record",
+						subjectEntityAlias: "session",
+						entities: [
+							{
+								properties: {},
+								name: "Subject",
+								alias: "subject",
+								existingOnly: true,
+								operationId: "subject",
+								entityId: group.subjectId,
+								entitySchemaSlug: "subject",
+							},
+							{
+								properties: {},
+								alias: "session",
+								operationId: "session",
+								name: "Imported session",
+								entitySchemaSlug: "session",
+								outcome: { unit: "sessions", recordKind: "sessions" },
+							},
+						],
+						events: [
+							{
+								occurredAt,
+								operationId: "anchor",
+								entityAlias: "subject",
+								eventSchemaSlug: "anchor",
+								sessionEntityAlias: "session",
+								properties: { position: 0, kind: "primary", evidence: "recorded" },
+							},
+							{
+								occurredAt,
+								operationId: "member",
+								entityAlias: "subject",
+								eventSchemaSlug: "member",
+								sessionEntityAlias: { runKey: "missing" },
+								outcome: { unit: "members", recordKind: "members" },
+								properties: { amount: 1, position: 0, kind: "primary" },
+							},
+						],
+					}),
+					["session", "anchor", "member"],
+				);
+				yield* fixture.apply;
+				expect(
+					[...fixture.outcomes.values()].map(({ reason, operationId }) => [operationId, reason]),
+				).toEqual(
+					["session", "member"].map((operationId) => [
+						operationId,
+						{ key: null, code: "input-transformation-failed" },
+					]),
+				);
+				expect(yield* fixture.committed).toEqual([]);
 			}),
 		testTimeout,
 	);

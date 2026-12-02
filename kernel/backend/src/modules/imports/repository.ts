@@ -147,6 +147,7 @@ export const RunKeyEntity = Schema.Struct({
 	entitySchemaSlug: Schema.String,
 });
 export type RunKeyEntity = typeof RunKeyEntity.Type;
+export const RunKeyEntry = Schema.Struct({ ...RunKeyEntity.fields, runKey: Schema.String });
 
 const Submission = Schema.Struct({
 	runId: Schema.String,
@@ -2112,7 +2113,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				runKeys: ReadonlyArray<string>,
 			) {
 				if (runKeys.length === 0) {
-					return {};
+					return [];
 				}
 				const rows = yield* database.run((db) =>
 					db
@@ -2127,16 +2128,17 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 							),
 						),
 				);
-				const entities: Record<string, RunKeyEntity> = {};
-				for (const row of rows) {
-					entities[row.id] = yield* decodeItem(RunKeyEntity)(row.data);
-				}
-				return entities;
+				return yield* Effect.forEach(rows, (row) =>
+					Effect.map(decodeItem(RunKeyEntity)(row.data), (entity) => ({
+						...entity,
+						runKey: row.id,
+					})),
+				);
 			});
 			/** Records run keys in the transaction that committed their entities; a key is recorded once. */
 			const recordRunKeys = Effect.fn("ImportsRepository.recordRunKeys")(function* (
 				scope: IngestionScope,
-				entities: ReadonlyArray<RunKeyEntity & { readonly runKey: string }>,
+				entities: ReadonlyArray<typeof RunKeyEntry.Type>,
 			) {
 				yield* database.run((db) =>
 					db

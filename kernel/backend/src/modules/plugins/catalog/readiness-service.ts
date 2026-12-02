@@ -112,8 +112,8 @@ export class IngestionReadinessService extends Context.Service<IngestionReadines
 							message: "Integration provider operation is unavailable",
 						});
 					}
-					const { script, source: provider } = resolved;
-					const settings = yield* parseSettings(provider.settingsSchema, input.settings);
+					const { script, source } = resolved;
+					const settings = yield* parseSettings(source.settingsSchema, input.settings);
 					const rows =
 						settings === undefined
 							? []
@@ -125,7 +125,7 @@ export class IngestionReadinessService extends Context.Service<IngestionReadines
 					const now = yield* Effect.clockWith((clock) => clock.currentTimeMillis);
 					const connectedFields = rows
 						.filter((row) => {
-							const property = provider.settingsSchema.fields[row.field];
+							const property = source.settingsSchema.fields[row.field];
 							return (
 								row.status === "connected" &&
 								(row.expiresAt === null || row.expiresAt.getTime() > now) &&
@@ -142,18 +142,18 @@ export class IngestionReadinessService extends Context.Service<IngestionReadines
 						kind: "script",
 						connectedFields,
 						operation: script.slug,
-						sourcePlan: provider.plan,
+						sourcePlan: source.plan,
 						acceptedPlan: input.acceptedPlan,
-						metadata: provider.readinessMetadata,
-						settingsSchema: provider.settingsSchema,
+						metadata: source.readinessMetadata,
+						settingsSchema: source.settingsSchema,
 					});
 					return {
 						...resolved,
 						readiness,
 						pins: {
 							scriptId: script.id,
-							pluginRevisionId: provider.configContext.pluginRevisionId,
-							pluginConfigRevisionId: provider.configContext.pluginConfigRevisionId,
+							pluginRevisionId: source.configContext.pluginRevisionId,
+							pluginConfigRevisionId: source.configContext.pluginConfigRevisionId,
 						},
 					};
 				},

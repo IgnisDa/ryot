@@ -32,7 +32,9 @@ validates its generic document through import admission.
 the module. Contract clients encode through its first entry, so `application/json` remains first.
 Execution receives no request headers except `content-type`; admission consumes `idempotency-key`
 without forwarding it. A plugin delivery's key is claimed in the transaction that creates its run, with
-a digest of its content type and body; a delivery without one is admitted as before.
+a digest of its content type and body; a delivery without one is admitted as before. A repeat while
+the first run is still blocked captures the envelope again if the first delivery did not, and releases
+the run as the first delivery would have.
 
 Plugin admission failures log the integration ID and, for database failures, SQLSTATE and constraint
 name. Request bodies, webhook tokens, and database error messages are not logged.
