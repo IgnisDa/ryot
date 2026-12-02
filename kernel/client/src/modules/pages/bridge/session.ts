@@ -236,37 +236,25 @@ export type BackgroundOperationAcceptance =
 	| Extract<PluginBackgroundOperationAcceptance, { readonly outcome: "failure" }>
 	| { readonly outcome: "success"; readonly reservation: BackgroundSubmissionReservation };
 
-type PluginBridgeOptions = {
-	readonly port: MessagePort;
-	readonly timeoutMs?: number;
-	readonly onReady: () => void;
+export type PluginBridgeHostHandlers = {
 	readonly documentKey: string;
-	readonly onFailure: () => void;
 	readonly compositionHash: string;
 	readonly page?: ClientPageContext;
 	readonly onOpenDrawer: () => void;
-	readonly theme: PluginThemeSnapshot;
 	readonly onNavigateBack: () => void;
 	readonly watchEntities: WatchEntities;
-	readonly locale: PluginBridgeLocaleState;
 	readonly viewport: PluginBridgeViewportInsets;
 	readonly navigation: PluginBridgeNavigationState;
 	readonly onOverlayState: (count: number) => void;
-	readonly onHeader: (request: PluginBridgeHeader) => void;
 	readonly onNavigate: (request: PluginBridgeNavigate) => void;
-	readonly onScreenState: (state: PageScreenReadiness) => void;
 	readonly onKernelShortcut: (shortcut: KernelShortcut) => void;
 	readonly onAccount: () => Effect.Effect<PluginAccountOutcome>;
 	readonly onPageSearch: (request: PluginBridgePageSearch) => void;
-	readonly onPageShortcuts: (shortcuts: readonly PageShortcutKey[]) => void;
-	readonly scheduleOverlayDismissTimeout?: (onTimeout: () => void) => () => void;
 	readonly onAssets: (request: PluginAssetRequest) => Effect.Effect<PluginAssetOutcome>;
 	readonly onDevice: (request: PluginDeviceRequest) => Effect.Effect<PluginDeviceOutcome>;
-	readonly onRyotQL: (request: PluginRyotQLRequest) => Effect.Effect<PluginRyotQLOutcome>;
 	readonly onUpload: (request: PluginUploadRequest) => Effect.Effect<PluginUploadOutcome>;
 	readonly onStorage: (request: PluginStorageRequest) => Effect.Effect<PluginStorageOutcome>;
 	readonly onExternalLink: (request: ExternalLinkRequest) => Effect.Effect<ExternalLinkOutcome>;
-	readonly onOperation: (request: PluginOperationRequest) => Effect.Effect<PluginOperationOutcome>;
 	readonly onPickEntity: (
 		request: PluginBridgePickEntityScreen,
 	) => Effect.Effect<PickEntityOutcome>;
@@ -306,15 +294,30 @@ type PluginBridgeOptions = {
 	readonly onCalendarSourceVisibility: (
 		request: PluginCalendarSourceVisibilityRequest,
 	) => Effect.Effect<PluginCalendarSourceVisibilityOutcome>;
+	readonly onBackgroundOperation: (
+		request: PluginBackgroundOperationRequest,
+		binding: BackgroundSubmissionBinding,
+	) => Effect.Effect<BackgroundOperationAcceptance>;
+};
+
+type PluginBridgeOptions = PluginBridgeHostHandlers & {
+	readonly port: MessagePort;
+	readonly timeoutMs?: number;
+	readonly onReady: () => void;
+	readonly onFailure: () => void;
+	readonly theme: PluginThemeSnapshot;
+	readonly locale: PluginBridgeLocaleState;
+	readonly onHeader: (request: PluginBridgeHeader) => void;
+	readonly onScreenState: (state: PageScreenReadiness) => void;
+	readonly onPageShortcuts: (shortcuts: readonly PageShortcutKey[]) => void;
+	readonly scheduleOverlayDismissTimeout?: (onTimeout: () => void) => () => void;
+	readonly onRyotQL: (request: PluginRyotQLRequest) => Effect.Effect<PluginRyotQLOutcome>;
+	readonly onOperation: (request: PluginOperationRequest) => Effect.Effect<PluginOperationOutcome>;
 	readonly onDiagnostic?: (diagnostic: {
 		readonly cause: unknown;
 		readonly requestId: string;
 		readonly type: PendingRequest["type"];
 	}) => void;
-	readonly onBackgroundOperation: (
-		request: PluginBackgroundOperationRequest,
-		binding: BackgroundSubmissionBinding,
-	) => Effect.Effect<BackgroundOperationAcceptance>;
 };
 
 const decodeReady = Schema.decodeUnknownResult(PluginBridgeReady);

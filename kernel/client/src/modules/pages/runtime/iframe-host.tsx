@@ -1,4 +1,3 @@
-import type { EntityEditorSaveRequest } from "@ryot-app/contract/modules/entities/editor";
 import type { ClientCompositionDocument } from "@ryot-app/contract/modules/pages/schemas";
 import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
@@ -9,52 +8,11 @@ import {
 	PluginBridgeBootstrapProof,
 } from "@ryot-app/plugin-client-contract";
 import type {
-	AddToCollectionOutcome,
-	AddToCollectionRequest,
-	ChangeCollectionMembersOutcome,
-	ChangeCollectionMembersRequest,
-	ClientPageContext,
-	EditCollectionOutcome,
-	EditCollectionRequest,
-	ExternalLinkOutcome,
-	ExternalLinkRequest,
-	KernelShortcut,
-	ManageCollectionReviewsOutcome,
-	ManageCollectionReviewsRequest,
-	ManageRemindersOutcome,
-	ManageRemindersRequest,
 	PageShortcutKey,
-	PickEntityOutcome,
-	PluginAccountOutcome,
-	PluginAssetOutcome,
-	PluginAssetRequest,
-	PluginBackgroundOperationRequest,
-	PluginBridgeNavigate,
-	PluginBridgePageSearch,
-	PluginBridgePickEntityScreen,
-	PluginCalendarSourceVisibilityOutcome,
-	PluginCalendarSourceVisibilityRequest,
-	PluginCollectionOutcome,
-	PluginCollectionRequest,
-	PluginDeviceOutcome,
-	PluginDeviceRequest,
-	PluginEnrichmentOutcome,
-	PluginEnrichmentRequest,
-	PluginEntitySaveOutcome,
-	PluginIosLiveActivityOutcome,
-	PluginIosLiveActivityRequest,
 	PluginOperationOutcome,
 	PluginOperationRequest,
 	PluginRyotQLOutcome,
 	PluginRyotQLRequest,
-	PluginStorageOutcome,
-	PluginStorageRequest,
-	PluginUploadOutcome,
-	PluginUploadRequest,
-	PluginUserSettingsOutcome,
-	PluginUserSettingsRequest,
-	SharePublicationOutcome,
-	SharePublicationRequest,
 } from "@ryot-app/plugin-client-contract";
 import type { RyotClient } from "@ryot-app/plugin-client-sdk";
 import { Button, ScreenFrame, StatusMessage, useShortcut } from "@ryot-app/plugin-ui-sdk";
@@ -73,21 +31,17 @@ import {
 } from "react";
 
 import type { ServerOrigin } from "#/api/origin";
-import type { BackgroundSubmissionBinding } from "#/modules/background-submissions/service";
-import type { WatchEntities } from "#/modules/entity-watches/service";
 import { subscribeNativeResume } from "#/modules/entity-watches/transport";
 import { useI18nSnapshot } from "#/modules/i18n/provider";
 import type { BackInterceptors } from "#/modules/navigation/back-interceptors";
 import type { PluginOperationDispatchOutcome } from "#/modules/pages/bridge/operations";
 import {
-	type BackgroundOperationAcceptance,
 	bridgeCatalogNamespaces,
 	bridgeLocaleState,
 	isDisplayTextAllowed,
 	openPluginBridge,
-	type PluginBridgeNavigationState,
+	type PluginBridgeHostHandlers,
 	type PluginBridgeSession,
-	type PluginBridgeViewportInsets,
 } from "#/modules/pages/bridge/session";
 import { renderClientDocument } from "#/modules/pages/documents/srcdoc";
 import { ClientPageLoading } from "#/modules/pages/loading";
@@ -110,93 +64,34 @@ const afterFlush = (
 		{ signal },
 	);
 
-export function PageIframeHost(props: {
-	readonly title: Text;
-	readonly icon?: string;
-	readonly active: boolean;
-	readonly inert?: boolean;
-	readonly theme: ThemeStore;
-	readonly embedded?: boolean;
-	readonly documentKey: string;
-	readonly compositionHash: string;
-	readonly serverUrl: ServerOrigin;
-	readonly page?: ClientPageContext;
-	readonly chromeLeading: ReactNode;
-	readonly onOpenDrawer: () => void;
-	readonly onNavigateBack: () => void;
-	readonly onReloadCurrent: () => void;
-	readonly watchEntities: WatchEntities;
-	readonly freshnessCheckRevision: number;
-	readonly onReleaseResources: () => void;
-	readonly backInterceptors: BackInterceptors;
-	readonly viewport: PluginBridgeViewportInsets;
-	readonly navigation: PluginBridgeNavigationState;
-	readonly onOverlayState: (count: number) => void;
-	readonly chromeTriggerRef: RefObject<null | HTMLElement>;
-	readonly onHeader: (header: PageHeaderPublication) => void;
-	readonly mutationCompleted: RyotClient["mutationCompleted"];
-	readonly onNavigate: (request: PluginBridgeNavigate) => void;
-	readonly onKernelShortcut: (shortcut: KernelShortcut) => void;
-	readonly onAccount: () => Effect.Effect<PluginAccountOutcome>;
-	readonly onCheckFreshness: () => Effect.Effect<boolean, Error>;
-	readonly subscribeResume?: (resumed: () => void) => () => void;
-	readonly onPageSearch: (request: PluginBridgePageSearch) => void;
-	readonly onScreenState: (state: null | PageScreenReadiness) => void;
-	readonly onLoadDocument: () => Effect.Effect<ClientCompositionDocument, Error>;
-	readonly onFlushReady: (flush: undefined | (() => Effect.Effect<boolean>)) => void;
-	readonly onAssets: (request: PluginAssetRequest) => Effect.Effect<PluginAssetOutcome>;
-	readonly onQuery: (request: PluginRyotQLRequest) => Effect.Effect<PluginRyotQLOutcome>;
-	readonly onUpload: (request: PluginUploadRequest) => Effect.Effect<PluginUploadOutcome>;
-	readonly onDevice: (request: PluginDeviceRequest) => Effect.Effect<PluginDeviceOutcome>;
-	readonly onStorage: (request: PluginStorageRequest) => Effect.Effect<PluginStorageOutcome>;
-	readonly onExternalLink: (request: ExternalLinkRequest) => Effect.Effect<ExternalLinkOutcome>;
-	readonly onPickEntity: (
-		request: PluginBridgePickEntityScreen,
-	) => Effect.Effect<PickEntityOutcome>;
-	readonly onEditCollection: (
-		request: EditCollectionRequest,
-	) => Effect.Effect<EditCollectionOutcome>;
-	readonly onCollection: (
-		request: PluginCollectionRequest,
-	) => Effect.Effect<PluginCollectionOutcome>;
-	readonly onEntitySave: (
-		request: EntityEditorSaveRequest,
-	) => Effect.Effect<PluginEntitySaveOutcome>;
-	readonly onEnrichment: (
-		request: PluginEnrichmentRequest,
-	) => Effect.Effect<PluginEnrichmentOutcome>;
-	readonly onAddToCollection: (
-		request: AddToCollectionRequest,
-	) => Effect.Effect<AddToCollectionOutcome>;
-	readonly onManageReminders: (
-		request: ManageRemindersRequest,
-	) => Effect.Effect<ManageRemindersOutcome>;
-	readonly onSharePublication: (
-		request: SharePublicationRequest,
-	) => Effect.Effect<SharePublicationOutcome>;
-	readonly onUserSettings: (
-		request: PluginUserSettingsRequest,
-	) => Effect.Effect<PluginUserSettingsOutcome>;
-	readonly onInvokeOperation: (
-		request: PluginOperationRequest,
-	) => Effect.Effect<PluginOperationDispatchOutcome>;
-	readonly onIosLiveActivity: (
-		request: PluginIosLiveActivityRequest,
-	) => Effect.Effect<PluginIosLiveActivityOutcome>;
-	readonly onManageCollectionReviews: (
-		request: ManageCollectionReviewsRequest,
-	) => Effect.Effect<ManageCollectionReviewsOutcome>;
-	readonly onChangeCollectionMembers: (
-		request: ChangeCollectionMembersRequest,
-	) => Effect.Effect<ChangeCollectionMembersOutcome>;
-	readonly onCalendarSourceVisibility: (
-		request: PluginCalendarSourceVisibilityRequest,
-	) => Effect.Effect<PluginCalendarSourceVisibilityOutcome>;
-	readonly onBackgroundOperation: (
-		request: PluginBackgroundOperationRequest,
-		binding: BackgroundSubmissionBinding,
-	) => Effect.Effect<BackgroundOperationAcceptance>;
-}) {
+export function PageIframeHost(
+	props: PluginBridgeHostHandlers & {
+		readonly title: Text;
+		readonly icon?: string;
+		readonly active: boolean;
+		readonly inert?: boolean;
+		readonly theme: ThemeStore;
+		readonly embedded?: boolean;
+		readonly serverUrl: ServerOrigin;
+		readonly chromeLeading: ReactNode;
+		readonly onReloadCurrent: () => void;
+		readonly freshnessCheckRevision: number;
+		readonly onReleaseResources: () => void;
+		readonly backInterceptors: BackInterceptors;
+		readonly chromeTriggerRef: RefObject<null | HTMLElement>;
+		readonly onHeader: (header: PageHeaderPublication) => void;
+		readonly mutationCompleted: RyotClient["mutationCompleted"];
+		readonly onCheckFreshness: () => Effect.Effect<boolean, Error>;
+		readonly subscribeResume?: (resumed: () => void) => () => void;
+		readonly onScreenState: (state: null | PageScreenReadiness) => void;
+		readonly onLoadDocument: () => Effect.Effect<ClientCompositionDocument, Error>;
+		readonly onFlushReady: (flush: undefined | (() => Effect.Effect<boolean>)) => void;
+		readonly onQuery: (request: PluginRyotQLRequest) => Effect.Effect<PluginRyotQLOutcome>;
+		readonly onInvokeOperation: (
+			request: PluginOperationRequest,
+		) => Effect.Effect<PluginOperationDispatchOutcome>;
+	},
+) {
 	const { key, index, compact, leading, edgeBack, location } = props.navigation;
 	const routePath = location.kind === "route" ? location.path : undefined;
 	const entityId = location.kind === "entity" ? location.entityId : undefined;
