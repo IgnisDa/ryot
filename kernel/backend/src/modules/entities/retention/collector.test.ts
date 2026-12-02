@@ -12,6 +12,7 @@ import { Deferred, Effect, Fiber, Layer } from "effect";
 
 import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
 import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
+import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph-repository";
 import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
@@ -27,7 +28,7 @@ import { RemindersService } from "#modules/reminders/service";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
-import { makeAppConfigLayer } from "#testing/effect";
+import { deferredCompletionsTestLayer, makeAppConfigLayer } from "#testing/effect";
 
 import { EntityGraphCollector } from "./collector";
 import { EntityRetentionRepository } from "./repository";
@@ -44,6 +45,7 @@ const testLayer = Layer.mergeAll(EntityGraphCollector.layer, RemindersService.la
 			AutomationTriggerPayloads.layer,
 			NotificationDeliveryRepository.layer,
 			NotificationRunLedger.layer,
+			EnrichmentRequests.layer.pipe(Layer.provide(deferredCompletionsTestLayer)),
 		),
 	),
 	Layer.provideMerge(revisionDatabaseLayer),

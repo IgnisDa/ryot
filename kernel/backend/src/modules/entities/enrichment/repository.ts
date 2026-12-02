@@ -1,6 +1,6 @@
 import { type SandboxFailureKind, SandboxRunError } from "@ryot-app/contract/errors";
 import { type EntityId, type SandboxProviderId, UserId } from "@ryot-app/contract/schema/brands";
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
@@ -352,29 +352,40 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 					),
 				);
 			});
-			// Deleting an account cascades to its requests and those of its private plugins' providers, so they
-			// and the requests joined to them are cancelled first.
-			const cancelForAccount = Effect.fn("EnrichmentRequestsRepository.cancelForAccount")(
-				function* (userId: UserId) {
-					return yield* session.run((db) =>
-						db.execute<SettledEnrichmentRequest>(
-							sql`with doomed as (
+			// A deletion that cascades to active requests cancels them, with the requests joined to them, first.
+			const cancelDoomed = (doomed: SQL) =>
+				session.run((db) =>
+					db.execute<SettledEnrichmentRequest>(
+						sql`with doomed as (
 							select request.id from ${table} request
-							where request.state in ('queued', 'running', 'retrying')
-								and (request.scope_user_id = ${userId} or request.requester_user_id = ${userId}
-									or request.provider_id in (
-										select provider.id from ${sandboxProvider} provider
-										join ${plugin} owned on owned.id = provider.plugin_id
-										where owned.owner_user_id = ${userId}))
+							where request.state in ('queued', 'running', 'retrying') and (${doomed})
 						)
 						update ${table} set state = 'cancelled', completed_at = now(), payload = '{}'
 						where state in ('queued', 'running', 'retrying')
 							and (id in (select id from doomed) or joined_to in (select id from doomed))
 						returning id, completes`,
-							"objects",
-						),
-					);
-				},
+						"objects",
+					),
+				);
+			// An account's requests, and those of its private plugins' providers.
+			const cancelForAccount = Effect.fn("EnrichmentRequestsRepository.cancelForAccount")(
+				(userId: UserId) =>
+					cancelDoomed(
+						sql`request.scope_user_id = ${userId} or request.requester_user_id = ${userId}
+							or request.provider_id in (
+								select provider.id from ${sandboxProvider} provider
+								join ${plugin} owned on owned.id = provider.plugin_id
+								where owned.owner_user_id = ${userId})`,
+					),
+			);
+			const cancelForEntities = Effect.fn("EnrichmentRequestsRepository.cancelForEntities")(
+				(entityIds: ReadonlyArray<EntityId>) =>
+					cancelDoomed(
+						sql`request.entity_id = any(array[${sql.join(
+							entityIds.map((id) => sql`${id}`),
+							sql`, `,
+						)}]::text[])`,
+					),
 			);
 			const prune = Effect.fn("EnrichmentRequestsRepository.prune")(function* () {
 				yield* session.run((db) =>
@@ -417,6 +428,7 @@ export class EnrichmentRequestsRepository extends Context.Service<EnrichmentRequ
 				ownsPopulation,
 				recordBaseCheck,
 				cancelForAccount,
+				cancelForEntities,
 				latestTranslation,
 			};
 		}),

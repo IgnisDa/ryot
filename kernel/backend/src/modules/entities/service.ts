@@ -39,6 +39,7 @@ import {
 	matchPolicies,
 	type PolicyDecisions,
 } from "#modules/automations/lifecycle/policies";
+import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { EntityUserDataAttachments } from "#modules/entities/user-data/attachments";
 import type { EventMutation } from "#modules/events/mutations";
 import { EventsRepository } from "#modules/events/repository";
@@ -370,6 +371,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 			const writeChecks = yield* DomainWriteChecks;
 			const admission = yield* AccountAdmission.make;
 			const keys = yield* IdempotencyKeys.make;
+			const requests = yield* EnrichmentRequests;
 			const eventsRepository = yield* EventsRepository;
 			const attachments = yield* EntityUserDataAttachments;
 			const assetReferences = yield* ManagedAssetReferenceLocker.make;
@@ -587,7 +589,15 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 					immutableProperties: validated.immutableProperties,
 				};
 			});
-			const persistence = { keys, planner, admission, repository, validateDraft, assetReferences };
+			const persistence = {
+				keys,
+				planner,
+				requests,
+				admission,
+				repository,
+				validateDraft,
+				assetReferences,
+			};
 			const persistSnapshots = makePersistMutation({
 				...persistence,
 				resultOf: (entity) => ({ entity }),

@@ -149,6 +149,11 @@ export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 				/** Runs in the transaction that deletes the account. */
 				cancelForAccount: (userId: UserId) =>
 					repository.cancelForAccount(userId).pipe(Effect.flatMap(settled)),
+				/** Runs in the transaction that deletes the entities. */
+				cancelForEntities: (entityIds: ReadonlyArray<EntityId>) =>
+					entityIds.length === 0
+						? Effect.void
+						: repository.cancelForEntities(entityIds).pipe(Effect.flatMap(settled)),
 				failOrphaned: (limit: number) =>
 					session.transaction(
 						Effect.gen(function* () {

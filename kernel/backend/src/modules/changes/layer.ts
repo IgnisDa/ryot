@@ -2,6 +2,7 @@ import { Layer } from "effect";
 
 import { LifecycleServicesLive, SignalEmissionServiceLive } from "#modules/automations/layer";
 import { FoldMarks } from "#modules/derived-values/marks";
+import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
 import { EntitiesService } from "#modules/entities/service";
 import { EntityUserDataServiceLive } from "#modules/entities/user-data/layer";
@@ -25,6 +26,7 @@ export const ChangeSetsLive = ChangeSets.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			EntitiesRepositoryLive,
+			EnrichmentRequests.layer,
 			DomainWriteChecksLive,
 			EntityUserDataServiceLive,
 			EventMutationsLive,

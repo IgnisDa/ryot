@@ -78,10 +78,11 @@ deferred (the `completes` target stored at admission) and notifies other waiters
 settled work completes its waiter at admission. Joining locks the joined request, so its settlement
 sees every request that joined it. The frequent cron fails at most 100 active requests per pass whose job no longer exists, such as one deleted with its account. Superseded terminal requests are pruned after 168 hours.
 
-Requests are deleted by cascade with their account or their private plugin. Account deletion first
-cancels, in its transaction, the active requests it would delete (those the account
+Requests are deleted by cascade with their account, their private plugin or their entity. Account
+deletion first cancels, in its transaction, the active requests it would delete (those the account
 scopes or requested, and those of its private plugins' providers) with the requests joined to them,
-so their waiters fail instead of waiting. An inactive private plugin is not deleted while any of its
+so their waiters fail instead of waiting. An entity deletion, by a change set or by graph
+collection, cancels its entities' active requests the same way. An inactive private plugin is not deleted while any of its
 providers' requests is active.
 
 ## Coordinated rollout

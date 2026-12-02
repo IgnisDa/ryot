@@ -786,3 +786,37 @@ layer(requestLayer)((test) => {
 		testTimeout,
 	);
 });
+
+layer(requestLayer)((test) => {
+	test.effect(
+		"cancels the active requests of deleted entities and the requests joined to them",
+		() =>
+			Effect.gen(function* () {
+				const requests = yield* EnrichmentRequests;
+				const fixture = yield* RequestFixture;
+				const session = yield* DatabaseSession;
+				const shared = { populationMode: "refresh", populationPin: "deleted-pin" } as const;
+				const refreshing = yield* requests.ensure(
+					fixture.input("deleted-refresh", { ...shared, completes: waiter("deleted-refresh") }),
+				);
+				const joined = yield* requests.ensure(
+					fixture.input("deleted-follower", {
+						...shared,
+						requester: recipient,
+						completes: waiter("deleted-follower"),
+					}),
+				);
+				expect(joined.joinedTo).toBe(refreshing.id);
+				const kept = yield* requests.ensure(
+					fixture.input("unrelated", { entityId: null, externalId: "unrelated" }),
+				);
+				yield* session.transaction(requests.cancelForEntities([fixture.entityId]));
+				expect(completed).toContain("deleted-refresh");
+				expect(completed).toContain("deleted-follower");
+				expect(yield* requests.get(refreshing.id)).toMatchObject({ state: "cancelled" });
+				expect(yield* requests.get(joined.id)).toMatchObject({ state: "cancelled" });
+				expect(yield* requests.get(kept.id)).toMatchObject({ state: "queued" });
+			}),
+		testTimeout,
+	);
+});

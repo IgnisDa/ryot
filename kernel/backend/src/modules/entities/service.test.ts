@@ -78,8 +78,14 @@ import { WorkflowExecutionNotifications } from "#platform/workflow/execution-not
 import * as tables from "#schema/tables/combined";
 import { applyBaselineMigration, baselineMigrationStatements } from "#testing/baseline-migration";
 import { testDatabaseUrl } from "#testing/database";
-import { makeAppConfigLayer, makeConfigProviderLayer, makeWorkflowEngine } from "#testing/effect";
+import {
+	deferredCompletionsTestLayer,
+	makeAppConfigLayer,
+	makeConfigProviderLayer,
+	makeWorkflowEngine,
+} from "#testing/effect";
 
+import { EnrichmentRequests } from "./enrichment/requests";
 import { EntitiesRepository } from "./repository";
 import { acceptPrepared, EntitiesService } from "./service";
 import {
@@ -458,7 +464,14 @@ const entitiesLayer = (options: TestOptions = {}) =>
 				const services = Layer.mergeAll(
 					repositories,
 					Layer.effect(ChangeSets, entityChangeSets()).pipe(
-						Layer.provideMerge(EntitiesService.layer.pipe(Layer.provide(dependencies))),
+						Layer.provideMerge(
+							EntitiesService.layer.pipe(
+								Layer.provide(
+									EnrichmentRequests.layer.pipe(Layer.provide(deferredCompletionsTestLayer)),
+								),
+								Layer.provide(dependencies),
+							),
+						),
 						Layer.provide(dependencies),
 					),
 				).pipe(

@@ -21,6 +21,7 @@ import type {
 } from "#lib/domain/managed-asset-writes";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
 import type { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
+import type { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { type AccountAdmission, mutationUserIds } from "#modules/mutations/account-admission";
 import type { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { CatalogDefinitionFingerprint } from "#modules/plugins/catalog/runtime-resolver";
@@ -96,6 +97,7 @@ const effectiveDraft = (item: PersistItem, before: AutomationEntitySnapshot) =>
 export const makePersistMutation = <E, R, Result>({
 	keys,
 	planner,
+	requests,
 	resultOf,
 	admission,
 	repository,
@@ -108,6 +110,7 @@ export const makePersistMutation = <E, R, Result>({
 	repository: EntitiesRepository["Service"];
 	assetReferences: ManagedAssetReferenceLocker["Service"];
 	resultOf: (entity: ListedEntity, wasInserted: boolean) => Result;
+	requests: Pick<EnrichmentRequests["Service"], "cancelForEntities">;
 	validateDraft: (
 		draft: AutomationEntityDraft,
 		scopeUserId: null | UserId,
@@ -211,6 +214,7 @@ export const makePersistMutation = <E, R, Result>({
 			item.input.operation === "delete" ? [item.input.entityId] : [],
 		);
 		if (firstDelete) {
+			yield* requests.cancelForEntities([firstDelete, ...otherDeletes]);
 			yield* repository.deleteByIds([firstDelete, ...otherDeletes]);
 		}
 		const creates = writes.flatMap(({ item, before }) =>

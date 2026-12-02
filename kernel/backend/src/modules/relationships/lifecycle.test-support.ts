@@ -36,6 +36,7 @@ import { ChangeSets } from "#modules/changes/service";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntitiesService } from "#modules/entities/service";
 import { recordingDatabaseLayer } from "#modules/entities/statement-recording.test-support";
@@ -64,6 +65,7 @@ import { WritePreparation, WriteTransaction } from "#platform/db/write-transacti
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import * as tables from "#schema/tables/combined";
 import {
+	deferredCompletionsTestLayer,
 	makeAppConfigLayer,
 	makeConfigProviderLayer,
 	makeWorkflowEngine,
@@ -532,7 +534,12 @@ export const relationshipDatabaseLayer = (
 					),
 				),
 			);
-			const services = Layer.mergeAll(RelationshipsService.layer, EntitiesService.layer).pipe(
+			const services = Layer.mergeAll(
+				RelationshipsService.layer,
+				EntitiesService.layer.pipe(
+					Layer.provide(EnrichmentRequests.layer.pipe(Layer.provide(deferredCompletionsTestLayer))),
+				),
+			).pipe(
 				Layer.provideMerge(emptyEntityUserDataAttachments),
 				Layer.provideMerge(Layer.mergeAll(ownerDependencies, eventsRepository, eventMutations)),
 				Layer.provideMerge(
