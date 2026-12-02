@@ -2243,7 +2243,7 @@ describe("account backup restore in PostgreSQL", () => {
 										sortOrder: label === "A" ? 4 : 8,
 									});
 									if (label === "A") {
-										yield* calendarSources.setHidden(
+										yield* calendarSources.upsertOverride(
 											{ userId: sourceUser, pluginId: sourceId, slug: "bottle-dates" },
 											true,
 										);

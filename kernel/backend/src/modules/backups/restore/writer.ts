@@ -3273,7 +3273,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							"Backup references an unavailable calendar source",
 						);
 					}
-					yield* calendarSources.setHidden(
+					yield* calendarSources.upsertOverride(
 						{ userId, pluginId, slug: override.slug },
 						override.isHidden,
 					);

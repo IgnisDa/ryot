@@ -538,7 +538,12 @@ export class SavedViewsRepository extends Context.Service<SavedViewsRepository>(
 			const upsertOverride = Effect.fn("SavedViewsRepository.upsertOverride")(function* (
 				input: OverrideInsert,
 			) {
-				yield* session.run((db) => upsertSavedViewOverride(db, [input], overriddenFieldsSet));
+				yield* session.run((db) =>
+					upsertSavedViewOverride(db, [input], {
+						isHidden: input.isHidden,
+						sortOrder: input.sortOrder,
+					}),
+				);
 			});
 
 			return {
