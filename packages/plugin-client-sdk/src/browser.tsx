@@ -1,3 +1,4 @@
+export { EntityCard } from "./presentations/entity-results";
 export type { FilterTarget } from "@ryot-app/ryotql/filters";
 export { type BrowserSelectionSource } from "./browser/selection-bar";
 export { browserResultEntries, EntityBrowserResults } from "./browser/results";
