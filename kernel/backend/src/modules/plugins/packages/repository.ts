@@ -1414,7 +1414,12 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 									db
 										.select({ id: schema.scriptRun.id })
 										.from(schema.scriptRun)
-										.where(eq(schema.scriptRun.pluginId, schema.plugin.id)),
+										.where(
+											and(
+												eq(schema.scriptRun.pluginId, schema.plugin.id),
+												eq(schema.scriptRun.kind, "after-hook"),
+											),
+										),
 								),
 								notExists(
 									db

@@ -221,8 +221,9 @@ export const JobWorkerLive = Layer.effectDiscard(
 					);
 			}
 			const error = errorText(exit.cause);
-			// The claim decided whether this attempt is the last, so its handler and the queue agree.
-			const requeue = sql.raw(row.final ? "false" : "true");
+			// An attempt the claim made final never requeues, so its handler could settle for good; one that ran
+			// past its retry deadline does not either.
+			const requeue = row.final ? sql`false` : retries;
 			return session
 				.transaction(
 					Effect.flatMap(

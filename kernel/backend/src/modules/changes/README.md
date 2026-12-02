@@ -180,7 +180,7 @@ commit; `record` runs after every write.
 | Caller                        | Receipt                                                                      |
 | ----------------------------- | ---------------------------------------------------------------------------- |
 | Operations                    | The operation's idempotency key, when the caller passed one                  |
-| After hooks                   | The attempt row: `load` locks the run, `record` finalizes it as succeeded    |
+| After hooks                   | The `script_run` row: `load` locks it, `record` finalizes it as succeeded    |
 | Workflow steps and activities | `commitKeyed` under the step's or activity's execution ID                    |
 | User bootstrap scripts        | `commitKeyed` under the bootstrap execution ID and the script's content hash |
 

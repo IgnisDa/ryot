@@ -36,12 +36,13 @@ the next delayed job falls due, and at least once a minute.
 
 A claim sets the job `running` and increments `attempts`. It also decides whether the attempt is
 final: no attempts are left, or the next one would fall after `retryUntil`. The handler receives that
-as `JobContext.final`, and a failure settles by the same decision. Every settlement checks the claimed
+as `JobContext.final`. A failure of a final attempt fails the job; any other failure requeues it unless
+the attempt ran so long that its retry would now fall after `retryUntil`. Every settlement checks the claimed
 attempt and status. Database settlement failures retry without running the handler again.
 
 - Success deletes the row.
-- Failure of an attempt that is not final requeues the job after its backoff, doubled per attempt and
-  capped at its `maxBackoff`; failure of the final attempt leaves the row `failed` with the error. The frequent cron deletes failed rows a week after their last attempt.
+- A requeued failure runs again after its backoff, doubled per attempt and capped at its `maxBackoff`;
+  otherwise the row stays `failed` with the error. The frequent cron deletes failed rows a week after their last attempt.
 - Graceful interruption requeues the job without counting the attempt.
 - At startup, work left `running` by a crash is requeued as a new attempt, or failed, completing its
   deferred, if its last attempt was exhausted. If a newer job is queued under the same key, it

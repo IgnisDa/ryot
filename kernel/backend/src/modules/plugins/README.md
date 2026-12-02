@@ -178,8 +178,8 @@ A bootstrap entry that declares entities runs no script. The user bootstrap and 
 hand it to the `PluginBootstrapEntities` port. The provisioning Layer binds the user bootstrap
 dispatcher to the entity service; boot binds the port for job handlers. It ensures
 the entities with kernel authority, under an execution ID keyed by the installation and entry, dated
-at the installation's creation so a retry derives the same entities. The hook runs its writes plan
-are queued with them.
+at the installation's creation so a retry derives the same entities. The after-hook runs its writes
+plan are queued as jobs in the same transaction.
 
 ## System plugin synchronization
 

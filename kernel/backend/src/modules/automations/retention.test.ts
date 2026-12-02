@@ -97,7 +97,7 @@ const retentionLayer = AutomationRetention.layer.pipe(
 describe("AutomationRetention", () => {
 	layer(retentionLayer)((test) => {
 		test.effect(
-			"prunes expired artifacts and history, and deletes a run whose job is gone, without touching queued or unexpired runs",
+			"prunes expired artifacts and history, fails and deletes a run whose job is gone, without touching queued or unexpired runs",
 			() =>
 				Effect.gen(function* () {
 					yield* (yield* DatabaseSession).run((db) =>
@@ -200,6 +200,7 @@ describe("AutomationRetention", () => {
 							expect(results).toEqual([
 								{
 									deletedRuns: 1,
+									failedOrphans: 1,
 									prunedTriggers: 1,
 									deletedTriggers: 1,
 									clearedScriptPins: 1,
@@ -207,6 +208,7 @@ describe("AutomationRetention", () => {
 								},
 								{
 									deletedRuns: 1,
+									failedOrphans: 0,
 									prunedTriggers: 1,
 									deletedTriggers: 1,
 									clearedScriptPins: 1,
@@ -227,7 +229,7 @@ describe("AutomationRetention", () => {
 								),
 							).toEqual([
 								{ id: "queued-run", historyPayload: payload, sandboxScriptId: "kernel-script" },
-								{ id: "recent-run", historyPayload: null, sandboxScriptId: null },
+								{ id: "recent-run", historyPayload: payload, sandboxScriptId: null },
 								{ id: "unexpired-run", historyPayload: payload, sandboxScriptId: "kernel-script" },
 							]);
 							expect(yield* db.select().from(tables.automationTriggerRecipient)).toEqual([
@@ -240,7 +242,7 @@ describe("AutomationRetention", () => {
 								.orderBy(asc(tables.automationTrigger.id));
 							expect(triggers.map(({ id, payloadPrunedAt }) => ({ id, payloadPrunedAt }))).toEqual([
 								{ id: "queued", payloadPrunedAt: null },
-								{ id: "shared", payloadPrunedAt: now },
+								{ id: "shared", payloadPrunedAt: null },
 								{ id: "unexpired", payloadPrunedAt: null },
 							]);
 						}),

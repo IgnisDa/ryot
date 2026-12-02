@@ -3,6 +3,12 @@ DROP TABLE "automation_run";--> statement-breakpoint
 DROP TABLE "automation_run_attempt";--> statement-breakpoint
 DROP TABLE "sandbox_journal_entry";--> statement-breakpoint
 DELETE FROM "job" WHERE "kind" IN ('automation-run', 'sandbox-replay-interactive', 'sandbox-replay-background');--> statement-breakpoint
+INSERT INTO "job" ("id", "kind", "status", "payload", "key", "attempts", "priority", "max_attempts", "backoff_ms")
+SELECT gen_random_uuid()::text, 'workflow-activation', 'queued', json_build_object('workflowName', "workflow_name", 'executionId', "execution_id"),
+	'[' || to_json("workflow_name")::text || ',' || to_json("execution_id")::text || ']', 0, 0, 100, 1000
+FROM "workflow_execution"
+WHERE "workflow_name" = 'ScriptExecutionWorkflow' AND "status" = 'active' AND "suspension" IS DISTINCT FROM 'failed'
+ON CONFLICT DO NOTHING;--> statement-breakpoint
 ALTER TABLE "job" ADD COLUMN "max_backoff_ms" integer NOT NULL DEFAULT 3600000;--> statement-breakpoint
 ALTER TABLE "job" ALTER COLUMN "max_backoff_ms" DROP DEFAULT;--> statement-breakpoint
 ALTER TABLE "reminder" DROP CONSTRAINT "reminder_processing_check", ADD CONSTRAINT "reminder_processing_check" CHECK ("state" <> 'processing' or ("processing_at" is not null and "formatter_run_id" is not null and "trigger_id" is not null and "reconcile_at" is not null));--> statement-breakpoint

@@ -263,6 +263,49 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 			 * Deletes runs queued before the history cutoff once they are settled. A run whose job or active
 			 * workflow execution is gone is settled too: a crash can leave it running.
 			 */
+			/**
+			 * Fails live rows whose run can no longer settle them: an after-hook job that failed for good or
+			 * disappeared, such as one whose last attempt crashed, or a workflow execution that is no longer active.
+			 */
+			const failOrphaned = Effect.fn("ScriptRunRepository.failOrphaned")(function* (input: {
+				now: Date;
+				limit: number;
+			}) {
+				return yield* session.run((db) => {
+					const orphaned = and(
+						inArray(table.status, ["queued", "running"]),
+						or(
+							and(
+								eq(table.kind, "after-hook"),
+								sql`not exists (select 1 from ${job} where ${job.id} = ${table.id} and ${job.status} <> 'failed')`,
+							),
+							and(
+								eq(table.kind, "workflow"),
+								sql`not exists (select 1 from ${workflowExecution} where ${workflowExecution.executionId} = ${table.id} and ${workflowExecution.status} = 'active')`,
+							),
+						),
+					);
+					const candidates = db
+						.select({ id: table.id })
+						.from(table)
+						.where(orphaned)
+						.orderBy(asc(table.queuedAt), asc(table.id))
+						.limit(input.limit);
+					return db
+						.update(table)
+						.set({
+							status: "failed",
+							finishedAt: input.now,
+							failureKind: "sandbox-infrastructure",
+							error: {
+								code: "sandbox-infrastructure",
+								message: "The run stopped without an outcome",
+							},
+						})
+						.where(and(inArray(table.id, candidates), orphaned))
+						.returning({ id: table.id });
+				});
+			});
 			const deleteExpired = Effect.fn("ScriptRunRepository.deleteExpired")(function* (input: {
 				now: Date;
 				before: Date;
@@ -272,17 +315,7 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 					const expired = and(
 						lte(table.queuedAt, input.before),
 						lte(table.artifactsExpireAt, input.now),
-						or(
-							notInArray(table.status, ["queued", "running"]),
-							and(
-								eq(table.kind, "after-hook"),
-								sql`not exists (select 1 from ${job} where ${job.id} = ${table.id})`,
-							),
-							and(
-								eq(table.kind, "workflow"),
-								sql`not exists (select 1 from ${workflowExecution} where ${workflowExecution.executionId} = ${table.id} and ${workflowExecution.status} = 'active')`,
-							),
-						),
+						notInArray(table.status, ["queued", "running"]),
 					);
 					const candidates = db
 						.select({ id: table.id })
@@ -303,6 +336,7 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 				record,
 				findById,
 				insertQueued,
+				failOrphaned,
 				startWorkflow,
 				listByTrigger,
 				deleteExpired,

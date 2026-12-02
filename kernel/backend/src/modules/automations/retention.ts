@@ -44,6 +44,7 @@ export class AutomationRetention extends Context.Service<AutomationRetention>()(
 						return pruned;
 					}),
 				);
+				const failedOrphans = yield* runs.failOrphaned({ now, limit });
 				const clearedScriptPins = yield* runs.clearExpiredScriptPins({ now, limit });
 				const deletedRuns = yield* runs.deleteExpired({ now, limit, before: historyBefore });
 				const deletedTriggers = yield* triggers.deleteExpired({ limit, before: historyBefore });
@@ -56,6 +57,7 @@ export class AutomationRetention extends Context.Service<AutomationRetention>()(
 				return {
 					garbageCollection,
 					deletedRuns: deletedRuns.length,
+					failedOrphans: failedOrphans.length,
 					prunedTriggers: prunedTriggers.length,
 					deletedTriggers: deletedTriggers.length,
 					clearedScriptPins: clearedScriptPins.length,
