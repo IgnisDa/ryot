@@ -22,7 +22,7 @@ import { ScriptInlineProgress } from "#modules/scripts/host/http-progress";
 import { CurrentJobId } from "#platform/jobs/worker";
 import { WorkflowStepScope } from "#platform/workflow/scope";
 
-import { isSandboxCapabilityAllowed } from "../authorization/capabilities";
+import { isSandboxCapabilityAllowed, type ScriptRunInput } from "../authorization/capabilities";
 import { SandboxDurableHostDispatcher } from "../host/durable-dispatcher";
 import { ExecutableArtifacts } from "../registry/executable-artifacts";
 import { KernelWorkflowReferences } from "../registry/kernel-workflow-references";
@@ -42,6 +42,8 @@ export type SandboxReplayInput = {
 	readonly grants?: SandboxExecutionGrants;
 	readonly principal: ScriptExecutionPrincipal;
 	readonly journal: ReadonlyArray<WorkflowReplayJournalEntry>;
+	/** The compiled code of a run with no stored script, such as model-written code. */
+	readonly artifact?: Pick<ScriptRunInput, "compiledCode" | "compiledFormat">;
 };
 
 const SandboxReplayResult = Schema.Struct({
@@ -94,7 +96,7 @@ export const executeSandboxReplay = Effect.fn("executeSandboxReplay")(function* 
 	return yield* Effect.scoped(
 		Effect.gen(function* () {
 			const lease = yield* sandbox.reserve(input.principal, lane);
-			const artifact = yield* artifacts.get(input.principal);
+			const artifact = input.artifact ?? (yield* artifacts.get(input.principal));
 			const inlineCapabilities = sandboxInlineDurableCapabilities(input.principal).filter(
 				(capability) => isSandboxCapabilityAllowed(input, capability),
 			);

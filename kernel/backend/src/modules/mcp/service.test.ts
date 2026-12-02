@@ -113,19 +113,10 @@ const makeHarness = Effect.fn(function* (call?: AgentToolsService["Service"]["ca
 					Effect.gen(function* () {
 						calls.push(input);
 						if (input.confirm === null) {
-							return {
-								state: "completed",
-								result: { truncated: false, value: { decision: "unavailable" } },
-							} as const;
+							return { result: { truncated: false, value: { decision: "unavailable" } } } as const;
 						}
-						const decision = yield* input.confirm
-							.authorize(write)
-							.pipe(Effect.catchTag("AgentRunSuspended", () => Effect.succeed(null)));
-						if (decision === null) {
-							return { state: "suspended" } as const;
-						}
+						const decision = yield* input.confirm.authorize(write);
 						return {
-							state: "completed",
 							result: {
 								truncated: false,
 								value: { name: input.name, approved: decision.approved },
@@ -432,7 +423,7 @@ it.live("waits for sessionless approval before publishing a page", () =>
 		const { request } = yield* makeHarness(({ idempotencyKey }) =>
 			Effect.sync(() => {
 				published.push(idempotencyKey);
-				return { state: "completed", result: { truncated: false, value: "published" } };
+				return { result: { truncated: false, value: "published" } };
 			}),
 		);
 		const tool = { name: "page_publish", arguments: { pageId: "page", expectedDraftRevision: 8 } };

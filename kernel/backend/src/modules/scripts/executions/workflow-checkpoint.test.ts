@@ -546,6 +546,7 @@ it.effect(
 					run: {
 						pluginId: null,
 						id: executionId,
+						kind: "workflow",
 						executionUserId: null,
 						pluginRevisionId: null,
 						sandboxScriptId: scriptId,

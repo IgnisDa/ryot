@@ -1,29 +1,19 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
+import { UserId } from "@ryot-app/contract/schema/brands";
 import { type Capability, CapabilityId } from "@ryot-app/contract/schema/capability";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import { defaultUserPreferences } from "@ryot-app/contract/schema/user-preferences";
 import { assert } from "@ryot-app/testing/assert";
 import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 
-import { AgentScriptRepository } from "#modules/scripts/agent/repository";
-import {
-	type AgentCapabilityCall,
-	AgentRunSuspended,
-	type AgentScriptRun,
-	AgentScriptService,
-} from "#modules/scripts/agent/service";
-import { ScriptCalls } from "#modules/scripts/executions/calls";
-import {
-	realSandboxLayer,
-	RealSandboxScripts,
-	realSandboxUserId,
-} from "#modules/scripts/executions/real-sandbox.test-support";
+import { realSandboxLayer } from "#modules/scripts/executions/real-sandbox.test-support";
 
-import { executeSource, referencedCapabilities } from "./execute";
+import { type AgentAccount, CapabilityCatalog } from "./catalog";
+import { prepareAgentExecution } from "./execution";
 
 const capability = (id: string, readOnly: boolean, input: Capability["input"]): Capability => ({
 	input,
@@ -46,93 +36,44 @@ const capabilities = [
 		properties: { value: { type: "string" } },
 	}),
 ];
-const run = (code: string, invokeCapability: AgentCapabilityCall, idempotencyKey?: string) =>
-	Effect.flatMap(AgentScriptService, (scripts) =>
-		scripts.run({
-			invokeCapability,
-			accessClass: "standard",
-			userId: realSandboxUserId,
-			source: executeSource(code, referencedCapabilities(code, capabilities)),
-			...(idempotencyKey === undefined ? {} : { idempotencyKey }),
-		}),
-	);
-const completed = (outcome: AgentScriptRun) => {
-	assert(outcome.state === "completed" && !outcome.result.truncated);
-	return outcome.result.value;
+const account: AgentAccount = {
+	authorization: { writeAccess: "confirm", accessClass: "standard" },
+	user: {
+		image: null,
+		name: "Agent",
+		email: "agent@example.test",
+		id: UserId.make("agent-user"),
+		preferences: defaultUserPreferences,
+	},
 };
-const unexpected: AgentCapabilityCall = () => Effect.die("Unexpected capability call");
+const prepare = (code: string) =>
+	prepareAgentExecution(account, { code, key: "key", writes: { _tag: "caller" } });
 
-const agentLayer = AgentScriptService.layer.pipe(
-	Layer.provideMerge(AgentScriptRepository.layer),
-	Layer.provideMerge(realSandboxLayer()),
-	Layer.provide(BunCrypto.layerSecureRandom),
-);
+const agentLayer = Layer.succeed(
+	CapabilityCatalog,
+	CapabilityCatalog.of({
+		invoke: () => Effect.die("unused"),
+		resolve: () => Effect.die("unused"),
+		list: () => Effect.succeed(capabilities),
+	}),
+).pipe(Layer.provideMerge(realSandboxLayer()), Layer.provide(BunCrypto.layerSecureRandom));
 
 layer(agentLayer)((test) => {
 	test.effect(
-		"runs typed capability calls, surfaces refusals as errors and suspends until a write is approved",
+		"compiles typed capability calls into the payload of a script-execution workflow",
 		() =>
 			Effect.gen(function* () {
-				const code = `
-const pages = await ryot.call("kernel:pages.list", {});
-let refused = null;
-try {
-	await ryot.call("testing/fixture:operations/write", { value: "refused" });
-} catch (error) {
-	refused = error instanceof Error ? error.message : "not an error";
-}
-const written = await ryot.call("testing/fixture:operations/write", { value: "approved" });
-return { pages: pages.items, refused, written: written.items };
-`;
-				let approved = false;
-				const requests: unknown[] = [];
-				const invoke: AgentCapabilityCall = (request, call) =>
-					Effect.gen(function* () {
-						if (request.id === "kernel:pages.list") {
-							requests.push(call.index);
-							return { items: ["page"] };
-						}
-						if (call.index === 1) {
-							return yield* Effect.fail({ message: "The user declined this write" });
-						}
-						if (!approved) {
-							return yield* new AgentRunSuspended();
-						}
-						requests.push(call.index);
-						return { items: ["written"] };
-					});
-				expect(yield* run(code, invoke, "typed")).toEqual({ state: "suspended" });
-				approved = true;
-				expect(completed(yield* run(code, invoke, "typed"))).toMatchObject({
-					error: null,
-					value: { pages: ["page"], written: ["written"], refused: "The user declined this write" },
-				});
-				expect(requests).toEqual([0, 2]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"includes a capability failure's details in the thrown error",
-		() =>
-			Effect.gen(function* () {
-				const code = `
-try {
-	return await ryot.call("kernel:pages.list", {});
-} catch (error) {
-	return error instanceof Error ? error.message : "not an error";
-}
-`;
-				const details = {
-					code: "runtime-failed",
-					diagnostics: [{ message: "comment: expected string" }],
-				};
-				const invoke: AgentCapabilityCall = () =>
-					Effect.fail({ data: details, message: "runtime-failed" });
-				expect(completed(yield* run(code, invoke))).toMatchObject({
-					error: null,
-					value:
-						'runtime-failed: {"code":"runtime-failed","diagnostics":[{"message":"comment: expected string"}]}',
+				const prepared = yield* prepare('return await ryot.call("kernel:pages.list", {});');
+				assert(prepared._tag === "start");
+				expect(prepared.payload).toMatchObject({
+					resultMode: "execution",
+					executionId: prepared.executionId,
+					subject: { type: "agent", accessClass: "standard", userId: account.user.id },
+					agent: {
+						scriptSlug: "agent.execute",
+						caller: { accessClass: "standard", writes: { _tag: "caller" } },
+						metadata: objectContaining({ capabilities: ["invokeCapability"] }),
+					},
 				});
 			}),
 		testTimeout,
@@ -146,83 +87,13 @@ try {
 					'return await ryot.call("kernel:missing", {});',
 					'return await ryot.call("testing/fixture:operations/write", { value: 7 });',
 				]) {
-					expect(completed(yield* run(code, unexpected))).toMatchObject({
+					const prepared = yield* prepare(code);
+					assert(prepared._tag === "completed" && !prepared.result.truncated);
+					expect(prepared.result.value).toMatchObject({
 						value: null,
 						diagnostics: arrayContaining([objectContaining({ line: 1, severity: "error" })]),
 					});
 				}
-			}),
-		testTimeout,
-	);
-});
-
-const operationSource = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-
-export const manifest = defineManifest({ kind: "operation", name: "Write", slug: "fixture.write" });
-
-export default defineOperation({
-  manifest,
-  input: Schema.Struct({ value: Schema.String }),
-  output: Schema.Struct({ items: Schema.Array(Schema.String) }),
-  run: ({ value }) => Effect.succeed({ output: { items: ["wrote " + value] } }),
-});
-`;
-
-const OperationResult = Schema.Struct({ output: JsonValue });
-
-const sharedPermitAgentLayer = AgentScriptService.layer.pipe(
-	Layer.provideMerge(AgentScriptRepository.layer),
-	Layer.provideMerge(ScriptCalls.layer),
-	Layer.provideMerge(realSandboxLayer({ memoryBudgetMiB: 1094 })),
-	Layer.provide(BunCrypto.layerSecureRandom),
-);
-
-layer(sharedPermitAgentLayer)((test) => {
-	test.effect(
-		"runs an operation script from ryot.call under one sandbox slot",
-		() =>
-			Effect.gen(function* () {
-				const calls = yield* ScriptCalls;
-				const operation = yield* (yield* RealSandboxScripts).install(operationSource);
-				// Mirrors OperationsService.dispatch: the capability call runs the operation through ScriptCalls.
-				const invoke: AgentCapabilityCall = (request, call) =>
-					calls
-						.run(
-							{
-								lane: "interactive",
-								input: request.input,
-								executionId: `agent-operation-${call.index}`,
-								principal: {
-									providerId: null,
-									scriptId: operation.scriptId,
-									contentHash: operation.contentHash,
-									metadata: operation.compiled.manifest,
-									pluginRevision: operation.pluginRevision,
-									scriptSlug: operation.compiled.manifest.slug,
-									subject: { type: "user", userId: realSandboxUserId },
-								},
-							},
-							OperationResult,
-						)
-						.pipe(
-							Effect.flatMap((result) =>
-								result.error === null
-									? Effect.succeed(result.output.output)
-									: Effect.fail({ message: result.error.message }),
-							),
-						);
-				const code = `
-const first = await ryot.call("testing/fixture:operations/write", { value: "a" });
-const second = await ryot.call("testing/fixture:operations/write", { value: "b" });
-return [...first.items, ...second.items];
-`;
-				expect(completed(yield* run(code, invoke))).toMatchObject({
-					error: null,
-					value: ["wrote a", "wrote b"],
-				});
 			}),
 		testTimeout,
 	);

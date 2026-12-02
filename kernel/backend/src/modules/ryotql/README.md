@@ -245,8 +245,7 @@ Catalog sources return their `from` fragment plus named CTEs; the executor owns 
 Every application connection opens with `TimeZone = UTC` and `jit = off` (`platform/db/postgres.ts`). Dates compare as UTC instants: a date literal or `castDate(localDate(...))` resolves through the session zone, and stored reporting days such as `rollup.day` are UTC midnight, so a server whose default zone is not UTC would otherwise shift every period. Generated statements are large enough that JIT compiling them costs far more than it saves, and the compiled code can exhaust a memory-limited PostgreSQL. Each read transaction also plans every statement with its parameters (`plan_cache_mode = force_custom_plan`): the client prepares each statement on its connection, and the generic plan PostgreSQL would otherwise switch to after five executions cannot see values such as the requested states, the reporting day or the user, so on large libraries it can be orders of magnitude slower than planning the statement each time.
 
 Agent scripts use the authenticated user's `plugin` audience and access class through the shared
-agent registry query port. The kernel-only `agentScriptExecution` table exposes user-owned source,
-approval, timestamps and bounded results for history; it never exposes the private execution principal.
+agent registry query port.
 
 Assistant history binds `assistantConversation`, `assistantMessage`, `assistantTurn`,
 `assistantToolCall` and `assistantInbox` directly to their owner-scoped physical tables. All five

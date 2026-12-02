@@ -26,10 +26,8 @@ import { asc, eq } from "drizzle-orm";
 import { Effect, Exit, Layer, Option, Schedule, Stream } from "effect";
 
 import { UserLifecycleRepository } from "#modules/accounts/lifecycle/repository";
-import { changeDeclined } from "#modules/agent-tools/execute";
 import type { AgentToolOutcome } from "#modules/agent-tools/service";
 import { idempotencyIdentity, IdempotencyKeys } from "#modules/mutations/idempotency";
-import { AgentRunSuspended } from "#modules/scripts/agent/service";
 import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer, provideEntitlements } from "#platform/entitlements.test-support";
 import { kernelMessageRegistryLayer } from "#platform/messages.test-support";
@@ -191,6 +189,59 @@ const harness = Effect.fn(function* (
 							},
 				),
 		},
+		tools: {
+			listTrusted: () => Effect.succeed([tool]),
+			prepareTrusted: () => Effect.die("unused"),
+			validateTrusted: () =>
+				options.invalidArguments
+					? Effect.fail(validationFailed([{ path: ["query"], issue: "invalid-type" }]))
+					: Effect.succeed({
+							tool,
+							requiresApproval: changed ? !requiresApproval : requiresApproval,
+						}),
+			callTrusted: (userId, input) =>
+				Effect.gen(function* () {
+					invocations.push(input.idempotencyKey);
+					firstCallId ??= input.idempotencyKey.replace(/^assistant:[^:]+:/, "");
+					if (options.resultBytes !== undefined) {
+						return {
+							result: truncateJsonResult(
+								Array.from({ length: options.resultBytes / 10 }, (_, line) => `line ${line}`).join(
+									"\n",
+								),
+								input.byteBudget,
+							),
+						} satisfies AgentToolOutcome;
+					}
+					if (options.failBuild) {
+						return {
+							result: truncateJsonResult({ code: "TS2304", error: "build-failed" }),
+						} satisfies AgentToolOutcome;
+					}
+					const result = yield* session
+						.transaction(
+							keys.once(
+								idempotencyIdentity({
+									userId,
+									kind: "test:write",
+									request: input.arguments,
+									key: input.idempotencyKey,
+								}),
+								AgentToolResult,
+								Effect.sync(() => {
+									writes.push(input.idempotencyKey);
+									return { value: preview, truncated: false } as const;
+								}),
+							),
+						)
+						.pipe(Effect.catchTag("IdempotencyConflict", Effect.die));
+					if (options.interruptAfterWrite && !interrupted) {
+						interrupted = true;
+						return yield* Effect.interrupt;
+					}
+					return { result, preview } satisfies AgentToolOutcome;
+				}),
+		},
 		model: {
 			stream: (request) => {
 				if (request.tools.length === 0) {
@@ -261,87 +312,6 @@ const harness = Effect.fn(function* (
 				events.push({ type: "finish", reason: "stop" });
 				return Stream.fromIterable(events);
 			},
-		},
-		tools: {
-			listTrusted: () => Effect.succeed([tool]),
-			validateTrusted: () =>
-				options.invalidArguments
-					? Effect.fail(validationFailed([{ path: ["query"], issue: "invalid-type" }]))
-					: Effect.succeed({
-							tool,
-							requiresApproval: changed ? !requiresApproval : requiresApproval,
-						}),
-			callTrusted: (userId, input) =>
-				Effect.gen(function* () {
-					invocations.push(input.idempotencyKey);
-					firstCallId ??= input.idempotencyKey.replace(/^assistant:[^:]+:/, "");
-					if (options.resultBytes !== undefined) {
-						return {
-							state: "completed",
-							result: truncateJsonResult(
-								Array.from({ length: options.resultBytes / 10 }, (_, line) => `line ${line}`).join(
-									"\n",
-								),
-								input.byteBudget,
-							),
-						} satisfies AgentToolOutcome;
-					}
-					if (options.failBuild) {
-						return {
-							state: "completed",
-							result: truncateJsonResult({ code: "TS2304", error: "build-failed" }),
-						} satisfies AgentToolOutcome;
-					}
-					if (options.gatedWrite) {
-						const write = { index: 0, input: { pageId: "page" }, capability: writeCapability };
-						const gate = input.confirm;
-						assert(gate !== null);
-						const decision = yield* gate
-							.authorize(write)
-							.pipe(
-								Effect.catch((error) =>
-									error instanceof AgentRunSuspended ? Effect.succeed(null) : Effect.die(error),
-								),
-							);
-						if (decision === null) {
-							return { state: "suspended" } satisfies AgentToolOutcome;
-						}
-						if (!decision.approved) {
-							return {
-								state: "completed",
-								result: truncateJsonResult({ refused: decision.reason.key }),
-							} satisfies AgentToolOutcome;
-						}
-						writes.push(input.idempotencyKey);
-						yield* gate.settle(write, { state: "success", value: { deleted: true } });
-						return {
-							state: "completed",
-							result: truncateJsonResult({ deleted: true }),
-						} satisfies AgentToolOutcome;
-					}
-					const result = yield* session
-						.transaction(
-							keys.once(
-								idempotencyIdentity({
-									userId,
-									kind: "test:write",
-									request: input.arguments,
-									key: input.idempotencyKey,
-								}),
-								AgentToolResult,
-								Effect.sync(() => {
-									writes.push(input.idempotencyKey);
-									return { value: preview, truncated: false } as const;
-								}),
-							),
-						)
-						.pipe(Effect.catchTag("IdempotencyConflict", Effect.die));
-					if (options.interruptAfterWrite && !interrupted) {
-						interrupted = true;
-						return yield* Effect.interrupt;
-					}
-					return { result, preview, state: "completed" } satisfies AgentToolOutcome;
-				}),
 		},
 	});
 	return {
@@ -659,56 +629,46 @@ layer(services, { excludeTestServices: true })((test) => {
 			}),
 	);
 
-	test.effect("pauses execute at each write for approval and resumes the same execution", () =>
-		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
-			for (const decision of ["approve", "decline"] as const) {
-				const setup = yield* harness({ gatedWrite: true });
-				const payload = yield* admit();
-				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account);
-					yield* service.recover();
-					yield* until(
-						repository
-							.loadTurn(owner, payload.turnId)
-							.pipe(Effect.map((state) => state?.turn.status === "awaiting-approval")),
-					);
-					const state = yield* repository.loadTurn(owner, payload.turnId);
-					assert(state);
-					const [parent, child] = state.calls;
-					assert(parent?.call.kind === "tool" && child?.call.kind === "capability");
-					expect(parent.call.requiresApproval).toBe(false);
+	test.effect(
+		"records an execute write for approval, answers with the decision and stores its outcome",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* AssistantRepository;
+				const session = yield* DatabaseSession;
+				for (const decision of ["approve", "decline"] as const) {
+					const setup = yield* harness({ gatedWrite: true });
+					const payload = yield* admit();
+					yield* setup.runtime.recordRound(payload, 1, yield* setup.runtime.generate(payload, 1));
+					const parent = (yield* repository.loadTurn(owner, payload.turnId))?.calls[0];
+					assert(parent?.call.kind === "tool");
+					const writer = { userId: owner, callId: parent.id, turnId: payload.turnId };
+					const write = { index: 0, input: { pageId: "page" }, capability: writeCapability };
+					expect(yield* setup.runtime.requestWrite(writer, write)).toBeNull();
+					expect(yield* setup.runtime.requestWrite(writer, write)).toBeNull();
+					const waiting = yield* repository.loadTurn(owner, payload.turnId);
+					assert(waiting);
+					expect(waiting.turn.status).toBe("awaiting-approval");
+					const child = waiting.calls[1];
+					assert(child?.call.kind === "capability");
 					expect(child.call.parentId).toBe(parent.call.id);
 					expect(child.call.capability).toEqual(writeCapability);
-					expect(setup.writes).toEqual([]);
-					yield* service.decide(owner, {
-						decision,
-						toolCallId: child.call.id,
-						expectedRevision: child.revision,
-						turnId: AssistantTurnId.make(payload.turnId),
-						conversationId: AssistantConversationId.make(state.turn.conversationId),
-					});
-					yield* until(
-						repository
-							.loadTurn(owner, payload.turnId)
-							.pipe(Effect.map((current) => current?.turn.status === "completed")),
+					yield* session.transaction(
+						repository.decide(owner, {
+							decision,
+							toolCallId: child.id,
+							turnId: payload.turnId,
+							expectedRevision: child.revision,
+							conversationId: waiting.turn.conversationId,
+						}),
 					);
-				}).pipe(withEngine(engineFor(setup.runtime)));
-				const finished = yield* repository.loadTurn(owner, payload.turnId);
-				assert(finished);
-				const [parent, child] = finished.calls;
-				expect(child?.result).toEqual({
-					truncated: false,
-					value: decision === "approve" ? { deleted: true } : { declined: true },
-				});
-				expect(parent?.result).toEqual({
-					truncated: false,
-					value: decision === "approve" ? { deleted: true } : { refused: changeDeclined.key },
-				});
-				expect(setup.writes).toHaveLength(decision === "approve" ? 1 : 0);
-				expect(setup.generated()).toBe(2);
-			}
-		}),
+					expect(yield* setup.runtime.requestWrite(writer, write)).toBe(decision);
+					const outcome = decision === "approve" ? { deleted: true } : { declined: true };
+					yield* setup.runtime.settleWrite(writer, 0, outcome);
+					yield* setup.runtime.settleWrite(writer, 0, { ignored: true });
+					const settled = yield* repository.loadTurn(owner, payload.turnId);
+					expect(settled?.calls[1]?.result).toEqual({ value: outcome, truncated: false });
+				}
+			}),
 	);
 
 	test.effect(

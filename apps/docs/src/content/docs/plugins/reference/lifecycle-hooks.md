@@ -272,6 +272,9 @@ Omitted `retry` means
 | `externalIdempotency` | `none` or `run-id`                          |
 
 - Exponential delays double from `initialDelayMs` up to `maxDelayMs`.
+- An attempt cut short by a server crash does not count: it runs again once the server restarts, so
+  a hook may run more than once even with `maxAttempts: 1`. A run that was underway during three
+  crashes fails.
 - Only kernel-classified infrastructure failures are retryable. Schema failures, missing retained
   artifacts and business failures are terminal.
 - HTTP uncertain outcomes are terminal unless the hook declares `externalIdempotency: "run-id"`.

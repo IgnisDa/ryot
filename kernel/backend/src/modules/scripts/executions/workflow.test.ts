@@ -1366,6 +1366,7 @@ for (const code of ["package-identity-conflict", "installation-unavailable"] as 
 									type: "start",
 									run: {
 										id: executionId,
+										kind: "workflow",
 										scriptSlug: "inline",
 										pluginId: pluginRevision.id,
 										sandboxScriptId: inlineScriptId,

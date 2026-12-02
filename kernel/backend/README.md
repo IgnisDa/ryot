@@ -62,7 +62,7 @@ Activities and workflows use `makeActivity` and `implementWorkflow` from
 [PostgreSQL workflow engine](src/platform/workflow/README.md), which journals steps and runs each
 execution in activation jobs. A workflow waits on a job with `awaitJob`. A script-execution workflow
 runs its sandbox replays inside its activation, over the `workflow_step` journal it already holds, and
-each background script run, after hook or workflow, keeps one `script_run` history row for
+each background script run, after hook, workflow or model-written `execute` code, keeps one `script_run` history row for
 `AUTOMATIONS_HISTORY_RETENTION_DAYS` (see [script execution](src/modules/scripts/README.md)). Kernel and script writes commit
 synchronously through [`ChangeSets`](src/modules/changes/README.md); durable callers run the commit
 inside an activity, where policies run through `LifecyclePolicies` as request work rather than

@@ -68,25 +68,38 @@ also carry the `dependency` package reference a page declares to import them.
 overload is typed by declarations for every capability ID the code names as a string literal. The
 sandbox compiler's semantic diagnostics therefore reject unknown IDs and invalid inputs before
 anything runs. The wrapper adapts the Effect host call to async/await and turns call failures into
-`Error`s whose messages the code can inspect. A capability failure reaches the script, the write
-gate's `settle` and the model as `MessageRegistry.errorForModel` text: message reasons render in
-English, coded reasons and diagnostics pass through as JSON.
+`Error`s whose messages the code can inspect. A capability failure reaches the script and the model
+as `MessageRegistry.errorForModel` text: message reasons render in English, coded reasons and
+diagnostics pass through as JSON.
 
-Each `ryot.call` is one `invokeCapability` host call. Read-only capabilities dispatch immediately.
-Every other capability passes through `credentialWriteGate`, chosen from the credential's write
-access: `none` declines, `unattended` approves, and `confirm` uses the transport's confirmation gate,
-declining when the transport has none. A `WriteGate`:
+`prepareAgentExecution` (`execution.ts`) compiles the code into the payload of a
+[script-execution workflow](../scripts/README.md#agent-scripts); code that does not compile settles
+with its diagnostics, and an unavailable compiler fails the call without starting anything, so the
+same request runs once it recovers. The execution ID hashes the user, the caller's idempotency key and
+the code. MCP starts the workflow and waits for it; an assistant turn runs it as a child. Its result
+is `{ logs, error, executionId, value }`, bounded like every tool result.
 
-- `authorize` approves, declines with a reason message, or fails with `AgentRunSuspended`. A suspension
-  persists the agent script journal and returns `{ state: "suspended" }`; calling `execute` again
-  with the same idempotency key replays settled calls and resumes at the pending write.
-- `settle` receives each authorized write's outcome.
+Each `ryot.call` is one `invokeCapability` host call, which `AgentCapabilityCallsLive` runs in the
+workflow body: an activity resolves the capability, and read-only capabilities then run in a second
+activity. A write follows the caller's policy, stored in the payload: `approve` (`unattended`
+credentials) runs it, `decline` refuses it as read-only (`none`) or as unconfirmable (`confirm`
+without a confirmation gate), and the others wait on the execution's durable deferred
+`write-<host call index>`:
 
-Approved plugin operations dispatch with `writeConfirmed`, so the operation service does not refuse
-them for lacking `unattended` access. Host-call idempotency keys are `<execution>:<host call index>`,
-so a write retried after a crash replays through its owner's idempotency. Ryo and MCP supply only
-their confirmation gates; see their READMEs. `approvalSubject` in `@ryot-app/contract` describes a
-pending tool call or write for every confirmation surface.
+- `caller` (MCP): the execution keeps the pending write for the caller, notifies it and queues an
+  `agent-write-expiry` job. The caller, waiting on the execution, reads the write, asks its `WriteGate`
+  and completes the deferred through `DeferredCompletions`; a gate failing with `AgentRunSuspended`
+  ends the call while the execution waits. A write nobody answers within 30 minutes is declined.
+- `assistant`: the `AgentWriteApprovals` port records the write on the turn for the user's decision,
+  or answers with the decision already made, and stores each decided write's outcome.
+
+An approved write dispatches only if its capability still matches the current catalog, and a
+declined or changed write throws inside the code. Approved plugin operations dispatch with
+`writeConfirmed`, so the operation service does not refuse them for lacking `unattended` access.
+Capability calls run under the trusted account with the caller's access class. Host-call
+idempotency keys are `<execution>:<host call index>`, so a write retried after a crash replays
+through its owner's idempotency. `approvalSubject` in `@ryot-app/contract` describes a pending tool
+call or write for every confirmation surface.
 
 ## Pages and documentation
 

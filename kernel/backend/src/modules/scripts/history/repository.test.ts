@@ -20,6 +20,7 @@ const run = {
 	pluginRevisionId: null,
 	id: "workflow-execution",
 	scriptContentHash: "hash",
+	kind: "workflow" as const,
 	pluginConfigRevisionId: null,
 	scriptSlug: "kernel.workflow",
 	sandboxScriptId: SandboxScriptId.make("kernel-script"),

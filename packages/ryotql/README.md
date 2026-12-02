@@ -163,9 +163,6 @@ Standalone browse and calendar/signal row-source declarations cannot borrow the 
 or control declarations. The backend binds their supported clock/context expressions before semantic
 validation and preserves mandatory kernel-composed windows.
 
-The kernel-audience `agentScriptExecution` catalog table exposes the current user's script history
-(source, write approval, timestamps and bounded result). Plugin-audience queries cannot read it.
-
 Assistant history uses the kernel-only, owner-scoped `assistantConversation`, `assistantTurn`,
 `assistantMessage`, `assistantToolCall` and `assistantInbox` (messages queued for an active turn)
 catalog tables. Ordered message parts include text, instructions, compaction summaries, pinned

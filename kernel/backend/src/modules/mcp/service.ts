@@ -18,14 +18,17 @@ import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effe
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
 import { oauthPolicy, oauthResourcePolicies } from "#modules/accounts/auth/oauth-policy";
 import { AuthService } from "#modules/accounts/auth/service";
-import { changeDeclined, confirmationUnavailable } from "#modules/agent-tools/execute";
+import {
+	AgentRunSuspended,
+	changeDeclined,
+	confirmationUnavailable,
+} from "#modules/agent-tools/execute";
 import {
 	agentToolHints,
 	AgentToolsService,
 	availableAgentTools,
 	requiresCallConfirmation,
 } from "#modules/agent-tools/service";
-import { AgentRunSuspended } from "#modules/scripts/agent/service";
 import { RYOT_VERSION } from "#platform/build-info";
 import { AppConfig } from "#platform/config/service";
 import { EntitlementService } from "#platform/entitlements";
@@ -198,7 +201,6 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 											confirm === null
 												? null
 												: {
-														settle: () => Effect.void,
 														authorize: (write) =>
 															confirm(
 																`write-${write.index}`,
@@ -208,6 +210,7 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 													},
 									});
 								}).pipe(
+									Effect.map((completed) => ({ ...completed, state: "completed" as const })),
 									Effect.catchTag("AgentRunSuspended", () =>
 										Effect.succeed({ state: "suspended" as const }),
 									),

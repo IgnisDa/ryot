@@ -1824,7 +1824,6 @@
 	"error.sandbox.page-write-access-required": "此页面需要获得更改权限。",
 	"error.sandbox.unavailable-operation": "此操作在此处不可用。",
 	"error.scripts.context-invalid": "脚本上下文不是有效的 JSON 或体积过大。",
-	"error.scripts.execution-key-reused": "此请求键已用于不同的输入或权限。",
 	"error.scripts.job-not-found": "找不到此任务。",
 	"error.scripts.not-found": "找不到此脚本。",
 	"error.scripts.source-too-large": "脚本超出 {maxBytes, number} 字节的限制。",

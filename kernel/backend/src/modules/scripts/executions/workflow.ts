@@ -13,6 +13,7 @@ import {
 } from "@ryot-app/contract/modules/scripts/schemas";
 import { SandboxScriptId } from "@ryot-app/contract/schema/brands";
 import { JsonValue } from "@ryot-app/contract/schema/json";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-app/plugin-backend-compiler/protocol";
 import {
 	type WorkflowDurableCallRequest,
 	workflowDurableCallRequestSchema,
@@ -27,7 +28,7 @@ import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
 import { sanitizeSandboxExecutionSegment } from "@ryot-app/sandbox/host/filesystem-grants";
 import { sandboxMetricKind } from "@ryot-app/sandbox/host/metrics";
 import { SANDBOX_LIMITS, sandboxWorkflowJournalByteError } from "@ryot-app/sandbox/protocol/limits";
-import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
+import { sha256Base64Url, sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { Cause, Context, DateTime, Duration, Effect, Exit, Layer, Option, Schema } from "effect";
@@ -860,15 +861,28 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 		name: "pin-sandbox-workflow-script",
 		execute: Effect.gen(function* () {
 			const startedAt = yield* sandboxStartedAt;
-			const pinning = yield* SandboxWorkflowPinning;
-			const { principal } = yield* pinning.establish(payload, executionId);
+			const { agent } = payload;
+			const principal =
+				agent === undefined
+					? (yield* (yield* SandboxWorkflowPinning).establish(payload, executionId)).principal
+					: ({
+							providerId: null,
+							pluginRevision: null,
+							subject: payload.subject,
+							metadata: agent.metadata,
+							scriptSlug: agent.scriptSlug,
+							contentHash: sha256Hex(agent.compiledCode),
+							scriptId: SandboxScriptId.make(executionId),
+						} satisfies ScriptExecutionPrincipal);
 			const artifacts = yield* ExecutionFileStore;
 			yield* artifacts.retain(artifactOwnerOf(payload, executionId), executionId);
 			yield* (yield* ScriptRunRepository).startWorkflow(
 				{
 					id: executionId,
 					scriptSlug: principal.scriptSlug,
-					sandboxScriptId: principal.scriptId,
+					...(agent === undefined
+						? { kind: "workflow" as const, sandboxScriptId: principal.scriptId }
+						: { sandboxScriptId: null, kind: "assistant" as const }),
 					scriptContentHash: principal.contentHash,
 					pluginId: principal.pluginRevision?.id ?? null,
 					executionUserId: pinningOwnership(payload).userId,
@@ -1042,6 +1056,14 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 		for (let step = 0; journal.entries.length <= SANDBOX_WORKFLOW_MAX_STEPS; step += 1) {
 			ended = undefined;
 			const replay = yield* processReplay({
+				...(payload.agent === undefined
+					? {}
+					: {
+							artifact: {
+								compiledFormat: SANDBOX_COMPILED_FORMAT,
+								compiledCode: payload.agent.compiledCode,
+							},
+						}),
 				lane: payload.lane,
 				context: payload.input,
 				startedAt: pin.startedAt,

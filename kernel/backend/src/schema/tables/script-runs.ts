@@ -73,7 +73,7 @@ export const scriptRun = snakeCase.table(
 		),
 		check(
 			"script_run_kind_check",
-			sql`(${table.kind} = 'after-hook' and ${table.triggerId} is not null and ${table.hookSlug} is not null and ${table.hookName} is not null) or (${table.kind} = 'workflow' and ${table.triggerId} is null and ${table.hookSlug} is null and ${table.hookName} is null)`,
+			sql`(${table.kind} = 'after-hook' and ${table.triggerId} is not null and ${table.hookSlug} is not null and ${table.hookName} is not null) or (${table.kind} in ('workflow', 'assistant') and ${table.triggerId} is null and ${table.hookSlug} is null and ${table.hookName} is null)`,
 		),
 		check(
 			"script_run_status_check",
@@ -81,7 +81,7 @@ export const scriptRun = snakeCase.table(
 		),
 		check(
 			"script_run_live_script_check",
-			sql`${table.status} not in ('queued', 'running') or ${table.sandboxScriptId} is not null`,
+			sql`${table.kind} = 'assistant' or ${table.status} not in ('queued', 'running') or ${table.sandboxScriptId} is not null`,
 		),
 	],
 );

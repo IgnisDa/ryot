@@ -14,6 +14,8 @@ import {
 	UserBootstrapJobProvidedLive,
 	UserBootstrapSchedulingLive,
 } from "#modules/accounts/provisioning/layer";
+import { AgentWriteExpiryJobLive } from "#modules/agent-tools/execution";
+import { AgentCapabilityCallsProvidedLive } from "#modules/agent-tools/layer";
 import {
 	ManagedAssetCollectorLive,
 	ObjectStorageServiceLive,
@@ -25,6 +27,7 @@ import {
 	AssistantSavePageLive,
 	AssistantServiceLive,
 	AssistantWorkflowDefinitionsLive,
+	AssistantWriteApprovalsLive,
 } from "#modules/assistant/layer";
 import { AssistantProviderConfiguration } from "#modules/assistant/provider-configuration";
 import {
@@ -380,6 +383,7 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			PluginInstallationJobLive,
 			FoldJobsLive.pipe(Layer.provide(Layer.merge(EventMutationsLive, Folds.layer))),
 			ScriptRunJobLive,
+			AgentWriteExpiryJobLive,
 			EntityPopulationJobProvidedLive,
 			ProviderAssetJobProvidedLive,
 			EntityImportJobLive.pipe(
@@ -454,7 +458,11 @@ export const MigrationInfrastructureLive = Layer.mergeAll(
 
 // Workflow operations cross feature boundaries; boot composes their owning Layers.
 const RuntimeWorkflowOperationsLive = Layer.mergeAll(
-	SandboxDurableHostDispatcherProvidedLive,
+	SandboxDurableHostDispatcherProvidedLive.pipe(
+		Layer.provide(
+			AgentCapabilityCallsProvidedLive.pipe(Layer.provide(AssistantWriteApprovalsLive)),
+		),
+	),
 	AutomationRunOperationsLive,
 	EntityImportWorkflowOperationsProvidedLive,
 	PluginInstallationJobOperationsProvidedLive,

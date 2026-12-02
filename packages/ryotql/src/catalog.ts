@@ -96,17 +96,6 @@ export const catalogTables = {
 			deliveredAt: { kind: "date", nullable: true },
 		},
 	},
-	agentScriptExecution: {
-		primaryKey: ["id"],
-		visibility: { user: { pluginReadable: false } },
-		fields: {
-			id: { kind: "text", nullable: false },
-			result: { kind: "json", nullable: true },
-			source: { kind: "text", nullable: false },
-			createdAt: { kind: "date", nullable: false },
-			completedAt: { kind: "date", nullable: true },
-		},
-	},
 	connectedApp: {
 		primaryKey: ["id"],
 		visibility: { user: { demoReadable: false, pluginReadable: false } },

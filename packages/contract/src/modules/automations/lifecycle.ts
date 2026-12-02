@@ -601,7 +601,7 @@ export const AutomationRun = Schema.Union([AutomationPluginAfterRun, kernelRun])
 );
 export type AutomationRun = typeof AutomationRun.Type;
 
-export const ScriptRunKind = Schema.Literals(["after-hook", "workflow"]);
+export const ScriptRunKind = Schema.Literals(["after-hook", "workflow", "assistant"]);
 export type ScriptRunKind = typeof ScriptRunKind.Type;
 export const ScriptRunLog = strictStruct({
 	message: Schema.String,

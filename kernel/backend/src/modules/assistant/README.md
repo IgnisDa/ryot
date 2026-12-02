@@ -153,19 +153,19 @@ every other call runs alone, in the order the model gave. The [agent tools](../a
 registry decides which tools require call approval (`page_publish`) and revalidates
 that requirement before dispatch; a changed requirement refuses the call.
 
-`execute` writes are approved one at a time. Trusted turns have `confirm` write access, so the
-agent tools use the turn's confirmation gate for every write. That gate records each write as a
-capability call (ID `<execute call>:write:<host call index>`) and suspends the execution; the
-workflow awaits that call's decision and dispatches the same `execute` call again, which replays its
-settled host calls and resumes at the write. An approved write dispatches only if the pinned
-capability still matches the current catalog; declined or changed writes throw inside the code.
-Each write's outcome is stored on its capability call.
+`execute` code runs as a child script-execution workflow of the turn, whose result the turn records
+as the call's result. Its writes are approved one at a time: each one is recorded as a capability call
+(ID `<execute call>:write:<host call index>`) that pauses the turn, and the child waits on its own
+durable deferred for the decision. Deciding a capability call completes the child's deferred; deciding
+any other call completes the turn's. An approved write dispatches only if the pinned capability still
+matches the current catalog; declined or changed writes throw inside the code. Each write's outcome is
+stored on its capability call. A write requested once the turn has ended is declined.
 
 A decision commits before its durable deferred is completed. Workflow replay reads the persisted
 decision, covering a process exit between those operations. Duplicate decisions replay; competing
 and stale decisions fail. Declines persist a tool result without dispatch. Page publication and every
 `execute` write require approval; private page drafts do not. Demo accounts cannot decide, save
-pages or change provider settings. Agent-script replay is owned by its persisted journal.
+pages or change provider settings.
 
 A valid `question` call waits on the same durable deferred as an approval. `answer` commits the
 answers as the call's result, then completes the deferred; the workflow skips a call that already has

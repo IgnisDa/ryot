@@ -274,7 +274,8 @@ The [garbage collector](../garbage-collection/README.md) uses persisted liveness
 fence. Current revisions, source-zero scripts, active workflows, and retained automation pins protect
 their artifacts. Completion/cancellation releases workflow references. Pruning deletes unreferenced
 database rows transactionally, not compiled caches/files. Every `ScriptExecutionWorkflow` execution,
-children and activities included, has a `workflow` row in the `script_run` history: pinning records
+children and activities included, has a `workflow` row in the `script_run` history (`assistant` for
+model-written code): pinning records
 it running, and releasing its reference settles it with its output or error and the logs and timing of
 its last replay. The row expires as it is queued, so it never extends artifact retention.
 
@@ -291,34 +292,21 @@ the sandbox continues to own only isolation and its generic host boundary.
 
 ## Agent scripts
 
-`agent/` compiles submitted TypeScript with `SandboxCompiler` and executes it as an `agent` subject.
-The principal carries the authenticated user and access class; it has no plugin revision, provider
-or kernel identity. Only `log`, `span` and `invokeCapability` are available. Compiler-derived
-metadata requesting HTTP, queries, files, configuration, cache or other host capabilities is
-rejected before execution.
+Model-written code runs as a `ScriptExecutionWorkflow` execution whose payload's `agent` field carries
+the source, its compiled JavaScript and metadata, and the caller's opaque `caller` description, in
+place of a stored script. The [agent tools](../agent-tools/README.md) compile it before starting the
+execution. Its principal is an `agent` subject with the user and access class, no plugin revision,
+provider or kernel identity, and the execution ID as its script ID. Only `log`, `span` and
+`invokeCapability` are available; compiler-derived metadata requesting any other host capability is
+rejected before the execution starts.
 
-The caller supplies the `invokeCapability` port, bound to its authenticated credential; the
-[agent tools](../agent-tools/README.md) registry resolves capabilities, owns write authorization and
-dispatches through each capability's owner. Each call receives its host-call index and the key
-`<execution ID>:<index>`. A port may fail with `AgentRunSuspended`: the run persists the journal of
-settled calls and returns `{ state: "suspended" }` without completing.
-
-Agent execution uses the sandbox host-call deferral and receipt protocol: each unrecorded call ends
-the invocation, the backend settles it, appends the receipt to the journal and runs the script again
-from the start, replaying recorded results. The journal is persisted after every settled batch with a
-length fence, so a concurrent runner cannot fork it. Running the same execution again resumes from
-the persisted journal; the start time stays the row's creation time and the compiled content hash
-must match the pinned principal. Each run attempt has one sandbox execution timeout, the existing
-memory/call/journal limits, bounded diagnostics/logs, and the shared tool-result byte budget.
-
-`AgentScriptRepository` alone writes `agent_script_execution`. It records source, journal, exact
-principal and bounded final results, including compiler diagnostics and logs. Completed executions
-with the same caller idempotency key replay the retained result; changed inputs or authority
-conflict. An unavailable compiler worker is not a result: the run fails with a `resource-unavailable`
-`SandboxRunError` and leaves the execution incomplete, so the same request runs once the compiler
-recovers. History rows cascade with the user. The kernel-audience `agentScriptExecution` RyotQL table
-exposes only that user's history, without the private principal or journal.
+The execution replays like any workflow, over its `workflow_step` journal, and records an `assistant`
+row in the `script_run` history. While that row is running it is the code's pin: authority accepts
+the principal only for a running `assistant` run of the same ID, user, slug and content hash. Each
+`invokeCapability` host call is dispatched in the workflow body through the `AgentCapabilityCalls`
+port (`host/agent-capabilities.ts`), which the agent tools implement; the code's host-call index
+keys each call.
 
 The bounded JSON envelope is defined once in the client-safe
-`@ryot-app/contract/schema/tool-result` module as `AgentToolResult`. Script history and assistant
+`@ryot-app/contract/schema/tool-result` module as `AgentToolResult`. Agent tool results and assistant
 conversation tool-result parts share this schema; byte budgeting remains in `platform/tool-result`.

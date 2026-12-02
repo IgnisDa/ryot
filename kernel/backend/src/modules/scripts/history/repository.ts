@@ -179,20 +179,28 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 				);
 			});
 			/**
-			 * Records a workflow execution's run as running. It expires on queuing: its live execution's workflow
-			 * reference keeps its artifacts, so the row never extends their retention. Recording again keeps the first.
+			 * Records a workflow execution's run, or an assistant's, which runs model-written code with no stored
+			 * script, as running. It expires on queuing: its live execution's workflow reference keeps its
+			 * artifacts, so the row never extends their retention. Recording again keeps the first.
 			 */
 			const startWorkflow = Effect.fn("ScriptRunRepository.startWorkflow")(function* (
-				run: { readonly sandboxScriptId: NonNullable<ScriptRun["sandboxScriptId"]> } & Pick<
-					ScriptRun,
-					| "id"
-					| "pluginId"
-					| "scriptSlug"
-					| "executionUserId"
-					| "pluginRevisionId"
-					| "scriptContentHash"
-					| "pluginConfigRevisionId"
-				>,
+				run: (
+					| { readonly kind: "assistant"; readonly sandboxScriptId: null }
+					| {
+							readonly kind: "workflow";
+							readonly sandboxScriptId: NonNullable<ScriptRun["sandboxScriptId"]>;
+					  }
+				) &
+					Pick<
+						ScriptRun,
+						| "id"
+						| "pluginId"
+						| "scriptSlug"
+						| "executionUserId"
+						| "pluginRevisionId"
+						| "scriptContentHash"
+						| "pluginConfigRevisionId"
+					>,
 				now: Date,
 			) {
 				yield* session.run((db) =>
@@ -202,7 +210,6 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 							...run,
 							queuedAt: now,
 							startedAt: now,
-							kind: "workflow",
 							status: "running",
 							artifactsExpireAt: now,
 						})
@@ -224,6 +231,32 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 						.where(and(eq(table.id, id), eq(table.status, "running"))),
 				);
 			});
+			/** Whether an assistant run with this exact code is still running for its user. */
+			const isAssistantRunning = Effect.fn("ScriptRunRepository.isAssistantRunning")(
+				function* (run: {
+					readonly id: string;
+					readonly userId: string;
+					readonly scriptSlug: string;
+					readonly scriptContentHash: string;
+				}) {
+					const rows = yield* session.run((db) =>
+						db
+							.select({ id: table.id })
+							.from(table)
+							.where(
+								and(
+									eq(table.id, run.id),
+									eq(table.kind, "assistant"),
+									eq(table.status, "running"),
+									eq(table.scriptSlug, run.scriptSlug),
+									eq(table.executionUserId, run.userId),
+									eq(table.scriptContentHash, run.scriptContentHash),
+								),
+							),
+					);
+					return rows.length > 0;
+				},
+			);
 			const clearExpiredScriptPins = Effect.fn("ScriptRunRepository.clearExpiredScriptPins")(
 				function* (input: { now: Date; limit: number }) {
 					return yield* session.run((db) => {
@@ -265,7 +298,7 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 			 */
 			/**
 			 * Fails live rows whose run can no longer settle them: an after-hook job that failed for good or
-			 * disappeared, such as one whose last attempt crashed, or a workflow execution that is no longer active.
+			 * disappeared, such as one that crashed the backend repeatedly, or a workflow execution that is no longer active.
 			 */
 			const failOrphaned = Effect.fn("ScriptRunRepository.failOrphaned")(function* (input: {
 				now: Date;
@@ -280,7 +313,7 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 								sql`not exists (select 1 from ${job} where ${job.id} = ${table.id} and ${job.status} <> 'failed')`,
 							),
 							and(
-								eq(table.kind, "workflow"),
+								inArray(table.kind, ["workflow", "assistant"]),
 								sql`not exists (select 1 from ${workflowExecution} where ${workflowExecution.executionId} = ${table.id} and ${workflowExecution.status} = 'active')`,
 							),
 						),
@@ -341,6 +374,7 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 				listByTrigger,
 				deleteExpired,
 				finishWorkflow,
+				isAssistantRunning,
 				clearHistoryPayloads,
 				clearExpiredScriptPins,
 			};

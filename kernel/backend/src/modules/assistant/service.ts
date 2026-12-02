@@ -8,20 +8,23 @@ import {
 	type RenameAssistantConversationBody,
 	type SubmitAssistantTurnBody,
 } from "@ryot-app/contract/modules/assistant/schemas";
+import { ExecuteInput } from "@ryot-app/contract/schema/agent-tool";
 import { AssistantConversationId, AssistantTurnId, UserId } from "@ryot-app/contract/schema/brands";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { DurableDeferred } from "effect/workflow";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { AuthService } from "#modules/accounts/auth/service";
+import { agentExecutionId, agentWriteDecision } from "#modules/agent-tools/execution";
 import { publishAssistantUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
+import { DeferredCompletions } from "#platform/jobs/completion";
 
 import { AssistantRepository } from "./repository";
-import { assistantApproval, AssistantTurnWorkflow } from "./workflow";
+import { assistantApproval, assistantCallKey, AssistantTurnWorkflow } from "./workflow";
 
 export const makeAssistantService = Effect.fn(function* (
 	resolveAccount: (
@@ -38,6 +41,7 @@ export const makeAssistantService = Effect.fn(function* (
 	const session = yield* DatabaseSession;
 	const admission = yield* AccountAdmission.make;
 	const engine = yield* WorkflowEngine;
+	const completions = yield* DeferredCompletions;
 	const entitlements = yield* EntitlementService;
 	const transact = <A, E, R>(userId: UserId, effect: Effect.Effect<A, E, R>) =>
 		session.transaction(
@@ -83,12 +87,30 @@ export const makeAssistantService = Effect.fn(function* (
 			conversationId: AssistantConversationId.make(turn.conversationId),
 		};
 	});
+	// A write of an `execute` call is decided on the call's own execution; any other call, on the turn.
 	const wake = Effect.fn(function* (
 		userId: UserId,
 		turnId: string,
 		toolCallId: string,
 		decision: AssistantApprovalDecision,
 	) {
+		const state = yield* repository.loadTurn(userId, turnId);
+		const stored = state?.calls.find((candidate) => candidate.id === toolCallId);
+		if (stored?.call.kind === "capability") {
+			const { parentId, hostCallIndex } = stored.call;
+			const parent = state?.calls.find((candidate) => candidate.id === parentId);
+			const { code } = yield* Schema.decodeUnknownEffect(ExecuteInput)(
+				parent?.call.kind === "tool" ? parent.call.arguments : null,
+			).pipe(Effect.orDie);
+			const executionId = agentExecutionId(userId, assistantCallKey(turnId, parentId), code);
+			yield* session.transaction(
+				completions.complete(
+					agentWriteDecision(executionId, hostCallIndex),
+					decision === "approve" ? null : "declined",
+				),
+			);
+			return;
+		}
 		const deferred = assistantApproval(toolCallId);
 		const executionId = yield* AssistantTurnWorkflow.executionId({ userId, turnId });
 		yield* DurableDeferred.succeed(deferred, {

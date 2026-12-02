@@ -10,21 +10,19 @@ import {
 	AssistantToolName,
 	type AssistantTurnFailure,
 } from "@ryot-app/contract/modules/assistant/schemas";
+import { ExecuteInput } from "@ryot-app/contract/schema/agent-tool";
 import { AssistantToolCallId, type UserId } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
-import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Context, Effect, Layer, Option, Result, Schema, Stream } from "effect";
 
 import { AuthService } from "#modules/accounts/auth/service";
-import { capabilityPin } from "#modules/agent-tools/catalog";
-import { changeDeclined, type WriteGate, type WriteRequest } from "#modules/agent-tools/execute";
+import { agentToolOutput, type AgentWrite } from "#modules/agent-tools/execution";
 import { AgentToolsService } from "#modules/agent-tools/service";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { publishAssistantUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
-import { AgentRunSuspended } from "#modules/scripts/agent/service";
 import { DatabaseSession } from "#platform/db/session";
 import { MessageRegistry } from "#platform/messages";
 import { truncateJsonResult } from "#platform/tool-result";
@@ -52,6 +50,7 @@ import {
 	assistantProviderPrompt,
 } from "./provider-model";
 import { AssistantRepository } from "./repository";
+import { assistantCallKey } from "./workflow";
 
 export const AssistantRound = Schema.Struct({
 	continued: Schema.Boolean,
@@ -122,6 +121,9 @@ const summaryRequest =
 	"Summarize the conversation above under these headings: Goal, Facts and data found, Work done, Open work, User instructions. Use short bullet points.";
 const OUTPUT_MARGIN_TOKENS = 1_000;
 const MIN_OUTPUT_TOKENS = 1_024;
+const executeOutput = (result: AgentToolResult) => agentToolOutput(result, PRODUCER_OUTPUT_BYTES);
+const writeId = (parentId: string, index: number) =>
+	AssistantToolCallId.make(`${parentId}:write:${index}`);
 const terminalStatuses = new Set(["failed", "completed", "interrupted"]);
 const textId = (turnId: string, round: number) => `${turnId}:round:${round}:text`;
 const continuationId = (turnId: string, round: number) => `${turnId}:round:${round}:continue`;
@@ -142,7 +144,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 	readonly providers: Pick<AssistantProviderConfiguration["Service"], "effective">;
 	readonly tools: Pick<
 		AgentToolsService["Service"],
-		"listTrusted" | "callTrusted" | "validateTrusted"
+		"listTrusted" | "callTrusted" | "prepareTrusted" | "validateTrusted"
 	>;
 	readonly checkAccount: (
 		userId: UserId,
@@ -543,78 +545,69 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		}
 		return call.decision ?? (call.result === null ? null : "approve");
 	});
-	const gate = (payload: AssistantTurnPayload, parentId: AssistantToolCallId): WriteGate => {
-		const childId = (index: number) => AssistantToolCallId.make(`${parentId}:write:${index}`);
-		const settle = (index: number, value: JsonValue) =>
-			latest(payload, (turn) =>
-				write(
+	/** Records a write of an `execute` call for the user's decision, or answers with the decision made. */
+	const requestWrite = Effect.fn("AssistantTurnRuntime.requestWrite")(function* (
+		owner: { readonly userId: UserId; readonly turnId: string; readonly callId: string },
+		pending: AgentWrite,
+	) {
+		const payload = { userId: owner.userId, turnId: owner.turnId };
+		const state = yield* load(payload);
+		if (terminalStatuses.has(state.turn.status)) {
+			return "decline" as const;
+		}
+		const id = writeId(owner.callId, pending.index);
+		const child = state.calls.find((candidate) => candidate.id === id);
+		if (child) {
+			return child.decision;
+		}
+		yield* latest(payload, (turn) =>
+			write(
+				payload.userId,
+				repository.recordCapabilityCall(
 					payload.userId,
-					repository.settleCapabilityCall(
-						payload.userId,
-						turn.conversationId,
-						payload.turnId,
-						turn.revision,
-						childId(index),
-						truncateJsonResult(value),
-					),
+					turn.conversationId,
+					payload.turnId,
+					turn.revision,
+					{
+						id,
+						kind: "capability",
+						requiresApproval: true,
+						arguments: pending.input,
+						hostCallIndex: pending.index,
+						capability: pending.capability,
+						parentId: AssistantToolCallId.make(owner.callId),
+					},
 				),
-			);
-		const authorize = (request: WriteRequest) =>
-			Effect.gen(function* () {
-				const state = yield* load(payload).pipe(Effect.orDie);
-				const child = state.calls.find((candidate) => candidate.id === childId(request.index));
-				if (!child) {
-					yield* latest(payload, (turn) =>
-						write(
-							payload.userId,
-							repository.recordCapabilityCall(
-								payload.userId,
-								turn.conversationId,
-								payload.turnId,
-								turn.revision,
-								{
-									parentId,
-									kind: "capability",
-									requiresApproval: true,
-									arguments: request.input,
-									id: childId(request.index),
-									hostCallIndex: request.index,
-									capability: request.capability,
-								},
-							),
-						),
-					).pipe(Effect.orDie);
-					return yield* new AgentRunSuspended();
-				}
-				if (child.decision === null) {
-					return yield* new AgentRunSuspended();
-				}
-				if (child.call.kind !== "capability" || child.decision === "decline") {
-					if (child.result === null) {
-						yield* settle(request.index, { declined: true }).pipe(Effect.orDie);
-					}
-					return { approved: false, reason: changeDeclined } as const;
-				}
-				if (capabilityPin(child.call.capability) !== capabilityPin(request.capability)) {
-					if (child.result === null) {
-						yield* settle(request.index, { error: "capability-changed" }).pipe(Effect.orDie);
-					}
-					return {
-						approved: false,
-						reason: kernelMessage("error.agent-tools.capability-changed"),
-					} as const;
-				}
-				return { approved: true } as const;
-			});
-		return {
-			authorize,
-			settle: (request, outcome) =>
-				settle(
-					request.index,
-					outcome.state === "success" ? outcome.value : { error: outcome.message },
-				).pipe(Effect.orDie),
-		};
-	};
+			),
+		);
+		return null;
+	});
+	/** Stores a decided write's outcome on its capability call, once. */
+	const settleWrite = Effect.fn("AssistantTurnRuntime.settleWrite")(function* (
+		owner: { readonly userId: UserId; readonly turnId: string; readonly callId: string },
+		index: number,
+		outcome: JsonValue,
+	) {
+		const payload = { userId: owner.userId, turnId: owner.turnId };
+		const id = writeId(owner.callId, index);
+		const child = (yield* load(payload)).calls.find((candidate) => candidate.id === id);
+		if (child?.result !== null || child.decision === null) {
+			return;
+		}
+		yield* latest(payload, (turn) =>
+			write(
+				payload.userId,
+				repository.settleCapabilityCall(
+					payload.userId,
+					turn.conversationId,
+					payload.turnId,
+					turn.revision,
+					id,
+					truncateJsonResult(outcome),
+				),
+			),
+		);
+	});
 	const readResult = Effect.fn("AssistantTurnRuntime.readResult")(function* (
 		payload: AssistantTurnPayload,
 		conversationId: string,
@@ -673,40 +666,39 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 			});
 		} else {
 			const input = {
+				confirm: null,
 				name: call.tool,
 				arguments: call.arguments,
-				confirm: gate(payload, call.id),
 				byteBudget: PRODUCER_OUTPUT_BYTES,
-				idempotencyKey: `assistant:${payload.turnId}:${call.id}`,
+				idempotencyKey: assistantCallKey(payload.turnId, call.id),
 			};
 			const outcome = yield* Effect.gen(function* () {
 				const validated = yield* tools.validateTrusted(payload.userId, input);
 				if (validated.requiresApproval !== call.requiresApproval) {
-					return {
-						state: "completed" as const,
-						result: toolFailure({ message: "The tool's approval requirement changed" }),
-					};
+					return { result: toolFailure({ message: "The tool's approval requirement changed" }) };
+				}
+				// Model-written code runs as a child workflow of the turn, which records its result.
+				if (call.tool === "execute") {
+					const { code } = yield* Schema.decodeUnknownEffect(ExecuteInput)(call.arguments);
+					const prepared = yield* tools.prepareTrusted(payload.userId, code, input.idempotencyKey, {
+						callId: call.id,
+						_tag: "assistant",
+						turnId: payload.turnId,
+					});
+					return prepared._tag === "start"
+						? { execution: { payload: prepared.payload, executionId: prepared.executionId } }
+						: { result: executeOutput(prepared.result) };
 				}
 				return yield* tools.callTrusted(payload.userId, input);
 			}).pipe(
 				Effect.catch((error) =>
 					Effect.map(messageRegistry.errorForModel(error), (message) => ({
-						state: "completed" as const,
 						result: toolFailure({ message }),
 					})),
 				),
 			);
-			if (outcome.state === "suspended") {
-				const pending = (yield* load(payload)).calls.find(
-					(candidate) =>
-						candidate.call.kind === "capability" &&
-						candidate.call.parentId === call.id &&
-						candidate.result === null,
-				);
-				if (!pending) {
-					return yield* Effect.die("Suspended execution has no pending write");
-				}
-				return pending.call.id;
+			if ("execution" in outcome) {
+				return outcome.execution;
 			}
 			({ result, output } = retainToolResult(outcome.result, call.id));
 			if ("preview" in outcome) {
@@ -729,6 +721,29 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 			),
 		);
 		return null;
+	});
+	/** Records the result of an `execute` call's child execution. */
+	const recordExecution = Effect.fn("AssistantTurnRuntime.recordExecution")(function* (
+		payload: AssistantTurnPayload,
+		callId: string,
+		executed: AgentToolResult,
+	) {
+		const { result, output } = retainToolResult(executeOutput(executed), callId);
+		yield* latest(payload, (turn) =>
+			write(
+				payload.userId,
+				repository.recordResult(
+					payload.userId,
+					turn.conversationId,
+					payload.turnId,
+					turn.revision,
+					callId,
+					result,
+					[],
+					output,
+				),
+			),
+		);
 	});
 	const finish = Effect.fn("AssistantTurnRuntime.finish")(function* (
 		payload: AssistantTurnPayload,
@@ -764,7 +779,17 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		}
 		return true;
 	});
-	return { finish, generate, decision, dispatch, isActive, recordRound };
+	return {
+		finish,
+		generate,
+		decision,
+		dispatch,
+		isActive,
+		recordRound,
+		settleWrite,
+		requestWrite,
+		recordExecution,
+	};
 });
 
 export class AssistantTurnRuntime extends Context.Service<AssistantTurnRuntime>()(
