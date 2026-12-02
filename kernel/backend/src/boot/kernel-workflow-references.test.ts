@@ -24,7 +24,7 @@ import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Layer, Ref, Schema } from "effect";
+import { Context, Effect, Exit, Layer, Ref, Schema } from "effect";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
@@ -259,6 +259,8 @@ const recordingEngineLayer = (
 				Layer.succeed(
 					WorkflowEngine,
 					makeWorkflowActivityEngine(parentInstance, {
+						// Every awaited job has settled.
+						deferredResult: () => Effect.succeedSome(Exit.void),
 						execute: (workflow, options) =>
 							Ref.updateAndGet(dispatches, (all) => [...all, options]).pipe(
 								Effect.flatMap((all) => respond(workflow, options, all.length)),

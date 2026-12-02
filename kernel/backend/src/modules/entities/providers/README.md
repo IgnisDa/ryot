@@ -31,8 +31,8 @@ lower priority: a bulk import is not waiting on a screen.
 - A finished import stores its entity or failure for seven days. The result endpoint reads the job
   row while it exists, then the stored outcome. Queued and running results wait for a notification or
   up to 20 seconds, then read again.
-- A workflow waiting on an import queues the job once from an activity and then reads its state in
-  durable steps, so the workflow holds no worker while the import runs.
+- A workflow waiting on an import queues the job with `awaitJob` and suspends. The job completes the
+  workflow's deferred when it settles, and the workflow then reads the stored outcome.
 
 ## Population
 
