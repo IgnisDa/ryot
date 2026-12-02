@@ -91,6 +91,9 @@ importing user. A stored marker keeps a retried attempt from creating it again. 
 event fails the import at the `entry-event` stage; the imported entity stays. `POST /entities/populate` requests `base` for background and `full` for
 interactive entities (see the [entity interest README](../../../../../client/src/modules/entity-watches/README.md)). The kernel
 provider-population reference, through which plugin workflows refresh entities, and explicit enrichment commands request `full`.
+That reference waits with `awaitJob` on an `entity-population-wait` job, which admits the request and
+settles once the request does, whatever its outcome; the workflow then reads the outcome. The
+`entity-import` job waits for its population the same way, in its own attempt.
 Relationship lifecycle hooks of an imported entity (such as plugin association
 notifications) therefore run when the entity is first opened in the foreground or refreshed by a
 plugin workflow, not at import time.

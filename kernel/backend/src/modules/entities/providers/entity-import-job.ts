@@ -1,4 +1,4 @@
-import { toSandboxRunError, unknownToMessage } from "@ryot-app/contract/errors";
+import { unknownToMessage } from "@ryot-app/contract/errors";
 import { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
 import type { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
 import { and, eq } from "drizzle-orm";
@@ -27,8 +27,7 @@ import { makeActivity } from "#platform/workflow/scope";
 import { job } from "#schema/tables/jobs";
 
 import { EntityImportWorkflowOperations } from "./operations-workflow";
-import { admitPopulation } from "./population-admission";
-import { readEntityPopulation } from "./population-await";
+import { awaitPopulationRequest } from "./population-await";
 import { ProviderEntityImportWorkflowPayload } from "./schemas";
 
 const EntityImportStage = Schema.Literals([
@@ -161,32 +160,18 @@ const recordEntryEvent = Effect.fnUntraced(function* (
 	return yield* Effect.void;
 });
 
-const awaitPopulation = Effect.fnUntraced(function* (payload: ProviderEntityImportWorkflowPayload) {
-	const session = yield* DatabaseSession;
-	const requestId = `${payload.executionId}-provider-population`;
-	yield* session
-		.transaction(
-			admitPopulation({
-				level: "base",
-				mode: "ensure",
-				executionId: requestId,
-				command: payload.command,
-				pluginId: payload.pluginId,
-				providerId: payload.providerId,
-				externalId: payload.externalId,
-				entityScope: payload.entityScope,
-				entitySchemaSlug: payload.entitySchemaSlug,
-			}),
-		)
-		.pipe(Effect.mapError((error) => toSandboxRunError(error, "infrastructure")));
-	for (let observation = 0; ; observation += 1) {
-		const entity = yield* readEntityPopulation(requestId);
-		if (entity !== null) {
-			return entity;
-		}
-		yield* Effect.sleep(Duration.millis(Math.min(100 * 2 ** observation, 2_000)));
-	}
-});
+const awaitPopulation = (payload: ProviderEntityImportWorkflowPayload) =>
+	awaitPopulationRequest({
+		level: "base",
+		mode: "ensure",
+		command: payload.command,
+		pluginId: payload.pluginId,
+		providerId: payload.providerId,
+		externalId: payload.externalId,
+		entityScope: payload.entityScope,
+		entitySchemaSlug: payload.entitySchemaSlug,
+		executionId: `${payload.executionId}-provider-population`,
+	});
 
 const runImportPhases = Effect.fnUntraced(function* (
 	payload: ProviderEntityImportWorkflowPayload,
