@@ -9,10 +9,38 @@ range, and measure only what is missing.
 
 ### #1887 (`perf-follow-up`, open)
 
-- **Its host campaign is the baseline to use.** It measures `2d9c99a141` against `b1138f43d6` on the
-  measurement host, with `ultra-rewrite` as the baseline, including fold-drain time and sandbox memory.
-  At the time of writing the PR body still lists it as to do. If it has landed, take its numbers as the
-  phase 0 host baseline; if not, run it as specified there. Neither commit includes #1888 or #1889.
+- **Host campaign, finished 2 Dec.** Both sides were restored from the same dump and migrated by the
+  legacy migration on the measurement host: `b1138f43d6` (`ultra-rewrite`) before, `2d9c99a141` after.
+  No guard stops. The after side ran on a quieter host (the demo app was stopped; other tenants used
+  0.29–0.36 cores), so its read times look somewhat better than they would under equal load.
+
+  | Metric                                    | Before                   | After                  |
+  | ----------------------------------------- | -----------------------: | ---------------------: |
+  | Migration until the app is serving        | 3,853 s                  | 3,743 s                |
+  | Fold drain                                | 233.5 min                | 75.4 min               |
+  | Host calls per fold attempt               | 60.7                     | 5.6                    |
+  | App CPU-seconds per fold job              | 4.39                     | 1.45                   |
+  | Database time per cron run, settled host  | 749 ms                   | 228 ms                 |
+  | Continue / backlog (shows), p50           | 838 / 707 ms             | 180 / 149 ms           |
+  | Analytics summary / trend / ranking, p50  | 5,964 / 1,840 / 1,345 ms | 944 / 326 / 222 ms     |
+  | Plugin catalog payload                    | 567 KB                   | 1.1 KB                 |
+  | Page load                                 | 6.4 s                    | 2.1 s                  |
+  | Library check probe, total                | 1,003 s                  | 836 s                  |
+  | Owner / median-user write probe, total    | 510 / 462 s              | 493 / 410 s            |
+
+  - Writes are unchanged at equal load (within ±7%), with no refusals.
+  - Sandbox memory at the default 1,024 MiB budget: sandbox RSS peaked at 131 MiB and the app container
+    at 893 MiB, with no OOM. Host available memory bottomed at 472 MiB, 0.9–1.8 GiB into swap.
+  - Still above the 250 ms p50 target: upcoming, show detail, the people, show and movie lists,
+    analytics summary and hours, the fitness reads, and activity.
+  - Paged "View all" reads cost 16–20 ms more for small or empty media types and about 115 ms more
+    for manga and anime.
+  - Failures on the after side: one `ScriptExecutionWorkflow` (cause unknown) and 420 failed
+    asset-sync attempts against 145 before. Asset sync was still catching up on both sides when
+    measurement stopped, so the asset-sync count is not a baseline.
+  - The campaign does not cover the commits after `2d9c99a141`: #1888, #1889, `7eee46be53` (fold
+    revision replay) and `458a93e5f2` (`user-data-limits`: lists page through every row). See
+    [Where to measure](#where-to-measure).
 - **Local measurements** (seeded laptop databases; direction only, the host runs reads 3–5× and writes
   5–6× slower):
 
@@ -28,7 +56,8 @@ range, and measure only what is missing.
   | Writes                      | 0.6–1.8 s                                             | Code cache saves about 2–4 ms per sandbox run                                |
 
 - Item 5b (background runs borrowing idle interactive capacity) was not implemented: no throughput gain
-  at the default two workers. Phase 1's admission rule replaces that question.
+  at the default two workers, and the campaign showed a second sandbox lane can't fit a 2 GiB app
+  container. Phase 1's admission rule replaces that question.
 
 ### #1889 (`migration-speed`, merged into `perf-follow-up`)
 
@@ -77,20 +106,38 @@ Other tenants used 0.9–1.1 cores during the `cf9610b664` probes, so SQL time i
 slower than the local clone, about 2.7 sandbox runs and 760 ms of sandbox time per write, and the
 four-user concurrency run).
 
+## Where to measure
+
+- **Measurement host: every number that counts.** The real V1 dumps live only there, and its two
+  shared cores are what the 250 ms target is about. Access is in thread
+  `34da0f1c-d086-4c85-8c7b-ddef7bae9c71`. Build images locally for linux/amd64, never on the host;
+  touch only the measurement containers. The demo app and its database run on the same host: stop
+  them only with the user's approval, start them again when done, and record in `baseline.md` whether
+  they ran, since the #1887 campaign shows that changes read times.
+- **Rerun the campaign's probes at the phase's starting commit.** The commits listed above change
+  migration, fold scheduling and list reads, so the campaign's after side is not the starting point.
+  Use its numbers to check that the rerun is in the same range, and explain any large gap.
+- **Local Docker clone (2 CPU / 4 GB): direction only.** Use it for the size count, for checking that
+  a new probe works before taking it to the host, and for quick checks during a phase. Never use it as
+  the number a phase is compared against. Follow the performance doc's load rule: one heavy job at a
+  time, after checking `uptime`.
+
 ## Baseline
 
 Record these at the phase's starting commit and keep them in this directory as `baseline.md`. Take
-host numbers from #1887's campaign where it covers them:
+host numbers from the measurement host, as described in [Where to measure](#where-to-measure):
 
 - **Size.** Lines per category and area, using the same method as the README's table:
   `git ls-files -z | xargs -0 wc -l`, then classify paths. Tests are `.test.`, `.spec.`,
   `test-support`, `testing` and `e2e/`; drizzle `snapshot.json`, non-English message catalogs, lockfiles
   and markdown are counted separately.
-- **Performance**, on the local 2 CPU / 4 GB clone and the measurement host, same datasets as the
-  performance doc:
+- **Performance**, on the measurement host, same datasets as the performance doc. The first three
+  probes and the fold drain repeat the #1887 campaign; the rest are new:
   - `e2e/src/api/perf/library-check.test.ts` (reads);
   - `e2e/src/api/perf/warm-writes.test.ts` (writes), including the multi-user run;
   - `e2e/src/api/perf/flow-probes.test.ts`;
+  - fold drain time after migration, host calls per fold attempt, and sandbox and app container peak
+    memory;
   - sandbox runs per write and `reserveRun` wait percentiles;
   - import throughput for one large import of each source family (generic plugin source and `data-json`);
   - backup export and restore time and peak memory
