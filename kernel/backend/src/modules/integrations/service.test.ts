@@ -41,13 +41,10 @@ import { ImportsService } from "#modules/imports/service";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
 import { OAuthConnectionsService } from "#modules/oauth-connections/service";
 import {
-	IntegrationProviderCatalog,
-	type RegisteredIntegrationProvider,
-} from "#modules/plugins/catalog/integration-providers";
-import {
 	IngestionReadinessError,
 	IngestionReadinessService,
 } from "#modules/plugins/catalog/readiness-service";
+import { type IntegrationSource, SourceCatalog } from "#modules/plugins/catalog/sources";
 import type { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { JobQueue } from "#platform/jobs/queue";
@@ -95,7 +92,7 @@ const systemPlugin = (pluginSlug: string) =>
 			pluginConfigRevisionId: null,
 			pluginRevisionId: `${pluginSlug}-revision-id`,
 		},
-	}) satisfies Partial<RegisteredIntegrationProvider>;
+	}) satisfies Partial<IntegrationSource>;
 
 const integrationsServiceLayer = IntegrationsService.layer;
 
@@ -155,7 +152,7 @@ class FakeIntegrationDependencies extends Context.Service<
 >()("@ryot-app/kernel-backend/modules/integrations/service.test/FakeIntegrationDependencies") {}
 
 const mockRepository = Layer.mock(IntegrationsRepository);
-const mockCatalog = Layer.mock(IntegrationProviderCatalog);
+const mockCatalog = Layer.mock(SourceCatalog);
 const mockImports = Layer.mock(ImportsService);
 const mockOAuthConnections = Layer.mock(OAuthConnectionsService);
 const mockReadiness = Layer.mock(IngestionReadinessService);
@@ -242,8 +239,8 @@ const makeServiceLayer = (options: {
 
 describe("update", () => {
 	const muProvider = {
-		lot: "yank",
 		entitlement: null,
+		capability: "sync",
 		...systemPlugin("example"),
 		slug: "mu",
 		scriptSlug: "integration.mu",
@@ -273,7 +270,7 @@ describe("update", () => {
 				},
 			},
 		},
-	} satisfies RegisteredIntegrationProvider;
+	} satisfies IntegrationSource;
 	const muIntegration = makeIntegration({
 		lot: "yank",
 		provider: "mu",
@@ -286,9 +283,8 @@ describe("update", () => {
 			stored: muIntegration,
 			dependencies: ({ stored }) => ({
 				catalog: {
-					findForUser: () => Effect.succeed(muProvider),
-					findOwnedForUser: () => Effect.succeed(muProvider),
-					resolveOwnedForUser: () => Effect.succeed({ script: null, provider: muProvider }),
+					resolveIntegration: () => Effect.succeed({ script: null, source: muProvider }),
+					resolveOwnedIntegration: () => Effect.succeed({ script: null, source: muProvider }),
 				},
 				repository: {
 					getClientForUser: () => Effect.die("write must not read client detail"),
@@ -330,23 +326,22 @@ describe("update", () => {
 		pluginInstallationId: "original-owner-installation-id",
 	});
 	const replacementProvider = {
-		lot: "yank",
 		entitlement: null,
+		capability: "sync",
 		slug: "shared-provider",
 		settingsSchema: { fields: {} },
 		name: { key: "test.replacement", namespace: "example-plugin" },
 		...systemPlugin("replacement-owner"),
 		scriptSlug: "replacement.integration",
 		description: { namespace: "example-plugin", key: "test.replacement-provider" },
-	} satisfies RegisteredIntegrationProvider;
+	} satisfies IntegrationSource;
 
 	layer(
 		makeServiceLayer({
 			dependencies: ({ record }) => ({
 				catalog: {
-					findOwnedForUser: () => Effect.succeed(null),
-					resolveOwnedForUser: () => Effect.succeed(null),
-					findForUser: () => Effect.succeed(replacementProvider),
+					resolveOwnedIntegration: () => Effect.succeed(null),
+					resolveIntegration: () => Effect.succeed({ script: null, source: replacementProvider }),
 				},
 				repository: {
 					getForUser: () => Effect.succeed(sharedProviderIntegration),
@@ -377,15 +372,15 @@ describe("update", () => {
 	});
 
 	const proSinkProvider = {
-		lot: "sink",
 		slug: "pro-sink",
 		entitlement: "pro",
+		capability: "webhook",
 		name: { key: "test.pro-sink", namespace: "example-plugin" },
 		...systemPlugin("example"),
 		settingsSchema: { fields: {} },
 		scriptSlug: "integration.pro-sink",
 		description: { namespace: "example-plugin", key: "test.pro-gated-sink-provider" },
-	} satisfies RegisteredIntegrationProvider;
+	} satisfies IntegrationSource;
 	const proSinkIntegration = makeIntegration({
 		lot: "sink",
 		provider: "pro-sink",
@@ -401,9 +396,8 @@ describe("update", () => {
 					updateForUser: () => Effect.die("update should not be reached"),
 				},
 				catalog: {
-					findForUser: () => Effect.succeed(proSinkProvider),
-					findOwnedForUser: () => Effect.succeed(proSinkProvider),
-					resolveOwnedForUser: () => Effect.succeed({ script: null, provider: proSinkProvider }),
+					resolveIntegration: () => Effect.succeed({ script: null, source: proSinkProvider }),
+					resolveOwnedIntegration: () => Effect.succeed({ script: null, source: proSinkProvider }),
 				},
 			}),
 		}),
@@ -426,9 +420,9 @@ describe("update", () => {
 
 describe("create", () => {
 	const pushProvider = {
-		lot: "push",
 		scriptSlug: null,
 		entitlement: null,
+		capability: "push",
 		slug: "example-push",
 		name: { key: "test.push", namespace: "example-plugin" },
 		...systemPlugin("example"),
@@ -436,12 +430,14 @@ describe("create", () => {
 		settingsSchema: {
 			fields: { token: { secret: true, type: "string", label: "Token", description: "API token" } },
 		},
-	} satisfies RegisteredIntegrationProvider;
+	} satisfies IntegrationSource;
 
 	layer(
 		makeServiceLayer({
 			dependencies: ({ record }) => ({
-				catalog: { findForUser: () => Effect.succeed(pushProvider) },
+				catalog: {
+					resolveIntegration: () => Effect.succeed({ script: null, source: pushProvider }),
+				},
 				repository: {
 					getClientForUser: () => Effect.die("write must not read client detail"),
 					createForUser: (input) =>
@@ -472,8 +468,10 @@ describe("create", () => {
 	layer(
 		makeServiceLayer({
 			dependencies: () => ({
-				catalog: { findForUser: () => Effect.succeed(pushProvider) },
 				repository: { createForUser: () => Effect.die("create should not be reached") },
+				catalog: {
+					resolveIntegration: () => Effect.succeed({ script: null, source: pushProvider }),
+				},
 			}),
 		}),
 	)((test) => {
@@ -500,15 +498,15 @@ describe("create", () => {
 	});
 
 	const proSinkProvider = {
-		lot: "sink",
 		slug: "pro-sink",
 		entitlement: "pro",
+		capability: "webhook",
 		name: { key: "test.pro-sink", namespace: "example-plugin" },
 		...systemPlugin("example"),
 		settingsSchema: { fields: {} },
 		scriptSlug: "integration.pro-sink",
 		description: { namespace: "example-plugin", key: "test.pro-gated-sink-provider" },
-	} satisfies RegisteredIntegrationProvider;
+	} satisfies IntegrationSource;
 
 	layer(
 		makeServiceLayer({
@@ -516,9 +514,8 @@ describe("create", () => {
 			dependencies: () => ({
 				repository: { createForUser: () => Effect.die("create should not be reached") },
 				catalog: {
-					findForUser: () => Effect.succeed(proSinkProvider),
-					findOwnedForUser: () => Effect.succeed(proSinkProvider),
-					resolveOwnedForUser: () => Effect.succeed({ script: null, provider: proSinkProvider }),
+					resolveIntegration: () => Effect.succeed({ script: null, source: proSinkProvider }),
+					resolveOwnedIntegration: () => Effect.succeed({ script: null, source: proSinkProvider }),
 				},
 			}),
 		}),
@@ -544,10 +541,9 @@ describe("create", () => {
 
 describe("installation availability", () => {
 	const unavailableCatalog = {
-		findForUser: () => Effect.succeed(null),
-		findOwnedForUser: () => Effect.succeed(null),
-		listResolvedForUser: () => Effect.succeed([]),
-		resolveOwnedForUser: () => Effect.succeed(null),
+		listIntegrations: () => Effect.succeed([]),
+		resolveIntegration: () => Effect.succeed(null),
+		resolveOwnedIntegration: () => Effect.succeed(null),
 	};
 	const sinkIntegration = makeIntegration({
 		lot: "sink",
@@ -619,11 +615,11 @@ describe("prepareYankRuns", () => {
 		provider: "theta",
 		pluginInstallationId: "example-installation-id",
 	});
-	const registeredYank: RegisteredIntegrationProvider = {
+	const registeredYank: IntegrationSource = {
 		...systemPlugin("example"),
-		lot: "yank",
 		slug: "theta",
 		entitlement: null,
+		capability: "sync",
 		scriptSlug: "theta-sync",
 		settingsSchema: { fields: {} },
 		name: { key: "test.theta", namespace: "example-plugin" },
@@ -634,7 +630,7 @@ describe("prepareYankRuns", () => {
 		makeServiceLayer({
 			dependencies: ({ record }) => ({
 				catalog: {
-					listResolvedForUser: () => Effect.succeed([{ script: null, provider: registeredYank }]),
+					listIntegrations: () => Effect.succeed([{ script: null, source: registeredYank }]),
 				},
 				repository: {
 					getUserDisableIntegrations: () => Effect.succeed(false),
@@ -655,7 +651,7 @@ describe("prepareYankRuns", () => {
 									? Effect.fail(new IngestionReadinessError({ message: "Operation unavailable" }))
 									: Effect.succeed({
 											script: null,
-											provider: registeredYank,
+											source: registeredYank,
 											pins: {
 												pluginConfigRevisionId: null,
 												pluginRevisionId: "example-revision-id",
@@ -721,7 +717,7 @@ describe("prepareYankRuns", () => {
 								userId: yankIntegration.userId,
 								integrationId: yankIntegration.id,
 								installationId: "example-installation-id",
-								resolved: { script: null, provider: registeredYank },
+								resolved: { script: null, source: registeredYank },
 							},
 						})),
 					);
@@ -837,16 +833,19 @@ describe("handleWebhook", () => {
 						),
 				},
 				catalog: {
-					findOwnedForUser: () =>
+					resolveOwnedIntegration: () =>
 						Effect.succeed({
-							...systemPlugin("example"),
-							lot: "sink",
-							entitlement: null,
-							slug: "example-sink",
-							scriptSlug: "example-webhook",
-							settingsSchema: { fields: {} },
-							name: { key: "test.example-sink", namespace: "example-plugin" },
-							description: { key: "test.example-sink", namespace: "example-plugin" },
+							script: null,
+							source: {
+								...systemPlugin("example"),
+								entitlement: null,
+								slug: "example-sink",
+								capability: "webhook",
+								scriptSlug: "example-webhook",
+								settingsSchema: { fields: {} },
+								name: { key: "test.example-sink", namespace: "example-plugin" },
+								description: { key: "test.example-sink", namespace: "example-plugin" },
+							},
 						}),
 				},
 			}),
@@ -968,11 +967,11 @@ describe("handleWebhook", () => {
 		provider: "sample-sink",
 		pluginInstallationId: "example-installation-id",
 	});
-	const sinkProvider: RegisteredIntegrationProvider = {
+	const sinkProvider: IntegrationSource = {
 		...systemPlugin("example"),
-		lot: "sink",
 		entitlement: null,
 		slug: "sample-sink",
+		capability: "webhook",
 		settingsSchema: { fields: {} },
 		scriptSlug: "sample-sink-webhook",
 		name: { key: "test.sample-sink", namespace: "example-plugin" },
@@ -990,17 +989,20 @@ describe("handleWebhook", () => {
 				entitlements: code === "entitlement-required" ? [] : ["pro"],
 				dependencies: () => ({
 					engine: { execute: () => Effect.die("Rejected deliveries must not dispatch") },
-					catalog: {
-						findOwnedForUser: () =>
-							Effect.succeed({
-								...sinkProvider,
-								entitlement: code === "entitlement-required" ? "pro" : null,
-							}),
-					},
 					repository: {
 						getUserDisableIntegrations: () => Effect.succeed(code === "integrations-disabled"),
 						getByWebhookToken: () =>
 							Effect.succeed({ ...sinkIntegration, isDisabled: code === "integration-disabled" }),
+					},
+					catalog: {
+						resolveOwnedIntegration: () =>
+							Effect.succeed({
+								script: null,
+								source: {
+									...sinkProvider,
+									entitlement: code === "entitlement-required" ? "pro" : null,
+								},
+							}),
 					},
 				}),
 			}),
@@ -1027,8 +1029,10 @@ describe("handleWebhook", () => {
 	layer(
 		makeServiceLayer({
 			dependencies: ({ record }) => ({
-				catalog: { findOwnedForUser: () => Effect.succeed(sinkProvider) },
 				engine: { execute: (_workflow, options) => Effect.succeed(options.executionId) },
+				catalog: {
+					resolveOwnedIntegration: () => Effect.succeed({ script: null, source: sinkProvider }),
+				},
 				repository: {
 					getUserDisableIntegrations: () => Effect.succeed(false),
 					getByWebhookToken: () => Effect.succeed(sinkIntegration),
@@ -1066,11 +1070,11 @@ describe("handleWebhook", () => {
 		provider: "lambda_sink",
 		pluginInstallationId: "example-installation-id",
 	});
-	const lambdaSink: RegisteredIntegrationProvider = {
+	const lambdaSink: IntegrationSource = {
 		...systemPlugin("example"),
-		lot: "sink",
 		entitlement: null,
 		slug: "lambda_sink",
+		capability: "webhook",
 		scriptSlug: "lambda-webhook",
 		settingsSchema: { fields: {} },
 		name: { key: "test.lambda-sink", namespace: "example-plugin" },
@@ -1083,8 +1087,10 @@ describe("handleWebhook", () => {
 	layer(
 		makeServiceLayer({
 			dependencies: ({ record }) => ({
-				catalog: { findOwnedForUser: () => Effect.succeed(lambdaSink) },
 				imports: { createIntegrationRun: () => Effect.succeed(makeRun("completed")) },
+				catalog: {
+					resolveOwnedIntegration: () => Effect.succeed({ script: null, source: lambdaSink }),
+				},
 				engine: {
 					execute: (_workflow, options) =>
 						record("execute", options).pipe(Effect.as(options.executionId)),
@@ -1135,9 +1141,8 @@ describe("syncAll", () => {
 			entitlements: [],
 			dependencies: () => ({
 				catalog: {
-					findForUser: () => Effect.succeed(null),
-					findOwnedForUser: () => Effect.succeed(null),
-					resolveOwnedForUser: () => Effect.succeed(null),
+					resolveIntegration: () => Effect.succeed(null),
+					resolveOwnedIntegration: () => Effect.succeed(null),
 				},
 			}),
 		}),
@@ -1166,15 +1171,15 @@ describe("syncAll", () => {
 
 describe("managed asset settings", () => {
 	const assetProvider = {
-		lot: "push",
 		scriptSlug: null,
 		entitlement: null,
+		capability: "push",
 		slug: "asset-push",
 		name: { key: "test.asset-push", namespace: "example-plugin" },
 		...systemPlugin("example"),
 		settingsSchema: { fields: { image: managedAssetProperty } },
 		description: { namespace: "example-plugin", key: "test.provider-with-an-asset-setting" },
-	} satisfies RegisteredIntegrationProvider;
+	} satisfies IntegrationSource;
 	const assetIntegration = makeIntegration({
 		lot: "push",
 		userId: user.id,
@@ -1189,8 +1194,8 @@ describe("managed asset settings", () => {
 				database: isolatedDatabaseLayer("integration_asset_settings"),
 				dependencies: ({ stored }) => ({
 					catalog: {
-						findForUser: () => Effect.succeed(assetProvider),
-						findOwnedForUser: () => Effect.succeed(assetProvider),
+						resolveIntegration: () => Effect.succeed({ script: null, source: assetProvider }),
+						resolveOwnedIntegration: () => Effect.succeed({ script: null, source: assetProvider }),
 					},
 					repository: {
 						createForUser: () => Effect.die("create must not be reached"),

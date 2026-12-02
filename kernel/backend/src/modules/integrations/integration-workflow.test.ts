@@ -33,7 +33,7 @@ import {
 } from "#modules/imports/integration-ingestion";
 import { ImportsRepository } from "#modules/imports/repository";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
-import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
+import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { ActivityBody } from "#platform/workflow/scope";
 import { makeWorkflowEngine, workflowAccountsTestLayer } from "#testing/effect";
@@ -80,7 +80,7 @@ const rootCase = (
 		const dependencies = Layer.mergeAll(
 			unusedDataImportServices,
 			Layer.mock(DefinitionRepository)({}),
-			Layer.mock(IntegrationProviderCatalog)({ findName: () => Effect.succeed(null) }),
+			Layer.mock(SourceCatalog)({ findIntegrationName: () => Effect.succeed(null) }),
 			Layer.mock(IngestionCaptures)({}),
 			mutationAdmissionTestLayer,
 			workflowAccountsTestLayer,

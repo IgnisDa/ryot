@@ -13,11 +13,8 @@ import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
-import {
-	ImportSourceCatalog,
-	type RegisteredImportSource,
-} from "#modules/plugins/catalog/import-sources";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
+import { SourceCatalog, type UploadSource } from "#modules/plugins/catalog/sources";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { DownloadTickets } from "#platform/storage/download-tickets";
 import { makeWorkflowEngine } from "#testing/effect";
@@ -52,8 +49,9 @@ const user: CurrentUserValue = {
 		disableIntegrations: false,
 	},
 };
-const source: RegisteredImportSource = {
+const source: UploadSource = {
 	slug: "fixture",
+	capability: "upload",
 	pluginId: "plugin-1",
 	pluginScope: "system",
 	workflowSlug: "fixture",
@@ -161,7 +159,7 @@ const serviceCase = (
 						return listed;
 					}),
 			}),
-			Layer.mock(ImportSourceCatalog)({ resolveForUser: () => Effect.succeed({ source, script }) }),
+			Layer.mock(SourceCatalog)({ resolveUpload: () => Effect.succeed({ source, script }) }),
 			Layer.mock(PluginInstallationRepository)({
 				findUserSettingsForRevision: () =>
 					Effect.succeed({

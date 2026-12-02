@@ -7,9 +7,9 @@ import { IngestionPayloads } from "#modules/assets/storage/ingestion-payloads";
 import { ChangeSetsLive } from "#modules/changes/layer";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
-import { ImportSourceCatalog } from "#modules/plugins/catalog/import-sources";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
+import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { samePluginPin } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
@@ -142,7 +142,7 @@ export const ImportsServiceLive = ImportsService.layer.pipe(
 			AuthRepository.layer,
 			ImportsRepository.layer,
 			UploadServicesLive,
-			ImportSourceCatalog.layer,
+			SourceCatalog.layer,
 			ImportSourceStateStore.layer,
 			ImportWorkflowPinningLive,
 			DataImportAdmissionLive,

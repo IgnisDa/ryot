@@ -241,11 +241,11 @@ const runCase = (
 									slug: "workflow.example-integration",
 								},
 							},
-							provider: {
+							source: {
 								slug: "fixture",
 								entitlement: null,
-								lot: "sink" as const,
 								pluginId: "plugin-1",
+								capability: "webhook" as const,
 								pluginScope: "system" as const,
 								settingsSchema: { fields: {} },
 								installationId: "installation-1",

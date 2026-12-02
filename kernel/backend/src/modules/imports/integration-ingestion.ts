@@ -331,7 +331,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					}
 					const script = yield* scripts.findWorkflowScriptAvailableToUser(
 						scope.userId,
-						evaluated.provider.pluginId,
+						evaluated.source.pluginId,
 						"integration",
 						integration.pluginInstallationId,
 					);
@@ -345,7 +345,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					};
 					const installation = yield* pluginInstallations.findUserSettingsForRevision({
 						userId: scope.userId,
-						pluginId: evaluated.provider.pluginId,
+						pluginId: evaluated.source.pluginId,
 						installationId: integration.pluginInstallationId,
 						pluginRevisionId: evaluated.pins.pluginRevisionId,
 					});
@@ -370,15 +370,15 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 						accountUserId: scope.userId,
 						executionId: pins.executionId,
 						executingUserId: scope.userId,
-						pluginId: evaluated.provider.pluginId,
+						pluginId: evaluated.source.pluginId,
 						preparedRelease: {
 							plan,
-							entitlement: evaluated.provider.entitlement,
+							entitlement: evaluated.source.entitlement,
 							state: {
 								namedArtifactPaths: {},
 								workflowScriptId: script.id,
 								source: integration.provider,
-								pluginId: evaluated.provider.pluginId,
+								pluginId: evaluated.source.pluginId,
 								pluginInstallationId: integration.pluginInstallationId,
 								executionSettings: { userSettings, integration: integrationSettings },
 								sourcePayload: { integrationScriptSlug, integrationId: integration.id },

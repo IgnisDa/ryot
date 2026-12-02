@@ -33,8 +33,8 @@ import { IntegrationsService } from "#modules/integrations/service";
 import { AdmittedWorkflowCatalogue } from "#modules/mutations/workflow-catalogue";
 import { OAuthConnectionsServiceLive } from "#modules/oauth-connections/layer";
 import { OAuthConnectionsService } from "#modules/oauth-connections/service";
-import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
+import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginBackupRestoreLive } from "#modules/plugins/layer";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
@@ -116,7 +116,7 @@ const roundTripLayer = Layer.mergeAll(
 		Layer.provide(
 			Layer.mergeAll(
 				IntegrationsRepository.layer,
-				IntegrationProviderCatalog.layer,
+				SourceCatalog.layer,
 				IngestionReadinessService.layer,
 				ImportsRepository.layer,
 				integrationCrudIngestionLayer.pipe(

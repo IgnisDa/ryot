@@ -26,18 +26,15 @@ import {
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "../packages/revision.test-support";
-import { ImportSourceCatalog } from "./import-sources";
-import { IntegrationProviderCatalog } from "./integration-providers";
 import { ingestionReadinessMetadataSql } from "./readiness-projection";
 import { IngestionReadinessError, IngestionReadinessService } from "./readiness-service";
 import { PluginRuntimeResolver } from "./runtime-resolver";
+import { SourceCatalog } from "./sources";
 
 const owner = UserId.make("owner");
-const dependencies = Layer.mergeAll(
-	ImportSourceCatalog.layer,
-	IntegrationProviderCatalog.layer,
-	OAuthConnectionsRepository.layer,
-).pipe(Layer.provideMerge(revisionDatabaseLayer));
+const dependencies = Layer.mergeAll(SourceCatalog.layer, OAuthConnectionsRepository.layer).pipe(
+	Layer.provideMerge(revisionDatabaseLayer),
+);
 const services = Layer.effect(IngestionReadinessService, IngestionReadinessService.make).pipe(
 	Layer.provideMerge(Layer.merge(dependencies, makeConfigProviderLayer())),
 );
@@ -156,7 +153,7 @@ layer(services)((test) => {
 						"threshold",
 						"token",
 					]);
-					expect(integrated.provider.readinessMetadata).toEqual(imported.source.readinessMetadata);
+					expect(integrated.source.readinessMetadata).toEqual(imported.source.readinessMetadata);
 					expect(imported.pins.pluginConfigRevisionId).toBe(configId);
 					expect(integrated.pins.pluginConfigRevisionId).toBe(configId);
 					const runtime = yield* PluginRuntimeResolver;
@@ -254,7 +251,7 @@ layer(services)((test) => {
 					"enabled",
 					"threshold",
 				]);
-				expect(integrated.provider.readinessMetadata).toEqual(imported.source.readinessMetadata);
+				expect(integrated.source.readinessMetadata).toEqual(imported.source.readinessMetadata);
 				expect(imported.pins.pluginRevisionId).toBe(upgraded.revisionId);
 				expect(imported.pins.pluginRevisionId).not.toBe(installed.revisionId);
 				expect(integrated.pins.pluginRevisionId).toBe(upgraded.revisionId);
@@ -751,7 +748,7 @@ layer(services)((test) => {
 					),
 				);
 				const [projection] = yield* readProjection;
-				expect(projection?.metadata).toEqual(ready.provider.readinessMetadata);
+				expect(projection?.metadata).toEqual(ready.source.readinessMetadata);
 				expect(projection?.metadata).not.toHaveProperty("configSchema");
 				expect(
 					(yield* service.evaluateIntegration({
@@ -775,14 +772,12 @@ layer(services)((test) => {
 				expect(emptyClient.readiness.blockReasons).toEqual([
 					{ key: "clientId", code: "oauth-client-required" },
 				]);
-				expect(emptyClient.provider.readinessMetadata.availableConfigKeys).toEqual([
+				expect(emptyClient.source.readinessMetadata.availableConfigKeys).toEqual([
 					"clientSecret",
 					"enabled",
 					"threshold",
 				]);
-				expect((yield* readProjection)[0]?.metadata).toEqual(
-					emptyClient.provider.readinessMetadata,
-				);
+				expect((yield* readProjection)[0]?.metadata).toEqual(emptyClient.source.readinessMetadata);
 			}),
 		testTimeout,
 	);

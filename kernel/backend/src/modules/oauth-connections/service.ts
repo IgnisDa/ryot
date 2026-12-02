@@ -21,10 +21,7 @@ import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { sha256Base64Url, sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { Context, DateTime, Duration, Effect, Layer, Option, Result, Schema } from "effect";
 
-import {
-	IntegrationProviderCatalog,
-	type RegisteredIntegrationProvider,
-} from "#modules/plugins/catalog/integration-providers";
+import { type IntegrationSource, SourceCatalog } from "#modules/plugins/catalog/sources";
 import { resolveContextConfig } from "#modules/plugins/configuration/access";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
@@ -58,7 +55,7 @@ type CipherOwner = { readonly id: string; readonly userId: string };
 
 type CipherColumn = "code" | "accessToken" | "codeVerifier" | "refreshToken";
 
-type OAuthConfigAuthority = Pick<RegisteredIntegrationProvider, "configContext" | "installationId">;
+type OAuthConfigAuthority = Pick<IntegrationSource, "configContext" | "installationId">;
 class OAuthAccessTokenError extends Schema.TaggedError<
 	OAuthAccessTokenError,
 	{ readonly brand: unique symbol }
@@ -105,7 +102,7 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 			const database = yield* DatabaseSession;
 			const entitlements = yield* EntitlementService;
 			const repository = yield* OAuthConnectionsRepository;
-			const catalog = yield* IntegrationProviderCatalog;
+			const catalog = yield* SourceCatalog;
 			const configs = yield* PluginConfigRevisions;
 			const encryptionKey = yield* PluginConfigEncryptionKey;
 			const tokenClient = yield* OAuthTokenClient;
@@ -204,9 +201,9 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 					reason: { code: "provider-not-found", provider: body.integrationProvider.slug },
 				});
 				const reference = body.integrationProvider;
-				let registered: null | RegisteredIntegrationProvider;
+				let registered: null | IntegrationSource;
 				if (body.integrationId === undefined) {
-					registered = yield* catalog.findForUser(user.id, reference);
+					registered = (yield* catalog.resolveIntegration(user.id, reference))?.source ?? null;
 				} else {
 					const integration = yield* repository.findIntegrationForUser(body.integrationId, user.id);
 					if (!integration) {
@@ -220,11 +217,12 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 					) {
 						return yield* providerNotFound;
 					}
-					registered = yield* catalog.findOwnedForUser(
-						user.id,
-						integration.provider,
-						integration.pluginInstallationId,
-					);
+					registered =
+						(yield* catalog.resolveOwnedIntegration(
+							user.id,
+							integration.provider,
+							integration.pluginInstallationId,
+						))?.source ?? null;
 					if (
 						reference.owner.kind !== "plugin" ||
 						registered?.pluginId !== reference.owner.pluginId
@@ -337,11 +335,12 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 					) {
 						return yield* fail;
 					}
-					const registered = yield* catalog.findOwnedForUser(
-						UserId.make(pending.userId),
-						pending.integrationProviderSlug,
-						pending.pluginInstallationId,
-					);
+					const registered =
+						(yield* catalog.resolveOwnedIntegration(
+							UserId.make(pending.userId),
+							pending.integrationProviderSlug,
+							pending.pluginInstallationId,
+						))?.source ?? null;
 					const provider =
 						registered?.packageId === packageId &&
 						oauthConnectionFieldProvider(registered.settingsSchema, pending.field) ===
@@ -399,11 +398,12 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 							),
 						),
 					);
-				const registered = yield* catalog.findOwnedForUser(
-					user.id,
-					claimed.integrationProviderSlug,
-					claimed.pluginInstallationId,
-				);
+				const registered =
+					(yield* catalog.resolveOwnedIntegration(
+						user.id,
+						claimed.integrationProviderSlug,
+						claimed.pluginInstallationId,
+					))?.source ?? null;
 				const provider =
 					registered?.pluginId === claimed.pluginId &&
 					oauthConnectionFieldProvider(registered.settingsSchema, claimed.field) ===

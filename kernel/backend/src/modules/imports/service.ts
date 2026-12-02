@@ -29,11 +29,8 @@ import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
-import {
-	ImportSourceCatalog,
-	type RegisteredImportSource,
-} from "#modules/plugins/catalog/import-sources";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
+import { SourceCatalog, type UploadSource } from "#modules/plugins/catalog/sources";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { DownloadTickets } from "#platform/storage/download-tickets";
@@ -73,8 +70,8 @@ type DispatchImportRunInput = {
 	plan: IngestionPlan;
 	user: CurrentUserValue;
 	source: ImportRunSource;
+	registered: UploadSource;
 	workflowScriptId: SandboxScriptId;
-	registered: RegisteredImportSource;
 	uploadIntentIds: ReadonlyArray<string>;
 	pins: Omit<IngestionPins, "executionId">;
 	sourcePayload: ImportSourceState["sourcePayload"];
@@ -91,7 +88,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 			const repository = yield* ImportsRepository;
 			const downloadTickets = yield* DownloadTickets;
 			const authRepository = yield* AuthRepository;
-			const importSources = yield* ImportSourceCatalog;
+			const sources = yield* SourceCatalog;
 			const dataAdmission = yield* DataImportAdmission;
 			const sourceStates = yield* ImportSourceStateStore;
 			const workflowPinning = yield* ImportWorkflowPinning;
@@ -243,7 +240,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 				body: CreateImportRunBody,
 				properties: Readonly<Record<string, unknown>>,
 				sourceFileInputs: ReadonlyArray<ImportSourceFileInput>,
-				registered: RegisteredImportSource,
+				registered: UploadSource,
 				workflowScriptId: SandboxScriptId,
 				plan: IngestionPlan,
 				pins: Omit<IngestionPins, "executionId">,
@@ -332,7 +329,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 					user: CurrentUserValue,
 					body: CreateImportRunBody,
 					properties: Readonly<Record<string, unknown>>,
-					registered: RegisteredImportSource,
+					registered: UploadSource,
 					workflowScriptId: SandboxScriptId,
 					plan: IngestionPlan,
 					pins: Omit<IngestionPins, "executionId">,
@@ -404,7 +401,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 							.pipe(Effect.orDie);
 					}
 				}
-				const resolution = yield* importSources.resolveForUser(user.id, body.source);
+				const resolution = yield* sources.resolveUpload(user.id, body.source);
 				if (!resolution) {
 					return yield* new ImportRequestError({
 						reason: { source: body.source.slug, code: "source-not-found" },

@@ -7,11 +7,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 
 import { OAuthConnectionsRepository } from "#modules/oauth-connections/repository";
 
-import { ImportSourceCatalog } from "./import-sources";
-import {
-	IntegrationProviderCatalog,
-	type ResolvedIntegrationProvider,
-} from "./integration-providers";
+import { type IntegrationSource, type ResolvedSource, SourceCatalog } from "./sources";
 
 export class IngestionReadinessError extends Schema.TaggedError<
 	IngestionReadinessError,
@@ -52,8 +48,7 @@ export class IngestionReadinessService extends Context.Service<IngestionReadines
 	"@ryot-app/kernel-backend/modules/plugins/catalog/readiness-service/IngestionReadinessService",
 	{
 		make: Effect.gen(function* () {
-			const imports = yield* ImportSourceCatalog;
-			const integrations = yield* IntegrationProviderCatalog;
+			const sources = yield* SourceCatalog;
 			const connections = yield* OAuthConnectionsRepository;
 			const evaluateImport = Effect.fn("IngestionReadinessService.evaluateImport")(
 				function* (input: {
@@ -63,7 +58,7 @@ export class IngestionReadinessService extends Context.Service<IngestionReadines
 					readonly acceptedPlan?: IngestionPlan;
 					readonly settings?: Readonly<Record<string, unknown>>;
 				}) {
-					const resolved = yield* imports.resolveOwnedForUser(
+					const resolved = yield* sources.resolveOwnedUpload(
 						input.userId,
 						input.sourceSlug,
 						input.installationId,
@@ -102,12 +97,12 @@ export class IngestionReadinessService extends Context.Service<IngestionReadines
 					readonly installationId: string;
 					readonly acceptedPlan?: IngestionPlan;
 					readonly integrationId?: IntegrationId;
-					readonly resolved?: ResolvedIntegrationProvider;
+					readonly resolved?: ResolvedSource<IntegrationSource>;
 					readonly settings?: Readonly<Record<string, unknown>>;
 				}) {
 					const resolved =
 						input.resolved ??
-						(yield* integrations.resolveOwnedForUser(
+						(yield* sources.resolveOwnedIntegration(
 							input.userId,
 							input.providerSlug,
 							input.installationId,
@@ -117,7 +112,7 @@ export class IngestionReadinessService extends Context.Service<IngestionReadines
 							message: "Integration provider operation is unavailable",
 						});
 					}
-					const { script, provider } = resolved;
+					const { script, source: provider } = resolved;
 					const settings = yield* parseSettings(provider.settingsSchema, input.settings);
 					const rows =
 						settings === undefined
@@ -168,10 +163,6 @@ export class IngestionReadinessService extends Context.Service<IngestionReadines
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide([
-			ImportSourceCatalog.layer,
-			IntegrationProviderCatalog.layer,
-			OAuthConnectionsRepository.layer,
-		]),
+		Layer.provide([SourceCatalog.layer, OAuthConnectionsRepository.layer]),
 	);
 }

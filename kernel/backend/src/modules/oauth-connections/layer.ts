@@ -1,6 +1,6 @@
 import { Layer } from "effect";
 
-import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
+import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
 
@@ -14,7 +14,7 @@ export const OAuthConnectionsServiceLive = OAuthConnectionsService.layer.pipe(
 			OAuthTokenClient.layer,
 			PluginConfigRevisions.layer,
 			PluginConfigEncryptionKey.layer,
-			IntegrationProviderCatalog.layer,
+			SourceCatalog.layer,
 			OAuthConnectionsRepository.layer,
 		),
 	),

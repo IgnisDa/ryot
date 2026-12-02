@@ -15,7 +15,7 @@ import { formatPropertyIssues } from "@ryot-app/contract/schema/property-validat
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { Effect, Schema } from "effect";
 
-import type { RegisteredImportSource } from "#modules/plugins/catalog/import-sources";
+import type { UploadSource } from "#modules/plugins/catalog/sources";
 
 export type ImportSourceFileInput = {
 	key: string;
@@ -72,7 +72,7 @@ export const parseRegistryImportSourceInput = Effect.fn("parseRegistryImportSour
 );
 
 export const registryImportSourceFileInputs = (
-	source: RegisteredImportSource,
+	source: UploadSource,
 	properties: Readonly<Record<string, unknown>>,
 ): ImportSourceFileInput[] =>
 	uploadFields(source).flatMap(([key, property]) => {
@@ -83,7 +83,7 @@ export const registryImportSourceFileInputs = (
 	});
 
 export const registryImportSourceReadiness = (
-	source: RegisteredImportSource,
+	source: UploadSource,
 	settings?: Readonly<Record<string, unknown>>,
 ) =>
 	evaluateIngestionReadiness({
@@ -95,14 +95,14 @@ export const registryImportSourceReadiness = (
 		settingsSchema: source.inputSchema,
 	});
 
-export const registryImportSourceMissingConfigKeys = (source: RegisteredImportSource) =>
+export const registryImportSourceMissingConfigKeys = (source: UploadSource) =>
 	registryImportSourceReadiness(source).blockReasons.map(({ key }) =>
 		source.pluginScope === "system" ? pluginConfigEnvironmentKey(source.packageId, key) : key,
 	);
 
 export const buildImportSourcePayload = (
 	properties: Readonly<Record<string, unknown>>,
-	source: RegisteredImportSource,
+	source: UploadSource,
 ): undefined | Record<string, JsonValue> => {
 	const fileInputs = registryImportSourceFileInputs(source, properties);
 	const uploadFieldKeys = new Set(fileInputs.map(({ key }) => key));

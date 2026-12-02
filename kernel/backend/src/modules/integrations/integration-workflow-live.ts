@@ -27,7 +27,7 @@ import {
 	IntegrationIngestionLive,
 } from "#modules/imports/layer";
 import { admitWorkflow } from "#modules/mutations/workflow-dispatch";
-import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
+import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { implementWorkflow, makeActivity } from "#platform/workflow/scope";
 
@@ -228,8 +228,12 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 				success: Message,
 				error: IntegrationRunError,
 				name: "integration-provider-name",
-				execute: Effect.flatMap(IntegrationProviderCatalog, (catalog) =>
-					catalog.findName(payload.userId, integration.provider, integration.pluginInstallationId),
+				execute: Effect.flatMap(SourceCatalog, (catalog) =>
+					catalog.findIntegrationName(
+						payload.userId,
+						integration.provider,
+						integration.pluginInstallationId,
+					),
 				).pipe(
 					Effect.mapBoth({
 						onFailure: toIntegrationWorkflowError,
@@ -270,7 +274,7 @@ export const IntegrationWorkflowDefinitionsLive = implementWorkflow(
 			IntegrationIngestionLive,
 			IngestionExecutionLive,
 			DataImportServicesLive,
-			IntegrationProviderCatalog.layer,
+			SourceCatalog.layer,
 		),
 	),
 );
