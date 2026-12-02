@@ -113,7 +113,18 @@ After the complete event stream is inserted, restore checks declared event-group
 set-based SQL. It does not load account history into memory or recapture immutable recorded properties
 from current metadata. An inconsistent group rolls back the restore as an invalid event archive entry.
 
-`restore/writer.ts` validates and maps archive records; `restore/persistence.ts` owns historical inserts, updates, installation config revisions, and client projections. Ordinary repositories expose runtime writes and backup reads, not historical restore writes. Both the restore writer and its persistence layer use the active database session inside the restore's transaction.
+`restore/writer.ts` validates and maps archive records and writes them through the owning
+repositories inside the restore's transaction. Restore is its own command over the same writes as
+`ChangeSets`, not a second writer: each table's rows go through its repository's `insertMany`, one
+statement per batch of a staged page, keeping their archived IDs and timestamps. Entities whose IDs
+were allocated before their snapshot is rewritten (`EntitiesRepository.reserveGlobalEntity` and
+`replaceGlobalEntity`), installation state with its config revision and client projection
+(`PluginInstallationRepository.restoreState` and `activateRestored`), the profile
+(`AuthRepository.setPortableProfile`), default notification subscriptions, built-in overrides and
+calendar-source overrides use those repositories' methods. Restore runs no hooks, policies,
+notifications or reminders, and queues the restored plugins' fold rebuilds; the jobs run after it
+commits. A duplicate archived ID fails the restore, since its insert returns fewer rows than it was
+given.
 
 `export/repository.ts` reads stored built-in overrides independently of executable saved-view catalogs. Export uses the retained private manifest to keep quarantined view state without exposing its client code.
 
@@ -151,7 +162,7 @@ binary sizes and digests. Page preflight verifies artifact kind, supported versi
 MIME types, byte limits, imports, declaration identity and the owning package's content hash.
 
 Restore allocates page IDs before rewriting saved-view renderers and inserts pages and immutable
-published artifacts through backup-owned historical persistence inside the restore transaction.
+published artifacts through their repositories inside the restore transaction.
 It never invokes the compiler. Draft preview artifacts and their compiled-revision markers,
 derived composition rows and capability grants are omitted. Live composition is derived afresh;
 snapshot composition uses its captured graph. Any page,

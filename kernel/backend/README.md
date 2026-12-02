@@ -17,8 +17,10 @@ transaction, such as the locks it holds or a catalog reading, is keyed on the tr
 Runtime writes from imports, collections, provider population, reminders, signal schedules, jobs,
 the change sets scripts return, bootstrap, the entity editor, and HTTP commit
 through [`ChangeSets`](src/modules/changes/README.md), whose owning services prepare and persist each
-part. Historical backup restore instead uses the
-[backup-owned persistence path](src/modules/backups/README.md). Schema-backed entity,
+part. [Backup restore](src/modules/backups/README.md) is a separate command over the same repository
+writes. Batch inserts go through the repository's `insertMany`, built on `insertRows`
+(`src/platform/db/insert-many.ts`): one statement per batch of `INSERT_BATCH_ROWS`, binding one array
+per column and `unnest`ing them, so a statement's parameters do not grow with its rows. Schema-backed entity,
 event, and relationship properties are validated before persistence. Account preferences use the
 canonical user-row schema and atomic validated patches; Better Auth sessions neither own nor expose
 those preferences.

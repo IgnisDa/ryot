@@ -112,7 +112,11 @@ and merge's admission, locks and recheck; entity saves as one set; relationships
 record; events; baselines), ensures, entity deletes, the rest of each clear and merge, global upserts
 and reconciliation, population, triggers, signals, notifications, fold requests, the precondition's
 `written`, and the receipt's `record`. A failure anywhere rolls everything back; lifecycle dispatch
-starts after commit, and durable callers run the commit inside one activity.
+starts after commit, and durable callers run the commit inside one activity. Entity, relationship,
+event and event-reference rows are inserted through their repositories' `insertMany`, the same
+inserts [backup restore](../backups/README.md#export-and-restore) uses; the owning services'
+write steps (`EntitiesService.writeSaves`, `writeEnsures`, `writeDeletes` and the relationship and
+event persistence steps) are called only from this pipeline.
 
 Each attempt has one `WritePreparation` and each transaction one `WriteTransaction`, handed to every
 step; features keep per-scope state through `writeState`. Every commit stores its fold change lists and
