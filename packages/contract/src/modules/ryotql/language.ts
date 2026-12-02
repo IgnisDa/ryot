@@ -459,10 +459,18 @@ const mapNonEmpty = <A, B>(
 type LanguageMapping = {
 	readonly alias: (alias: string) => string;
 	readonly table: (table: string) => string;
+	readonly predicate: (predicate: Predicate) => Predicate;
 	readonly reference: (reference: PluginIdentityReference) => PluginIdentityReference;
 };
 
-const languageMapper = (mapping: LanguageMapping) => {
+/** Rebuilds a resolved tree bottom-up; `predicate` rewrites each predicate after its children. */
+export const languageMapper = (input: Partial<LanguageMapping>) => {
+	const mapping: LanguageMapping = {
+		alias: input.alias ?? Function.identity,
+		table: input.table ?? Function.identity,
+		predicate: input.predicate ?? Function.identity,
+		reference: input.reference ?? Function.identity,
+	};
 	const aggregation = (value: AggregationSpec): AggregationSpec =>
 		value.function === "count" ? value : { ...value, expr: expression(value.expr) };
 	const ordering = (value: OrderBy): OrderBy => ({ ...value, expr: expression(value.expr) });
@@ -553,7 +561,7 @@ const languageMapper = (mapping: LanguageMapping) => {
 				return Function.absurd(value);
 		}
 	}
-	function predicate(value: Predicate): Predicate {
+	function children(value: Predicate): Predicate {
 		switch (value.type) {
 			case "or":
 			case "and":
@@ -581,18 +589,58 @@ const languageMapper = (mapping: LanguageMapping) => {
 				return Function.absurd(value);
 		}
 	}
-	return { field, ordering, querySet, expression, aggregation };
+	function predicate(value: Predicate): Predicate {
+		return mapping.predicate(children(value));
+	}
+	const selection = <Selection extends RowSelection>(
+		value: Selection,
+	): Selection | FieldSelection => ("expr" in value ? field(value) : value);
+	const include = <Selection extends RowSelection>(
+		value: IncludeWithSelections<Selection>,
+	): IncludeWithSelections<Selection | FieldSelection> => ({
+		...querySet(value),
+		fields: value.fields.map(selection),
+		orderBy: mapNonEmpty(value.orderBy, ordering),
+		...(value.include === undefined ? {} : { include: mapNonEmpty(value.include, include) }),
+	});
+	const rowsOutput = <Selection extends RowSelection>(
+		output: RowsOutputWithSelections<Selection>,
+	): RowsOutputWithSelections<Selection | FieldSelection> => ({
+		...output,
+		fields: output.fields.map(selection),
+		orderBy: output.orderBy.map(ordering),
+		...(output.include === undefined ? {} : { include: mapNonEmpty(output.include, include) }),
+	});
+	const query = <Selection extends RowSelection>(
+		value: NamedQueryWithSelections<Selection>,
+	): NamedQueryWithSelections<Selection | FieldSelection> => {
+		const output = value.output;
+		switch (output.type) {
+			case "rows":
+				return { ...querySet(value), output: rowsOutput(output) };
+			case "aggregate":
+				return {
+					...querySet(value),
+					output: {
+						...output,
+						measures: mapNonEmpty(output.measures, (measure) => ({
+							...measure,
+							aggregation: aggregation(measure.aggregation),
+						})),
+						...(output.groupBy === undefined ? {} : { groupBy: output.groupBy.map(field) }),
+					},
+				};
+			default:
+				return Function.absurd(output);
+		}
+	};
+	return { query, querySet, rowsOutput, expression };
 };
 
 export const mapScalarExpression = (
 	value: ScalarExpression,
 	mapping: Partial<LanguageMapping>,
-): ScalarExpression =>
-	languageMapper({
-		alias: mapping.alias ?? ((alias) => alias),
-		table: mapping.table ?? ((table) => table),
-		reference: mapping.reference ?? ((reference) => reference),
-	}).expression(value);
+): ScalarExpression => languageMapper(mapping).expression(value);
 
 export const scalarExpressionTables = (value: ScalarExpression): ReadonlySet<string> => {
 	const tables = new Set<string>();
@@ -609,54 +657,7 @@ export const mapPluginIdentityReferences = <Selection extends RowSelection>(
 	document: RyotQLDocumentWithSelections<Selection>,
 	transform: (reference: PluginIdentityReference) => PluginIdentityReference,
 ): RyotQLDocumentWithSelections<Selection | FieldSelection> => {
-	const { field, ordering, querySet, aggregation } = languageMapper({
-		reference: transform,
-		alias: (alias) => alias,
-		table: (table) => table,
-	});
-	const selection = (value: Selection): Selection | FieldSelection =>
-		"expr" in value ? field(value) : value;
-	const include = (
-		value: IncludeWithSelections<Selection>,
-	): IncludeWithSelections<Selection | FieldSelection> => ({
-		...querySet(value),
-		fields: value.fields.map(selection),
-		orderBy: mapNonEmpty(value.orderBy, ordering),
-		...(value.include === undefined ? {} : { include: mapNonEmpty(value.include, include) }),
-	});
-	function query(
-		value: NamedQueryWithSelections<Selection>,
-	): NamedQueryWithSelections<Selection | FieldSelection> {
-		const output = value.output;
-		switch (output.type) {
-			case "rows":
-				return {
-					...querySet(value),
-					output: {
-						...output,
-						fields: output.fields.map(selection),
-						orderBy: output.orderBy.map(ordering),
-						...(output.include === undefined
-							? {}
-							: { include: mapNonEmpty(output.include, include) }),
-					},
-				};
-			case "aggregate":
-				return {
-					...querySet(value),
-					output: {
-						...output,
-						measures: mapNonEmpty(output.measures, (measure) => ({
-							...measure,
-							aggregation: aggregation(measure.aggregation),
-						})),
-						...(output.groupBy === undefined ? {} : { groupBy: output.groupBy.map(field) }),
-					},
-				};
-			default:
-				return Function.absurd(output);
-		}
-	}
+	const { query } = languageMapper({ reference: transform });
 	return {
 		queries: Object.fromEntries(
 			Object.entries(document.queries).map(([name, value]) => [name, query(value)]),
