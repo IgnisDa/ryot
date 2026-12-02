@@ -113,7 +113,8 @@ A revision check compares the active revision's fold signature (each fold's decl
 rollups, script hash and folded event schema definitions, plus projected relationship schemas with
 their keys) with every revision the user's rows were folded under. A difference, or a user with no
 folded rows when the active revision folds, rebuilds the plugin's folds for the user. Either way the
-rows then claim the active revision, so checking again does nothing.
+rows then claim the active revision, so checking again does nothing. A disabled user's scripts cannot
+run, so the check skips the user until enabling rebuilds its folds.
 
 Every revision activation, system or private, queues a `fold-revision-replay` job for the plugin in its
 transaction; activations while one is queued share it. The job pages through the plugin's ready
