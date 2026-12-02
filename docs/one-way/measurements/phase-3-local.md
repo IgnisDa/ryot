@@ -30,11 +30,11 @@ load average stayed between 1.9 and 5.7 throughout.
 `e2e/src/api/perf/imports.test.ts` with `RUN_IMPORT_PERF=1`, 3 samples with a fresh user each and the
 default 3,201 rows, through the shared e2e harness.
 
-| Source family                                                      | Phase 2 p50 | Phase 3b p50 |   Change | Phase 3b max | Records/s | Gate |
-| ------------------------------------------------------------------ | ----------: | -----------: | -------: | -----------: | --------: | ---- |
-| Plugin source: Fitness OpenScale CSV                               |  153,360 ms |   154,426 ms |    +0.7% |   161,530 ms |      20.7 | pass |
-| `data-json`: 1 entity, 3,201 events                                |    7,265 ms |     7,292 ms |    +0.4% |     7,337 ms |     439.1 | pass |
-| `data-json`: 1,067 entities, each with a relationship and an event |   44,463 ms |    44,932 ms |    +1.1% |    45,513 ms |      71.3 | pass |
+| Source family                                                      | Phase 2 p50 | Phase 3b p50 | Change | Phase 3b max | Records/s | Gate |
+| ------------------------------------------------------------------ | ----------: | -----------: | -----: | -----------: | --------: | ---- |
+| Plugin source: Fitness OpenScale CSV                               |  153,360 ms |   154,426 ms |  +0.7% |   161,530 ms |      20.7 | pass |
+| `data-json`: 1 entity, 3,201 events                                |    7,265 ms |     7,292 ms |  +0.4% |     7,337 ms |     439.1 | pass |
+| `data-json`: 1,067 entities, each with a relationship and an event |   44,463 ms |    44,932 ms |  +1.1% |    45,513 ms |      71.3 | pass |
 
 The paired run settles 3a's open question: `data-json` events measure 7,265 ms at phase 2 and
 7,292 ms at phase 3b in the same session, so 3a's +8.4% against phase 2's earlier run was run-to-run
@@ -45,40 +45,49 @@ variation. An earlier head run in this session, with 1,000 rows per insert state
 
 `kernel/backend/src/modules/backups/streaming-memory.workload.ts`, one fresh process per size, run
 through `captureTestProcess` with `testFileDatabaseEnvironment` as `streaming-memory.test.ts` does.
-Times are between the workload's phase logs; peak RSS is the process lifetime peak. Medians of 2 runs
-at phase 2 and at the phase 3a head (`c1db1d9fed`), and of 3 at phase 3b.
+Times are between the workload's phase logs; peak RSS is the process lifetime peak.
 
-| Phase                     | 5,000: phase 2 | 3a | 3b | 3b vs phase 2 | 10,000: phase 2 | 3a | 3b | 3b vs phase 2 |
-| ------------------------- | -------------: | -: | -: | ------------: | --------------: | -: | -: | ------------: |
-| Seed (SQL fixture)        | 1.2 s | 1.2 s | 1.4 s | +12% | 2.4 s | 2.5 s | 2.5 s | +5% |
-| Export snapshot           | 6.2 s | 6.7 s | 6.6 s | +7% | 15.8 s | 16.6 s | 16.7 s | +6% |
-| Write archive             | 0.9 s | 0.9 s | 0.9 s | +4% | 1.8 s | 1.8 s | 1.8 s | 0% |
-| Validate archive          | 0.8 s | 0.8 s | 0.8 s | +3% | 1.6 s | 1.6 s | 1.6 s | +1% |
-| Stage restore             | 3.4 s | 3.4 s | 4.0 s | +17% | 6.9 s | 7.3 s | 7.5 s | +8% |
-| Restore                   | 11.0 s | 11.3 s | 7.1 s | **−36%** | 22.5 s | 23.3 s | 16.5 s | **−27%** |
-| Post-restore checks       | 0.1 s | 0.1 s | 0.1 s | — | 25.4 s | 25.8 s | 29.0 s | +14% |
-| Whole process             | 24.6 s | 25.5 s | 21.9 s | −11% | 77.6 s | 80.0 s | 77.6 s | 0% |
-| Peak RSS                  | 334 MiB | 362 MiB | 389 MiB | +16% | 372 MiB | 391 MiB | 357 MiB | −4% |
+The 5,000 columns are medians of 3 runs at phase 2 and 3 at the phase 3b head (`c3ba1ff473`),
+alternating and each started after a load check (1-minute load 1.7–2.8). The 3a columns are medians
+of 2 runs at `c1db1d9fed`. The 10,000 columns are medians of 2 runs at phase 2 and 3 at `17a2da22a6`.
 
-Raw runs: 5,000 peak RSS 338/330 (phase 2), 366/359 (3a), 426/389/316 (3b); 10,000 post-restore
-checks 25.7/25.1, 25.1/26.4 and 40.5/29.0/26.2 s.
+| Phase               | 5,000: phase 2 |      3a |      3b | 3b vs phase 2 | 10,000: phase 2 |      3a |      3b | 3b vs phase 2 |
+| ------------------- | -------------: | ------: | ------: | ------------: | --------------: | ------: | ------: | ------------: |
+| Seed (SQL fixture)  |          1.2 s |   1.2 s |   1.2 s |            0% |           2.4 s |   2.5 s |   2.5 s |           +5% |
+| Export snapshot     |          6.2 s |   6.7 s |   6.2 s |            0% |          15.8 s |  16.6 s |  16.7 s |           +6% |
+| Write archive       |          0.9 s |   0.9 s |   0.9 s |            0% |           1.8 s |   1.8 s |   1.8 s |            0% |
+| Validate archive    |          0.8 s |   0.8 s |   0.8 s |            0% |           1.6 s |   1.6 s |   1.6 s |           +1% |
+| Stage restore       |          3.5 s |   3.4 s |   3.4 s |           −3% |           6.9 s |   7.3 s |   7.5 s |           +8% |
+| Restore             |         10.9 s |  11.3 s |   6.4 s |      **−41%** |          22.5 s |  23.3 s |  16.5 s |      **−27%** |
+| Post-restore checks |          0.1 s |   0.1 s |   0.1 s |             — |          25.4 s |  25.8 s |  29.0 s |          +14% |
+| Whole process       |         24.6 s |  25.5 s |  20.0 s |          −19% |          77.6 s |  80.0 s |  77.6 s |            0% |
+| Peak RSS            |        334 MiB | 362 MiB | 336 MiB |           +1% |         372 MiB | 391 MiB | 357 MiB |           −4% |
+
+Peak RSS at 5,000, all paired samples in run order (phase 2 / 3b, MiB):
+
+| Pairing | 3b commit    | Phase 2       | 3b            | Median change |
+| ------- | ------------ | ------------- | ------------- | ------------: |
+| First   | `17a2da22a6` | 383, 349, 347 | 483, 471, 340 |          +35% |
+| Final   | `c3ba1ff473` | 338, 334, 301 | 336, 327, 390 |           +1% |
+
+10,000 post-restore checks, raw: 25.7/25.1 s (phase 2), 25.1/26.4 s (3a), 40.5/29.0/26.2 s (3b).
 
 Gate verdicts:
 
-- **Restore: pass**, 27–36% faster. It inserts each staged page's entities, translations,
+- **Restore: pass**, 27–41% faster. It inserts each staged page's entities, translations,
   relationships, reminders and events through the repositories' `insertMany` instead of row by row.
-- **Whole process: pass** (−11% and 0%).
-- **Peak RSS at 5,000, +16%: explained, not caused by 3b.**
-  - The spread within one tree (316–426 MiB at 3b) is wider than the difference between trees.
-  - In two of the three 3b runs the peak was set while validating or staging the archive, which 3b
-    does not touch. Phase 3a, which changes neither, already measured +8%.
+- **Whole process: pass** (−19% and 0%).
+- **Peak RSS at 5,000: pass (+1%).**
+  - At `17a2da22a6` restore raised the peak in two of three runs, to as much as 483 MiB. The entity,
+    event and relationship `insertMany` returned every inserted row, including the large
+    `properties` column restore had just written.
+  - They now return only the columns the database decides (id and timestamps) and merge them with
+    the inputs. In the final pairing no run's peak was set during restore.
+  - The one high final 3b run (390 MiB) set its peak while staging the archive, which 3b does not
+    touch.
   - At 10,000 entities 3b is 4% lower.
-  - With 1,000 rows per insert statement, restore itself raised the peak to as much as 481 MiB, in
-    4 of 8 runs. 3b therefore batches 100 rows per statement. With that, restore stays within a few
-    MiB of the validation phase's high-water mark (at most 389 MiB).
-- **Seed, snapshot and staging at 5,000 (+7% to +17%): explained.** This code is unchanged. The third
-  3b run started at a higher load (3.6) and was slower in every phase, including seed, snapshot and
-  staging.
+- **Seed, snapshot and staging at 10,000 (+5% to +8%): explained.** This code is unchanged, and the
+  final 5,000 pairing measures it within 3% of phase 2.
 - **Post-restore checks at 10,000 (+14%): explained.** These are the workload's own verification
   queries, not restore. They self-join 10,000 relationships on a JSON property, and they took about
   40 s in every run with 1,000-row statements but 26–29 s in two of the three final runs. The likely
