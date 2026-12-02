@@ -10,14 +10,19 @@ import { Effect, FileSystem, Layer, Schema, Stream } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
+import { AssistantProviderRepository } from "#modules/assistant/provider-repository";
+import { AssistantRepository } from "#modules/assistant/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
 import { BackupsRepository } from "#modules/backups/runs/repository";
 import { BackupStaging } from "#modules/backups/staging";
+import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { FoldMarks } from "#modules/derived-values/marks";
 import { TranslationsRepository } from "#modules/entities/localization/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EventsRepository } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
+import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { pluginContentHash } from "#modules/plugins/packages/pipeline";
 import { PluginRepository } from "#modules/plugins/packages/repository";
@@ -25,7 +30,9 @@ import {
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
+import { RemindersRepository } from "#modules/reminders/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -136,15 +143,22 @@ const packageWithMemoryDefinitions = () => {
 };
 
 const dependencies = Layer.mergeAll(
+	FoldMarks.layer,
 	AuthRepository.layer,
-	AutomationsRepository.layer,
-	EntitiesRepository.layer,
 	EventsRepository.layer,
-	IntegrationsRepository.layer,
-	PluginInstallationRepository.layer,
-	RelationshipsRepository.layer,
+	EntitiesRepository.layer,
+	RemindersRepository.layer,
+	AssistantRepository.layer,
 	SavedViewsRepository.layer,
+	AutomationsRepository.layer,
+	IntegrationsRepository.layer,
+	PublicationsRepository.layer,
 	TranslationsRepository.layer,
+	RelationshipsRepository.layer,
+	PageAuthoringRepository.layer,
+	CalendarSourcesRepository.layer,
+	AssistantProviderRepository.layer,
+	PluginInstallationRepository.layer,
 ).pipe(Layer.provide(makeAppConfigLayer()));
 
 const services = Layer.mergeAll(

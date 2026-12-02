@@ -298,7 +298,7 @@ const setup = Effect.fn(function* (
 	);
 	const session = yield* DatabaseSession;
 	yield* session.transaction(
-		entities.insertEntities(
+		entities.insertMany(
 			ids.map((id) => ({
 				id,
 				userId,

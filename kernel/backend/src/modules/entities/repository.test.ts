@@ -16,8 +16,6 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { Context, DateTime, Effect, Layer, Ref } from "effect";
 import { chunksOf } from "effect/Array";
 
-import { BackupRestorePersistence } from "#modules/backups/restore/persistence";
-import { restorePersistenceWithDatabase } from "#modules/backups/restore/persistence.test-support";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { DatabaseSession } from "#platform/db/session";
@@ -285,41 +283,6 @@ layer(
 	);
 });
 
-layer(
-	recordingLayer(restorePersistenceWithDatabase, (record) => ({
-		insert: () => ({
-			values: (values: Record<string, unknown>) => ({
-				returning: () => record(values).pipe(Effect.as([{ id: values["id"] }])),
-			}),
-		}),
-	})),
-)((test) => {
-	test.effect(
-		"restores an entity with its archived identity and timestamps",
-		() => {
-			const input = {
-				name: "Archived",
-				externalId: null,
-				providerId: null,
-				populatedAt: null,
-				properties: { exact: true },
-				userId: UserId.make("user-id"),
-				id: EntityId.make("archived-id"),
-				createdAt: new Date("2024-01-01T00:00:00.000Z"),
-				updatedAt: new Date("2025-01-01T00:00:00.000Z"),
-				entitySchemaSlug: EntitySchemaSlug.make("record"),
-			};
-
-			return Effect.gen(function* () {
-				const persistence = yield* BackupRestorePersistence;
-				expect(yield* persistence.restoreEntity(input)).toBe(input.id);
-				expect(yield* recordedEntries).toEqual([input]);
-			});
-		},
-		testTimeout,
-	);
-});
-
 const entityRepositoriesLayer = EntitiesRepository.layer.pipe(
 	Layer.provide(Layer.mergeAll(Layer.mock(DefinitionRepository)({}), makePluginRuntime())),
 	Layer.provideMerge(isolatedDatabaseLayer("entities_repository_writes")),
@@ -327,13 +290,85 @@ const entityRepositoriesLayer = EntitiesRepository.layer.pipe(
 
 layer(entityRepositoriesLayer)((test) => {
 	test.effect(
+		"inserts entities in one statement per batch, keeping given identities and timestamps",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const repository = yield* EntitiesRepository;
+				const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe("2024-01-01T00:00:00.000Z"));
+				const updatedAt = DateTime.toDateUtc(DateTime.makeUnsafe("2025-01-01T00:00:00.000Z"));
+				const [archived] = yield* repository.insertMany([
+					{
+						createdAt,
+						updatedAt,
+						scope: "global",
+						populatedAt: null,
+						entitySchemaPluginId: null,
+						id: EntityId.make("archived-id"),
+						name: "Archived 'quoted' {name} \\ NULL",
+						entitySchemaSlug: EntitySchemaSlug.make("record"),
+						properties: { exact: true, nested: [null, "a,b"], text: 'with "quotes"' },
+					},
+					{
+						createdAt,
+						updatedAt,
+						name: "Second",
+						properties: {},
+						scope: "global",
+						externalId: "external-1",
+						entitySchemaPluginId: null,
+						id: EntityId.make("second-id"),
+						entitySchemaSlug: EntitySchemaSlug.make("record"),
+						populatedAt: DateTime.toDateUtc(DateTime.makeUnsafe("2025-06-01T00:00:00.000Z")),
+					},
+				]);
+				expect(archived).toEqual({
+					externalId: null,
+					providerId: null,
+					populatedAt: null,
+					entitySchemaPluginId: null,
+					id: EntityId.make("archived-id"),
+					createdAt: createdAt.toISOString(),
+					updatedAt: updatedAt.toISOString(),
+					name: "Archived 'quoted' {name} \\ NULL",
+					entitySchemaSlug: EntitySchemaSlug.make("record"),
+					properties: { exact: true, nested: [null, "a,b"], text: 'with "quotes"' },
+				});
+				const [stored] = yield* session.run((db) =>
+					db
+						.select({
+							checkAfter: tables.entity.checkAfter,
+							generation: tables.entity.contentGeneration,
+						})
+						.from(tables.entity)
+						.where(eq(tables.entity.id, "second-id")),
+				);
+				expect(stored?.generation).toBe(1);
+				expect(stored?.checkAfter).toBeInstanceOf(Date);
+				expect(
+					yield* repository.insertMany([
+						{
+							properties: {},
+							scope: "global",
+							name: "Duplicate",
+							populatedAt: null,
+							entitySchemaPluginId: null,
+							id: EntityId.make("archived-id"),
+							entitySchemaSlug: EntitySchemaSlug.make("record"),
+						},
+					]),
+				).toEqual([]);
+			}),
+		testTimeout,
+	);
+	test.effect(
 		"increments content generation only for canonical name or property changes",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
 				const repository = yield* EntitiesRepository;
 				const entityId = EntityId.make("content-generation-entity");
-				yield* repository.insertEntities([
+				yield* repository.insertMany([
 					{
 						id: entityId,
 						scope: "global",

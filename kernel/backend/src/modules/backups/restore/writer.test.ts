@@ -16,7 +16,10 @@ import {
 	BackupRunId,
 	EntityId,
 	EntitySchemaSlug,
+	IntegrationWebhookToken,
 	PluginId,
+	RelationshipId,
+	RelationshipSchemaSlug,
 	SavedViewId,
 	SignalSchemaSlug,
 	UserId,
@@ -50,11 +53,17 @@ import { Context, DateTime, Effect, FileSystem, Layer, Ref, Schema, Stream } fro
 import { managedAssetProperty } from "#lib/domain/managed-asset-writes.test-support";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
+import { AssistantProviderRepository } from "#modules/assistant/provider-repository";
+import { AssistantRepository } from "#modules/assistant/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
+import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
+import { FoldMarks } from "#modules/derived-values/marks";
 import { TranslationsRepository } from "#modules/entities/localization/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EventsRepository, RESTORE_EVENT_BATCH_SIZE } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
+import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
+import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
 import {
@@ -70,7 +79,9 @@ import {
 import type { NormalizedPlugin, StoredPlugin } from "#modules/plugins/packages/types";
 import { pluginUserSettingsTooLargeMessage } from "#modules/plugins/preferences/user-settings-size";
 import { withCatalogs } from "#modules/plugins/source.test-support";
+import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
+import { RemindersRepository } from "#modules/reminders/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -91,7 +102,6 @@ import {
 import { BackupExportSnapshot } from "../export/snapshot";
 import { publicationDefinition, publicationFields } from "../publications.test-support";
 import { BackupStaging } from "../staging";
-import { BackupRestorePersistence } from "./persistence";
 import { memoryStagingLayer, restoreFixtureRecords } from "./staging.test-support";
 import {
 	assertDependencySchemaOwnership,
@@ -966,9 +976,9 @@ it.effect(
 	testTimeout,
 );
 
-type RestoreEntityInput = Parameters<BackupRestorePersistence["Service"]["restoreEntity"]>[0];
-type RestoreEventInput = Parameters<
-	BackupRestorePersistence["Service"]["restoreEvents"]
+type RestoreEntityInput = Parameters<EntitiesRepository["Service"]["insertMany"]>[0][number];
+type RestoreEventInput = { readonly references?: ReadonlyArray<unknown> } & Parameters<
+	EventsRepository["Service"]["insertMany"]
 >[0][number];
 
 class FakeRestorePersistence extends Context.Service<
@@ -1075,7 +1085,33 @@ const restoreArchivedEvents = (
 		);
 	});
 
-const restoreWriterLayer = (options: { readonly eventInsertFails?: boolean } = {}) =>
+const listedEntity = {
+	properties: {},
+	name: "Restored",
+	externalId: null,
+	providerId: null,
+	populatedAt: null,
+	entitySchemaPluginId: null,
+	id: EntityId.make("restored"),
+	createdAt: "2026-08-23T12:00:00.000Z",
+	updatedAt: "2026-08-23T12:00:00.000Z",
+	entitySchemaSlug: EntitySchemaSlug.make("bootstrap-entity"),
+};
+const createdEvent = {
+	properties: {},
+	orderKey: null,
+	id: "restored",
+	entityId: "restored",
+	orderCreatedAt: null,
+	sessionEntityId: null,
+	createdAt: new Date(0),
+	updatedAt: new Date(0),
+	occurredAt: new Date(0),
+	eventSchemaSlug: "review",
+	eventSchemaPluginId: null,
+};
+
+const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}) =>
 	Layer.provideMerge(
 		Layer.effect(BackupRestoreWriter, BackupRestoreWriter.make).pipe(
 			Layer.provideMerge(
@@ -1092,37 +1128,46 @@ const restoreWriterLayer = (options: { readonly eventInsertFails?: boolean } = {
 							const eventBatchSizes = yield* Ref.make<ReadonlyArray<number>>([]);
 							const restoredEvents = yield* Ref.make<ReadonlyArray<RestoreEventInput>>([]);
 							const restoredEntities = yield* Ref.make<ReadonlyArray<RestoreEntityInput>>([]);
-							return Layer.merge(
+							return Layer.mergeAll(
 								Layer.succeed(FakeRestorePersistence, {
 									restoredEvents: Ref.get(restoredEvents),
 									eventBatchSizes: Ref.get(eventBatchSizes),
 									restoredEntities: Ref.get(restoredEntities),
 								}),
-								Layer.mock(BackupRestorePersistence, {
-									populateDependencySnapshot: () => Effect.void,
-									restorePortableProfile: () => Effect.succeed(true),
-									assertBootstrapArchiveUnambiguous: () => Effect.void,
-									reserveDependency: (input) =>
-										Effect.succeed({ inserted: true, id: EntityId.make(input.id ?? "fixture") }),
-									restoreEntity: (input) =>
-										Ref.update(restoredEntities, (all) => [...all, input]).pipe(
-											Effect.as(EntityId.make(input.id ?? "restored")),
+								Layer.mock(EntitiesRepository, {
+									findUserEntitiesWithoutProvenance: () => Effect.succeed(new Map()),
+									replaceGlobalEntity: () => Effect.succeed({ contentGeneration: 1 }),
+									reserveGlobalEntity: (input) => Effect.succeed({ id: input.id, inserted: true }),
+									insertMany: (inserted) =>
+										Ref.update(restoredEntities, (all) => [...all, ...inserted]).pipe(
+											Effect.as(inserted.map(() => listedEntity)),
 										),
-									restoreEvents: (batch) =>
-										options.eventInsertFails
-											? Effect.fail(new DbError({ code: "23505", message: "duplicate key value" }))
-											: Ref.update(eventBatchSizes, (all) => [...all, batch.length]).pipe(
-													Effect.andThen(Ref.update(restoredEvents, (all) => [...all, ...batch])),
-												),
+								}),
+								Layer.mock(EventsRepository, {
+									insertReferences: () => Effect.void,
+									insertMany: (batch) =>
+										Ref.update(eventBatchSizes, (all) => [...all, batch.length]).pipe(
+											Effect.andThen(Ref.update(restoredEvents, (all) => [...all, ...batch])),
+											Effect.as(options.duplicateEvents ? [] : batch.map(() => createdEvent)),
+										),
 								}),
 							);
 						}),
 					),
-					Layer.mock(EntitiesRepository, {
-						findUserEntitiesWithoutProvenance: () => Effect.succeed(new Map()),
-					}),
+					Layer.mock(AuthRepository, { setPortableProfile: () => Effect.succeed(true) }),
+					Layer.mock(TranslationsRepository, { insertMany: () => Effect.void }),
+					Layer.mock(RelationshipsRepository, { insertMany: () => Effect.succeed([]) }),
+					Layer.mock(FoldMarks, {}),
+					Layer.mock(RemindersRepository, {}),
+					Layer.mock(AssistantRepository, {}),
 					Layer.mock(SavedViewsRepository, {}),
 					Layer.mock(AutomationsRepository, {}),
+					Layer.mock(IntegrationsRepository, {}),
+					Layer.mock(PublicationsRepository, {}),
+					Layer.mock(PageAuthoringRepository, {}),
+					Layer.mock(ClientArtifactsRepository, {}),
+					Layer.mock(CalendarSourcesRepository, {}),
+					Layer.mock(AssistantProviderRepository, {}),
 					Layer.mock(PluginInstallationRepository, {}),
 				),
 			),
@@ -1302,10 +1347,10 @@ layer(restoreWriterLayer())((test) => {
 					[{ ...archivedEvent("source-event"), properties, sessionEntityId: "archived-bootstrap" }],
 					propertiesSchema,
 				);
-				const persistence = yield* FakeRestorePersistence;
-				const [entity] = yield* persistence.restoredEntities;
+				const restored = yield* FakeRestorePersistence;
+				const [entity] = yield* restored.restoredEntities;
 				assert(entity?.id);
-				const [event] = yield* persistence.restoredEvents;
+				const [event] = yield* restored.restoredEvents;
 				const timestamp = DateTime.toDate(DateTime.makeUnsafe("2026-08-23T12:00:00.000Z"));
 				expect(event).toEqual<unknown>({
 					references: [],
@@ -1428,9 +1473,9 @@ layer(restoreWriterLayer())((test) => {
 	);
 });
 
-layer(restoreWriterLayer({ eventInsertFails: true }))((test) => {
+layer(restoreWriterLayer({ duplicateEvents: true }))((test) => {
 	test.effect(
-		"reports a duplicate archived event id through the primary key insert",
+		"reports a duplicate archived event id when its insert is skipped",
 		() =>
 			Effect.gen(function* () {
 				const error = yield* restoreArchivedEvents([archivedEvent("event-1")]).pipe(Effect.flip);
@@ -1448,8 +1493,7 @@ describe("account backup restore in PostgreSQL", () => {
 	const archivedTimestamp = new Date("2026-09-16T00:00:00.000Z");
 
 	layer(
-		BackupRestorePersistence.layer.pipe(
-			Layer.provide(SavedViewsRepository.layer),
+		Layer.merge(AuthRepository.layer, SavedViewsRepository.layer).pipe(
 			Layer.provideMerge(revisionDatabaseLayer),
 		),
 	)((test) => {
@@ -1458,13 +1502,14 @@ describe("account backup restore in PostgreSQL", () => {
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
-					const persistence = yield* BackupRestorePersistence;
+					const auth = yield* AuthRepository;
+					const savedViews = yield* SavedViewsRepository;
 					const userId = UserId.make("recipient");
 					yield* session
 						.transaction(
 							Effect.gen(function* () {
 								expect(
-									yield* persistence.restorePortableProfile(userId, {
+									yield* auth.setPortableProfile(userId, {
 										image: null,
 										name: "Archived",
 										preferences: {
@@ -1478,24 +1523,26 @@ describe("account backup restore in PostgreSQL", () => {
 									}),
 								).toBe(true);
 								expect(
-									yield* persistence.restoreCustomView({
-										userId,
-										sort: null,
-										filter: null,
-										icon: "view",
-										settings: {},
-										sortOrder: 0,
-										arguments: {},
-										isHidden: false,
-										dataSources: null,
-										id: "archived-view",
-										slug: "archived-view",
-										name: "Archived view",
-										createdAt: archivedTimestamp,
-										updatedAt: archivedTimestamp,
-										renderer: { kind: "kernel", name: "entity-browser" },
-									}),
-								).toBeTruthy();
+									yield* savedViews.insertMany([
+										{
+											userId,
+											sort: null,
+											filter: null,
+											icon: "view",
+											settings: {},
+											sortOrder: 0,
+											arguments: {},
+											isHidden: false,
+											dataSources: null,
+											id: "archived-view",
+											slug: "archived-view",
+											name: "Archived view",
+											createdAt: archivedTimestamp,
+											updatedAt: archivedTimestamp,
+											renderer: { kind: "kernel", name: "entity-browser" },
+										},
+									]),
+								).toHaveLength(1);
 								return yield* new DbError({ message: "Abort restore" });
 							}),
 						)
@@ -1528,9 +1575,17 @@ describe("account backup restore in PostgreSQL", () => {
 		RelationshipsRepository.layer,
 		PluginInstallationRepository.layer,
 		BackupStaging.layer,
+		FoldMarks.layer,
+		RemindersRepository.layer,
+		AssistantRepository.layer,
+		PublicationsRepository.layer,
+		PageAuthoringRepository.layer,
+		ClientArtifactsRepository.layer,
+		CalendarSourcesRepository.layer,
+		AssistantProviderRepository.layer,
 	).pipe(Layer.provide(makeAppConfigLayer()));
 	layer(
-		Layer.merge(BackupRestoreWriter.layer, BackupRestorePersistence.layer).pipe(
+		BackupRestoreWriter.layer.pipe(
 			Layer.provideMerge(restoreDependencies),
 			Layer.provideMerge(revisionDatabaseLayer),
 		),
@@ -1802,7 +1857,6 @@ describe("account backup restore in PostgreSQL", () => {
 					const plugins = yield* PluginRepository;
 					const writer = yield* BackupRestoreWriter;
 					const entities = yield* EntitiesRepository;
-					const persistence = yield* BackupRestorePersistence;
 					const base = revisionPackage("shared", "v1", "bottle");
 					const normalized = normalizePluginPackage(
 						yield* normalizePluginSource(
@@ -1825,20 +1879,25 @@ describe("account backup restore in PostgreSQL", () => {
 						providerSlug: "shared-provider",
 					});
 					assert(provider);
-					const globalId = yield* session.transaction(
-						persistence.restoreEntity({
-							userId: null,
-							name: "Shared",
-							id: yield* randomUuid,
-							providerId: provider.id,
-							entitySchemaPluginId: id,
-							entitySchemaSlug: "bottle",
-							createdAt: archivedTimestamp,
-							updatedAt: archivedTimestamp,
-							externalId: "shared-external",
-							properties: { kind: "one", name: "Shared" },
-						}),
+					const [global] = yield* session.transaction(
+						entities.insertMany([
+							{
+								name: "Shared",
+								scope: "global",
+								populatedAt: null,
+								providerId: provider.id,
+								entitySchemaPluginId: id,
+								createdAt: archivedTimestamp,
+								updatedAt: archivedTimestamp,
+								externalId: "shared-external",
+								id: EntityId.make(yield* randomUuid),
+								properties: { kind: "one", name: "Shared" },
+								entitySchemaSlug: EntitySchemaSlug.make("bottle"),
+							},
+						]),
 					);
+					assert(global);
+					const globalId = global.id;
 					const before = yield* entities.listGlobalEntitiesByIdsForBackup([globalId]);
 					const key = pluginPackageKey({ packageId, scope: "system" });
 					const records: ArchiveRecords = {
@@ -1909,7 +1968,6 @@ describe("account backup restore in PostgreSQL", () => {
 	] as const) {
 		layer(
 			Layer.mergeAll(
-				BackupRestorePersistence.layer,
 				BackupRestoreWriter.layer,
 				PluginBackupRestore.layer,
 				BackupExportSnapshot.layer,
@@ -1930,7 +1988,13 @@ describe("account backup restore in PostgreSQL", () => {
 					Effect.gen(function* () {
 						const session = yield* DatabaseSession;
 						const plugins = yield* PluginRepository;
-						const persistence = yield* BackupRestorePersistence;
+						const events = yield* EventsRepository;
+						const entities = yield* EntitiesRepository;
+						const savedViews = yield* SavedViewsRepository;
+						const integrations = yield* IntegrationsRepository;
+						const publications = yield* PublicationsRepository;
+						const relationships = yield* RelationshipsRepository;
+						const calendarSources = yield* CalendarSourcesRepository;
 						const installations = yield* PluginInstallationRepository;
 						const automations = yield* AutomationsRepository;
 						const sourceUser = UserId.make("owner");
@@ -2086,7 +2150,7 @@ describe("account backup restore in PostgreSQL", () => {
 							};
 							yield* session.transaction(
 								Effect.gen(function* () {
-									const installation = yield* persistence.restoreInstallation({
+									const installation = yield* installations.restoreState({
 										config: {},
 										isHidden: true,
 										userSettings: {},
@@ -2095,12 +2159,14 @@ describe("account backup restore in PostgreSQL", () => {
 										createdAt: fixedDate,
 										updatedAt: fixedDate,
 										health: "installing",
+										configuredSecretPaths: [],
 										preserveExistingConfig: false,
 										sortOrder: label === "A" ? 1 : 2,
+										allowMissingRequiredSecrets: false,
 										isInitialized: label !== "A" || mode !== "partial-quarantine",
 									});
 									assert(installation);
-									yield* persistence.activateRestored({
+									yield* installations.activateRestored({
 										id: installation.id,
 										updatedAt: fixedDate,
 										isHidden: label === "B",
@@ -2117,32 +2183,37 @@ describe("account backup restore in PostgreSQL", () => {
 										providerSlug: "whiskey-provider",
 									});
 									assert(provider);
-									yield* persistence.restoreEntity({
-										name: label,
-										id: entityId,
-										externalId: label,
-										userId: sourceUser,
-										createdAt: fixedDate,
-										updatedAt: fixedDate,
-										providerId: provider.id,
-										entitySchemaSlug: "bottle",
-										entitySchemaPluginId: sourceId,
-										properties: { name: label, kind: "one" },
-									});
-									yield* persistence.restoreRelationship({
-										properties: {},
-										userId: sourceUser,
-										createdAt: fixedDate,
-										id: yield* randomUuid,
-										sourceEntityId: entityId,
-										targetEntityId: entityId,
-										relationshipSchemaPluginId: sourceId,
-										relationshipSchemaSlug: "whiskey-link",
-									});
-									yield* persistence.restoreEvents([
+									yield* entities.insertMany([
+										{
+											name: label,
+											id: entityId,
+											scope: "user",
+											externalId: label,
+											userId: sourceUser,
+											createdAt: fixedDate,
+											updatedAt: fixedDate,
+											providerId: provider.id,
+											entitySchemaPluginId: sourceId,
+											properties: { name: label, kind: "one" },
+											entitySchemaSlug: EntitySchemaSlug.make("bottle"),
+										},
+									]);
+									yield* relationships.insertMany([
+										{
+											scope: "user",
+											properties: {},
+											userId: sourceUser,
+											createdAt: fixedDate,
+											sourceEntityId: entityId,
+											targetEntityId: entityId,
+											relationshipSchemaPluginId: sourceId,
+											id: RelationshipId.make(yield* randomUuid),
+											relationshipSchemaSlug: RelationshipSchemaSlug.make("whiskey-link"),
+										},
+									]);
+									yield* events.insertMany([
 										{
 											entityId,
-											references: [],
 											userId: sourceUser,
 											createdAt: fixedDate,
 											updatedAt: fixedDate,
@@ -2164,7 +2235,7 @@ describe("account backup restore in PostgreSQL", () => {
 										signalSchemaPluginId: sourceId,
 										signalSchemaSlug: SignalSchemaSlug.make("whiskey.signal"),
 									});
-									yield* persistence.restoreBuiltinOverride({
+									yield* savedViews.upsertOverride({
 										userId: sourceUser,
 										pluginId: sourceId,
 										slug: "all-bottles",
@@ -2172,13 +2243,11 @@ describe("account backup restore in PostgreSQL", () => {
 										sortOrder: label === "A" ? 4 : 8,
 									});
 									if (label === "A") {
-										yield* persistence.restoreCalendarSourceOverride({
-											isHidden: true,
-											userId: sourceUser,
-											pluginId: sourceId,
-											slug: "bottle-dates",
-										});
-										yield* persistence.restorePublication(
+										yield* calendarSources.setHidden(
+											{ userId: sourceUser, pluginId: sourceId, slug: "bottle-dates" },
+											true,
+										);
+										yield* publications.insertMany([
 											{
 												icon: "share",
 												description: null,
@@ -2195,69 +2264,76 @@ describe("account backup restore in PostgreSQL", () => {
 													},
 												}),
 											},
-											[],
-										);
+										]);
 									}
 									let firstViewId: string | undefined;
 									for (const suffix of ["", "-extra", "-unassociated"]) {
 										const pluginInstallationId =
 											suffix === "-unassociated" ? null : installation.id;
-										yield* persistence.restoreForUser({
-											name: label,
-											isDisabled: false,
-											userId: sourceUser,
-											pluginInstallationId,
-											createdAt: fixedDate,
-											updatedAt: fixedDate,
-											minimumProgress: "0",
-											lastFinishedAt: null,
-											id: yield* randomUuid,
-											maximumProgress: "100",
-											sourceKey: yield* randomUuid,
-											extraSettings: { disableOnContinuousErrors: false },
-											lot: pluginInstallationId === null ? "sink" : "push",
-											provider: pluginInstallationId === null ? dataJsonSource : "import",
-											providerSpecifics: pluginInstallationId === null ? {} : { note: sourceId },
-										});
-										const view = yield* persistence.restoreCustomView({
-											sort: null,
-											name: label,
-											icon: "box",
-											dataSources,
-											filter: null,
-											sortOrder: 0,
-											isHidden: false,
-											userId: sourceUser,
-											pluginInstallationId,
-											createdAt: fixedDate,
-											updatedAt: fixedDate,
-											id: yield* randomUuid,
-											slug: `bottles-${label.toLowerCase()}${suffix}`,
-											renderer: { kind: "kernel", name: "results-table" },
-											settings: {
-												pageSize: 50,
-												entityLink: null,
-												rowKeyFields: ["id"],
-												sourceName: "records",
-												columns: [{ field: "owner", label: "Owner", displayKind: "text" }],
+										yield* integrations.insertMany([
+											{
+												name: label,
+												isDisabled: false,
+												userId: sourceUser,
+												pluginInstallationId,
+												createdAt: fixedDate,
+												updatedAt: fixedDate,
+												minimumProgress: "0",
+												lastFinishedAt: null,
+												id: yield* randomUuid,
+												maximumProgress: "100",
+												sourceKey: yield* randomUuid,
+												extraSettings: { disableOnContinuousErrors: false },
+												lot: pluginInstallationId === null ? "sink" : "push",
+												provider: pluginInstallationId === null ? dataJsonSource : "import",
+												providerSpecifics: pluginInstallationId === null ? {} : { note: sourceId },
+												webhookToken:
+													pluginInstallationId === null
+														? IntegrationWebhookToken.make(yield* randomUuid)
+														: null,
 											},
-											arguments:
-												firstViewId === undefined
-													? {}
-													: {
-															customSource: encodeEntitySourceReference({
-																kind: "saved-view",
-																reference: {
-																	kind: "custom",
-																	savedViewId: SavedViewId.make(firstViewId),
-																},
-															}),
-														},
-										});
+										]);
+										const [view] = yield* savedViews.insertMany([
+											{
+												sort: null,
+												name: label,
+												icon: "box",
+												dataSources,
+												filter: null,
+												sortOrder: 0,
+												isHidden: false,
+												userId: sourceUser,
+												pluginInstallationId,
+												createdAt: fixedDate,
+												updatedAt: fixedDate,
+												id: yield* randomUuid,
+												slug: `bottles-${label.toLowerCase()}${suffix}`,
+												renderer: { kind: "kernel", name: "results-table" },
+												settings: {
+													pageSize: 50,
+													entityLink: null,
+													rowKeyFields: ["id"],
+													sourceName: "records",
+													columns: [{ field: "owner", label: "Owner", displayKind: "text" }],
+												},
+												arguments:
+													firstViewId === undefined
+														? {}
+														: {
+																customSource: encodeEntitySourceReference({
+																	kind: "saved-view",
+																	reference: {
+																		kind: "custom",
+																		savedViewId: SavedViewId.make(firstViewId),
+																	},
+																}),
+															},
+											},
+										]);
 										assert(view);
 										firstViewId ??= view.id;
 										if (suffix === "" && label === "B") {
-											yield* persistence.restorePublication(
+											yield* publications.insertMany([
 												{
 													icon: "share",
 													userId: sourceUser,
@@ -2270,8 +2346,7 @@ describe("account backup restore in PostgreSQL", () => {
 														reference: { kind: "custom", savedViewId: SavedViewId.make(view.id) },
 													}),
 												},
-												[],
-											);
+											]);
 										}
 										if (suffix === "") {
 											yield* installations.setHomeSavedView(sourceUser, installation.id, {
@@ -2834,22 +2909,37 @@ const assetRestoreLayer = (assetOwnerUserId: string) =>
 						listPrivateForUser: () => Effect.succeed([]),
 						listActiveSystemPlugins: () => Effect.succeed([assetSystemPlugin]),
 					}),
-					Layer.mock(BackupRestorePersistence, {
-						restoreEvents: () => Effect.void,
-						populateDependencySnapshot: () => Effect.void,
-						restorePortableProfile: () => Effect.succeed(true),
-						assertBootstrapArchiveUnambiguous: () => Effect.void,
-						restoreEntity: (input) => Effect.succeed(EntityId.make(input.id ?? "restored")),
-						restoreCustomView: () => Effect.die("A rejected saved view must not be restored"),
-						restoreTranslation: () => Effect.die("A rejected translation must not be restored"),
-						reserveDependency: (input) =>
-							Effect.succeed({ inserted: true, id: EntityId.make(input.id ?? "fixture") }),
-					}),
 					Layer.mock(EntitiesRepository, {
 						findUserEntitiesWithoutProvenance: () => Effect.succeed(new Map()),
+						replaceGlobalEntity: () => Effect.succeed({ contentGeneration: 1 }),
+						insertMany: (inserted) => Effect.succeed(inserted.map(() => listedEntity)),
+						reserveGlobalEntity: (input) => Effect.succeed({ id: input.id, inserted: true }),
 					}),
-					Layer.mock(SavedViewsRepository, {}),
+					Layer.mock(EventsRepository, {
+						insertReferences: () => Effect.void,
+						insertMany: (batch) => Effect.succeed(batch.map(() => createdEvent)),
+					}),
+					Layer.mock(TranslationsRepository, {
+						insertMany: (translations) =>
+							translations.length === 0
+								? Effect.void
+								: Effect.die("A rejected translation must not be restored"),
+					}),
+					Layer.mock(SavedViewsRepository, {
+						insertMany: () => Effect.die("A rejected saved view must not be restored"),
+					}),
+					Layer.mock(AuthRepository, { setPortableProfile: () => Effect.succeed(true) }),
+					Layer.mock(RelationshipsRepository, { insertMany: () => Effect.succeed([]) }),
+					Layer.mock(FoldMarks, {}),
+					Layer.mock(RemindersRepository, {}),
+					Layer.mock(AssistantRepository, {}),
 					Layer.mock(AutomationsRepository, {}),
+					Layer.mock(IntegrationsRepository, {}),
+					Layer.mock(PublicationsRepository, {}),
+					Layer.mock(PageAuthoringRepository, {}),
+					Layer.mock(ClientArtifactsRepository, {}),
+					Layer.mock(CalendarSourcesRepository, {}),
+					Layer.mock(AssistantProviderRepository, {}),
 					Layer.mock(PluginInstallationRepository, {}),
 				),
 			),

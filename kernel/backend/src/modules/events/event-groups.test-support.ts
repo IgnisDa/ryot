@@ -159,7 +159,7 @@ export const eventGroupFixture = Effect.fnUntraced(function* (
 		subject: { userId, type: "user" },
 	});
 	const entities = yield* EntitiesRepository;
-	const [subject] = yield* entities.insertEntities([
+	const [subject] = yield* entities.insertMany([
 		{
 			userId,
 			scope: "user",

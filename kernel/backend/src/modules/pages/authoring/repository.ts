@@ -7,8 +7,10 @@ import {
 import type { UserId } from "@ryot-app/contract/schema/brands";
 import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
+import { chunksOf } from "effect/Array";
 
 import { isForeignKeyViolation } from "#platform/db/errors";
+import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import { page } from "#schema/tables/pages";
 
@@ -51,6 +53,19 @@ export class PageAuthoringRepository extends Context.Service<PageAuthoringReposi
 				);
 				return row ?? null;
 			});
+			const insertMany = Effect.fn("PageAuthoringRepository.insertMany")(function* (
+				rows: ReadonlyArray<typeof page.$inferInsert>,
+			) {
+				const inserted = yield* Effect.forEach(chunksOf(rows, INSERT_BATCH_ROWS), (chunk) =>
+					session.run((db) =>
+						insertRows(db, page, chunk).returning({
+							id: page.id,
+							draftRevision: page.draftRevision,
+						}),
+					),
+				);
+				return inserted.flat();
+			});
 			const create = Effect.fn("PageAuthoringRepository.create")(function* (
 				userId: UserId,
 				input: {
@@ -61,24 +76,21 @@ export class PageAuthoringRepository extends Context.Service<PageAuthoringReposi
 					readonly definition: PageDefinition;
 				},
 			) {
-				const [row] = yield* session.run((db) =>
-					db
-						.insert(page)
-						.values({
-							userId,
-							slug: input.slug,
-							name: input.name,
-							writeAccess: false,
-							origin: input.origin,
-							draftDefinition: input.definition,
-							draftDefinitionHash: input.definitionHash,
-						})
-						.returning({ pageId: page.id, draftRevision: page.draftRevision }),
-				);
+				const [row] = yield* insertMany([
+					{
+						userId,
+						slug: input.slug,
+						name: input.name,
+						writeAccess: false,
+						origin: input.origin,
+						draftDefinition: input.definition,
+						draftDefinitionHash: input.definitionHash,
+					},
+				]);
 				if (!row) {
 					return yield* Effect.die("Page insert returned no row");
 				}
-				return row;
+				return { pageId: row.id, draftRevision: row.draftRevision };
 			});
 			const replaceDraft = Effect.fn("PageAuthoringRepository.replaceDraft")(function* (
 				userId: UserId,
@@ -170,6 +182,7 @@ export class PageAuthoringRepository extends Context.Service<PageAuthoringReposi
 				lock,
 				create,
 				remove,
+				insertMany,
 				recordBuild,
 				replaceDraft,
 				setWriteAccess,

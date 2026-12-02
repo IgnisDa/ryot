@@ -17,6 +17,7 @@ import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { lockSortedAdvisoryKeys, STATEMENT_CHUNK_SIZE } from "#modules/entities/repository";
 import { pluginIdWhere } from "#platform/db/definition-owner";
+import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 import * as schema from "#schema/tables/combined";
@@ -150,8 +151,15 @@ const storedRelationshipKey = (row: RelationshipSnapshotRow & { readonly userId:
 			: { scope: "user" as const, userId: UserId.make(row.userId) }),
 	});
 
-const relationshipValues = (input: CreateRelationshipInput) => ({
-	key: input.key,
+type RelationshipInsertInput = CreateRelationshipInput & {
+	readonly createdAt?: Date;
+	readonly id?: RelationshipId;
+};
+
+const relationshipValues = (input: RelationshipInsertInput) => ({
+	id: input.id,
+	key: input.key ?? null,
+	createdAt: input.createdAt,
 	properties: input.properties,
 	sourceEntityId: input.sourceEntityId,
 	targetEntityId: input.targetEntityId,
@@ -330,60 +338,25 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 				return row?.properties ?? null;
 			});
 
-			const createRelationship = Effect.fn("RelationshipsRepository.createRelationship")(function* (
-				transaction: WriteTransaction,
-				input: CreateRelationshipInput,
+			const insertMany = Effect.fn("RelationshipsRepository.insertMany")(function* (
+				inputs: ReadonlyArray<RelationshipInsertInput>,
 			) {
-				const [prepared] = yield* collectionOrder.prepareCreates([input]);
-				if (!prepared) {
-					return yield* Effect.die("Missing relationship create input");
-				}
-				const [inserted] = yield* session.run((db) =>
-					db
-						.insert(schema.relationship)
-						.values(relationshipValues(prepared))
-						.onConflictDoNothing()
-						.returning({ ...relationshipSelection, userId: schema.relationship.userId }),
+				const rows = yield* Effect.forEach(chunksOf(inputs, INSERT_BATCH_ROWS), (chunk) =>
+					session.run((db) =>
+						insertRows(db, schema.relationship, chunk.map(relationshipValues))
+							.onConflictDoNothing()
+							.returning({ ...relationshipSelection, userId: schema.relationship.userId }),
+					),
 				);
-
-				if (inserted) {
-					yield* markSources(transaction, [inserted]);
-					return toSavedRelationship(inserted);
-				}
-
-				const [existing] = yield* session.run((db) =>
-					db
-						.select(relationshipSelection)
-						.from(schema.relationship)
-						.where(relationshipIdentityWhere(input))
-						.limit(1)
-						.for("update"),
-				);
-
-				if (!existing) {
-					return yield* new DbError({ message: "Relationship insert conflict but not found" });
-				}
-
-				return toSavedRelationship({ ...existing, wasInserted: false });
+				return rows.flat();
 			});
 
 			const createRelationships = Effect.fn("RelationshipsRepository.createRelationships")(
 				function* (transaction: WriteTransaction, inputs: ReadonlyArray<CreateRelationshipInput>) {
-					const prepared = yield* collectionOrder.prepareCreates(inputs);
-					const inserted = yield* Effect.forEach(
-						chunksOf(prepared, STATEMENT_CHUNK_SIZE),
-						(chunk) =>
-							session.run((db) =>
-								db
-									.insert(schema.relationship)
-									.values(chunk.map(relationshipValues))
-									.onConflictDoNothing()
-									.returning({ ...relationshipSelection, userId: schema.relationship.userId }),
-							),
-					);
-					yield* markSources(transaction, inserted.flat());
+					const inserted = yield* insertMany(yield* collectionOrder.prepareCreates(inputs));
+					yield* markSources(transaction, inserted);
 					const saved = new Map(
-						inserted.flat().map((row) => [storedRelationshipKey(row), toSavedRelationship(row)]),
+						inserted.map((row) => [storedRelationshipKey(row), toSavedRelationship(row)]),
 					);
 					const conflicted = inputs.filter(
 						(input) => !saved.has(relationshipMutationLockKey(input)),
@@ -400,6 +373,16 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 					return saved;
 				},
 			);
+
+			const createRelationship = Effect.fn("RelationshipsRepository.createRelationship")(function* (
+				transaction: WriteTransaction,
+				input: CreateRelationshipInput,
+			) {
+				const saved = (yield* createRelationships(transaction, [input])).get(
+					relationshipMutationLockKey(input),
+				);
+				return saved ?? (yield* Effect.die("Missing relationship create input"));
+			});
 
 			const updateRelationshipsById = Effect.fn("RelationshipsRepository.updateRelationshipsById")(
 				function* (
@@ -620,6 +603,7 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 				listRelationshipsForReconciliation({ ...input, scope: "global" });
 
 			return {
+				insertMany,
 				findRelationship,
 				findRelationships,
 				createRelationship,

@@ -17,11 +17,18 @@ import {
 	type SavedViewRenderer,
 } from "@ryot-app/contract/modules/saved-views/schemas";
 import {
+	AssistantConversationId,
+	AssistantMessageId,
+	AssistantToolCallId,
+	AssistantTurnId,
 	type BackupRunId,
 	EntityId,
 	EntitySchemaSlug,
 	EventSchemaSlug,
+	IntegrationWebhookToken,
 	PluginId,
+	RelationshipId,
+	RelationshipSchemaSlug,
 	SavedViewId,
 	SignalSchemaSlug,
 	type UserId,
@@ -29,6 +36,7 @@ import {
 import { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
+import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
 import { deriveSavedViewQueries } from "@ryot-app/definitions/saved-view-queries";
 import {
 	isEntityBrowserRenderer,
@@ -48,21 +56,39 @@ import { Context, DateTime, Effect, Layer, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
+import { AuthRepository } from "#modules/accounts/auth/repository";
+import { AssistantProviderRepository } from "#modules/assistant/provider-repository";
+import { AssistantRepository } from "#modules/assistant/repository";
+import { AutomationsRepository } from "#modules/automations/repository";
 import {
 	type DataReferenceError,
 	rewriteManagedAssetLocators,
 	rewritePropertyReferences,
 } from "#modules/backups/data-references";
-import { EntitiesRepository, type PortableEntityRecord } from "#modules/entities/repository";
+import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
+import { FoldMarks } from "#modules/derived-values/marks";
+import { TranslationsRepository } from "#modules/entities/localization/repository";
+import {
+	EntitiesRepository,
+	type InsertEntityInput,
+	type PortableEntityRecord,
+} from "#modules/entities/repository";
 import { EventGroupConstraints } from "#modules/events/event-group-constraints";
-import { eventPropertyReferences } from "#modules/events/event-references";
-import { RESTORE_EVENT_BATCH_SIZE } from "#modules/events/repository";
+import {
+	type EventPropertyReference,
+	eventPropertyReferences,
+} from "#modules/events/event-references";
+import { EventsRepository, RESTORE_EVENT_BATCH_SIZE } from "#modules/events/repository";
+import { IntegrationsRepository } from "#modules/integrations/repository";
 import {
 	isIntegrationSettingsTooLarge,
 	resolveIntegrationSettingsSchema,
 } from "#modules/integrations/settings-schema";
 import { AccountAdmission } from "#modules/mutations/account-admission";
+import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
+import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { validateRestoredProperties } from "#modules/plugins/configuration/revisions";
+import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { validateAdditiveSchemaEvolution } from "#modules/plugins/packages/schema-evolution";
 import type { StoredPlugin } from "#modules/plugins/packages/types";
@@ -71,8 +97,13 @@ import {
 	pluginUserSettingsTooLargeMessage,
 } from "#modules/plugins/preferences/user-settings-size";
 import { PUBLICATION_RESULT_BYTES } from "#modules/publications/model";
-import { isUniqueViolation } from "#platform/db/errors";
+import { PublicationsRepository } from "#modules/publications/repository";
+import { RelationshipsRepository } from "#modules/relationships/repository";
+import { RemindersRepository } from "#modules/reminders/repository";
+import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
+import type { reminder } from "#schema/tables/reminders";
+import type { entityTranslation } from "#schema/tables/translations";
 
 import type { ValidatedArchiveBinary } from "../archive/archive";
 import { archiveError } from "../archive/error";
@@ -129,7 +160,6 @@ import {
 } from "../publications";
 import { importSavedArguments, savedArgumentSources } from "../saved-arguments";
 import { BACKUP_STAGE_BATCH_SIZE, BACKUP_STAGE_PAGE_BYTES, BackupStaging } from "../staging";
-import { BackupRestorePersistence } from "./persistence";
 
 export class RequiredBackupPluginUnavailable extends Schema.TaggedError<
 	RequiredBackupPluginUnavailable,
@@ -1092,6 +1122,11 @@ const restoredSavedViewReference = Effect.fn(function* (
 	);
 });
 
+type RestoredEvent = Parameters<EventsRepository["Service"]["insertMany"]>[0][number] & {
+	readonly id: string;
+	readonly references: ReadonlyArray<EventPropertyReference>;
+};
+
 type RestoreRecordBatchContext = {
 	readonly pageIds: ReadonlyMap<string, string>;
 	readonly eventIdMap: ReadonlyMap<string, string>;
@@ -1112,7 +1147,22 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 			const database = yield* DatabaseSession;
 			const newUuid = (yield* SecureRandom.SecureRandom).uuidV4();
 			const assetReferences = yield* ManagedAssetReferenceLocker.make;
-			const persistence = yield* BackupRestorePersistence;
+			const auth = yield* AuthRepository;
+			const folds = yield* FoldMarks;
+			const pages = yield* PageAuthoringRepository;
+			const eventRepository = yield* EventsRepository;
+			const reminders = yield* RemindersRepository;
+			const assistant = yield* AssistantRepository;
+			const savedViews = yield* SavedViewsRepository;
+			const automations = yield* AutomationsRepository;
+			const artifacts = yield* ClientArtifactsRepository;
+			const integrations = yield* IntegrationsRepository;
+			const publications = yield* PublicationsRepository;
+			const translations = yield* TranslationsRepository;
+			const relationships = yield* RelationshipsRepository;
+			const calendarSources = yield* CalendarSourcesRepository;
+			const installations = yield* PluginInstallationRepository;
+			const assistantProviders = yield* AssistantProviderRepository;
 			const staging = yield* BackupStaging;
 			const plugins = yield* PluginRepository;
 			const entities = yield* EntitiesRepository;
@@ -2544,22 +2594,209 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				} satisfies RestoreRecordBatchContext;
 			});
 
-			const restoreEventBatch = (
-				batch: ReadonlyArray<Parameters<typeof persistence.restoreEvents>[0][number]>,
-			) =>
-				persistence
-					.restoreEvents(batch)
-					.pipe(
-						Effect.mapError((error) =>
-							isUniqueViolation(error)
-								? archiveError(
-										"duplicate_record_id",
-										"Backup contains a duplicate event id",
-										"events.ndjson",
-									)
-								: error,
-						),
+			const restoreAssistantRecord = Effect.fn("BackupRestoreWriter.restoreAssistantRecord")(
+				function* (
+					userId: UserId,
+					record: ArchiveAssistantRecord,
+					ids: ReadonlyMap<string, string>,
+					pageIds: ReadonlyMap<string, string>,
+				) {
+					const idFor = (kind: ArchiveAssistantRecord["kind"], id: string) => {
+						const mapped = ids.get(assistantArchiveId(kind, id));
+						return mapped === undefined
+							? archiveError("invalid_entry", "Backup assistant mapping is incomplete")
+							: Effect.succeed(mapped);
+					};
+					const restoredResult = Effect.fn(function* (result: AgentToolResult) {
+						return result.truncated === "retained"
+							? { ...result, outputId: yield* idFor("call", result.outputId) }
+							: result;
+					});
+					const { kind, ...value } = record;
+					const createdAt = parseDate(value.createdAt);
+					if (record.kind === "provider") {
+						return yield* assistantProviders.insertMany([
+							{
+								userId,
+								createdAt,
+								model: record.model,
+								encryptedApiKey: null,
+								baseUrl: record.baseUrl,
+								contextWindow: record.contextWindow,
+								updatedAt: parseDate(record.updatedAt),
+								maxOutputTokens: record.maxOutputTokens,
+							},
+						]);
+					}
+					const id = yield* idFor(kind, record.id);
+					if (record.kind === "conversation") {
+						return yield* assistant.insertConversations([
+							{
+								id,
+								userId,
+								createdAt,
+								title: record.title,
+								revision: record.revision,
+								nextSequence: record.nextSequence,
+								updatedAt: parseDate(record.updatedAt),
+							},
+						]);
+					}
+					const conversationId = AssistantConversationId.make(
+						yield* idFor("conversation", record.conversationId),
 					);
+					if (record.kind === "turn") {
+						const active =
+							record.status === "queued" ||
+							record.status === "running" ||
+							record.status === "awaiting-approval" ||
+							record.status === "awaiting-input";
+						return yield* assistant.insertTurns([
+							{
+								...record,
+								id,
+								userId,
+								createdAt,
+								conversationId,
+								status: active ? "interrupted" : record.status,
+								completedAt: record.completedAt === null ? null : parseDate(record.completedAt),
+							},
+						]);
+					}
+					const turnId = AssistantTurnId.make(yield* idFor("turn", record.turnId));
+					if (record.kind === "output") {
+						return yield* assistant.insertToolOutputs([
+							{
+								userId,
+								turnId,
+								createdAt,
+								conversationId,
+								text: record.text,
+								id: yield* idFor("call", record.id),
+							},
+						]);
+					}
+					if (record.kind === "call") {
+						const call =
+							record.call.kind === "capability"
+								? {
+										...record.call,
+										id: AssistantToolCallId.make(id),
+										parentId: AssistantToolCallId.make(yield* idFor("call", record.call.parentId)),
+									}
+								: { ...record.call, id: AssistantToolCallId.make(id) };
+						const interrupted = { truncated: false as const, value: { interrupted: true } };
+						yield* assistant.insertToolCalls([
+							{
+								...record,
+								id,
+								call,
+								userId,
+								turnId,
+								createdAt,
+								conversationId,
+								decidedAt: record.decidedAt === null ? null : parseDate(record.decidedAt),
+								completedAt: record.completedAt === null ? null : parseDate(record.completedAt),
+								result: record.result === null ? interrupted : yield* restoredResult(record.result),
+							},
+						]);
+						if (record.result === null && record.call.kind === "tool") {
+							const sequence = yield* assistant.reserveSequence(conversationId);
+							if (sequence === null) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Restored assistant conversation is missing",
+								);
+							}
+							yield* assistant.insertMessages([
+								{
+									userId,
+									turnId,
+									sequence,
+									createdAt,
+									role: "tool",
+									conversationId,
+									id: yield* newUuid,
+									parts: [
+										{
+											kind: "tool-result",
+											result: interrupted,
+											toolCallId: AssistantToolCallId.make(id),
+										},
+									],
+								},
+							]);
+						}
+						return yield* Effect.void;
+					}
+					const parts = yield* Effect.forEach(record.parts, (part) =>
+						Effect.gen(function* () {
+							if (part.kind === "tool-call") {
+								return {
+									...part,
+									call: {
+										...part.call,
+										id: AssistantToolCallId.make(yield* idFor("call", part.call.id)),
+									},
+								};
+							}
+							if (part.kind === "tool-result") {
+								return {
+									...part,
+									result: yield* restoredResult(part.result),
+									toolCallId: AssistantToolCallId.make(yield* idFor("call", part.toolCallId)),
+								};
+							}
+							if (part.kind === "approval") {
+								return {
+									...part,
+									toolCallId: AssistantToolCallId.make(yield* idFor("call", part.toolCallId)),
+								};
+							}
+							if (part.kind === "page-preview") {
+								const pageId = pageIds.get(part.pageId);
+								if (pageId === undefined) {
+									return {
+										kind: "text" as const,
+										text: "This historical page preview is no longer available.",
+									};
+								}
+								return { ...part, pageId };
+							}
+							return part;
+						}),
+					);
+					return yield* assistant.insertMessages([
+						{
+							parts,
+							userId,
+							turnId,
+							createdAt,
+							conversationId,
+							role: record.role,
+							sequence: record.sequence,
+							id: AssistantMessageId.make(id),
+						},
+					]);
+				},
+			);
+
+			const restoreEventBatch = Effect.fn("BackupRestoreWriter.restoreEventBatch")(function* (
+				batch: ReadonlyArray<RestoredEvent>,
+			) {
+				if ((yield* eventRepository.insertMany(batch)).length !== batch.length) {
+					return yield* archiveError(
+						"duplicate_record_id",
+						"Backup contains a duplicate event id",
+						"events.ndjson",
+					);
+				}
+				return yield* eventRepository.insertReferences(
+					batch.flatMap((event) =>
+						event.references.map((reference) => ({ ...reference, referencingEventId: event.id })),
+					),
+				);
+			});
 
 			const restoreRecordBatch = Effect.fn("BackupRestoreWriter.restoreRecordBatch")(function* (
 				userId: UserId,
@@ -2620,6 +2857,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						return yield* rewriteManagedAssetLocators(references, propertiesSchema, assetLocators);
 					}).pipe(Effect.mapError(archiveReferenceError));
 
+				const entityRows: Array<InsertEntityInput & { readonly id: EntityId }> = [];
 				for (const entity of records.entities) {
 					const id = context.entityIdMap.get(entity.id);
 					if (!id) {
@@ -2638,30 +2876,32 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					const provider = yield* resolveProvider(pluginIdByKey, entity.provider);
 					const properties = yield* rewriteProperties(entity.properties, schema.propertiesSchema);
 					yield* validateProperties(properties, schema.propertiesSchema, "Entity properties");
-					const restoredId = yield* persistence.restoreEntity({
+					entityRows.push({
 						id,
 						userId,
 						properties,
+						scope: "user",
 						name: entity.name,
-						externalId: entity.externalId,
-						providerId: provider?.id ?? null,
+						providerId: provider?.id,
 						createdAt: parseDate(entity.createdAt),
 						updatedAt: parseDate(entity.updatedAt),
-						entitySchemaSlug: entity.entitySchemaSlug,
+						externalId: entity.externalId ?? undefined,
+						entitySchemaSlug: EntitySchemaSlug.make(entity.entitySchemaSlug),
 						populatedAt: entity.populatedAt ? parseDate(entity.populatedAt) : null,
 						entitySchemaPluginId:
 							entity.entitySchemaPluginKey === null
 								? null
 								: (pluginIdByKey.get(entity.entitySchemaPluginKey) ?? null),
 					});
-					if (restoredId !== id) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup entity mapping changed during restore",
-						);
-					}
+				}
+				if ((yield* entities.insertMany(entityRows)).length !== entityRows.length) {
+					return yield* archiveError(
+						"invalid_entry",
+						"Backup entity mapping changed during restore",
+					);
 				}
 
+				const translationRows: Array<typeof entityTranslation.$inferInsert> = [];
 				for (const dependency of records.entityDependencies) {
 					const schema = getEntitySchema(
 						dependency.entitySchemaSlug,
@@ -2681,9 +2921,8 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							.lock([{ properties, ownerUserId: null, propertiesSchema: schema.propertiesSchema }])
 							.pipe(Effect.catchTag("ManagedAssetReferenceRejected", assetForbidden));
 						const provider = yield* resolveProvider(pluginIdByKey, dependency.provider);
-						yield* persistence.populateDependencySnapshot({
+						const { contentGeneration } = yield* entities.replaceGlobalEntity({
 							properties,
-							userId: null,
 							id: target.id,
 							name: dependency.name,
 							providerId: provider?.id ?? null,
@@ -2713,11 +2952,12 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									])
 									.pipe(Effect.catchTag("ManagedAssetReferenceRejected", assetForbidden));
 							}
-							yield* persistence.restoreTranslation({
+							translationRows.push({
 								entityId: target.id,
 								name: translation.name,
 								language: translation.language,
 								properties: translationProperties,
+								sourceContentGeneration: contentGeneration,
 								createdAt: parseDate(translation.createdAt),
 								updatedAt: parseDate(translation.updatedAt),
 								populatedAt: translation.populatedAt ? parseDate(translation.populatedAt) : null,
@@ -2725,7 +2965,9 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						}
 					}
 				}
+				yield* translations.insertMany(translationRows);
 
+				const relationshipRows: Array<Parameters<typeof relationships.insertMany>[0][number]> = [];
 				for (const relationship of records.relationships) {
 					const schema = getRelationshipSchema(
 						relationship.relationshipSchemaSlug,
@@ -2744,32 +2986,39 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						schema.propertiesSchema,
 					);
 					yield* validateProperties(properties, schema.propertiesSchema, "Relationship properties");
-					const restoredId = yield* persistence.restoreRelationship({
+					relationshipRows.push({
 						userId,
 						properties,
-						key: relationship.key,
+						scope: "user",
+						...(relationship.key === undefined ? {} : { key: relationship.key }),
 						createdAt: parseDate(relationship.createdAt),
 						sourceEntityId: EntityId.make(rewritten.sourceEntityId),
 						targetEntityId: EntityId.make(rewritten.targetEntityId),
-						relationshipSchemaSlug: relationship.relationshipSchemaSlug,
-						id:
-							context.relationshipIdMap.get(relationship.id) ??
-							(yield* archiveError("invalid_entry", "Backup relationship mapping is incomplete")),
+						relationshipSchemaSlug: RelationshipSchemaSlug.make(
+							relationship.relationshipSchemaSlug,
+						),
 						relationshipSchemaPluginId:
 							relationship.relationshipSchemaPluginKey === null
 								? null
 								: (pluginIdByKey.get(relationship.relationshipSchemaPluginKey) ?? null),
+						id: RelationshipId.make(
+							context.relationshipIdMap.get(relationship.id) ??
+								(yield* archiveError("invalid_entry", "Backup relationship mapping is incomplete")),
+						),
 					});
-					if (restoredId !== context.relationshipIdMap.get(relationship.id)) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup relationship mapping changed during restore",
-						);
-					}
+				}
+				if (
+					(yield* relationships.insertMany(relationshipRows)).length !== relationshipRows.length
+				) {
+					return yield* archiveError(
+						"invalid_entry",
+						"Backup relationship mapping changed during restore",
+					);
 				}
 
 				if (records.reminders.length > 0) {
 					yield* admission.currentAccount(userId);
+					const reminderRows: Array<typeof reminder.$inferInsert> = [];
 					for (const row of records.reminders) {
 						const unfinished = row.state === "scheduled" || row.state === "processing";
 						const entityId = row.entityId === null ? null : context.entityIdMap.get(row.entityId);
@@ -2781,7 +3030,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								"Backup reminder entity mapping is incomplete",
 							);
 						}
-						yield* persistence.restoreReminder({
+						reminderRows.push({
 							userId,
 							entityId,
 							parentEntityId,
@@ -2812,6 +3061,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								: row.originalSchedule,
 						});
 					}
+					yield* reminders.insertMany(reminderRows);
 				}
 
 				const eventBatch: Parameters<typeof restoreEventBatch>[0][number][] = [];
@@ -2890,7 +3140,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								"Backup references an unavailable built-in saved view",
 							);
 						}
-						yield* persistence.restoreBuiltinOverride({
+						yield* savedViews.upsertOverride({
 							userId,
 							pluginId,
 							slug: view.slug,
@@ -2984,26 +3234,28 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							])
 							.pipe(Effect.catchTag("ManagedAssetReferenceRejected", assetForbidden));
 					}
-					const restored = yield* persistence.restoreCustomView({
-						userId,
-						renderer,
-						settings,
-						dataSources,
-						slug: view.slug,
-						icon: view.icon,
-						pluginInstallationId,
-						sort: view.sort ?? null,
-						isHidden: view.isHidden,
-						arguments: argumentsValue,
-						sortOrder: view.sortOrder,
-						filter: view.filter ?? null,
-						createdAt: parseDate(view.createdAt),
-						updatedAt: parseDate(view.updatedAt),
-						name: yield* restoredDisplayText(pluginIdByKey, view.name),
-						id:
-							context.customViewIds.get(view.id) ??
-							(yield* archiveError("invalid_entry", "Backup custom view mapping is incomplete")),
-					});
+					const [restored] = yield* savedViews.insertMany([
+						{
+							userId,
+							renderer,
+							settings,
+							dataSources,
+							slug: view.slug,
+							icon: view.icon,
+							pluginInstallationId,
+							sort: view.sort ?? null,
+							isHidden: view.isHidden,
+							arguments: argumentsValue,
+							sortOrder: view.sortOrder,
+							filter: view.filter ?? null,
+							createdAt: parseDate(view.createdAt),
+							updatedAt: parseDate(view.updatedAt),
+							name: yield* restoredDisplayText(pluginIdByKey, view.name),
+							id:
+								context.customViewIds.get(view.id) ??
+								(yield* archiveError("invalid_entry", "Backup custom view mapping is incomplete")),
+						},
+					]);
 					if (!restored) {
 						return yield* archiveError("invalid_entry", "Backup saved view could not be restored");
 					}
@@ -3021,12 +3273,10 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							"Backup references an unavailable calendar source",
 						);
 					}
-					yield* persistence.restoreCalendarSourceOverride({
-						userId,
-						pluginId,
-						slug: override.slug,
-						isHidden: override.isHidden,
-					});
+					yield* calendarSources.setHidden(
+						{ userId, pluginId, slug: override.slug },
+						override.isHidden,
+					);
 				}
 				for (const publication of records.publications) {
 					const document = yield* importQueryPluginReferences(publication.document, pluginIdByKey);
@@ -3129,7 +3379,10 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							),
 						};
 					}
-					yield* persistence.restorePublication(
+					for (const captured of capturedArtifacts) {
+						yield* artifacts.persistClientArtifact(captured);
+					}
+					yield* publications.insertMany([
 						{
 							userId,
 							pageId,
@@ -3142,8 +3395,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							createdAt: parseDate(publication.createdAt),
 							snapshotArtifactHash: artifact?.hash ?? null,
 						},
-						capturedArtifacts,
-					);
+					]);
 				}
 				for (const integration of records.integrations) {
 					const pluginId =
@@ -3181,25 +3433,31 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							`Backup integration settings exceed ${INTEGRATION_LIMITS.settingsBytes} UTF-8 bytes`,
 						);
 					}
-					yield* persistence.restoreForUser({
-						userId,
-						providerSpecifics,
-						id: yield* newUuid,
-						lot: integration.lot,
-						pluginInstallationId,
-						name: integration.name,
-						provider: integration.provider,
-						sourceKey: integration.sourceKey,
-						extraSettings: integration.extraSettings,
-						createdAt: parseDate(integration.createdAt),
-						updatedAt: parseDate(integration.updatedAt),
-						minimumProgress: integration.minimumProgress,
-						maximumProgress: integration.maximumProgress,
-						isDisabled: resolveRestoredIntegrationDisabled(integration, settingsSchema),
-						lastFinishedAt: integration.lastFinishedAt
-							? parseDate(integration.lastFinishedAt)
-							: null,
-					});
+					yield* integrations.insertMany([
+						{
+							userId,
+							providerSpecifics,
+							id: yield* newUuid,
+							lot: integration.lot,
+							pluginInstallationId,
+							name: integration.name,
+							provider: integration.provider,
+							sourceKey: integration.sourceKey,
+							extraSettings: integration.extraSettings,
+							createdAt: parseDate(integration.createdAt),
+							updatedAt: parseDate(integration.updatedAt),
+							minimumProgress: integration.minimumProgress,
+							maximumProgress: integration.maximumProgress,
+							isDisabled: resolveRestoredIntegrationDisabled(integration, settingsSchema),
+							lastFinishedAt: integration.lastFinishedAt
+								? parseDate(integration.lastFinishedAt)
+								: null,
+							webhookToken:
+								pluginInstallationId === null || integration.lot === "sink"
+									? IntegrationWebhookToken.make(yield* newUuid)
+									: null,
+						},
+					]);
 				}
 				for (const subscription of records.notificationSubscriptions) {
 					const pluginId =
@@ -3223,7 +3481,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						subscription.metadata && isArchiveJsonObject(subscription.metadata)
 							? yield* rewriteProperties(subscription.metadata, definition.propertiesSchema)
 							: subscription.metadata;
-					const restored = yield* persistence.restoreNotificationSubscription({
+					const restored = yield* automations.replaceNotificationSubscription({
 						userId,
 						metadata: metadataValue,
 						signalSchemaPluginId: pluginId,
@@ -3242,7 +3500,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 
 			const allocateArchiveMappings = Effect.fn("BackupRestoreWriter.allocateArchiveMappings")(
 				function* (userId: UserId, runId: BackupRunId, pluginIdByKey: ReadonlyMap<string, string>) {
-					yield* persistence.assertBootstrapArchiveUnambiguous(userId, runId, pluginIdByKey);
+					yield* staging.assertBootstrapArchiveUnambiguous(userId, runId, pluginIdByKey);
 					const systemIds = new Set(
 						(yield* plugins.listActiveSystemPlugins()).map((plugin) => plugin.id),
 					);
@@ -3385,16 +3643,16 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 												);
 											}
 											const provider = yield* resolveProvider(pluginIdByKey, dependency.provider);
-											const target = yield* persistence.reserveDependency({
-												userId: null,
+											const target = yield* entities.reserveGlobalEntity({
 												properties: {},
+												scope: "global",
 												populatedAt: null,
-												id: yield* newUuid,
 												name: dependency.name,
+												providerId: provider?.id,
 												entitySchemaPluginId: pluginId,
-												providerId: provider?.id ?? null,
-												externalId: dependency.externalId,
-												entitySchemaSlug: dependency.entitySchemaSlug,
+												id: EntityId.make(yield* newUuid),
+												externalId: dependency.externalId ?? undefined,
+												entitySchemaSlug: EntitySchemaSlug.make(dependency.entitySchemaSlug),
 												createdAt:
 													dependency.kind === "snapshot"
 														? parseDate(dependency.createdAt)
@@ -3527,7 +3785,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									plugin.key === state.packageKey && systemPackageIds.has(plugin.packageId),
 							),
 					);
-					const restored = yield* persistence.restoreInstallation({
+					const restored = yield* installations.restoreState({
 						userId,
 						config,
 						pluginId,
@@ -3562,7 +3820,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					"installation",
 					[...installationIdByKey].map(([id, destinationId]) => ({ id, destinationId })),
 				);
-				if (!(yield* persistence.restorePortableProfile(userId, metadata.profile))) {
+				if (!(yield* auth.setPortableProfile(userId, metadata.profile))) {
 					return yield* archiveError("invalid_entry", "Backup user does not exist");
 				}
 				return { activations, privateKeys, installationIdByKey };
@@ -3587,7 +3845,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						pluginKey !== undefined &&
 						privateKeys.has(pluginKey)
 					) {
-						yield* persistence.restoreDefaultSubscription({
+						yield* automations.insertNotificationSubscription({
 							userId,
 							metadata: null,
 							isActive: true,
@@ -3633,7 +3891,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					);
 					if (
 						!installationId ||
-						!(yield* persistence.restoreInstallationHome(userId, installationId, reference))
+						!(yield* installations.setHomeSavedView(userId, installationId, reference))
 					) {
 						return yield* archiveError(
 							"invalid_entry",
@@ -3642,7 +3900,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					}
 				}
 				for (const activation of activations) {
-					if (!(yield* persistence.activateRestored(activation))) {
+					if (!(yield* installations.activateRestored(activation))) {
 						return yield* archiveError(
 							"invalid_entry",
 							"Backup plugin installation could not be activated",
@@ -3676,13 +3934,17 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							"Backup fold value entity mapping is incomplete",
 						);
 					}
-					yield* persistence.restoreFoldValue({
-						userId,
-						pluginId,
-						value: value.value,
-						entityId: EntityId.make(entityId),
-						ids: Object.fromEntries([...entityIds, ...eventIds]),
-					});
+					yield* folds.insertMany([
+						{
+							userId,
+							pluginId,
+							kind: "absorbed",
+							targetId: entityId,
+							pluginRevisionId: "",
+							subjectEntityId: entityId,
+							value: { value: value.value, ids: Object.fromEntries([...entityIds, ...eventIds]) },
+						},
+					]);
 				}
 				return yield* Effect.void;
 			});
@@ -3718,7 +3980,10 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										blobs,
 									)
 								: null;
-							yield* persistence.restorePage(
+							if (artifact) {
+								yield* artifacts.persistClientArtifact(artifact);
+							}
+							yield* pages.insertMany([
 								{
 									userId,
 									slug: value.slug,
@@ -3741,8 +4006,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										pageIds.get(value.id) ??
 										(yield* archiveError("invalid_entry", "Backup page mapping is incomplete")),
 								},
-								artifact,
-							);
+							]);
 						}
 					}),
 				);
@@ -3782,7 +4046,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										"page",
 										refs.filter((ref) => ref.namespace === "page").map((ref) => ref.id),
 									);
-									yield* persistence.restoreAssistant(userId, value, assistantIds, pageIds);
+									yield* restoreAssistantRecord(userId, value, assistantIds, pageIds);
 								}
 								return yield* Effect.void;
 							}
@@ -3931,7 +4195,5 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(BackupRestorePersistence.layer),
-	);
+	static readonly layer = Layer.effect(this, this.make);
 }

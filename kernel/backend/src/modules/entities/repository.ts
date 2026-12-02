@@ -23,6 +23,7 @@ import {
 	PluginRuntimeResolverLive,
 } from "#modules/plugins/catalog/runtime-resolver";
 import { pluginIdWhere } from "#platform/db/definition-owner";
+import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteScope, WriteTransaction } from "#platform/db/write-transaction";
 import { slugSql } from "#platform/slug";
@@ -65,6 +66,7 @@ export type InsertEntityInputBase = {
 	name: string;
 	id?: EntityId;
 	createdAt?: Date;
+	updatedAt?: Date;
 	entitySchemaSlug: EntitySchemaSlug;
 	entitySchemaPluginId: null | string;
 } & (
@@ -242,11 +244,11 @@ const entityValues = (input: InsertEntityInput) => ({
 	id: input.id,
 	name: input.name,
 	createdAt: input.createdAt,
-	updatedAt: input.createdAt,
 	properties: input.properties,
 	externalId: input.externalId ?? null,
 	providerId: input.providerId ?? null,
 	entitySchemaSlug: input.entitySchemaSlug,
+	updatedAt: input.updatedAt ?? input.createdAt,
 	entitySchemaPluginId: input.entitySchemaPluginId ?? null,
 	...(input.scope === "global"
 		? { userId: null, populatedAt: input.populatedAt }
@@ -831,19 +833,77 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 					}),
 				);
 
-			const insertEntities = Effect.fn("EntitiesRepository.insertEntities")(function* (
+			const insertMany = Effect.fn("EntitiesRepository.insertMany")(function* (
 				inputs: ReadonlyArray<InsertEntityInput>,
 			) {
-				const rows = yield* Effect.forEach(chunksOf(inputs, STATEMENT_CHUNK_SIZE), (chunk) =>
+				const rows = yield* Effect.forEach(chunksOf(inputs, INSERT_BATCH_ROWS), (chunk) =>
 					session.run((db) =>
-						db
-							.insert(schema.entity)
-							.values(chunk.map(entityValues))
+						insertRows(db, schema.entity, chunk.map(entityValues))
 							.onConflictDoNothing()
 							.returning(entitySelection),
 					),
 				);
 				return rows.flat().map(toListedEntity);
+			});
+
+			const reserveGlobalEntity = Effect.fn("EntitiesRepository.reserveGlobalEntity")(function* (
+				input: InsertEntityInput & { readonly id: EntityId; readonly scope: "global" },
+			) {
+				yield* session.requireTransaction;
+				const [inserted] = yield* insertMany([input]);
+				if (inserted) {
+					return { inserted: true, id: inserted.id };
+				}
+				const externalId = input.externalId;
+				if (externalId == null) {
+					return yield* new DbError({ message: "Global entity reservation conflicted" });
+				}
+				const [existing] = yield* session.run((db) =>
+					db
+						.select({ id: schema.entity.id })
+						.from(schema.entity)
+						.where(
+							and(
+								isNull(schema.entity.userId),
+								eq(schema.entity.externalId, externalId),
+								eq(schema.entity.entitySchemaSlug, input.entitySchemaSlug),
+								input.providerId == null
+									? isNull(schema.entity.providerId)
+									: eq(schema.entity.providerId, input.providerId),
+								pluginIdWhere(schema.entity.entitySchemaPluginId, input.entitySchemaPluginId),
+							),
+						)
+						.limit(1),
+				);
+				return existing
+					? { inserted: false, id: EntityId.make(existing.id) }
+					: yield* new DbError({ message: "Global entity reservation returned no row" });
+			});
+
+			const replaceGlobalEntity = Effect.fn("EntitiesRepository.replaceGlobalEntity")(function* (
+				input: { readonly id: EntityId; readonly properties: Record<string, unknown> } & Pick<
+					typeof schema.entity.$inferInsert,
+					| "name"
+					| "createdAt"
+					| "updatedAt"
+					| "externalId"
+					| "providerId"
+					| "populatedAt"
+					| "entitySchemaSlug"
+					| "entitySchemaPluginId"
+				>,
+			) {
+				yield* session.requireTransaction;
+				const [row] = yield* session.run((db) =>
+					db
+						.update(schema.entity)
+						.set(input)
+						.where(and(eq(schema.entity.id, input.id), isNull(schema.entity.userId)))
+						.returning({ contentGeneration: schema.entity.contentGeneration }),
+				);
+				return (
+					row ?? (yield* new DbError({ message: "Global entity replacement returned no row" }))
+				);
 			});
 
 			const hasUserCollectionNamed = Effect.fn("EntitiesRepository.hasUserCollectionNamed")(
@@ -1062,9 +1122,9 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 
 			return {
 				getById,
+				insertMany,
 				deleteByIds,
 				updateEntity,
-				insertEntities,
 				getByIdForUser,
 				getByIdsForUser,
 				findImportMatch,
@@ -1072,6 +1132,8 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 				lockMutationKeys,
 				getMutationEntity,
 				lockSchemaCatalog,
+				reserveGlobalEntity,
+				replaceGlobalEntity,
 				getMutationEntities,
 				findPopulationTarget,
 				findGlobalEntityById,

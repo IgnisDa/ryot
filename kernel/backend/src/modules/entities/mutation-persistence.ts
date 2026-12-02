@@ -221,7 +221,7 @@ export const makePersistMutation = <E, R, Result>({
 			item.input.operation === "create" && before === null ? [item.input] : [],
 		);
 		const inserted = new Map(
-			(yield* repository.insertEntities(
+			(yield* repository.insertMany(
 				creates.map((input) => ({
 					id: input.entityId,
 					name: input.draft.name,

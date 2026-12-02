@@ -199,7 +199,7 @@ const fixture = Effect.fn("AtomicCommandTest.fixture")(function* (
 	const pin = yield* (yield* SandboxRepository.make).getScriptPin(script.id, undefined, subject);
 	assert(pin?.pluginRevision);
 	const principal = yield* Schema.decodeEffect(ScriptExecutionPrincipal)({ ...pin, subject });
-	const [target] = yield* (yield* EntitiesRepository).insertEntities([
+	const [target] = yield* (yield* EntitiesRepository).insertMany([
 		{
 			userId,
 			scope: "user",
@@ -1266,7 +1266,7 @@ const eventRow = (input: Fixture, id: string) =>
 
 const kernelEntity = (input: Fixture) =>
 	Effect.gen(function* () {
-		const [entity] = yield* (yield* EntitiesRepository).insertEntities([
+		const [entity] = yield* (yield* EntitiesRepository).insertMany([
 			{
 				userId,
 				scope: "user",
@@ -1334,7 +1334,7 @@ const keyedLinkFixture = Effect.gen(function* () {
 		},
 	});
 	const root = yield* commitUserCommand(input);
-	const [other] = yield* (yield* EntitiesRepository).insertEntities([
+	const [other] = yield* (yield* EntitiesRepository).insertMany([
 		{
 			userId,
 			scope: "user",
@@ -2857,7 +2857,7 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 						.insert(tables.user)
 						.values({ id: otherUser, name: "Other", email: `${otherUser}@example.test` }),
 				);
-				const [otherUserRow] = yield* (yield* EntitiesRepository).insertEntities([
+				const [otherUserRow] = yield* (yield* EntitiesRepository).insertMany([
 					{
 						scope: "user",
 						properties: {},
@@ -3179,7 +3179,7 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 					manifest: { ...source.manifest, entitySchemas: [record, { ...record, slug: "note" }] },
 				});
 				const ownEntity = targetOf(own);
-				const [noteRow] = yield* (yield* EntitiesRepository).insertEntities([
+				const [noteRow] = yield* (yield* EntitiesRepository).insertMany([
 					{
 						userId,
 						scope: "user",

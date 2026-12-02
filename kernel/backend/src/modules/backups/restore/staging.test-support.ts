@@ -74,6 +74,7 @@ const makeMemoryStaging = (): BackupStaging["Service"] => {
 
 	return {
 		recoverAbandoned: () => Effect.void,
+		assertBootstrapArchiveUnambiguous: () => Effect.void,
 		cleanup: (runId) => Effect.sync(() => void runs.delete(runId)),
 		begin: (runId) =>
 			Effect.sync(() => {

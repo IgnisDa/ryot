@@ -31,6 +31,7 @@ import {
 } from "#modules/derived-values/marks";
 import { STATEMENT_CHUNK_SIZE } from "#modules/entities/repository";
 import { pluginIdWhere } from "#platform/db/definition-owner";
+import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 import * as schema from "#schema/tables/combined";
@@ -110,6 +111,12 @@ type EventSource = FoldSource & {
 	readonly properties?: undefined | Readonly<Record<string, unknown>>;
 };
 
+type EventInsertRow = typeof schema.event.$inferInsert & {
+	readonly id: string;
+	readonly sessionEntityId: null | string;
+	readonly eventSchemaPluginId: null | string;
+};
+
 type CreateEventInput = {
 	readonly id: EventId;
 	readonly userId: UserId;
@@ -150,7 +157,7 @@ const referenceKey = (referencingEventId: string, reference: EventPropertyRefere
 	JSON.stringify([referencingEventId, reference.property, reference.referencedEventId]);
 
 /** Locks the entity and session rows of event sources in ID order, before any event row. */
-export const lockEventReferences = (
+const lockEventReferences = (
 	session: DatabaseSession["Service"],
 	sources: ReadonlyArray<EventSource>,
 ) => {
@@ -283,6 +290,31 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 						userId: input.before.userId,
 					},
 				]);
+			const insertMany = Effect.fn("EventsRepository.insertMany")(function* (
+				rows: ReadonlyArray<EventInsertRow>,
+			) {
+				if (rows.length === 0) {
+					return [];
+				}
+				yield* lockEventReferences(session, rows.map(eventSourceOf));
+				const inserted = yield* Effect.forEach(chunksOf(rows, INSERT_BATCH_ROWS), (chunk) =>
+					session.run((db) =>
+						insertRows(db, schema.event, chunk)
+							.onConflictDoNothing()
+							.returning(createdEventSelection),
+					),
+				);
+				return inserted.flat();
+			});
+			const insertReferences = Effect.fn("EventsRepository.insertReferences")(function* (
+				rows: ReadonlyArray<typeof schema.eventReference.$inferInsert>,
+			) {
+				yield* Effect.forEach(
+					chunksOf(rows, INSERT_BATCH_ROWS),
+					(chunk) => session.run((db) => insertRows(db, schema.eventReference, chunk)),
+					{ discard: true },
+				);
+			});
 			const writeReferences = Effect.fn("EventsRepository.writeReferences")(function* (
 				transaction: WriteTransaction,
 				rows: ReadonlyArray<{
@@ -342,16 +374,12 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 						message: `Event property '${unavailable.property}' references an event that does not exist`,
 					});
 				}
-				return yield* session.run((db) =>
-					db
-						.insert(schema.eventReference)
-						.values(
-							references.map((row) => ({
-								property: row.property,
-								referencedEventId: row.referencedEventId,
-								referencingEventId: row.referencingEventId,
-							})),
-						),
+				return yield* insertReferences(
+					references.map((row) => ({
+						property: row.property,
+						referencedEventId: row.referencedEventId,
+						referencingEventId: row.referencingEventId,
+					})),
 				);
 			});
 			const clearReferences = Effect.fn("EventsRepository.clearReferences")(function* (
@@ -456,31 +484,24 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 				if (inputs.length === 0) {
 					return [];
 				}
-				yield* lockEventReferences(session, inputs.map(eventSourceOf));
 				const createdAt = yield* DateTime.nowAsDate;
-				const inserted = yield* session.run((db) =>
-					db
-						.insert(schema.event)
-						.values(
-							inputs.map((input) => ({
-								createdAt,
-								id: input.id,
-								updatedAt: createdAt,
-								userId: input.userId,
-								entityId: input.entityId,
-								properties: input.properties,
-								occurredAt: input.occurredAt,
-								orderKey: input.order?.key ?? null,
-								eventSchemaSlug: input.eventSchemaSlug,
-								sessionEntityId: input.sessionEntityId ?? null,
-								eventSchemaPluginId: input.eventSchemaPluginId,
-								orderCreatedAt: input.order
-									? DateTime.toDate(DateTime.makeUnsafe(input.order.createdAt))
-									: null,
-							})),
-						)
-						.onConflictDoNothing()
-						.returning(createdEventSelection),
+				const inserted = yield* insertMany(
+					inputs.map((input) => ({
+						createdAt,
+						id: input.id,
+						updatedAt: createdAt,
+						userId: input.userId,
+						entityId: input.entityId,
+						properties: input.properties,
+						occurredAt: input.occurredAt,
+						orderKey: input.order?.key ?? null,
+						eventSchemaSlug: input.eventSchemaSlug,
+						sessionEntityId: input.sessionEntityId ?? null,
+						eventSchemaPluginId: input.eventSchemaPluginId,
+						orderCreatedAt: input.order
+							? DateTime.toDate(DateTime.makeUnsafe(input.order.createdAt))
+							: null,
+					})),
 				);
 				const insertedIds = new Set(inserted.map(({ id }) => id));
 				const missing = inputs.filter((input) => !insertedIds.has(input.id));
@@ -891,12 +912,14 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 				return new Map(rows.flat().map(({ id, ...owner }) => [id, owner]));
 			});
 			return {
+				insertMany,
 				createEvent,
 				createEvents,
 				lockEventRows,
 				getEventOrder,
 				getEventOwners,
 				clearReferences,
+				insertReferences,
 				getEventSnapshot,
 				getScopeRevision,
 				getEventSnapshots,

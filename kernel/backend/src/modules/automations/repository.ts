@@ -12,6 +12,7 @@ import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
+import { pluginIdWhere } from "#platform/db/definition-owner";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
@@ -172,6 +173,32 @@ export class AutomationsRepository extends Context.Service<AutomationsRepository
 				return row ? { id: NotificationSubscriptionId.make(row.id) } : null;
 			});
 
+			const replaceNotificationSubscription = Effect.fn(
+				"AutomationsRepository.replaceNotificationSubscription",
+			)(function* (input: InsertNotificationSubscriptionInput) {
+				const [row] = yield* session.run((db) =>
+					db
+						.update(schema.notificationSubscription)
+						.set({
+							isActive: input.isActive,
+							metadata: input.metadata,
+							signalSchemaPluginId: input.signalSchemaPluginId,
+						})
+						.where(
+							and(
+								eq(schema.notificationSubscription.userId, input.userId),
+								eq(schema.notificationSubscription.signalSchemaSlug, input.signalSchemaSlug),
+								pluginIdWhere(
+									schema.notificationSubscription.signalSchemaPluginId,
+									input.signalSchemaPluginId,
+								),
+							),
+						)
+						.returning({ id: schema.notificationSubscription.id }),
+				);
+				return row !== undefined;
+			});
+
 			const deleteNotificationSubscription = Effect.fn(
 				"AutomationsRepository.deleteNotificationSubscription",
 			)(function* (input: { userId: UserId; ruleId: NotificationSubscriptionId }) {
@@ -193,6 +220,7 @@ export class AutomationsRepository extends Context.Service<AutomationsRepository
 				findNotificationSubscription,
 				insertNotificationSubscription,
 				deleteNotificationSubscription,
+				replaceNotificationSubscription,
 				setNotificationSubscriptionActive,
 				listActiveNotificationSubscriptions,
 				listNotificationSubscriptionsForBackup,

@@ -220,7 +220,7 @@ const setup = Effect.fnUntraced(function* (options: { readonly policy?: boolean 
 	const entities = yield* EntitiesRepository;
 	const insert = (id: string, slug: EntitySchemaSlug, ownerUserId: null | UserId, name = id) =>
 		entities
-			.insertEntities([
+			.insertMany([
 				{
 					name,
 					populatedAt: null,
@@ -1192,7 +1192,7 @@ describe("EntityEditorService", () => {
 						),
 				},
 			});
-			yield* (yield* EntitiesRepository).insertEntities([
+			yield* (yield* EntitiesRepository).insertMany([
 				{
 					userId,
 					name: "Late",

@@ -119,7 +119,7 @@ const referenceFixture = Effect.fnUntraced(function* (
 		return row;
 	});
 	const insertSubject = Effect.fnUntraced(function* (slug: "session" | "subject") {
-		const [entity] = yield* (yield* EntitiesRepository).insertEntities([
+		const [entity] = yield* (yield* EntitiesRepository).insertMany([
 			{
 				scope: "user",
 				name: "Other",

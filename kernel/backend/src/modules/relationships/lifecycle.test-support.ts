@@ -129,7 +129,7 @@ export const ownedEndpoints = Effect.fnUntraced(function* (
 		entitySchemaSlug: EntitySchemaSlug.make(slug),
 		...(scope === "global" ? { scope: "global" as const } : { userId, scope: "user" as const }),
 	};
-	const [source, target] = yield* entities.insertEntities([
+	const [source, target] = yield* entities.insertMany([
 		{ ...identity, name: "Source", id: EntityId.make(`${installed.pluginId}-source`) },
 		{ ...identity, name: "Target", id: EntityId.make(`${installed.pluginId}-target`) },
 	]);

@@ -661,7 +661,7 @@ describe("EntitiesService committed lifecycle", () => {
 					const session = yield* DatabaseSession;
 					const changeSets = yield* ChangeSets;
 					const [stored] = yield* session.transaction(
-						repository.insertEntities([
+						repository.insertMany([
 							{
 								scope: "user",
 								userId: owner,
@@ -1491,7 +1491,7 @@ describe("EntitiesService committed lifecycle", () => {
 					yield* installProvider("user");
 					const repository = yield* EntitiesRepository;
 					const entityId = EntityId.make("policy-provider-entity");
-					const [stored] = yield* repository.insertEntities([
+					const [stored] = yield* repository.insertMany([
 						{
 							id: entityId,
 							scope: "user",

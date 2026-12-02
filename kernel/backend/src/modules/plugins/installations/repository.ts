@@ -1,6 +1,7 @@
 import { DbError } from "@ryot-app/contract/errors";
 import type { SavedViewReference } from "@ryot-app/contract/modules/plugins/references";
 import { UserId } from "@ryot-app/contract/schema/brands";
+import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { and, asc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -590,6 +591,172 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				return row ? yield* saveConfig(row, config) : undefined;
 			});
 
+			const restoreState = Effect.fn("PluginInstallationRepository.restoreState")(function* (
+				input: Pick<typeof schema.pluginInstallation.$inferSelect, "isInitialized"> &
+					Pick<
+						typeof schema.pluginInstallation.$inferInsert,
+						"userId" | "health" | "pluginId" | "isHidden" | "sortOrder" | "createdAt" | "updatedAt"
+					> & {
+						readonly config: Record<string, unknown>;
+						readonly preserveExistingConfig: boolean;
+						readonly allowMissingRequiredSecrets: boolean;
+						readonly userSettings: Record<string, JsonValue>;
+						readonly configuredSecretPaths: ReadonlyArray<string>;
+					},
+			) {
+				yield* lockProjectionInputs(input.pluginId);
+				const {
+					config,
+					configuredSecretPaths,
+					preserveExistingConfig,
+					allowMissingRequiredSecrets,
+					...values
+				} = input;
+				const [row] = yield* database.run((db) =>
+					db
+						.insert(schema.pluginInstallation)
+						.values(values)
+						.onConflictDoUpdate({
+							target: [schema.pluginInstallation.userId, schema.pluginInstallation.pluginId],
+							set: {
+								healthReason: null,
+								homeSavedView: null,
+								uninstalledAt: null,
+								health: input.health,
+								isHidden: input.isHidden,
+								sortOrder: input.sortOrder,
+								createdAt: input.createdAt,
+								updatedAt: input.updatedAt,
+								incompatibilityReason: null,
+								userSettings: input.userSettings,
+								isInitialized: input.isInitialized,
+							},
+						})
+						.returning(),
+				);
+				if (!row) {
+					return undefined;
+				}
+				const [plugin] = yield* database.run((db) =>
+					db.select().from(schema.plugin).where(eq(schema.plugin.id, row.pluginId)).limit(1),
+				);
+				const pluginRevisionId = plugin?.activeRevisionId;
+				if (!plugin || !pluginRevisionId) {
+					return yield* new DbError({ message: "Plugin package revision is unavailable" });
+				}
+				let properties = config;
+				let revisionSchema = null;
+				const existingConfigRevisionId = row.activeConfigRevisionId;
+				if (preserveExistingConfig && existingConfigRevisionId) {
+					const hydrated = yield* findByUserAndPlugin(UserId.make(row.userId), row.pluginId);
+					if (!hydrated) {
+						return yield* new DbError({ message: "Invalid installation configuration ownership" });
+					}
+					properties = hydrated.config;
+					const [revision] = yield* database.run((db) =>
+						db
+							.select()
+							.from(schema.pluginConfigRevision)
+							.where(eq(schema.pluginConfigRevision.id, existingConfigRevisionId))
+							.limit(1),
+					);
+					if (
+						!revision ||
+						revision.ownerUserId !== row.userId ||
+						revision.pluginInstallationId !== row.id
+					) {
+						return yield* new DbError({ message: "Invalid installation configuration ownership" });
+					}
+					const [packageRevision] = yield* database.run((db) =>
+						db
+							.select({ configSchema: schema.pluginRevision.configSchema })
+							.from(schema.pluginRevision)
+							.where(eq(schema.pluginRevision.id, revision.pluginRevisionId))
+							.limit(1),
+					);
+					revisionSchema = packageRevision?.configSchema ?? null;
+				} else if (plugin.ownerId !== null) {
+					if (plugin.ownerId !== row.userId) {
+						return yield* new DbError({ message: "Invalid installation owner" });
+					}
+					const activeConfigRevisionId = yield* configs.createForRestore({
+						pluginRevisionId,
+						properties: config,
+						configuredSecretPaths,
+						ownerUserId: row.userId,
+						allowMissingRequiredSecrets,
+						pluginInstallationId: row.id,
+						scope: "installation" as const,
+					});
+					yield* database.run((db) =>
+						db
+							.update(schema.pluginInstallation)
+							.set({ activeConfigRevisionId })
+							.where(eq(schema.pluginInstallation.id, row.id)),
+					);
+					const [revision] = yield* database.run((db) =>
+						db
+							.select({ configSchema: schema.pluginRevision.configSchema })
+							.from(schema.pluginRevision)
+							.where(eq(schema.pluginRevision.id, pluginRevisionId))
+							.limit(1),
+					);
+					revisionSchema = revision?.configSchema ?? null;
+				} else {
+					properties = {};
+				}
+				const [active] = yield* database.run((db) =>
+					db
+						.select({ configSchema: schema.pluginRevision.configSchema })
+						.from(schema.pluginRevision)
+						.where(eq(schema.pluginRevision.id, pluginRevisionId))
+						.limit(1),
+				);
+				const projection =
+					plugin.ownerId === null || !active
+						? { config: {}, configuredSecrets: [] }
+						: redactPluginConfig(active.configSchema, properties, revisionSchema ?? undefined);
+				yield* database.run((db) =>
+					db
+						.update(schema.pluginInstallation)
+						.set({
+							clientConfig: projection.config,
+							configuredSecretPaths: projection.configuredSecrets,
+						})
+						.where(eq(schema.pluginInstallation.id, row.id)),
+				);
+				return { id: row.id };
+			});
+			const activateRestored = Effect.fn("PluginInstallationRepository.activateRestored")(
+				function* (input: {
+					readonly id: string;
+					readonly updatedAt: Date;
+					readonly isHidden: boolean;
+					readonly healthReason: null | string;
+					readonly health: "ready" | "incompatible" | "needs-configuration";
+					readonly incompatibilityReason: null | "package-identity-conflict";
+				}) {
+					const [row] = yield* database.run((db) =>
+						db
+							.update(schema.pluginInstallation)
+							.set({
+								health: input.health,
+								isHidden: input.isHidden,
+								updatedAt: input.updatedAt,
+								healthReason: input.healthReason,
+								incompatibilityReason: input.incompatibilityReason,
+							})
+							.where(
+								and(
+									eq(schema.pluginInstallation.id, input.id),
+									eq(schema.pluginInstallation.health, "installing"),
+								),
+							)
+							.returning({ id: schema.pluginInstallation.id }),
+					);
+					return row !== undefined;
+				},
+			);
 			const updateState = Effect.fn("PluginInstallationRepository.updateState")(function* (input: {
 				id: string;
 				sortOrder: number;
@@ -855,9 +1022,11 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				updateState,
 				upsertState,
 				updateHealth,
+				restoreState,
 				findUserSettings,
 				saveUserSettings,
 				setHomeSavedView,
+				activateRestored,
 				findHomeSavedView,
 				listHydratedForUser,
 				findByUserAndPlugin,

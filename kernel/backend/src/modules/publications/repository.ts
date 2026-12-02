@@ -2,7 +2,9 @@ import type { PublicationDefinition } from "@ryot-app/contract/modules/publicati
 import type { PublicationId, PublicationLinkId, UserId } from "@ryot-app/contract/schema/brands";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
+import { chunksOf } from "effect/Array";
 
+import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
 import { publication, publicationLink } from "#schema/tables/publications";
@@ -57,22 +59,32 @@ export class PublicationsRepository extends Context.Service<PublicationsReposito
 				return row ?? null;
 			});
 
+			const insertMany = Effect.fn("PublicationsRepository.insertMany")(function* (
+				rows: ReadonlyArray<typeof publication.$inferInsert>,
+			) {
+				const inserted = yield* Effect.forEach(chunksOf(rows, INSERT_BATCH_ROWS), (chunk) =>
+					session.run((db) =>
+						insertRows(db, publication, chunk).returning({
+							id: publication.id,
+							revision: publication.revision,
+						}),
+					),
+				);
+				return inserted.flat();
+			});
+
 			const insert = Effect.fn("PublicationsRepository.insert")(function* (
 				userId: UserId,
 				details: PublicationDetails,
 			) {
-				const [row] = yield* session.run((db) =>
-					db
-						.insert(publication)
-						.values({
-							...details,
-							userId,
-							snapshotArtifactHash: details.snapshot?.page?.artifactHash ?? null,
-							pageId:
-								details.definition.page.kind === "page" ? details.definition.page.pageId : null,
-						})
-						.returning({ id: publication.id, revision: publication.revision }),
-				);
+				const [row] = yield* insertMany([
+					{
+						...details,
+						userId,
+						snapshotArtifactHash: details.snapshot?.page?.artifactHash ?? null,
+						pageId: details.definition.page.kind === "page" ? details.definition.page.pageId : null,
+					},
+				]);
 				if (!row) {
 					return yield* Effect.die(new Error("Publication insert returned no row"));
 				}
@@ -209,6 +221,7 @@ export class PublicationsRepository extends Context.Service<PublicationsReposito
 				findLink,
 				findOwned,
 				republish,
+				insertMany,
 				insertLink,
 				revokeLink,
 				findForVisit,

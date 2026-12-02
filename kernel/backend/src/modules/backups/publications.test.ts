@@ -17,6 +17,7 @@ import {
 	clientArtifactFile,
 	clientArtifactMetadata,
 	clientRuntimeArtifactMetadata,
+	type PageClientArtifact,
 	pageClientArtifactMetadata,
 	pageDeclarationHash,
 } from "@ryot-app/plugin-client-contract";
@@ -39,6 +40,7 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import { EventsRepository } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { preparePageDefinition } from "#modules/pages/authoring/definition";
+import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { publicationComposition } from "#modules/pages/preparation/test-fixtures";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
@@ -54,7 +56,7 @@ import { makeAppConfigLayer } from "#testing/effect";
 import { createArchiveStream, validateArchiveStream } from "./archive/archive";
 import { collectExportFixtureRecords } from "./archive/archive.test-support";
 import { BackupExportSnapshot } from "./export/snapshot";
-import { BackupRestorePersistence } from "./restore/persistence";
+import { BackupRestoreWriterLive } from "./layer";
 import { BackupRestoreWriter } from "./restore/writer";
 import { BackupStaging } from "./staging";
 
@@ -74,8 +76,9 @@ const capturedAssetBytes = new TextEncoder().encode("captured-asset");
 const capturedAssetHash = sha256Hex(capturedAssetBytes);
 const services = Layer.mergeAll(
 	BackupExportSnapshot.layer,
-	BackupRestoreWriter.layer,
-	BackupRestorePersistence.layer,
+	BackupRestoreWriterLive,
+	PageAuthoringRepository.layer,
+	ClientArtifactsRepository.layer,
 ).pipe(
 	Layer.provideMerge(dependencies),
 	Layer.provideMerge(revisionDatabaseLayer),
@@ -168,6 +171,14 @@ const artifactFor = (label: string) => {
 	};
 };
 
+const insertPage = (row: typeof page.$inferInsert, artifact: null | PageClientArtifact) =>
+	Effect.gen(function* () {
+		if (artifact) {
+			yield* (yield* ClientArtifactsRepository).persistClientArtifact(artifact);
+		}
+		yield* (yield* PageAuthoringRepository).insertMany([row]);
+	});
+
 layer(services)((test) => {
 	test.effect(
 		"round-trips live bindings and frozen page code and results independently of current page code, without links",
@@ -175,7 +186,6 @@ layer(services)((test) => {
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
 				const definitions = yield* DefinitionRepository;
-				const persistence = yield* BackupRestorePersistence;
 				const artifacts = yield* ClientArtifactsRepository;
 				yield* session.transaction(definitions.replaceKernelDefinitions(kernelDefinitionSource()));
 				const oldArtifact = artifactFor("captured");
@@ -308,7 +318,7 @@ layer(services)((test) => {
 						yield* artifacts.persistClientArtifact(runtimeArtifact);
 						yield* artifacts.persistClientArtifact(dependencyArtifact);
 						yield* artifacts.persistClientArtifact(currentDependencyArtifact);
-						yield* persistence.restorePage(
+						yield* insertPage(
 							{
 								slug: "page",
 								origin: "user",

@@ -426,7 +426,7 @@ layer(Layer.provideMerge(eventGroupWorkflowLayer, BunCrypto.layerSecureRandom))(
 		() =>
 			Effect.gen(function* () {
 				const fixture = yield* compound();
-				const [destination] = yield* (yield* EntitiesRepository).insertEntities([
+				const [destination] = yield* (yield* EntitiesRepository).insertMany([
 					{
 						scope: "user",
 						properties: {},
@@ -473,7 +473,7 @@ layer(Layer.provideMerge(eventGroupWorkflowLayer, BunCrypto.layerSecureRandom))(
 		() =>
 			Effect.gen(function* () {
 				const fixture = yield* compound();
-				const [destination] = yield* (yield* EntitiesRepository).insertEntities([
+				const [destination] = yield* (yield* EntitiesRepository).insertMany([
 					{
 						scope: "user",
 						properties: {},

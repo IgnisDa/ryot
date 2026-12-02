@@ -53,7 +53,7 @@ layer(relationshipChangeSetsLayer({ userWritePolicy: "source-owner" }))((test) =
 		() =>
 			Effect.gen(function* () {
 				const entities = yield* EntitiesRepository;
-				const [source] = yield* entities.insertEntities([
+				const [source] = yield* entities.insertMany([
 					{
 						userId,
 						name: "Owned",

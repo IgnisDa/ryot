@@ -13,6 +13,7 @@ import { CryptoHasher } from "bun";
 import { eq } from "drizzle-orm";
 import { Context, DateTime, Deferred, Effect, Exit, Fiber, Layer, Ref, Stream } from "effect";
 
+import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
@@ -20,6 +21,7 @@ import { FoldMarks } from "#modules/derived-values/marks";
 import { PluginCatalogInvalidator } from "#modules/plugins/catalog/events";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
+import { RemindersRepository } from "#modules/reminders/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { deleteFailed, missingObject } from "#platform/storage/errors";
 import { user } from "#schema/tables/auth";
@@ -33,7 +35,6 @@ import { BackupsRepository } from "../runs/repository";
 import { BackupStaging } from "../staging";
 import { BackupAccountCleanliness } from "./account-cleanliness";
 import { BackupRestoreError, RestoreBackupOperations, RestoreBackupOperationsLive } from "./job";
-import { BackupRestorePersistence } from "./persistence";
 import { BackupRestoreWriter } from "./writer";
 
 type Scenario =
@@ -78,7 +79,8 @@ const dependencies = Layer.unwrap(
 	Effect.gen(function* () {
 		const database = yield* DatabaseSession;
 		const repository = yield* BackupsRepository.make;
-		const persistence = yield* BackupRestorePersistence.make;
+		const auth = yield* AuthRepository.make;
+		const reminders = yield* RemindersRepository.make;
 		const calls = yield* Ref.make<ReadonlyArray<string>>([]);
 		const committed = yield* Deferred.make<void>();
 		const scenario = yield* Ref.make<Scenario>("success");
@@ -153,24 +155,26 @@ const dependencies = Layer.unwrap(
 				restoreArchive: (userId, _runId, metadata) =>
 					Effect.gen(function* () {
 						yield* record("restore");
-						yield* persistence.restorePortableProfile(userId, metadata.profile);
-						yield* persistence.restoreReminder({
-							userId,
-							entityId: null,
-							parentEntityId: null,
-							state: "needs-scheduling",
-							message: "Restored reminder",
-							entityTitle: "Retained target",
-							createdAt: restoredReminderDate,
-							updatedAt: restoredReminderDate,
-							id: `${userId}-restored-reminder`,
-							originalSchedule: {
-								dueAt: null,
-								timezone: null,
-								mayHaveSent: true,
-								date: "2025-01-01",
+						yield* auth.setPortableProfile(userId, metadata.profile);
+						yield* reminders.insertMany([
+							{
+								userId,
+								entityId: null,
+								parentEntityId: null,
+								state: "needs-scheduling",
+								message: "Restored reminder",
+								entityTitle: "Retained target",
+								createdAt: restoredReminderDate,
+								updatedAt: restoredReminderDate,
+								id: `${userId}-restored-reminder`,
+								originalSchedule: {
+									dueAt: null,
+									timezone: null,
+									mayHaveSent: true,
+									date: "2025-01-01",
+								},
 							},
-						});
+						]);
 						const current = yield* Ref.get(scenario);
 						if (current === "write-failure") {
 							return yield* archiveError("invalid_entry", "invalid historical row");

@@ -212,20 +212,22 @@ export class RemindersService extends Context.Service<RemindersService>()(
 										});
 									}
 								}
-								yield* repository.insert({
-									id,
-									dueAt,
-									createdAt: now,
-									updatedAt: now,
-									userId: user.id,
-									reconcileAt: dueAt,
-									state: "scheduled",
-									message: input.message,
-									entityId: input.entityId,
-									entityTitle: target.name,
-									timezone: input.timezone,
-									parentEntityId: input.parentEntityId,
-								});
+								yield* repository.insertMany([
+									{
+										id,
+										dueAt,
+										createdAt: now,
+										updatedAt: now,
+										userId: user.id,
+										reconcileAt: dueAt,
+										state: "scheduled",
+										message: input.message,
+										entityId: input.entityId,
+										entityTitle: target.name,
+										timezone: input.timezone,
+										parentEntityId: input.parentEntityId,
+									},
+								]);
 								return { id, revision: 1, sendStarted: false };
 							}),
 						)
