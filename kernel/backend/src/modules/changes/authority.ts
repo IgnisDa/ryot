@@ -1,7 +1,3 @@
-import type { ChangeSet } from "@ryot-app/contract/modules/changes/change-set";
-import { EntityBadRequest } from "@ryot-app/contract/modules/entities/schemas";
-import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { RelationshipBadRequest } from "@ryot-app/contract/modules/relationships/schemas";
 import type { UserId } from "@ryot-app/contract/schema/brands";
 import {
 	LocalMessage,
@@ -10,7 +6,7 @@ import {
 	stampTrustedNamespace,
 	TrustedLocalMessage,
 } from "@ryot-app/i18n/message";
-import { Effect, Result, Schema } from "effect";
+import { Result, Schema } from "effect";
 
 import {
 	isUserBootstrapPrincipal,
@@ -20,13 +16,7 @@ import {
 	type ScriptPluginRevision,
 } from "#modules/scripts/authorization/principal";
 
-import {
-	type Changes,
-	type ChangeSetWriter,
-	changesParts,
-	nonEmpty,
-	scriptChangeSetParts,
-} from "./changes";
+import { type Changes, type ChangeSetWriter, changesParts, nonEmpty } from "./changes";
 
 export type ChangeSetAuthority = {
 	readonly userId: null | UserId;
@@ -59,11 +49,9 @@ const isSystemWriter = (subject: Subject) =>
 	subject.type === "system" ||
 	(subject.type === "automation-run" && subject.executionUserId === null);
 
-const namedParts = (changes: ChangeSet, kinds: ReadonlyArray<ChangeSetWriter>) =>
-	scriptChangeSetParts.flatMap(({ part, writer, present }) =>
-		writer !== undefined && kinds.includes(writer.kind) && (writer.named ?? present)(changes)
-			? [part]
-			: [],
+const namedParts = (changes: Changes, kinds: ReadonlyArray<ChangeSetWriter>) =>
+	changesParts.flatMap(({ part, named, writer, present }) =>
+		writer !== undefined && kinds.includes(writer) && (named ?? present)(changes) ? [part] : [],
 	);
 
 const forbidden = (part: string, message: string) =>
@@ -103,7 +91,7 @@ const stampedNotification = (
  * and entity upserts also its provider; notifications need a user automation run.
  */
 export const authorizeChangeSet = (
-	changes: ChangeSet,
+	changes: Changes,
 	principal: ScriptExecutionPrincipal,
 ): Result.Result<ChangeSetAuthority, ChangeSetRejected> => {
 	const { subject, pluginRevision } = principal;
@@ -203,14 +191,14 @@ export const authorizeChangeSet = (
 
 const schemaKinds = ["entity", "relationship", "event", "signal"] as const;
 
-export const undeclaredSchema = (changes: ChangeSet, scope: PluginSchemaScope) => {
+export const undeclaredSchema = (changes: Changes, scope: PluginSchemaScope) => {
 	const declared = {
 		entity: (slug: string) => scope.entitySchemaSlugs.includes(slug),
 		signal: (slug: string) => scope.signalSchemaSlugs.includes(slug),
 		relationship: (slug: string) => scope.relationshipSchemaSlugs.includes(slug),
 		event: (slug: string) => scope.eventSchemas.some((event) => event.eventSchemaSlug === slug),
 	};
-	const named = scriptChangeSetParts.map(({ schemas }) => schemas?.(changes) ?? {});
+	const named = changesParts.map(({ schemas }) => schemas?.(changes) ?? {});
 	for (const kind of schemaKinds) {
 		const undeclared = named
 			.flatMap((schemas) => schemas[kind] ?? [])
@@ -222,13 +210,16 @@ export const undeclaredSchema = (changes: ChangeSet, scope: PluginSchemaScope) =
 	return undefined;
 };
 
-export const changeSetReferences = (changes: ChangeSet) => {
-	const named = scriptChangeSetParts.flatMap(({ part, references }) =>
+export const changeSetReferences = (changes: Changes) => {
+	const named = changesParts.flatMap(({ part, references }) =>
 		references === undefined ? [] : [[part, references(changes)] as const],
 	);
 	return {
 		events: named.flatMap(([part, { events = [] }]) =>
 			events.map((eventId) => [part, eventId] as const),
+		),
+		relationships: named.flatMap(([part, { relationships = [] }]) =>
+			relationships.map((relationshipId) => [part, relationshipId] as const),
 		),
 		entities: named.flatMap(([part, { entities = [] }]) =>
 			entities.map(([entityId, entitySchemaSlug]) =>
@@ -238,25 +229,4 @@ export const changeSetReferences = (changes: ChangeSet) => {
 			),
 		),
 	};
-};
-
-const kernelOwned = (reference: { readonly owner: DefinitionOwner }) =>
-	reference.owner.kind === "kernel";
-
-/**
- * A user's own write through the HTTP API names only plugin-owned schemas; kernel services write the
- * kernel-owned ones.
- */
-export const rejectKernelOwnedSchemas = (
-	changes: Changes,
-): Effect.Effect<void, EntityBadRequest | RelationshipBadRequest> => {
-	const named = changesParts.flatMap(({ present, schemas }) =>
-		schemas !== undefined && present(changes) ? [schemas(changes)] : [],
-	);
-	if (named.some(({ entity = [] }) => entity.some(kernelOwned))) {
-		return Effect.fail(new EntityBadRequest({ reason: { code: "kernel-owned-schema" } }));
-	}
-	return named.some(({ relationship = [] }) => relationship.some(kernelOwned))
-		? Effect.fail(new RelationshipBadRequest({ reason: { code: "kernel-owned-schema" } }))
-		: Effect.void;
 };

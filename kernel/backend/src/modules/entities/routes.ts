@@ -11,7 +11,6 @@ import { Effect, Schema } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { apiLifecycleCommand } from "#modules/automations/lifecycle/api-command";
-import { rejectKernelOwnedSchemas } from "#modules/changes/authority";
 import type { CommitConflict } from "#modules/changes/conflict";
 import { savedEntity } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
@@ -46,24 +45,25 @@ export const EntitiesRoutesLive = HttpApiBuilder.group(AppContract, "entities", 
 				if (payload.providerId !== undefined) {
 					return yield* new EntityBadRequest({ reason: { code: "provider-owned" } });
 				}
-				const changes = {
-					userId: user.id,
-					entity: {
-						name: payload.name,
-						properties: payload.properties,
-						entitySchema: payload.entitySchema,
-						target: { kind: "create" as const },
-					},
-				};
-				yield* rejectKernelOwnedSchemas(changes);
+				if (payload.entitySchema.owner.kind === "kernel") {
+					return yield* new EntityBadRequest({ reason: { code: "kernel-owned-schema" } });
+				}
 				if (payload.externalId !== undefined) {
 					return yield* new EntityBadRequest({
 						reason: { code: "incomplete-provenance", fields: ["externalId", "providerId"] },
 					});
 				}
 				const result = yield* (yield* ChangeSets).commit(
-					changes,
+					{
+						entity: {
+							name: payload.name,
+							target: { kind: "create" },
+							properties: payload.properties,
+							entitySchemaSlug: payload.entitySchema.slug,
+						},
+					},
 					yield* apiLifecycleCommand(user, "entity"),
+					{ writer: { kind: "kernel", userId: user.id, owner: payload.entitySchema.owner } },
 				);
 				return { entity: yield* savedEntity(result) };
 			}).pipe(

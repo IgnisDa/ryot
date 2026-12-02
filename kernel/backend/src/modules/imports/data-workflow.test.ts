@@ -25,6 +25,7 @@ import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine
 
 import { managedAssetProperty } from "#lib/domain/managed-asset-writes.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
+import { fakeCommit } from "#modules/changes/change-sets.test-support";
 import type { Changes } from "#modules/changes/changes";
 import type { CommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
@@ -32,7 +33,6 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntityImportWorkflowOperations } from "#modules/entities/providers/operations-workflow";
 import { ProcessIntegrationRunWorkflow } from "#modules/integrations/integration-workflow";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
-import { WriteTransaction } from "#platform/db/write-transaction";
 import { JobQueue } from "#platform/jobs/queue";
 import { TransientValues } from "#platform/transient-values";
 import { makeWorkflowEngine, workflowAccountsTestLayer } from "#testing/effect";
@@ -176,47 +176,48 @@ const fixture = Effect.fnUntraced(function* (
 		Layer.mock(PluginRuntimeResolver)({}),
 		Layer.mock(EntityImportWorkflowOperations)({}),
 		Layer.mock(ChangeSets)({
-			commitOnce: (input, _lifecycle, receipt, options) =>
-				Effect.gen(function* () {
-					submitted.push(input);
-					if (
-						options?.precondition &&
-						!(yield* options.precondition.check(new WriteTransaction()))
-					) {
-						return yield* Effect.die("A data import precondition failed");
-					}
-					const creates = input.events?.changes ?? [];
-					const throws = creates.some(({ itemIdentity }) => itemIdentity.includes("throws"));
-					const written = creates.map(({ itemIdentity }, index): EventCreateItemOutcome => {
-						if (throws) {
-							return { index, status: "failed", reason: { code: "policy-execution-failed" } };
-						}
-						if (itemIdentity.includes("skipped")) {
-							return {
-								index,
-								status: "skipped_by_policy",
-								reason: { namespace: "plugin1", key: "rejection.filtered" },
-							};
-						}
-						return { index, status: "written", eventId: EventId.make(itemIdentity) };
-					});
-					const recorded = yield* receipt.record({ ...emptyCommit, outcomes: written });
-					for (const outcome of written) {
-						const itemIdentity = creates[outcome.index]?.itemIdentity;
-						if (outcome.status !== "written" || itemIdentity === undefined) {
-							continue;
-						}
-						committedEvents.push(itemIdentity);
-						const item = ingestionTestItem(itemIdentity, "created");
-						if (!items.some(({ id }) => id === item.id)) {
-							items.push(item);
-						}
-					}
-					if (cancelAfterWrite) {
-						run = { ...run, status: "cancelling" };
-					}
-					return recorded;
-				}),
+			commit: fakeCommit(
+				({ changes: input }) =>
+					Effect.sync(() => {
+						submitted.push(input);
+						const creates = input.events?.changes ?? [];
+						const throws = creates.some(({ itemIdentity }) => itemIdentity.includes("throws"));
+						const written = creates.map(({ itemIdentity }, index): EventCreateItemOutcome => {
+							if (throws) {
+								return { index, status: "failed", reason: { code: "policy-execution-failed" } };
+							}
+							if (itemIdentity.includes("skipped")) {
+								return {
+									index,
+									status: "skipped_by_policy",
+									reason: { namespace: "plugin1", key: "rejection.filtered" },
+								};
+							}
+							return { index, status: "written", eventId: EventId.make(itemIdentity) };
+						});
+						return { ...emptyCommit, outcomes: written };
+					}),
+				{
+					committed: (result) =>
+						Effect.sync(() => {
+							const creates = submitted.at(-1)?.events?.changes ?? [];
+							for (const outcome of result.outcomes) {
+								const itemIdentity = creates[outcome.index]?.itemIdentity;
+								if (outcome.status !== "written" || itemIdentity === undefined) {
+									continue;
+								}
+								committedEvents.push(itemIdentity);
+								const item = ingestionTestItem(itemIdentity, "created");
+								if (!items.some(({ id }) => id === item.id)) {
+									items.push(item);
+								}
+							}
+							if (cancelAfterWrite) {
+								run = { ...run, status: "cancelling" };
+							}
+						}),
+				},
+			),
 		}),
 		Layer.mock(ImportsRepository)({
 			lockOutcomes: () => Effect.void,
@@ -540,11 +541,12 @@ it.effect(
 				Layer.mock(JobQueue)({}),
 				Layer.mock(TransientValues)({}),
 				Layer.mock(ChangeSets)({
-					commitOnce: (input, _lifecycle, receipt) =>
-						Effect.suspend(() => {
-							submitted.push(input);
-							return receipt.record(emptyCommit);
+					commit: fakeCommit(({ changes }) =>
+						Effect.sync(() => {
+							submitted.push(changes);
+							return emptyCommit;
 						}),
+					),
 				}),
 				Layer.mock(DefinitionRepository)({ getUserSnapshot: () => Effect.succeed(snapshot) }),
 				Layer.mock(IngestionCaptures)({

@@ -373,7 +373,6 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 					};
 				}
 				const owner = definitionOwner(pluginId);
-				const entitySchema = { owner, slug: entitySchemaSlug };
 				const entityId =
 					submission.target.kind === "create" ? null : EntityId.make(submission.target.entityId);
 				const currentRelationships = (lock: boolean) =>
@@ -405,7 +404,7 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 								kind: "existing",
 								entityId: targetEntityId,
 							});
-						return { source, target, relationshipSchema: { slug, owner } };
+						return { source, target, relationshipSchemaSlug: slug };
 					};
 					const stored = new Map(
 						current
@@ -446,12 +445,11 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 					};
 				}
 
-				const committed = yield* changeSets.commitOnce(
+				const committed = yield* changeSets.commit(
 					{
-						userId,
 						relationships: { deletes, upserts },
 						entity: {
-							entitySchema,
+							entitySchemaSlug,
 							name: submission.name,
 							properties: submission.properties,
 							target:
@@ -469,17 +467,18 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 						},
 					},
 					command,
-					editorReceipt(
-						keys,
-						identity,
-						SaveResult,
-						(result) =>
-							result.committed.entityId === undefined
-								? null
-								: { entityId: result.committed.entityId },
-						"stale",
-					),
 					{
+						writer: { owner, userId, kind: "kernel" },
+						receipt: editorReceipt(
+							keys,
+							identity,
+							SaveResult,
+							(result) =>
+								result.committed.entityId === undefined
+									? null
+									: { entityId: result.committed.entityId },
+							"stale",
+						),
 						precondition: {
 							written: () => Effect.void,
 							check: () =>
@@ -535,10 +534,8 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 				if (!authorization.deletable) {
 					return { output: invalid(kernelMessage("error.entity-editor.not-deletable")) };
 				}
-				const entitySchema = {
-					owner: submission.entitySchema.owner,
-					slug: EntitySchemaSlug.make(submission.entitySchema.slug),
-				};
+				const { owner } = submission.entitySchema;
+				const entitySchemaSlug = EntitySchemaSlug.make(submission.entitySchema.slug);
 				const current = yield* entitiesRepository.getMutationEntity(entityId);
 				if (current !== null) {
 					if (current.userId !== userId || current.entity.providerId !== null) {
@@ -562,30 +559,29 @@ export class EntityEditorService extends Context.Service<EntityEditorService>()(
 				if (unmanaged) {
 					return { output: invalid(kernelMessage("error.entity-editor.has-links")) };
 				}
-				const committed = yield* changeSets.commitOnce(
+				const committed = yield* changeSets.commit(
 					{
-						userId,
-						entities: { deletes: [{ entityId, entitySchema, preserveHistory: true }] },
+						entities: { deletes: [{ entityId, entitySchemaSlug, preserveHistory: true }] },
 						relationships: {
 							deletes: links.map((link) => ({
+								relationshipSchemaSlug: link.relationshipSchemaSlug,
 								source: { kind: "existing", entityId: link.sourceEntityId },
 								target: { kind: "existing", entityId: link.targetEntityId },
-								relationshipSchema: {
-									owner: entitySchema.owner,
-									slug: link.relationshipSchemaSlug,
-								},
 								itemIdentity: `relationship:${link.relationshipSchemaSlug}:${link.sourceEntityId}:${link.targetEntityId}:delete`,
 							})),
 						},
 					},
 					input.lifecycle,
-					editorReceipt(
-						keys,
-						identity,
-						DeleteResult,
-						(result) => (result.deleted.length === 0 ? null : { deleted: true as const }),
-						"missing",
-					),
+					{
+						writer: { owner, userId, kind: "kernel" },
+						receipt: editorReceipt(
+							keys,
+							identity,
+							DeleteResult,
+							(result) => (result.deleted.length === 0 ? null : { deleted: true as const }),
+							"missing",
+						),
+					},
 				);
 				if (committed.kind === "reused") {
 					return yield* commandIdentityReused();

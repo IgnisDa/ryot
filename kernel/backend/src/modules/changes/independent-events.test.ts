@@ -72,7 +72,7 @@ import { user } from "#schema/tables/auth";
 import { importRun } from "#schema/tables/imports";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { createEvents, eventChangeSets } from "./change-sets.test-support";
+import { createEvents, eventChangeSets, kernelWriter } from "./change-sets.test-support";
 import { eventCreateChanges } from "./changes";
 import { ChangeSets } from "./service";
 
@@ -1637,8 +1637,10 @@ const eventIdOf = (position: number, itemIdentity: string) =>
 
 const keyed = (key: string, input = payload) =>
 	Effect.flatMap(ChangeSets, (changes) =>
-		changes.commitEventsKeyed(eventCreateChanges(input.userId, input.payload), input.command, key, {
-			events: { independent: true },
+		changes.commit(eventCreateChanges(input.payload), input.command, {
+			independentEvents: true,
+			writer: kernelWriter(input.userId),
+			idempotency: { key, kind: "event-creates" },
 		}),
 	).pipe(Effect.provideServiceEffect(ChangeSets, eventChangeSets()));
 

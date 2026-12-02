@@ -47,13 +47,11 @@ export class KernelSignals extends Context.Service<KernelSignals>()(
 				const { ledger, userId } = input;
 				yield* changeSets.commit(
 					{
-						userId,
 						signals: [
 							{
-								itemIdentity: "signal",
-								reference: input.reference,
+								discriminator: "kernel",
 								properties: input.properties,
-								principal: { userId, kind: "user" },
+								schemaSlug: input.reference.slug,
 								...(input.subjectEntityId === undefined
 									? {}
 									: { subjectEntityId: input.subjectEntityId }),
@@ -61,24 +59,27 @@ export class KernelSignals extends Context.Service<KernelSignals>()(
 						],
 					},
 					{ ...input.command, writeContext: null },
-					ledger === undefined
-						? {}
-						: {
-								precondition: {
-									check: ledger.check,
-									written: Effect.fnUntraced(function* (result) {
-										const [signal] = result.signals;
-										if (signal === undefined) {
-											return yield* Effect.die("A kernel signal committed without its plan");
-										}
-										const { blockedReason } = signal.plan.trigger;
-										if (blockedReason !== null) {
-											return yield* new KernelSignalBlocked({ reason: blockedReason });
-										}
-										return yield* ledger.record(signal.plan);
-									}),
-								},
-							},
+					{
+						writer: { userId, kind: "kernel", owner: input.reference.owner },
+						...(ledger === undefined
+							? {}
+							: {
+									precondition: {
+										check: ledger.check,
+										written: Effect.fnUntraced(function* (result) {
+											const [signal] = result.signals;
+											if (signal === undefined) {
+												return yield* Effect.die("A kernel signal committed without its plan");
+											}
+											const { blockedReason } = signal.plan.trigger;
+											if (blockedReason !== null) {
+												return yield* new KernelSignalBlocked({ reason: blockedReason });
+											}
+											return yield* ledger.record(signal.plan);
+										}),
+									},
+								}),
+					},
 				);
 			});
 			return { commit };

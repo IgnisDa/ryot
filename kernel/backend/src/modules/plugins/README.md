@@ -23,7 +23,7 @@ An operation returns `{ output, changes? }`. It runs once through `ScriptCalls`,
 journal, or workflow reference. Admission pins the decoded principal in the operation's idempotency
 record.
 
-When `changes` is non-empty, `OperationsService` commits it through `ChangeSets.commitScript` under the
+When `changes` is non-empty, `OperationsService` commits it through `ChangeSets.commit` as a script writer under the
 operation's execution ID, with `api` or `integration` causation, initiator, and integration
 attribution, so retries derive the same entity and event IDs. An invocation answers `PluginInvokeResult`
 (`{ result, committed }`) to HTTP and agent tools alike. A keyed invocation records it inside the commit

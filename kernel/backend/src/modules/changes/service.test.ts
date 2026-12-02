@@ -7,7 +7,6 @@ import type {
 	AutomationPolicyInputProjection,
 	AutomationPolicyOutput,
 } from "@ryot-app/contract/modules/automations/lifecycle";
-import type { CommittedChanges } from "@ryot-app/contract/modules/changes/change-set";
 import { ChangeSet, ChangeSetEntityUpdate } from "@ryot-app/contract/modules/changes/change-set";
 import type { ChangeSetEntityReference } from "@ryot-app/contract/modules/changes/references";
 import { EventBadRequest } from "@ryot-app/contract/modules/events/schemas";
@@ -86,11 +85,18 @@ import * as tables from "#schema/tables/combined";
 import { workflowEngineTestLayer } from "#testing/effect";
 
 import { ChangeSetRejected } from "./authority";
-import { changeSetsLayerWithNotificationSources, eventMove } from "./change-sets.test-support";
-import { type Changes, eventChanges, eventCreateChanges, fromScriptChangeSet } from "./changes";
+import {
+	changeSetsLayerWithNotificationSources,
+	commitScriptChanges,
+	eventMove,
+	kernelWriter,
+	type ScriptCommand,
+} from "./change-sets.test-support";
+import { type Changes, eventChanges, eventCreateChanges } from "./changes";
 import { CommitConflict } from "./conflict";
+import type { CommitResult } from "./receipts";
 import { ScriptChangesLayer } from "./script-changes";
-import { ChangeSets, type ScriptLifecycleCommand } from "./service";
+import { ChangeSets } from "./service";
 
 type StagedWrites = {
 	readonly events: number;
@@ -165,15 +171,9 @@ const testLayer = (failAfterEvents: boolean, notificationSourcesOpen = true) => 
 
 const commitUserCommand = (payload: {
 	readonly input: ChangeSet;
-	readonly command: ScriptLifecycleCommand;
+	readonly command: ScriptCommand;
 }) =>
-	Effect.flatMap(ChangeSets, (changes) =>
-		changes.commitScript(
-			payload.input,
-			payload.command,
-			unrecorded(Function.identity<CommittedChanges>),
-		),
-	).pipe(
+	commitScriptChanges(payload.input, payload.command).pipe(
 		Effect.map(({ events, entityId }) => {
 			assert(entityId);
 			return { events, entityId };
@@ -383,11 +383,11 @@ layer(testLayer(false))((test) => {
 						}),
 					),
 				);
-				const { entityId } = yield* changeSets.commitScript(
-					{ ...input.input, relationships: {} },
-					input.command,
-					unrecorded(Function.identity<CommittedChanges>),
-				);
+				const {
+					committed: { entityId },
+				} = yield* changeSets.commit({ ...input.input, relationships: {} }, input.command, {
+					writer: { kind: "script", principal: input.command.writeContext },
+				});
 				assert(entityId);
 				expect((yield* (yield* EntitiesRepository).getById(entityId))?.properties).toEqual({
 					name: "Transformed",
@@ -529,16 +529,14 @@ layer(testLayer(false))((test) => {
 				const [relation] = input.input.relationships.upserts;
 				assert(relation?.target.kind === "existing");
 				const target = relation.target.entityId;
-				const commands = yield* ChangeSets;
-				const committed = yield* commands.commitScript(
+				const committed = yield* commitScriptChanges(
 					{ events: eventCreate({ kind: "existing", entityId: target }) },
 					input.command,
-					unrecorded(Function.identity<CommittedChanges>),
 				);
 				expect(committed.entityId).toBeUndefined();
 				expect(committed.events.map(({ itemIdentity }) => itemIdentity)).toEqual(["event"]);
 				const rejected = yield* Effect.flip(
-					commands.commitScript(
+					commitScriptChanges(
 						{ events: eventCreate({ kind: "root" }) },
 						{
 							...input.command,
@@ -546,7 +544,6 @@ layer(testLayer(false))((test) => {
 							writeContext: input.command.writeContext,
 							accountUserId: input.command.accountUserId,
 						},
-						unrecorded(Function.identity<CommittedChanges>),
 					),
 				);
 				expect(rejected).toEqual(new EventBadRequest({ reason: { code: "root-entity-required" } }));
@@ -1075,7 +1072,7 @@ layer(testLayer(true))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const input = yield* fixture();
-				const root = yield* commit(
+				const root = yield* commitScriptChanges(
 					{ entity: input.input.entity, relationships: input.input.relationships },
 					input.command,
 				);
@@ -1084,7 +1081,7 @@ layer(testLayer(true))((test) => {
 				yield* seedEvent(input, root.entityId, undefined, "merged-event");
 				assertExitFails(
 					yield* Effect.exit(
-						commit(
+						commitScriptChanges(
 							{
 								entities: {
 									merges: [
@@ -1159,11 +1156,6 @@ const nextCommand = (input: Fixture, principal = input.command.writeContext) => 
 	writeContext: principal,
 	accountUserId: input.command.accountUserId,
 });
-
-const commit = (input: ChangeSet, lifecycle: ScriptLifecycleCommand) =>
-	Effect.flatMap(ChangeSets, (changes) =>
-		changes.commitScript(input, lifecycle, unrecorded(Function.identity<CommittedChanges>)),
-	);
 
 const automationSubject = (input: Fixture) => {
 	const { pluginRevision } = input.command.writeContext;
@@ -1364,7 +1356,7 @@ layer(testLayer(false))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const input = yield* fixture();
-				const root = yield* commit(
+				const root = yield* commitScriptChanges(
 					{ entity: input.input.entity, relationships: input.input.relationships },
 					input.command,
 				);
@@ -1373,7 +1365,7 @@ layer(testLayer(false))((test) => {
 				yield* seedEvent(input, root.entityId, target, "moved-event");
 				const sets = yield* ChangeSets;
 				const moved = yield* sets.commit(
-					eventChanges(userId, [
+					eventChanges([
 						eventMove({
 							mergeInto: target,
 							mergeFrom: root.entityId,
@@ -1383,6 +1375,7 @@ layer(testLayer(false))((test) => {
 						}),
 					]),
 					kernelWriterCommand(input),
+					{ writer: kernelWriter(userId) },
 				);
 				expect(moved.committed.events.map(({ eventId }) => eventId)).toEqual([
 					EventId.make("moved-event"),
@@ -1393,7 +1386,7 @@ layer(testLayer(false))((test) => {
 					sessionEntityId: root.entityId,
 				});
 				const unchanged = yield* sets.commit(
-					eventChanges(userId, [
+					eventChanges([
 						eventMove({
 							mergeFrom: target,
 							mergeInto: target,
@@ -1401,6 +1394,7 @@ layer(testLayer(false))((test) => {
 						}),
 					]),
 					kernelWriterCommand(input),
+					{ writer: kernelWriter(userId) },
 				);
 				expect(unchanged.committed.events).toEqual([]);
 			}),
@@ -1412,7 +1406,7 @@ layer(testLayer(false))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const input = yield* kernelEntity(yield* fixture());
-				const root = yield* commit(
+				const root = yield* commitScriptChanges(
 					{ entity: input.input.entity, relationships: input.input.relationships },
 					input.command,
 				);
@@ -1427,7 +1421,7 @@ layer(testLayer(false))((test) => {
 						yield* Effect.exit(
 							Effect.flatMap(ChangeSets, (sets) =>
 								sets.commit(
-									eventChanges(userId, [
+									eventChanges([
 										{
 											kind: "delete",
 											cascadeEntityIds,
@@ -1436,6 +1430,7 @@ layer(testLayer(false))((test) => {
 										},
 									]),
 									kernelWriterCommand(input),
+									{ writer: kernelWriter(userId) },
 								),
 							),
 						),
@@ -1445,7 +1440,7 @@ layer(testLayer(false))((test) => {
 				expect(yield* eventRow(input, "cascaded-event")).not.toBeNull();
 				yield* Effect.flatMap(ChangeSets, (sets) =>
 					sets.commit(
-						eventChanges(userId, [
+						eventChanges([
 							{
 								kind: "delete",
 								itemIdentity: "cascade",
@@ -1454,6 +1449,7 @@ layer(testLayer(false))((test) => {
 							},
 						]),
 						kernelWriterCommand(input),
+						{ writer: kernelWriter(userId) },
 					),
 				);
 				expect(yield* eventRow(input, "cascaded-event")).toBeNull();
@@ -1471,12 +1467,12 @@ layer(testLayer(false))((test) => {
 				const sets = yield* ChangeSets;
 				const merged = yield* sets.commit(
 					{
-						userId,
 						entities: {
-							merges: [{ mergeInto: target, entitySchema: null, mergeFrom: root.entityId }],
+							merges: [{ mergeInto: target, entitySchemaSlug: null, mergeFrom: root.entityId }],
 						},
 					},
 					kernelWriterCommand(input),
+					{ writer: kernelWriter(userId) },
 				);
 				expect(merged.merged).toEqual([
 					{
@@ -1488,8 +1484,9 @@ layer(testLayer(false))((test) => {
 				]);
 				expect(merged.committed.events).toHaveLength(1);
 				const cleared = yield* sets.commit(
-					{ userId, entities: { clears: [{ entityId: target, entitySchema: null }] } },
+					{ entities: { clears: [{ entityId: target, entitySchemaSlug: null }] } },
 					kernelWriterCommand(input),
+					{ writer: kernelWriter(userId) },
 				);
 				expect(cleared.cleared).toEqual([
 					{ entityId: target, deletedEventsCount: 1, deletedRelationshipsCount: 0 },
@@ -1516,7 +1513,7 @@ layer(testLayer(false))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const input = yield* fixture(guardedPackage(undefined, ["update", "delete"]));
-				const root = yield* commit(
+				const root = yield* commitScriptChanges(
 					{ entity: input.input.entity, relationships: input.input.relationships },
 					input.command,
 				);
@@ -1527,7 +1524,7 @@ layer(testLayer(false))((test) => {
 				}
 				expect(
 					yield* policyRunsOf(
-						commit(
+						commitScriptChanges(
 							{
 								entities: {
 									merges: [
@@ -1541,7 +1538,7 @@ layer(testLayer(false))((test) => {
 				).toBe(1);
 				expect(
 					yield* policyRunsOf(
-						commit(
+						commitScriptChanges(
 							{ entities: { clears: [{ entityId: target, entitySchemaSlug: "record" }] } },
 							nextCommand(input),
 						),
@@ -1582,7 +1579,7 @@ layer(testLayer(false))((test) => {
 					};
 				});
 				expect(yield* rowsOf).toMatchObject({ events: [{}], entities: [{}], relationships: [{}] });
-				yield* commit(
+				yield* commitScriptChanges(
 					{
 						relationships: {
 							deletes: [
@@ -1597,12 +1594,12 @@ layer(testLayer(false))((test) => {
 					nextCommand(input),
 				);
 				expect((yield* rowsOf).relationships).toEqual([]);
-				yield* commit(
+				yield* commitScriptChanges(
 					{ entities: { clears: [{ entityId: root.entityId, entitySchemaSlug: "record" }] } },
 					nextCommand(input),
 				);
 				expect((yield* rowsOf).events).toEqual([]);
-				yield* commit(
+				yield* commitScriptChanges(
 					{ entities: { deletes: [{ entityId: root.entityId, entitySchemaSlug: "record" }] } },
 					nextCommand(input),
 				);
@@ -1618,7 +1615,7 @@ layer(testLayer(false))((test) => {
 				const input = yield* fixture();
 				const root = yield* commitUserCommand(input);
 				const target = targetOf(input);
-				yield* commit(
+				yield* commitScriptChanges(
 					{
 						entities: {
 							merges: [{ mergeInto: target, mergeFrom: root.entityId, entitySchemaSlug: "record" }],
@@ -1650,11 +1647,17 @@ layer(testLayer(false))((test) => {
 				const target = targetOf(input);
 				const read = entityBaseline(input, target);
 				const original = yield* read;
-				yield* commit(yield* entityUpdates([[target, original, "Renamed"]]), nextCommand(input));
+				yield* commitScriptChanges(
+					yield* entityUpdates([[target, original, "Renamed"]]),
+					nextCommand(input),
+				);
 				expect(yield* read).toMatchObject({ name: "Renamed", properties: { name: "Renamed" } });
 				assertExitFails(
 					yield* Effect.exit(
-						commit(yield* entityUpdates([[target, original, "Stale"]]), nextCommand(input)),
+						commitScriptChanges(
+							yield* entityUpdates([[target, original, "Stale"]]),
+							nextCommand(input),
+						),
 					),
 					new CommitConflict({ reason: { entityId: target, code: "entity-stale" } }),
 				);
@@ -1672,7 +1675,7 @@ layer(testLayer(false))((test) => {
 				const target = targetOf(input);
 				const read = entityBaseline(input, target);
 				const updates = yield* entityUpdates([[target, yield* read, "Merged"]]);
-				yield* commit(
+				yield* commitScriptChanges(
 					{
 						entities: {
 							...updates.entities,
@@ -1722,7 +1725,7 @@ layer(testLayer(false))((test) => {
 						relationshipSchemaSlug: "atomic-keyed",
 					},
 				];
-				yield* commit(
+				yield* commitScriptChanges(
 					{
 						relationships: {
 							upserts: links.map((link) => ({
@@ -1734,7 +1737,7 @@ layer(testLayer(false))((test) => {
 					},
 					nextCommand(input),
 				);
-				yield* commit(
+				yield* commitScriptChanges(
 					{
 						relationships: { deletes: links },
 						entities: {
@@ -1773,7 +1776,7 @@ layer(testLayer(false))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const { root, input, other, target } = yield* keyedLinkFixture;
-				yield* commit(
+				yield* commitScriptChanges(
 					{
 						relationships: {
 							upserts: [
@@ -1801,7 +1804,7 @@ layer(testLayer(false))((test) => {
 				);
 				const [before] = yield* keyed;
 				assert(before);
-				yield* commit(
+				yield* commitScriptChanges(
 					{
 						entities: {
 							merges: [{ mergeInto: target, mergeFrom: root.entityId, entitySchemaSlug: "record" }],
@@ -1845,7 +1848,7 @@ layer(testLayer(false))((test) => {
 					relationshipSchemaSlug: "atomic-keyed",
 				};
 				const upsert = (origin: string, expected?: string) =>
-					commit(
+					commitScriptChanges(
 						{
 							relationships: {
 								upserts: [
@@ -1924,15 +1927,15 @@ layer(testLayer(false))((test) => {
 						ensures: [{ name: "Ensured", properties: { name: "E" }, entitySchemaSlug: "record" }],
 					},
 				} satisfies ChangeSet;
-				expect(yield* Effect.flip(commit(ensure, nextCommand(input)))).toMatchObject(
+				expect(yield* Effect.flip(commitScriptChanges(ensure, nextCommand(input)))).toMatchObject(
 					rejection("entities.ensures"),
 				);
-				yield* commit(
+				yield* commitScriptChanges(
 					{ entities: { deletes: [{ entityId: targetOf(input), entitySchemaSlug: "record" }] } },
 					nextCommand(input),
 				);
-				yield* commit(ensure, nextCommand(input, bootstrap));
-				yield* commit(ensure, nextCommand(input, bootstrap));
+				yield* commitScriptChanges(ensure, nextCommand(input, bootstrap));
+				yield* commitScriptChanges(ensure, nextCommand(input, bootstrap));
 				const ensured = yield* input.session.run((db) =>
 					db
 						.select({ name: tables.entity.name })
@@ -1950,7 +1953,7 @@ layer(testLayer(false))((test) => {
 			Effect.gen(function* () {
 				const input = yield* fixture();
 				const run = automationRun(input);
-				yield* commit(
+				yield* commitScriptChanges(
 					{
 						notifications: [{ key: "notification.done" }],
 						signals: [{ properties: {}, discriminator: "first", schemaSlug: "atomic.signal" }],
@@ -2006,11 +2009,9 @@ layer(testLayer(false))((test) => {
 				const entityId = targetOf(input);
 				yield* (yield* ChangeSets).commit(
 					{
-						userId,
 						triggers: [
 							{
 								scopeUserId: userId,
-								owner: definitionOwner(input.pluginId),
 								change: {
 									userId,
 									entityId,
@@ -2026,6 +2027,7 @@ layer(testLayer(false))((test) => {
 						],
 					},
 					kernelWriterCommand(input),
+					{ writer: kernelWriter(userId, definitionOwner(input.pluginId)) },
 				);
 				expect(
 					yield* input.session.run((db) =>
@@ -2052,7 +2054,7 @@ layer(testLayer(false))((test) => {
 				const input = yield* fixture();
 				const root = yield* commitUserCommand(input);
 				expect(
-					yield* commit(
+					yield* commitScriptChanges(
 						{ folds: { scope: "user", entityIds: [root.entityId] } },
 						nextCommand(input),
 					),
@@ -2068,7 +2070,7 @@ layer(testLayer(false))((test) => {
 				const input = yield* fixture();
 				const root = yield* commitUserCommand(input);
 				const spans: Tracer.Span[] = [];
-				yield* commit(
+				yield* commitScriptChanges(
 					{ ...input.input, folds: { scope: "user", entityIds: [root.entityId] } },
 					nextCommand(input),
 				).pipe(Effect.withTracer(makeRecordingTracer(spans)));
@@ -2112,7 +2114,7 @@ layer(testLayer(false))((test) => {
 					([item, settings], index) => {
 						const count = loads[index];
 						assert(count);
-						return changeSets.commitScript(
+						return changeSets.commit(
 							{ settings },
 							{
 								...command(`${input.command.causation.executionId}:${item}`),
@@ -2120,18 +2122,21 @@ layer(testLayer(false))((test) => {
 								accountUserId: input.command.accountUserId,
 							},
 							{
-								...unrecorded(Function.identity<CommittedChanges>),
-								load: Effect.gen(function* () {
-									if ((yield* Ref.updateAndGet(count, (value) => value + 1)) === 1) {
-										if (
-											(yield* Ref.updateAndGet(started, (value) => value + 1)) === patches.length
-										) {
-											yield* Deferred.succeed(bothStarted, undefined);
+								writer: { kind: "script", principal: input.command.writeContext },
+								receipt: {
+									...unrecorded(Function.identity<CommitResult>),
+									load: Effect.gen(function* () {
+										if ((yield* Ref.updateAndGet(count, (value) => value + 1)) === 1) {
+											if (
+												(yield* Ref.updateAndGet(started, (value) => value + 1)) === patches.length
+											) {
+												yield* Deferred.succeed(bothStarted, undefined);
+											}
+											yield* Deferred.await(bothStarted);
 										}
-										yield* Deferred.await(bothStarted);
-									}
-									return null;
-								}),
+										return null;
+									}),
+								},
 							},
 						);
 					},
@@ -2245,9 +2250,9 @@ layer(testLayer(false))((test) => {
 					],
 				];
 				for (const [changes, principal, part] of cases) {
-					expect(yield* Effect.flip(commit(changes, nextCommand(input, principal)))).toMatchObject(
-						rejection(part),
-					);
+					expect(
+						yield* Effect.flip(commitScriptChanges(changes, nextCommand(input, principal))),
+					).toMatchObject(rejection(part));
 				}
 				const writtenEvents = yield* input.session.run((db) =>
 					db
@@ -2275,7 +2280,6 @@ layer(testLayer(false))((test) => {
 					);
 				const committed = yield* (yield* ChangeSets).commit(
 					{
-						userId,
 						events: {
 							changes: [
 								{
@@ -2294,9 +2298,9 @@ layer(testLayer(false))((test) => {
 									properties: {},
 									itemIdentity: "link",
 									propertiesMode: "replace",
-									relationshipSchema: atomicLink(input),
 									source: { kind: "keyed", key: "created" },
 									target: { kind: "keyed", key: "matched" },
+									relationshipSchemaSlug: atomicLink(input).slug,
 								},
 							],
 						},
@@ -2307,14 +2311,14 @@ layer(testLayer(false))((test) => {
 									name: "Created",
 									itemIdentity: "created",
 									properties: { name: "Created" },
-									entitySchema: recordSchema(input),
+									entitySchemaSlug: recordSchema(input).slug,
 								},
 								{
 									key: "matched",
 									properties: {},
 									name: "Unused",
 									itemIdentity: "matched",
-									entitySchema: recordSchema(input),
+									entitySchemaSlug: recordSchema(input).slug,
 									match: {
 										properties: {},
 										required: true,
@@ -2326,7 +2330,10 @@ layer(testLayer(false))((test) => {
 						},
 					},
 					kernelWriterCommand(input),
-					{ entities: { verbatimIdentities: true }, relationships: { verbatimIdentities: true } },
+					{
+						writer: kernelWriter(userId, atomicLink(input).owner),
+						verbatimIdentities: { entities: true, relationships: true },
+					},
 				);
 				const [created, matched] = committed.entities;
 				assert(created && matched);
@@ -2355,13 +2362,12 @@ layer(testLayer(false))((test) => {
 					yield* Effect.exit(
 						(yield* ChangeSets).commit(
 							{
-								userId,
 								entities: {
 									creates: [
 										{
 											properties: {},
 											name: "Missing",
-											entitySchema: recordSchema(input),
+											entitySchemaSlug: recordSchema(input).slug,
 											match: {
 												properties: {},
 												required: true,
@@ -2373,6 +2379,7 @@ layer(testLayer(false))((test) => {
 								},
 							},
 							kernelWriterCommand(input),
+							{ writer: kernelWriter(userId, recordSchema(input).owner) },
 						),
 					),
 					new ChangeSetRejected({
@@ -2408,7 +2415,7 @@ layer(testLayer(false))((test) => {
 					properties: {},
 					name: "Unused",
 					itemIdentity: key,
-					entitySchema: recordSchema(input),
+					entitySchemaSlug: recordSchema(input).slug,
 					match: {
 						properties: {},
 						required: true,
@@ -2418,9 +2425,12 @@ layer(testLayer(false))((test) => {
 					},
 				});
 				const committed = yield* (yield* ChangeSets).commit(
-					{ userId, entities: { creates: [create("first"), create("preferred", preferred)] } },
+					{ entities: { creates: [create("first"), create("preferred", preferred)] } },
 					kernelWriterCommand(input),
-					{ entities: { verbatimIdentities: true } },
+					{
+						verbatimIdentities: { entities: true },
+						writer: kernelWriter(userId, recordSchema(input).owner),
+					},
 				);
 				expect(committed.entities.map(({ entity }) => entity.id)).toEqual([target, preferred]);
 			}),
@@ -2441,13 +2451,12 @@ layer(testLayer(false))((test) => {
 				const shared = (sets: ChangeSets["Service"]) =>
 					sets.commit(
 						{
-							userId,
 							entities: {
 								creates: [
 									{
 										name: "Shared",
 										properties: {},
-										entitySchema: recordSchema(input),
+										entitySchemaSlug: recordSchema(input).slug,
 										match: {
 											name: "Shared",
 											properties: {},
@@ -2459,6 +2468,7 @@ layer(testLayer(false))((test) => {
 							},
 						},
 						kernelWriterCommand(input),
+						{ writer: kernelWriter(userId, recordSchema(input).owner) },
 					);
 				const changeSets: ChangeSets["Service"] = yield* ChangeSets.make.pipe(
 					Effect.provideService(
@@ -2499,10 +2509,14 @@ layer(testLayer(false))((test) => {
 				const input = yield* fixture();
 				const target = targetOf(input);
 				const recorded = (properties: (relationshipId: string) => unknown): Changes => ({
-					userId,
 					entities: {
 						creates: [
-							{ key: "source", name: "Source", properties: {}, entitySchema: recordSchema(input) },
+							{
+								key: "source",
+								name: "Source",
+								properties: {},
+								entitySchemaSlug: recordSchema(input).slug,
+							},
 						],
 					},
 					relationships: {
@@ -2511,8 +2525,8 @@ layer(testLayer(false))((test) => {
 								properties: {},
 								itemIdentity: "link",
 								propertiesMode: "replace",
-								relationshipSchema: atomicLink(input),
 								source: { kind: "keyed", key: "source" },
+								relationshipSchemaSlug: atomicLink(input).slug,
 								target: { kind: "existing", entityId: target },
 							},
 						],
@@ -2535,7 +2549,10 @@ layer(testLayer(false))((test) => {
 				const written = yield* sets.commit(
 					recorded((relationshipId) => relationshipId),
 					kernelWriterCommand(input),
-					{ relationships: { verbatimIdentities: true } },
+					{
+						verbatimIdentities: { relationships: true },
+						writer: kernelWriter(userId, recordSchema(input).owner),
+					},
 				);
 				const [link] = written.relationships;
 				assert(link?.relationship);
@@ -2555,7 +2572,10 @@ layer(testLayer(false))((test) => {
 						sets.commit(
 							recorded(() => 5),
 							kernelWriterCommand(input),
-							{ relationships: { verbatimIdentities: true } },
+							{
+								verbatimIdentities: { relationships: true },
+								writer: kernelWriter(userId, recordSchema(input).owner),
+							},
 						),
 					),
 					new EventBadRequest({ reason: { code: "invalid-properties" } }),
@@ -2603,7 +2623,7 @@ layer(testLayer(false))((test) => {
 					kind: "upserted" as const,
 					entitySchemaSlug: "record",
 				};
-				yield* commit(
+				yield* commitScriptChanges(
 					{
 						globalEntities: [
 							{
@@ -2662,7 +2682,7 @@ layer(testLayer(false, false))((test) => {
 				const target = targetOf(input);
 				assertExitFails(
 					yield* Effect.exit(
-						commit(
+						commitScriptChanges(
 							{
 								notifications: [{ key: "notification.done" }],
 								signals: [{ properties: {}, discriminator: "late", schemaSlug: "atomic.signal" }],
@@ -2787,7 +2807,7 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 				});
 				const result = yield* notificationDefinition.run(yield* notificationInput(userId));
 				assert(result.changes);
-				yield* commit(result.changes, nextCommand(input, kernelRun));
+				yield* commitScriptChanges(result.changes, nextCommand(input, kernelRun));
 				const admitted = yield* input.session.run((db) =>
 					db
 						.select({ request: tables.notification.request })
@@ -2821,7 +2841,7 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 				const foreign = yield* fixture(revisionPackage("foreign", "fixture", "record"));
 				const ownEntity = targetOf(own);
 				const foreignEntity = targetOf(foreign);
-				const [foreignEvent] = (yield* commit(
+				const [foreignEvent] = (yield* commitScriptChanges(
 					{ events: eventCreate({ kind: "existing", entityId: foreignEntity }) },
 					nextCommand(foreign),
 				)).events;
@@ -3324,7 +3344,7 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 				const changeSets = yield* ChangeSets;
 				const kernelCommand = { ...nextCommand(own), writeContext: null };
 				const written = yield* changeSets.commit(
-					eventCreateChanges(userId, [
+					eventCreateChanges([
 						{
 							entityId: foreignEntity,
 							properties: { value: "Kernel" },
@@ -3332,26 +3352,36 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 						},
 					]),
 					kernelCommand,
-					{ events: { independent: true } },
+					{ independentEvents: true, writer: kernelWriter(userId) },
 				);
 				expect(written.outcomes).toMatchObject([{ index: 0, status: "written" }]);
 				expect(
 					yield* Effect.flip(
-						changeSets.commit({ userId, settings: { theme: "dark" } }, kernelCommand),
+						changeSets.commit({ settings: { theme: "dark" } }, kernelCommand, {
+							writer: kernelWriter(userId),
+						}),
 					),
 				).toEqual(
 					new ChangeSetRejected({ part: "settings", message: "settings requires a script writer" }),
 				);
-				const scripted = fromScriptChangeSet(
-					{ entities: { deletes: [{ entityId: foreignEntity, entitySchemaSlug: "record" }] } },
-					userId,
-					own.pluginId,
-					null,
+				expect(
+					yield* Effect.flip(
+						changeSets.commit(
+							{
+								entities: {
+									creates: [{ properties: {}, name: "Smuggled", entitySchemaSlug: "record" }],
+								},
+							},
+							nextCommand(own),
+							{ writer: { kind: "script", principal: own.command.writeContext } },
+						),
+					),
+				).toEqual(
+					new ChangeSetRejected({
+						part: "changes",
+						message: "Kernel-only changes require a kernel writer",
+					}),
 				);
-				expect(scripted.entities?.deletes?.[0]?.entitySchema).toEqual({
-					owner: definitionOwner(own.pluginId),
-					slug: EntitySchemaSlug.make("record"),
-				});
 			}),
 		testTimeout,
 	);

@@ -1,5 +1,6 @@
 import { DbError } from "@ryot-app/contract/errors";
 import { CreateEventItem } from "@ryot-app/contract/modules/events/schemas";
+import type { UserId } from "@ryot-app/contract/schema/brands";
 import { IsoUtcString } from "@ryot-app/contract/schema/utils";
 import type { genericImportEventIntentSchema } from "@ryot-app/plugin-backend-sdk/imports";
 import { stableStringify } from "@ryot-app/ts-utils/json";
@@ -36,7 +37,13 @@ const FlushJob = makeJobKind("integration-event-flush", {
 
 type Coalescing = Exclude<typeof genericImportEventIntentSchema.Type.coalescing, undefined>;
 
-const events = { independent: true, verbatimIdentities: true } as const;
+/** An integration sample's commit, independent creates under the sample's own identity. */
+const sampleCommit = (userId: UserId) =>
+	({
+		independentEvents: true,
+		writer: { userId, kind: "kernel" },
+		verbatimIdentities: { events: true },
+	}) as const;
 
 const nextEligibility = (seconds: number) =>
 	DateTime.now.pipe(Effect.map((now) => DateTime.toDateUtc(DateTime.add(now, { seconds }))));
@@ -138,12 +145,11 @@ export class IntegrationEventWrites extends Context.Service<IntegrationEventWrit
 								: (state?.eligibleAt ?? null),
 					});
 				});
-				return yield* changeSets.commitEventsKeyed(
-					eventCreateChanges(key.userId, [event], [identity]),
-					command,
-					identity,
-					{ events, precondition: { check: select, written: () => written } },
-				);
+				return yield* changeSets.commit(eventCreateChanges([event], [identity]), command, {
+					...sampleCommit(key.userId),
+					idempotency: { key: identity, kind: "event-creates" },
+					precondition: { check: select, written: () => written },
+				});
 			});
 
 			const flush = Effect.fn("IntegrationEventWrites.flush")(function* (
@@ -182,9 +188,12 @@ export class IntegrationEventWrites extends Context.Service<IntegrationEventWrit
 				});
 				const result = toCreateEventsResponse(
 					(yield* changeSets.commit(
-						eventCreateChanges(key.userId, [pending.event], [pending.identity]),
+						eventCreateChanges([pending.event], [pending.identity]),
 						command,
-						{ events, precondition: { check: select, written: () => written } },
+						{
+							...sampleCommit(key.userId),
+							precondition: { check: select, written: () => written },
+						},
 					)).outcomes,
 				);
 				if (

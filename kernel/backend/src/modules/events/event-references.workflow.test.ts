@@ -23,6 +23,7 @@ import {
 	createEvents,
 	eventDelete,
 	eventUpdate,
+	kernelWriter,
 } from "#modules/changes/change-sets.test-support";
 import { ChangeSets } from "#modules/changes/service";
 import { Folds } from "#modules/derived-values/service";
@@ -281,21 +282,9 @@ layer(Layer.provideMerge(eventGroupWorkflowLayer, BunCrypto.layerSecureRandom))(
 				const cascaded = yield* createOn({ amount: 2 });
 				const cascadedNote = yield* fixture.createId("note", { about: cascaded });
 				const deleted = yield* (yield* ChangeSets).commit(
-					{
-						userId: fixture.userId,
-						entities: {
-							deletes: [
-								{
-									entityId: other,
-									entitySchema: {
-										slug: subjectSchemaSlug,
-										owner: definitionOwner(fixture.installed.pluginId),
-									},
-								},
-							],
-						},
-					},
+					{ entities: { deletes: [{ entityId: other, entitySchemaSlug: subjectSchemaSlug }] } },
 					yield* fixture.nextCommand,
+					{ writer: kernelWriter(fixture.userId, definitionOwner(fixture.installed.pluginId)) },
 				);
 				expect(deleted.deleted).toEqual([other]);
 				expect((yield* fixture.stored(cascadedNote))?.properties).toEqual({});

@@ -190,13 +190,12 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 				const created = yield* changeSets
 					.commit(
 						{
-							userId: null,
 							entities: {
 								creates: [
 									{
 										name: input.name,
 										properties: input.properties,
-										entitySchema: input.entitySchema,
+										entitySchemaSlug: input.entitySchema.slug,
 										populatedAt: populatedAt?.toISOString() ?? null,
 										...(input.externalId === undefined ? {} : { externalId: input.externalId }),
 										...(input.providerId === undefined
@@ -207,6 +206,7 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 							},
 						},
 						command,
+						{ writer: { userId: null, kind: "kernel", owner: input.entitySchema.owner } },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				if (input.populatedAt !== undefined) {
@@ -228,17 +228,13 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 				const updated = yield* changeSets
 					.commit(
 						{
-							userId: null,
 							entities: {
 								updates: [
 									{
 										name: entity.name,
 										properties: entity.properties,
+										entitySchemaSlug: entity.entitySchemaSlug,
 										populatedAt: populatedAtDate?.toISOString() ?? null,
-										entitySchema: {
-											slug: entity.entitySchemaSlug,
-											owner: definitionOwner(entity.entitySchemaPluginId),
-										},
 										target: {
 											entityId,
 											kind: "update",
@@ -255,6 +251,13 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 						yield* systemApiCommand(
 							stableStringify(["test-support:set-entity-populated-at", entityId]),
 						),
+						{
+							writer: {
+								userId: null,
+								kind: "kernel",
+								owner: definitionOwner(entity.entitySchemaPluginId),
+							},
+						},
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				yield* stampSeededRelatedLevel(entityId, populatedAtDate, level);
@@ -281,11 +284,10 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 					yield* changeSets
 						.commit(
 							{
-								userId: null,
 								globalRelationships: [
 									{
 										paging: { kind: "page" },
-										relationshipSchema: input.relationshipSchema,
+										relationshipSchemaSlug: input.relationshipSchema.slug,
 										selector: { anchor: source, type: "anchored", direction: "outgoing" },
 										relationships: [
 											{
@@ -305,6 +307,7 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 									input.targetEntityId,
 								]),
 							),
+							{ writer: { userId: null, kind: "kernel", owner: input.relationshipSchema.owner } },
 						)
 						.pipe(
 							Effect.mapError((error) =>
@@ -331,27 +334,29 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 				ids: readonly [EntityId, ...EntityId[]],
 			) {
 				const found = yield* Effect.forEach(ids, (entityId) => entityRepository.getById(entityId));
-				const deletes = found.flatMap((entity) =>
-					entity === null
-						? []
-						: [
-								{
+				const byPlugin = Map.groupBy(
+					found.flatMap((entity) => (entity === null ? [] : [entity])),
+					(entity) => entity.entitySchemaPluginId,
+				);
+				let deleted = 0;
+				for (const [pluginId, entities] of byPlugin) {
+					const committed = yield* changeSets.commit(
+						{
+							entities: {
+								deletes: entities.map((entity) => ({
 									entityId: entity.id,
-									entitySchema: {
-										slug: entity.entitySchemaSlug,
-										owner: definitionOwner(entity.entitySchemaPluginId),
-									},
-								},
-							],
-				);
-				if (deletes.length === 0) {
-					return 0;
+									entitySchemaSlug: entity.entitySchemaSlug,
+								})),
+							},
+						},
+						yield* systemApiCommand(
+							stableStringify(["test-support:delete-global-entities", pluginId]),
+						),
+						{ writer: { userId: null, kind: "kernel", owner: definitionOwner(pluginId) } },
+					);
+					deleted += committed.deleted.length;
 				}
-				const committed = yield* changeSets.commit(
-					{ userId: null, entities: { deletes } },
-					yield* systemApiCommand("test-support:delete-global-entities"),
-				);
-				return committed.deleted.length;
+				return deleted;
 			});
 
 			const linkAuthAccount = Effect.fn("TestSupportService.linkAuthAccount")(function* (input: {

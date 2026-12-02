@@ -1,7 +1,7 @@
 import { TrustedLocalMessage } from "@ryot-app/i18n/message";
 import { Schema } from "effect";
 
-import { EntityId, EventId, RelationshipKey } from "../../schema/brands";
+import { EntityId, EventId, RelationshipId, RelationshipKey } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { FoldRequest } from "../events/folds";
@@ -138,32 +138,6 @@ export const ChangeSet = strictStruct({
 			),
 		}),
 	),
-	relationships: Schema.optional(
-		strictStruct({
-			deletes: Schema.optional(Schema.Array(strictStruct(relationshipEndpoints))),
-			upserts: Schema.optional(
-				Schema.Array(
-					strictStruct({
-						...relationshipEndpoints,
-						properties,
-						propertiesMode: Schema.Literals(["merge", "replace"]),
-						/**
-						 * The relationship as the writer read it: the upsert applies only while the relationship
-						 * exists and holds each of these property values, and fails as
-						 * `concurrent-relationship-change` otherwise.
-						 */
-						expected: Schema.optionalKey(strictStruct({ properties })),
-					}),
-				),
-			),
-		}).check(
-			Schema.makeFilter(
-				(changes) =>
-					(changes.upserts?.length ?? 0) + (changes.deletes?.length ?? 0) <=
-					CHANGE_SET_LIMITS.relationshipChanges,
-			),
-		),
-	),
 	globalRelationships: Schema.optional(
 		atMost(
 			strictStruct({
@@ -191,6 +165,40 @@ export const ChangeSet = strictStruct({
 				(groups) =>
 					groups.reduce((total, group) => total + group.relationships.length, 0) <=
 					CHANGE_SET_LIMITS.globalRelationshipsTotal,
+			),
+		),
+	),
+	relationships: Schema.optional(
+		strictStruct({
+			/** A relationship named by ID, or by its endpoints, schema and key. */
+			deletes: Schema.optional(
+				Schema.Array(
+					Schema.Union([
+						strictStruct({ itemIdentity, relationshipId: RelationshipId }),
+						strictStruct(relationshipEndpoints),
+					]),
+				),
+			),
+			upserts: Schema.optional(
+				Schema.Array(
+					strictStruct({
+						...relationshipEndpoints,
+						properties,
+						propertiesMode: Schema.Literals(["merge", "replace"]),
+						/**
+						 * The relationship as the writer read it: the upsert applies only while the relationship
+						 * exists and holds each of these property values, and fails as
+						 * `concurrent-relationship-change` otherwise.
+						 */
+						expected: Schema.optionalKey(strictStruct({ properties })),
+					}),
+				),
+			),
+		}).check(
+			Schema.makeFilter(
+				(changes) =>
+					(changes.upserts?.length ?? 0) + (changes.deletes?.length ?? 0) <=
+					CHANGE_SET_LIMITS.relationshipChanges,
 			),
 		),
 	),

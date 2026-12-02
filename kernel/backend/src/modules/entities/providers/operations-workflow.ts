@@ -323,17 +323,15 @@ export const EntityImportWorkflowOperationsLive = Layer.effect(
 				};
 				return yield* changeSets
 					.commit(
-						{
-							userId: payload.entityScope.type === "user" ? payload.entityScope.userId : null,
-							triggers: [
-								{
-									change: completion,
-									scopeUserId: payload.entityScope.userId,
-									owner: definitionOwner(importedEntity.entitySchemaPluginId),
-								},
-							],
-						},
+						{ triggers: [{ change: completion, scopeUserId: payload.entityScope.userId }] },
 						payload.command,
+						{
+							writer: {
+								kind: "kernel",
+								owner: definitionOwner(importedEntity.entitySchemaPluginId),
+								userId: payload.entityScope.type === "user" ? payload.entityScope.userId : null,
+							},
+						},
 					)
 					.pipe(
 						Effect.asVoid,

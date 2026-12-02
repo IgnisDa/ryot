@@ -22,8 +22,6 @@ import {
 	ImportRunId,
 	IntegrationId,
 	PluginId,
-	RelationshipId,
-	RelationshipSchemaSlug,
 	SandboxProviderId,
 	UserId,
 } from "@ryot-app/contract/schema/brands";
@@ -40,9 +38,8 @@ import { Context, Effect, Layer, Option, Ref, Schema, type Scope } from "effect"
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { type Changes, type EntityReference, eventCreateChange } from "#modules/changes/changes";
-import { toCreateEventsResponse } from "#modules/changes/outcomes";
-import type { CommitResult } from "#modules/changes/receipts";
-import { ChangeSets, type CommitOptions } from "#modules/changes/service";
+import { ImportItemCommitted } from "#modules/changes/receipts";
+import { ChangeSets, type ImportItemCommit } from "#modules/changes/service";
 import { CollectionsService } from "#modules/collections/service";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { definitionText } from "#modules/definitions/text";
@@ -50,7 +47,7 @@ import { awaitEntityImport } from "#modules/entities/providers/entity-import-job
 import { EntityImportWorkflowOperations } from "#modules/entities/providers/operations-workflow";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { DomainLifecycleCommand } from "#modules/entities/write-context";
-import { idempotencyIdentity, IdempotencyKeys, keyedReceipt } from "#modules/mutations/idempotency";
+import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import {
 	sameRevisionPin,
@@ -112,14 +109,6 @@ export const failureReasonByStage = {
 	input_transformation: { code: "input-transformation-failed" },
 } as const satisfies Record<ImportRunFailureStage, ImportRunFailureReason>;
 
-const ImportItemCommitted = Schema.Struct({
-	events: CreateEventsResponse,
-	entities: Schema.Array(Schema.Struct({ entityId: EntityId, itemIdentity: Schema.String })),
-	relationships: Schema.Array(
-		Schema.Struct({ itemIdentity: Schema.String, relationshipId: Schema.NullOr(RelationshipId) }),
-	),
-});
-
 type ImportEventOutcomes = {
 	readonly scope: IngestionScope;
 	readonly inputFingerprint: string;
@@ -171,61 +160,24 @@ const recordEventOutcomes = Effect.fn("imports.recordEventOutcomes")(function* (
 });
 
 /**
- * Commits one import item once: the account's idempotency key under the item's command identity holds
- * the result, so an activity retried after its commit replays it instead of writing again. The
- * transaction that records the result also records the outcomes of the events it did not write, under
- * the run's outcome locks.
+ * An import item's commit: the transaction that records its result also records the outcomes of the
+ * events it did not write, under the run's outcome locks.
  */
-export const commitImportItem = Effect.fn("imports.commitImportItem")(function* (
-	changes: Changes & { readonly userId: UserId },
-	command: DomainLifecycleCommand,
-	options: Omit<CommitOptions, "precondition">,
+export const importItemCommit = Effect.fn("imports.importItemCommit")(function* (
 	outcomes: ImportEventOutcomes,
 ) {
 	const repository = yield* ImportsRepository;
-	const identity = idempotencyIdentity({
-		request: changes,
-		kind: "import-item",
-		userId: changes.userId,
-		key: command.itemIdentity,
-	});
-	const receipt = keyedReceipt(
-		yield* IdempotencyKeys.make,
-		identity,
-		ImportItemCommitted,
-		(result: CommitResult) => ({
-			events: toCreateEventsResponse(result.outcomes),
-			entities: result.entities.map(({ entity, itemIdentity }) => ({
-				itemIdentity,
-				entityId: entity.id,
-			})),
-			relationships: result.relationships.map(({ itemIdentity, relationship }) => ({
-				itemIdentity,
-				relationshipId: relationship?.id ?? null,
-			})),
-		}),
-	);
-	const recorded = (committed: typeof ImportItemCommitted.Type) =>
-		recordEventOutcomes(outcomes, committed.events).pipe(
-			Effect.catchTags({ SchemaError: Effect.die, DatabaseSessionStateError: Effect.die }),
-			Effect.provideService(ImportsRepository, repository),
-		);
-	return yield* (yield* ChangeSets).commitOnce(
-		changes,
-		command,
-		{ ...receipt, record: (result) => Effect.tap(receipt.record(result), recorded) },
-		{
-			...options,
-			precondition: {
-				written: () => Effect.void,
-				check: () => Effect.succeed(true),
-				lock: (transaction) =>
-					repository
-						.lockOutcomes(outcomes.scope, transaction)
-						.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die)),
-			},
-		},
-	);
+	return {
+		lock: (transaction) =>
+			repository
+				.lockOutcomes(outcomes.scope, transaction)
+				.pipe(Effect.catchTag("DatabaseSessionStateError", Effect.die)),
+		recorded: (committed) =>
+			recordEventOutcomes(outcomes, committed.events).pipe(
+				Effect.catchTags({ SchemaError: Effect.die, DatabaseSessionStateError: Effect.die }),
+				Effect.provideService(ImportsRepository, repository),
+			),
+	} satisfies ImportItemCommit;
 });
 
 const GenericImportProvider = Schema.Struct({
@@ -434,7 +386,7 @@ const genericItemEvents = Effect.fn("imports.genericItemEvents")(function* (
 		);
 	});
 	if (!grouped) {
-		return { independent: true, verbatimIdentities: true } as const;
+		return { independentEvents: true } as const;
 	}
 	if (item.events.some((event) => event.coalescing !== undefined)) {
 		return yield* new ImportRunError({ message: "Event-group imports cannot coalesce events" });
@@ -445,7 +397,7 @@ const genericItemEvents = Effect.fn("imports.genericItemEvents")(function* (
 			message: "An event-group import requires a user-owned subject entity",
 		});
 	}
-	return { verbatimIdentities: true } as const;
+	return {};
 });
 
 const unknownAlias = (alias: string) =>
@@ -458,9 +410,7 @@ const unknownAlias = (alias: string) =>
  */
 const genericItemChanges = Effect.fnUntraced(function* (
 	item: GenericImportWriteItem,
-	userId: UserId,
 	command: DomainLifecycleCommand,
-	owner: DefinitionOwner,
 	resolved: ReadonlyMap<string, EntityId>,
 	membershipFields: Readonly<Record<string, unknown>>,
 ) {
@@ -471,7 +421,6 @@ const genericItemChanges = Effect.fnUntraced(function* (
 		aliases.has(alias)
 			? Effect.succeed({ key: alias, kind: "keyed" as const })
 			: Effect.fail(unknownAlias(alias));
-	const entitySchema = (slug: string) => ({ owner, slug: EntitySchemaSlug.make(slug) });
 	const requested = item.collectionMemberships ?? [];
 	const memberships =
 		requested.length === 0
@@ -492,7 +441,6 @@ const genericItemChanges = Effect.fnUntraced(function* (
 					}),
 				});
 	return {
-		userId,
 		events: {
 			changes: yield* Effect.forEach(
 				item.events.filter((event) => event.coalescing === undefined),
@@ -525,10 +473,7 @@ const genericItemChanges = Effect.fnUntraced(function* (
 							itemIdentity: identity(relationship.operationId),
 							propertiesMode: relationship.propertiesMode ?? "replace",
 							...(relationship.key === undefined ? {} : { key: relationship.key }),
-							relationshipSchema: {
-								owner,
-								slug: RelationshipSchemaSlug.make(relationship.relationshipSchemaSlug),
-							},
+							relationshipSchemaSlug: relationship.relationshipSchemaSlug,
 						} as const;
 					}),
 				)),
@@ -544,8 +489,8 @@ const genericItemChanges = Effect.fnUntraced(function* (
 							{
 								entityId,
 								key: intent.alias,
+								entitySchemaSlug: intent.entitySchemaSlug,
 								itemIdentity: identity(intent.operationId),
-								entitySchema: entitySchema(intent.entitySchemaSlug),
 							},
 						];
 			}),
@@ -575,8 +520,8 @@ const genericItemChanges = Effect.fnUntraced(function* (
 							name: intent.name,
 							key: intent.alias,
 							properties: intent.properties,
+							entitySchemaSlug: intent.entitySchemaSlug,
 							itemIdentity: identity(intent.operationId),
-							entitySchema: entitySchema(intent.entitySchemaSlug),
 							...(match ? { match } : {}),
 						},
 					];
@@ -657,15 +602,15 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 			success: ImportItemCommitted,
 			name: `commit-generic-import-item-${index}`,
 			execute: Effect.gen(function* () {
-				return yield* commitImportItem(
-					yield* genericItemChanges(item, userId, command, owner, resolved, membershipFields),
+				return yield* (yield* ChangeSets).commit(
+					yield* genericItemChanges(item, command, resolved, membershipFields),
 					genericImportRecordCommand(command, item),
 					{
-						entities: { verbatimIdentities: true },
-						relationships: { verbatimIdentities: true },
-						events: yield* genericItemEvents(item, userId, definitions, pluginRevision.id),
+						...(yield* genericItemEvents(item, userId, definitions, pluginRevision.id)),
+						writer: { owner, userId, kind: "kernel" },
+						importItem: yield* importItemCommit(outcomes),
+						verbatimIdentities: { events: true, entities: true, relationships: true },
 					},
-					outcomes,
 				);
 			}).pipe(Effect.mapError(toWorkflowError)),
 		});

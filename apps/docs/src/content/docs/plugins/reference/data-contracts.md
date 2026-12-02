@@ -271,21 +271,21 @@ item types, plus these helpers:
 
 Every part names the writing plugin's own schemas by slug, each declared by its revision.
 
-| Part                  | Writes                                                                                                                      | Writer                                                                     |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `entity`              | A root user entity create, or an update with its expected name, properties and `updatedAt`                                  | User executions                                                            |
-| `entities.deletes`    | User entities, cascading their events                                                                                       | User executions                                                            |
-| `entities.clears`     | An entity's user data: its events and relationships                                                                         | User executions                                                            |
-| `entities.merges`     | One entity's user data into another of the same plugin schema                                                               | User executions                                                            |
-| `entities.ensures`    | One user entity per schema, created only when absent                                                                        | The plugin's user bootstrap script                                         |
-| `relationships`       | `upserts` (`merge` or `replace` properties, optionally `expected`) and `deletes` between root or existing entities          | User executions and user automation runs                                   |
-| `events`              | One `changes` list of `create`, `update` and `delete` items, with `expected` session events and `baselines`                 | User executions and user automation runs                                   |
-| `settings`            | A patch of the plugin's settings for the execution user                                                                     | User executions, except integrations, imports and bootstraps               |
-| `signals`             | Signal emissions with a discriminator and optional subject entity                                                           | Automation runs; system ones need a system plugin automation               |
-| `notifications`       | Messages from the plugin catalog for the run's account                                                                      | User automation runs                                                       |
-| `globalEntities`      | Provider-owned global entities by external ID                                                                               | System executions of a system plugin's provider                            |
-| `globalRelationships` | Groups with a `self` selector (one entity schema's self relationships) or `anchored` one; existing or upserted endpoints    | System executions of a system plugin                                       |
-| `folds`               | Requests to fold entities again with no change, for the execution user (`user`) or every user who folded them (`all-users`) | User executions; `all-users` from a system execution needs a system plugin |
+| Part                  | Writes                                                                                                                       | Writer                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `entity`              | A root user entity create, or an update with its expected name, properties and `updatedAt`                                   | User executions                                                            |
+| `entities.deletes`    | User entities, cascading their events                                                                                        | User executions                                                            |
+| `entities.clears`     | An entity's user data: its events and relationships                                                                          | User executions                                                            |
+| `entities.merges`     | One entity's user data into another of the same plugin schema                                                                | User executions                                                            |
+| `entities.ensures`    | One user entity per schema, created only when absent                                                                         | The plugin's user bootstrap script                                         |
+| `relationships`       | `upserts` (`merge`/`replace`, optionally `expected`) and `deletes` between root or existing entities, or by `relationshipId` | User executions and user automation runs                                   |
+| `events`              | One `changes` list of `create`, `update` and `delete` items, with `expected` session events and `baselines`                  | User executions and user automation runs                                   |
+| `settings`            | A patch of the plugin's settings for the execution user                                                                      | User executions, except integrations, imports and bootstraps               |
+| `signals`             | Signal emissions with a discriminator and optional subject entity                                                            | Automation runs; system ones need a system plugin automation               |
+| `notifications`       | Messages from the plugin catalog for the run's account                                                                       | User automation runs                                                       |
+| `globalEntities`      | Provider-owned global entities by external ID                                                                                | System executions of a system plugin's provider                            |
+| `globalRelationships` | Groups with a `self` selector (one entity schema's self relationships) or `anchored` one; existing or upserted endpoints     | System executions of a system plugin                                       |
+| `folds`               | Requests to fold entities again with no change, for the execution user (`user`) or every user who folded them (`all-users`)  | User executions; `all-users` from a system execution needs a system plugin |
 
 - A `{ kind: "root" }` reference requires `entity`.
 - User entities never carry provenance, global scope, ownership or `populatedAt`.

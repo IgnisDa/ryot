@@ -19,6 +19,7 @@ import { Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
+import { fakeCommit } from "#modules/changes/change-sets.test-support";
 import { ChangeSets } from "#modules/changes/service";
 import { CollectionsService } from "#modules/collections/service";
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -84,8 +85,9 @@ const applyCase = (
 			Layer.mock(JobQueue)({}),
 			Layer.mock(TransientValues)({}),
 			Layer.mock(ChangeSets)({
-				commitOnce: () =>
+				commit: fakeCommit(() =>
 					Effect.fail(new EntityBadRequest({ reason: { code: "mutation-conflict" } })),
+				),
 			}),
 			Layer.mock(PluginRuntimeResolver)({
 				findPluginAvailableToUser: () =>

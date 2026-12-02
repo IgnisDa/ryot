@@ -793,19 +793,19 @@ layer(
 				const commitRevoking = (revoke: Effect.Effect<unknown, DbError>, name: string) => {
 					let locks = 0;
 					return Effect.exit(
-						changeSets.commitOnce(
+						changeSets.commit(
 							{
-								userId: fixture.userId,
 								entity: {
 									name,
 									properties: {},
 									target: { kind: "create" },
-									entitySchema: { owner: owned, slug: EntitySchemaSlug.make("subject") },
+									entitySchemaSlug: EntitySchemaSlug.make("subject"),
 								},
 							},
 							{ ...fixture.command, itemIdentity: name },
-							{ load: Effect.succeed(null), record: () => Effect.succeed("recorded") },
 							{
+								writer: { owner: owned, kind: "kernel", userId: fixture.userId },
+								receipt: { load: Effect.succeed(null), record: () => Effect.succeed("recorded") },
 								precondition: {
 									written: () => Effect.void,
 									check: () => Effect.succeed(true),

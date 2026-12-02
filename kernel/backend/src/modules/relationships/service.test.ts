@@ -26,6 +26,7 @@ import {
 } from "#modules/automations/lifecycle.test-support";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
+import { kernelWriter } from "#modules/changes/change-sets.test-support";
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
 import {
@@ -893,19 +894,15 @@ describe("Relationships lifecycle owner", () => {
 								}),
 						);
 
-						const entitySchema = {
-							owner: definitionOwner(installed.pluginId),
-							slug: EntitySchemaSlug.make("group-fixture"),
-						};
+						const entitySchemaSlug = EntitySchemaSlug.make("group-fixture");
 						const source = { kind: "existing" as const, entityId: ownedSourceEntityId };
 						const persistGroup = (id: string, rank: unknown) =>
 							changeSets.commit(
 								{
-									userId: null,
 									globalEntities: [
 										{
-											entitySchema,
 											externalId: id,
+											entitySchemaSlug,
 											populatedAt: null,
 											name: `Provider ${id}`,
 											properties: { title: id },
@@ -914,22 +911,25 @@ describe("Relationships lifecycle owner", () => {
 									],
 									globalRelationships: [
 										{
+											relationshipSchemaSlug: groupRelationshipSchemaSlug,
 											selector: { anchor: source, type: "anchored", direction: "outgoing" },
-											relationshipSchema: {
-												slug: groupRelationshipSchemaSlug,
-												owner: definitionOwner(installed.pluginId),
-											},
 											relationships: [
 												{
 													source,
 													properties: { rank },
-													target: { providerId, entitySchema, externalId: id, kind: "upserted" },
+													target: {
+														providerId,
+														externalId: id,
+														entitySchemaSlug,
+														kind: "upserted",
+													},
 												},
 											],
 										},
 									],
 								},
 								command(id),
+								{ writer: kernelWriter(null, definitionOwner(installed.pluginId)) },
 							);
 
 						expect(yield* persistGroup("rollback", "first").pipe(Effect.flip)).toMatchObject({
@@ -1458,24 +1458,15 @@ describe("Relationships lifecycle owner", () => {
 						) => ({
 							properties,
 							itemIdentity,
-							relationshipSchema: input.relationshipSchema,
+							relationshipSchemaSlug: input.relationshipSchema.slug,
 							source: { kind: "existing" as const, entityId: input.sourceEntityId },
 							target: { kind: "existing" as const, entityId: input.targetEntityId },
 						});
 						const committed = yield* (yield* ChangeSets).commit(
 							{
-								userId,
 								relationships: {
-									deletes: [change("delete", deleted)],
 									updates: [change("update", updated, { rank: 5 })],
 									ensures: [change("ensure", ensured, { rank: 9 })],
-									deletesById: [
-										{ relationshipId: byId.id, itemIdentity: "delete-by-id" },
-										{
-											itemIdentity: "missing",
-											relationshipId: RelationshipId.make("missing-relationship"),
-										},
-									],
 									upserts: [
 										{
 											...change("upsert", between(sourceEntityId, targetEntityId), { rank: 2 }),
@@ -1483,9 +1474,18 @@ describe("Relationships lifecycle owner", () => {
 										},
 										{ ...change("merge", merged, { labels: ["b"] }), propertiesMode: "merge" },
 									],
+									deletes: [
+										change("delete", deleted),
+										{ relationshipId: byId.id, itemIdentity: "delete-by-id" },
+										{
+											itemIdentity: "missing",
+											relationshipId: RelationshipId.make("missing-relationship"),
+										},
+									],
 								},
 							},
 							command("every-mode"),
+							{ writer: kernelWriter(userId, deleted.relationshipSchema.owner) },
 						);
 						expect(
 							committed.relationships.map(({ operation, itemIdentity }) => [
@@ -1545,9 +1545,9 @@ describe("Relationships lifecycle owner", () => {
 						] as const;
 						const endpoints = pairs.map(([source, target], index) => ({
 							itemIdentity: `relationship:${index}`,
-							relationshipSchema: policyInput.relationshipSchema,
 							source: { entityId: source, kind: "existing" as const },
 							target: { entityId: target, kind: "existing" as const },
+							relationshipSchemaSlug: policyInput.relationshipSchema.slug,
 						}));
 						const upserts = endpoints.map((item) =>
 							Object.assign({ properties: { rank: 1 }, propertiesMode: "replace" as const }, item),
@@ -1565,9 +1565,11 @@ describe("Relationships lifecycle owner", () => {
 								),
 							),
 						});
+						const writer = kernelWriter(userId, policyInput.relationshipSchema.owner);
 						const committed = yield* transforming.commit(
-							{ userId, relationships: { upserts } },
+							{ relationships: { upserts } },
 							command("batch-policies"),
+							{ writer },
 						);
 						expect(calls).toHaveLength(1);
 						expect([...(calls[0] ?? [])].sort()).toEqual(
@@ -1590,7 +1592,9 @@ describe("Relationships lifecycle owner", () => {
 							),
 						});
 						const rejected = yield* rejecting
-							.commit({ userId, relationships: { deletes: endpoints } }, command("batch-rejection"))
+							.commit({ relationships: { deletes: endpoints } }, command("batch-rejection"), {
+								writer,
+							})
 							.pipe(Effect.flip);
 						expect(rejected).toMatchObject({ reason: { code: "policy-rejected" } });
 						expect(calls).toHaveLength(1);

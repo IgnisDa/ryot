@@ -27,6 +27,7 @@ import {
 	commitRelatedPopulation,
 	populationCommand,
 	type PopulationOwner,
+	populationWriter,
 	upsertedEntity,
 } from "./population";
 
@@ -57,7 +58,6 @@ const findRelationshipSchema = (
 		? Effect.succeed({
 				propertiesSchema: definition.propertiesSchema,
 				id: RelationshipSchemaSlug.make(definition.slug),
-				owner: definitionOwner(definition.pluginId ?? null),
 				sourceEntitySchemaSlug: definition.sourceEntitySchemaSlug
 					? EntitySchemaSlug.make(definition.sourceEntitySchemaSlug)
 					: null,
@@ -104,6 +104,7 @@ export const sweepRelatedEntityGroup = Effect.fn("sweepRelatedEntityGroup")(func
 	const primary = { kind: "existing" as const, entityId: input.primaryEntityId };
 	const swept = yield* commitRelatedPopulation({
 		owner: input.owner,
+		writer: populationWriter(input.pluginId, input.userId),
 		generation: { generation: input.generation, entityId: input.primaryEntityId },
 		command: populationCommand(
 			input.command,
@@ -111,13 +112,12 @@ export const sweepRelatedEntityGroup = Effect.fn("sweepRelatedEntityGroup")(func
 			input.population,
 		),
 		changes: {
-			userId: input.userId,
 			globalRelationships: [
 				{
 					relationships: [],
 					paging: { kind: "sweep", kept: input.kept },
+					relationshipSchemaSlug: relationshipSchema.id,
 					selector: { anchor: primary, type: "anchored", direction: input.group.direction },
-					relationshipSchema: { slug: relationshipSchema.id, owner: relationshipSchema.owner },
 				},
 			],
 		},
@@ -238,28 +238,27 @@ export const syncRelatedEntityGroup = Effect.fn("syncRelatedEntityGroup")(functi
 	);
 	const relatedIdentity = ({ externalId, providerSlug }: ProviderDetailsRelatedEntity) =>
 		stableStringify([input.command.itemIdentity, ...itemIdentity, providerSlug, externalId]);
-	const owner = definitionOwner(input.pluginId);
 	const primary = { kind: "existing" as const, entityId: input.primaryEntityId };
 	const result = yield* commitRelatedPopulation({
 		owner: input.owner,
+		writer: populationWriter(input.pluginId, input.userId),
 		command: populationCommand(input.command, itemIdentity, input.population),
 		generation: { entityId: input.primaryEntityId, generation: input.paging.generation },
 		changes: {
-			userId: input.userId,
 			globalEntities: resolvedRelatedEntities.map(({ relatedEntity, schemaProvider }) => ({
 				populatedAt: null,
 				name: relatedEntity.name,
 				externalId: relatedEntity.externalId,
 				properties: relatedEntity.properties ?? {},
 				itemIdentity: relatedIdentity(relatedEntity),
-				entitySchema: { owner, slug: schemaProvider.entitySchemaSlug },
+				entitySchemaSlug: schemaProvider.entitySchemaSlug,
 				provider: { updateExisting: false, providerId: schemaProvider.providerId },
 			})),
 			globalRelationships: [
 				{
 					paging: { kind: "page" },
+					relationshipSchemaSlug: relationshipSchema.id,
 					selector: { anchor: primary, type: "anchored", direction: input.group.direction },
-					relationshipSchema: { slug: relationshipSchema.id, owner: relationshipSchema.owner },
 					...(input.group.synchronization === "additive" ? { preserveExisting: true } : {}),
 					relationships: resolvedRelatedEntities.map(
 						({ properties, relatedEntity, schemaProvider }) => ({
@@ -268,7 +267,7 @@ export const syncRelatedEntityGroup = Effect.fn("syncRelatedEntityGroup")(functi
 								kind: "upserted",
 								externalId: relatedEntity.externalId,
 								providerId: schemaProvider.providerId,
-								entitySchema: { owner, slug: schemaProvider.entitySchemaSlug },
+								entitySchemaSlug: schemaProvider.entitySchemaSlug,
 							}),
 						}),
 					),

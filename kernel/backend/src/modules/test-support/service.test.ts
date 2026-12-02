@@ -22,6 +22,8 @@ import { Context, Effect, Layer, Ref, Schema } from "effect";
 
 import { AuthService } from "#modules/accounts/auth/service";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
+import { fakeCommit } from "#modules/changes/change-sets.test-support";
+import type { ChangesWriter } from "#modules/changes/changes";
 import { type CommitResult, emptyCommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { RelationshipSchemaReader } from "#modules/definitions/relationship-schemas";
@@ -355,14 +357,15 @@ const entityUpdates = recordingServiceLayer<unknown>((record) => ({
 			record({ stampedEntityId, relatedPopulatedAt }),
 	},
 	changeSets: {
-		commit: (input, command) =>
-			record({ input, command }).pipe(
+		commit: fakeCommit(({ command, options, changes: input }) =>
+			record({ input, command, writer: options.writer }).pipe(
 				Effect.as(
 					committed({
 						entities: [{ itemIdentity: "update", entity: { ...unpopulatedEntity, populatedAt } }],
 					}),
 				),
 			),
+		),
 	},
 }));
 
@@ -374,18 +377,18 @@ layer(entityUpdates.layer)((test) => {
 				const service = yield* TestSupportService;
 				yield* service.setEntityPopulatedAt(entityId, populatedAt, "base");
 				expect((yield* entityUpdates.recorded).at(-1)).toMatchObject({
+					writer: { userId: null, kind: "kernel", owner: entitySchema.owner },
 					command: {
 						writeContext: null,
 						itemIdentity: '["test-support:set-entity-populated-at","entity-id"]',
 						causation: { source: "api", initiator: { id: null, kind: "system" } },
 					},
 					input: {
-						userId: null,
 						entities: {
 							updates: [
 								{
 									populatedAt,
-									entitySchema,
+									entitySchemaSlug,
 									name: unpopulatedEntity.name,
 									properties: unpopulatedEntity.properties,
 									target: {
@@ -438,10 +441,11 @@ const providerEntity = {
 
 const globalEntityCreates = recordingServiceLayer<unknown>((record) => ({
 	changeSets: {
-		commit: (input, command) =>
-			record({ input, command }).pipe(
+		commit: fakeCommit(({ command, options, changes: input }) =>
+			record({ input, command, writer: options.writer }).pipe(
 				Effect.as(committed({ entities: [{ itemIdentity: "create", entity: providerEntity }] })),
 			),
+		),
 	},
 }));
 
@@ -461,17 +465,17 @@ layer(globalEntityCreates.layer)((test) => {
 					}),
 				).toEqual(providerEntity);
 				expect((yield* globalEntityCreates.recorded).at(-1)).toMatchObject({
+					writer: { userId: null, kind: "kernel", owner: entitySchema.owner },
 					command: {
 						writeContext: null,
 						itemIdentity: "test-support:create-global-entity",
 						causation: { source: "api", initiator: { id: null, kind: "system" } },
 					},
 					input: {
-						userId: null,
 						entities: {
 							creates: [
 								{
-									entitySchema,
+									entitySchemaSlug,
 									populatedAt: null,
 									name: providerEntity.name,
 									externalId: providerEntity.externalId,
@@ -503,8 +507,8 @@ const rootFactEntity = {
 const populatedCreates = recordingServiceLayer<unknown>((record) => ({
 	entitiesRepository: { stampRelatedPopulated: () => Effect.void },
 	changeSets: {
-		commit: (input, command) =>
-			record({ input, command }).pipe(
+		commit: fakeCommit(({ command, options, changes: input }) =>
+			record({ input, command, writer: options.writer }).pipe(
 				Effect.as(
 					committed({
 						entities: [
@@ -516,6 +520,7 @@ const populatedCreates = recordingServiceLayer<unknown>((record) => ({
 					}),
 				),
 			),
+		),
 	},
 }));
 
@@ -566,6 +571,7 @@ type StoredRelationship = NonNullable<
 
 const mutationCommands = recordingServiceLayer<{
 	input?: unknown;
+	writer?: ChangesWriter;
 	userId?: null | UserId;
 	command?: DomainLifecycleCommand;
 	kind: "delete" | "relationship" | "relationship-schema";
@@ -582,12 +588,15 @@ const mutationCommands = recordingServiceLayer<{
 			}),
 	},
 	changeSets: {
-		commit: (input, command) =>
+		commit: fakeCommit(({ command, options, changes: input }) =>
 			input.entities?.deletes
-				? record({ input, command, kind: "delete" }).pipe(
+				? record({ input, command, kind: "delete", writer: options.writer }).pipe(
 						Effect.as(committed({ deleted: input.entities.deletes.map((item) => item.entityId) })),
 					)
-				: record({ input, command, kind: "relationship" }).pipe(Effect.as(committed())),
+				: record({ input, command, kind: "relationship", writer: options.writer }).pipe(
+						Effect.as(committed()),
+					),
+		),
 	},
 	relationshipSchemas: {
 		findByReference: (reference, userId) =>
@@ -626,9 +635,13 @@ layer(mutationCommands.layer)((test) => {
 					kind: "relationship-schema",
 					reference: relationshipSchema,
 				});
-				expect(commands.find((entry) => entry.kind === "relationship")?.input).toMatchObject({
-					userId: null,
-					globalRelationships: [{ relationshipSchema, paging: { kind: "page" } }],
+				expect(commands.find((entry) => entry.kind === "relationship")).toMatchObject({
+					writer: { userId: null, kind: "kernel", owner: relationshipSchema.owner },
+					input: {
+						globalRelationships: [
+							{ paging: { kind: "page" }, relationshipSchemaSlug: relationshipSchema.slug },
+						],
+					},
 				});
 				const commandFor = (kind: "delete" | "relationship") =>
 					commands.findLast((entry) => entry.kind === kind)?.command;
@@ -645,9 +658,9 @@ layer(mutationCommands.layer)((test) => {
 					initiator: { id: null, kind: "system" },
 				});
 				expect(commandFor("delete")?.writeContext).toBeNull();
-				expect(commands.find((entry) => entry.kind === "delete")?.input).toEqual({
-					userId: null,
-					entities: { deletes: [{ entityId, entitySchema }] },
+				expect(commands.find((entry) => entry.kind === "delete")).toMatchObject({
+					input: { entities: { deletes: [{ entityId, entitySchemaSlug }] } },
+					writer: { userId: null, kind: "kernel", owner: entitySchema.owner },
 				});
 			}),
 		testTimeout,

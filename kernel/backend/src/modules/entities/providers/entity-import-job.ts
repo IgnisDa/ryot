@@ -145,13 +145,14 @@ const recordEntryEvent = Effect.fnUntraced(function* (
 	context: JobContext,
 ) {
 	const result = yield* (yield* ChangeSets)
-		.commitEventsKeyed(
-			eventCreateChanges(payload.entityScope.userId, [
-				{ entityId, properties: {}, eventSchemaSlug },
-			]),
+		.commit(
+			eventCreateChanges([{ entityId, properties: {}, eventSchemaSlug }]),
 			{ ...childLifecycleCommand(payload.command, "entry-event"), writeContext: null },
-			context.id,
-			{ events: { independent: true } },
+			{
+				independentEvents: true,
+				idempotency: { key: context.id, kind: "event-creates" },
+				writer: { kind: "kernel", userId: payload.entityScope.userId },
+			},
 		)
 		.pipe(Effect.mapError((error) => entryEventFailure(unknownToMessage(error))));
 	if (result.failure !== null) {

@@ -41,6 +41,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Result } from "effect";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
+import { fakeCommit } from "#modules/changes/change-sets.test-support";
 import type { Changes, RelationshipEvent } from "#modules/changes/changes";
 import { CommitConflict } from "#modules/changes/conflict";
 import { type CommitResult, emptyCommitResult } from "#modules/changes/receipts";
@@ -173,7 +174,7 @@ type EntityDeleteCall = readonly [
 	DomainLifecycleCommand,
 ];
 type EntityWrite = NonNullable<Changes["entity"]> & {
-	readonly userId: Changes["userId"];
+	readonly userId: null | UserId;
 	readonly lifecycle: DomainLifecycleCommand;
 };
 type RecordedEvent = {
@@ -183,7 +184,7 @@ type RecordedEvent = {
 };
 
 type RelationshipWrite = NonNullable<NonNullable<Changes["relationships"]>["ensures"]>[number] & {
-	readonly userId: Changes["userId"];
+	readonly userId: null | UserId;
 	readonly mode: "ensure" | "upsert";
 };
 
@@ -244,9 +245,13 @@ const makeServiceLayer = (
 				update: (_input: EntityWrite) => Effect.succeed<ListedEntity>(collectionEntity),
 				...options.entities,
 			};
-			const commitEntity = (changes: Changes, lifecycle: DomainLifecycleCommand) => {
+			const commitEntity = (
+				changes: Changes,
+				lifecycle: DomainLifecycleCommand,
+				userId: null | UserId,
+			) => {
 				if (changes.entity) {
-					const write = { ...changes.entity, lifecycle, userId: changes.userId };
+					const write = { ...changes.entity, userId, lifecycle };
 					const created = changes.entity.target.kind === "create";
 					return Ref.update(created ? createdEntities : updatedEntities, (all) => [
 						...all,
@@ -275,7 +280,7 @@ const makeServiceLayer = (
 			};
 			const workflow = options.workflow ?? {};
 			const commitRelationships = Effect.fnUntraced(function* (
-				changes: Changes,
+				userId: null | UserId,
 				part: NonNullable<Changes["relationships"]>,
 				lifecycle: DomainLifecycleCommand,
 			) {
@@ -292,11 +297,7 @@ const makeServiceLayer = (
 				if (write) {
 					yield* Ref.update(relationshipInputs, (all) => [
 						...all,
-						{
-							...write,
-							userId: changes.userId,
-							mode: ensured ? ("ensure" as const) : ("upsert" as const),
-						},
+						{ ...write, userId, mode: ensured ? ("ensure" as const) : ("upsert" as const) },
 					]);
 				}
 				yield* recordCommand(write ? "relationships.write" : "relationships.deleteById", lifecycle);
@@ -328,10 +329,12 @@ const makeServiceLayer = (
 				}),
 				mockRelationshipSchemas({ findKernelBySlug: () => Effect.succeed(memberOfSchema) }),
 				Layer.mock(ChangeSets)({
-					commit: (changes, lifecycle) =>
-						changes.relationships
-							? commitRelationships(changes, changes.relationships, lifecycle)
-							: commitEntity(changes, lifecycle),
+					commit: fakeCommit(({ changes, command: lifecycle, options: { writer } }) => {
+						const userId = writer.kind === "kernel" ? writer.userId : null;
+						return changes.relationships
+							? commitRelationships(userId, changes.relationships, lifecycle)
+							: commitEntity(changes, lifecycle, userId);
+					}),
 				}),
 				Layer.succeed(CollectionCalls, {
 					eventCreates: Ref.get(eventCreates),
@@ -698,10 +701,7 @@ layer(makeServiceLayer())((test) => {
 				});
 				expect(input?.lifecycle.itemIdentity).toBe("collection:create");
 				expect(input?.lifecycle).toMatchObject({ writeContext: null, kernelCollection: true });
-				expect(input?.entitySchema).toEqual({
-					owner: { kind: "kernel" },
-					slug: EntitySchemaSlug.make("collection"),
-				});
+				expect(input?.entitySchemaSlug).toBe(EntitySchemaSlug.make("collection"));
 			}),
 		testTimeout,
 	);
@@ -816,7 +816,7 @@ layer(
 				expect(input).toMatchObject({
 					userId: user.id,
 					lifecycle: { kernelCollection: true },
-					entitySchema: collectionEntitySchema.entitySchema,
+					entitySchemaSlug: collectionEntitySchema.entitySchema.slug,
 					target: {
 						kind: "update",
 						entityId: collectionId,
@@ -874,7 +874,7 @@ layer(makeServiceLayer())((test) => {
 				expect(result).toEqual({ id: collectionId });
 				const [[deletes, lifecycle] = []] = yield* (yield* CollectionCalls).deletedEntities;
 				expect(deletes).toEqual([
-					{ entityId: collectionId, entitySchema: collectionEntitySchema.entitySchema },
+					{ entityId: collectionId, entitySchemaSlug: collectionEntitySchema.entitySchemaSlug },
 				]);
 				expect(lifecycle).toMatchObject({
 					kernelCollection: true,
@@ -959,9 +959,9 @@ layer(makeServiceLayer())((test) => {
 				yield* runMembershipWorkflow();
 				const membershipCommand = (yield* calls.lifecycleCommands)["relationships.write"];
 				const [relationshipInput] = yield* calls.relationshipInputs;
-				expect(relationshipInput?.relationshipSchema).toEqual({
-					owner: { kind: "kernel" },
-					slug: RelationshipSchemaSlug.make("member-of"),
+				expect(relationshipInput).toMatchObject({
+					kernelCollection: true,
+					relationshipSchemaSlug: RelationshipSchemaSlug.make("member-of"),
 				});
 				const [created] = yield* calls.eventCreates;
 				expect(created).toMatchObject({

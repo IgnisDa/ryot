@@ -10,43 +10,52 @@ import type {
 } from "@ryot-app/contract/modules/changes/references";
 import type { EventCreate } from "@ryot-app/contract/modules/events/mutations";
 import type { CreateEventItem } from "@ryot-app/contract/modules/events/schemas";
-import {
-	type DefinitionOwner,
-	definitionOwner,
-	type EntitySchemaReference,
-	type RelationshipSchemaReference,
-	type SignalSchemaReference,
-} from "@ryot-app/contract/modules/plugins/references";
+import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import {
 	type EntityId,
-	EntitySchemaSlug,
 	type EventId,
 	EventSchemaSlug,
 	type RelationshipId,
-	RelationshipSchemaSlug,
 	type SandboxProviderId,
-	SignalSchemaSlug,
 	type UserId,
 } from "@ryot-app/contract/schema/brands";
 import { Effect } from "effect";
 
-import type { EmitSignalInput } from "#modules/automations/signal-service";
 import type { EntityMatch } from "#modules/entities/service";
 import type { EventMutation } from "#modules/events/mutations";
 import type {
 	ReconcileGlobalRelationshipGroup,
 	RelationshipWriteResult,
 } from "#modules/relationships/mutation-support";
+import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 
+/**
+ * Who may write a part of a script's changes: a pinned plugin's execution with a user, a direct user
+ * execution of one, or a system execution of a pinned system plugin.
+ */
+export type ChangeSetWriter = "user" | "system" | "direct-user";
 export type EntityReference =
 	ChangeSetEntityReference | { readonly key: string; readonly kind: "keyed" };
 export type EventChange<Reference = EntityReference> =
 	EventCreateChange<Reference> | Exclude<EventMutation, { readonly kind: "create" }>;
+
+/**
+ * Who commits changes, which decides whose they are. A kernel writer writes in `userId`'s scope, or
+ * the global scope without one, and names `owner`'s schemas, the kernel's without one. A script writes
+ * under its principal: in its execution user's scope, naming its pinned plugin's schemas and upserting
+ * global entities under its provider.
+ */
+export type ChangesWriter =
+	| { readonly kind: "script"; readonly principal: ScriptExecutionPrincipal }
+	| { readonly kind: "kernel"; readonly userId: null | UserId; readonly owner?: DefinitionOwner };
+
 export type GlobalEntityReference =
 	| Extract<ChangeSetGlobalEntityReference, { readonly kind: "existing" }>
-	| ({ readonly providerId?: SandboxProviderId } & OwnedEntity<
-			Extract<ChangeSetGlobalEntityReference, { readonly kind: "upserted" }>
+	| ({ readonly providerId?: SandboxProviderId } & Extract<
+			ChangeSetGlobalEntityReference,
+			{ readonly kind: "upserted" }
 	  >);
+
 /**
  * An event create recorded by the relationship change with item identity `relationship`, with the
  * properties `properties` gives for what it wrote, or none for null. It runs no before policies.
@@ -62,25 +71,23 @@ export type RelationshipEvent = KernelCollection & {
 	) => null | Readonly<Record<string, unknown>>;
 };
 /**
- * What one writer commits, with owner-qualified schema references. Kernel writers build it directly;
- * script change sets reach it only through `fromScriptChangeSet`, which qualifies every schema with the
- * writing plugin. Entity creates, updates and deletes, and global upserts, write in the user's scope
- * or, without a user, the global scope.
+ * What one writer commits: the parts of a script's `ChangeSet`, so a decoded change set is already
+ * `Changes`, and the parts and fields only kernel writers send. A part `CollectionsService` builds
+ * carries `kernelCollection` and names the kernel's collection schemas whoever writes it.
  */
 export type Changes = {
-	readonly userId: null | UserId;
 	readonly folds?: ChangeSet["folds"];
 	readonly settings?: ChangeSet["settings"];
-	readonly entity?: EntityWrite<ChangeSetEntity>;
-	readonly signals?: ReadonlyArray<SignalEmission>;
-	readonly globalEntities?: ReadonlyArray<GlobalEntityUpsert>;
-	readonly globalRelationships?: ReadonlyArray<OwnedGlobalRelationshipGroup>;
-	readonly events?: Omit<Part<"events">, "changes"> & {
-		readonly changes: ReadonlyArray<EventChange>;
-	};
-	/** Changes recorded for `scopeUserId`'s hooks under the writer's authority over `owner` (kernel writers only). */
+	readonly notifications?: ChangeSet["notifications"];
+	readonly entity?: undefined | EntityWrite<ChangeSetEntity>;
+	readonly globalEntities?: undefined | ReadonlyArray<GlobalEntityUpsert>;
+	readonly globalRelationships?: undefined | ReadonlyArray<GlobalRelationshipGroup>;
+	readonly signals?: undefined | ReadonlyArray<UnknownProperties<Part<"signals">[number]>>;
+	readonly events?:
+		| undefined
+		| (Omit<Part<"events">, "changes"> & { readonly changes: ReadonlyArray<EventChange> });
+	/** Changes recorded for `scopeUserId`'s hooks under the writer's authority (kernel writers only). */
 	readonly triggers?: ReadonlyArray<{
-		readonly owner: DefinitionOwner;
 		readonly scopeUserId: null | UserId;
 		readonly change: AutomationChangePayload;
 	}>;
@@ -93,88 +100,75 @@ export type Changes = {
 		readonly relatedPopulated?: ReadonlyArray<EntityId>;
 		readonly claims?: ReadonlyArray<{ readonly entityId: EntityId; readonly generation: string }>;
 	};
-	readonly relationships?: {
-		readonly events?: ReadonlyArray<RelationshipEvent>;
-		readonly updates?: ReadonlyArray<OwnedRelationship<Keyed<RelationshipWrite>>>;
-		readonly ensures?: ReadonlyArray<OwnedRelationship<Keyed<RelationshipWrite>>>;
-		readonly deletes?: ReadonlyArray<OwnedRelationship<Keyed<RelationshipDelete>>>;
-		readonly upserts?: ReadonlyArray<OwnedRelationship<Keyed<RelationshipUpsert>>>;
-		readonly deletesById?: ReadonlyArray<{
-			readonly itemIdentity?: string;
-			readonly relationshipId: RelationshipId;
-		}>;
-	};
-	readonly entities?: {
-		readonly creates?: ReadonlyArray<EntityCreate>;
-		readonly ensures?: ReadonlyArray<OwnedEntity<NonNullable<EntityParts["ensures"]>[number]>>;
-		readonly clears?: ReadonlyArray<UserDataEntity<NonNullable<EntityParts["clears"]>[number]>>;
-		readonly merges?: ReadonlyArray<UserDataEntity<NonNullable<EntityParts["merges"]>[number]>>;
-		readonly updates?: ReadonlyArray<
-			EntityWrite<ChangeSetEntityUpdate> & { readonly populatedAt?: null | string }
-		>;
-		readonly deletes?: ReadonlyArray<
-			{ readonly preserveHistory?: true } & OwnedEntity<NonNullable<EntityParts["deletes"]>[number]>
-		>;
-		/** Existing entities the change set names by `key`; each is kept unchanged. */
-		readonly references?: ReadonlyArray<{
-			readonly key: string;
-			readonly entityId: EntityId;
-			readonly itemIdentity?: string;
-			readonly entitySchema: EntitySchemaReference;
-		}>;
-	};
+	readonly relationships?:
+		| undefined
+		| {
+				readonly events?: ReadonlyArray<RelationshipEvent>;
+				/** Kernel writers only, like `events`, the event creates a relationship change records. */
+				readonly updates?: ReadonlyArray<RelationshipWrite>;
+				readonly ensures?: ReadonlyArray<RelationshipWrite>;
+				readonly deletes?: undefined | ReadonlyArray<RelationshipDelete>;
+				readonly upserts?: undefined | ReadonlyArray<RelationshipUpsert>;
+		  };
+	readonly entities?:
+		| undefined
+		| {
+				/** Kernel writers only. */
+				readonly creates?: ReadonlyArray<EntityCreate>;
+				readonly clears?: undefined | ReadonlyArray<UserDataEntity<EntityItem<"clears">>>;
+				readonly merges?: undefined | ReadonlyArray<UserDataEntity<EntityItem<"merges">>>;
+				readonly ensures?: undefined | ReadonlyArray<UnknownProperties<EntityItem<"ensures">>>;
+				readonly deletes?:
+					undefined | ReadonlyArray<EntityItem<"deletes"> & { readonly preserveHistory?: true }>;
+				readonly updates?:
+					| undefined
+					| ReadonlyArray<
+							EntityWrite<ChangeSetEntityUpdate> & { readonly populatedAt?: null | string }
+					  >;
+				/** Existing entities the change set names by `key`, each kept unchanged (kernel writers only). */
+				readonly references?: ReadonlyArray<{
+					readonly key: string;
+					readonly entityId: EntityId;
+					readonly itemIdentity?: string;
+					readonly entitySchemaSlug: string;
+				}>;
+		  };
 };
-type EntityParts = Part<"entities">;
-type RelationshipParts = Part<"relationships">;
-/** A part `CollectionsService` builds, which a plugin writer may commit under the kernel collection schemas. */
+/** A part `CollectionsService` builds, which names the kernel collection schemas. */
 type KernelCollection = { readonly kernelCollection?: true };
 type Part<K extends keyof ChangeSet> = NonNullable<ChangeSet[K]>;
-type GlobalRelationshipGroup = Part<"globalRelationships">[number];
 /** A kernel writer's update or ensure, which replaces the properties it writes. */
 type RelationshipWrite = Omit<RelationshipUpsert, "propertiesMode">;
-type RelationshipDelete = NonNullable<RelationshipParts["deletes"]>[number];
-/** Kernel writers pass properties that the write validates against the relationship schema. */
+type WireGlobalRelationshipGroup = Part<"globalRelationships">[number];
+/** Kernel writers pass properties that the write validates against the schema. */
 type UnknownProperties<T> = Omit<T, "properties"> & { readonly properties: unknown };
-type ExpectedTarget<T extends { readonly target: unknown }> = {
+type EntityItem<K extends keyof Part<"entities">> = NonNullable<Part<"entities">[K]>[number];
+type RelationshipUpsert = KernelCollection & Keyed<UnknownProperties<RelationshipItem<"upserts">>>;
+type RelationshipItem<K extends keyof Part<"relationships">> = NonNullable<
+	Part<"relationships">[K]
+>[number];
+/** Kernel writers pass properties and update baselines that the write validates. */
+type EntityWrite<T extends { readonly target: unknown }> = Omit<UnknownProperties<T>, "target"> & {
 	readonly target: UnknownExpected<T["target"]>;
 };
-type RelationshipUpsert = KernelCollection &
-	UnknownProperties<NonNullable<RelationshipParts["upserts"]>[number]>;
-type OwnedEntity<T extends { readonly entitySchemaSlug: string }> = Omit<T, "entitySchemaSlug"> & {
-	readonly entitySchema: EntitySchemaReference;
-};
-
-/** Kernel writers pass properties and update baselines that the write validates. */
-type EntityWrite<T extends { readonly target: unknown; readonly entitySchemaSlug: string }> =
-	ExpectedTarget<T> & Omit<UnknownProperties<OwnedEntity<T>>, "target">;
 /** A clear or merge of user data; a kernel writer's `null` schema accepts the entity's own. */
 type UserDataEntity<T extends { readonly entitySchemaSlug: string }> = Omit<
-	OwnedEntity<T>,
-	"entitySchema"
-> & { readonly entitySchema: null | EntitySchemaReference };
-
-type OwnedRelationship<T extends { readonly relationshipSchemaSlug: string }> = Omit<
 	T,
-	"relationshipSchemaSlug"
-> & { readonly relationshipSchema: RelationshipSchemaReference };
-
+	"entitySchemaSlug"
+> & { readonly entitySchemaSlug: null | string };
 type UnknownExpected<T> = T extends {
 	readonly expected: infer E extends { readonly properties: unknown };
 }
 	? Omit<T, "expected"> & { readonly expected: UnknownProperties<E> }
 	: T;
-
 type Keyed<T extends { readonly source: unknown; readonly target: unknown }> = Omit<
 	T,
 	"source" | "target"
 > & { readonly source: EntityReference; readonly target: EntityReference };
 
-/** A signal emitted by `principal`; its trigger derives from `itemIdentity`. */
-type SignalEmission = Pick<EmitSignalInput, "principal" | "properties"> & {
-	readonly itemIdentity: string;
-	readonly subjectEntityId?: EntityId;
-	readonly reference: SignalSchemaReference;
-};
+type RelationshipDelete =
+	| Extract<RelationshipItem<"deletes">, { readonly relationshipId: RelationshipId }>
+	| Keyed<Exclude<RelationshipItem<"deletes">, { readonly relationshipId: RelationshipId }>>;
 
 type EventCreateChange<Reference = EntityReference> = Omit<
 	EventCreate,
@@ -186,14 +180,14 @@ type EventCreateChange<Reference = EntityReference> = Omit<
 };
 
 /**
- * A provider entity upsert. An existing entity its external ID names is updated when `updateExisting`
- * or while it is an unpopulated stub, and kept otherwise; `preservePopulatedAt` keeps a stored
- * `populatedAt`.
+ * A provider entity upsert under `provider`, a script's own without one. An existing entity its
+ * external ID names is updated when `updateExisting` or while it is an unpopulated stub, and kept
+ * otherwise; `preservePopulatedAt` keeps a stored `populatedAt`.
  */
-type GlobalEntityUpsert = UnknownProperties<OwnedEntity<Part<"globalEntities">[number]>> & {
+type GlobalEntityUpsert = UnknownProperties<Part<"globalEntities">[number]> & {
 	readonly itemIdentity?: string;
 	readonly preservePopulatedAt?: true;
-	readonly provider: { readonly updateExisting: boolean; readonly providerId: SandboxProviderId };
+	readonly provider?: { readonly updateExisting: boolean; readonly providerId: SandboxProviderId };
 };
 
 /**
@@ -203,7 +197,7 @@ type GlobalEntityUpsert = UnknownProperties<OwnedEntity<Part<"globalEntities">[n
  * is `required`.
  */
 type EntityCreate = KernelCollection &
-	UnknownProperties<OwnedEntity<Omit<ChangeSetEntity, "target">>> & {
+	UnknownProperties<Omit<ChangeSetEntity, "target">> & {
 		readonly key?: string;
 		readonly externalId?: string;
 		readonly populatedAt?: null | string;
@@ -214,129 +208,101 @@ type EntityCreate = KernelCollection &
 		};
 	};
 
-type OwnedGlobalRelationshipGroup = Pick<
-	ReconcileGlobalRelationshipGroup,
-	"paging" | "preserveExisting"
-> &
-	OwnedRelationship<Omit<GlobalRelationshipGroup, "selector" | "relationships">> & {
+type GlobalRelationshipGroup = Omit<WireGlobalRelationshipGroup, "selector" | "relationships"> &
+	Pick<ReconcileGlobalRelationshipGroup, "paging" | "preserveExisting"> & {
 		readonly relationships: ReadonlyArray<
 			{ readonly source: GlobalEntityReference; readonly target: GlobalEntityReference } & Omit<
-				UnknownProperties<GlobalRelationshipGroup["relationships"][number]>,
+				UnknownProperties<WireGlobalRelationshipGroup["relationships"][number]>,
 				"source" | "target"
 			>
 		>;
 		readonly selector:
-			| { readonly type: "self"; readonly entitySchema: EntitySchemaReference }
+			| Extract<WireGlobalRelationshipGroup["selector"], { readonly type: "self" }>
 			| ({ readonly anchor: GlobalEntityReference } & Omit<
-					Extract<GlobalRelationshipGroup["selector"], { readonly type: "anchored" }>,
+					Extract<WireGlobalRelationshipGroup["selector"], { readonly type: "anchored" }>,
 					"anchor"
 			  >);
 	};
 
-const ownEntity =
-	(owner: DefinitionOwner) =>
-	<T extends { readonly entitySchemaSlug: string }>({
-		entitySchemaSlug,
-		...item
-	}: T): OwnedEntity<T> => ({
-		...item,
-		entitySchema: { owner, slug: EntitySchemaSlug.make(entitySchemaSlug) },
-	});
-
-const ownRelationship =
-	(owner: DefinitionOwner) =>
-	<T extends { readonly relationshipSchemaSlug: string }>({
-		relationshipSchemaSlug,
-		...item
-	}: T): OwnedRelationship<T> => ({
-		...item,
-		relationshipSchema: { owner, slug: RelationshipSchemaSlug.make(relationshipSchemaSlug) },
-	});
-
-/**
- * Who may write a part of a script's change set: a pinned plugin's execution with a user, a direct
- * user execution of one, or a system execution of a pinned system plugin.
- */
-export type ChangeSetWriter = "user" | "system" | "direct-user";
-
-type ScriptWriter = {
-	readonly userId: null | UserId;
-	readonly owner: DefinitionOwner;
-	readonly providerId: null | SandboxProviderId;
-};
-
-type ScriptChangeSetPart = {
+type ChangesPart = {
+	/** The part writes in a user's scope, so a global commit cannot carry it. */
+	readonly user?: true;
 	/** The part's name in `ChangeSetRejected`. */
 	readonly part: string;
-	readonly present: (changeSet: ChangeSet) => boolean;
-	/**
-	 * The part as kernel `Changes`, every schema owned by the writer. Notifications are admitted from
-	 * the writer's authority instead.
-	 */
-	readonly translate: (changeSet: ChangeSet, writer: ScriptWriter) => Omit<Changes, "userId">;
-	/**
-	 * The writers that may write the part once the change set names it (`named`, otherwise when it
-	 * is present); a part without one has its own rule.
-	 */
-	readonly writer?: {
-		readonly kind: ChangeSetWriter;
-		readonly named?: (changeSet: ChangeSet) => boolean;
-	};
-	readonly references?: (changeSet: ChangeSet) => {
-		readonly events?: ReadonlyArray<EventId>;
-		readonly entities?: ReadonlyArray<readonly [entityId: EntityId, entitySchemaSlug?: string]>;
-	};
-	readonly schemas?: (changeSet: ChangeSet) => {
+	/** Only a script writer's principal resolves the part. */
+	readonly script?: true;
+	/** The script writers that may write the part once the changes name it; without one it has its own rule. */
+	readonly writer?: ChangeSetWriter;
+	/** Whether the changes name the part, even empty, when that differs from `present`. */
+	readonly named?: (changes: Changes) => boolean;
+	readonly present: (changes: Changes) => boolean;
+	readonly schemas?: (changes: Changes) => {
 		readonly event?: ReadonlyArray<string>;
 		readonly entity?: ReadonlyArray<string>;
 		readonly signal?: ReadonlyArray<string>;
 		readonly relationship?: ReadonlyArray<string>;
+	};
+	readonly references?: (changes: Changes) => {
+		readonly events?: ReadonlyArray<EventId>;
+		readonly relationships?: ReadonlyArray<RelationshipId>;
+		readonly entities?: ReadonlyArray<readonly [entityId: EntityId, entitySchemaSlug?: string]>;
 	};
 };
 
 export const nonEmpty = (items: undefined | ReadonlyArray<unknown>) =>
 	items !== undefined && items.length > 0;
 
-const eventCreates = ({ events }: ChangeSet) =>
+const eventCreates = ({ events }: Changes) =>
 	(events?.changes ?? []).flatMap((change) => (change.kind === "create" ? [change] : []));
 
-const eventUpdates = ({ events }: ChangeSet) =>
+const eventUpdates = ({ events }: Changes) =>
 	(events?.changes ?? []).flatMap((change) => (change.kind === "update" ? [change.item] : []));
 
-const existing = (references: ReadonlyArray<undefined | ChangeSetEntityReference>) =>
+const existing = (references: ReadonlyArray<undefined | EntityReference>) =>
 	references.flatMap((reference) =>
 		reference?.kind === "existing" ? [[reference.entityId] as const] : [],
 	);
 
-const entitySlugs = (items: undefined | ReadonlyArray<{ readonly entitySchemaSlug: string }>) =>
-	(items ?? []).map(({ entitySchemaSlug }) => entitySchemaSlug);
+const entitySlugs = (
+	items: undefined | ReadonlyArray<{ readonly entitySchemaSlug: null | string }>,
+) =>
+	(items ?? []).flatMap(({ entitySchemaSlug }) =>
+		entitySchemaSlug === null ? [] : [entitySchemaSlug],
+	);
 
 const entitiesOfSchema = (
 	items:
-		undefined | ReadonlyArray<{ readonly entityId: EntityId; readonly entitySchemaSlug: string }>,
-) => (items ?? []).map(({ entityId, entitySchemaSlug }) => [entityId, entitySchemaSlug] as const);
+		| undefined
+		| ReadonlyArray<{ readonly entityId: EntityId; readonly entitySchemaSlug: null | string }>,
+) =>
+	(items ?? []).map(
+		({ entityId, entitySchemaSlug }): readonly [entityId: EntityId, entitySchemaSlug?: string] =>
+			entitySchemaSlug === null ? [entityId] : [entityId, entitySchemaSlug],
+	);
 
-const userRelationships = ({ relationships }: ChangeSet) => [
+/** The relationship writes that name their schema and endpoints. */
+export const relationshipWrites = ({ relationships }: Changes) => [
 	...(relationships?.upserts ?? []),
-	...(relationships?.deletes ?? []),
+	...(relationships?.updates ?? []),
+	...(relationships?.ensures ?? []),
+	...(relationships?.deletes ?? []).flatMap((item) => ("relationshipId" in item ? [] : [item])),
 ];
 
-/**
- * The parts of a script's change set, in the order their writers, schemas and references are
- * checked.
- */
-export const scriptChangeSetParts: ReadonlyArray<ScriptChangeSetPart> = [
+/** The parts of `Changes`, in the order their writers, scopes, schemas and references are checked. */
+export const changesParts: ReadonlyArray<ChangesPart> = [
+	{ script: true, part: "notifications", present: ({ notifications }) => nonEmpty(notifications) },
 	{
+		user: true,
+		writer: "user",
 		part: "events",
+		named: ({ events }) => events !== undefined,
 		present: ({ events }) => nonEmpty(events?.changes),
-		translate: ({ events }) => (events === undefined ? {} : { events }),
-		writer: { kind: "user", named: ({ events }) => events !== undefined },
-		schemas: (changeSet) => ({
-			event: eventCreates(changeSet).map(({ eventSchemaSlug }) => eventSchemaSlug),
+		schemas: (changes) => ({
+			event: eventCreates(changes).map(({ eventSchemaSlug }) => eventSchemaSlug),
 		}),
-		references: (changeSet) => {
-			const creates = eventCreates(changeSet);
-			const updates = eventUpdates(changeSet);
+		references: (changes) => {
+			const creates = eventCreates(changes);
+			const updates = eventUpdates(changes);
 			return {
 				entities: [
 					...existing(creates.flatMap(({ entity, session }) => [entity, session])),
@@ -345,10 +311,10 @@ export const scriptChangeSetParts: ReadonlyArray<ScriptChangeSetPart> = [
 							entityId ? [[entityId] as const] : [],
 						),
 					),
-					...(changeSet.events?.baselines ?? []).map(({ entityId }) => [entityId] as const),
+					...(changes.events?.baselines ?? []).map(({ entityId }) => [entityId] as const),
 				],
 				events: [
-					...(changeSet.events?.changes ?? []).flatMap((change) => {
+					...(changes.events?.changes ?? []).flatMap((change) => {
 						if (change.kind === "create") {
 							return [];
 						}
@@ -362,253 +328,6 @@ export const scriptChangeSetParts: ReadonlyArray<ScriptChangeSetPart> = [
 		},
 	},
 	{
-		part: "relationships",
-		writer: { kind: "user", named: ({ relationships }) => relationships !== undefined },
-		present: ({ relationships }) =>
-			nonEmpty(relationships?.upserts) || nonEmpty(relationships?.deletes),
-		references: (changeSet) => ({
-			entities: existing(
-				userRelationships(changeSet).flatMap(({ source, target }) => [source, target]),
-			),
-		}),
-		schemas: (changeSet) => ({
-			relationship: userRelationships(changeSet).map(
-				({ relationshipSchemaSlug }) => relationshipSchemaSlug,
-			),
-		}),
-		translate: ({ relationships }, { owner }) =>
-			relationships === undefined
-				? {}
-				: {
-						relationships: {
-							...(relationships.deletes
-								? { deletes: relationships.deletes.map(ownRelationship(owner)) }
-								: {}),
-							...(relationships.upserts
-								? { upserts: relationships.upserts.map(ownRelationship(owner)) }
-								: {}),
-						},
-					},
-	},
-	{
-		part: "folds",
-		present: ({ folds }) => folds !== undefined,
-		translate: ({ folds }) => (folds === undefined ? {} : { folds }),
-		writer: { kind: "user", named: ({ folds }) => folds?.scope === "user" },
-		references: ({ folds }) => ({
-			entities: (folds?.entityIds ?? []).map((entityId) => [entityId] as const),
-		}),
-	},
-	{
-		part: "entity",
-		writer: { kind: "direct-user" },
-		present: ({ entity }) => entity !== undefined,
-		schemas: ({ entity }) => ({ entity: entity ? [entity.entitySchemaSlug] : [] }),
-		translate: ({ entity }, { owner }) =>
-			entity === undefined ? {} : { entity: ownEntity(owner)(entity) },
-		references: ({ entity }) => ({
-			entities:
-				entity?.target.kind === "update"
-					? [[entity.target.entityId, entity.entitySchemaSlug] as const]
-					: [],
-		}),
-	},
-	{
-		part: "settings",
-		translate: ({ settings }) => (settings === undefined ? {} : { settings }),
-		writer: { kind: "direct-user", named: ({ settings }) => settings !== undefined },
-		present: ({ settings }) => settings !== undefined && Object.keys(settings).length > 0,
-	},
-	{
-		part: "entities.deletes",
-		writer: { kind: "direct-user" },
-		present: ({ entities }) => nonEmpty(entities?.deletes),
-		schemas: ({ entities }) => ({ entity: entitySlugs(entities?.deletes) }),
-		references: ({ entities }) => ({ entities: entitiesOfSchema(entities?.deletes) }),
-		translate: ({ entities }, { owner }) =>
-			entities?.deletes ? { entities: { deletes: entities.deletes.map(ownEntity(owner)) } } : {},
-	},
-	{
-		part: "entities.clears",
-		writer: { kind: "direct-user" },
-		present: ({ entities }) => nonEmpty(entities?.clears),
-		schemas: ({ entities }) => ({ entity: entitySlugs(entities?.clears) }),
-		references: ({ entities }) => ({ entities: entitiesOfSchema(entities?.clears) }),
-		translate: ({ entities }, { owner }) =>
-			entities?.clears ? { entities: { clears: entities.clears.map(ownEntity(owner)) } } : {},
-	},
-	{
-		part: "entities.merges",
-		writer: { kind: "direct-user" },
-		present: ({ entities }) => nonEmpty(entities?.merges),
-		schemas: ({ entities }) => ({ entity: entitySlugs(entities?.merges) }),
-		translate: ({ entities }, { owner }) =>
-			entities?.merges ? { entities: { merges: entities.merges.map(ownEntity(owner)) } } : {},
-		references: ({ entities }) => ({
-			entities: (entities?.merges ?? []).flatMap(({ mergeFrom, mergeInto, entitySchemaSlug }) => [
-				[mergeFrom, entitySchemaSlug] as const,
-				[mergeInto, entitySchemaSlug] as const,
-			]),
-		}),
-	},
-	{
-		part: "entities.updates",
-		writer: { kind: "direct-user" },
-		present: ({ entities }) => nonEmpty(entities?.updates),
-		schemas: ({ entities }) => ({ entity: entitySlugs(entities?.updates) }),
-		translate: ({ entities }, { owner }) =>
-			entities?.updates ? { entities: { updates: entities.updates.map(ownEntity(owner)) } } : {},
-		references: ({ entities }) => ({
-			entities: (entities?.updates ?? []).map(
-				({ target, entitySchemaSlug }) => [target.entityId, entitySchemaSlug] as const,
-			),
-		}),
-	},
-	{
-		part: "entities.ensures",
-		writer: { kind: "direct-user" },
-		present: ({ entities }) => nonEmpty(entities?.ensures),
-		schemas: ({ entities }) => ({ entity: entitySlugs(entities?.ensures) }),
-		translate: ({ entities }, { owner }) =>
-			entities?.ensures ? { entities: { ensures: entities.ensures.map(ownEntity(owner)) } } : {},
-	},
-	{
-		part: "globalEntities",
-		writer: { kind: "system" },
-		present: ({ globalEntities }) => nonEmpty(globalEntities),
-		schemas: ({ globalEntities }) => ({ entity: entitySlugs(globalEntities) }),
-		translate: ({ globalEntities }, { owner, providerId }) =>
-			globalEntities === undefined || providerId === null
-				? {}
-				: {
-						globalEntities: globalEntities.map((item) => ({
-							...ownEntity(owner)(item),
-							provider: { providerId, updateExisting: false },
-						})),
-					},
-	},
-	{
-		writer: { kind: "system" },
-		part: "globalRelationships",
-		present: ({ globalRelationships }) => nonEmpty(globalRelationships),
-		schemas: ({ globalRelationships = [] }) => ({
-			relationship: globalRelationships.map(({ relationshipSchemaSlug }) => relationshipSchemaSlug),
-			entity: globalRelationships.flatMap(({ selector }) =>
-				selector.type === "self" ? [selector.entitySchemaSlug] : [],
-			),
-		}),
-		translate: ({ globalRelationships }, { owner, providerId }) => {
-			if (globalRelationships === undefined) {
-				return {};
-			}
-			const globalReference = (reference: ChangeSetGlobalEntityReference): GlobalEntityReference =>
-				reference.kind === "existing"
-					? reference
-					: { ...ownEntity(owner)(reference), ...(providerId === null ? {} : { providerId }) };
-			return {
-				globalRelationships: globalRelationships.map((group) => ({
-					...ownRelationship(owner)(group),
-					relationships: group.relationships.map((item) => ({
-						...item,
-						source: globalReference(item.source),
-						target: globalReference(item.target),
-					})),
-					selector:
-						group.selector.type === "self"
-							? {
-									type: "self" as const,
-									entitySchema: {
-										owner,
-										slug: EntitySchemaSlug.make(group.selector.entitySchemaSlug),
-									},
-								}
-							: { ...group.selector, anchor: globalReference(group.selector.anchor) },
-				})),
-			};
-		},
-	},
-	{
-		part: "signals",
-		present: ({ signals }) => nonEmpty(signals),
-		schemas: ({ signals = [] }) => ({ signal: signals.map(({ schemaSlug }) => schemaSlug) }),
-		references: ({ signals = [] }) => ({
-			entities: signals.flatMap(({ subjectEntityId }) =>
-				subjectEntityId === undefined ? [] : [[subjectEntityId] as const],
-			),
-		}),
-		translate: ({ signals }, { owner, userId }) =>
-			signals === undefined
-				? {}
-				: {
-						signals: signals.map(({ schemaSlug, properties, discriminator, subjectEntityId }) => ({
-							properties,
-							itemIdentity: `signal:${discriminator}`,
-							...(subjectEntityId === undefined ? {} : { subjectEntityId }),
-							reference: { owner, slug: SignalSchemaSlug.make(schemaSlug) },
-							principal:
-								userId === null ? { kind: "system" as const } : { userId, kind: "user" as const },
-						})),
-					},
-	},
-	{
-		part: "notifications",
-		translate: () => ({}),
-		present: ({ notifications }) => nonEmpty(notifications),
-	},
-];
-
-/**
- * A script's change set, every schema of which belongs to the writing plugin (the kernel without one).
- * Its signals are emitted by its user, or the system without one, and its global entities upserted
- * under its provider.
- */
-export const fromScriptChangeSet = (
-	changeSet: ChangeSet,
-	userId: null | UserId,
-	pluginId: null | string,
-	providerId: null | SandboxProviderId,
-): Changes => {
-	const writer = { userId, providerId, owner: definitionOwner(pluginId) };
-	const changes: Changes = { userId };
-	const entities: NonNullable<Changes["entities"]> = {};
-	for (const { translate } of scriptChangeSetParts) {
-		const { entities: entityParts, ...part } = translate(changeSet, writer);
-		Object.assign(changes, part);
-		Object.assign(entities, entityParts);
-	}
-	return Object.keys(entities).length === 0 ? changes : Object.assign(changes, { entities });
-};
-
-type ChangesPart = {
-	/** The part writes in a user's scope, so a global commit cannot carry it. */
-	readonly user?: true;
-	/** The part's name in `ChangeSetRejected`. */
-	readonly part: string;
-	/** Only a script writer's principal resolves the part. */
-	readonly script?: true;
-	readonly present: (changes: Changes) => boolean;
-	readonly schemas?: (changes: Changes) => {
-		readonly entity?: ReadonlyArray<EntitySchemaReference>;
-		readonly relationship?: ReadonlyArray<RelationshipSchemaReference>;
-	};
-};
-
-const entitySchemas = (
-	items: undefined | ReadonlyArray<{ readonly entitySchema: null | EntitySchemaReference }>,
-) => (items ?? []).flatMap(({ entitySchema }) => (entitySchema === null ? [] : [entitySchema]));
-
-/** The parts of kernel `Changes` that commit rules name, in the order the rules check them. */
-export const changesParts: ReadonlyArray<ChangesPart> = [
-	{ script: true, part: "settings", present: ({ settings }) => settings !== undefined },
-	{ script: true, part: "folds", present: ({ folds }) => folds !== undefined },
-	{
-		user: true,
-		part: "entity",
-		present: ({ entity }) => entity !== undefined,
-		schemas: ({ entity }) => ({ entity: entity ? [entity.entitySchema] : [] }),
-	},
-	{ user: true, part: "events", present: ({ events }) => events !== undefined },
-	{
 		script: true,
 		part: "events.expected",
 		present: ({ events }) => events?.expected !== undefined,
@@ -620,70 +339,144 @@ export const changesParts: ReadonlyArray<ChangesPart> = [
 	},
 	{
 		user: true,
+		writer: "user",
 		part: "relationships",
-		present: ({ relationships }) => relationships !== undefined,
-		schemas: ({ relationships }) => ({
-			relationship: [
-				...(relationships?.upserts ?? []),
-				...(relationships?.updates ?? []),
-				...(relationships?.ensures ?? []),
-				...(relationships?.deletes ?? []),
-			].map(({ relationshipSchema }) => relationshipSchema),
+		named: ({ relationships }) => relationships !== undefined,
+		schemas: (changes) => ({
+			relationship: relationshipWrites(changes).map(
+				({ relationshipSchemaSlug }) => relationshipSchemaSlug,
+			),
+		}),
+		present: ({ relationships }) =>
+			nonEmpty(relationships?.upserts) ||
+			nonEmpty(relationships?.deletes) ||
+			nonEmpty(relationships?.updates) ||
+			nonEmpty(relationships?.ensures),
+		references: (changes) => ({
+			entities: existing(
+				relationshipWrites(changes).flatMap(({ source, target }) => [source, target]),
+			),
+			relationships: (changes.relationships?.deletes ?? []).flatMap((item) =>
+				"relationshipId" in item ? [item.relationshipId] : [],
+			),
+		}),
+	},
+	{
+		script: true,
+		part: "folds",
+		writer: "user",
+		present: ({ folds }) => folds !== undefined,
+		named: ({ folds }) => folds?.scope === "user",
+		references: ({ folds }) => ({
+			entities: (folds?.entityIds ?? []).map((entityId) => [entityId] as const),
 		}),
 	},
 	{
 		user: true,
-		part: "entities.ensures",
-		present: ({ entities }) => nonEmpty(entities?.ensures),
-		schemas: ({ entities }) => ({ entity: entitySchemas(entities?.ensures) }),
+		part: "entity",
+		writer: "direct-user",
+		present: ({ entity }) => entity !== undefined,
+		schemas: ({ entity }) => ({ entity: entity ? [entity.entitySchemaSlug] : [] }),
+		references: ({ entity }) => ({
+			entities:
+				entity?.target.kind === "update"
+					? [[entity.target.entityId, entity.entitySchemaSlug] as const]
+					: [],
+		}),
+	},
+	{
+		script: true,
+		part: "settings",
+		writer: "direct-user",
+		named: ({ settings }) => settings !== undefined,
+		present: ({ settings }) => settings !== undefined && Object.keys(settings).length > 0,
+	},
+	{
+		writer: "direct-user",
+		part: "entities.deletes",
+		present: ({ entities }) => nonEmpty(entities?.deletes),
+		schemas: ({ entities }) => ({ entity: entitySlugs(entities?.deletes) }),
+		references: ({ entities }) => ({ entities: entitiesOfSchema(entities?.deletes) }),
 	},
 	{
 		user: true,
+		writer: "direct-user",
 		part: "entities.clears",
 		present: ({ entities }) => nonEmpty(entities?.clears),
-		schemas: ({ entities }) => ({ entity: entitySchemas(entities?.clears) }),
+		schemas: ({ entities }) => ({ entity: entitySlugs(entities?.clears) }),
+		references: ({ entities }) => ({ entities: entitiesOfSchema(entities?.clears) }),
 	},
 	{
 		user: true,
+		writer: "direct-user",
 		part: "entities.merges",
 		present: ({ entities }) => nonEmpty(entities?.merges),
-		schemas: ({ entities }) => ({ entity: entitySchemas(entities?.merges) }),
+		schemas: ({ entities }) => ({ entity: entitySlugs(entities?.merges) }),
+		references: ({ entities }) => ({
+			entities: entitiesOfSchema(
+				(entities?.merges ?? []).flatMap(({ mergeFrom, mergeInto, entitySchemaSlug }) => [
+					{ entitySchemaSlug, entityId: mergeFrom },
+					{ entitySchemaSlug, entityId: mergeInto },
+				]),
+			),
+		}),
 	},
+	{
+		writer: "direct-user",
+		part: "entities.updates",
+		present: ({ entities }) => nonEmpty(entities?.updates),
+		schemas: ({ entities }) => ({ entity: entitySlugs(entities?.updates) }),
+		references: ({ entities }) => ({
+			entities: (entities?.updates ?? []).map(
+				({ target, entitySchemaSlug }) => [target.entityId, entitySchemaSlug] as const,
+			),
+		}),
+	},
+	{
+		user: true,
+		writer: "direct-user",
+		part: "entities.ensures",
+		present: ({ entities }) => nonEmpty(entities?.ensures),
+		schemas: ({ entities }) => ({ entity: entitySlugs(entities?.ensures) }),
+	},
+	{ part: "entities.creates", present: ({ entities }) => nonEmpty(entities?.creates) },
 	{
 		user: true,
 		part: "entities.references",
 		present: ({ entities }) => nonEmpty(entities?.references),
-		schemas: ({ entities }) => ({ entity: entitySchemas(entities?.references) }),
 	},
 	{
-		part: "entities.creates",
-		present: ({ entities }) => nonEmpty(entities?.creates),
-		schemas: ({ entities }) => ({ entity: entitySchemas(entities?.creates) }),
-	},
-	{
-		part: "entities.updates",
-		present: ({ entities }) => nonEmpty(entities?.updates),
-		schemas: ({ entities }) => ({ entity: entitySchemas(entities?.updates) }),
-	},
-	{
-		part: "entities.deletes",
-		present: ({ entities }) => nonEmpty(entities?.deletes),
-		schemas: ({ entities }) => ({ entity: entitySchemas(entities?.deletes) }),
-	},
-	{
+		writer: "system",
 		part: "globalEntities",
 		present: ({ globalEntities }) => nonEmpty(globalEntities),
-		schemas: ({ globalEntities }) => ({ entity: entitySchemas(globalEntities) }),
+		schemas: ({ globalEntities }) => ({ entity: entitySlugs(globalEntities) }),
 	},
 	{
+		writer: "system",
 		part: "globalRelationships",
 		present: ({ globalRelationships }) => nonEmpty(globalRelationships),
 		schemas: ({ globalRelationships = [] }) => ({
-			relationship: globalRelationships.map(({ relationshipSchema }) => relationshipSchema),
+			relationship: globalRelationships.map(({ relationshipSchemaSlug }) => relationshipSchemaSlug),
 			entity: globalRelationships.flatMap(({ selector }) =>
-				selector.type === "self" ? [selector.entitySchema] : [],
+				selector.type === "self" ? [selector.entitySchemaSlug] : [],
 			),
 		}),
+	},
+	{
+		part: "signals",
+		present: ({ signals }) => nonEmpty(signals),
+		schemas: ({ signals = [] }) => ({ signal: signals.map(({ schemaSlug }) => schemaSlug) }),
+		references: ({ signals = [] }) => ({
+			entities: signals.flatMap(({ subjectEntityId }) =>
+				subjectEntityId === undefined ? [] : [[subjectEntityId] as const],
+			),
+		}),
+	},
+	{ part: "triggers", present: ({ triggers }) => nonEmpty(triggers) },
+	{
+		part: "population",
+		present: ({ population }) =>
+			nonEmpty(population?.claims) || nonEmpty(population?.relatedPopulated),
 	},
 ];
 
@@ -737,11 +530,9 @@ export const eventCreateChange = <Reference>(
 
 /** Independent event creates of existing entities, identified as `event:<index>` unless given. */
 export const eventCreateChanges = (
-	userId: UserId,
 	items: ReadonlyArray<CreateEventItem>,
 	itemIdentities?: ReadonlyArray<string>,
-): Changes & { readonly userId: UserId } => ({
-	userId,
+): Changes => ({
 	events: {
 		changes: items.map((item, index) =>
 			eventCreateChange(itemIdentities?.[index] ?? `event:${index}`, {
@@ -759,7 +550,6 @@ export const eventCreateChanges = (
 	},
 });
 
-export const eventChanges = (
-	userId: UserId,
-	changes: ReadonlyArray<EventChange>,
-): Changes & { readonly userId: UserId } => ({ userId, events: { changes } });
+export const eventChanges = (changes: ReadonlyArray<EventChange>): Changes => ({
+	events: { changes },
+});

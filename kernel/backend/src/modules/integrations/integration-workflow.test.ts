@@ -6,7 +6,6 @@ import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/
 import { ImportRunId, IntegrationId } from "@ryot-app/contract/schema/brands";
 import { unavailableMessage } from "@ryot-app/i18n/message";
 import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { partialFake } from "@ryot-app/testing/fakes";
 import { objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { stableStringify } from "@ryot-app/ts-utils/json";
@@ -16,6 +15,8 @@ import { TestClock } from "effect/testing";
 import { Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
+import { fakeCommit } from "#modules/changes/change-sets.test-support";
+import { emptyCommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { IngestionCaptures } from "#modules/imports/capture-service";
@@ -150,11 +151,17 @@ const rootCase = (
 					}),
 			}),
 			Layer.mock(ChangeSets)({
-				commit: (changes, command, commitOptions) =>
+				commit: fakeCommit(({ changes, command, options: commitOptions }) =>
 					Effect.gen(function* () {
-						commits.push({ changes, command, commitOptions, inActivity: yield* ActivityBody });
-						return partialFake<Effect.Success<ReturnType<ChangeSets["Service"]["commit"]>>>({});
+						commits.push({
+							changes,
+							command,
+							options: commitOptions,
+							inActivity: yield* ActivityBody,
+						});
+						return emptyCommitResult;
 					}),
+				),
 			}),
 			Layer.mock(ExecutionFileStore)({
 				retain: () => Effect.void,
@@ -414,19 +421,19 @@ it.effect(
 			expect(result.commits).toEqual([
 				{
 					inActivity: true,
-					commitOptions: {},
+					options: {
+						writer: { kind: "kernel", owner: { kind: "kernel" }, userId: rootPayload.userId },
+					},
 					command: objectContaining({
 						writeContext: null,
 						itemIdentity: stableStringify(["integration-run", rootPayload.runId]),
 					}),
 					changes: {
-						userId: rootPayload.userId,
 						signals: [
 							{
-								itemIdentity: "signal",
-								principal: { kind: "user", userId: rootPayload.userId },
+								discriminator: "kernel",
+								schemaSlug: "integration.disabled",
 								properties: { integrationId, providerName: unavailableMessage },
-								reference: { owner: { kind: "kernel" }, slug: "integration.disabled" },
 							},
 						],
 					},

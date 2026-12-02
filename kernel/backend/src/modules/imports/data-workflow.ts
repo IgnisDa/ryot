@@ -14,6 +14,7 @@ import { DateTime, Effect, Result, Schema } from "effect";
 
 import { requiredReference, rewritePropertyReferences } from "#modules/backups/data-references";
 import { type Changes, eventCreateChange } from "#modules/changes/changes";
+import { ChangeSets } from "#modules/changes/service";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { DatabaseSession } from "#platform/db/session";
@@ -31,9 +32,9 @@ import {
 } from "./data-graph";
 import { IngestionExecution } from "./execution-service";
 import {
-	commitImportItem,
 	failureReasonByStage,
 	GenericImportProviderError,
+	importItemCommit,
 	resolveProviderEntity,
 } from "./generic-import-workflow";
 import { makeIngestionLifecycle } from "./ingestion-lifecycle";
@@ -483,48 +484,63 @@ export const runDataImportSegment = Effect.fn("runDataImportSegment")(
 			itemIdentity: string,
 			resolved: EntityId | undefined,
 		) {
-			const { userId } = input;
 			if (item.kind === "entity") {
 				const { record } = item;
 				if (record.kind === "custom") {
 					return {
-						userId,
-						entities: {
-							creates: [
-								{ properties, itemIdentity, name: record.name, entitySchema: record.entitySchema },
-							],
-						},
-					} satisfies Changes;
+						owner: record.entitySchema.owner,
+						changes: {
+							entities: {
+								creates: [
+									{
+										properties,
+										itemIdentity,
+										name: record.name,
+										entitySchemaSlug: record.entitySchema.slug,
+									},
+								],
+							},
+						} satisfies Changes,
+					};
 				}
 				const entityId = record.kind === "existing" ? EntityId.make(record.entityId) : resolved;
 				if (entityId === undefined) {
 					return yield* Effect.die("A provider record committed before it resolved");
 				}
 				return {
-					userId,
-					entities: {
-						references: [
-							{ entityId, itemIdentity, key: record.key, entitySchema: record.entitySchema },
-						],
-					},
-				} satisfies Changes;
+					owner: record.entitySchema.owner,
+					changes: {
+						entities: {
+							references: [
+								{
+									entityId,
+									itemIdentity,
+									key: record.key,
+									entitySchemaSlug: record.entitySchema.slug,
+								},
+							],
+						},
+					} satisfies Changes,
+				};
 			}
 			return {
-				userId,
-				relationships: {
-					upserts: [
-						{
-							properties,
-							itemIdentity,
-							propertiesMode: "replace",
-							relationshipSchema: item.record.relationshipSchema,
-							...(item.record.identityKey === undefined ? {} : { key: item.record.identityKey }),
-							source: yield* existing(item.record.sourceEntityKey),
-							target: yield* existing(item.record.targetEntityKey),
-						},
-					],
-				},
-			} satisfies Changes;
+				owner: item.record.relationshipSchema.owner,
+				changes: {
+					relationships: {
+						upserts: [
+							{
+								properties,
+								itemIdentity,
+								propertiesMode: "replace",
+								relationshipSchemaSlug: item.record.relationshipSchema.slug,
+								...(item.record.identityKey === undefined ? {} : { key: item.record.identityKey }),
+								source: yield* existing(item.record.sourceEntityKey),
+								target: yield* existing(item.record.targetEntityKey),
+							},
+						],
+					},
+				} satisfies Changes,
+			};
 		});
 		const prepareRecord = Effect.fnUntraced(function* (item: DataGraphRecord) {
 			const schema = dataGraphPropertiesSchema(item, entitySchemasByKey, input.snapshot);
@@ -599,18 +615,26 @@ export const runDataImportSegment = Effect.fn("runDataImportSegment")(
 					});
 				}
 			}
-			const changes = yield* recordChanges(item, properties, command.itemIdentity, resolved);
+			const { owner, changes } = yield* recordChanges(
+				item,
+				properties,
+				command.itemIdentity,
+				resolved,
+			);
 			const written = yield* makeActivity({
 				error: ImportRunError,
 				success: DataRecordWritten,
 				name: `write-data-record-${index}`,
 				execute: Effect.gen(function* () {
-					const committed = yield* commitImportItem(
-						changes,
-						command,
-						{ entities: { verbatimIdentities: true }, relationships: { verbatimIdentities: true } },
-						{ scope, events: [], inputFingerprint: input.batch.inputFingerprint },
-					);
+					const committed = yield* (yield* ChangeSets).commit(changes, command, {
+						writer: { owner, kind: "kernel", userId: input.userId },
+						verbatimIdentities: { entities: true, relationships: true },
+						importItem: yield* importItemCommit({
+							scope,
+							events: [],
+							inputFingerprint: input.batch.inputFingerprint,
+						}),
+					});
 					const relationshipId = committed.relationships[0]?.relationshipId ?? null;
 					if (item.kind === "relationship" && relationshipId === null) {
 						return {
@@ -684,19 +708,25 @@ export const runDataImportSegment = Effect.fn("runDataImportSegment")(
 					error: ImportRunError,
 					success: CreateEventsResponse,
 					name: `write-data-events-${index + first.position}`,
-					execute: commitImportItem(
-						{ userId: input.userId, events: { changes: events.map(({ create }) => create) } },
-						{
-							...first.prepared.command,
-							itemIdentity: stableStringify(["data-events", first.prepared.command.itemIdentity]),
-						},
-						{ events: { independent: true, verbatimIdentities: true } },
-						{
-							scope,
-							inputFingerprint: input.batch.inputFingerprint,
-							events: events.map(({ prepared }) => prepared.operation),
-						},
-					).pipe(
+					execute: Effect.gen(function* () {
+						return yield* (yield* ChangeSets).commit(
+							{ events: { changes: events.map(({ create }) => create) } },
+							{
+								...first.prepared.command,
+								itemIdentity: stableStringify(["data-events", first.prepared.command.itemIdentity]),
+							},
+							{
+								independentEvents: true,
+								verbatimIdentities: { events: true },
+								writer: { kind: "kernel", userId: input.userId },
+								importItem: yield* importItemCommit({
+									scope,
+									inputFingerprint: input.batch.inputFingerprint,
+									events: events.map(({ prepared }) => prepared.operation),
+								}),
+							},
+						);
+					}).pipe(
 						Effect.mapBoth({ onFailure: toWorkflowError, onSuccess: (written) => written.events }),
 					),
 				}).pipe(Effect.result);

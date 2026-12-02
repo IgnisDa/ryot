@@ -84,8 +84,12 @@ export const ScriptChangesLayer = Layer.effect(
 				...input,
 				executionId: AutomationExecutionId.make(input.executionId),
 			});
+			const { receipt } = input;
 			return yield* changeSets
-				.commitScript(input.changes, command, input.receipt)
+				.commit(input.changes ?? {}, command, {
+					writer: { kind: "script", principal: input.principal },
+					receipt: { ...receipt, record: (result) => receipt.record(result.committed) },
+				})
 				.pipe(Effect.mapError(rejection));
 		});
 		const commitKeyed = (input: ScriptChangesInput) => {

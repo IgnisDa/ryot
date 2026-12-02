@@ -171,7 +171,7 @@ The next attempt starts again from provider details under its own execution iden
 
 Concurrent populations can contain the same related entities and relationships. Every entity
 commit transaction, whether global upserts or a change set's entity saves (both persist through
-`persistPreparedSaves`), acquires locks in this order before it mutates rows:
+`EntitiesService.writeSaves`), acquires locks in this order before it mutates rows:
 
 1. The schema catalog lock.
 2. Domain write authority checks locked by the commit's `WriteTransaction`, once per distinct

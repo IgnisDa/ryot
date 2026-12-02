@@ -17,6 +17,7 @@ import {
 	commitEventChanges,
 	createEvents,
 	eventDelete,
+	kernelWriter,
 } from "#modules/changes/change-sets.test-support";
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
@@ -203,15 +204,11 @@ layer(Layer.provideMerge(eventGroupWorkflowLayer, BunCrypto.layerSecureRandom))(
 				const fixture = yield* compound();
 				const deleted = yield* (yield* ChangeSets).commit(
 					{
-						userId: fixture.userId,
 						entities: {
 							deletes: [
 								{
 									entityId: fixture.result.entityId,
-									entitySchema: {
-										slug: EntitySchemaSlug.make("session"),
-										owner: definitionOwner(fixture.installed.pluginId),
-									},
+									entitySchemaSlug: EntitySchemaSlug.make("session"),
 								},
 							],
 						},
@@ -221,6 +218,7 @@ layer(Layer.provideMerge(eventGroupWorkflowLayer, BunCrypto.layerSecureRandom))(
 						...command(yield* randomUuid),
 						writeContext: fixture.command.writeContext,
 					},
+					{ writer: kernelWriter(fixture.userId, definitionOwner(fixture.installed.pluginId)) },
 				);
 				expect(deleted.deleted).toHaveLength(1);
 				const database = yield* DatabaseSession;

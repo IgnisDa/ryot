@@ -53,8 +53,12 @@ import {
 	LifecyclePolicies,
 } from "#modules/automations/lifecycle/policies";
 import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
-import { entityChangeSets, entityUpdate } from "#modules/changes/change-sets.test-support";
-import type { Changes } from "#modules/changes/changes";
+import {
+	entityChangeSets,
+	entityUpdate,
+	kernelWriter,
+} from "#modules/changes/change-sets.test-support";
+import type { Changes, ChangesWriter } from "#modules/changes/changes";
 import { CommitConflict } from "#modules/changes/conflict";
 import { savedEntity } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
@@ -126,12 +130,11 @@ const systemCommand = (id: string) => ({
 type GlobalUpsert = NonNullable<Changes["globalEntities"]>[number];
 type EntityCreate = NonNullable<NonNullable<Changes["entities"]>["creates"]>[number];
 const originalCreate: EntityCreate = {
-	entitySchema,
 	name: " Original ",
+	entitySchemaSlug: slug,
 	properties: { title: "original" },
 };
 const ownerCreate = (create: EntityCreate = originalCreate) => ({
-	userId: owner,
 	entities: { creates: [create] },
 });
 const createEvent = (id: EventId, userId: UserId, entityId: EntityId, sessionEntityId?: EntityId) =>
@@ -541,13 +544,8 @@ const expectInvariant = (counts: ReadonlyArray<ReturnType<typeof countStatementC
 	expect([small.check, small.lock].every((count) => count > 0)).toBe(true);
 };
 
-const deletesOf = (
-	userId: null | UserId,
-	ids: ReadonlyArray<EntityId>,
-	schema: EntitySchemaReference = entitySchema,
-) => ({
-	userId,
-	entities: { deletes: ids.map((entityId) => ({ entityId, entitySchema: schema })) },
+const deletesOf = (ids: ReadonlyArray<EntityId>) => ({
+	entities: { deletes: ids.map((entityId) => ({ entityId, entitySchemaSlug: slug })) },
 });
 
 const commitUpserts = (
@@ -556,7 +554,9 @@ const commitUpserts = (
 	userId: null | UserId = null,
 ) =>
 	Effect.flatMap(ChangeSets, (sets) =>
-		sets.commit({ userId, globalEntities: items }, lifecycle),
+		sets.commit({ globalEntities: items }, lifecycle, {
+			writer: kernelWriter(userId, definitionOwner("provider-plugin")),
+		}),
 	).pipe(Effect.map((result) => result.entities.map(({ entity }) => entity)));
 
 describe("EntitiesService committed lifecycle", () => {
@@ -567,16 +567,14 @@ describe("EntitiesService committed lifecycle", () => {
 				Effect.gen(function* () {
 					const changeSets = yield* ChangeSets;
 					const created = yield* changeSets
-						.commit(ownerCreate(), command("conditional-create"))
+						.commit(ownerCreate(), command("conditional-create"), { writer: kernelWriter(owner) })
 						.pipe(Effect.flatMap(savedEntity));
 					const update = (id: string) =>
 						changeSets
 							.commit(
-								{
-									userId: owner,
-									entities: { updates: [entityUpdate(created, "Changed", { title: "changed" })] },
-								},
+								{ entities: { updates: [entityUpdate(created, "Changed", { title: "changed" })] } },
 								command(id),
+								{ writer: kernelWriter(owner, definitionOwner(created.entitySchemaPluginId)) },
 							)
 							.pipe(Effect.flatMap(savedEntity));
 					const saved = yield* update("conditional-update");
@@ -599,16 +597,15 @@ describe("EntitiesService committed lifecycle", () => {
 						.commit(
 							ownerCreate({ ...originalCreate, properties: { code: "a", title: "original" } }),
 							command("immutable-create"),
+							{ writer: kernelWriter(owner) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					const update = (id: string, properties: Record<string, unknown>) =>
 						changeSets
 							.commit(
-								{
-									userId: owner,
-									entities: { updates: [entityUpdate(created, "Changed", properties)] },
-								},
+								{ entities: { updates: [entityUpdate(created, "Changed", properties)] } },
 								command(id),
+								{ writer: kernelWriter(owner, definitionOwner(created.entitySchemaPluginId)) },
 							)
 							.pipe(Effect.flatMap(savedEntity));
 					expect(yield* update("immutable-changed", { code: "b" }).pipe(Effect.flip)).toMatchObject(
@@ -629,20 +626,16 @@ describe("EntitiesService committed lifecycle", () => {
 					const changeSets = yield* ChangeSets;
 					const global = yield* changeSets
 						.commit(
-							{
-								userId: null,
-								entities: { creates: [{ ...originalCreate, properties: { code: "a" } }] },
-							},
+							{ entities: { creates: [{ ...originalCreate, properties: { code: "a" } }] } },
 							command("immutable-global"),
+							{ writer: kernelWriter(null) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					const updated = yield* changeSets
 						.commit(
-							{
-								userId: null,
-								entities: { updates: [entityUpdate(global, "Changed", { code: "b" })] },
-							},
+							{ entities: { updates: [entityUpdate(global, "Changed", { code: "b" })] } },
 							command("immutable-global-update"),
+							{ writer: kernelWriter(null, definitionOwner(global.entitySchemaPluginId)) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					expect(updated.properties).toEqual({ code: "b" });
@@ -686,11 +679,9 @@ describe("EntitiesService committed lifecycle", () => {
 					expect(
 						yield* changeSets
 							.commit(
-								{
-									userId: owner,
-									entities: { updates: [entityUpdate(stored, "Changed", { code: "a" })] },
-								},
+								{ entities: { updates: [entityUpdate(stored, "Changed", { code: "a" })] } },
 								command("immutable-policy"),
+								{ writer: kernelWriter(owner, definitionOwner(stored.entitySchemaPluginId)) },
 							)
 							.pipe(Effect.flip),
 					).toMatchObject({ reason: { property: "code", code: "immutable-property" } });
@@ -708,19 +699,16 @@ describe("EntitiesService committed lifecycle", () => {
 				Effect.gen(function* () {
 					const changeSets = yield* ChangeSets;
 					const global = yield* changeSets
-						.commit(
-							{ userId: null, entities: { creates: [originalCreate] } },
-							command("global-record"),
-						)
+						.commit({ entities: { creates: [originalCreate] } }, command("global-record"), {
+							writer: kernelWriter(null),
+						})
 						.pipe(Effect.flatMap(savedEntity));
 					expect(
 						yield* changeSets
 							.commit(
-								{
-									userId: owner,
-									entities: { updates: [entityUpdate(global, "Changed", { title: "changed" })] },
-								},
+								{ entities: { updates: [entityUpdate(global, "Changed", { title: "changed" })] } },
 								command("forbidden-global-update"),
+								{ writer: kernelWriter(owner, definitionOwner(global.entitySchemaPluginId)) },
 							)
 							.pipe(Effect.flip),
 					).toMatchObject({ reason: { code: "entity-not-found" } });
@@ -738,6 +726,7 @@ describe("EntitiesService committed lifecycle", () => {
 						.commit(
 							ownerCreate({ ...originalCreate, properties: { score: 25.555, title: "numeric" } }),
 							command("normalized"),
+							{ writer: kernelWriter(owner) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					expect(result.properties).toEqual({ score: 25.56, title: "numeric" });
@@ -759,7 +748,7 @@ describe("EntitiesService committed lifecycle", () => {
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					const create = (yield* ChangeSets)
-						.commit(ownerCreate(), command("step-fast"))
+						.commit(ownerCreate(), command("step-fast"), { writer: kernelWriter(owner) })
 						.pipe(Effect.flatMap(savedEntity));
 					const fast = yield* create;
 					expect(fast.name).toBe("Original");
@@ -788,7 +777,7 @@ describe("EntitiesService committed lifecycle", () => {
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					const committed = yield* (yield* ChangeSets)
-						.commit(ownerCreate(), command("step-policies"))
+						.commit(ownerCreate(), command("step-policies"), { writer: kernelWriter(owner) })
 						.pipe(Effect.flatMap(savedEntity));
 					expect(committed.name).toBe("Original");
 					expect(
@@ -813,7 +802,7 @@ describe("EntitiesService committed lifecycle", () => {
 					const session = yield* DatabaseSession;
 					expect(
 						yield* (yield* ChangeSets)
-							.commit(ownerCreate(), command("schema-race"))
+							.commit(ownerCreate(), command("schema-race"), { writer: kernelWriter(owner) })
 							.pipe(Effect.flip),
 					).toMatchObject({ reason: { code: "mutation-conflict" } });
 					expect(yield* session.run((db) => db.select().from(tables.entity))).toEqual([]);
@@ -830,14 +819,16 @@ describe("EntitiesService committed lifecycle", () => {
 					const changeSets = yield* ChangeSets;
 					const session = yield* DatabaseSession;
 					const create = (id: string, entity: EntityCreate) =>
-						changeSets.commit(ownerCreate(entity), command(id)).pipe(Effect.flip);
+						changeSets
+							.commit(ownerCreate(entity), command(id), { writer: kernelWriter(owner) })
+							.pipe(Effect.flip);
 					expect(yield* create("name", { ...originalCreate, name: "   " })).toMatchObject({
 						reason: { code: "name-required" },
 					});
 					expect(
 						yield* create("missing", {
 							...originalCreate,
-							entitySchema: { owner: { kind: "kernel" }, slug: EntitySchemaSlug.make("missing") },
+							entitySchemaSlug: EntitySchemaSlug.make("missing"),
 						}),
 					).toMatchObject({ reason: { code: "entity-schema-not-found" } });
 					expect(
@@ -858,11 +849,13 @@ describe("EntitiesService committed lifecycle", () => {
 					const changeSets = yield* ChangeSets;
 					const session = yield* DatabaseSession;
 					const created = yield* changeSets
-						.commit(ownerCreate(), command("before-delete"))
+						.commit(ownerCreate(), command("before-delete"), { writer: kernelWriter(owner) })
 						.pipe(Effect.flatMap(savedEntity));
 					expect(
 						yield* changeSets
-							.commit(deletesOf(owner, [created.id]), command("delete-rollback"))
+							.commit(deletesOf([created.id]), command("delete-rollback"), {
+								writer: kernelWriter(owner),
+							})
 							.pipe(Effect.flip),
 					).toMatchObject({ _tag: "DbError" });
 					expect(yield* (yield* EntitiesRepository).getById(created.id)).toEqual<unknown>(created);
@@ -889,12 +882,14 @@ describe("EntitiesService committed lifecycle", () => {
 						.commit(
 							ownerCreate({ ...originalCreate, name: "Record Session" }),
 							command("record-session-cascade"),
+							{ writer: kernelWriter(owner) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					const record = yield* changeSets
 						.commit(
 							ownerCreate({ ...originalCreate, name: "Record Set" }),
 							command("record-set-cascade"),
+							{ writer: kernelWriter(owner) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					const eventIds = [EventId.make("record-event-1"), EventId.make("record-event-2")];
@@ -902,7 +897,9 @@ describe("EntitiesService committed lifecycle", () => {
 						yield* createEvent(eventId, owner, record.id, recordSession.id);
 					}
 					const lifecycle = command("record-session-delete");
-					const deleted = yield* changeSets.commit(deletesOf(owner, [recordSession.id]), lifecycle);
+					const deleted = yield* changeSets.commit(deletesOf([recordSession.id]), lifecycle, {
+						writer: kernelWriter(owner),
+					});
 					expect(deleted.deleted).toEqual([recordSession.id]);
 					expect(yield* session.run((db) => db.select().from(tables.event))).toEqual([]);
 					const triggers = yield* session.run((db) =>
@@ -948,7 +945,9 @@ describe("EntitiesService committed lifecycle", () => {
 						const events = yield* EventsRepository;
 						const session = yield* DatabaseSession;
 						const create = (id: string) =>
-							changeSets.commit(ownerCreate(), command(id)).pipe(Effect.flatMap(savedEntity));
+							changeSets
+								.commit(ownerCreate(), command(id), { writer: kernelWriter(owner) })
+								.pipe(Effect.flatMap(savedEntity));
 						const recordSession = yield* create("late-event-session");
 						const record = yield* create("late-event-record");
 						yield* createEvent(
@@ -959,10 +958,9 @@ describe("EntitiesService committed lifecycle", () => {
 						);
 						assertExitFails(
 							yield* Effect.exit(
-								changeSets.commit(
-									deletesOf(owner, [recordSession.id]),
-									command("late-event-delete"),
-								),
+								changeSets.commit(deletesOf([recordSession.id]), command("late-event-delete"), {
+									writer: kernelWriter(owner),
+								}),
 							),
 							new CommitConflict({ reason: { code: "mutation-conflict" } }),
 						);
@@ -994,7 +992,7 @@ describe("EntitiesService committed lifecycle", () => {
 					const entities = yield* EntitiesService;
 					const session = yield* DatabaseSession;
 					const record = yield* (yield* ChangeSets)
-						.commit(ownerCreate(), command("history-record"))
+						.commit(ownerCreate(), command("history-record"), { writer: kernelWriter(owner) })
 						.pipe(Effect.flatMap(savedEntity));
 					const prepared = yield* entities.prepareDeletes(
 						new WritePreparation(),
@@ -1005,9 +1003,7 @@ describe("EntitiesService committed lifecycle", () => {
 					yield* createEvent(EventId.make("late-history-event"), owner, record.id);
 					assertExitFails(
 						yield* Effect.exit(
-							session.transaction(
-								entities.persistPreparedDeletes(new WriteTransaction(), prepared),
-							),
+							session.transaction(entities.writeDeletes(new WriteTransaction(), prepared)),
 						),
 						new EntityBadRequest({ reason: { code: "entity-has-history" } }),
 					);
@@ -1025,28 +1021,38 @@ describe("EntitiesService committed lifecycle", () => {
 					const changeSets = yield* ChangeSets;
 					const events = yield* EventsRepository;
 					const create = (id: string) =>
-						changeSets.commit(ownerCreate(), command(id)).pipe(Effect.flatMap(savedEntity));
+						changeSets
+							.commit(ownerCreate(), command(id), { writer: kernelWriter(owner) })
+							.pipe(Effect.flatMap(savedEntity));
 					const record = yield* create("scoped-delete-record");
 					const part = yield* create("scoped-delete-part");
 					yield* createEvent(EventId.make("scoped-delete-set"), owner, part.id, record.id);
-					for (const [index, denied] of [
-						deletesOf(UserId.make("another-owner"), [record.id]),
-						deletesOf(owner, [record.id], { slug, owner: definitionOwner("another-plugin") }),
-						deletesOf(owner, [record.id], {
-							owner: entitySchema.owner,
-							slug: EntitySchemaSlug.make("another-schema"),
-						}),
-					].entries()) {
+					const anotherSchema = {
+						entities: {
+							deletes: [
+								{ entityId: record.id, entitySchemaSlug: EntitySchemaSlug.make("another-schema") },
+							],
+						},
+					};
+					const deniedDeletes: ReadonlyArray<readonly [Changes, ChangesWriter]> = [
+						[deletesOf([record.id]), kernelWriter(UserId.make("another-owner"))],
+						[deletesOf([record.id]), kernelWriter(owner, definitionOwner("another-plugin"))],
+						[anotherSchema, kernelWriter(owner)],
+					];
+					for (const [index, [denied, writer]] of deniedDeletes.entries()) {
 						expect(
-							yield* changeSets.commit(denied, command(`scoped-denied-${index}`)).pipe(Effect.flip),
+							yield* changeSets
+								.commit(denied, command(`scoped-denied-${index}`), { writer })
+								.pipe(Effect.flip),
 						).toMatchObject({
 							_tag: "CommitConflict",
 							reason: { entityIds: [record.id], code: "entity-not-found" },
 						});
 					}
 					expect(
-						(yield* changeSets.commit(deletesOf(owner, [record.id]), command("scoped-delete")))
-							.deleted,
+						(yield* changeSets.commit(deletesOf([record.id]), command("scoped-delete"), {
+							writer: kernelWriter(owner),
+						})).deleted,
 					).toEqual([record.id]);
 					expect(yield* events.listEventIdentitiesForEntities([part.id])).toEqual([]);
 					expect(yield* (yield* EntitiesRepository).getById(part.id)).toEqual<unknown>(part);
@@ -1067,13 +1073,18 @@ describe("EntitiesService committed lifecycle", () => {
 					};
 					const create = (id: string, name: string) =>
 						changeSets
-							.commit(ownerCreate({ name, properties: {}, entitySchema: collection }), command(id))
+							.commit(
+								ownerCreate({ name, properties: {}, entitySchemaSlug: collection.slug }),
+								command(id),
+								{ writer: kernelWriter(owner) },
+							)
 							.pipe(Effect.flatMap(savedEntity));
 					const first = yield* create("collection-first", "Favorites");
 					const other = yield* create("collection-other", "Other");
 					yield* changeSets.commit(
 						ownerCreate({ ...originalCreate, name: "Favorites" }),
 						command("record-same-name"),
+						{ writer: kernelWriter(owner) },
 					);
 					const duplicate = new EntityBadRequest({ reason: { code: "duplicate-collection-name" } });
 					assertExitFails(
@@ -1083,8 +1094,9 @@ describe("EntitiesService committed lifecycle", () => {
 					assertExitFails(
 						yield* Effect.exit(
 							changeSets.commit(
-								{ userId: owner, entities: { updates: [entityUpdate(other, "Favorites", {})] } },
+								{ entities: { updates: [entityUpdate(other, "Favorites", {})] } },
 								command("collection-rename"),
+								{ writer: kernelWriter(owner, definitionOwner(other.entitySchemaPluginId)) },
 							),
 						),
 						duplicate,
@@ -1107,17 +1119,25 @@ describe("EntitiesService committed lifecycle", () => {
 					const global = yield* changeSets
 						.commit(
 							{
-								userId: null,
 								entities: {
-									creates: [{ entitySchema, name: "Global", properties: { title: "global" } }],
+									creates: [
+										{
+											name: "Global",
+											properties: { title: "global" },
+											entitySchemaSlug: entitySchema.slug,
+										},
+									],
 								},
 							},
 							systemCommand("scoped-global-create"),
+							{ writer: kernelWriter(null, entitySchema.owner) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					expect(
 						yield* changeSets
-							.commit(deletesOf(owner, [global.id]), command("scoped-global-delete"))
+							.commit(deletesOf([global.id]), command("scoped-global-delete"), {
+								writer: kernelWriter(owner),
+							})
 							.pipe(Effect.flip),
 					).toMatchObject({ _tag: "CommitConflict" });
 					expect(yield* (yield* EntitiesRepository).getById(global.id)).toEqual<unknown>(global);
@@ -1134,15 +1154,18 @@ describe("EntitiesService committed lifecycle", () => {
 					const changeSets = yield* ChangeSets;
 					const session = yield* DatabaseSession;
 					const create = (id: string) =>
-						changeSets.commit(ownerCreate(), command(id)).pipe(Effect.flatMap(savedEntity));
+						changeSets
+							.commit(ownerCreate(), command(id), { writer: kernelWriter(owner) })
+							.pipe(Effect.flatMap(savedEntity));
 					const primary = yield* create("overlap-primary");
 					const sessionEntity = yield* create("overlap-session");
 					const eventId = EventId.make("overlapping-event");
 					yield* createEvent(eventId, owner, primary.id, sessionEntity.id);
 					expect(
 						(yield* changeSets.commit(
-							deletesOf(owner, [primary.id, sessionEntity.id]),
+							deletesOf([primary.id, sessionEntity.id]),
 							command("overlap-cascade-delete"),
+							{ writer: kernelWriter(owner) },
 						)).deleted,
 					).toHaveLength(2);
 					const eventDeletes = (yield* session.run((db) =>
@@ -1181,12 +1204,18 @@ describe("EntitiesService committed lifecycle", () => {
 					const globalEntity = yield* changeSets
 						.commit(
 							{
-								userId: null,
 								entities: {
-									creates: [{ entitySchema, name: "Global", properties: { title: "global" } }],
+									creates: [
+										{
+											name: "Global",
+											properties: { title: "global" },
+											entitySchemaSlug: entitySchema.slug,
+										},
+									],
 								},
 							},
 							systemCommand("global-create"),
+							{ writer: kernelWriter(null, entitySchema.owner) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					const eventIds: [EventId, EventId] = [
@@ -1196,8 +1225,9 @@ describe("EntitiesService committed lifecycle", () => {
 					yield* createEvent(eventIds[0], owner, globalEntity.id);
 					yield* createEvent(eventIds[1], secondUser, globalEntity.id);
 					yield* changeSets.commit(
-						deletesOf(null, [globalEntity.id]),
+						deletesOf([globalEntity.id]),
 						systemCommand("global-cascade-delete"),
+						{ writer: kernelWriter(null) },
 					);
 
 					expect(yield* session.run((db) => db.select().from(tables.event))).toEqual([]);
@@ -1307,7 +1337,7 @@ describe("EntitiesService committed lifecycle", () => {
 		name: externalId,
 		populatedAt: null,
 		properties: { title: externalId },
-		entitySchema: providerEntitySchema,
+		entitySchemaSlug: providerEntitySchema.slug,
 		provider: { providerId, updateExisting: true },
 	});
 	const changeTriggers = Effect.flatMap(DatabaseSession, (session) =>
@@ -1350,13 +1380,14 @@ describe("EntitiesService committed lifecycle", () => {
 							name,
 							properties,
 							externalId: "private-source",
-							entitySchema: providerEntitySchema,
+							entitySchemaSlug: providerEntitySchema.slug,
 							provider: { providerId, updateExisting: true },
 						});
 					const entity = yield* changeSets
 						.commit(
 							providerCreate(" Original ", { code: "original", title: "original" }),
 							command("private-provider-create"),
+							{ writer: kernelWriter(owner, providerEntitySchema.owner) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					const refusal = new CommitConflict({
@@ -1365,11 +1396,9 @@ describe("EntitiesService committed lifecycle", () => {
 					assertExitFails(
 						yield* Effect.exit(
 							changeSets.commit(
-								{
-									userId: owner,
-									entities: { updates: [entityUpdate(entity, "User edit", { title: "user" })] },
-								},
+								{ entities: { updates: [entityUpdate(entity, "User edit", { title: "user" })] } },
 								command("private-provider-edit"),
+								{ writer: kernelWriter(owner, definitionOwner(entity.entitySchemaPluginId)) },
 							),
 						),
 						refusal,
@@ -1392,6 +1421,7 @@ describe("EntitiesService committed lifecycle", () => {
 						.commit(
 							providerCreate("Source correction", { title: "source", code: "corrected" }),
 							command("private-provider-correction"),
+							{ writer: kernelWriter(owner, providerEntitySchema.owner) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					expect(corrected).toMatchObject({
@@ -1412,8 +1442,9 @@ describe("EntitiesService committed lifecycle", () => {
 					const session = yield* DatabaseSession;
 					const entity = yield* (yield* ChangeSets)
 						.commit(
-							ownerCreate({ ...originalCreate, entitySchema: providerEntitySchema }),
+							ownerCreate({ ...originalCreate, entitySchemaSlug: providerEntitySchema.slug }),
 							command("prepared-custom-create"),
+							{ writer: kernelWriter(owner, providerEntitySchema.owner) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					const lifecycle = command("prepared-custom-update");
@@ -1434,13 +1465,10 @@ describe("EntitiesService committed lifecycle", () => {
 					assertExitFails(
 						yield* Effect.exit(
 							session.transaction(
-								service.persistPreparedSaves(
-									new WriteTransaction(),
-									[prepared],
-									acceptPrepared,
-									{ command: lifecycle, identity: ["entities"] },
-									0,
-								),
+								service.writeSaves(new WriteTransaction(), [prepared], acceptPrepared, {
+									command: lifecycle,
+									identity: ["entities"],
+								}),
 							),
 						),
 						new EntityNotFound({ reason: { entityId: entity.id, code: "entity-not-found" } }),
@@ -1478,8 +1506,9 @@ describe("EntitiesService committed lifecycle", () => {
 					assertExitFails(
 						yield* Effect.exit(
 							(yield* ChangeSets).commit(
-								{ userId: owner, entities: { updates: [entityUpdate(stored, "User edit", {})] } },
+								{ entities: { updates: [entityUpdate(stored, "User edit", {})] } },
 								command("policy-provider-update"),
+								{ writer: kernelWriter(owner, definitionOwner(stored.entitySchemaPluginId)) },
 							),
 						),
 						new CommitConflict({ reason: { entityIds: [entityId], code: "entity-not-found" } }),
@@ -1523,10 +1552,11 @@ describe("EntitiesService committed lifecycle", () => {
 										ownerCreate({
 											...originalCreate,
 											externalId: "external",
-											entitySchema: providerEntitySchema,
+											entitySchemaSlug: providerEntitySchema.slug,
 											provider: { providerId, updateExisting: true },
 										}),
 										lifecycle,
+										{ writer: kernelWriter(owner, providerEntitySchema.owner) },
 									),
 								),
 								mismatch,
@@ -1550,9 +1580,11 @@ describe("EntitiesService committed lifecycle", () => {
 						yield* installProvider(scope);
 						const changeSets = yield* ChangeSets;
 						const session = yield* DatabaseSession;
-						const create = { ...originalCreate, entitySchema: providerEntitySchema };
+						const create = { ...originalCreate, entitySchemaSlug: providerEntitySchema.slug };
 						const custom = yield* changeSets
-							.commit(ownerCreate(create), command("custom-entity"))
+							.commit(ownerCreate(create), command("custom-entity"), {
+								writer: kernelWriter(owner, providerEntitySchema.owner),
+							})
 							.pipe(Effect.flatMap(savedEntity));
 						const supplied = {
 							...create,
@@ -1560,10 +1592,9 @@ describe("EntitiesService committed lifecycle", () => {
 							provider: { providerId, updateExisting: false },
 						};
 						const providerEntity = yield* changeSets
-							.commit(
-								{ entities: { creates: [supplied] }, userId: scope === "system" ? null : owner },
-								command("provider-entity"),
-							)
+							.commit({ entities: { creates: [supplied] } }, command("provider-entity"), {
+								writer: kernelWriter(scope === "system" ? null : owner, providerEntitySchema.owner),
+							})
 							.pipe(Effect.flatMap(savedEntity));
 						expect(custom.id).not.toBe(providerEntity.id);
 						expect(custom).toMatchObject({ externalId: null, providerId: null });
@@ -1591,7 +1622,6 @@ describe("EntitiesService committed lifecycle", () => {
 						changeSets
 							.commit(
 								{
-									userId: null,
 									entities: {
 										creates: [
 											{
@@ -1599,13 +1629,14 @@ describe("EntitiesService committed lifecycle", () => {
 												populatedAt,
 												externalId: "external",
 												properties: { title: "global" },
-												entitySchema: providerEntitySchema,
+												entitySchemaSlug: providerEntitySchema.slug,
 												provider: { providerId, updateExisting: false },
 											},
 										],
 									},
 								},
 								command(id),
+								{ writer: kernelWriter(null, providerEntitySchema.owner) },
 							)
 							.pipe(Effect.flatMap(savedEntity));
 					const created = yield* upsert("global", "Global", null);
@@ -1634,7 +1665,9 @@ describe("EntitiesService committed lifecycle", () => {
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					expect(
-						yield* (yield* ChangeSets).commit(ownerCreate(), command("rollback")).pipe(Effect.flip),
+						yield* (yield* ChangeSets)
+							.commit(ownerCreate(), command("rollback"), { writer: kernelWriter(owner) })
+							.pipe(Effect.flip),
 					).toMatchObject({ _tag: "DbError", message: "Injected planning failure after insert" });
 					const [entities, triggers] = yield* session.run((db) =>
 						Effect.all([
@@ -1656,7 +1689,7 @@ describe("EntitiesService committed lifecycle", () => {
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					const saved = yield* (yield* ChangeSets)
-						.commit(ownerCreate(), command("deadlock-retry"))
+						.commit(ownerCreate(), command("deadlock-retry"), { writer: kernelWriter(owner) })
 						.pipe(Effect.flatMap(savedEntity));
 					expect(
 						(yield* session.run((db) => db.select().from(tables.entity))).map(({ id }) => id),
@@ -1681,7 +1714,7 @@ describe("EntitiesService committed lifecycle", () => {
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					const first = yield* (yield* ChangeSets)
-						.commit(ownerCreate(), command("replay"))
+						.commit(ownerCreate(), command("replay"), { writer: kernelWriter(owner) })
 						.pipe(Effect.flatMap(savedEntity));
 					expect(first.name).toBe("Original");
 					const [entities, triggers] = yield* session.run((db) =>
@@ -1716,13 +1749,12 @@ describe("EntitiesService committed lifecycle", () => {
 					const changeSets = yield* ChangeSets;
 					const session = yield* DatabaseSession;
 					const created = yield* changeSets
-						.commit(ownerCreate(), command("create"))
+						.commit(ownerCreate(), command("create"), { writer: kernelWriter(owner) })
 						.pipe(Effect.flatMap(savedEntity));
 					const update = (id: string, entity: ListedEntity) =>
 						changeSets
 							.commit(
 								{
-									userId: owner,
 									entities: {
 										updates: [
 											{
@@ -1733,15 +1765,15 @@ describe("EntitiesService committed lifecycle", () => {
 									},
 								},
 								command(id),
+								{ writer: kernelWriter(owner, definitionOwner(entity.entitySchemaPluginId)) },
 							)
 							.pipe(Effect.flatMap(savedEntity));
 					const updated = yield* update("update", created);
 					const noop = yield* update("noop", updated);
 					expect(noop).toEqual(updated);
-					const deleted = yield* changeSets.commit(
-						deletesOf(owner, [created.id]),
-						command("delete"),
-					);
+					const deleted = yield* changeSets.commit(deletesOf([created.id]), command("delete"), {
+						writer: kernelWriter(owner),
+					});
 					expect(deleted.deleted).toEqual([created.id]);
 					const changes = (yield* session.run((db) =>
 						db.select().from(tables.automationTrigger),
@@ -1790,7 +1822,7 @@ describe("EntitiesService committed lifecycle", () => {
 					Effect.gen(function* () {
 						const session = yield* DatabaseSession;
 						const error = yield* (yield* ChangeSets)
-							.commit(ownerCreate(), command(name))
+							.commit(ownerCreate(), command(name), { writer: kernelWriter(owner) })
 							.pipe(Effect.flip);
 						expect(error).toMatchObject({ reason: { code }, _tag: "PolicyRejected" });
 						if (name === "rejected") {
@@ -1824,17 +1856,17 @@ describe("EntitiesService committed lifecycle", () => {
 						const committed = yield* (yield* ChangeSets)
 							.commit(
 								{
-									userId: owner,
 									entities: {
 										creates: titles.map((title) => ({
 											name: title,
-											entitySchema,
 											itemIdentity: title,
 											properties: { title },
+											entitySchemaSlug: entitySchema.slug,
 										})),
 									},
 								},
 								command(`batch-${name}`),
+								{ writer: kernelWriter(owner, entitySchema.owner) },
 							)
 							.pipe(Effect.result);
 						expect(yield* (yield* FakeEntityLifecycle).policyCalls).toEqual(["policy-0"]);
@@ -1873,7 +1905,7 @@ describe("EntitiesService committed lifecycle", () => {
 				Effect.gen(function* () {
 					expect(
 						yield* (yield* ChangeSets)
-							.commit(ownerCreate(), command("transform"))
+							.commit(ownerCreate(), command("transform"), { writer: kernelWriter(owner) })
 							.pipe(Effect.flatMap(savedEntity)),
 					).toMatchObject({ name: "Second", properties: { title: "second" } });
 				}),
@@ -1890,7 +1922,7 @@ describe("EntitiesService committed lifecycle", () => {
 					Effect.gen(function* () {
 						expect(
 							yield* (yield* ChangeSets)
-								.commit(ownerCreate(), command("identity"))
+								.commit(ownerCreate(), command("identity"), { writer: kernelWriter(owner) })
 								.pipe(Effect.flatMap(savedEntity)),
 						).toMatchObject({ name: "Changed", properties: { title: "changed" } });
 					}),
@@ -1915,7 +1947,9 @@ describe("EntitiesService committed lifecycle", () => {
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					expect(
-						yield* (yield* ChangeSets).commit(ownerCreate(), command("invalid")).pipe(Effect.flip),
+						yield* (yield* ChangeSets)
+							.commit(ownerCreate(), command("invalid"), { writer: kernelWriter(owner) })
+							.pipe(Effect.flip),
 					).toMatchObject({ reason: { paths: [["title"]], code: "invalid-properties" } });
 					expect(yield* session.run((db) => db.select().from(tables.entity))).toEqual([]);
 				}),
@@ -1930,7 +1964,11 @@ describe("EntitiesService committed lifecycle", () => {
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					const error = yield* session
-						.transaction((yield* ChangeSets).commit(ownerCreate(), command("nested")))
+						.transaction(
+							(yield* ChangeSets).commit(ownerCreate(), command("nested"), {
+								writer: kernelWriter(owner),
+							}),
+						)
 						.pipe(Effect.flip);
 
 					expect(error).toMatchObject({ reason: { code: "enclosing-transaction" } });
@@ -1954,21 +1992,21 @@ describe("EntitiesService committed lifecycle", () => {
 						changeSets
 							.commit(
 								{
-									userId: null,
 									entities: {
 										creates: [
 											{
 												name,
 												properties: { title: name },
 												externalId: "global-source",
-												entitySchema: providerEntitySchema,
 												populatedAt: "2026-09-15T00:00:00.000Z",
 												provider: { providerId, updateExisting },
+												entitySchemaSlug: providerEntitySchema.slug,
 											},
 										],
 									},
 								},
 								command(id),
+								{ writer: kernelWriter(null, providerEntitySchema.owner) },
 							)
 							.pipe(Effect.flatMap(savedEntity));
 					const created = yield* upsert("global-create", "Global", false);
@@ -2107,9 +2145,10 @@ describe("EntitiesService committed lifecycle", () => {
 					const changeSets = yield* ChangeSets;
 					const session = yield* DatabaseSession;
 					const ensures = {
-						userId: owner,
 						entities: {
-							ensures: [{ entitySchema, name: "Routine", properties: { title: "routine" } }],
+							ensures: [
+								{ name: "Routine", entitySchemaSlug: slug, properties: { title: "routine" } },
+							],
 						},
 					};
 					const changes = session.run((db) =>
@@ -2118,12 +2157,14 @@ describe("EntitiesService committed lifecycle", () => {
 							.from(tables.automationTrigger)
 							.where(eq(tables.automationTrigger.category, "change")),
 					);
-					yield* changeSets.commit(ensures, command("ensure"));
+					yield* changeSets.commit(ensures, command("ensure"), { writer: kernelWriter(owner) });
 					const [ensured, ...others] = yield* session.run((db) => db.select().from(tables.entity));
 					assert(ensured);
 					expect(others).toEqual([]);
 					expect(yield* changes).toHaveLength(2);
-					yield* changeSets.commit(ensures, command("ensure-noop"));
+					yield* changeSets.commit(ensures, command("ensure-noop"), {
+						writer: kernelWriter(owner),
+					});
 					expect(yield* session.run((db) => db.select().from(tables.entity))).toEqual([ensured]);
 					expect(yield* changes).toHaveLength(2);
 				}),
@@ -2140,12 +2181,18 @@ describe("EntitiesService committed lifecycle", () => {
 					yield* (yield* ChangeSets)
 						.commit(
 							{
-								userId: owner,
 								entities: {
-									ensures: [{ entitySchema, name: "Routine", properties: { title: "routine" } }],
+									ensures: [
+										{
+											name: "Routine",
+											properties: { title: "routine" },
+											entitySchemaSlug: entitySchema.slug,
+										},
+									],
 								},
 							},
 							command("ensure-rollback"),
+							{ writer: kernelWriter(owner, entitySchema.owner) },
 						)
 						.pipe(Effect.flip);
 					expect(yield* session.run((db) => db.select().from(tables.entity))).toEqual([]);
@@ -2193,19 +2240,16 @@ describe("EntitiesService committed lifecycle", () => {
 							yield* commitCounts((size) =>
 								changeSets.commit(
 									{
-										userId: owner,
 										entities: {
 											ensures: Array.from({ length: size }, (_, index) => ({
 												name: `ensure-${index}`,
 												properties: { title: "ensured" },
-												entitySchema: {
-													owner: { kind: "kernel" as const },
-													slug: EntitySchemaSlug.make(`record-${index}`),
-												},
+												entitySchemaSlug: EntitySchemaSlug.make(`record-${index}`),
 											})),
 										},
 									},
 									command(`ensure-${size}`),
+									{ writer: kernelWriter(owner, { kind: "kernel" as const }) },
 								),
 							),
 						);
@@ -2229,8 +2273,9 @@ describe("EntitiesService committed lifecycle", () => {
 											),
 									);
 									const deleted = yield* changeSets.commit(
-										deletesOf(owner, ids),
+										deletesOf(ids),
 										command(`delete-${size}`),
+										{ writer: kernelWriter(owner) },
 									);
 									expect(deleted.deleted).toHaveLength(size);
 								}),
@@ -2259,7 +2304,6 @@ describe("EntitiesService committed lifecycle", () => {
 								changeSets
 									.commit(
 										{
-											userId: null,
 											entities: {
 												creates: [
 													{
@@ -2267,13 +2311,14 @@ describe("EntitiesService committed lifecycle", () => {
 														name: externalId,
 														populatedAt: null,
 														properties: { title: externalId },
-														entitySchema: providerEntitySchema,
+														entitySchemaSlug: providerEntitySchema.slug,
 														provider: { providerId, updateExisting: true },
 													},
 												],
 											},
 										},
 										command(id),
+										{ writer: kernelWriter(null, providerEntitySchema.owner) },
 									)
 									.pipe(Effect.flatMap(savedEntity));
 							const created = yield* commitUpsert(`seed-${round}`);
@@ -2332,19 +2377,22 @@ describe("EntitiesService committed lifecycle", () => {
 							reason: { code: "mutation-conflict" },
 						});
 					}
-					const ensureItem = { entitySchema, name: "Ensured", properties: { title: "ensured" } };
+					const ensureItem = {
+						name: "Ensured",
+						entitySchemaSlug: slug,
+						properties: { title: "ensured" },
+					};
 					yield* changeSets.commit(
-						{ userId: owner, entities: { ensures: [ensureItem, ensureItem] } },
+						{ entities: { ensures: [ensureItem, ensureItem] } },
 						command("ensure-duplicates"),
+						{ writer: kernelWriter(owner) },
 					);
 					expect(
 						yield* changeSets
 							.commit(
-								{
-									userId: owner,
-									entities: { ensures: [ensureItem, { ...ensureItem, name: "Different" }] },
-								},
+								{ entities: { ensures: [ensureItem, { ...ensureItem, name: "Different" }] } },
 								command("ensure-conflict"),
+								{ writer: kernelWriter(owner) },
 							)
 							.pipe(Effect.flip),
 					).toMatchObject({ reason: { code: "mutation-conflict" } });
@@ -2467,12 +2515,18 @@ describe("EntitiesService committed lifecycle", () => {
 					const before = yield* rows;
 					yield* (yield* ChangeSets).commit(
 						{
-							userId: owner,
 							entities: {
-								ensures: [{ entitySchema, name: "Ensured", properties: { title: "ensured" } }],
+								ensures: [
+									{
+										name: "Ensured",
+										properties: { title: "ensured" },
+										entitySchemaSlug: entitySchema.slug,
+									},
+								],
 							},
 						},
 						command("scoped-ensure"),
+						{ writer: kernelWriter(owner, entitySchema.owner) },
 					);
 					expect(yield* rows).toEqual(before);
 				}),
@@ -2512,17 +2566,17 @@ describe("EntitiesService committed lifecycle", () => {
 									properties: { image: foreign, title: "original" },
 								}),
 								command("foreign-asset-create"),
+								{ writer: kernelWriter(owner) },
 							)
 							.pipe(Effect.flip),
 					).toEqual(new EntityBadRequest({ reason: { code: "asset-forbidden" } }));
 					const created = yield* changeSets
-						.commit(ownerCreate(), command("foreign-asset-base"))
+						.commit(ownerCreate(), command("foreign-asset-base"), { writer: kernelWriter(owner) })
 						.pipe(Effect.flatMap(savedEntity));
 					expect(
 						yield* changeSets
 							.commit(
 								{
-									userId: owner,
 									entities: {
 										updates: [
 											entityUpdate(created, "Changed", { image: foreign, title: "changed" }),
@@ -2530,6 +2584,7 @@ describe("EntitiesService committed lifecycle", () => {
 									},
 								},
 								command("foreign-asset-update"),
+								{ writer: kernelWriter(owner, definitionOwner(created.entitySchemaPluginId)) },
 							)
 							.pipe(Effect.flip),
 					).toEqual(new EntityBadRequest({ reason: { code: "asset-forbidden" } }));
@@ -2546,14 +2601,18 @@ describe("EntitiesService committed lifecycle", () => {
 						yield* (yield* ChangeSets)
 							.commit(
 								{
-									userId: null,
 									entities: {
 										creates: [
-											{ entitySchema, name: "Global", properties: { image: own, title: "global" } },
+											{
+												name: "Global",
+												entitySchemaSlug: entitySchema.slug,
+												properties: { image: own, title: "global" },
+											},
 										],
 									},
 								},
 								systemCommand("global-own-asset"),
+								{ writer: kernelWriter(null, entitySchema.owner) },
 							)
 							.pipe(Effect.flip),
 					).toEqual(new EntityBadRequest({ reason: { code: "asset-forbidden" } }));

@@ -4,12 +4,17 @@ import type {
 	ClearEntityUserDataResponse,
 	MergeEntityUserDataResponse,
 } from "@ryot-app/contract/modules/entity-user-data/schemas";
-import type { EventCreateItemOutcome } from "@ryot-app/contract/modules/events/schemas";
-import type { EntityId } from "@ryot-app/contract/schema/brands";
-import { Effect } from "effect";
+import {
+	CreateEventsResponse,
+	type EventCreateItemOutcome,
+} from "@ryot-app/contract/modules/events/schemas";
+import { EntityId, RelationshipId } from "@ryot-app/contract/schema/brands";
+import { Effect, Schema } from "effect";
 
 import type { LifecyclePlan } from "#modules/automations/lifecycle/planning";
 import type { RelationshipWriteResult } from "#modules/relationships/mutation-support";
+
+import { toCreateEventsResponse } from "./outcomes";
 
 /**
  * What a commit wrote; `outcomes` lists every event create by position in independent-items mode,
@@ -49,3 +54,25 @@ export const savedEntity = (result: CommitResult) => {
 	const [saved] = result.entities;
 	return saved ? Effect.succeed(saved.entity) : Effect.die("A commit saved no entity");
 };
+
+/** What an import item's commit records: its event outcomes and the IDs of what it saved. */
+export const ImportItemCommitted = Schema.Struct({
+	events: CreateEventsResponse,
+	entities: Schema.Array(Schema.Struct({ entityId: EntityId, itemIdentity: Schema.String })),
+	relationships: Schema.Array(
+		Schema.Struct({ itemIdentity: Schema.String, relationshipId: Schema.NullOr(RelationshipId) }),
+	),
+});
+export type ImportItemCommitted = typeof ImportItemCommitted.Type;
+
+export const importItemCommitted = (result: CommitResult): ImportItemCommitted => ({
+	events: toCreateEventsResponse(result.outcomes),
+	entities: result.entities.map(({ entity, itemIdentity }) => ({
+		itemIdentity,
+		entityId: entity.id,
+	})),
+	relationships: result.relationships.map(({ itemIdentity, relationship }) => ({
+		itemIdentity,
+		relationshipId: relationship?.id ?? null,
+	})),
+});

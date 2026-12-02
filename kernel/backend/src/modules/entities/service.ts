@@ -789,12 +789,11 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 			 * matched one only present), and a create whose match found nothing fails with
 			 * `EntityMatchAppeared` if one matches now. A collection create records no import item.
 			 */
-			const persistPreparedSaves = Effect.fn("EntitiesService.persistPreparedSaves")(function* (
+			const writeSaves = Effect.fn("EntitiesService.writeSaves")(function* (
 				transaction: WriteTransaction,
 				saves: ReadonlyArray<PreparedEntitySave>,
 				accept: EntityPolicyAcceptance,
 				batch: EntityUpsertBatchScope,
-				offset: number,
 			) {
 				yield* assertActiveTransaction;
 				const entries = saves.map((saved) => saved[preparedEntitySave]);
@@ -895,7 +894,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 					outcomes.push({ position: items.length });
 					items.push({
 						input: mutation,
-						batchIndex: offset + index,
+						batchIndex: index,
 						pin: pins(preparedWriteCheck(mutation)),
 						propertiesSchema: write.propertiesSchema,
 						...(entry.preservePopulatedAt ? { preservePopulatedAt: true } : {}),
@@ -1004,13 +1003,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 							})
 						: Effect.die("A planned provider upsert is missing");
 				});
-				const saved = yield* persistPreparedSaves(
-					transaction,
-					saves,
-					acceptPrepared,
-					input.batch,
-					0,
-				);
+				const saved = yield* writeSaves(transaction, saves, acceptPrepared, input.batch);
 				const positions = new Map(representedItems.map(({ index }, position) => [index, position]));
 				const results = yield* Effect.forEach(representatives, (representative) => {
 					const entity = saved[positions.get(representative) ?? -1];
@@ -1289,7 +1282,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 					},
 				}) satisfies PreparedEntityDeletes;
 			});
-			const persistPreparedDeletes = Effect.fn("EntitiesService.persistPreparedDeletes")(
+			const writeDeletes = Effect.fn("EntitiesService.writeDeletes")(
 				function* (
 					transaction: WriteTransaction,
 					deletes: PreparedEntityDeletes,
@@ -1433,7 +1426,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 					},
 				}) satisfies PreparedEntityEnsures;
 			});
-			const persistPreparedEnsures = Effect.fn("EntitiesService.persistPreparedEnsures")(function* (
+			const writeEnsures = Effect.fn("EntitiesService.writeEnsures")(function* (
 				transaction: WriteTransaction,
 				ensures: PreparedEntityEnsures,
 				accept: EntityPolicyAcceptance = acceptPrepared,
@@ -1542,15 +1535,15 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 				}
 			});
 			return {
+				writeSaves,
 				prepareSave,
 				prepareMatch,
+				writeDeletes,
+				writeEnsures,
 				prepareDeletes,
 				prepareEnsures,
 				planEntityBatch,
 				persistPopulation,
-				persistPreparedSaves,
-				persistPreparedDeletes,
-				persistPreparedEnsures,
 				persistPlannedProviderUpserts,
 			};
 		}),

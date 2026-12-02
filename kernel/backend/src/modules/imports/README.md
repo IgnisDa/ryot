@@ -33,7 +33,7 @@ or run.
 Each generic record's intents use item identities `<record>:<operationId>`, where `<record>` is
 the ingestion identity of the subject entity's operation. Provider entities resolve in their own
 activities first; the record's entities, relationships and events then commit as one change set in
-one activity, under the command identity `<record>`. `commitImportItem` holds the commit's result in
+one activity, under the command identity `<record>`. Its `importItem` commit holds the result in
 the account's idempotency key under that identity, so an activity retried after its commit replays
 the result instead of writing again. Before its providers resolve, a record is checked only against
 the import's own rules: unique entity aliases, a subject and memberships naming one of them, an
@@ -48,7 +48,7 @@ outcomes, and a record with an event of a declared event group commits its event
 which needs a user-owned subject and no coalesced event. Event preparation can span pages, but the
 record commits atomically. Coalesced events commit afterwards, each in its own activity.
 
-`commitImportItem` serves both sources. The transaction that records an item's result also records,
+`importItemCommit` serves both sources. The transaction that records an item's result also records,
 under the run's projection lock its precondition takes, the outcome and issue of each event the
 commit did not write: `skipped` with the policy's `policy-rejected` reason, or `unsuccessful` with
 `event-policy-failed` for a policy execution error and `database-commit-failed` otherwise. A

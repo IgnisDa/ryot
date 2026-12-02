@@ -6,7 +6,6 @@ import {
 	type EntityId,
 	EntitySchemaSlug,
 	type PluginId,
-	RelationshipSchemaSlug,
 	type SandboxProviderId,
 	type UserId,
 } from "@ryot-app/contract/schema/brands";
@@ -16,7 +15,7 @@ import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 import { populationLifecycleCommand } from "#modules/automations/lifecycle/command";
-import type { Changes } from "#modules/changes/changes";
+import type { Changes, ChangesWriter } from "#modules/changes/changes";
 import type { CommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
@@ -37,6 +36,7 @@ export const populationCommand = (
 
 type PopulationCommit = {
 	readonly changes: Changes;
+	readonly writer: ChangesWriter;
 	readonly owner: PopulationOwner;
 	readonly command: DomainLifecycleCommand;
 	readonly written?: Effect.Effect<void, DbError | DatabaseSessionStateError>;
@@ -77,7 +77,8 @@ const commitOwned = Effect.fnUntraced(function* (
 	return yield* changeSets
 		.commit(input.changes, input.command, {
 			queueFolds: true,
-			entities: { verbatimIdentities: true },
+			writer: input.writer,
+			verbatimIdentities: { entities: true },
 			precondition: { check: () => check, written: () => input.written ?? Effect.void },
 		})
 		.pipe(
@@ -110,6 +111,13 @@ export const commitRelatedPopulation = Effect.fn("commitRelatedPopulation")(func
 		Effect.catchTag("PopulationSuperseded", () => Effect.succeed(null)),
 		mapDbErrorToSandbox,
 	);
+});
+
+/** The writer of a provider plugin's population in the user's scope, or the global scope without one. */
+export const populationWriter = (pluginId: PluginId, userId: null | UserId): ChangesWriter => ({
+	userId,
+	kind: "kernel",
+	owner: definitionOwner(pluginId),
 });
 
 export const upsertedEntity = (result: CommitResult, itemIdentity: string) => {
@@ -180,7 +188,7 @@ export const writeChildEntitySet = Effect.fn("writeChildEntitySet")(function* (i
 			message: `Child relationship schema not found: ${input.parentEntitySchemaSlug} -> ${childEntitySchemaSlug}`,
 		});
 	}
-	const entitySchema = { owner, slug: EntitySchemaSlug.make(childEntitySchemaSlug) };
+	const entitySchemaSlug = EntitySchemaSlug.make(childEntitySchemaSlug);
 	const parent = { kind: "existing" as const, entityId: input.parentEntityId };
 	const childIdentity = (child: ProviderDetailsChildEntity) =>
 		stableStringify([
@@ -192,15 +200,15 @@ export const writeChildEntitySet = Effect.fn("writeChildEntitySet")(function* (i
 	const children = new Map(input.childEntities.map((child) => [child.externalId, child]));
 	const result = yield* commitPopulation({
 		owner: input.owner,
+		writer: populationWriter(input.pluginId, input.userId),
 		command: populationCommand(
 			input.command,
 			["children", String(input.parentEntityId), relationshipDefinition.slug],
 			input.population,
 		),
 		changes: {
-			userId: input.userId,
 			globalEntities: input.childEntities.map((child) => ({
-				entitySchema,
+				entitySchemaSlug,
 				name: child.name,
 				externalId: child.externalId,
 				properties: child.properties,
@@ -211,16 +219,13 @@ export const writeChildEntitySet = Effect.fn("writeChildEntitySet")(function* (i
 			globalRelationships: [
 				{
 					preserveExisting: true,
+					relationshipSchemaSlug: relationshipDefinition.slug,
 					selector: { anchor: parent, type: "anchored", direction: "outgoing" },
-					relationshipSchema: {
-						slug: RelationshipSchemaSlug.make(relationshipDefinition.slug),
-						owner: definitionOwner(relationshipDefinition.pluginId ?? null),
-					},
 					relationships: [...children.values()].map((child) => ({
 						properties: {},
 						source: parent,
 						target: {
-							entitySchema,
+							entitySchemaSlug,
 							kind: "upserted",
 							externalId: child.externalId,
 							providerId: input.providerId,
