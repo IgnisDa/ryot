@@ -12,6 +12,7 @@ import { Button, DestructiveConfirmation, StatusMessage } from "@ryot-app/plugin
 import {
 	initialSchemaFormValues,
 	SchemaForm,
+	schemaFormIcons,
 	type SchemaFormValues,
 	toSchemaFormPayload,
 	useSchemaForm,
@@ -30,7 +31,6 @@ import {
 } from "#/modules/settings/plugin-preferences-service";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
-import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 

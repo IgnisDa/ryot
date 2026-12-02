@@ -12,6 +12,7 @@ import {
 	type SchemaAssetUpload,
 	SchemaForm,
 	type SchemaFormApi,
+	schemaFormIcons,
 	type SchemaFormValues,
 	useSchemaForm,
 } from "@ryot-app/plugin-ui-sdk/schema-form";
@@ -33,7 +34,6 @@ import { CatalogPicker } from "#/modules/ui/catalog/picker";
 import { findBySlug } from "#/modules/ui/catalog/selection";
 import { SchemaReviewRowList, schemaReviewRows } from "#/modules/ui/review-rows";
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
-import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 import { WizardShell } from "#/modules/ui/wizard/wizard-shell";

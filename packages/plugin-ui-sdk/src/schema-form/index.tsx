@@ -1,3 +1,4 @@
+export { schemaFormIcons } from "./icons";
 export type { SchemaAssetRenderer } from "./form";
 export { SchemaFileField, type SchemaFileIcons } from "./file/field";
 export { browserFileCandidate, pickBrowserUploadFile } from "./file/browser-file";

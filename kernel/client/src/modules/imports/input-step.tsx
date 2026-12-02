@@ -8,12 +8,12 @@ import {
 	type SchemaFileUpload,
 	SchemaForm,
 	type SchemaFormApi,
+	schemaFormIcons,
 } from "@ryot-app/plugin-ui-sdk/schema-form";
 import { useState } from "react";
 
 import type { ImportWizardSource } from "#/modules/imports/source-selection";
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
-import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
 
 export function ImportInputStep(props: {
 	readonly onBack: () => void;
