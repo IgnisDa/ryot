@@ -2896,6 +2896,20 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 							eventSchemaSlug: "collection-entry",
 						}),
 				);
+				const membership = yield* randomUuid;
+				yield* own.session.run((db) =>
+					db
+						.insert(tables.relationship)
+						.values({
+							userId,
+							id: membership,
+							properties: { rank: 1 },
+							sourceEntityId: ownEntity,
+							relationshipSchemaPluginId: null,
+							targetEntityId: collectionEntity,
+							relationshipSchemaSlug: "member-of",
+						}),
+				);
 				const run = automationRun(own);
 				const attacks: Record<
 					string,
@@ -2915,6 +2929,11 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 						"folds",
 						otherUserEntity,
 						{ folds: { scope: "user", entityIds: [otherUserEntity] } },
+					],
+					"kernel-owned relationship": [
+						"relationships",
+						membership,
+						{ relationships: { deletes: [{ relationshipId: membership }] } },
 					],
 					"kernel-owned entity": [
 						"events",

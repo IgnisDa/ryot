@@ -109,7 +109,10 @@ import {
 } from "#modules/relationships/prepared-mutations";
 import { relationshipMutationLockKey } from "#modules/relationships/repository";
 import { RelationshipsService } from "#modules/relationships/service";
-import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
+import type {
+	PluginSchemaScope,
+	ScriptExecutionPrincipal,
+} from "#modules/scripts/authorization/principal";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { WritePreparation, WriteTransaction } from "#platform/db/write-transaction";
@@ -597,6 +600,12 @@ const settledOutcome = <A, E>(
 ): Effect.Effect<A, E> =>
 	"refused" in outcome ? Effect.fail(outcome.refused) : Effect.succeed(outcome.value);
 
+const undeclaredRejected = (slug: string) =>
+	new ChangeSetRejected({
+		part: "schemas",
+		message: `Schema ${slug} is not declared by the writing plugin revision`,
+	});
+
 const keyedIdentity = (
 	changes: Changes,
 	writer: ChangesWriter,
@@ -636,6 +645,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				input: Changes,
 				userId: UserId,
 				pluginId: string,
+				scope: PluginSchemaScope,
 			) {
 				const referenced = changeSetReferences(input);
 				const entityOwners = yield* entityRows.getEntityScopes(
@@ -664,6 +674,13 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				if (foreign) {
 					const [part, id] = foreign;
 					return yield* referenceRejected(part, `${id} belongs to another plugin`);
+				}
+				const undeclared = [...relationshipOwners.values()].find(
+					({ relationshipSchema }) =>
+						!scope.relationshipSchemaSlugs.includes(relationshipSchema.slug),
+				);
+				if (undeclared) {
+					return yield* undeclaredRejected(undeclared.relationshipSchema.slug);
 				}
 				const otherUserEntity = referenced.entities.find(([, entityId]) => {
 					const owner = entityOwners.get(entityId)?.entityUserId ?? null;
@@ -1984,18 +2001,13 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const authority = authorized.success;
 				const { userId, pluginRevision } = authority;
 				if (pluginRevision) {
-					const undeclared = undeclaredSchema(
-						input,
-						yield* scripts.getSchemaScope(pluginRevision.revisionId),
-					);
+					const scope = yield* scripts.getSchemaScope(pluginRevision.revisionId);
+					const undeclared = undeclaredSchema(input, scope);
 					if (undeclared !== undefined) {
-						return yield* new ChangeSetRejected({
-							part: "schemas",
-							message: `Schema ${undeclared} is not declared by the writing plugin revision`,
-						});
+						return yield* undeclaredRejected(undeclared);
 					}
 					if (userId !== null) {
-						yield* rejectForeignReferences(input, userId, pluginRevision.id);
+						yield* rejectForeignReferences(input, userId, pluginRevision.id, scope);
 					}
 				}
 				return {
@@ -2093,6 +2105,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				changes: Changes,
 				command: DomainLifecycleCommand,
 				options: CommitOptions<E> & {
+					readonly independentEvents: true;
 					readonly idempotency: { readonly key: string; readonly kind: IdempotencyKind };
 				},
 			): Effect.Effect<CreateEventsResponse, E | ChangeSetError>;

@@ -84,6 +84,7 @@ export const fakeCommit = (
 		changes: Changes,
 		command: DomainLifecycleCommand,
 		options: CommitOptions<E> & {
+			readonly independentEvents: true;
 			readonly idempotency: { readonly key: string; readonly kind: IdempotencyKind };
 		},
 	): Effect.Effect<CreateEventsResponse, E | ChangeSetError>;
