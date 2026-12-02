@@ -412,11 +412,11 @@ describe("installation revision persistence", () => {
 						isInitialized: true,
 						createdAt: timestamp,
 						updatedAt: timestamp,
+						configuredSecretPaths: [],
 						id: "archive-installation",
 						pluginId: installed.pluginId,
 						health: "installing" as const,
 						config: { token: "archived" },
-						configuredSecretPaths: [],
 						allowMissingRequiredSecrets: false,
 					};
 					yield* repository.restoreState({ ...input, preserveExistingConfig: true });
