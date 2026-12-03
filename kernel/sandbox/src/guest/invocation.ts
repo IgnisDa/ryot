@@ -97,7 +97,11 @@ const base64Encode = globalThis.btoa.bind(globalThis);
 const performanceNow = globalThis.performance.now.bind(globalThis.performance);
 const arrayIsArray = nativeArray.isArray;
 const sortArray = uncurry(nativeArray.prototype, "sort", isArray);
-const arrayIncludes = uncurry(nativeArray.prototype, "includes", isBoolean);
+const arrayIncludes = uncurry<ReadonlyArray<unknown>, boolean>(
+	nativeArray.prototype,
+	"includes",
+	isBoolean,
+);
 const transferBuffer = uncurry(ArrayBuffer.prototype, "transfer", isObject);
 const releaseBytes = (bytes: Uint8Array<ArrayBuffer>) => {
 	if (bytes.byteLength > 0) {
