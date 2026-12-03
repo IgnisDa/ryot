@@ -1,9 +1,9 @@
 # Imports
 
 This module owns import admission, durable execution, progress, failures, cancellation, temporary
-artifacts, and domain writes. Plugin sources normalize provider-specific input into generic write
-chunks for the kernel. The kernel-native `data-json` source accepts the shared data document without
-a plugin installation. Both paths write through the owning services.
+artifacts, and domain writes. Every source normalizes its input into generic write chunks for the
+kernel: a plugin's scripts, or, for the shared data document, the kernel's own `data-json` source.
+Every chunk writes through the owning services.
 
 A chunk carries one operation ID per intent and per failure, unique across the chunk. A failure's
 `operationId` is the ID of the operation the plugin would have written had the record succeeded, so
@@ -12,23 +12,22 @@ registers every ID of a chunk against its batch, so a second batch cannot reuse 
 A record a policy skips gets a `skipped` outcome and a warning issue whose `policy-rejected` reason
 carries the policy owner's stamped message, so the run report shows the policy's explanation.
 
-The `data-json` source validates records against definitions already available to the user. Its
-document-local keys resolve entity and relationship dependencies, including schema-declared nested
-property references. Provider entities use normal provider resolution; custom entities remain
-user-owned. Writes are append-only, use the normal lifecycle hooks, and commit incrementally, so
-failed records do not roll back earlier committed records. Each entity and relationship record
-commits as one change set in its own activity, because a later record's property references need
-the IDs an earlier record's commit generated and a record fails alone. An existing or
-provider-resolved entity record is a reference, so its commit checks the entity's schema and records
-its `unchanged` import item. A run of consecutive event records references only records committed
-before it, so it commits as one independent-mode change set in one activity, keyed by the run's
-first committed record, with an outcome per event: a preparation failure (an asset the user may not
-reference among them), policy rejection or policy item error affects only its event, and a failure of
-the whole commit (a policy execution error, `mutation-conflict`, or `asset-forbidden` for an asset that
-changed after preparation) fails every event without an outcome of its own. A run whose activity fails
-records each of its events `unsuccessful`. The commit owns every property and asset check of a
-record, so a record it refuses fails at `database_commit`. Cancellation is checked before each record
-or run.
+## The `data-json` source
+
+`data-json` is a kernel source: uploads and Data webhooks share its admission (`data-admission.ts`),
+and its run executes the source-zero kernel scripts `workflow.data-json` and
+`import.data-json-chunks` like any plugin source's workflow, under the importing user's principal.
+Admission decodes the document with the shared decoder in `modules/data-records`, validates it
+against the definitions available to the user (`validateRecords`), and stores it as entries in the
+order the run writes them: the records validation refuses, then the others, each document key in a
+reference field named as `{ runKey }` (`mapReferences`). The scripts read those entries a page at a
+time and emit generic chunks: a failure per refused record, an item per entity, whose key becomes
+its run key, an item per relationship, naming its entities and declaring its own key as run keys,
+and the events of consecutive event records in shared items. A record whose dependency failed names
+a run key no item committed, so it fails with `input-transformation-failed`. A kernel source's items
+name the owner of the definitions they write, so they write only to definitions already available
+to the user; a plugin source's items stay pinned to the plugin and its providers. Writes are
+append-only and use the normal lifecycle hooks, so failed records do not roll back earlier ones.
 
 An entity intent may declare a run key. The commit that writes its entity records the key in the
 run's `key` import items, with the entity's ID, schema and item identity, so an intent of a later item
@@ -46,8 +45,7 @@ item's record, after one cancellation check. Every event keeps the identity, out
 would have in its own item. An item its own commit would refuse as a whole, such as one with an event
 of a declared event group, is left out of the change set and fails as it would alone. A failure of the
 whole commit (a policy execution error, `mutation-conflict`, or `asset-forbidden` for an asset that
-changed after preparation) fails every event of the batch, not only those of the item that caused it,
-as a `data-json` run of events does.
+changed after preparation) fails every event of the batch, not only those of the item that caused it.
 
 Each generic record's intents use item identities `<record>:<operationId>`, where `<record>` is
 the ingestion identity of the subject entity's operation. Provider entities resolve in their own
@@ -67,7 +65,7 @@ outcomes, and a record with an event of a declared event group commits its event
 which needs a user-owned subject and no coalesced event. Event preparation can span pages, but the
 record commits atomically. Coalesced events commit afterwards, each in its own activity.
 
-`importItemCommit` serves both sources. The transaction that records an item's result also records,
+The transaction that records an item's result also records,
 under the run's projection lock its `importItem` lock takes, the outcome and issue of each event the
 commit did not write: `skipped` with the policy's `policy-rejected` reason, or `unsuccessful` with
 `event-policy-failed` for a policy execution error and `database-commit-failed` otherwise. A
@@ -82,14 +80,12 @@ the user's collection by trimmed name, created with the record when no collectio
 of the chunk's existing collections; a membership those fields reject is left out of the change set
 and recorded `unsuccessful` with `membership-event-failed`, while the rest of the record commits. A
 failure inside the commit fails the whole record.
-Independent Data JSON event records still follow standalone event rules; they cannot create an empty
-anchor and rely on a later record to repair it.
 
 Source selection uses `{ owner, slug }`. Kernel Data JSON is
 `{ owner: { kind: "kernel" }, slug: "data-json" }`; a plugin's same local slug selects only that
 plugin. Entity, relationship, and provider references in documents also include their exact owner.
-Events resolve through their parent entity. Plugin generic-import children retain their original
-trusted writer and revision; they cannot borrow kernel or another plugin's domain authority.
+Events resolve through their parent entity. Generic-import children retain their source's original
+trusted writer and revision; a plugin cannot borrow kernel or another plugin's domain authority.
 
 ```json
 {
@@ -140,7 +136,7 @@ suspension logs the cause, settles `failed` with the failure's reason and releas
 
 Integrations reach this module only through `IntegrationIngestion` (`integration-ingestion.ts`),
 which owns blocked delivery admission, release, expiry, start, cancellation, source issues,
-confirmation and settlement of integration runs, plus `ingestion-lifecycle`, `data-workflow`,
+confirmation and settlement of integration runs, plus `ingestion-lifecycle`,
 `data-admission`, `retirement-service`, `service`, `script-host`, `layer` and
 `runtime/recovery-cursor`. A lint zone in the root `.oxlintrc.json` enforces this outside tests.
 
@@ -154,7 +150,7 @@ The cancellation endpoint verifies ownership and rejects completed or failed run
 
 The run is checked for the flag before each record or batch of event-only records, so a server that
 dies between the two steps
-loses only the promptness. A repeated request interrupts again. The root then interrupts a plugin's
+loses only the promptness. A repeated request interrupts again. The root then interrupts a source's
 script and releases retained resources before conditionally changing `cancelling` to `cancelled`.
 
 A cancellation received before the root starts is handled by the root's initial state transition:
@@ -190,8 +186,7 @@ the run while interruption and cleanup are in progress.
 
 Record batches use `pending -> applying -> applied`. One conditional update starts a pending
 batch; replay leaves applying and applied batches unchanged. Generic batch registration and start
-share a transaction. A Data segment registers a pending batch and starts it before writing records.
-Cancellation prevents new starts. Settlement interrupts a plugin's script when a chunk has started,
+share a transaction. Cancellation prevents new starts. Settlement interrupts a source's script when a chunk has started,
 then reconciliation projects committed item results into immutable applied summaries. Pending
 batches remain distinct from started work.
 
@@ -207,7 +202,7 @@ everything else a run produces, one row per `kind`:
 - `outcome`: what happened to one operation, when it did not simply succeed.
 - `result`: what a committed write did, recorded in that write's transaction so reconciliation can
   count it.
-- `key`: an entity committed under a run key, recorded in that commit's transaction.
+- `key`: an entity or relationship committed under a run key, recorded in that commit's transaction.
 
 A submission key, a `data-json` upload's or any webhook delivery's `Idempotency-Key`, lives in
 `idempotency_key` with the request's digest and outlives the run it names, so retrying a submission
@@ -222,11 +217,11 @@ submission key instead.
 
 ## Chunks
 
-An import writes in chunks, in the execution that produces them: a Data segment in the run's root, a
-plugin's chunk in the script that sent it. Each chunk's steps run in a step scope named after its
-batch. An applied batch is the cursor: a replay skips it, and its steps are then forgotten, so
-resuming a long import loads only the chunk in progress. A Data segment also stores what later
-segments need from it, such as the IDs of the entities it wrote, on its batch.
+An import writes in chunks, in the execution of the source script that sent them. Each chunk's steps
+run in a step scope named after its batch. An applied batch is the cursor: a replay skips it, and its
+steps are then forgotten, so resuming a long import loads only the chunk in progress. What later
+chunks need from it, the entities and relationships it committed under run keys, is in the run's
+`key` items.
 
 ## Partial results
 

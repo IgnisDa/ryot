@@ -586,12 +586,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 					yield* dispatchAdmittedWorkflow(engine, ProcessImportRunWorkflow, scope.userId, {
 						discard: true,
 						executionId: runId,
-						payload: {
-							runId,
-							command,
-							userId: scope.userId,
-							dataJson: run.pluginInstallationId === null && run.source === dataJsonSource,
-						},
+						payload: { runId, command, userId: scope.userId },
 					});
 				}
 			});

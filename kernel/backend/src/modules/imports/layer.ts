@@ -123,17 +123,11 @@ export const DataImportAdmissionLive = DataImportAdmission.layer.pipe(
 			IngestionCaptures.layer,
 			IngestionPayloads.layer,
 			IngestionExecutionLive,
+			DefinitionRepository.layer,
+			ImportSourceStateStore.layer,
+			PluginRuntimeResolverLive,
 		),
 	),
-);
-
-export const DataImportServicesLive = Layer.mergeAll(
-	IngestionCaptures.layer,
-	DefinitionRepository.layer,
-	EntitiesRepositoryLive,
-	ImportsRepository.layer,
-	PluginRuntimeResolverLive,
-	UploadServicesLive,
 );
 
 export const ImportsServiceLive = ImportsService.layer.pipe(

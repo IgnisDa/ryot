@@ -1,4 +1,6 @@
 import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
+import { UPLOAD_MAX_FILE_BYTES } from "@ryot-app/contract/modules/assets/upload-policy";
+import { DataRecordEntry } from "@ryot-app/contract/modules/data-records/records";
 import { DataJsonImportBody, dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
 import {
 	type CreateImportRunBody,
@@ -22,8 +24,11 @@ import { IngestionPayloads } from "#modules/assets/storage/ingestion-payloads";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { decodeDataJsonDocument, maximumDocumentBytes } from "#modules/data-records/decoder";
+import { dataRecordEntries } from "#modules/data-records/entries";
+import { DefinitionRepository } from "#modules/definitions/repository";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
+import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { DatabaseSession } from "#platform/db/session";
 
 import { IngestionCaptures } from "./capture-service";
@@ -31,6 +36,12 @@ import { IngestionExecution } from "./execution-service";
 import { ProcessImportRunWorkflow } from "./import-run-workflow";
 import { ImportsRepository } from "./repository";
 import { validateFileExtension } from "./runtime/import-files";
+import { ImportSourceStateStore } from "./runtime/source-state-store";
+
+/** The kernel script that imports a data document admitted here. */
+const dataJsonWorkflowScript = "workflow.data-json";
+
+const encodeEntry = Schema.encodeEffect(Schema.fromJsonString(DataRecordEntry));
 
 export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 	"@ryot-app/kernel-backend/modules/imports/data-admission/DataImportAdmission",
@@ -46,6 +57,9 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 			const payloads = yield* IngestionPayloads;
 			const captures = yield* IngestionCaptures;
 			const execution = yield* IngestionExecution;
+			const definitions = yield* DefinitionRepository;
+			const sourceStates = yield* ImportSourceStateStore;
+			const runtime = yield* PluginRuntimeResolver;
 			const admit = Effect.fn("DataImportAdmission.admit")(
 				function* (input: {
 					userId: UserId;
@@ -61,7 +75,12 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 					);
 					const digest = sha256Hex(stableStringify(document));
 					const scope = { userId: input.userId, runId: ImportRunId.make(yield* random.uuidV4()) };
-					const bytes = new TextEncoder().encode(stableStringify(document));
+					const entries = yield* dataRecordEntries(
+						document,
+						yield* definitions.getUserSnapshot(input.userId, { listed: false }),
+					);
+					const lines = yield* Effect.forEach(entries, (entry) => encodeEntry(entry));
+					const bytes = new TextEncoder().encode(lines.map((line) => `${line}\n`).join(""));
 					const payload = yield* payloads.describe({ scope, bytes, id: "admitted-data" });
 					const admitted = yield* database.transaction(
 						Effect.gen(function* () {
@@ -87,25 +106,45 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 					const run = yield* repository.getIngestionRunControl(admittedScope);
 					if (run && ["pending", "blocked", "running"].includes(run.status)) {
 						yield* Effect.gen(function* () {
-							yield* captures.publish({
-								bytes,
-								ordinal: 0,
-								state: "sealed",
-								checkpoint: null,
-								phase: "collection",
-								id: "admitted-data",
-								scope: admittedScope,
-								maxBytes: maximumDocumentBytes,
-							});
+							const workflow = yield* runtime
+								.findKernelScript(dataJsonWorkflowScript)
+								.pipe(Effect.flatMap((script) => Effect.fromNullishOr(script).pipe(Effect.orDie)));
+							if (!(yield* repository.getCapture(admittedScope, "admitted-source"))) {
+								const capture = yield* captures.publish({
+									bytes,
+									ordinal: 1,
+									state: "sealed",
+									checkpoint: null,
+									phase: "collection",
+									id: "admitted-data",
+									scope: admittedScope,
+									maxBytes: UPLOAD_MAX_FILE_BYTES,
+								});
+								const records = yield* Effect.fromNullishOr(capture.payload).pipe(Effect.orDie);
+								yield* sourceStates.store({
+									files: { records },
+									scope: admittedScope,
+									state: {
+										pluginId: null,
+										sourcePayload: {},
+										pluginRevision: null,
+										source: dataJsonSource,
+										namedArtifactPaths: {},
+										pluginInstallationId: null,
+										workflowScriptId: workflow.id,
+										executionSettings: { userSettings: {} },
+									},
+								});
+							}
 							if (run.status === "pending") {
 								yield* repository.pinIngestion({
 									scope: admittedScope,
 									plan: { selection: {}, operation: "kernel:data-json" },
 									pins: {
+										scriptId: workflow.id,
 										pluginRevisionId: null,
-										executionId: admitted.runId,
-										scriptId: "kernel:data-json",
 										pluginConfigRevisionId: null,
+										executionId: `${admitted.runId}-import`,
 									},
 								});
 							}
@@ -147,7 +186,7 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 					yield* dispatchAdmittedWorkflow(engine, ProcessImportRunWorkflow, user.id, {
 						discard: true,
 						executionId: runId,
-						payload: { runId, command, dataJson: true, userId: user.id },
+						payload: { runId, command, userId: user.id },
 					}).pipe(Effect.catch((cause) => Effect.logError("data import dispatch failed", cause)));
 				}
 				return { id: runId };

@@ -5,6 +5,7 @@ import { JsonValue } from "../../schema/json";
 import { strictStruct } from "../../schema/utils";
 import {
 	DeclarationReference,
+	DefinitionOwner,
 	EntitySchemaReference,
 	RelationshipSchemaReference,
 } from "../plugins/references";
@@ -69,6 +70,23 @@ export const DataEventRecord = strictStruct({
 	sessionEntityKey: Schema.optional(Schema.NonEmptyString),
 });
 
+/**
+ * One line of a data document prepared for its run, in the order the run writes it: a record that
+ * failed validation, or a record whose reference fields name document keys as `{ runKey }`. An event
+ * carries the owner of its entity's schema.
+ */
+export const DataRecordEntry = Schema.Union([
+	strictStruct({
+		key: Schema.NonEmptyString,
+		kind: Schema.Literal("failure"),
+		recordKind: Schema.Literals(["entity", "relationship", "event"]),
+	}),
+	strictStruct({ record: DataEntityRecord, kind: Schema.Literal("entity") }),
+	strictStruct({ record: DataRelationshipRecord, kind: Schema.Literal("relationship") }),
+	strictStruct({ owner: DefinitionOwner, record: DataEventRecord, kind: Schema.Literal("event") }),
+]);
+
 export type DataEventRecord = typeof DataEventRecord.Type;
+export type DataRecordEntry = typeof DataRecordEntry.Type;
 export type DataEntityRecord = typeof DataEntityRecord.Type;
 export type DataRelationshipRecord = typeof DataRelationshipRecord.Type;

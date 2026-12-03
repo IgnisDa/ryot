@@ -25,7 +25,6 @@ import {
 	ingestionTestRun,
 	ingestionTestScope,
 	ingestionTestSource,
-	unusedDataImportServices,
 } from "#modules/imports/ingestion.test-support";
 import {
 	IntegrationConfirmationError,
@@ -78,7 +77,6 @@ const rootCase = (
 		const instance = WorkflowInstance.initial(ProcessIntegrationRunWorkflow, payload.runId);
 		instance.suspended = failure === "suspend";
 		const dependencies = Layer.mergeAll(
-			unusedDataImportServices,
 			Layer.mock(DefinitionRepository)({}),
 			Layer.mock(SourceCatalog)({ findIntegrationName: () => Effect.succeed(null) }),
 			Layer.mock(IngestionCaptures)({}),
@@ -166,6 +164,8 @@ const rootCase = (
 			Layer.mock(ExecutionFileStore)({
 				retain: () => Effect.void,
 				release: () => Effect.void,
+				materializeInputs: (artifactOwnerExecutionId) =>
+					Effect.succeed({ artifactOwnerExecutionId }),
 				materializeOutputs: (owner, outputs) =>
 					Effect.sync(() => {
 						storedInputs.push({ owner, outputs });

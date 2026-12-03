@@ -1,16 +1,15 @@
 import { Effect, Layer } from "effect";
 
-import { admitWorkflow } from "#modules/mutations/workflow-dispatch";
 import { implementWorkflow } from "#platform/workflow/scope";
 
 import { IngestionCaptures } from "./capture-service";
-import { runDataImportWorkflow } from "./data-workflow";
 import { ProcessImportRunWorkflow } from "./import-run-workflow";
 import type { ImportRunJobData } from "./jobs";
-import { DataImportServicesLive, IngestionExecutionLive } from "./layer";
-import { runPluginImportWorkflow } from "./plugin-import-workflow";
+import { IngestionExecutionLive } from "./layer";
+import { ImportsRepository } from "./repository";
 import { ImportSourceStateStore } from "./runtime/source-state-store";
 import { toWorkflowError } from "./runtime/workflow-errors";
+import { runSourceImportWorkflow } from "./source-import-workflow";
 
 export const runProcessImportRunWorkflow = Effect.fn("ProcessImportRunWorkflow")(
 	function* (payload: ImportRunJobData, executionId: string) {
@@ -19,12 +18,7 @@ export const runProcessImportRunWorkflow = Effect.fn("ProcessImportRunWorkflow")
 			runId: payload.runId,
 			userId: payload.userId,
 		});
-		if (payload.dataJson) {
-			yield* admitWorkflow(payload.command.accountUserId).pipe(Effect.mapError(toWorkflowError));
-			yield* runDataImportWorkflow(payload);
-		} else {
-			yield* runPluginImportWorkflow(payload, executionId);
-		}
+		yield* runSourceImportWorkflow(payload, executionId);
 	},
 	(effect, _payload, executionId) =>
 		Effect.annotateLogs(effect, { executionId, workflow: "ProcessImportRunWorkflow" }).pipe(
@@ -38,7 +32,8 @@ const ProcessImportRunWorkflowLive = implementWorkflow(
 );
 
 export const ImportWorkflowDefinitionsLive = ProcessImportRunWorkflowLive.pipe(
-	Layer.provide(DataImportServicesLive),
 	Layer.provide(ImportSourceStateStore.layer),
-	Layer.provide(Layer.mergeAll(IngestionExecutionLive, IngestionCaptures.layer)),
+	Layer.provide(
+		Layer.mergeAll(IngestionExecutionLive, IngestionCaptures.layer, ImportsRepository.layer),
+	),
 );

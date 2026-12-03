@@ -18,7 +18,7 @@ import { ImportsRepository } from "./repository";
 import { ImportSourceStateStore } from "./runtime/source-state-store";
 import { ImportRunError, toWorkflowError } from "./runtime/workflow-errors";
 
-export const runPluginImportWorkflow = Effect.fn("runPluginImportWorkflow")(function* (
+export const runSourceImportWorkflow = Effect.fn("runSourceImportWorkflow")(function* (
 	payload: ImportRunJobData,
 	executionId: string,
 ) {
@@ -38,7 +38,7 @@ export const runPluginImportWorkflow = Effect.fn("runPluginImportWorkflow")(func
 	const reference = `${executionId}-import-orchestrator`;
 	const lifecycle = makeIngestionLifecycle({
 		scope,
-		failureMessage: "plugin ingestion failed",
+		failureMessage: "source ingestion failed",
 		release: artifacts.release(owner, reference),
 		reconcile: (batch) => reconcileGenericIngestionBatch(scope, batch),
 		failureReason: { operation: "plugin-import", code: "unexpected-failure" },
@@ -99,7 +99,7 @@ export const runPluginImportWorkflow = Effect.fn("runPluginImportWorkflow")(func
 			lane: "background",
 			executionId: owner,
 			scriptId: state.workflowScriptId,
-			pluginRevision: state.pluginRevision,
+			...(state.pluginRevision ? { pluginRevision: state.pluginRevision } : {}),
 			subject: { type: "user", userId: payload.userId, importRunId: payload.runId },
 		});
 		const current = yield* repository.getIngestionRunControl(scope);

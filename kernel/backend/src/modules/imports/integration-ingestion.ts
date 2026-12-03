@@ -33,7 +33,6 @@ import { DatabaseSession } from "#platform/db/session";
 
 import { genericIngestionBatchResult, reconcileGenericIngestionBatch } from "./batch-results";
 import { IngestionCaptures } from "./capture-service";
-import { reconcileDataIngestionBatch } from "./data-workflow";
 import { IngestionExecution, type IngestionSettlementStatus } from "./execution-service";
 import { ImportsRepository } from "./repository";
 import type { IngestionRecoveryCursor } from "./runtime/recovery-cursor";
@@ -194,7 +193,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 							input,
 							lane: "background",
 							scriptId: state.workflowScriptId,
-							pluginRevision: state.pluginRevision,
+							...(state.pluginRevision ? { pluginRevision: state.pluginRevision } : {}),
 							executionId: `${scope.runId}-confirmation-${identity}-${attempt}`,
 							subject: {
 								type: "user",
@@ -230,12 +229,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				scope: IngestionScope,
 				batch: IngestionBatch,
 			) {
-				const run = yield* repository.getIngestionRunControl(scope);
-				return yield* (
-					run?.pluginInstallationId === null
-						? reconcileDataIngestionBatch(scope, batch)
-						: reconcileGenericIngestionBatch(scope, batch)
-				).pipe(
+				return yield* reconcileGenericIngestionBatch(scope, batch).pipe(
 					Effect.provideService(ImportsRepository, repository),
 					Effect.provideService(IngestionCaptures, captures),
 					Effect.provideService(DatabaseSession, database),
@@ -514,13 +508,14 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 			const recoverInput = Effect.fn("IntegrationIngestion.recoverInput")(function* (
 				scope: IngestionScope,
 			) {
-				if (!(yield* inputReady(scope))) {
+				const run = yield* repository.getIngestionRunControl(scope);
+				const kernel = run?.pluginInstallationId === null;
+				if (!kernel && !(yield* inputReady(scope))) {
 					return yield* new ImportRunError({
 						message: "Integration admitted envelope is not sealed",
 					});
 				}
 				yield* captures.recover(scope);
-				const run = yield* repository.getIngestionRunControl(scope);
 				if (!run?.plan || !run.pins) {
 					return yield* new ImportRunError({ message: "Integration execution plan is not pinned" });
 				}
@@ -538,7 +533,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					...state,
 					sourcePayload: {
 						...state.sourcePayload,
-						integrationContext: yield* admittedContext(scope),
+						integrationContext: kernel ? {} : yield* admittedContext(scope),
 					},
 				};
 			});

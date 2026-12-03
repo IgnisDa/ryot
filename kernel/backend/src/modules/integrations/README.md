@@ -26,7 +26,9 @@ The contract accepts one text payload per declared content type. Plugin sink ing
 `{ rawBody, contentType }` unchanged through the imports owner before acknowledging delivery.
 Workflow jobs carry identifiers and execution loads the durable envelope. Provider-specific parsing,
 including multipart boundaries, belongs to the integration script. The kernel Data webhook instead
-validates its generic document through import admission.
+requires its submission key and admits its document through the `data-json` source's admission,
+which validates and stores it; its run then executes that source's kernel scripts like any
+integration script.
 
 `integrationWebhookContentTypes` declares accepted types; other types receive `415` before entering
 the module. Contract clients encode through its first entry, so `application/json` remains first.
