@@ -37,10 +37,12 @@ Capacity is counted in slots. `planSlots` in `memory-plan.ts` plans them once, a
 
 `SandboxSidecarAdmission.reserveRun` is the only admission gate and the only place priority is
 decided. It takes a slot when one is free; otherwise the run waits in its lane's FIFO queue. An
-interactive waiter is served before any background waiter, and at most `max(1, slots - 1)` slots hold
-background runs, so with two or more slots background work never takes the last free slot. With one
-slot an action can still wait for a running background run. The job queue adds no priority of its
-own, and the sidecar only orders CPU.
+interactive waiter is served before any background waiter until the oldest background waiter has
+waited 30 seconds; from then on it takes the next free slot, ahead of interactive waiters, so
+continuous interactive load cannot starve background work. At most `max(1, slots - 1)` slots hold
+background runs, overdue or not, so with two or more slots background work never takes the last free
+slot. With one slot an action can still wait for a running background run. The job queue adds no
+priority of its own, and the sidecar only orders CPU.
 
 - A slot is reserved together with the bytes of its run and, when its process is not running, of that
   process, so admission never overcommits the planned memory. Waiters hold no partial reservation.
@@ -99,7 +101,7 @@ Runtime and compiler limits are set by their owners, not environment settings. T
 | Compiler diagnostics                                                |                      100 entries / 256 KiB |
 | Local replay timeout / default context / final result               |                30 seconds / 64 KiB / 4 MiB |
 | Runner request                                                      |                                      2 MiB |
-| Admission waiters                                                   |                                         64 |
+| Admission waiters / background wait before it precedes interactive  |                            64 / 30 seconds |
 | Host calls / HTTP subset / in-flight calls                          |                             1,000 / 50 / 4 |
 | Journal / entry / chunk / maximum reads / fetched data              | 100 MiB / 12 MiB / 1 MiB / 2,048 / 200 MiB |
 | Host-call request / response / durable response                     |                    1 MiB / 10 MiB / 12 MiB |

@@ -18,6 +18,7 @@ const encodeLane = (lane: typeof laneSchema.Type) =>
 
 type Waiter = {
 	readonly lease: LeaseState;
+	readonly waitingAt: number;
 	readonly granted: Deferred.Deferred<void, SandboxRunError>;
 };
 
@@ -49,6 +50,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 	{
 		make: Effect.gen(function* () {
 			const { plan } = yield* SandboxHostConfig;
+			const clock = yield* Clock.Clock;
 			const { slots, backgroundLimit } = plan;
 			const capacity = plan.residentBytes + slots * (plan.slotBytes.run + plan.slotBytes.process);
 			yield* Effect.logInfo("Sandbox slots planned").pipe(
@@ -90,7 +92,16 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 				lease.startupBytes = startup;
 				return true;
 			};
-			const head = () => queues.interactive[0] ?? queues.background[0];
+			const overdue = () => {
+				const waiter = queues.background[0];
+				return waiter !== undefined &&
+					state.background < backgroundLimit &&
+					clock.currentTimeMillisUnsafe() - waiter.waitingAt >=
+						SANDBOX_LIMITS.admission.backgroundOverdueMs
+					? waiter
+					: undefined;
+			};
+			const head = () => overdue() ?? queues.interactive[0] ?? queues.background[0];
 			const grant = () => {
 				for (let next = head(); next !== undefined && admit(next.lease); next = head()) {
 					queues[next.lease.lane].shift();
@@ -256,8 +267,10 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 							}),
 						);
 						const ahead =
-							queues.interactive.length + (lane === "background" ? queues.background.length : 0);
-						if (ahead === 0 && admit(lease)) {
+							lane === "background"
+								? head() !== undefined
+								: queues.interactive.length > 0 || overdue() !== undefined;
+						if (!ahead && admit(lease)) {
 							return undefined;
 						}
 						if (
@@ -266,7 +279,11 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 						) {
 							return yield* limitError("Sandbox admission queue is full");
 						}
-						const waiter: Waiter = { lease, granted: Deferred.makeUnsafe<void, SandboxRunError>() };
+						const waiter: Waiter = {
+							lease,
+							waitingAt,
+							granted: Deferred.makeUnsafe<void, SandboxRunError>(),
+						};
 						queues[lane].push(waiter);
 						return yield* restore(Deferred.await(waiter.granted)).pipe(
 							Effect.ensuring(

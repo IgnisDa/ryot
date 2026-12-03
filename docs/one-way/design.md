@@ -26,6 +26,8 @@ implementing phase may adjust only to fit existing naming, not to change the sha
 6. **This note is approved.** Phase 1 may start.
 7. A `data-json` record over the per-record size limit is reported as an issue on that record; the
    rest of the document imports. (User decision, 3 Dec.)
+8. Background runs that have waited 30 s take the next free sandbox slot, ahead of interactive
+   waiters. (User decision, 3 Dec.)
 
 ## End state
 
@@ -65,8 +67,9 @@ const planSlots: (input: { budgetBytes: number; visibleMemoryBytes: number }) =>
   ceiling, not a working set; the slot sizes are not lowered in this phase.
 
 **Admission.** `SandboxSidecarAdmission.reserveRun(lane)` stays the only gate. It keeps two FIFO
-queues: an interactive waiter is served before any background waiter, and at most
-`backgroundLimit` slots hold background runs. Lane mode, shared mode, the per-lane pools, the
+queues: an interactive waiter is served before any background waiter until the oldest background
+waiter has waited 30 s, which then takes the next free slot ahead of interactive waiters (approved
+decision 8), and at most `backgroundLimit` slots hold background runs. Lane mode, shared mode, the per-lane pools, the
 job-queue background halving in `scripts/executions/queues.ts` and the `fold` kind's own limit are
 deleted. The sidecar keeps CPU slots and thread priority, which order CPU, not admission.
 

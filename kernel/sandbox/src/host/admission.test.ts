@@ -4,6 +4,7 @@ import { SandboxRunError } from "@ryot-app/contract/errors";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Exit, Fiber, Option, Result, Scope } from "effect";
+import { TestClock } from "effect/testing";
 
 import { MiB, SANDBOX_LIMITS } from "../protocol/limits";
 import { SandboxSidecarAdmission } from "./admission";
@@ -342,6 +343,60 @@ it.effect(
 				expect(yield* queuedBackground.done).toBe(false);
 				yield* action.release;
 				yield* queuedBackground.release;
+				expect(admission.snapshot()).toMatchObject(idleSnapshot);
+			}),
+		),
+	testTimeout,
+);
+
+it.effect(
+	"serves a background waiter ahead of interactive waiters once it has waited 30 seconds",
+	() =>
+		Effect.scoped(
+			Effect.gen(function* () {
+				const admission = yield* makeSandboxAdmission(1100);
+				const holder = yield* admitted(admission, "system/core", "interactive");
+				const background = yield* admitted(admission, "user/core", "background");
+				yield* TestClock.adjust("29 seconds");
+				const early = yield* admitted(admission, "system/core", "interactive");
+				yield* holder.release;
+				expect(yield* early.done).toBe(true);
+				expect(yield* background.done).toBe(false);
+
+				yield* TestClock.adjust("1 second");
+				const late = yield* admitted(admission, "system/core", "interactive");
+				yield* early.release;
+				expect(yield* background.done).toBe(true);
+				expect(yield* late.done).toBe(false);
+				yield* background.release;
+				expect(yield* late.done).toBe(true);
+				yield* late.release;
+				expect(admission.snapshot()).toMatchObject(idleSnapshot);
+			}),
+		),
+	testTimeout,
+);
+
+it.effect(
+	"keeps an overdue background waiter within the background limit",
+	() =>
+		Effect.scoped(
+			Effect.gen(function* () {
+				const admission = yield* makeSandboxAdmission(1454);
+				const background = yield* admitted(admission, "user/core", "background");
+				const holder = yield* admitted(admission, "system/core", "interactive");
+				const overdue = yield* admitted(admission, "user/core", "background");
+				yield* TestClock.adjust("1 minute");
+				const action = yield* admitted(admission, "system/core", "interactive");
+				yield* holder.release;
+				expect(yield* action.done).toBe(true);
+				expect(yield* overdue.done).toBe(false);
+				expect(admission.snapshot()).toMatchObject({ background: 1, reservations: 2 });
+
+				yield* background.release;
+				expect(yield* overdue.done).toBe(true);
+				yield* action.release;
+				yield* overdue.release;
 				expect(admission.snapshot()).toMatchObject(idleSnapshot);
 			}),
 		),
