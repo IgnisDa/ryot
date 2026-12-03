@@ -506,6 +506,30 @@ export default defineOperation({
 	);
 
 	test.effect(
+		"runs an operation in a provider's directory as the provider its path spells",
+		() =>
+			Effect.gen(function* () {
+				const derived = yield* derivePluginSandboxScripts(
+					{
+						"backend/operations/plain.sandbox.ts": script("plain", "", "Effect.succeed(1)"),
+						"backend/providers/record/catalog/trending.sandbox.ts": script(
+							"record.catalog.trending",
+							"",
+							"Effect.succeed(1)",
+						),
+					},
+					{},
+				);
+				expect(derived.map((output) => output.script)).toEqual<unknown>([
+					objectContaining({ slug: "plain", kind: "operation" }),
+					objectContaining({ providerSlug: "record.catalog", slug: "record.catalog.trending" }),
+				]);
+				expect(derived[0]?.script).not.toHaveProperty("providerSlug");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"preserves provider search options metadata",
 		() =>
 			Effect.gen(function* () {
