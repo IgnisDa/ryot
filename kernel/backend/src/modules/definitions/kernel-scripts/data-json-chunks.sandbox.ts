@@ -28,6 +28,8 @@ const sourceLabel = "data-json";
 const pageBytes = 4 * 1024 * 1024;
 const chunkBytes = 3 * 1024 * 1024;
 const chunkItems = 1000;
+/** Entities and relationships commit one by one, so their chunks stay small enough to show progress. */
+const chunkRecordItems = 50;
 const chunkOperations = 1000;
 const eventsPerItem = 10;
 const units = { event: "events", entity: "entities", relationship: "relationships" } as const;
@@ -39,11 +41,18 @@ const ownerKey = (owner: GenericImportWriteItem["owner"]) =>
 type Chunk = {
 	bytes: number;
 	operations: number;
+	recordItems: number;
 	items: Array<GenericImportWriteItem>;
 	failures: Array<GenericImportFailure>;
 };
 
-const emptyChunk = (): Chunk => ({ bytes: 0, items: [], failures: [], operations: 0 });
+const emptyChunk = (): Chunk => ({
+	bytes: 0,
+	items: [],
+	failures: [],
+	operations: 0,
+	recordItems: 0,
+});
 
 const outcomeOf = (kind: keyof typeof units) => ({ recordKind: kind, unit: units[kind] });
 
@@ -179,7 +188,8 @@ export default defineActivity({
 					chunk.operations === chunkOperations ||
 					(entry.kind === "failure"
 						? chunk.failures.length === chunkItems
-						: !appendsEvent && chunk.items.length === chunkItems);
+						: (!appendsEvent && chunk.items.length === chunkItems) ||
+							(entry.kind !== "event" && chunk.recordItems === chunkRecordItems));
 				if (full) {
 					yield* flush();
 				}
@@ -227,6 +237,7 @@ export default defineActivity({
 					records++;
 				} else {
 					chunk.items.push(recordItem(entry, records));
+					chunk.recordItems++;
 					records++;
 				}
 			}

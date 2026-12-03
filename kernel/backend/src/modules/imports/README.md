@@ -25,8 +25,9 @@ events share one commit. Each document key in a reference field is named as `{ r
 (`mapReferences`). The scripts read those entries a page at a
 time and emit generic chunks: a failure per refused record, an item per entity, whose key becomes
 its run key, an item per relationship, naming its entities and declaring its own key as run keys,
-and the events of consecutive event records in shared items. A page's chunks are captured together
-and applied in order. Only a plugin source's apply results carry the confirmations of its attributed
+and the events of consecutive event records in shared items. Entities and relationships commit one
+by one, so a chunk holds at most 50 of them and the run's progress and cancellation advance in steps
+of that size. A page's chunks are captured together and applied in order. Only a plugin source's apply results carry the confirmations of its attributed
 events. A record whose dependency failed names
 a run key no item committed, so it fails with `input-transformation-failed`. A kernel source's items
 name the owner of the definitions they write, so they write only to definitions already available
