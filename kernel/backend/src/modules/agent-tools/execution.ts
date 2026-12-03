@@ -35,7 +35,7 @@ import { type DeferredCompletion, DeferredCompletions } from "#platform/jobs/com
 import { MessageRegistry } from "#platform/messages";
 import { truncateJsonResult } from "#platform/tool-result";
 import { TransientValues } from "#platform/transient-values";
-import { awaitCompletion } from "#platform/workflow/await-job";
+import { awaitCompletionWithin, CompletionExpired } from "#platform/workflow/await-job";
 import { settledNotificationStatement } from "#platform/workflow/execution-notifications";
 import { makeActivity } from "#platform/workflow/scope";
 
@@ -77,6 +77,9 @@ export const pendingWriteKey = (executionId: string) => `agent-write/${execution
 /** The error a declined write's deferred completes with; any other error refuses the write with it. */
 export const declinedWrite = "declined";
 
+/** How long a write waits for its caller's decision before it is declined. */
+const WRITE_CONFIRMATION_EXPIRY = "24 hours";
+
 /** The deferred an execution awaits for the decision on its write at `index`. */
 export const agentWriteDecision = (executionId: string, index: number): DeferredCompletion => ({
 	executionId,
@@ -91,6 +94,11 @@ export const agentWriteDecision = (executionId: string, index: number): Deferred
 export class AgentWriteApprovals extends Context.Service<
 	AgentWriteApprovals,
 	{
+		/** Declines the write at `index` for its user, as the user's own decline would, unless it is decided. */
+		readonly expire: (
+			owner: { readonly userId: UserId; readonly turnId: string; readonly callId: string },
+			index: number,
+		) => Effect.Effect<void>;
 		readonly settle: (
 			owner: { readonly userId: UserId; readonly turnId: string; readonly callId: string },
 			index: number,
@@ -207,13 +215,16 @@ export const AgentCapabilityCallsLive = Layer.effect(
 							),
 						),
 					});
-					const refuse = (result: Effect.Effect<WorkflowDurableResult>) =>
+					const refuse = (
+						result: Effect.Effect<WorkflowDurableResult>,
+						before: Effect.Effect<void> = Effect.void,
+					) =>
 						makeActivity({
 							name: `agent-capability-${index}`,
 							success: workflowDurableResultSchema,
-							execute: Effect.andThen(
-								owner === null ? Effect.void : settle({ declined: true }),
-								result,
+							execute: before.pipe(
+								Effect.andThen(owner === null ? Effect.void : settle({ declined: true })),
+								Effect.andThen(result),
 							),
 						});
 					const decline = (reason: Message) => refuse(failure(badRequest(reason)));
@@ -230,42 +241,54 @@ export const AgentCapabilityCallsLive = Layer.effect(
 							transient.remove(pendingWriteKey(executionId)).pipe(Effect.ignore),
 						);
 					}
-					const refusal = yield* awaitCompletion(`write-${index}`, (completes) =>
-						(owner === null
-							? session.transaction(
-									Effect.gen(function* () {
-										yield* transient.set(
-											pendingWriteKey(executionId),
-											yield* Schema.encodeEffect(PendingWriteJson)(pending),
-										);
-										yield* session.run((db) =>
-											db.execute(
-												settledNotificationStatement({
-													executionId,
-													workflowName: ScriptExecutionWorkflow._tag,
-												}),
-											),
-										);
-									}),
-								)
-							: Effect.gen(function* () {
-									const decision = yield* approvals.request(owner, pending);
-									if (decision !== null) {
-										yield* session.transaction(
-											completions.complete(
-												completes,
-												decision === "approve" ? null : declinedWrite,
-											),
-										);
-									}
-								})
-						).pipe(Effect.orDie),
+					const refusal = yield* awaitCompletionWithin(
+						`write-${index}`,
+						WRITE_CONFIRMATION_EXPIRY,
+						(completes) =>
+							(owner === null
+								? session.transaction(
+										Effect.gen(function* () {
+											yield* transient.set(
+												pendingWriteKey(executionId),
+												yield* Schema.encodeEffect(PendingWriteJson)(pending),
+											);
+											yield* session.run((db) =>
+												db.execute(
+													settledNotificationStatement({
+														executionId,
+														workflowName: ScriptExecutionWorkflow._tag,
+													}),
+												),
+											);
+										}),
+									)
+								: Effect.gen(function* () {
+										const decision = yield* approvals.request(owner, pending);
+										if (decision !== null) {
+											yield* session.transaction(
+												completions.complete(
+													completes,
+													decision === "approve" ? null : declinedWrite,
+												),
+											);
+										}
+									})
+							).pipe(Effect.orDie),
 					).pipe(
 						Effect.as(null),
 						Effect.catch((error) => Effect.succeed(error)),
 					);
 					if (refusal === null) {
 						return yield* invoke;
+					}
+					// An unanswered write is declined as its caller's decline would decline it.
+					if (refusal instanceof CompletionExpired) {
+						return yield* refuse(
+							failure(badRequest(changeDeclined)),
+							owner === null
+								? transient.remove(pendingWriteKey(executionId)).pipe(Effect.orDie)
+								: approvals.expire(owner, index),
+						);
 					}
 					return yield* refusal === declinedWrite
 						? decline(changeDeclined)

@@ -28,6 +28,7 @@ implementing phase may adjust only to fit existing naming, not to change the sha
    rest of the document imports. (User decision, 3 Dec.)
 8. Background runs that have waited 30 s take the next free sandbox slot, ahead of interactive
    waiters. (User decision, 3 Dec.)
+9. Unanswered write confirmations are declined after 24 hours. (User decision, 3 Dec.)
 
 ## End state
 

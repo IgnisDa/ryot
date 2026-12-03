@@ -582,6 +582,33 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		);
 		return null;
 	});
+	/** Declines an undecided write of a turn still waiting on it, as the user's decline does. */
+	const expireWrite = Effect.fn("AssistantTurnRuntime.expireWrite")(function* (
+		owner: { readonly userId: UserId; readonly turnId: string; readonly callId: string },
+		index: number,
+	) {
+		const payload = { userId: owner.userId, turnId: owner.turnId };
+		const state = yield* load(payload);
+		const child = state.calls.find((candidate) => candidate.id === writeId(owner.callId, index));
+		if (terminalStatuses.has(state.turn.status) || child === undefined || child.decision !== null) {
+			return;
+		}
+		yield* write(
+			owner.userId,
+			repository
+				.decide(owner.userId, {
+					decision: "decline",
+					toolCallId: child.id,
+					turnId: owner.turnId,
+					expectedRevision: child.revision,
+					conversationId: state.turn.conversationId,
+				})
+				.pipe(
+					Effect.andThen(load(payload)),
+					Effect.map(({ turn }) => turn),
+				),
+		);
+	});
 	/** Stores a decided write's outcome on its capability call, once. */
 	const settleWrite = Effect.fn("AssistantTurnRuntime.settleWrite")(function* (
 		owner: { readonly userId: UserId; readonly turnId: string; readonly callId: string },
@@ -787,6 +814,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		isActive,
 		recordRound,
 		settleWrite,
+		expireWrite,
 		requestWrite,
 		recordExecution,
 	};

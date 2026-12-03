@@ -49,6 +49,7 @@ export const AssistantWriteApprovalsLive = Layer.effect(
 	AgentWriteApprovals,
 	Effect.map(AssistantTurnRuntime, (runtime) =>
 		AgentWriteApprovals.of({
+			expire: (owner, index) => runtime.expireWrite(owner, index).pipe(Effect.orDie),
 			request: (owner, write) => runtime.requestWrite(owner, write).pipe(Effect.orDie),
 			settle: (owner, index, outcome) =>
 				runtime.settleWrite(owner, index, outcome).pipe(Effect.orDie),

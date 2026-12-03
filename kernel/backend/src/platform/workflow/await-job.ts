@@ -1,6 +1,6 @@
 import { unknownToMessage } from "@ryot-app/contract/errors";
-import { Effect, Option, Schema } from "effect";
-import { DurableDeferred } from "effect/workflow";
+import { Duration, Effect, Option, Schema } from "effect";
+import { DurableClock, DurableDeferred } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { DatabaseSession } from "#platform/db/session";
@@ -21,18 +21,19 @@ type AwaitJobOptions<E = never, R = never> = Omit<EnqueueOptions, "id" | "key" |
 	readonly admit?: Effect.Effect<void, E, R>;
 };
 
+/** The work did not settle before the wait's durable deadline. */
+export class CompletionExpired extends Schema.TaggedError<
+	CompletionExpired,
+	{ readonly brand: unique symbol }
+>()("CompletionExpired", {}) {}
+
 /** The awaited job failed its last attempt, or could not be queued. */
 export class JobFailed extends Schema.TaggedError<JobFailed, { readonly brand: unique symbol }>()(
 	"JobFailed",
 	{ message: Schema.String },
 ) {}
 
-/**
- * Suspends the workflow until settled work completes the named durable deferred. `register` runs only
- * while the deferred is unrecorded, so a body that runs again after the completion registers nothing; it
- * hands the work the target to complete in the transaction that settles it.
- */
-export const awaitCompletion = Effect.fnUntraced(function* <E, R>(
+const registerCompletion = Effect.fnUntraced(function* <E, R>(
 	name: string,
 	register: (target: DeferredCompletion) => Effect.Effect<void, E, R>,
 ) {
@@ -48,8 +49,44 @@ export const awaitCompletion = Effect.fnUntraced(function* <E, R>(
 			workflowName: instance.workflow._tag,
 		});
 	}
-	return yield* DurableDeferred.await(deferred);
+	return deferred;
 });
+
+/**
+ * Suspends the workflow until settled work completes the named durable deferred. `register` runs only
+ * while the deferred is unrecorded, so a body that runs again after the completion registers nothing; it
+ * hands the work the target to complete in the transaction that settles it.
+ */
+export const awaitCompletion = <E, R>(
+	name: string,
+	register: (target: DeferredCompletion) => Effect.Effect<void, E, R>,
+) => Effect.flatMap(registerCompletion(name, register), DurableDeferred.await);
+
+/**
+ * `awaitCompletion` with a durable clock, armed at the first wait, that fails the wait with
+ * `CompletionExpired` if the deferred is still unrecorded when it fires. The race's outcome is recorded,
+ * so a completion after it changes nothing.
+ */
+export const awaitCompletionWithin = <E, R>(
+	name: string,
+	expiresAfter: Duration.Input,
+	register: (target: DeferredCompletion) => Effect.Effect<void, E, R>,
+) =>
+	Effect.flatMap(registerCompletion(name, register), (deferred) =>
+		DurableDeferred.raceAll({
+			name: deferred.name,
+			success: Schema.Void,
+			error: Schema.Union([Schema.String, CompletionExpired]),
+			effects: [
+				DurableDeferred.await(deferred),
+				DurableClock.sleep({
+					name: deferred.name,
+					duration: expiresAfter,
+					inMemoryThreshold: Duration.zero,
+				}).pipe(Effect.andThen(Effect.fail(new CompletionExpired()))),
+			],
+		}),
+	);
 
 /** Queues a job and suspends the workflow until the job settles for good. */
 export const awaitJob = Effect.fnUntraced(function* <

@@ -62,6 +62,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { DeferredCompletions } from "#platform/jobs/completion";
 import { TransientValues } from "#platform/transient-values";
+import { CompletionExpired } from "#platform/workflow/await-job";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer, makeWorkflowActivityEngine } from "#testing/effect";
@@ -236,7 +237,7 @@ const servicesLayer = Layer.unwrap(
 
 const executionInstance = WorkflowInstance.initial(ScriptExecutionWorkflow, "execution");
 /** How the next awaited write decision of an execution settles: approved, or refused with this error. */
-let refusal: null | string = null;
+let refusal: null | string | CompletionExpired = null;
 
 const executionLayer = Layer.mergeAll(
 	AgentCapabilityCallsLive,
@@ -258,6 +259,8 @@ const executionLayer = Layer.mergeAll(
 				Effect.map(Recorded, (recorded) =>
 					AgentWriteApprovals.of({
 						request: () => Effect.die("unused"),
+						expire: (_owner, index) =>
+							Ref.update(recorded, (all) => [...all, { index, expired: true }]),
 						settle: (_owner, index, outcome) =>
 							Ref.update(recorded, (all) => [...all, { index, settled: outcome }]),
 					}),
@@ -683,6 +686,15 @@ layer(registryLayer)("agent tools", (test) => {
 					index: 2,
 					settled: { declined: true },
 				});
+				expect(yield* Ref.get(yield* Recorded)).not.toContainEqual({ index: 2, expired: true });
+
+				yield* Ref.set(yield* Recorded, []);
+				refusal = new CompletionExpired();
+				const expired = yield* execute(calls, writes);
+				expect(expired[2]).toEqual({ error: "The user declined this change." });
+				const recordedExpiry = yield* Ref.get(yield* Recorded);
+				expect(recordedExpiry).toContainEqual({ index: 2, expired: true });
+				expect(recordedExpiry).toContainEqual({ index: 2, settled: { declined: true } });
 			}),
 		testTimeout,
 	);
