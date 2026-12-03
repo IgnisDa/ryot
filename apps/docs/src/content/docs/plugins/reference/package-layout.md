@@ -84,12 +84,12 @@ see [Configuration schema](/plugins/reference/data-contracts#environment-variabl
 
 ## Source roots
 
-| Root        | Archive output                             | Owner and allowed dependencies                                                       |
-| ----------- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `manifest/` | None                                       | Manifest and declarations imported directly by the server or kernel client           |
-| `backend/`  | Compiled JavaScript                        | Sandbox entrypoints and libraries; may import siblings and `shared/`                 |
-| `client/`   | Emitted client assets                      | Optional client source; uses client SDK/UI SDK and may import siblings and `shared/` |
-| `shared/`   | Bundled when reachable into scripts/assets | Environment-neutral `.ts`; may import shared siblings and plugin-kit neutral shims   |
+| Root        | Archive output                             | Owner and allowed dependencies                                                         |
+| ----------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `manifest/` | None                                       | Manifest and declarations imported directly by the server or kernel client             |
+| `backend/`  | Compiled JavaScript                        | Sandbox entrypoints and libraries; may import siblings and `shared/`                   |
+| `client/`   | Emitted client assets                      | Optional client source; uses plugin kit, client SDK and UI SDK, siblings and `shared/` |
+| `shared/`   | Bundled when reachable into scripts/assets | Environment-neutral `.ts`; may import shared siblings and plugin-kit entry points      |
 
 `shared/messages/<locale>.json` holds the plugin's message catalogs; see
 [Messages](/plugins/reference/messages).
@@ -309,8 +309,8 @@ module-level constants, its input and output schemas and an Effect-returning `ru
 
 ```ts title="backend/operations/exercise-note-delete.sandbox.ts"
 import { deleteEventChange } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { EventId } from "@ryot-app/plugin-kit/schema";
 
 import { ExerciseNoteDeleteInput, ExerciseNoteOutput } from "../../shared/exercise-note-operations";
@@ -379,29 +379,40 @@ Activities and workflows are covered in
   tagged failures for expected plugin errors; host capability calls contribute `SandboxHostError` to
   that type.
 - Workflow body failures become failed replay envelopes.
-- Import `Effect` from `@ryot-app/plugin-backend-sdk/effect` in ordinary backend scripts, and from the
-  restricted `@ryot-app/plugin-backend-sdk/workflow` surface in workflows.
-- The shared `@ryot-app/plugin-kit/effect` shim stays environment-neutral and does not export
-  `Effect`.
+- Import Effect modules from `@ryot-app/plugin-kit/effect`. Workflows take the deterministic
+  `Effect` from `@ryot-app/plugin-backend-sdk/workflow` instead: workflow code cannot import
+  `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-app/plugin-kit/effect`, nor the module
+  as a namespace or wildcard re-export.
+
+## Import paths
+
+Each plugin-facing symbol has exactly one import path:
+
+- `@ryot-app/plugin-kit/*` holds environment-neutral code: Effect, RyotQL builders and recipes,
+  schemas and brands, messages, and the manifest helpers.
+- `@ryot-app/plugin-backend-sdk/*` holds backend-only code, `@ryot-app/plugin-client-sdk/*`
+  client-only code, and `@ryot-app/plugin-ui-sdk/*` components.
+- Plugin sources never import `@ryot-app/contract`, `@ryot-app/ryotql`, `@ryot-app/ryotql-recipes`
+  or `effect`; the repository's lint configuration refuses them in `manifest/`, `backend/`,
+  `client/` and `shared/`.
 
 ## Shared sources
 
 `shared/**` accepts `.ts`, not `.tsx`. Relative imports stay inside `shared/`, and the only bare
-imports allowed are the neutral plugin-kit shims:
+imports allowed are these plugin-kit entry points:
 
 | Module                             | Exports                                                                                                                     |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `@ryot-app/plugin-kit/compression` | `deflateSync`, `inflateSync`                                                                                                |
-| `@ryot-app/plugin-kit/effect`      | `DateTime`, `Option`, `Result`, `Schema`, `SchemaGetter` (not `Effect`)                                                     |
+| `@ryot-app/plugin-kit/effect`      | `Effect`, `Schema`, `Option`, `Result`, `DateTime`, `Array` and the other Effect modules                                    |
 | `@ryot-app/plugin-kit/ryotql`      | Query builders and recipe helpers, not application recipes; see [Recipe helpers](/plugins/reference/queries#recipe-helpers) |
 | `@ryot-app/plugin-kit/languages`   | Language catalog helpers; see [Languages](/plugins/reference/messages#languages)                                            |
 | `@ryot-app/plugin-kit/messages`    | `Message`, `LocalMessage`, `DisplayText`, `isMessage`, `isCalendarDate` and builder types                                   |
-| `@ryot-app/plugin-kit/schema`      | Shared schemas and brands, `roundHalfUp`, `jsonValueEquals`, review and reporting helpers                                   |
+| `@ryot-app/plugin-kit/schema`      | Shared schemas and brands, `JsonValue`, `strictStruct`, `roundHalfUp`, review and reporting helpers                         |
 
 - The plugin client and backend compilers enforce the same rule, and reject client-only or
   backend-only SDK imports.
 - Backend compilation reuses runtime modules to avoid duplicate bundles.
-- Compiled client code can use the reporting exports from `@ryot-app/plugin-client-sdk/plugin`.
 
 :::caution[Unreachable files are not checked]
 Only sources reachable from a declared client or sandbox entry are checked. A plugin with no client

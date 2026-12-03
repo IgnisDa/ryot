@@ -129,7 +129,7 @@ recipe its backend or client runs inline, is a `PluginRyotQLDocument`.
 - Inline documents are stamped where they enter the kernel: by the sandbox host with the run's
   plugin, and by the kernel client bridge with the requesting document's plugin.
 - Shared recipe factories that accept parameter schemas constrain them with `AuthoredAppSchema`
-  (from `@ryot-app/plugin-kit/schema` or `@ryot-app/plugin-client-sdk/ryotql`).
+  (from `@ryot-app/plugin-kit/schema`).
 - Tests that bind or execute a plugin document directly stamp it first with `stampRyotQLDocument`.
 
 ## Entity schema contracts

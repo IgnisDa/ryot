@@ -12,12 +12,12 @@ the declarations that do not have their own page.
 
 ## Authoring the manifest
 
-`@ryot-app/contract/modules/plugins/manifest` owns the plugin authoring schemas and types. Wrap the
+`@ryot-app/plugin-kit/manifest` exports the plugin authoring schemas and types. Wrap the
 manifest in `definePlugin`, which preserves literal types while validating the strict authored
 manifest, and default-export it from the module named by `package.json` `exports["."].default`.
 
 ```ts title="manifest/plugin.ts"
-import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/contract/modules/plugins/manifest";
+import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/plugin-kit/manifest";
 
 export default definePlugin({
   metadata: {

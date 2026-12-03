@@ -47,8 +47,8 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
 
    ```ts title="backend/operations/water-plant.sandbox.ts"
    import { createEventChange, existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-   import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
    import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+   import { Effect } from "@ryot-app/plugin-kit/effect";
    import { EntityId } from "@ryot-app/plugin-kit/schema";
 
    import { WaterPlantInput, WaterPlantOutput } from "../../shared/water-plant";
@@ -88,7 +88,7 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
    package's manifest from its definition:
 
    ```ts title="manifest/plugin.ts" ins={9-15}
-   import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/contract/modules/plugins/manifest";
+   import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/plugin-kit/manifest";
 
    import { catalogMessage } from "../shared/messages.generated";
    import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";

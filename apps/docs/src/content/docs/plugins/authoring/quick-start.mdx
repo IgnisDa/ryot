@@ -71,7 +71,7 @@ A plugin is an ordinary package in a folder of its own. When you are done, yours
 3. Install the plugin SDK and the `ryot` command-line tool:
 
    ```sh
-   bun add @ryot-app/contract @ryot-app/plugin-client-sdk @ryot-app/plugin-kit @ryot-app/plugin-ui-sdk
+   bun add @ryot-app/plugin-client-sdk @ryot-app/plugin-kit @ryot-app/plugin-ui-sdk
    bun add --dev @ryot-app/cli
    ```
 
@@ -148,7 +148,7 @@ The manifest is the plugin's description: its name, the kinds of items it adds a
 Sections the plugin does not use are still listed, as empty arrays.
 
 ```ts title="manifest/plugin.ts"
-import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/contract/modules/plugins/manifest";
+import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/plugin-kit/manifest";
 
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -232,8 +232,7 @@ First, a **recipe**: a typed query that reads your plants. Queries are written i
 query language, with TypeScript helpers:
 
 ```ts title="client/plants-recipe.ts"
-import { Result, Schema } from "@ryot-app/plugin-client-sdk/effect";
-import type { PluginIdentityReference } from "@ryot-app/plugin-client-sdk/plugin";
+import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 import {
   ascending,
   column,
@@ -243,7 +242,8 @@ import {
   selectedField,
   selectedRows,
   table,
-} from "@ryot-app/plugin-client-sdk/ryotql";
+} from "@ryot-app/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 export const plantsRecipe = (plugin: PluginIdentityReference) => {
   const plant = table("entity", "plant");

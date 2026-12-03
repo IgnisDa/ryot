@@ -181,7 +181,7 @@ IDs to new ones.
   events as the kernel does (ISO UTC timestamps). Use them in a static recipe with the subject list
   and bounds as parameters. A read over several subjects also selects
   `foldEventSubjectSelection(event, folds)`, and `foldSubjectRows(subjectEntityIds, rows)` from
-  `@ryot-app/plugin-backend-sdk/ryotql` groups its rows under each subject they belong to.
+  the same module groups its rows under each subject they belong to.
 - Do not page one query over every subject: each page would scan every subject's events again. Count
   each replaying subject's events in one query, then pass the counts to `readFoldSubjects` from
   `@ryot-app/plugin-backend-sdk/folds`. It reads together the subjects whose rows share a page, and
@@ -363,7 +363,7 @@ Runtime pinning, checkpoint persistence and private call recovery are described 
 
 ### Executable references
 
-Create executable references with `defineScriptReference` and `defineWorkflowReference` from
+Create executable references with `defineOperationReference` and `defineWorkflowReference` from
 `@ryot-app/plugin-backend-sdk/workflow`.
 
 - `defineExecutableAlternatives({ id, stage, references })` and `selectExecutable(alternatives, key)`

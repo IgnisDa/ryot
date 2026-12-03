@@ -1,6 +1,7 @@
 # Sandbox SDK
 
-Use `@ryot-app/plugin-backend-sdk/effect` for Effect and Schema in ordinary sandbox entrypoints. Each
+This package exports only backend-only code; Effect, Schema, RyotQL, recipes and other
+environment-neutral code come from `@ryot-app/plugin-kit`. Each
 sandbox entrypoint's default export is one definition: `defineOperation` (`/operation`),
 `defineWorkflow` (`/workflow`), `defineAutomation` or `defineAutomationPolicy` (`/automation`),
 `defineProvider` (`/provider`), or `defineFold` (`/folds`). Every definition declares its `slug` and
@@ -15,7 +16,7 @@ values (for example, tagged errors), and map external-library failures where the
 continue to fail with `SandboxHostError`; composing them into `run` includes that error in its
 inferred failure union. No plugin-wide error schema is required.
 
-`executeRyotqlRecipe(executeRyotql, recipe, arguments, options?)` takes the host execution function
+`executeRyotqlRecipe(executeRyotql, recipe, arguments, options?)` from `core` takes the host execution function
 and sends it a `PluginExecutionRequest`; the host stamps inline parameter text with the run's
 plugin namespace.
 Options carry request filter, sort, and pages; selected recipes include their named query. Server
@@ -27,12 +28,14 @@ with `PaginationError` when a continuing page does not advance. `executionStarte
 answers the run's start instant and fails with `ExecutionMetadataError` when the metadata lacks one. `runSandboxTestScript` infers the
 script's failure channel rather than erasing it in tests.
 
-Workflows use the restricted Effect and Schema exports from `@ryot-app/plugin-backend-sdk/workflow`.
+Workflows use the deterministic `Effect` from `@ryot-app/plugin-backend-sdk/workflow` and may not
+import `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-app/plugin-kit/effect`.
 `defineWorkflow` accepts an optional checkpoint schema and calls `run(input, step, checkpoint, execution)`.
 The checkpoint is `null` initially. `step.save(state)` ends the current bounded step; the next step
 receives the saved state. Return a value to finish. Bounded workflows can omit the checkpoint schema.
 Use `step.activity` to call an operation and `step.child` to call a workflow, both through typed
-references. There is no workflow sleep API.
+references from `defineOperationReference({ operationSlug, input, output })` and
+`defineWorkflowReference({ workflowSlug, input, output })`. There is no workflow sleep API.
 
 `defineOperation` takes a `run` that returns `{ output, changes? }`. With `public` (`title`,
 `description`, `hints`, `auth`, `demoAccess`, optional `entitlement`) clients and the assistant can
@@ -43,9 +46,6 @@ The runtime retains a private call journal only for the unfinished step, then at
 checkpoint and discards completed step receipts. Calls within that step must remain deterministic.
 Body failures retain their boundary reason and external delivery ambiguity; checkpoints do not make
 an uncertain external action safe to retry. See the [authoring reference](../../apps/docs/src/content/docs/plugins/reference/execution.md#checkpoint-workflows).
-
-Shared plugin sources use the environment-neutral `@ryot-app/plugin-kit/effect` shim. It does not
-export `Effect`; import the sandbox Effect surface in backend-only sources.
 
 ## CSV imports
 
@@ -151,7 +151,7 @@ subject IDs and the decoded subjects that replay, and its result reaches every h
 `readFoldSubjects` reads the rows of several subjects given how many each has: subjects whose rows
 share a page together, and any other alone, so that no page scans another page's rows.
 `foldChangeImages` splits a change list.
-`foldSubjectEventPredicate` and `foldEventImageSelection` from `ryotql` read the events of a list of
+`foldSubjectEventPredicate` and `foldEventImageSelection` from `@ryot-app/plugin-kit/ryotql` read the events of a list of
 subjects as the kernel routes them; `foldEventSubjectSelection` adds the subjects each event belongs
 to and `foldSubjectRows` groups the rows by subject. See
 [folds](../../kernel/backend/src/modules/derived-values/README.md).

@@ -29,8 +29,8 @@ does. This test checks the `water-plant` operation from [Backend code](/plugins/
 ```ts title="backend/operations/water-plant.test.ts"
 import { expect, test } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import waterPlant, { manifest } from "./water-plant.sandbox";
 

@@ -49,7 +49,7 @@ export const declaredQueries = {
 
 ## Recipe helpers
 
-Shared recipes import their builders from `@ryot-app/plugin-kit/ryotql`. The shim exports query
+Shared recipes import their builders from `@ryot-app/plugin-kit/ryotql`. It exports query
 builders and helpers, not application recipes.
 
 | Helper                                                                              | Purpose                                                                                                                                                                                                                                                                                |

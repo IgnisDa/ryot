@@ -9,8 +9,9 @@ Use an entry such as `client/page.tsx` exporting a React component as default, w
 props. The host mounts it with the SDK providers; do not call bootstrap or create a React root.
 Keep source files under `client/**` and environment-neutral helpers under `shared/**`.
 Only the supported author imports listed below are available; package exports alone do not grant
-compiler access. Use `@ryot-app/plugin-client-sdk/effect` for Effect and Schema. Shared files may
-import only neutral `@ryot-app/plugin-kit/*` entries listed below, and relative shared files.
+compiler access. Use `@ryot-app/plugin-kit/effect` for Effect and Schema and the other
+`@ryot-app/plugin-kit/*` entries listed below for environment-neutral code. Shared files may import
+only those entries and relative shared files.
 Plugin component imports require a declared dependency and the public
 `@ryot-app/plugins/<dependency-alias>/<export>` path; discover real exports before using them.
 
@@ -48,9 +49,9 @@ This component expects a declared query named `summary` whose aggregate output s
 `total` (for example a count aggregate). Keep its decoder beside its query recipe.
 
 ```tsx
-import { Schema } from "@ryot-app/plugin-client-sdk/effect";
 import { useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
 import { createRyotQuery, useDisplayText, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { countUnit, MetricGrid, QueryStatus } from "@ryot-app/plugin-ui-sdk";
 
 const SummaryResponse = Schema.Struct({
