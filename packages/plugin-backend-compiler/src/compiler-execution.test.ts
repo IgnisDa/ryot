@@ -35,8 +35,8 @@ it.layer(compilerPlatformLayer)("execution dependency analysis", (test) => {
 		({ message, statement, unrestricted }) =>
 			Effect.gen(function* () {
 				const entry = `
-import { defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/${unrestricted ? "effect" : "workflow"}";
+import { defineWorkflow${unrestricted ? "" : ", Effect"} } from "@ryot-app/plugin-backend-sdk/workflow";
+import { ${unrestricted ? "Effect, " : ""}Schema } from "@ryot-app/plugin-kit/effect";
 export default defineWorkflow({
   slug: "parity",
   name: "Parity", input: Schema.Struct({}), output: Schema.Null,
@@ -162,6 +162,7 @@ export default defineWorkflow({ slug: "pure-workflow", name: "Pure workflow", in
 import { Effect } from "@ryot-app/plugin-kit/effect";
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { AutomationPolicyResult } from "@ryot-app/plugin-backend-sdk/automation";
 
 const allowed: AutomationPolicyResult = { action: "allow" };
 export const helpers = {

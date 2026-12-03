@@ -170,11 +170,6 @@ import { normalize } from "./utility";
 
 export default normalize(" text ");
 `,
-						"type-only.sandbox.ts": `
-
-type ArtifactEffect = typeof readArtifact;
-export const unusedType: ArtifactEffect | undefined = undefined;
-`,
 						"artifact-range.sandbox.ts": `
 import { readArtifactRange as loadArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
 
@@ -189,6 +184,12 @@ export default loadNamedArtifact("input.json");
 import { writeScratchChunks as writeChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
 
 export default writeChunks([{ name: "output.json", contents: "{}" }]);
+`,
+						"type-only.sandbox.ts": `
+import type { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
+
+type ArtifactEffect = typeof readArtifact;
+export const unusedType: ArtifactEffect | undefined = undefined;
 `,
 						"artifact.sandbox.ts": `
 import { Effect } from "@ryot-app/plugin-kit/effect";
@@ -1054,10 +1055,6 @@ export default initialized;
 				];
 				const results = yield* withProject(
 					{
-						"type-import.sandbox.ts": `
-
-export default (_effect: InitializationEffect) => null;
-`,
 						"async-default-initializer.sandbox.ts": `
 export default await Promise.resolve("ready");
 `,
@@ -1071,20 +1068,26 @@ import "./effect-side-effect-module";
 
 export default () => null;
 `,
-						"type-only-sdk-facts.sandbox.ts": `
-
-type ArtifactEffect = typeof readArtifact;
-export default (_effect: ArtifactEffect) => null;
-`,
 						"ordinary-default-initializer.sandbox.ts": `
 import initialized from "./ordinary-default-module";
 
 export default () => initialized;
 `,
+						"type-import.sandbox.ts": `
+import type { InitializationEffect } from "./effect-side-effect-module";
+
+export default (_effect: InitializationEffect) => null;
+`,
 						"named-type-import.sandbox.ts": `
 import { type InitializationEffect } from "./effect-side-effect-module";
 
 export default (_effect: InitializationEffect) => null;
+`,
+						"type-only-sdk-facts.sandbox.ts": `
+import type { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
+
+type ArtifactEffect = typeof readArtifact;
+export default (_effect: ArtifactEffect) => null;
 `,
 						"ordinary-default-module.ts": `
 import { Effect } from "@ryot-app/plugin-kit/effect";

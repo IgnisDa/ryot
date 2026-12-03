@@ -1,10 +1,10 @@
 export { staticChoices } from "./choices";
 export { jsonValueEquals } from "@ryot-app/ts-utils/json";
 export { strictStruct } from "@ryot-app/contract/schema/utils";
-export { RatingScale } from "@ryot-app/contract/modules/events/rating-scale";
 export { roundHalfUp } from "@ryot-app/contract/schema/numeric-normalization";
 export { JsonValue, type JsonPrimitive } from "@ryot-app/contract/schema/json";
 export { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "./submission";
+export type { RatingScale } from "@ryot-app/contract/modules/events/rating-scale";
 export { DataRecordEntry } from "@ryot-app/contract/modules/data-records/records";
 export type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
 export { isEntitled, type Entitlement } from "@ryot-app/contract/schema/entitlement";

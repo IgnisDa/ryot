@@ -14,12 +14,13 @@ import { NodeBuilderFlags, SignatureKind, SymbolFlags, type Type } from "typescr
 
 import {
 	CLIENT_DEPENDENCY_SPECIFIERS,
+	isKernelClientModule,
 	resolveClientPluginCompilerDependencies,
 } from "./dependencies";
 import { clientTypeScriptProject } from "./semantic-check";
 
 const sdkPackage = (specifier: string) =>
-	["@ryot-app/plugin-client-sdk", "@ryot-app/plugin-ui-sdk"].some(
+	["@ryot-app/plugin-kit", "@ryot-app/plugin-client-sdk", "@ryot-app/plugin-ui-sdk"].some(
 		(name) => specifier === name || specifier.startsWith(`${name}/`),
 	);
 
@@ -185,7 +186,10 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 				"Only the supported import list grants author import access; referenced implementation types do not grant additional imports. Inherited platform props use their standard React types. Read an import's topic for its signatures.",
 				...guidance,
 				"## Supported author imports",
-				sortBy(CLIENT_DEPENDENCY_SPECIFIERS, (specifier) => specifier)
+				sortBy(
+					CLIENT_DEPENDENCY_SPECIFIERS.filter((specifier) => !isKernelClientModule(specifier)),
+					(specifier) => specifier,
+				)
 					.map((specifier) => `- ${specifier}`)
 					.join("\n"),
 			].join("\n\n") + "\n",

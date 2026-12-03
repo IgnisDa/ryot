@@ -74,8 +74,8 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 				).toEqual({
 					"alias.sandbox.ts": ["@ryot-app/plugin-kit/effect", "effect"],
 					"forms.sandbox.ts": [
-						"@ryot-app/plugin-kit/effect",
 						"@ryot-app/plugin-backend-sdk/fflate",
+						"@ryot-app/plugin-kit/effect",
 						"effect",
 					],
 				});

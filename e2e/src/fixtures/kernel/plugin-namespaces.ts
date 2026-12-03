@@ -458,6 +458,7 @@ export default defineAutomation({ name: "Whiskey formatter", slug: "formatter", 
 const clientRecipeSource = `
 import { Schema, Result } from "@ryot-app/plugin-kit/effect";
 import { and, ascending, column, defineRecipe, eq, literal, pluginId, selectedField, selectedRows, table } from "@ryot-app/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 const entity = table("entity", "contributorBottle");
 export const contributorBottlesRecipe = (reference: PluginIdentityReference) => defineRecipe({
   map: ({ bottles }) => Result.succeed(bottles.items.map(({ name }) => name)),

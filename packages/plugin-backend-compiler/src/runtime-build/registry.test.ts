@@ -86,12 +86,12 @@ export default defineOperation({ slug: "plain", name: "Plain", input: Schema.Str
 				).toEqual([
 					[
 						"csv.sandbox.ts",
-						["@ryot-app/plugin-kit/effect", "@ryot-app/plugin-backend-sdk/papaparse", "effect"],
+						["@ryot-app/plugin-backend-sdk/papaparse", "@ryot-app/plugin-kit/effect", "effect"],
 					],
 					["plain.sandbox.ts", ["@ryot-app/plugin-kit/effect", "effect"]],
 					[
 						"rich.sandbox.ts",
-						["@ryot-app/plugin-kit/effect", "@ryot-app/plugin-backend-sdk/markdown", "effect"],
+						["@ryot-app/plugin-backend-sdk/markdown", "@ryot-app/plugin-kit/effect", "effect"],
 					],
 				]);
 				for (const { compiled: module } of compiled) {

@@ -375,8 +375,8 @@ export default {
         "filesystem",
         &["artifact-read"],
         &[
-            "@ryot-app/plugin-kit/effect",
             "@ryot-app/plugin-backend-sdk/filesystem",
+            "@ryot-app/plugin-kit/effect",
         ],
     );
     let mut sidecar = support::spawn(Tier::Core, &[]);
