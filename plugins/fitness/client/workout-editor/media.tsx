@@ -1,10 +1,10 @@
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import type { Text } from "@ryot-app/plugin-client-sdk/react";
 import {
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
 	useRyotSchedule,
 } from "@ryot-app/plugin-client-sdk/react";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { Button, EmptyState, IconButton, Notice } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { useRef, useState } from "react";

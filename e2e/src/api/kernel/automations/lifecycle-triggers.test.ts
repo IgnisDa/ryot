@@ -104,7 +104,7 @@ import {
   type AutomationPolicyInput,
   type AutomationPolicyResult,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 const decide = Effect.fn(function* (automation: AutomationPolicyInput["automation"]): Effect.fn.Return<AutomationPolicyResult, Error> {
   const payload = automation.payload;
@@ -149,7 +149,7 @@ const afterSource = (input: {
 	readonly body: string;
 }) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export default defineAutomation({
   slug: ${JSON.stringify(input.slug)},

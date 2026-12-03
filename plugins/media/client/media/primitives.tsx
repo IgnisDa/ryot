@@ -1,5 +1,5 @@
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { type RyotQueryResult, type Text, useRyot } from "@ryot-app/plugin-client-sdk/react";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { Button, ProgressBar, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { MarkdownContent } from "@ryot-app/plugin-ui-sdk/markdown";

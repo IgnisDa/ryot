@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { isNeutralPluginModule, isTrustedClientModule } from "./dependencies";
+import { isKernelClientModule, isNeutralPluginModule, isTrustedClientModule } from "./dependencies";
 
 it("derives the exact trusted and neutral client import policies from the registry", () => {
 	const trusted = [
@@ -11,19 +11,11 @@ it("derives the exact trusted and neutral client import policies from the regist
 		"react/jsx-runtime",
 		"@ryot-app/plugin-client-sdk",
 		"@ryot-app/plugin-client-sdk/browser",
-		"@ryot-app/plugin-client-sdk/effect",
 		"@ryot-app/plugin-client-sdk/entity-editor",
 		"@ryot-app/plugin-client-sdk/filters",
 		"@ryot-app/plugin-client-sdk/plugin",
 		"@ryot-app/plugin-client-sdk/react",
-		"@ryot-app/plugin-client-sdk/ryotql",
 		"@ryot-app/plugin-client-sdk/screen",
-		"@ryot-app/ryotql-recipes/browse",
-		"@ryot-app/ryotql-recipes/calendar",
-		"@ryot-app/ryotql-recipes/collections",
-		"@ryot-app/ryotql-recipes/filters",
-		"@ryot-app/ryotql-recipes/publication-browse",
-		"@ryot-app/ryotql-recipes/saved-views",
 		"@ryot-app/plugin-ui-sdk",
 		"@ryot-app/plugin-ui-sdk/icon",
 		"@ryot-app/plugin-ui-sdk/markdown",
@@ -42,6 +34,15 @@ it("derives the exact trusted and neutral client import policies from the regist
 		"@ryot-app/plugin-kit/languages",
 		"@ryot-app/plugin-kit/messages",
 	];
+	const kernel = [
+		"@ryot-app/ryotql-recipes/browse",
+		"@ryot-app/ryotql-recipes/calendar",
+		"@ryot-app/ryotql-recipes/collections",
+		"@ryot-app/ryotql-recipes/filters",
+		"@ryot-app/ryotql-recipes/publication-browse",
+		"@ryot-app/ryotql-recipes/saved-views",
+		"@ryot-app/kernel-messages/message",
+	];
 	for (const specifier of trusted) {
 		expect(isTrustedClientModule(specifier)).toBe(true);
 		expect(isNeutralPluginModule(specifier)).toBe(false);
@@ -50,10 +51,16 @@ it("derives the exact trusted and neutral client import policies from the regist
 		expect(isTrustedClientModule(specifier)).toBe(false);
 		expect(isNeutralPluginModule(specifier)).toBe(true);
 	}
+	for (const specifier of kernel) {
+		expect(isTrustedClientModule(specifier)).toBe(false);
+		expect(isKernelClientModule(specifier)).toBe(true);
+	}
 	for (const specifier of [
 		"clsx/lite",
 		"@ryot-app/plugin-client-sdk/bootstrap",
 		"@ryot-app/plugin-client-sdk/unknown",
+		"@ryot-app/plugin-client-sdk/effect",
+		"@ryot-app/plugin-client-sdk/ryotql",
 		"@ryot-app/plugin-ui-sdk/unknown",
 		"@ryot-app/plugin-ui-sdk/markdown/internal",
 		"react-markdown",

@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
 
 import type { ChangeSet } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 

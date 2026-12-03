@@ -1,5 +1,5 @@
-import type { TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
 import { useDisplayText, useFormatters } from "@ryot-app/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-app/plugin-kit/schema";
 import { Card, Select } from "@ryot-app/plugin-ui-sdk";
 import { Sparkline, TimeSeriesChart } from "@ryot-app/plugin-ui-sdk/charts";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";

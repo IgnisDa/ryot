@@ -1,6 +1,6 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { movieOrShowImportRef, sourceFetchFailure } from "../../imports/source-helpers";

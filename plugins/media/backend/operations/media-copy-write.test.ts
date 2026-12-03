@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
 import { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { it } from "@voila.dev/effect-bun-test";
 

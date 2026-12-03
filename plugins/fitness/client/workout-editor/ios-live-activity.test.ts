@@ -1,8 +1,9 @@
 import { expect } from "bun:test";
 
 import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { Effect, SecureRandom } from "@ryot-app/plugin-client-sdk/effect";
-import { PluginId, type PluginIosLiveActivityRequest } from "@ryot-app/plugin-client-sdk/plugin";
+import type { PluginIosLiveActivityRequest } from "@ryot-app/plugin-client-sdk/plugin";
+import { Effect, SecureRandom } from "@ryot-app/plugin-kit/effect";
+import { PluginId } from "@ryot-app/plugin-kit/schema";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Deferred } from "effect";

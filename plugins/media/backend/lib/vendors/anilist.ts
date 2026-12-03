@@ -1,5 +1,4 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import type {
 	ProviderDetailsRelatedEntity,
@@ -7,6 +6,7 @@ import type {
 	ProviderTranslateInput,
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";

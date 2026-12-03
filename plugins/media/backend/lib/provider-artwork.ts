@@ -1,15 +1,16 @@
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import type {
 	ProviderDetailsChildEntity,
 	ProviderDetailsResult,
 	ProviderOperationRun,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord, jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { MediaImageListSchema, providerArtworkAsset } from "../../shared/media-image";
 import { toMediaSandboxError } from "./failures";
 
-const decodeProperties = Schema.decodeUnknownEffect(Schema.Record(Schema.String, jsonValueSchema));
+const decodeProperties = Schema.decodeUnknownEffect(Schema.Record(Schema.String, JsonValue));
 const decodeArtwork = Schema.decodeUnknownEffect(MediaImageListSchema);
 
 export const withProviderArtwork = <Failure>(run: ProviderOperationRun<"details", Failure>) =>

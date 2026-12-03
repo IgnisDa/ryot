@@ -1,6 +1,6 @@
-import type { PluginIdentityReference } from "@ryot-app/plugin-client-sdk/plugin";
 import { createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import type { mediaEntityParameters } from "../../shared/query-parameters";

@@ -170,6 +170,11 @@ import { normalize } from "./utility";
 
 export default normalize(" text ");
 `,
+						"type-only.sandbox.ts": `
+
+type ArtifactEffect = typeof readArtifact;
+export const unusedType: ArtifactEffect | undefined = undefined;
+`,
 						"artifact-range.sandbox.ts": `
 import { readArtifactRange as loadArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
 
@@ -185,14 +190,8 @@ import { writeScratchChunks as writeChunks } from "@ryot-app/plugin-backend-sdk/
 
 export default writeChunks([{ name: "output.json", contents: "{}" }]);
 `,
-						"type-only.sandbox.ts": `
-import type { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-
-type ArtifactEffect = typeof readArtifact;
-export const unusedType: ArtifactEffect | undefined = undefined;
-`,
 						"artifact.sandbox.ts": `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { readArtifact as loadArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 
 export default loadArtifact.pipe(Effect.as(null));
@@ -315,21 +314,8 @@ const parent = (host: Host, execution: Execution) =>
 
 export default (host: Host, execution: Execution) => parent(host, execution);
 `,
-						"workflow.sandbox.ts": `
-import { defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-
-const child = defineScriptReference({ scriptSlug: "child", input: Schema.Unknown, output: Schema.Null });
-
-export default defineWorkflow({
-  slug: "parent",
-  name: "Parent",
-  input: Schema.Struct({}),
-  output: Schema.Null,
-  run: (_input, replay) => replay.activity("child", child, {}).pipe(Effect.as(null)),
-});
-`,
 						"providers.ts": `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 
 export const usedSearch = defineProviderOperation("search", (_input, host) =>
@@ -340,9 +326,23 @@ export const unusedSearch = defineProviderOperation("search", (_input, host) =>
   host.log([{ message: "unused", level: "info" }]).pipe(Effect.as({ items: [] })),
 );
 `,
+						"workflow.sandbox.ts": `
+import { defineOperationReference, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+
+const child = defineOperationReference({ operationSlug: "child", input: Schema.Unknown, output: Schema.Null });
+
+export default defineWorkflow({
+  slug: "parent",
+  name: "Parent",
+  input: Schema.Struct({}),
+  output: Schema.Null,
+  run: (_input, replay) => replay.activity("child", child, {}).pipe(Effect.as(null)),
+});
+`,
 						"child.sandbox.ts": `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { readNamedArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 
 export default defineOperation({
@@ -358,7 +358,7 @@ export default defineOperation({
 `,
 						"shared.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export const request = (host: Pick<ScriptHost, "httpCall">) => host.httpCall("GET", "https://example.com");
 export const wrappedRequest = Effect.fn(function* (
@@ -447,12 +447,12 @@ export const helpers = {
 `,
 						"local-object.sandbox.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineScriptReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
 
-const unusedScript = defineScriptReference({
-  scriptSlug: "unused",
+const unusedScript = defineOperationReference({
+  operationSlug: "unused",
   input: Schema.Unknown,
   output: Schema.Null,
 });
@@ -471,12 +471,12 @@ export default (host: Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getOAut
 `,
 						"object-helpers.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineScriptReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
 
-const unusedScript = defineScriptReference({
-  scriptSlug: "unused",
+const unusedScript = defineOperationReference({
+  operationSlug: "unused",
   input: Schema.Unknown,
   output: Schema.Null,
 });
@@ -547,7 +547,7 @@ export const methods = {
 					{
 						"child-definition.ts": `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 
 export const definition = defineOperation({
@@ -560,11 +560,12 @@ export const definition = defineOperation({
 });
 `,
 						"child-schema-reference.sandbox.ts": `
-import { defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperationReference, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { definition } from "./child-definition";
 
-const child = defineScriptReference({
-  scriptSlug: "child",
+const child = defineOperationReference({
+  operationSlug: "child",
   input: definition.input,
   output: definition.output,
 });
@@ -579,7 +580,7 @@ export default defineWorkflow({
 `,
 						"inline-definition-run.sandbox.ts": `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 
 const run = (input: { value: string }, host: Pick<ScriptHost, "httpCall">) =>
@@ -634,10 +635,10 @@ export default (input: { value: string }, host: Pick<ScriptHost, "httpCall">) =>
 					{
 						"shorthand-member-call.sandbox.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineScriptReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-const reference = defineScriptReference({ scriptSlug: "unused", input: Schema.Unknown, output: Schema.Null });
+const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
 
 export default (
   host: Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getOAuthAccessToken">,
@@ -656,10 +657,10 @@ export default (
 `,
 						"binding-element-closure.sandbox.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineScriptReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-const reference = defineScriptReference({ scriptSlug: "unused", input: Schema.Unknown, output: Schema.Null });
+const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
 
 export default (
   host: Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getOAuthAccessToken">,
@@ -678,10 +679,10 @@ export default (
 `,
 						"nested-renamed-forwarded.sandbox.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineScriptReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
 
-const reference = defineScriptReference({ scriptSlug: "used-child", input: Schema.Unknown, output: Schema.Null });
+const reference = defineOperationReference({ operationSlug: "used-child", input: Schema.Unknown, output: Schema.Null });
 const request = (
   host: Pick<
     ScriptHost,
@@ -751,10 +752,10 @@ export default (
 					{
 						"destructured-nested-pure.sandbox.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineScriptReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
 
-const reference = defineScriptReference({ scriptSlug: "unused", input: Schema.Unknown, output: Schema.Null });
+const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
 
 export default (
   host: Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getOAuthAccessToken">,
@@ -775,10 +776,10 @@ export default (
 `,
 						"destructured-nested-request.sandbox.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineScriptReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperationReference, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
 
-const reference = defineScriptReference({ scriptSlug: "unused", input: Schema.Unknown, output: Schema.Null });
+const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
 
 export default (
   host: Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getOAuthAccessToken">,
@@ -866,9 +867,10 @@ export default (host: Pick<ScriptHost, "getPluginConfig">) => {
 };
 `,
 						"executable-alias.sandbox.ts": `
-import { defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperationReference, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-const child = defineScriptReference({ scriptSlug: "child", input: Schema.Unknown, output: Schema.Null });
+const child = defineOperationReference({ operationSlug: "child", input: Schema.Unknown, output: Schema.Null });
 
 export default defineWorkflow({
   slug: "alias",
@@ -1002,13 +1004,13 @@ export default (host: Pick<ScriptHost, "httpCall">) => host.httpCall("GET", "htt
 				const results = yield* withProject(
 					{
 						"run-sync.sandbox.ts": `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 const initialized = Effect.runSync(Effect.succeed("ready"));
 export default initialized;
 `,
 						"run-promise.sandbox.ts": `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 const initialized = Effect.runPromise(Effect.succeed("ready"));
 export default initialized;
@@ -1052,6 +1054,10 @@ export default initialized;
 				];
 				const results = yield* withProject(
 					{
+						"type-import.sandbox.ts": `
+
+export default (_effect: InitializationEffect) => null;
+`,
 						"async-default-initializer.sandbox.ts": `
 export default await Promise.resolve("ready");
 `,
@@ -1065,35 +1071,29 @@ import "./effect-side-effect-module";
 
 export default () => null;
 `,
+						"type-only-sdk-facts.sandbox.ts": `
+
+type ArtifactEffect = typeof readArtifact;
+export default (_effect: ArtifactEffect) => null;
+`,
 						"ordinary-default-initializer.sandbox.ts": `
 import initialized from "./ordinary-default-module";
 
 export default () => initialized;
-`,
-						"type-import.sandbox.ts": `
-import type { InitializationEffect } from "./effect-side-effect-module";
-
-export default (_effect: InitializationEffect) => null;
 `,
 						"named-type-import.sandbox.ts": `
 import { type InitializationEffect } from "./effect-side-effect-module";
 
 export default (_effect: InitializationEffect) => null;
 `,
-						"type-only-sdk-facts.sandbox.ts": `
-import type { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-
-type ArtifactEffect = typeof readArtifact;
-export default (_effect: ArtifactEffect) => null;
-`,
 						"ordinary-default-module.ts": `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 
 export default readArtifact.pipe(Effect.as(null));
 `,
 						"effect-side-effect-module.ts": `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 
 export type InitializationEffect = typeof readArtifact;
@@ -1101,10 +1101,10 @@ export default Effect.runPromise(readArtifact);
 `,
 						"unused-definitions-module.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineScriptReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperationReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
 
-const reference = defineScriptReference({ scriptSlug: "child", input: Schema.Unknown, output: Schema.Null });
+const reference = defineOperationReference({ operationSlug: "child", input: Schema.Unknown, output: Schema.Null });
 
 export const unusedWorkflow = defineWorkflow({
   slug: "unused",

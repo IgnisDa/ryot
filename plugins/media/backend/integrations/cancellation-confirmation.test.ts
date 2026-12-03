@@ -30,13 +30,13 @@ import { ScriptExecutionService } from "@ryot-app/kernel-backend/modules/scripts
 import { SandboxPluginScriptResolver } from "@ryot-app/kernel-backend/modules/scripts/registry/plugin-script-resolver";
 import { WorkflowExecutionNotifications } from "@ryot-app/kernel-backend/platform/workflow/execution-notifications";
 import { makeWorkflowEngine } from "@ryot-app/kernel-backend/testing/effect";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	defineSandboxTestHost,
 	makeWorkflowReplayHost,
 	runSandboxTestScript,
 } from "@ryot-app/plugin-backend-sdk/testing";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
@@ -217,7 +217,7 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 							cleaned = true;
 						}),
 					read: () =>
-						Schema.encodeEffect(Schema.fromJsonString(jsonValueSchema))(chunk).pipe(
+						Schema.encodeEffect(Schema.fromJsonString(JsonValue))(chunk).pipe(
 							Effect.map((text) => Buffer.from(text)),
 							Effect.orDie,
 						),

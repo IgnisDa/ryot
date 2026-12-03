@@ -17,7 +17,6 @@ import {
 	inArray,
 	isNotNull,
 	join,
-	JsonValue,
 	latestEventField,
 	literal,
 	lt,
@@ -40,7 +39,11 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import { type PluginIdentityReference, REPORTING_BUCKET_LIMIT } from "@ryot-app/plugin-kit/schema";
+import {
+	JsonValue,
+	type PluginIdentityReference,
+	REPORTING_BUCKET_LIMIT,
+} from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "./messages.generated";
 

@@ -117,7 +117,7 @@ const writeProvider = Effect.fn("writeProvider")(function* (plugin: string, fiel
 	yield* fs.writeFileString(
 		path.join(providerRoot, "provider.sandbox.ts"),
 		`
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 export default defineProvider({
   slug: "catalog.remote", entitySchema: "record", name: { key: "provider.remote.name" }, information: { source: "remote" },${fields}
@@ -243,7 +243,7 @@ it.layer(BunServices.layer)("ryot plugin build", (test) => {
 				yield* fs.writeFileString(
 					path.join(plugin, "backend/public.sandbox.ts"),
 					`
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 export default defineOperation({
   slug: "record-count", name: "Record count", input: Schema.Struct({}), output: Schema.Number,
@@ -255,7 +255,7 @@ export default defineOperation({
 				yield* fs.writeFileString(
 					path.join(plugin, "backend/fold.sandbox.ts"),
 					`
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineFold } from "@ryot-app/plugin-backend-sdk/folds";
 const result = { value: 0, changes: [], relationships: [], events: [] };
 export default defineFold({
@@ -341,7 +341,7 @@ export default defineFold({
 				yield* fs.writeFileString(
 					path.join(plugin, "backend/main.sandbox.ts"),
 					`
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 export default defineOperation({ slug: "main", name: "Main", input: Schema.Unknown, output: Schema.String, run: (_input, host) => Effect.gen(function* () {
   yield* host.getPluginConfig({ required: ["token"], optional: ["threshold"] });
@@ -353,7 +353,8 @@ export default defineOperation({ slug: "main", name: "Main", input: Schema.Unkno
 				yield* fs.writeFileString(
 					path.join(plugin, "backend/root.sandbox.ts"),
 					`
-import { defineWorkflow, defineWorkflowReference, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, defineWorkflowReference, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 const target = defineWorkflowReference({ workflowSlug: "kernel:process-import-chunks", input: Schema.Unknown, output: Schema.String });
 export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Unknown, output: Schema.String, run: (input, replay) => Effect.gen(function* () { return { output: yield* replay.child("write", target, input) }; }) });
 `,
@@ -404,7 +405,7 @@ export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Unknow
 						path.join(plugin, "backend", `${automationType}.sandbox.ts`),
 						`
 import { ${helper} } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 export default ${helper}({
   slug: "${automationType}", name: "${automationType} hook",
   trigger: { targets: [{ resource: "entity", operation: "create", entitySchemaSlug: "record" }], inputProjection: ${projection} },

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import type { PluginUserPreferences } from "@ryot-app/plugin-client-contract";
-import { TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
 import type { mountPluginPage } from "@ryot-app/plugin-client-sdk/testing";
 import {
 	disposePluginBridges,
@@ -9,6 +8,7 @@ import {
 	savedViewPageContext,
 	waitForMessagePortMacrotask,
 } from "@ryot-app/plugin-client-sdk/testing";
+import { TimeZone } from "@ryot-app/plugin-kit/schema";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";

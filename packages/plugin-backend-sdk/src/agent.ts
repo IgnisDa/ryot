@@ -1,4 +1,4 @@
-import type { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import type { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { SandboxHostMethodMap } from "./core/host-contracts";
 import type { ExecutionMetadata } from "./core/script-manifest";

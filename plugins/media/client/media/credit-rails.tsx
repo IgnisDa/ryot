@@ -1,10 +1,10 @@
-import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
 import {
 	collectManagedAssetLocators,
 	type Formatters,
 	type RyotQuery,
 	useFormatters,
 } from "@ryot-app/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 
 import type { MediaCreatorCredit } from "../../shared/creator-recipes";
 import { type MediaText, useMediaMessages } from "../messages";

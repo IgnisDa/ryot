@@ -30,6 +30,10 @@
 			"types": "./src/languages.ts",
 			"default": "./src/languages.ts"
 		},
+		"./manifest": {
+			"types": "./src/manifest.ts",
+			"default": "./src/manifest.ts"
+		},
 		"./messages": {
 			"types": "./src/messages.ts",
 			"default": "./src/messages.ts"

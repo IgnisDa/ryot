@@ -141,8 +141,8 @@ describe("plugins", () => {
 			const automationSource = `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
 const isJsonObject = (value: JsonValue): value is Readonly<Record<string, JsonValue>> =>

@@ -1,5 +1,7 @@
+import type { AnalyticsSectionProps } from "@ryot-app/plugin-client-sdk/plugin";
+import type { Text } from "@ryot-app/plugin-client-sdk/react";
+import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 import {
-	type AnalyticsSectionProps,
 	calendarBuckets,
 	type PluginIdentityReference,
 	type ReportingCalendar,
@@ -8,9 +10,7 @@ import {
 	type ReportingSelection,
 	type ResolvedReportingSelection,
 	type TimeZone,
-} from "@ryot-app/plugin-client-sdk/plugin";
-import type { Text } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
+} from "@ryot-app/plugin-kit/schema";
 import { measureUnit, type MetricUnit } from "@ryot-app/plugin-ui-sdk";
 
 import type {

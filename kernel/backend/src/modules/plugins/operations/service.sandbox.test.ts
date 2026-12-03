@@ -41,7 +41,7 @@ const packageId = PluginPackageId.make("test/fixture");
 
 const operationSource = `
 import { EntitlementRequiredError } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation, OperationRejectedError } from "@ryot-app/plugin-backend-sdk/operation";
 
 export default defineOperation({

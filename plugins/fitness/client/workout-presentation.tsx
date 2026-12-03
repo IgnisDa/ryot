@@ -1,9 +1,9 @@
-import { Result, Schema } from "@ryot-app/plugin-client-sdk/effect";
 import {
 	defineEntityPresentation,
 	type EntityPresentationComponentProps,
 	type EntityPresentationPrepare,
 } from "@ryot-app/plugin-client-sdk/plugin";
+import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { WorkoutPreferenceSettingsSchema } from "../shared/workout-editor-preferences";
 import { workoutPresentationSource } from "../shared/workout-list-recipes";

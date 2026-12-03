@@ -1,11 +1,12 @@
-import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/contract/modules/plugins/manifest";
 import {
+	CLIENT_API_VERSION,
+	definePlugin,
 	integerField,
 	managedAssetItemSchema,
 	stringArrayField,
 	stringField,
-} from "@ryot-app/contract/schema/core";
-import { castNumber, column, jsonPath, table } from "@ryot-app/ryotql";
+} from "@ryot-app/plugin-kit/manifest";
+import { castNumber, column, jsonPath, table } from "@ryot-app/plugin-kit/ryotql";
 
 import { movePresentationSource, pokemonPresentationSource } from "../shared/entity-presentations";
 import { catalogMessage } from "../shared/messages.generated";

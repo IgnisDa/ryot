@@ -311,7 +311,7 @@ export default defineWorkflow({
 
 const privateIntegrationOperationSource = (scriptSlug: string) => `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 export default defineOperation({
   name: "E2E private integration operation",

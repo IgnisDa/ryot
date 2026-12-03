@@ -1,6 +1,7 @@
 import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { SandboxManifest } from "@ryot-app/plugin-backend-sdk/core";
 import {
+	PLUGIN_KIT_EFFECT_IMPORT,
 	PLUGIN_KIT_IMPORTS,
 	SANDBOX_ASSISTANT_PROGRAM_IMPORT,
 	SANDBOX_SDK_AUTOMATION_IMPORT,
@@ -201,18 +202,59 @@ export const inspectWorkflowDeterminism = (file: ts.SourceFile) => {
 	return diagnostics;
 };
 
+const nondeterministicEffectExports = new Set(["Clock", "Effect", "Semaphore", "SecureRandom"]);
+
+const importsNondeterministicEffect = (
+	statement: ts.ImportDeclaration | ts.ExportDeclaration,
+	specifier: string,
+) => {
+	if (specifier !== PLUGIN_KIT_EFFECT_IMPORT) {
+		return specifier === "effect" || specifier.startsWith("effect/");
+	}
+	if (ts.isImportDeclaration(statement)) {
+		const clause = statement.importClause;
+		if (!clause || clause.phaseModifier === ts.SyntaxKind.TypeKeyword) {
+			return false;
+		}
+		const bindings = clause.namedBindings;
+		return (
+			bindings !== undefined &&
+			(ts.isNamespaceImport(bindings) ||
+				bindings.elements.some(
+					(element) =>
+						!element.isTypeOnly &&
+						nondeterministicEffectExports.has((element.propertyName ?? element.name).text),
+				))
+		);
+	}
+	if (statement.isTypeOnly) {
+		return false;
+	}
+	const clause = statement.exportClause;
+	return (
+		clause === undefined ||
+		ts.isNamespaceExport(clause) ||
+		clause.elements.some(
+			(element) =>
+				!element.isTypeOnly &&
+				nondeterministicEffectExports.has((element.propertyName ?? element.name).text),
+		)
+	);
+};
+
 export const inspectWorkflowImports = (file: ts.SourceFile) => {
 	const diagnostics: PluginBackendCompilerDiagnostic[] = [];
 	for (const statement of file.statements) {
-		if (
-			(ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) &&
-			getModuleSpecifier(statement) === "@ryot-app/plugin-backend-sdk/effect"
-		) {
+		if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) {
+			continue;
+		}
+		const specifier = getModuleSpecifier(statement);
+		if (specifier !== null && importsNondeterministicEffect(statement, specifier)) {
 			diagnostics.push(
 				diagnosticAt(
 					statement.moduleSpecifier ?? statement,
 					"RYOT_WORKFLOW_DETERMINISM",
-					`Workflow code must import deterministic Effect and Schema exports from ${SANDBOX_SDK_WORKFLOW_IMPORT}`,
+					`Workflow code must use the deterministic Effect from ${SANDBOX_SDK_WORKFLOW_IMPORT}, not Effect, Clock, Semaphore or SecureRandom from ${PLUGIN_KIT_EFFECT_IMPORT}`,
 				),
 			);
 		}

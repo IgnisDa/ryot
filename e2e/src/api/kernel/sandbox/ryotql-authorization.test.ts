@@ -82,9 +82,9 @@ type AuthorizationProbe = {
 const authorizationProbeSource = (
 	input: AuthorizationProbe & { readonly markerSchemaSlug: string },
 ) => `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
-import type { PluginRyotQLDocument } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
+import type { PluginRyotQLDocument } from "@ryot-app/plugin-kit/ryotql";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 const query: PluginRyotQLDocument = ${JSON.stringify(input.query)};
@@ -103,7 +103,7 @@ export default defineOperation({
   output: Schema.Struct({ ok: Schema.Boolean }),
   run: (_input, host) => Effect.gen(function* () {
     const outcome = yield* host.executeRyotql({ source: { kind: "inline", document: query } }).pipe(
-      Effect.flatMap((value) => Schema.decodeUnknownEffect(jsonValueSchema)(value)),
+      Effect.flatMap((value) => Schema.decodeUnknownEffect(JsonValue)(value)),
       Effect.map((result) => ({ error: null, ok: true as const, result })),
       Effect.catch((error) => Effect.succeed({ error: errorReasonCode(error), ok: false as const, result: null })),
     );

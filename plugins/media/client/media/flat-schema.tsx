@@ -1,7 +1,7 @@
-import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
 import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
 import { collectManagedAssetLocators } from "@ryot-app/plugin-client-sdk/react";
-import type { SelectedRowsSource } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import type { SelectedRowsSource } from "@ryot-app/plugin-kit/ryotql";
 import type { ReactNode } from "react";
 
 import { sameMediaPosition } from "../../shared/consumption";

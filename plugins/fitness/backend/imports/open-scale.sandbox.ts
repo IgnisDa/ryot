@@ -1,5 +1,5 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { FitnessStageInput, FitnessStageOutput } from "./schemas";
 import { runFitnessStage } from "./shared";

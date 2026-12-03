@@ -10,7 +10,6 @@ import {
 	eq,
 	isNotNull,
 	join,
-	JsonValue,
 	literal,
 	parameters,
 	property,
@@ -26,6 +25,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import { workoutDatesSelection } from "./entity-selections";

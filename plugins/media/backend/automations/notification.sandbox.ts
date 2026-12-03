@@ -1,6 +1,6 @@
 import { defineAutomation, notifySignals } from "@ryot-app/plugin-backend-sdk/automation";
 import { CHANGE_SET_LIMITS } from "@ryot-app/plugin-backend-sdk/core";
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { isCalendarDate } from "@ryot-app/plugin-kit/messages";
 
 import { type MediaAssociation, MediaAssociationSchema } from "../../shared/credit-roles";

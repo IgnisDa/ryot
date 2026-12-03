@@ -20,7 +20,7 @@ export const installTestIntegrationProvider = (
 	const workflowScriptSlug = `workflow.e2e-integration-${suffix}`;
 	const name = "E2E integration sink";
 	const source = `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 export default defineOperation({
@@ -37,13 +37,14 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineExecutableAlternatives, defineScriptReference, defineWorkflow, Effect, Schema, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineExecutableAlternatives, defineOperationReference, defineWorkflow, Effect, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 const adapters = defineExecutableAlternatives({
   id: "integration-adapter",
   stage: "settings",
   references: {
-    ${JSON.stringify(scriptSlug)}: defineScriptReference({ scriptSlug: ${JSON.stringify(scriptSlug)}, input: Schema.Unknown, output: Schema.Unknown }),
+    ${JSON.stringify(scriptSlug)}: defineOperationReference({ operationSlug: ${JSON.stringify(scriptSlug)}, input: Schema.Unknown, output: Schema.Unknown }),
   },
 });
 

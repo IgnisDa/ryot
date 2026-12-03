@@ -1,5 +1,5 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { ResolveEpisodesInput, ResolveEpisodesOutput } from "../../shared/integration-operations";
 import { resolveEpisodes } from "../operations/resolve-episodes";

@@ -1,14 +1,14 @@
 import {
+	executeRyotqlRecipe,
 	type ExecutionMetadata,
 	executionStartedAt,
 	httpFailureResponse,
 	type ScriptHost,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
+import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { type ListStateProperties, ListStatePropertiesSchema } from "../../../shared/list-state";
 import { listStateSnapshotsRecipe } from "../../../shared/list-state-recipes";
@@ -340,6 +340,11 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 				{
 					eventSchemaSlug: "list-state",
 					occurredAt: cursor.observationAt,
+					properties: yield* Schema.decodeUnknownEffect(Schema.Record(Schema.String, JsonValue))(
+						yield* Schema.encodeEffect(Schema.toCodecJson(ListStatePropertiesSchema))(
+							entry.properties,
+						),
+					),
 					operationId: yield* integrationRecordId([
 						"integration-source-event",
 						"anilist",
@@ -348,13 +353,6 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 						entry.properties.sourceUpdatedAt,
 						stateIdentity,
 					]),
-					properties: yield* Schema.decodeUnknownEffect(
-						Schema.Record(Schema.String, jsonValueSchema),
-					)(
-						yield* Schema.encodeEffect(Schema.toCodecJson(ListStatePropertiesSchema))(
-							entry.properties,
-						),
-					),
 					attribution: {
 						sourceLabel: entry.sourceLabel,
 						sourceIdentifier: entry.sourceEntryId,

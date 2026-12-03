@@ -1,7 +1,7 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import type { IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { jellyfinPushIntegrationProvider } from "../integrations/providers";
 import { fetchEntity } from "../lib/host-reads";

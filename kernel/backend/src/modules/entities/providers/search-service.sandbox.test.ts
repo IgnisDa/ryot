@@ -35,7 +35,7 @@ const user = {
 } satisfies CurrentUserValue;
 
 const providerSource = (call: string) => `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 
 export default defineProvider({

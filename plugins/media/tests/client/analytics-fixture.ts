@@ -1,5 +1,5 @@
-import { Result } from "@ryot-app/plugin-client-sdk/effect";
-import { type Reported, reportingExecution } from "@ryot-app/plugin-client-sdk/plugin";
+import { Result } from "@ryot-app/plugin-kit/effect";
+import { type Reported, reportingExecution } from "@ryot-app/plugin-kit/schema";
 import { reportingArguments } from "@ryot-app/ryotql-recipes/reporting-parameters";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 

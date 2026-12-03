@@ -17,7 +17,7 @@ import { describe, expect, it } from "~/support/effect-test";
 const youtubeiSource = (input: { readonly name: string; readonly slug: string }) => `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { createYoutubeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";
 
 export default defineOperation({

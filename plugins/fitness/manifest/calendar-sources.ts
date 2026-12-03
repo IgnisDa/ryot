@@ -1,6 +1,6 @@
-import type { PluginCalendarSource } from "@ryot-app/contract/modules/plugins/manifest";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { entitySchemaPredicate, field, table } from "@ryot-app/ryotql";
+import type { PluginCalendarSource } from "@ryot-app/plugin-kit/manifest";
+import { entitySchemaPredicate, field, table } from "@ryot-app/plugin-kit/ryotql";
+import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage, catalogRowText } from "../shared/messages.generated";
 import { startedAt, workoutTotals } from "../shared/workout-list-recipes";

@@ -1,4 +1,3 @@
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import {
 	createUuid,
 	type PluginNavigationTarget,
@@ -14,6 +13,7 @@ import {
 	useRyotSchedule,
 } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { MotionList } from "@ryot-app/plugin-ui-sdk";
 import { useEffect, useMemo, useRef, useState } from "react";
 

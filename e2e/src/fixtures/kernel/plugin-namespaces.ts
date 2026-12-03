@@ -248,8 +248,8 @@ export const namespacePairRecipe = (input: {
 const operationSource = (label: string) => `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { createEventChange, deleteEventChange, existingEntity, updateEventChange, type ChangeSet } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { genericImportSealReference } from "@ryot-app/plugin-backend-sdk/imports";
 import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
 const Input = Schema.Struct({
@@ -282,7 +282,7 @@ export default defineOperation({
   name: "Whiskey operation",
   slug: "inspect",
   input: Input,
-  output: jsonValueSchema,
+  output: JsonValue,
   run: (input, host) => Effect.gen(function* () {
     if (input.action === "kernel-child" && input.kernelInput) {
       return { output: yield* (host.executeWorkflow?.(genericImportSealReference.workflowSlug, genericImportSealReference, input.kernelInput) ?? Effect.fail(new Error("Kernel workflow capability unavailable"))) };
@@ -294,7 +294,7 @@ export default defineOperation({
 `;
 
 const bootstrapSource = (label: string, strength: string | number, opaque: string) => `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 export default defineOperation({
   name: "Whiskey bootstrap",
@@ -312,8 +312,8 @@ export default defineOperation({
 
 const importSource = `
 import { genericImportSealReference, genericImportWorkflowInputSchema, genericImportWorkflowResultSchema } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, defineWorkflow, defineScriptReference } from "@ryot-app/plugin-backend-sdk/workflow";
-const checkpoint = defineScriptReference({ scriptSlug: "checkpoint", input: genericImportWorkflowInputSchema, output: genericImportSealReference.input });
+import { Effect, defineWorkflow, defineOperationReference } from "@ryot-app/plugin-backend-sdk/workflow";
+const checkpoint = defineOperationReference({ operationSlug: "checkpoint", input: genericImportWorkflowInputSchema, output: genericImportSealReference.input });
 export default defineWorkflow({
   name: "Whiskey import",
   slug: "import-workflow", input: genericImportWorkflowInputSchema, output: genericImportWorkflowResultSchema,
@@ -328,7 +328,7 @@ export default defineWorkflow({
 const checkpointSource = `
 import { genericImportWorkflowInputSchema, genericImportSealReference } from "@ryot-app/plugin-backend-sdk/imports";
 import { configValuesSchema } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 export default defineOperation({ name: "Whiskey checkpoint", slug: "checkpoint", input: genericImportWorkflowInputSchema, output: genericImportSealReference.input, run: (input, host, execution) => Effect.gen(function* () {
   const request = { runId: input.runId, command: input.command, operation: { action: "seal" as const } };
@@ -343,12 +343,12 @@ export default defineOperation({ name: "Whiskey checkpoint", slug: "checkpoint",
 
 const integrationSource = (label: string) => `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 export default defineOperation({ name: "Whiskey integration", slug: "inspect-integration", input: Schema.Struct({ integrationId: Schema.String }), output: Schema.Struct({ integrationId: Schema.String, label: Schema.String }), run: (input) => Effect.succeed({ output: { integrationId: input.integrationId, label: ${JSON.stringify(label)} } }) });
 `;
 
 const kernelWriteChunksSource = (label: string, strength: string | number) => `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { readArtifact, sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
 import { genericImportChunkSchema, type GenericImportWriteItem } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
@@ -373,8 +373,9 @@ export default defineOperation({
 
 const kernelWriteWorkflowSource = `
 import { genericImportApplyReference, genericImportCaptureReference, genericImportSealReference, genericImportWorkflowInputSchema, genericImportWorkflowResultSchema } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, Schema, defineScriptReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
-const chunks = defineScriptReference({ scriptSlug: "kernel-write-chunks", input: Schema.Struct({ artifactHandle: Schema.String, occurredAt: Schema.String }), output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }) });
+import { Effect, defineOperationReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+const chunks = defineOperationReference({ operationSlug: "kernel-write-chunks", input: Schema.Struct({ artifactHandle: Schema.String, occurredAt: Schema.String }), output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }) });
 export default defineWorkflow({ name: "Whiskey kernel write workflow", slug: "kernel-write-workflow", input: genericImportWorkflowInputSchema, output: genericImportWorkflowResultSchema,
   run: (input, replay) => Effect.gen(function* () {
     const written = yield* replay.activity("chunks", chunks, { artifactHandle: input.sourcePayloadHandle, occurredAt: input.command.occurredAt });
@@ -393,11 +394,11 @@ export default defineWorkflow({ name: "Whiskey kernel write workflow", slug: "ke
 
 const retainedSource = (label: string) => `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 export default defineOperation({
   name: "Retained Whiskey script",
-  slug: "retained", input: Schema.Struct({ gateUrl: Schema.String }), output: jsonValueSchema,
+  slug: "retained", input: Schema.Struct({ gateUrl: Schema.String }), output: JsonValue,
   run: (input, host, execution) => Effect.gen(function* () {
     yield* host.httpCall("GET", input.gateUrl);
     const config = yield* host.getPluginConfig({ optional: ["writerMarker"] });
@@ -407,12 +408,12 @@ export default defineOperation({
 `;
 
 const retainedWriterSource = (label: string, strength: string | number) => `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 export default defineOperation({
   name: "Retained Whiskey writer",
-  slug: "retained-writer", input: Schema.Struct({ gateUrl: Schema.String }), output: jsonValueSchema,
+  slug: "retained-writer", input: Schema.Struct({ gateUrl: Schema.String }), output: JsonValue,
   run: (input, host, execution) => Effect.gen(function* () {
     yield* host.httpCall("GET", input.gateUrl);
     const config = yield* host.getPluginConfig({ optional: ["writerMarker"] });
@@ -426,7 +427,7 @@ export default defineOperation({
 
 const policySource = (label: string) => `
 import { defineAutomationPolicy } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 export default defineAutomationPolicy({ name: "Whiskey policy", slug: "policy", trigger: { targets: [{ resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"] } } }, run: ({ automation, items }) => Effect.succeed({ items: items.map(({ itemIdentity, payload }) => {
   const itemAutomation = { ...automation, payload };
   return {
@@ -440,7 +441,7 @@ export default defineAutomationPolicy({ name: "Whiskey policy", slug: "policy", 
 
 const afterSource = (label: string) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 export default defineAutomation({ name: "Whiskey after hook", slug: "after", trigger: { targets: [{ resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"], compareProperties: [] } } }, run: ({ automation }) => Effect.sync(() => {
   const payload = automation.payload;
   if (payload.resource !== "event" || payload.operation !== "create") return {};
@@ -450,14 +451,13 @@ export default defineAutomation({ name: "Whiskey after hook", slug: "after", tri
 
 const formatterSource = `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 export default defineAutomation({ name: "Whiskey formatter", slug: "formatter", trigger: { targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "tasted" }], inputProjection: { signal: { properties: ["label"] } } }, run: ({ automation }) => Effect.succeed(automation.payload.resource === "signal" ? { changes: { notifications: [{ key: "e2e.tasting" }] } } : {}) });
 `;
 
 const clientRecipeSource = `
 import { Schema, Result } from "@ryot-app/plugin-kit/effect";
 import { and, ascending, column, defineRecipe, eq, literal, pluginId, selectedField, selectedRows, table } from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 const entity = table("entity", "contributorBottle");
 export const contributorBottlesRecipe = (reference: PluginIdentityReference) => defineRecipe({
   map: ({ bottles }) => Result.succeed(bottles.items.map(({ name }) => name)),
@@ -470,10 +470,10 @@ export const contributorBottlesRecipe = (reference: PluginIdentityReference) => 
 `;
 
 const clientSource = (label: string, packageId: PluginPackageId, contributor: boolean) => `
-import { Schema } from "@ryot-app/plugin-client-sdk/effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { createRyotMutation, createRyotQuery, usePluginIdentity, usePluginStorage, useRyotMutation, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { PluginPackageId, type PluginIdentityReference } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginPackageId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 import { contributorBottlesRecipe } from "../shared/query-recipes";
 ${contributor ? 'import Contributor from "@ryot-app/plugins/whiskey/catalog";' : ""}
 const invoke = createRyotMutation<{ packageId: typeof PluginPackageId.Type }, { label: string }>(({ input, client }) => client.operations.invoke({ packageId: input.packageId, slug: "inspect", input: {}, inputSchema: Schema.Struct({}), output: Schema.Struct({ label: Schema.String }) }));

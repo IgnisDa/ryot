@@ -15,10 +15,6 @@
 			"types": "./src/browser.tsx",
 			"default": "./src/browser.tsx"
 		},
-		"./effect": {
-			"types": "./src/effect.ts",
-			"default": "./src/effect.ts"
-		},
 		"./entity-editor": {
 			"types": "./src/entity-editor/entity-editor.tsx",
 			"default": "./src/entity-editor/entity-editor.tsx"
@@ -47,10 +43,6 @@
 			"types": "./src/schedule.ts",
 			"default": "./src/schedule.ts"
 		},
-		"./ryotql": {
-			"types": "./src/ryotql.ts",
-			"default": "./src/ryotql.ts"
-		},
 		"./screen": {
 			"types": "./src/plugin-screen.tsx",
 			"default": "./src/plugin-screen.tsx"
@@ -78,7 +70,8 @@
 		"@types/react-dom": "19.3.0",
 		"effect": "4.1.2",
 		"react": "19.3.1",
-		"react-dom": "19.3.1"
+		"react-dom": "19.3.1",
+		"@ryot-app/plugin-kit": "workspace:*"
 	},
 	"devDependencies": {
 		"@ryot-app/testing": "workspace:*",

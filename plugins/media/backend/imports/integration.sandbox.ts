@@ -9,13 +9,13 @@ import {
 	integrationConfirmationWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflow,
 	defineWorkflowReference,
 	Effect,
-	Schema,
 	selectExecutable,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	authoritativeMediaInventoryAdapters,
@@ -45,10 +45,10 @@ const collection = defineWorkflowReference({
 	output: MediaIntegrationCollectionOutput,
 	workflowSlug: "media-integration-segment",
 });
-const reconcile = defineScriptReference({
+const reconcile = defineOperationReference({
 	input: inventoryReconcileInput,
 	output: inventoryReconcileOutput,
-	scriptSlug: "integration.reconcile-inventory",
+	operationSlug: "integration.reconcile-inventory",
 });
 
 const checkpointSchema = Schema.Struct({

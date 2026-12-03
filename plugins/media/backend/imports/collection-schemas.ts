@@ -1,7 +1,7 @@
 import { zipEntrySchema } from "@ryot-app/plugin-backend-sdk/fflate";
 import { sandboxScratchManifestSchema } from "@ryot-app/plugin-backend-sdk/filesystem";
 import { ingestionArtifactsSchema } from "@ryot-app/plugin-backend-sdk/imports";
-import { Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { MediaImportBatchEntityGroup, MediaImportFailure } from "./schemas";
 

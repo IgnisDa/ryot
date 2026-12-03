@@ -4,7 +4,7 @@ import {
 } from "@ryot-app/contract/modules/changes/change-set";
 import type { PluginOperationPublic } from "@ryot-app/contract/modules/plugins/manifest";
 import { LocalMessage } from "@ryot-app/i18n/message";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { SandboxManifest } from "./core/script-manifest";
 import {

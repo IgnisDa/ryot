@@ -1,6 +1,6 @@
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { value } from "../shared/value";
 

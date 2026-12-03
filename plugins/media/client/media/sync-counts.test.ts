@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import type { EnrichmentState } from "@ryot-app/plugin-client-sdk";
+import type { EnrichmentState } from "@ryot-app/plugin-kit/schema";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { mediaSyncCounts } from "./sync-counts";

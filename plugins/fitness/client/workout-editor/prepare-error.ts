@@ -1,5 +1,5 @@
-import { LocalMessage } from "@ryot-app/plugin-client-sdk";
-import { Schema } from "@ryot-app/plugin-client-sdk/effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+import { LocalMessage } from "@ryot-app/plugin-kit/messages";
 
 export class WorkoutEditorPrepareError extends Schema.TaggedError<
 	WorkoutEditorPrepareError,

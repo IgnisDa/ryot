@@ -1,20 +1,20 @@
 import { describe, expect, it } from "bun:test";
 
 import { PluginId } from "@ryot-app/contract/schema/brands";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import type { PluginExecutionRequest } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { PluginExecutionRequest } from "@ryot-app/plugin-kit/ryotql";
 import {
 	column,
 	document,
 	entityReadRecipe,
 	eventReadRecipe,
-	executeRyotqlRecipe,
 	field,
 	rows,
 	table,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+} from "@ryot-app/plugin-kit/ryotql";
 
 const rowsResponse = {
 	data: {

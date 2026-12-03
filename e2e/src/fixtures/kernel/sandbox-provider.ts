@@ -509,7 +509,7 @@ export function providerSandboxSource(input: {
 			: `translationInputs: ${sourceLiteral(input.translationInputs)},`,
 	].join("\n  ");
 	const source = `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineProvider, providerOperationContracts } from "@ryot-app/plugin-backend-sdk/provider";
 
 ${operations.map(({ declarations }) => declarations).join("\n")}

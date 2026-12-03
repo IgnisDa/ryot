@@ -23,7 +23,7 @@ import {
 import { describe, expect, it } from "~/support/effect-test";
 
 const providerCacheSource = (input: { key: string; slug: string; value: string }) => `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 
 export default defineProvider({

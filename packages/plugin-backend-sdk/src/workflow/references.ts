@@ -1,4 +1,4 @@
-import type { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import type { Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { SandboxWorkflowReference } from "../core/script-host";
 
@@ -7,26 +7,26 @@ export type WorkflowReference<
 	Output extends Schema.ConstraintDecoder<unknown>,
 > = SandboxWorkflowReference<Input, Output>;
 
-export type WorkflowScriptReference<
+export type OperationReference<
 	Input extends Schema.Constraint,
 	Output extends Schema.ConstraintDecoder<unknown>,
 > = {
 	readonly input: Input;
 	readonly output: Output;
-	readonly scriptSlug: string;
-	readonly referenceKind: "script";
+	readonly operationSlug: string;
+	readonly referenceKind: "operation";
 	readonly selection?: SandboxWorkflowReference<Input, Output>["selection"];
 };
 
-export const defineScriptReference = <
+export const defineOperationReference = <
 	const Slug extends string,
 	Input extends Schema.Constraint,
 	Output extends Schema.ConstraintDecoder<unknown>,
 >(reference: {
 	readonly input: Input;
 	readonly output: Output;
-	readonly scriptSlug: Slug;
-}) => ({ ...reference, referenceKind: "script" as const });
+	readonly operationSlug: Slug;
+}) => ({ ...reference, referenceKind: "operation" as const });
 
 export const defineWorkflowReference = <
 	const Slug extends string,
@@ -40,7 +40,7 @@ export const defineWorkflowReference = <
 
 type ExecutableReference =
 	| WorkflowReference<Schema.Constraint, Schema.ConstraintDecoder<unknown>>
-	| WorkflowScriptReference<Schema.Constraint, Schema.ConstraintDecoder<unknown>>;
+	| OperationReference<Schema.Constraint, Schema.ConstraintDecoder<unknown>>;
 
 export const defineExecutableAlternatives = <
 	const Id extends string,

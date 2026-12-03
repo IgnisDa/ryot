@@ -1,6 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	configureSandboxFilesystem,
 	readArtifact,
@@ -9,6 +8,7 @@ import {
 	type SandboxFilesystemBinding,
 	writeScratchChunks,
 } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 let activeBinding: undefined | SandboxFilesystemBinding;
 configureSandboxFilesystem(() => activeBinding);

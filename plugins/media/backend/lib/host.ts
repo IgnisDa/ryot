@@ -1,6 +1,6 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 const userSettingsSchema = Schema.Struct({ allowNsfw: Schema.Boolean });
 

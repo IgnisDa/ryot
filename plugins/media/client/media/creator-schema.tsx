@@ -1,5 +1,5 @@
-import type { PluginIdentityReference } from "@ryot-app/plugin-client-sdk/plugin";
-import type { Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import type { creatorCreditParameters, MediaCreatorCredit } from "../../shared/creator-recipes";
 import type {

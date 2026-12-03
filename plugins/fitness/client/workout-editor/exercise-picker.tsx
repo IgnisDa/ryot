@@ -1,5 +1,4 @@
 import { readCursorPages } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { createUuid } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	AssetArtWell,
@@ -14,6 +13,7 @@ import {
 	useRyotInfiniteQuery,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { Button, EmptyState, LoadMoreButton, Notice, Skeleton } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";

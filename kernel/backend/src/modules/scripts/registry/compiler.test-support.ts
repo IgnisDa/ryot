@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { SandboxCompiler } from "./compiler";
 
 export const validSandboxSource = `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 export default defineOperation({

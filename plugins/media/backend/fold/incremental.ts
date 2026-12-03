@@ -1,5 +1,5 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { foldChangeImages, type FoldEventChange } from "@ryot-app/plugin-backend-sdk/folds";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { jsonValueEquals } from "@ryot-app/plugin-kit/schema";
 
 import { recordsPlatforms } from "../../shared/activity-details";

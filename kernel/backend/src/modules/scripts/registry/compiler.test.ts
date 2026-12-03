@@ -13,7 +13,7 @@ import {
 } from "./compiler.test-support";
 
 const approvedDependencyImports = [
-	"@ryot-app/plugin-backend-sdk/effect",
+	"@ryot-app/plugin-kit/effect",
 	"@ryot-app/plugin-backend-sdk/cheerio",
 	"@ryot-app/plugin-backend-sdk/fflate",
 	"@ryot-app/plugin-backend-sdk/youtubei",
@@ -22,7 +22,7 @@ const approvedDependencyImports = [
 ] as const;
 
 const automationSource = `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 
 export default defineAutomation({
@@ -37,7 +37,8 @@ export default defineAutomation({
 `;
 
 const workflowSource = `
-import { defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 export default defineWorkflow({
   name: "Workflow",
@@ -70,7 +71,7 @@ layer(SandboxCompiler.layer)((test) => {
 					executableDependencies: [],
 					requiredPluginConfigKeys: [],
 					optionalPluginConfigKeys: [],
-					runtimeImports: ["@ryot-app/plugin-backend-sdk/effect", "effect"],
+					runtimeImports: ["@ryot-app/plugin-kit/effect", "effect"],
 				});
 				expect(compiled.javascript).toContain("export {");
 				expect(compiled.javascript).toContain("sourceMappingURL=data:application/json;base64,");

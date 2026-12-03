@@ -44,7 +44,10 @@ it.live(
 				identifierType: "isbn",
 				value: `value-${index}`,
 				candidates: [
-					{ providerSlug: "book.openlibrary", scriptSlug: "media-import-resolve.book.openlibrary" },
+					{
+						providerSlug: "book.openlibrary",
+						operationSlug: "media-import-resolve.book.openlibrary",
+					},
 				],
 			}));
 			const output = yield* driveWorkflowReplay(resolutionWorkflow.run, { items }, (request) => ({

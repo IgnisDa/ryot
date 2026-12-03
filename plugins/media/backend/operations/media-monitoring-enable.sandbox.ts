@@ -1,6 +1,6 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import {
 	MediaMonitoringEnableInput,

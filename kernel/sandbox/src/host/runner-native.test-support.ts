@@ -77,7 +77,7 @@ export const defineNativeScript = (
 	const kind = options.kind ?? "operation";
 	const schemas = `input: ${options.input ?? "Schema.Struct({})"}, output: ${options.output ?? "Schema.Unknown"},`;
 	return `
-${kind === "workflow" ? 'import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";' : 'import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";'}
+${kind === "workflow" ? 'import { Effect } from "@ryot-app/plugin-backend-sdk/workflow";\nimport { Schema } from "@ryot-app/plugin-kit/effect";' : 'import { Effect, Schema } from "@ryot-app/plugin-kit/effect";'}
 ${kind === "operation" ? 'import type { ExecutionMetadata, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";\nimport { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";' : ""}
 ${kind === "workflow" ? 'import { defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";' : ""}
 ${kind === "automation" ? 'import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";' : ""}

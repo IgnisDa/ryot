@@ -1,10 +1,10 @@
-import type { AuthoredEntitySchemaBrowse } from "@ryot-app/contract/modules/filters/browse";
 import {
+	type AuthoredEntitySchemaBrowse,
 	CLIENT_API_VERSION,
 	definePlugin,
+	type ManifestText,
 	type PluginEntityEditor,
-} from "@ryot-app/contract/modules/plugins/manifest";
-import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
+} from "@ryot-app/plugin-kit/manifest";
 
 import {
 	isMediaChildEntitySchemaSlug,

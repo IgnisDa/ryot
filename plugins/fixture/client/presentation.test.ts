@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
 import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { Result } from "@ryot-app/plugin-client-sdk/effect";
+import { Result } from "@ryot-app/plugin-kit/effect";
 
 import { prepareMovePresentations } from "./move-presentation";
 import { preparePokemonPresentations } from "./pokemon-presentation";

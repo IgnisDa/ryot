@@ -1,6 +1,7 @@
-import type { DisplayText, Formatters, RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
+import type { Formatters, RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
 import { assetKey } from "@ryot-app/plugin-client-sdk/react";
-import type { SelectedRow } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { DisplayText } from "@ryot-app/plugin-kit/messages";
+import type { SelectedRow } from "@ryot-app/plugin-kit/ryotql";
 import { formatDuration } from "@ryot-app/plugin-ui-sdk";
 
 import type {

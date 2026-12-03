@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import provider from "../../providers/pokemon/pokeapi/provider.sandbox";
 import { loadJson } from "./pokeapi";

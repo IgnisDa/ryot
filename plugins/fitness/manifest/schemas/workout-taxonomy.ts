@@ -1,8 +1,5 @@
-import type {
-	AuthoredAppSchema,
-	AuthoredSchemaText,
-} from "@ryot-app/contract/modules/plugins/manifest-text";
-import type { AppPropertyDefinition } from "@ryot-app/contract/schema/property-schema";
+import type { AuthoredSchemaText } from "@ryot-app/plugin-kit/manifest";
+import type { AppPropertyDefinition, AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
 import { staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { exerciseKinds } from "../../shared/exercise-kinds";

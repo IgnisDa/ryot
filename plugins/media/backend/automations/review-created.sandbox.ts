@@ -1,6 +1,7 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { entityReadRecipe, executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import { entityReadRecipe } from "@ryot-app/plugin-kit/ryotql";
 
 import { eventTarget, kernelCollectionEventTarget, reviewableEntitySchemaSlugs } from "./triggers";
 

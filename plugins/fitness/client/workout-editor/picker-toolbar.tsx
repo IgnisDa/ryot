@@ -1,4 +1,5 @@
-import { type DisplayText, type Text, useDisplayText } from "@ryot-app/plugin-client-sdk/react";
+import { type Text, useDisplayText } from "@ryot-app/plugin-client-sdk/react";
+import type { DisplayText } from "@ryot-app/plugin-kit/messages";
 import { Button, Card, Field, MenuButton, MultiSelect, TextField } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";

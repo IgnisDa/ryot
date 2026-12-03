@@ -3,7 +3,7 @@ import {
 	genericImportCaptureReference,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineScriptReference,
+	defineOperationReference,
 	type Effect,
 	type WorkflowStep,
 } from "@ryot-app/plugin-backend-sdk/workflow";
@@ -14,10 +14,10 @@ import type { MediaApplicationInput, MediaApplicationOutput } from "./process";
 import { MediaReadBatchInput, MediaReadBatchResult } from "./process";
 import { appendMediaIssues } from "./reports";
 
-const reader = defineScriptReference({
+const reader = defineOperationReference({
 	input: MediaReadBatchInput,
 	output: MediaReadBatchResult,
-	scriptSlug: "import.read-batch",
+	operationSlug: "import.read-batch",
 });
 export function* applyMediaSegment(
 	input: typeof MediaApplicationInput.Type,

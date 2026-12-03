@@ -2,12 +2,12 @@ import { expect } from "bun:test";
 
 import { genericImportKernelInputSchema } from "@ryot-app/plugin-backend-sdk/imports";
 import { makeWorkflowReplayHost } from "@ryot-app/plugin-backend-sdk/testing";
-import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
 import type {
 	WorkflowReplayEnvelope,
 	WorkflowReplayJournalEntry,
 } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -37,9 +37,9 @@ it("declares all 17 source collectors and a distinct Trakt archive collector", (
 		"trakt",
 		"watcharr",
 	]) {
-		expect(selectExecutable(mediaSources, source).scriptSlug).toBe<unknown>(`import.${source}`);
+		expect(selectExecutable(mediaSources, source).operationSlug).toBe<unknown>(`import.${source}`);
 	}
-	expect(selectExecutable(mediaSources, "trakt-export").scriptSlug).toBe("import.trakt-export");
+	expect(selectExecutable(mediaSources, "trakt-export").operationSlug).toBe("import.trakt-export");
 });
 it.live(
 	"collects two source windows once, publishes checkpoints, and uses the persisted seal summary",

@@ -1,5 +1,5 @@
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
-import { Result } from "@ryot-app/plugin-backend-sdk/effect";
+import { Result } from "@ryot-app/plugin-kit/effect";
 
 import {
 	extractMetadataLookupBaseTitle,

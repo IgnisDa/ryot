@@ -1,8 +1,8 @@
 import { defineAutomation, defineAutomationPolicy } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
 import type { WorkflowReplayEnvelope } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { SandboxHostError } from "../src/wire.js";
 import type { Equal, Expect } from "./type-assertions.js";
@@ -72,8 +72,8 @@ const workflow = defineWorkflow({
 				"format",
 				{
 					output: Schema.String,
-					referenceKind: "script",
-					scriptSlug: "format-value",
+					referenceKind: "operation",
+					operationSlug: "format-value",
 					input: Schema.Struct({ value: Schema.Finite }),
 				},
 				input,
@@ -129,11 +129,11 @@ defineWorkflow({
 				"invalid",
 				{
 					output: Schema.String,
-					referenceKind: "script",
-					scriptSlug: "typed-activity",
+					referenceKind: "operation",
+					operationSlug: "typed-activity",
 					input: Schema.Struct({ value: Schema.Finite }),
 				},
-				// @ts-expect-error activity inputs are inferred from the direct script reference.
+				// @ts-expect-error activity inputs are inferred from the direct operation reference.
 				{ value: "wrong" },
 			)
 			.pipe(Effect.map((output) => ({ output }))),

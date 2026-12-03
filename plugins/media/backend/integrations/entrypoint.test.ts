@@ -1,6 +1,5 @@
 import { afterEach, expect } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	genericImportActivityReference,
 	genericImportApplyReference,
@@ -13,11 +12,12 @@ import {
 	makeWorkflowReplayHost,
 	runSandboxTestScript,
 } from "@ryot-app/plugin-backend-sdk/testing";
-import { type JsonValue, jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
 import type {
 	WorkflowReplayEnvelope,
 	WorkflowReplayJournalEntry,
 } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -227,7 +227,7 @@ it.effect(
 									};
 									receipts.set(
 										operation.batchId,
-										yield* Schema.decodeUnknownEffect(jsonValueSchema)(result),
+										yield* Schema.decodeUnknownEffect(JsonValue)(result),
 									);
 								}
 							} else {
@@ -238,10 +238,7 @@ it.effect(
 							}
 						}
 					}
-					journal.push({
-						request,
-						value: yield* Schema.decodeUnknownEffect(jsonValueSchema)(result),
-					});
+					journal.push({ request, value: yield* Schema.decodeUnknownEffect(JsonValue)(result) });
 				}
 			});
 			const rootJournal: WorkflowReplayJournalEntry[] = [];

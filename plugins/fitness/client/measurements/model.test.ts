@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
+import { TimeZone } from "@ryot-app/plugin-kit/schema";
 
 import { buildMetricRows, smoothRuns, sortMetricRows } from "../../shared/measurement-metrics";
 import type { MeasurementSummary } from "../../shared/measurement-recipes";

@@ -5,11 +5,12 @@ import type {
 } from "@ryot-app/contract/modules/plugins/manifest";
 import { boundaryReasonOfError } from "@ryot-app/contract/modules/scripts/boundary-reason";
 import type { SANDBOX_FAILURE_KINDS } from "@ryot-app/contract/modules/scripts/wire";
-import { Effect as RuntimeEffect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { JsonValue } from "@ryot-app/contract/schema/json";
+import { Effect as RuntimeEffect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest";
 import { type DefinitionIdentity, SANDBOX_SCRIPT_DEFINITION } from "./driver";
-import { jsonValueSchema, type SandboxHostError } from "./wire";
+import type { SandboxHostError } from "./wire";
 import {
 	type WorkflowDurableCallRequest,
 	type WorkflowReplayEnvelope,
@@ -17,7 +18,7 @@ import {
 	type WorkflowReplayHost,
 	type WorkflowReplayJournal,
 } from "./workflow/protocol";
-import type { WorkflowReference, WorkflowScriptReference } from "./workflow/references";
+import type { OperationReference, WorkflowReference } from "./workflow/references";
 
 const pending = Symbol("workflow-durable-call-pending");
 
@@ -60,7 +61,7 @@ export type WorkflowStep = {
 		Output extends Schema.ConstraintDecoder<unknown>,
 	>(
 		name: string,
-		reference: WorkflowScriptReference<Input, Output>,
+		reference: OperationReference<Input, Output>,
 		input: Input["Type"],
 	) => RuntimeEffect.Effect<Output["Type"], WorkflowStepFailure>;
 };
@@ -174,7 +175,7 @@ const makeWorkflowStep = (
 
 	return {
 		child: (name, reference, input) => {
-			const decoded = Schema.decodeUnknownResult(jsonValueSchema)(input);
+			const decoded = Schema.decodeUnknownResult(JsonValue)(input);
 			if (decoded._tag === "Failure") {
 				return RuntimeEffect.fail(decoded.failure);
 			}
@@ -189,7 +190,7 @@ const makeWorkflowStep = (
 			);
 		},
 		activity: (name, reference, input) => {
-			const decoded = Schema.decodeUnknownResult(jsonValueSchema)(input);
+			const decoded = Schema.decodeUnknownResult(JsonValue)(input);
 			if (decoded._tag === "Failure") {
 				return RuntimeEffect.fail(decoded.failure);
 			}
@@ -198,7 +199,7 @@ const makeWorkflowStep = (
 					name,
 					kind: "activity",
 					index: requests.length,
-					args: { input: decoded.success, scriptSlug: reference.scriptSlug },
+					args: { input: decoded.success, scriptSlug: reference.operationSlug },
 				},
 				reference.output,
 			);
@@ -248,7 +249,7 @@ export const defineWorkflow = <
 					),
 					RuntimeEffect.flatMap(({ output, changes }) =>
 						Schema.decodeUnknownEffect(definition.output)(output).pipe(
-							RuntimeEffect.flatMap(Schema.decodeUnknownEffect(jsonValueSchema)),
+							RuntimeEffect.flatMap(Schema.decodeUnknownEffect(JsonValue)),
 							RuntimeEffect.map((json) => ({
 								requests,
 								output: json,
@@ -262,7 +263,7 @@ export const defineWorkflow = <
 						(error): RuntimeEffect.Effect<WorkflowReplayEnvelope, SandboxHostError> =>
 							error === saved && definition.checkpoint
 								? Schema.decodeUnknownEffect(definition.checkpoint)(nextCheckpoint).pipe(
-										RuntimeEffect.flatMap(Schema.decodeUnknownEffect(jsonValueSchema)),
+										RuntimeEffect.flatMap(Schema.decodeUnknownEffect(JsonValue)),
 										RuntimeEffect.mapBoth({
 											onFailure: (failure) => ({ message: String(failure) }),
 											onSuccess: (value) => ({
@@ -307,11 +308,10 @@ export const Effect = {
 	fail: RuntimeEffect.fail,
 	succeed: RuntimeEffect.succeed,
 };
-export { Schema };
-export type { WorkflowReference, WorkflowScriptReference } from "./workflow/references";
+export type { WorkflowReference, OperationReference } from "./workflow/references";
 export {
 	selectExecutable,
-	defineScriptReference,
 	defineWorkflowReference,
+	defineOperationReference,
 	defineExecutableAlternatives,
 } from "./workflow/references";

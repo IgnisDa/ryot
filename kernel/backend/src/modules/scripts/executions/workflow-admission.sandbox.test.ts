@@ -17,7 +17,7 @@ import { ScriptChanges } from "./script-changes";
 import { executeScriptExecutionWorkflow } from "./workflow";
 
 const activitySource = `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 export default defineOperation({
@@ -34,7 +34,7 @@ export default defineOperation({
 `;
 
 const foldSource = `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 export default defineOperation({

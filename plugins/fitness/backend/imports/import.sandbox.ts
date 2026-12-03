@@ -11,13 +11,13 @@ import {
 	sortedRunMergeOutputSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflow,
 	defineWorkflowReference,
 	Effect,
-	Schema,
 	selectExecutable,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { fitnessParsers } from "./references";
 import {
@@ -45,10 +45,10 @@ const mergeReference = defineWorkflowReference({
 	workflowSlug: "import-merge",
 	output: sortedRunMergeOutputSchema,
 });
-const settingsReference = defineScriptReference({
+const settingsReference = defineOperationReference({
 	input: FitnessSettingsInput,
-	scriptSlug: "import.settings",
 	output: FitnessSettingsOutput,
+	operationSlug: "import.settings",
 });
 
 const checkpointSchema = Schema.Struct({
@@ -171,7 +171,7 @@ export default defineWorkflow({
 						rightPage: 0,
 						leftOffset: 0,
 						rightOffset: 0,
-						parser: parser.scriptSlug,
+						parser: parser.operationSlug,
 					});
 					ordinal = result.ordinal;
 					advancedAt = result.advancedAt;
@@ -345,7 +345,7 @@ export default defineWorkflow({
 						run: writes,
 						completed: 0,
 						issueLimit: 1000,
-						parser: parser.scriptSlug,
+						parser: parser.operationSlug,
 					})
 				: null;
 			const issues = applied?.issues ?? [];

@@ -13,16 +13,17 @@ import { KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW } from "@ryot-app/contract/module
 import { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import { SANDBOX_SCRATCH_MAX_BYTES } from "@ryot-app/contract/modules/scripts/wire";
 import { RelationshipKey } from "@ryot-app/contract/schema/brands";
+import { JsonValue } from "@ryot-app/contract/schema/json";
+import { strictStruct } from "@ryot-app/contract/schema/utils";
 import { LocalMessage } from "@ryot-app/i18n/message";
-import { DateTime, Effect, Option, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	readArtifactRange,
 	type SandboxScratchChunk,
 	writeScratchChunks,
 } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { DateTime, Effect, Option, Result, Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
-	PLUGIN_KIT_COMPRESSION_IMPORT,
 	PLUGIN_KIT_IMPORT_INPUTS_IMPORT,
 	PLUGIN_KIT_MESSAGES_IMPORT,
 	PLUGIN_KIT_SCHEMA_IMPORT,
@@ -34,7 +35,6 @@ import {
 	SANDBOX_SDK_ROOT_IMPORT,
 	SANDBOX_SDK_WORKFLOW_IMPORT,
 } from "./runtime-registry";
-import { jsonValueSchema, strictStruct } from "./wire";
 import { defineWorkflowReference } from "./workflow/references";
 
 export { LifecycleCommand };
@@ -58,12 +58,11 @@ export const SANDBOX_SDK_IMPORTS = [
 	"@ryot-app/plugin-backend-sdk/wire",
 	PLUGIN_KIT_SCHEMA_IMPORT,
 	PLUGIN_KIT_MESSAGES_IMPORT,
-	PLUGIN_KIT_COMPRESSION_IMPORT,
 	PLUGIN_KIT_IMPORT_INPUTS_IMPORT,
 	...SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS,
 ] as const;
 
-const importRecordSchema = Schema.Record(Schema.String, jsonValueSchema);
+const importRecordSchema = Schema.Record(Schema.String, JsonValue);
 
 export const ingestionArtifactsSchema = strictStruct({
 	runId: Schema.NonEmptyString,
@@ -296,7 +295,7 @@ export const genericImportCapturesResultSchema = strictStruct({
 	captures: Schema.Array(
 		strictStruct({
 			ordinal: Schema.Int,
-			checkpoint: jsonValueSchema,
+			checkpoint: JsonValue,
 			captureId: Schema.NonEmptyString,
 			inputFingerprint: Schema.NonEmptyString,
 		}),
@@ -324,7 +323,7 @@ export const integrationConfirmationSchema = strictStruct({
 });
 export const integrationConfirmationWorkflowInputSchema = strictStruct({
 	plan: IngestionPlan,
-	integrationContext: jsonValueSchema,
+	integrationContext: JsonValue,
 	ingestionConfirmation: integrationConfirmationSchema,
 });
 export const integrationConfirmationWorkflowResultSchema = strictStruct({
@@ -332,14 +331,14 @@ export const integrationConfirmationWorkflowResultSchema = strictStruct({
 });
 
 const ordinalSchema = Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0)));
-const encodeCheckpoint = Schema.encodeResult(Schema.fromJsonString(jsonValueSchema));
+const encodeCheckpoint = Schema.encodeResult(Schema.fromJsonString(JsonValue));
 const captureOperation = strictStruct({
 	ordinal: ordinalSchema,
 	handle: Schema.NonEmptyString,
 	captureId: Schema.NonEmptyString,
 	action: Schema.Literal("capture"),
 	phase: Schema.Literals(["collection", "application"]),
-	checkpoint: jsonValueSchema.pipe(
+	checkpoint: JsonValue.pipe(
 		Schema.check(
 			Schema.makeFilter((value) => {
 				const encoded = encodeCheckpoint(value);

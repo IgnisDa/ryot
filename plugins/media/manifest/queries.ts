@@ -1,4 +1,3 @@
-import { reportingParameterFields, reportingPeriodPredicate } from "@ryot-app/plugin-kit/ryotql";
 import {
 	and,
 	column,
@@ -6,10 +5,12 @@ import {
 	exists,
 	inArray,
 	literal,
+	parameters,
+	reportingParameterFields,
+	reportingPeriodPredicate,
 	schemaOwnerPredicate,
 	table,
-} from "@ryot-app/ryotql";
-import { parameters } from "@ryot-app/ryotql/authoring";
+} from "@ryot-app/plugin-kit/ryotql";
 
 import { mediaActivityRecipe } from "../shared/activity-recipes";
 import {

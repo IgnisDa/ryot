@@ -8,14 +8,15 @@ import {
 	logArgsSchema,
 	spanArgsSchema,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { SANDBOX_SCRIPT_DEFINITION } from "../src/driver";
 import { defineOperation } from "../src/operation";
-import { asRecord, jsonValueSchema } from "../src/wire";
+import { asRecord } from "../src/wire";
 
 describe("operation definitions", () => {
 	test("declares the operation's identity", () => {
@@ -42,15 +43,15 @@ describe("shared value contracts", () => {
 		"accepts nested JSON and discriminates host failures",
 		() =>
 			Effect.gen(function* () {
-				expect(yield* Schema.decodeEffect(jsonValueSchema)({ nested: [true, 2, null] })).toEqual({
+				expect(yield* Schema.decodeEffect(JsonValue)({ nested: [true, 2, null] })).toEqual({
 					nested: [true, 2, null],
 				});
-				yield* Effect.flip(Schema.decodeEffect(jsonValueSchema)(Number.NaN));
-				yield* Effect.flip(Schema.decodeEffect(jsonValueSchema)(Number.POSITIVE_INFINITY));
+				yield* Effect.flip(Schema.decodeEffect(JsonValue)(Number.NaN));
+				yield* Effect.flip(Schema.decodeEffect(JsonValue)(Number.POSITIVE_INFINITY));
 				const cyclic: Record<string, unknown> = {};
 				cyclic["self"] = cyclic;
-				yield* Effect.flip(Schema.decodeUnknownEffect(jsonValueSchema)(cyclic));
-				yield* Effect.flip(Schema.decodeEffect(jsonValueSchema)(Array(1)));
+				yield* Effect.flip(Schema.decodeUnknownEffect(JsonValue)(cyclic));
+				yield* Effect.flip(Schema.decodeEffect(JsonValue)(Array(1)));
 			}),
 		testTimeout,
 	);

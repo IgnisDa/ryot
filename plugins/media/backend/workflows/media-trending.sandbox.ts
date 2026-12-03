@@ -1,15 +1,15 @@
 import {
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflow,
 	Effect,
-	Schema,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { MediaTrendingProviderOutput, MediaTrendingWorkflowOutput } from "../contracts/workflows";
 
-const providerReference = <const Slug extends string>(scriptSlug: Slug) =>
-	defineScriptReference({
-		scriptSlug,
+const providerReference = <const Slug extends string>(operationSlug: Slug) =>
+	defineOperationReference({
+		operationSlug,
 		input: Schema.Struct({}),
 		output: MediaTrendingProviderOutput,
 	});

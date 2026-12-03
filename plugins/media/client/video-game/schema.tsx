@@ -3,7 +3,7 @@ import {
 	createRyotQuery,
 	useDisplayText,
 } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 import { formatDuration } from "@ryot-app/plugin-ui-sdk";
 
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../shared/media-recipes";

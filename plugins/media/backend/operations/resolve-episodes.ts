@@ -1,4 +1,6 @@
-import { Effect, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
+import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -7,7 +9,6 @@ import {
 	defineRecipe,
 	entitySchemaPredicate,
 	eq,
-	executeRyotqlRecipe,
 	exists,
 	join,
 	jsonPath,
@@ -18,8 +19,7 @@ import {
 	selectedField,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
-import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
+} from "@ryot-app/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import type { ResolveEpisodesRef } from "../../shared/integration-operations";

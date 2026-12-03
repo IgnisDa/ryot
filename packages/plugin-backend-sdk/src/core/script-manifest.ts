@@ -8,9 +8,10 @@ import {
 	ProviderEntityInputs,
 	ProviderRelatedInputs,
 } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { JsonValue } from "@ryot-app/contract/schema/json";
+import { strictStruct } from "@ryot-app/contract/schema/utils";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-import { jsonValueSchema, strictStruct } from "../wire";
 import { nonEmptyString } from "./primitives";
 
 const appSchema = Schema.declare<AuthoredAppSchema>((_value): _value is AuthoredAppSchema => true);
@@ -50,7 +51,7 @@ export const sandboxManifestSchema = Schema.Union([
 ]);
 export type SandboxManifest = Schema.Schema.Type<typeof sandboxManifestSchema>;
 export const executionMetadataSchema = strictStruct({
-	metadata: jsonValueSchema,
+	metadata: JsonValue,
 	sandboxScriptId: nonEmptyString,
 	startedAt: Schema.optional(nonEmptyString),
 });

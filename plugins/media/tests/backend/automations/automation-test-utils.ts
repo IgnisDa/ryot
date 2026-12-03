@@ -3,14 +3,14 @@ import type {
 	AutomationEventDraft,
 	AutomationEventSnapshot,
 } from "@ryot-app/contract/modules/automations/lifecycle";
-import { PluginId } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import {
 	automationInputSchema,
 	automationPolicyInputSchema,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import type { ChangeSet, IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { PluginId } from "@ryot-app/plugin-kit/schema";
 import { inMemoryRyotql } from "@ryot-app/ryotql-recipes/test-utils";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 

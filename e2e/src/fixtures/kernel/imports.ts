@@ -52,13 +52,14 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, Schema, defineExecutableAlternatives, defineScriptReference, defineWorkflow, defineWorkflowReference, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, defineExecutableAlternatives, defineOperationReference, defineWorkflow, defineWorkflowReference, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-const validateArchive = defineExecutableAlternatives({ id: "archive-validator", stage: "settings", references: { archive: defineScriptReference({
+const validateArchive = defineExecutableAlternatives({ id: "archive-validator", stage: "settings", references: { archive: defineOperationReference({
   input: Schema.Struct({}),
   output: Schema.Number,
-  scriptSlug: "import.e2e-validate-archive",
-}), configured: defineScriptReference({ input: Schema.Struct({}), output: Schema.Number, scriptSlug: "import.e2e-configured" }) } });
+  operationSlug: "import.e2e-validate-archive",
+}), configured: defineOperationReference({ input: Schema.Struct({}), output: Schema.Number, operationSlug: "import.e2e-configured" }) } });
 
 export default defineWorkflow({
   name: "E2E archive import",
@@ -82,7 +83,7 @@ export default defineWorkflow({
 `;
 
 const FIXTURE_IMPORT_VALIDATE_SOURCE = `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { readNamedArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
@@ -115,7 +116,7 @@ export const installTestImportPlugin = Effect.suspend(() => {
 			[entry]: FIXTURE_IMPORT_WORKFLOW_SOURCE,
 			[validateEntry]: FIXTURE_IMPORT_VALIDATE_SOURCE,
 			"backend/scripts/configured.sandbox.ts": `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 export default defineOperation({ slug: "import.e2e-configured", name: "Configured import", input: Schema.Struct({}), output: Schema.Number, run: (_input, host) => host.getPluginConfig({ required: ["fixtureToken"] }).pipe(Effect.as({ output: 1 })) });
 `,
@@ -186,13 +187,14 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 const writeChunk = {
-  referenceKind: "script" as const,
+  referenceKind: "operation" as const,
   input: Schema.Struct({}),
    output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }),
-  scriptSlug: "import.e2e-write-harvest-chunk",
+  operationSlug: "import.e2e-write-harvest-chunk",
 };
 
 export default defineWorkflow({
@@ -232,7 +234,7 @@ const fixtureHandleImportChunkSource = (failureCount: number) => {
 		sourceLabel: `Harvest fixture ${index + 1}`,
 	}));
 	return `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
@@ -307,13 +309,14 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 const writeChunk = {
-  referenceKind: "script" as const,
+  referenceKind: "operation" as const,
   input: Schema.Struct({}),
    output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }),
-  scriptSlug: ${JSON.stringify(chunkScriptSlug)},
+  operationSlug: ${JSON.stringify(chunkScriptSlug)},
 };
 
 export default defineWorkflow({
@@ -345,7 +348,7 @@ const partialResultCancellationChunkSource = (
 	chunkScriptSlug: string,
 	items: GenericImportWriteItem[],
 ) => `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
@@ -514,9 +517,10 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, Schema, defineScriptReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, defineOperationReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-const wait = defineScriptReference({ input: Schema.Int, output: Schema.Null, scriptSlug: ${JSON.stringify(`${scriptSlug}-wait`)} });
+const wait = defineOperationReference({ input: Schema.Int, output: Schema.Null, operationSlug: ${JSON.stringify(`${scriptSlug}-wait`)} });
 export default defineWorkflow({
   name: "E2E import pinning",
   slug: ${JSON.stringify(scriptSlug)},

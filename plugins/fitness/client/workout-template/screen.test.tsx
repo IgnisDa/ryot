@@ -1,15 +1,14 @@
 import { afterEach, expect } from "bun:test";
 
 import type { ClientPageContext } from "@ryot-app/plugin-client-contract";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
-import { EntitySchemaSlug, PluginId } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	disposePluginBridges,
 	entityLocation,
 	mountPluginPage,
 	pluginContributor,
 } from "@ryot-app/plugin-client-sdk/testing";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import { EntityId, EntitySchemaSlug, PluginId } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";

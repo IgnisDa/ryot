@@ -1,6 +1,5 @@
-import { Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-
-import { strictStruct } from "../wire";
+import { strictStruct } from "@ryot-app/contract/schema/utils";
+import { Option, Schema } from "@ryot-app/plugin-kit/effect";
 
 export const httpCallOptionsSchema = strictStruct({
 	body: Schema.optional(Schema.String),

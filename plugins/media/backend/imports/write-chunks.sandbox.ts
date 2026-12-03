@@ -1,4 +1,4 @@
-import { Array, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
 import { sandboxScratchManifestSchema } from "@ryot-app/plugin-backend-sdk/filesystem";
 import {
 	genericImportChunkSchema,
@@ -6,7 +6,7 @@ import {
 	writeImportCapture,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Array, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { mediaImportedCopyKey } from "../../shared/media-copy";
 import { mediaCopiesRecipe, mediaCopyBatchSize } from "../../shared/media-copy-recipes";

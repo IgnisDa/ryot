@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	defineSandboxTestHost,
 	providerTestOperation,
 	runSandboxTestScript,
 } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import provider from "./provider.sandbox";
 

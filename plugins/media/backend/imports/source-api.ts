@@ -1,5 +1,5 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 export type HttpHost = Pick<ScriptHost, "httpCall">;
 type QueryValue = number | string | boolean | undefined;

@@ -1,11 +1,9 @@
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import type { DescribeResponse } from "@ryot-app/plugin-client-sdk";
 import {
 	BrowserNoMatches,
 	CellValue,
 	managedCellAssets,
 } from "@ryot-app/plugin-client-sdk/browser";
-import { Effect, Result, Schema } from "@ryot-app/plugin-client-sdk/effect";
 import {
 	FilterChips,
 	FilterRules,
@@ -25,6 +23,8 @@ import {
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame, viewResultLabel } from "@ryot-app/plugin-client-sdk/screen";
+import { Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
+import type { DescribeResponse } from "@ryot-app/plugin-kit/ryotql";
 import { Button, LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { DataTable, type DataTableColumn } from "@ryot-app/plugin-ui-sdk/table";

@@ -5,10 +5,11 @@ import type {
 	SandboxHostCapability,
 } from "@ryot-app/contract/modules/scripts/wire";
 import { Entitlements } from "@ryot-app/contract/schema/entitlement";
-import type { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { JsonValue } from "@ryot-app/contract/schema/json";
+import type { Effect } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-import { hostResultSchema, type JsonValue, jsonValueSchema, type SandboxHostError } from "../wire";
+import { hostResultSchema, type SandboxHostError } from "../wire";
 import { verifyManagedAssetsArgsSchema, verifyManagedAssetsResultSchema } from "./assets";
 import { getEntitlementsArgsSchema, getEntitlementsResultSchema } from "./entitlements";
 import { httpCallArgsSchema, httpCallResponseSchema, httpCallResultSchema } from "./http";
@@ -160,9 +161,9 @@ export const domainSandboxHostContracts = {
 		result: invalidateOAuthAccessTokenResultSchema,
 	},
 	invokeCapability: {
-		success: jsonValueSchema,
-		result: hostResultSchema(jsonValueSchema),
-		args: Schema.Tuple([Schema.Struct({ id: Schema.String, input: jsonValueSchema })]),
+		success: JsonValue,
+		result: hostResultSchema(JsonValue),
+		args: Schema.Tuple([Schema.Struct({ input: JsonValue, id: Schema.String })]),
 	},
 } as const;
 export type DomainSandboxHostMethodMap = SandboxHostMethodMapFromContracts<

@@ -72,7 +72,7 @@ const definitionFields = (script: AutomationScript) =>
 
 const noOpAutomationSource = (script: AutomationScript) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export default defineAutomation({
   ${definitionFields(script)}
@@ -87,7 +87,7 @@ const recursionRootSource = (input: {
 }) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
 export default defineAutomation({
@@ -132,7 +132,7 @@ export default defineAutomation({
 
 const recursiveSignalSource = (script: AutomationScript) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export default defineAutomation({
   ${definitionFields(script)}
@@ -163,7 +163,7 @@ const fanoutRootSource = (input: {
 }) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
 export default defineAutomation({

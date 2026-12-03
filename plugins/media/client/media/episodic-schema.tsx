@@ -1,5 +1,5 @@
-import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
-import type { SelectedRowsSource } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import type { SelectedRowsSource } from "@ryot-app/plugin-kit/ryotql";
 import { createElement, type ReactNode } from "react";
 
 import type { EpisodicLifecycleState } from "../../shared/lifecycle-expressions";

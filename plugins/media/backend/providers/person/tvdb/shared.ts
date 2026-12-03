@@ -1,6 +1,6 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { numberValue, recordsValue, stringValue } from "../../../lib/records";

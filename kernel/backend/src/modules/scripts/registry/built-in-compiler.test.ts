@@ -6,7 +6,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 const entry = `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 import { value } from "./helper";
 
@@ -41,7 +41,7 @@ it.layer(compilerPlatformLayer)("compileBuiltInSandboxEntry", (test) => {
 				requiredPluginConfigKeys: [],
 				optionalPluginConfigKeys: [],
 				providerOperations: ["details", "resolve"],
-				runtimeImports: ["@ryot-app/plugin-backend-sdk/effect", "effect"],
+				runtimeImports: ["@ryot-app/plugin-kit/effect", "effect"],
 			});
 			expect(result.compiled.javascript).toContain("resolved-id");
 			expect(result.compiled.javascript).not.toContain('from "./helper"');

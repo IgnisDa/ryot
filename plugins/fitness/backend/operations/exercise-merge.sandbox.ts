@@ -1,12 +1,12 @@
 import {
 	CHANGE_SET_LIMITS,
 	entityUpdateTarget,
+	executeRyotqlRecipe,
 	existingEntity,
 	readAllPages,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	ExerciseMergeInputSchema,

@@ -1,5 +1,5 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { getUserAllowNsfw } from "../../../lib/host";
 import { normalizePlainDescription } from "../../../lib/plain-description";

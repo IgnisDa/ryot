@@ -1,9 +1,9 @@
 import { describe, expect } from "bun:test";
 
 import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { FoldInput, FoldOutput } from "@ryot-app/plugin-backend-sdk/folds";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { EventId } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";

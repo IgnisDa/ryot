@@ -266,10 +266,11 @@ export const createResultsTableSavedView = (
 };
 
 export const collectionWorkflowRendererSource = `
-import { Result, Schema } from "@ryot-app/plugin-client-sdk/effect";
-import { EntityResults, PluginPackageId, usePageContext } from "@ryot-app/plugin-client-sdk/plugin";
+import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { EntityResults, usePageContext } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginPackageId } from "@ryot-app/plugin-kit/schema";
 import { createRyotMutation, createRyotQuery, nextPageCursor, paginationItems, useRyotInfiniteQuery, useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
-import { and, ascending, column, defineRecipe, eq, groupAscending, join, literal, parameters, selectedAggregate, selectedField, selectedMeasure, selectedRows, table, type Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
+import { and, ascending, column, defineRecipe, eq, groupAscending, join, literal, parameters, selectedAggregate, selectedField, selectedMeasure, selectedRows, table, type Recipe } from "@ryot-app/plugin-kit/ryotql";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
 import { Button, LoadMoreButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import PokemonPicker from "@ryot-app/plugins/fixture/pokemon-picker";

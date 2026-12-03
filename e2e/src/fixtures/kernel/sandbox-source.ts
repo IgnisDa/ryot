@@ -16,11 +16,11 @@ type ScriptModuleSourceInput = SandboxSourceIdentity & {
 };
 
 const scriptModuleSource = (input: ScriptModuleSourceInput) => {
-	const coreItems = (input.sdkImports ?? []).filter((i) => i !== "jsonValueSchema");
-	const wireItems = (input.sdkImports ?? []).filter((i) => i === "jsonValueSchema");
-	const wireImportLine =
-		wireItems.length > 0
-			? `\nimport { ${wireItems.join(", ")} } from "@ryot-app/plugin-backend-sdk/wire";`
+	const coreItems = (input.sdkImports ?? []).filter((i) => i !== "JsonValue");
+	const schemaItems = (input.sdkImports ?? []).filter((i) => i === "JsonValue");
+	const schemaImportLine =
+		schemaItems.length > 0
+			? `\nimport { ${schemaItems.join(", ")} } from "@ryot-app/plugin-kit/schema";`
 			: "";
 	const coreImportLine =
 		coreItems.length > 0
@@ -28,7 +28,7 @@ const scriptModuleSource = (input: ScriptModuleSourceInput) => {
 			: "";
 	const ryotqlImportLine =
 		input.ryotqlImports && input.ryotqlImports.length > 0
-			? `\nimport { ${input.ryotqlImports.join(", ")} } from "@ryot-app/plugin-backend-sdk/ryotql";`
+			? `\nimport { ${input.ryotqlImports.join(", ")} } from "@ryot-app/plugin-kit/ryotql";`
 			: "";
 	const filesystemImportLine = input.filesystemImport
 		? '\nimport { writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";'
@@ -36,8 +36,8 @@ const scriptModuleSource = (input: ScriptModuleSourceInput) => {
 
 	return `
 import type { ExecutionMetadata, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";${wireImportLine}${coreImportLine}${ryotqlImportLine}${filesystemImportLine}
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";${schemaImportLine}${coreImportLine}${ryotqlImportLine}${filesystemImportLine}
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 ${input.declarations ?? ""}
 
@@ -177,9 +177,9 @@ export function pluginConfigSandboxSource(
 ) {
 	return scriptModuleSource({
 		...input,
-		sdkImports: ["jsonValueSchema"],
+		sdkImports: ["JsonValue"],
 		inputSchema: "Schema.Struct({})",
-		outputSchema: "Schema.Record(Schema.String, jsonValueSchema)",
+		outputSchema: "Schema.Record(Schema.String, JsonValue)",
 		run: `(_input, host) => host.getPluginConfig({ required: ${sourceLiteral(input.keys)}, optional: ${sourceLiteral(input.optionalKeys ?? [])} })`,
 	});
 }
@@ -187,7 +187,7 @@ export function pluginConfigSandboxSource(
 export function operationSandboxSource(input: SandboxSourceIdentity) {
 	return `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 export default defineOperation({
   name: ${sourceLiteral(input.name)},
@@ -260,12 +260,13 @@ export function cronActivityWorkflowSandboxSource(
 	input: SandboxSourceIdentity & { readonly activitySlug: string },
 ) {
 	return `
-import { defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperationReference, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-const activity = defineScriptReference({
+const activity = defineOperationReference({
   input: Schema.Struct({}),
   output: Schema.Unknown,
-  scriptSlug: ${sourceLiteral(input.activitySlug)},
+  operationSlug: ${sourceLiteral(input.activitySlug)},
 });
 
 export default defineWorkflow({
@@ -286,7 +287,7 @@ export function pluginConfigOperationSandboxSource(
 	const configKey = sourceLiteral(input.configKey);
 	return `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 export default defineOperation({
   name: ${sourceLiteral(input.name)},
@@ -368,7 +369,7 @@ export function integrationReadOperationSandboxSource(
 	return `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { integrationRecordSchema } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 export default defineOperation({
   name: ${sourceLiteral(input.name)},
@@ -416,8 +417,8 @@ export function systemRyotqlProbeSandboxSource(
 	},
 ) {
 	return `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import type { PluginRyotQLDocument } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { PluginRyotQLDocument } from "@ryot-app/plugin-kit/ryotql";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 const queryName = ${sourceLiteral(input.queryName)};
@@ -458,7 +459,7 @@ export function trendingSandboxSource(
 ) {
 	return `
 import { upsertedGlobalEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 const trendingResultSchema = Schema.Struct({

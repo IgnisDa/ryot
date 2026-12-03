@@ -613,7 +613,7 @@ it.live("opens an external link from a sandbox click through host authority", ()
 				}),
 				files: encodePluginSourceFiles({
 					"client/home.tsx": `
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { useRyot } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
 import { useState } from "react";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { UTC } from "@ryot-app/plugin-client-sdk/plugin";
+import { UTC } from "@ryot-app/plugin-kit/schema";
 import { assert } from "@ryot-app/testing/assert";
 
 import { catalogMessage } from "../../shared/messages.generated";

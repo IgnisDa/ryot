@@ -1,6 +1,5 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import {
 	disposePluginBridges,
 	entityLocation,
@@ -8,6 +7,7 @@ import {
 	mountPluginPage,
 	routeLocation,
 } from "@ryot-app/plugin-client-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";

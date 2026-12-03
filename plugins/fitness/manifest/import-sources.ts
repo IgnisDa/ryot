@@ -1,6 +1,5 @@
-import { TimeZone } from "@ryot-app/contract/schema/time-zone";
-import { strictStruct } from "@ryot-app/contract/schema/utils";
-import { Schema } from "effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+import { strictStruct, TimeZone } from "@ryot-app/plugin-kit/schema";
 
 const timezoneUploadTokenInput = <const Source extends string>(source: Source) =>
 	strictStruct({

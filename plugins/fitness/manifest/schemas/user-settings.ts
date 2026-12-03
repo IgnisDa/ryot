@@ -1,4 +1,4 @@
-import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
+import type { AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
 import { staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";

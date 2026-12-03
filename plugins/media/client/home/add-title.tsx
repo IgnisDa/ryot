@@ -1,6 +1,6 @@
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
-import { EntitySchemaSlug } from "@ryot-app/plugin-client-sdk/plugin";
 import { usePluginIdentity, useRyot, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
 import { Button, MenuButton } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 

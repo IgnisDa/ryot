@@ -90,7 +90,7 @@ const providerSource = (input: {
 	readonly entitySchema: string;
 }) => `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 import { createYoutubeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";
 

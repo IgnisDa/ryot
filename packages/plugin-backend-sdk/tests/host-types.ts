@@ -1,17 +1,14 @@
-import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { defineAutomationPolicy } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import {
-	entityReadRecipe,
-	type EntityReadResult,
-	executeRyotqlRecipe,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { entityReadRecipe, type EntityReadResult } from "@ryot-app/plugin-kit/ryotql";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import type { LogEntry, PolicyHost, ScriptHost, SpanEntry } from "../src/core.js";
 import { defineOperation } from "../src/operation.js";
 import { defineProvider } from "../src/provider.js";
-import { jsonValueSchema, type SandboxHostError } from "../src/wire.js";
+import type { SandboxHostError } from "../src/wire.js";
 import type { Equal, Expect } from "./type-assertions.js";
 
 defineProvider({
@@ -101,7 +98,7 @@ const ordinaryOperation = defineOperation({
 	slug: "ordinary-script",
 	name: "Ordinary script",
 	input: Schema.Struct({}),
-	output: Schema.NullOr(jsonValueSchema),
+	output: Schema.NullOr(JsonValue),
 	run: (_input, host) => {
 		const hostType: Expect<Equal<keyof typeof host, keyof ScriptHost>> = true;
 		void hostType;

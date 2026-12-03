@@ -50,8 +50,8 @@ it.live("flushes large device drafts before navigation and restores scoped retur
 				files: encodePluginSourceFiles({
 					"client/home.tsx": `
 import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
-import { PluginPackageId } from "@ryot-app/plugin-client-sdk/plugin";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import { PluginPackageId } from "@ryot-app/plugin-kit/schema";
 import { useRyot } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
 import { useEffect, useRef, useState } from "react";

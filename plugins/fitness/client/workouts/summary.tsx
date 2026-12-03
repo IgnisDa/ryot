@@ -1,5 +1,5 @@
-import type { ReportingCalendar, TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
 import { useFormatters, useT } from "@ryot-app/plugin-client-sdk/react";
+import type { ReportingCalendar, TimeZone } from "@ryot-app/plugin-kit/schema";
 import {
 	Button,
 	Card,

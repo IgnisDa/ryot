@@ -1,5 +1,4 @@
-import type { EntitySyncState, ManagedAssetLocator } from "@ryot-app/plugin-client-sdk";
-import { Result } from "@ryot-app/plugin-client-sdk/effect";
+import type { ManagedAssetLocator } from "@ryot-app/plugin-client-sdk";
 import {
 	defineEntityPresentation,
 	type EntityPresentationComponentProps,
@@ -12,7 +11,9 @@ import {
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
 } from "@ryot-app/plugin-client-sdk/react";
-import type { SelectedRowsSource } from "@ryot-app/plugin-client-sdk/ryotql";
+import { Result } from "@ryot-app/plugin-kit/effect";
+import type { SelectedRowsSource } from "@ryot-app/plugin-kit/ryotql";
+import type { EntitySyncState } from "@ryot-app/plugin-kit/schema";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-app/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ReactNode } from "react";

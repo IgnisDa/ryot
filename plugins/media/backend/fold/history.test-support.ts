@@ -1,6 +1,6 @@
 import type { EventChange } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { FoldEventChange } from "@ryot-app/plugin-backend-sdk/folds";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { assert } from "@ryot-app/testing/assert";
 
 import type { FoldEvent } from "./events";

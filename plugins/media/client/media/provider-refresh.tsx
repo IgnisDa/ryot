@@ -1,9 +1,9 @@
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import {
 	useFormatters,
 	usePageRefreshRequest,
 	useRyotSchedule,
 } from "@ryot-app/plugin-client-sdk/react";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { ChipButton } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { useEffect } from "react";

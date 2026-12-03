@@ -58,19 +58,19 @@ it.layer(compilerPlatformLayer)("SDK runtime imports", (test) => {
 					{
 						"csv.sandbox.ts": `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 export default defineOperation({ slug: "csv", name: "CSV", input: Schema.String, output: Schema.Int, run: (input) => Effect.succeed({ output: parseCsvText(input).rows.length }) });
 `,
 						"rich.sandbox.ts": `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { normalizeMarkdown } from "@ryot-app/plugin-backend-sdk/markdown";
 export default defineOperation({ slug: "rich", name: "Rich", input: Schema.String, output: Schema.String, run: (input) => Effect.succeed({ output: normalizeMarkdown(input) }) });
 `,
 						"plain.sandbox.ts": `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { escapeMarkdownText } from "@ryot-app/plugin-backend-sdk/markdown-text";
 export default defineOperation({ slug: "plain", name: "Plain", input: Schema.String, output: Schema.String, run: (input) => Effect.succeed({ output: escapeMarkdownText(input) }) });
 `,
@@ -86,20 +86,12 @@ export default defineOperation({ slug: "plain", name: "Plain", input: Schema.Str
 				).toEqual([
 					[
 						"csv.sandbox.ts",
-						[
-							"@ryot-app/plugin-backend-sdk/effect",
-							"@ryot-app/plugin-backend-sdk/papaparse",
-							"effect",
-						],
+						["@ryot-app/plugin-kit/effect", "@ryot-app/plugin-backend-sdk/papaparse", "effect"],
 					],
-					["plain.sandbox.ts", ["@ryot-app/plugin-backend-sdk/effect", "effect"]],
+					["plain.sandbox.ts", ["@ryot-app/plugin-kit/effect", "effect"]],
 					[
 						"rich.sandbox.ts",
-						[
-							"@ryot-app/plugin-backend-sdk/effect",
-							"@ryot-app/plugin-backend-sdk/markdown",
-							"effect",
-						],
+						["@ryot-app/plugin-kit/effect", "@ryot-app/plugin-backend-sdk/markdown", "effect"],
 					],
 				]);
 				for (const { compiled: module } of compiled) {

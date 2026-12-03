@@ -2,19 +2,19 @@ import { expect } from "bun:test";
 
 import { driveWorkflowReplay, makeWorkflowReplayHost } from "@ryot-app/plugin-backend-sdk/testing";
 import {
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflow,
 	Effect,
-	Schema,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect as RuntimeEffect } from "effect";
 
 const identity = { name: "Batch import", slug: "batch-import" };
-const batch = defineScriptReference({
+const batch = defineOperationReference({
 	input: Schema.Int,
-	scriptSlug: "batch",
 	output: Schema.String,
+	operationSlug: "batch",
 });
 
 it.effect("resumes from the saved batch without replaying completed batches", () =>

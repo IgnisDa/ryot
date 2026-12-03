@@ -1,5 +1,6 @@
-import type { EntitySettleReason, LocalMessage } from "@ryot-app/plugin-client-sdk";
+import type { EntitySettleReason } from "@ryot-app/plugin-client-sdk";
 import type { EntityRendererProps } from "@ryot-app/plugin-client-sdk/plugin";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 import type { TabOption } from "@ryot-app/plugin-ui-sdk";
 import { createElement, type ReactNode } from "react";
 

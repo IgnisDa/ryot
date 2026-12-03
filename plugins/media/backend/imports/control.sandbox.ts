@@ -1,8 +1,8 @@
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { listZipEntries } from "@ryot-app/plugin-backend-sdk/fflate";
 import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { MediaControlInput, MediaControlOutput } from "./references";
 
@@ -26,7 +26,7 @@ export default defineOperation({
 				throw new Error("Media admitted settings exceed 16 KiB");
 			}
 			const settings = yield* Schema.decodeEffect(
-				Schema.fromJsonString(Schema.Record(Schema.String, jsonValueSchema)),
+				Schema.fromJsonString(Schema.Record(Schema.String, JsonValue)),
 			)(new TextDecoder("utf-8", { fatal: true }).decode(range.bytes));
 			return { settings, next: null, entries: [] };
 		}).pipe(Effect.map((output) => ({ output }))),

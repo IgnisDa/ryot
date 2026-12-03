@@ -1,8 +1,4 @@
-import {
-	type ReportingCalendar,
-	usePeriodCaption,
-	useRyotViewport,
-} from "@ryot-app/plugin-client-sdk/plugin";
+import { usePeriodCaption, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	type Compared,
 	paginationItems,
@@ -10,6 +6,7 @@ import {
 	useReportedPages,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
+import type { ReportingCalendar } from "@ryot-app/plugin-kit/schema";
 import {
 	Button,
 	Checkbox,

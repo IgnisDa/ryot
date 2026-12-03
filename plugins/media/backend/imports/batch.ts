@@ -3,12 +3,12 @@ import type {
 	LifecycleCommand,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflowReference,
 	Effect,
-	Schema,
 	type WorkflowStep,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
 import { ResolveEpisodesInput, ResolveEpisodesOutput } from "../../shared/integration-operations";
@@ -79,28 +79,28 @@ const population = defineWorkflowReference({
 	output: MediaImportPopulationWorkflowOutput,
 });
 
-const episodes = defineScriptReference({
+const episodes = defineOperationReference({
 	input: ResolveEpisodesInput,
 	output: ResolveEpisodesOutput,
-	scriptSlug: "import.resolve-episodes",
+	operationSlug: "import.resolve-episodes",
 });
 
-const chunkWriter = defineScriptReference({
-	scriptSlug: "import.write-chunks",
+const chunkWriter = defineOperationReference({
+	operationSlug: "import.write-chunks",
 	input: MediaImportWriteChunkActivityInput,
 	output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }),
 });
 
 const resolutionCandidates = (entitySchemaSlug: string) =>
 	Object.entries(mediaImportResolutionActivitySlugByProvider).flatMap(
-		([providerSlug, scriptSlug]) =>
-			providerSlug.startsWith(`${entitySchemaSlug}.`) ? [{ scriptSlug, providerSlug }] : [],
+		([providerSlug, operationSlug]) =>
+			providerSlug.startsWith(`${entitySchemaSlug}.`) ? [{ providerSlug, operationSlug }] : [],
 	);
 
-const netflixResolution = defineScriptReference({
+const netflixResolution = defineOperationReference({
 	input: NetflixResolutionInput,
 	output: NetflixResolutionOutput,
-	scriptSlug: "import.netflix-resolution",
+	operationSlug: "import.netflix-resolution",
 });
 
 type BatchStep =

@@ -2,10 +2,10 @@ import { expect, test } from "bun:test";
 
 import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { XMLParser } from "@ryot-app/plugin-backend-sdk/fast-xml-parser";
 import { gunzipSync, gzipSync, strFromU8 } from "@ryot-app/plugin-backend-sdk/fflate";
 import { parse } from "@ryot-app/plugin-backend-sdk/papaparse";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 test("approved non-network dependencies remain local transformations", () => {
 	const encoded = new TextEncoder().encode("local");

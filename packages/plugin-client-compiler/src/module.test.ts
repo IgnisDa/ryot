@@ -523,7 +523,7 @@ it.layer(emittedLayer("export default {};"))("authored AST import policy", (test
 });
 
 const untrustedClientImport = (specifier: string) =>
-	`Import "${specifier}" is not allowed; client plugins may only import React and Ryot client SDK entry points`;
+	`Import "${specifier}" is not allowed; client plugins may only import React, Ryot client SDK and plugin kit entry points`;
 const clientImportDiagnostic = (message: string) => ({
 	message,
 	line: 1,
@@ -707,9 +707,7 @@ export const value = Option.getOrElse(Option.some("ast-policy"), () => "");
 import {
  createElement
 } from "react";
-import {
- PluginId
-} from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginId } from "@ryot-app/plugin-kit/schema";
 import { value } from "../shared/value";
 // import("not-a-module") and import.meta.glob("./*.ts") are inert.
 const text = 'import("also-inert") new URL("../../outside.svg", import.meta.url)';

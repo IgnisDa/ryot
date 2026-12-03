@@ -18,7 +18,8 @@ import { runFileOnIsolatedServer } from "~/support/isolated-harness";
 runFileOnIsolatedServer("Sandbox Short Wait Replay");
 
 const workflowSource = (input: { name: string; slug: string; steps: number }) => `
-import { defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 export default defineWorkflow({ name: ${JSON.stringify(input.name)}, slug: ${JSON.stringify(input.slug)}, input: Schema.Struct({}), output: Schema.Struct({ completed: Schema.Int }),
   checkpoint: Schema.Int,
   run: (_input, step, checkpoint) => {
@@ -35,7 +36,7 @@ const httpScriptSource = (input: {
 	requestCount: number;
 }) => `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 export default defineOperation({
   name: ${JSON.stringify(input.name)},

@@ -1,5 +1,8 @@
-import { readAllPages, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import {
+	executeRyotqlRecipe,
+	readAllPages,
+	type ScriptHost,
+} from "@ryot-app/plugin-backend-sdk/core";
 import {
 	defineFold,
 	foldChangeImages,
@@ -7,7 +10,8 @@ import {
 	type FoldRun,
 	readFoldSubjects,
 } from "@ryot-app/plugin-backend-sdk/folds";
-import { executeRyotqlRecipe, foldSubjectRows } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { foldSubjectRows } from "@ryot-app/plugin-kit/ryotql";
 
 import { exerciseKindSchema } from "../shared/exercise-kinds";
 import {

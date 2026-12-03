@@ -24,7 +24,7 @@ describe("Interactive folds", () => {
 					requiredPluginConfigKeys: [],
 				},
 				source: `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineFold } from "@ryot-app/plugin-backend-sdk/folds";
 export default defineFold({
   slug: "fold", name: "Failing fold", value: Schema.Null, events: ["entry"], subject: { item: [] },

@@ -69,5 +69,5 @@ export default defineAssistantProgram({
 });
 ${capabilityDeclarations(capabilities)}
 import { defineAssistantProgram } from "@ryot-app/plugin-backend-sdk/agent";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 `;

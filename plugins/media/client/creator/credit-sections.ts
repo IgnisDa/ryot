@@ -1,4 +1,4 @@
-import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 
 import type { MediaCreatorCreditSlug } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";

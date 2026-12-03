@@ -1,10 +1,10 @@
+import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
 import {
 	localDateOf,
 	type ReportingCalendar,
 	startOfCalendarUnit,
 	type TimeZone,
-} from "@ryot-app/plugin-client-sdk/plugin";
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
+} from "@ryot-app/plugin-kit/schema";
 import { formatDaysAgo } from "@ryot-app/plugin-ui-sdk/datetime";
 
 import { countMuscleSets } from "../../shared/fitness-metrics";

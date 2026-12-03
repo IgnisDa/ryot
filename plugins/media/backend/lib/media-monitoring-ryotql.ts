@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -17,7 +17,7 @@ import {
 	selectedInclude,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
+} from "@ryot-app/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import { mediaMonitorableEntitySchemaSlugs } from "../../shared/media-schema-slugs";

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, providerTestOperation } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { assert } from "@ryot-app/testing/assert";
 
 import provider from "./provider.sandbox";

@@ -6,9 +6,9 @@ import {
 	entityUpdateTarget,
 	type EventChange,
 	type EventCreate,
+	executeRyotqlRecipe,
 	existingEntity,
 	expectedEventFields,
-	isEntitled,
 	MANAGED_ASSET_VERIFY_SANDBOX_LIMITS,
 	type RelationshipUpsert,
 	rootEntity,
@@ -16,13 +16,10 @@ import {
 	updateEventChange,
 	verifyManagedAssets,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { Array, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { reject, StaleBaselineError } from "@ryot-app/plugin-backend-sdk/operation";
-import {
-	entityEventScopeRevisionRecipe,
-	executeRyotqlRecipe,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
-import { EntityId, EventId, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
+import { Array, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
+import { entityEventScopeRevisionRecipe } from "@ryot-app/plugin-kit/ryotql";
+import { EntityId, EventId, isEntitled, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
 import { userFitnessLibraryRecipe } from "../../shared/library-recipes";

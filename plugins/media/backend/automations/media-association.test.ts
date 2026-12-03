@@ -2,8 +2,8 @@ import { expect, it } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { CHANGE_SET_LIMITS } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
 import {

@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { MediaHistoryItem } from "../../shared/media-history";
 import { nextEventOffset } from "./helpers";

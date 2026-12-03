@@ -1,4 +1,3 @@
-import { Effect, Schema } from "@ryot-app/plugin-client-sdk/effect";
 import {
 	AssetArtWell,
 	createRyotQuery,
@@ -11,6 +10,7 @@ import {
 	useRyotInfiniteQuery,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { ChipRadioGroup, LoadMoreButton, Select } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { markdownPlainText } from "@ryot-app/plugin-ui-sdk/markdown";

@@ -1,4 +1,4 @@
-import { Result } from "@ryot-app/plugin-client-sdk/effect";
+import { Result } from "@ryot-app/plugin-kit/effect";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 
 import { showRecipes } from "../../../shared/show-recipes";

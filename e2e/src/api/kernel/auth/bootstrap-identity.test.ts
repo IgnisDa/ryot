@@ -79,7 +79,7 @@ it.live("joins creation and reset bootstrap for each recreated account", () =>
 				}),
 				files: encodePluginSourceFiles({
 					[entry]: `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 export default defineOperation({
  slug: "${scriptSlug}",

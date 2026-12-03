@@ -1,6 +1,6 @@
 import { readCursorPages } from "@ryot-app/plugin-client-sdk";
-import { Array, Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { createRyotQuery, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import { Array, Effect } from "@ryot-app/plugin-kit/effect";
 import { Select } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { useEffect, useRef, useState } from "react";

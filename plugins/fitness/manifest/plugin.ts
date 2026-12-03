@@ -1,4 +1,4 @@
-import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/contract/modules/plugins/manifest";
+import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/plugin-kit/manifest";
 
 import {
 	fitnessEntityPresentationSource,

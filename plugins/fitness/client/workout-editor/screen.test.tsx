@@ -2,8 +2,7 @@ import { afterEach, describe, expect } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { ClientPageContext } from "@ryot-app/plugin-client-contract";
-import { Effect, Schema } from "@ryot-app/plugin-client-sdk/effect";
-import { PluginId, type PluginNavigationTarget } from "@ryot-app/plugin-client-sdk/plugin";
+import type { PluginNavigationTarget } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
@@ -12,7 +11,8 @@ import {
 	routeLocation,
 	waitForMessagePortMacrotask,
 } from "@ryot-app/plugin-client-sdk/testing";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { EntityId, PluginId } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { assert } from "@ryot-app/testing/assert";
 import { objectContaining } from "@ryot-app/testing/matchers";

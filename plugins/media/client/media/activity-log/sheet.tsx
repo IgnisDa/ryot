@@ -1,4 +1,4 @@
-import type { DisplayText, Text } from "@ryot-app/plugin-client-sdk/react";
+import type { Text } from "@ryot-app/plugin-client-sdk/react";
 import {
 	localDay,
 	useDisplayText,
@@ -8,6 +8,7 @@ import {
 	useRyotSchedule,
 	useUserPreferences,
 } from "@ryot-app/plugin-client-sdk/react";
+import type { DisplayText } from "@ryot-app/plugin-kit/messages";
 import {
 	ActionForm,
 	Button,

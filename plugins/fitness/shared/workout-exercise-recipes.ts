@@ -15,7 +15,6 @@ import {
 	inArray,
 	isNotNull,
 	join,
-	JsonValue,
 	literal,
 	parameters,
 	propertyJson,
@@ -27,7 +26,12 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import { EntityId, type PluginIdentityReference, staticChoices } from "@ryot-app/plugin-kit/schema";
+import {
+	EntityId,
+	JsonValue,
+	type PluginIdentityReference,
+	staticChoices,
+} from "@ryot-app/plugin-kit/schema";
 
 import {
 	exerciseForces,

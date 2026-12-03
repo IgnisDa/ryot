@@ -1,5 +1,6 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
-import { IsoDateString, JsonValue } from "@ryot-app/plugin-kit/ryotql";
+import { IsoDateString } from "@ryot-app/plugin-kit/ryotql";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 export const UnresolvedEpisodeRef = Schema.Union([
 	Schema.Struct({ seasonNumber: Schema.Int, type: Schema.Literal("show-season") }),

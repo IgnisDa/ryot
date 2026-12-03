@@ -257,7 +257,7 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 		});
 		const executableAccess = Effect.fnUntraced(function* (
 			call: ts.CallExpression,
-			kind: "script" | "workflow",
+			kind: "workflow" | "operation",
 		) {
 			const reference = call.arguments[1];
 			const type = reference ? yield* typeAt(reference, query) : undefined;
@@ -268,11 +268,18 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 			const members = type.isUnionType() ? yield* query(() => type.getTypes()) : [type];
 			for (const member of members) {
 				let slugs = yield* stringValues(
-					yield* propertyType(member, kind === "script" ? "scriptSlug" : "workflowSlug", reference),
+					yield* propertyType(
+						member,
+						kind === "operation" ? "operationSlug" : "workflowSlug",
+						reference,
+					),
 				);
 				if (!slugs) {
 					const property = yield* query(() =>
-						checker.getPropertyOfType(member, kind === "script" ? "scriptSlug" : "workflowSlug"),
+						checker.getPropertyOfType(
+							member,
+							kind === "operation" ? "operationSlug" : "workflowSlug",
+						),
 					);
 					for (const handle of property?.declarations ?? []) {
 						if (!files.has(handle.path)) {
@@ -321,11 +328,7 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 					selection = { id: id[0], key: key[0], stage: stage[0] };
 				}
 				for (const slug of slugs) {
-					executables.push({
-						slug,
-						kind: kind === "script" ? "operation" : "workflow",
-						...(selection ? { selection } : {}),
-					});
+					executables.push({ slug, kind, ...(selection ? { selection } : {}) });
 				}
 			}
 		});
@@ -562,7 +565,7 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 						yield* configAccess(node);
 					}
 					if (symbol.name === "activity") {
-						yield* executableAccess(node, "script");
+						yield* executableAccess(node, "operation");
 					}
 					if (symbol.name === "child" || symbol.name === "executeWorkflow") {
 						yield* executableAccess(node, "workflow");

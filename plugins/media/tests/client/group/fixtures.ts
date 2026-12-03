@@ -1,5 +1,5 @@
-import { Result } from "@ryot-app/plugin-client-sdk/effect";
-import type { SelectedRowsSource } from "@ryot-app/plugin-client-sdk/ryotql";
+import { Result } from "@ryot-app/plugin-kit/effect";
+import type { SelectedRowsSource } from "@ryot-app/plugin-kit/ryotql";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 
 import type { MediaEntityRecipe as ImportedMediaEntityRecipe } from "../../../client/media/detail-queries";

@@ -5,7 +5,7 @@ import { manifestText } from "~/fixtures/kernel/manifest-text";
 import type { shippedPluginTestProviders } from "~/fixtures/kernel/sandbox-provider";
 
 const providerSource = (input: { slug: string; exerciseName: string }) => `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 
 import { getExerciseDetails } from "../free-exercise-db/shared";

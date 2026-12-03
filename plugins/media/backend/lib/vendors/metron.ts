@@ -1,5 +1,5 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
+import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { numberValue, stringValue } from "../records";

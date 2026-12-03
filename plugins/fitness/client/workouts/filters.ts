@@ -4,7 +4,7 @@ import {
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	RelationshipSchemaSlug,
-} from "@ryot-app/plugin-client-sdk/plugin";
+} from "@ryot-app/plugin-kit/schema";
 
 import type { FitnessText } from "../messages";
 

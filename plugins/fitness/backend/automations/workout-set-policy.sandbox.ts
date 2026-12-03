@@ -3,8 +3,8 @@ import {
 	type AutomationPolicyResult,
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { IsoDateString } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { IsoDateString } from "@ryot-app/plugin-kit/ryotql";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";

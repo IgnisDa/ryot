@@ -2,8 +2,8 @@ import { afterEach, expect } from "bun:test";
 
 import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
 import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { DateTime, Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { createTestBackgroundSubmissions } from "@ryot-app/plugin-client-sdk/testing";
+import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
 import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { anyOf, arrayContaining, objectContaining } from "@ryot-app/testing/matchers";

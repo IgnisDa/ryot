@@ -1,4 +1,3 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	PROVIDER_CONTINUATION_MAX_BYTES,
 	type ProviderDetailsRelatedEntity,
@@ -11,6 +10,7 @@ import {
 	type YTMusic,
 	YTNodes,
 } from "@ryot-app/plugin-backend-sdk/youtubei";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { stringValue, type UnknownRecord } from "../../../lib/records";

@@ -622,7 +622,7 @@ const bootstrapScript = {
 	entry: "backend/bootstrap/bootstrap.sandbox.ts",
 };
 
-const bootstrapScriptSource = `import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+const bootstrapScriptSource = `import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 export default defineOperation({
@@ -1775,7 +1775,7 @@ const operationScript = {
 	entry: "backend/operations/operation.sandbox.ts",
 };
 
-const operationScriptSource = `import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+const operationScriptSource = `import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 export default defineOperation({

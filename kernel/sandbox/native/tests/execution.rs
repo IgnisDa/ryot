@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 const CORE_FIXTURE: &str = r#"
 import { Effect, Schema } from "effect";
-import { Effect as SdkEffect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect as SdkEffect } from "@ryot-app/plugin-kit/effect";
 import { column, eq } from "@ryot-app/plugin-kit/ryotql";
 
 export default (input) =>

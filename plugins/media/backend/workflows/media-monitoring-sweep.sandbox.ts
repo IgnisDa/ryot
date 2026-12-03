@@ -1,10 +1,10 @@
 import {
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflow,
 	defineWorkflowReference,
 	Effect,
-	Schema,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	MediaMonitoringSweepWorkflowInput,
@@ -15,8 +15,8 @@ import {
 
 const BATCH_SIZE = 100;
 
-const listTargets = defineScriptReference({
-	scriptSlug: "media-monitoring-targets",
+const listTargets = defineOperationReference({
+	operationSlug: "media-monitoring-targets",
 	input: MediaMonitoringTargetsActivityInput,
 	output: MediaMonitoringTargetsActivityOutput,
 });

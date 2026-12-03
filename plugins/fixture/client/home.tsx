@@ -3,7 +3,6 @@ import {
 	RyotClientError,
 	type TemporaryUploadToken,
 } from "@ryot-app/plugin-client-sdk";
-import { Schema } from "@ryot-app/plugin-client-sdk/effect";
 import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	createRyotMutation,
@@ -21,6 +20,7 @@ import {
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { Button, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import clsx from "clsx";
 import { useState } from "react";

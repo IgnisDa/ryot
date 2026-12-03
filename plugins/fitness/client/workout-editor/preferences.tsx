@@ -1,5 +1,5 @@
-import { Effect, Schema } from "@ryot-app/plugin-client-sdk/effect";
 import { formatError, useRyot, useRyotSchedule, useT } from "@ryot-app/plugin-client-sdk/react";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { Button, Field, FieldMessage, SegmentedControl, TextField } from "@ryot-app/plugin-ui-sdk";
 import { useState } from "react";
 

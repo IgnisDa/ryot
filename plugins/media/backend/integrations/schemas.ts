@@ -3,7 +3,7 @@ import {
 	genericImportApplyResultSchema,
 	ingestionArtifactsSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { MediaIntegrationAdapterResult } from "../imports/schemas";
 

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
-import { EntityId, EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
+import { EntityId, EntitySchemaSlug, TimeZone } from "@ryot-app/plugin-kit/schema";
 
 import type { HomeTemplate, MuscleActivity } from "../../shared/home-recipes";
 import type { WorkoutSummary } from "../../shared/workout-list-recipes";

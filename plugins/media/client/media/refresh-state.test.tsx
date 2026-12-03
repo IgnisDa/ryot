@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { assert } from "@ryot-app/testing/assert";
 import { fireEvent, getAllByRole } from "@testing-library/dom";
 

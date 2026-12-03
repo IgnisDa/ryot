@@ -1,5 +1,8 @@
-import { readAllPages, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
+import {
+	executeRyotqlRecipe,
+	readAllPages,
+	type ScriptHost,
+} from "@ryot-app/plugin-backend-sdk/core";
 
 import { workoutOccurrencesRecipe } from "../../shared/workout-taxonomy-recipes";
 

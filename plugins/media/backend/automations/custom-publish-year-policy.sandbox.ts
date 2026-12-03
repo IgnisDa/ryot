@@ -3,7 +3,7 @@ import {
 	type AutomationPolicyInput,
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 

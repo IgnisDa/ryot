@@ -1,5 +1,5 @@
-import { AssetLocator } from "@ryot-app/plugin-client-sdk";
-import { Schema } from "@ryot-app/plugin-client-sdk/effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+import { AssetLocator } from "@ryot-app/plugin-kit/schema";
 
 export const PokemonArtworkSchema = AssetLocator;
 export const PokemonNumberSchema = Schema.NullOr(Schema.Finite);

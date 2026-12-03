@@ -97,7 +97,7 @@ const SandboxHeadroomReplayWorkflow = Workflow.make("SandboxHeadroomReplayWorkfl
 });
 
 const headroomSource = `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 export default defineOperation({

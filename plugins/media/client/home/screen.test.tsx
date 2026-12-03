@@ -6,8 +6,8 @@ import {
 	RyotClientError,
 	type RyotNavigationTarget,
 } from "@ryot-app/plugin-client-sdk";
-import { DateTime, Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { usePageRefreshRequest } from "@ryot-app/plugin-client-sdk/react";
+import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
 import { requireInlineDocument } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { getByRole, waitFor } from "@testing-library/dom";

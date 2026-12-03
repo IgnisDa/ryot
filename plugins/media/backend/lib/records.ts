@@ -1,5 +1,6 @@
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { asArray, asRecord, type JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { MediaSandboxError } from "./failures";
 

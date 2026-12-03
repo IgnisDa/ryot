@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { testFormatters, testText } from "@ryot-app/kernel-messages/testing";
-import { localDateOf, TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
+import { localDateOf, TimeZone } from "@ryot-app/plugin-kit/schema";
 
 import {
 	activityDays,

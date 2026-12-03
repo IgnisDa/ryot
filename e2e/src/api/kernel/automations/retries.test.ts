@@ -57,7 +57,7 @@ const automationScript = (
 
 const claimedRetryableSource = (slug: string) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
@@ -86,7 +86,7 @@ export default defineAutomation({
 
 const alwaysRetryableFailureSource = (slug: string) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
@@ -102,7 +102,7 @@ export default defineAutomation({
 
 const terminalFailureSource = (slug: string) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},

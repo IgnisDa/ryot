@@ -6,11 +6,11 @@ import {
 	genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflow,
 	Effect,
-	Schema,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -27,10 +27,10 @@ const DataJsonChunksResult = Schema.Struct({
 	chunkHandles: Schema.Array(Schema.String),
 });
 
-const chunksReference = defineScriptReference({
+const chunksReference = defineOperationReference({
 	input: DataJsonChunksInput,
 	output: DataJsonChunksResult,
-	scriptSlug: "import.data-json-chunks",
+	operationSlug: "import.data-json-chunks",
 });
 
 class DataJsonImportError extends Schema.TaggedError<

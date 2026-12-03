@@ -1,5 +1,4 @@
 import type { ManagedAssetLocator } from "@ryot-app/plugin-client-sdk";
-import { Result } from "@ryot-app/plugin-client-sdk/effect";
 import {
 	defineEntityPresentation,
 	type EntityPresentationComponentProps,
@@ -9,6 +8,7 @@ import {
 	useRyotViewport,
 } from "@ryot-app/plugin-client-sdk/plugin";
 import { ManagedAssetProvider, useMessages } from "@ryot-app/plugin-client-sdk/react";
+import { Result } from "@ryot-app/plugin-kit/effect";
 import { Button } from "@ryot-app/plugin-ui-sdk";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-app/plugin-ui-sdk/sync";
 import { useState } from "react";

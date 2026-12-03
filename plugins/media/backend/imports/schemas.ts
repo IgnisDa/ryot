@@ -3,8 +3,8 @@ import {
 	genericImportFailureSchema,
 	ingestionArtifactsSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { jsonValueSchema, strictStruct } from "@ryot-app/plugin-backend-sdk/wire";
-import { Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue, strictStruct } from "@ryot-app/plugin-kit/schema";
 
 import { MediaCopyDetails } from "../../shared/media-copy";
 import { UnresolvedEpisodeRef } from "../../shared/media-history";
@@ -57,8 +57,8 @@ const mediaEventFields = {
 	eventSchemaSlug: Schema.String,
 	sourceItemIndex: Schema.optional(Schema.Finite),
 	operationId: Schema.optional(Schema.NonEmptyString),
+	properties: Schema.Record(Schema.String, JsonValue),
 	continuousProgress: Schema.optional(Schema.Literal(true)),
-	properties: Schema.Record(Schema.String, jsonValueSchema),
 	attribution: genericImportEventIntentSchema.fields.attribution,
 };
 
@@ -110,8 +110,8 @@ export const MediaImportAdapterFailure = Schema.Struct({
 	detail: genericImportFailureSchema.fields.detail,
 	sourceIdentifier: Schema.optional(Schema.String),
 	recordKind: Schema.optional(Schema.NonEmptyString),
+	context: Schema.optional(Schema.Record(Schema.String, JsonValue)),
 	entitySchemaSlug: genericImportFailureSchema.fields.entitySchemaSlug,
-	context: Schema.optional(Schema.Record(Schema.String, jsonValueSchema)),
 });
 
 export type MediaImportAdapterFailure = typeof MediaImportAdapterFailure.Type;

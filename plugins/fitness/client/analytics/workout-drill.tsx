@@ -1,10 +1,11 @@
-import { PluginLink, type TimeZone, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	type Formatters,
 	paginationItems,
 	useFormatters,
 	useReportedPages,
 } from "@ryot-app/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-app/plugin-kit/schema";
 import {
 	Card,
 	Dialog,

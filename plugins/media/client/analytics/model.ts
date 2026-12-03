@@ -1,3 +1,5 @@
+import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
+import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 import {
 	calendarBuckets,
 	type Reported,
@@ -6,9 +8,7 @@ import {
 	type ReportingSelection,
 	type ResolvedReportingSelection,
 	type TimeZone,
-} from "@ryot-app/plugin-client-sdk/plugin";
-import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
+} from "@ryot-app/plugin-kit/schema";
 import { countUnit, durationUnit, type MetricUnit } from "@ryot-app/plugin-ui-sdk";
 import { useMemo } from "react";
 

@@ -1,4 +1,4 @@
-import { PluginId } from "@ryot-app/contract/schema/brands";
+import { PluginId } from "@ryot-app/plugin-kit/schema";
 
 export const MEDIA_OWNER_ID = PluginId.make("media-owner");
 

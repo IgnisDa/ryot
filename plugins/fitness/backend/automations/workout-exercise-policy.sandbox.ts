@@ -2,11 +2,9 @@ import {
 	type AutomationPolicyResult,
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { Array, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import {
-	executeRyotqlRecipe,
-	type PluginExecutionRequest,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
+import { Array, Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { PluginExecutionRequest } from "@ryot-app/plugin-kit/ryotql";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";

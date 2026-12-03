@@ -1,4 +1,3 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import type {
 	ProviderRelatedInput,
 	ProviderRelatedResult,
@@ -9,6 +8,7 @@ import {
 	MusicPlaylistShelfContinuation,
 	YTNodes,
 } from "@ryot-app/plugin-backend-sdk/youtubei";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";

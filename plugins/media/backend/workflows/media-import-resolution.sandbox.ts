@@ -1,6 +1,6 @@
 import {
 	defineExecutableAlternatives,
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflow,
 	Effect,
 	selectExecutable,
@@ -13,9 +13,9 @@ import {
 	MediaImportResolutionWorkflowOutput,
 } from "../contracts/workflows";
 
-const reference = <const Slug extends string>(scriptSlug: Slug) =>
-	defineScriptReference({
-		scriptSlug,
+const reference = <const Slug extends string>(operationSlug: Slug) =>
+	defineOperationReference({
+		operationSlug,
 		input: MediaImportResolutionActivityInput,
 		output: MediaImportResolutionActivityResult,
 	});
@@ -46,7 +46,7 @@ export default defineWorkflow({
 				for (const [candidateIndex, candidate] of item.candidates.entries()) {
 					const result = yield* step.activity(
 						`resolve-${item.index}-${candidateIndex}`,
-						selectExecutable(candidates, candidate.scriptSlug),
+						selectExecutable(candidates, candidate.operationSlug),
 						{ value: item.value, identifierType: item.identifierType },
 					);
 					if (result.status === "failed") {

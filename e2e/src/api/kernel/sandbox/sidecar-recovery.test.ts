@@ -71,7 +71,7 @@ describe("sandbox sidecar recovery", () => {
 				name: "Sidecar fatal builtin",
 				source: `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 export default defineOperation({ name: "Sidecar fatal builtin", slug: ${yield* encodeJson(slug)}, input: Schema.Unknown, output: Schema.Unknown,
   run: () => Effect.sync(() => ({ output: new Array(2 ** 28).fill(0) })),
 });`,

@@ -118,7 +118,7 @@ layer(SandboxCompiler.layer)((test) => {
 				const enumMembers = Array.from({ length: 25_000 }, (_, index) => `A${index},`).join("");
 				const source = `
 	import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-	import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+	import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 	export enum LargeCompiledValue { ${enumMembers} }
 	export default defineOperation({
 	  name: "Large compiled value",

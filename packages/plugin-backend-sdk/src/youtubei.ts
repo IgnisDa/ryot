@@ -1,5 +1,5 @@
 import { withApprovedDependencyRuntime } from "@ryot-app/plugin-backend-sdk/dependency-runtime";
-import { DateTime, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { Innertube, Platform, type Types } from "youtubei.js/web";
 
 import type { ScriptHost } from "./core/script-host";

@@ -353,7 +353,7 @@ throw new Error("native workflow guard and dependency wrapper passed");
 #[test]
 fn filesystem_binding_is_sealed_and_execution_scoped() {
     let source = r#"
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { configureSandboxFilesystem, readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 if (Object.hasOwn(globalThis, Symbol.for("@ryot-app/plugin-backend-sdk/filesystem"))) throw new Error("filesystem global bridge is present");
 let replacementBlocked = false;
@@ -375,7 +375,7 @@ export default {
         "filesystem",
         &["artifact-read"],
         &[
-            "@ryot-app/plugin-backend-sdk/effect",
+            "@ryot-app/plugin-kit/effect",
             "@ryot-app/plugin-backend-sdk/filesystem",
         ],
     );
@@ -403,7 +403,7 @@ export default {
     assert_eq!(result["value"], "abcdefgh");
     assert_eq!(reads, 2);
     let range_source = r#"
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
 export default {
     definitionType: "ryot:sandbox-script",
@@ -467,7 +467,7 @@ export default {
 #[test]
 fn journal_reads_preserve_large_pinned_prefixes_with_bounded_frames() {
     let source = r#"
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 export default {
     definitionType: "ryot:sandbox-script",
     manifest: { kind: "operation", name: "Journal", slug: "journal" },
@@ -483,7 +483,7 @@ export default {
         "Journal",
         "journal",
         &["getCachedValue"],
-        &["@ryot-app/plugin-backend-sdk/effect"],
+        &["@ryot-app/plugin-kit/effect"],
     );
     let mut sidecar = support::spawn(Tier::Core, &[]);
     let mut invocation = definition_invocation(metadata, Value::Null, "large-journal");

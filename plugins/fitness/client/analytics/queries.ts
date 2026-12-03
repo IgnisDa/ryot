@@ -4,7 +4,7 @@ import {
 	createReportedPageQuery,
 	createReportedQuery,
 } from "@ryot-app/plugin-client-sdk/react";
-import { reportingArguments } from "@ryot-app/plugin-client-sdk/ryotql";
+import { reportingArguments } from "@ryot-app/plugin-kit/ryotql";
 
 import {
 	type FitnessAnalyticsMetric,

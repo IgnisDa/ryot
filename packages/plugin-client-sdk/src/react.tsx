@@ -2,7 +2,6 @@ export { localDay } from "./local-day";
 export { AssetArtWell } from "./assets/art";
 export type { Text } from "@ryot-app/i18n/text";
 export { ActiveScreenContext } from "./active-screen";
-export type { DisplayText } from "@ryot-app/i18n/message";
 export type { Formatters } from "@ryot-app/i18n/formatters";
 export { PreferencesGate } from "./queries/preferences-gate";
 export { useRyotSubmission } from "./queries/submission-hook";

@@ -1,12 +1,13 @@
 import {
+	executeRyotqlRecipe,
 	type IntegrationRecord,
 	type ListIntegrationsOptions,
 	readAllPages,
 	type ScriptHost,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { type EntityReadResult, executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import type { EntityReadResult } from "@ryot-app/plugin-kit/ryotql";
 
 import { providerSlugRecipe } from "../../shared/provider-recipes";
 

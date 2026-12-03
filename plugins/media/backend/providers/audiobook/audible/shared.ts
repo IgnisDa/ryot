@@ -1,6 +1,6 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
 import { recognizedMediaGenres } from "../../../../shared/media-genres";

@@ -1,9 +1,5 @@
-import {
-	defineWorkflow,
-	Effect,
-	Schema,
-	selectExecutable,
-} from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { applyMediaSegment } from "../imports/application-segment";
 import {
