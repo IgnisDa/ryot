@@ -5,7 +5,6 @@ import {
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
 
@@ -18,14 +17,6 @@ import {
 	type EpisodeParentResolution,
 	resolveEpisodeParentRecipe,
 } from "../contracts/episode-parent-recipe";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "policy",
-	name: "Media Episodic Session Policy",
-	slug: "policy.media-episodic-session",
-	inputProjection: { event: { properties: [] } },
-});
 
 type AutomationHost = Pick<ScriptHost, "executeRyotql">;
 
@@ -94,7 +85,9 @@ const runItem = (input: AutomationPolicyInput, host: AutomationHost) => {
 };
 
 export default defineAutomationPolicy({
-	manifest,
+	name: "Media Episodic Session Policy",
+	slug: "policy.media-episodic-session",
+	inputProjection: { event: { properties: [] } },
 	run: ({ items, automation }: AutomationPolicyBatchInput, host) =>
 		Effect.forEach(items, ({ payload, itemIdentity }) =>
 			Effect.gen(function* () {

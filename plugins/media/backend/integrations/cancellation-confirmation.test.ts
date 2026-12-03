@@ -55,8 +55,11 @@ import { createMediaImportChunk } from "../imports/chunks";
 import { mediaFilesystem, resetMediaFilesystem } from "../imports/ingestion.test-support";
 import root from "../imports/integration.sandbox";
 import { YankInput } from "./schemas";
-import spotify, { manifest as spotifyManifest } from "./yanks/spotify.sandbox";
-import { manifest as youtubeManifest, runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+import spotify from "./yanks/spotify.sandbox";
+import youtubeDefinition, { runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+
+const spotifyManifest = spotify.manifest;
+const youtubeManifest = youtubeDefinition.manifest;
 
 afterEach(resetMediaFilesystem);
 it.effect.each(["spotify", "youtube-music"] as const)(

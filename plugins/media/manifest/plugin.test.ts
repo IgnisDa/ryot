@@ -6,18 +6,20 @@ import {
 	CLIENT_API_VERSION,
 } from "@ryot-app/contract/modules/plugins/manifest";
 import { AuthoredEntityBrowserAddAction } from "@ryot-app/contract/modules/saved-views/schemas";
+import { declareFolds } from "@ryot-app/definitions/plugin-folds";
 import { providerOperationContracts } from "@ryot-app/plugin-backend-sdk/provider";
 import { assert } from "@ryot-app/testing/assert";
-import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
+import { anyOf, arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Schema } from "effect";
 
+import mediaHistoryFold from "../backend/media-fold.sandbox";
 import { manifest as googleBooksSearchManifest } from "../backend/providers/book/google-books/search.sandbox";
 import { manifest as igdbSearchOptionsManifest } from "../backend/providers/video-game/igdb/search-options.sandbox";
 import { manifest as igdbSearchManifest } from "../backend/providers/video-game/igdb/search.sandbox";
-import { manifest as monitoringTargetsManifest } from "../backend/workflows/media-monitoring-targets.sandbox";
+import monitoringTargetsDefinition from "../backend/workflows/media-monitoring-targets.sandbox";
 import { consumptionRollup } from "../shared/consumption-rollup";
 import {
 	isMediaChildEntitySchemaSlug,
@@ -34,6 +36,8 @@ import { catalogMessage } from "../shared/messages.generated";
 import { consumedOnSettingKeys, platformSettingKeys } from "../shared/remembered-lists";
 import { mediaPlugin } from "./plugin";
 import { mediaSavedViews } from "./saved-views";
+
+const monitoringTargetsManifest = monitoringTargetsDefinition.manifest;
 
 layer(BunFileSystem.layer)((test) => {
 	test.effect(
@@ -773,7 +777,7 @@ it.effect(
 			});
 
 			expect(monitoringTargetsManifest).toMatchObject({
-				kind: "script",
+				kind: "operation",
 				slug: "media-monitoring-targets",
 			});
 			expect(
@@ -993,7 +997,7 @@ it("binds deterministic episodic sessions at policy position 200", () => {
 	);
 });
 
-const mediaFold = (
+const historyFold = (
 	...entityProperties: ReadonlyArray<{
 		readonly entitySchemaSlug: string;
 		readonly properties: ReadonlyArray<string>;
@@ -1012,25 +1016,46 @@ const titleReads = (entitySchemaSlug: string, ...status: ReadonlyArray<string>) 
 	entitySchemaSlug,
 	properties: [...status, "publishDate", "publishYear"],
 });
+const declaredSchemas = declareFolds(mediaPlugin.entitySchemas, [mediaHistoryFold]);
 
 it("folds media history on every library member schema, replaying on what the fold reads and rolling up consumption", () => {
 	const folds = new Map(
-		mediaPlugin.entitySchemas.flatMap((schema) =>
-			"fold" in schema ? [[schema.slug, schema.fold] as const] : [],
+		declaredSchemas.flatMap((schema) =>
+			schema.fold === undefined ? [] : [[schema.slug, schema.fold] as const],
 		),
 	);
 	expect([...folds.keys()].sort()).toEqual([...mediaLibraryMemberEntitySchemaSlugs].sort());
-	expect(folds.get("show")).toEqual(
-		mediaFold(titleReads("show", "productionStatus"), episodeReads("show-episode")),
+	expect(folds.get("show")).toEqual<unknown>(
+		historyFold(titleReads("show", "productionStatus"), episodeReads("show-episode")),
 	);
-	expect(folds.get("podcast")).toEqual(
-		mediaFold(titleReads("podcast", "productionStatus"), episodeReads("podcast-episode")),
+	expect(folds.get("podcast")).toEqual<unknown>(
+		historyFold(titleReads("podcast", "productionStatus"), episodeReads("podcast-episode")),
 	);
-	expect(folds.get("book")).toEqual(mediaFold(titleReads("book")));
-	expect(folds.get("show-episode")).toEqual(
-		mediaFold({ properties: ["publishDate"], entitySchemaSlug: "show-episode" }),
+	expect(folds.get("book")).toEqual<unknown>(historyFold(titleReads("book")));
+	expect(folds.get("show-episode")).toEqual<unknown>(
+		historyFold({ properties: ["publishDate"], entitySchemaSlug: "show-episode" }),
 	);
-	expect(folds.get("person")).toEqual(mediaFold());
+	expect(folds.get("person")).toEqual<unknown>(historyFold());
+});
+
+it("replays each library member on every release property its schema declares", () => {
+	const fields = new Map(
+		mediaPlugin.entitySchemas.map(({ slug, propertiesSchema }) => [
+			slug,
+			Object.keys(propertiesSchema.fields),
+		]),
+	);
+	for (const schema of declaredSchemas) {
+		const reads = schema.fold?.entityProperties ?? [];
+		for (const { properties, entitySchemaSlug } of reads) {
+			expect(fields.get(entitySchemaSlug)).toEqual<unknown>(arrayContaining([...properties]));
+		}
+		const own = reads.find(({ entitySchemaSlug }) => entitySchemaSlug === schema.slug);
+		const releases = ["publishDate", "publishYear"].filter((property) =>
+			fields.get(schema.slug)?.includes(property),
+		);
+		expect(own?.properties ?? [], schema.slug).toEqual<unknown>(arrayContaining(releases));
+	}
 });
 
 it("does not automatically retry external pushes or notifications", () => {

@@ -1,15 +1,26 @@
 import { expect, it } from "bun:test";
 
-import { manifest as customPublishYear } from "./custom-publish-year-policy.sandbox";
-import { manifest as episodicPolicy } from "./episodic-session-policy.sandbox";
-import { manifest as jellyfin } from "./jellyfin-push.sandbox";
-import { manifest as association } from "./media-association.sandbox";
-import { manifest as entityUpdated } from "./media-entity-updated.sandbox";
-import { manifest as relationshipSync } from "./media-relationship-sync.sandbox";
-import { manifest as notification } from "./notification.sandbox";
-import { manifest as radarr } from "./radarr-push.sandbox";
-import { manifest as reviewCreated } from "./review-created.sandbox";
-import { manifest as sonarr } from "./sonarr-push.sandbox";
+import customPublishYearDefinition from "./custom-publish-year-policy.sandbox";
+import episodicPolicyDefinition from "./episodic-session-policy.sandbox";
+import jellyfinDefinition from "./jellyfin-push.sandbox";
+import associationDefinition from "./media-association.sandbox";
+import entityUpdatedDefinition from "./media-entity-updated.sandbox";
+import relationshipSyncDefinition from "./media-relationship-sync.sandbox";
+import notificationDefinition from "./notification.sandbox";
+import radarrDefinition from "./radarr-push.sandbox";
+import reviewCreatedDefinition from "./review-created.sandbox";
+import sonarrDefinition from "./sonarr-push.sandbox";
+
+const customPublishYear = customPublishYearDefinition.manifest;
+const episodicPolicy = episodicPolicyDefinition.manifest;
+const jellyfin = jellyfinDefinition.manifest;
+const association = associationDefinition.manifest;
+const entityUpdated = entityUpdatedDefinition.manifest;
+const relationshipSync = relationshipSyncDefinition.manifest;
+const notification = notificationDefinition.manifest;
+const radarr = radarrDefinition.manifest;
+const reviewCreated = reviewCreatedDefinition.manifest;
+const sonarr = sonarrDefinition.manifest;
 
 it("declares the media automation input projections", () => {
 	expect({

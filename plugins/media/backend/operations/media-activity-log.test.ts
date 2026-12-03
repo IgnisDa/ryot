@@ -9,7 +9,9 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import type { MediaActivityEntry } from "../../shared/media-activity-operations";
 import { execution } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./media-activity-log.sandbox";
+import definition from "./media-activity-log.sandbox";
+
+const { manifest } = definition;
 
 const submittedAt = "2026-03-10T09:00:00.000Z";
 

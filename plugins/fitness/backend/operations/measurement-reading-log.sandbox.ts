@@ -1,5 +1,4 @@
 import { createEventChange, existingEntity, rootEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
@@ -14,16 +13,19 @@ import {
 } from "../../shared/measurement-reading-operations";
 import { requireMeasurementMetrics } from "./measurement-readings";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Log measurement readings",
-	slug: "operation.measurement-reading-log",
-});
-
 export default defineOperation({
-	manifest,
+	slug: "measurement-reading-log",
+	name: "Log measurement readings",
 	input: MeasurementReadingLogInput,
 	output: MeasurementReadingLogOutput,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Log measurement",
+		hints: { readOnly: false, idempotent: false, destructive: false },
+		description:
+			"Record measurement values at a supplied time for selected metrics. Returns a saved count and completion status; repeated calls can create additional entries.",
+	},
 	run: ({ values, comment, occurredAt }, host) =>
 		Effect.gen(function* () {
 			yield* requireMeasurementMetrics(

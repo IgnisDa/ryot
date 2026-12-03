@@ -1,6 +1,6 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { importRecordReader, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import { WINDOW_BYTES } from "./collection";
 import { MediaNormalizedSourceRecord, MediaSourceRecord } from "./collection-schemas";
@@ -12,16 +12,11 @@ import {
 	type MediaImportFailure,
 } from "./schemas";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
+export default defineOperation({
 	slug: "import.read-batch",
-	name: "Prepare captured media application batch",
-});
-export default defineActivity({
-	manifest,
 	input: MediaReadBatchInput,
 	output: MediaReadBatchOutput,
+	name: "Prepare captured media application batch",
 	run: (input) =>
 		Effect.gen(function* () {
 			const read = importRecordReader(MediaNormalizedSourceRecord, WINDOW_BYTES);

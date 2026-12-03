@@ -9,6 +9,7 @@ import { fitnessPlugin } from "./plugin";
 const entitySchemas = revisionDefinitions("fitness-plugin", {
 	...fitnessPlugin,
 	scripts: [],
+	operations: [],
 }).entitySchemas;
 
 const browse = (slug: string) =>

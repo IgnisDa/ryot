@@ -1,20 +1,22 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
 import { MediaUserDataInput, MediaUserDataOutput } from "../../shared/media-user-data-operations";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Manage media user data",
-	slug: "operation.media-user-data",
-});
-
 export default defineOperation({
-	manifest,
+	slug: "media-user-data",
 	input: MediaUserDataInput,
 	output: MediaUserDataOutput,
+	name: "Manage media user data",
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Remove or merge title history",
+		hints: { readOnly: false, destructive: true, idempotent: false },
+		description:
+			"Remove media library membership and personal history, or merge that data into another title. Existing user data may be permanently deleted.",
+	},
 	run: (input) =>
 		Effect.succeed({
 			output: {},

@@ -23,16 +23,16 @@ import type { MediaImportFailure, MediaIntegrationAdapterResult } from "../../im
 import type { HistoryClient } from "../../lib/vendors/youtube-music";
 import { integrationTestResult, runIntegrationTestScript } from "../artifacts.test-support";
 import { confirmIntegrationSource } from "../source-state";
-import komgaDefinition, {
-	mangaRef as extractMangaRef,
-	manifest as komgaManifest,
-} from "./komga.sandbox";
-import plexDefinition, { manifest as plexManifest } from "./plex.sandbox";
-import {
+import komgaDefinition, { mangaRef as extractMangaRef } from "./komga.sandbox";
+import plexDefinition from "./plex.sandbox";
+import youtubeMusicDefinition, {
 	dailyProgressWindow,
-	manifest as youtubeMusicManifest,
 	runYoutubeMusicYank,
 } from "./youtube-music.sandbox";
+
+const komgaManifest = komgaDefinition.manifest;
+const plexManifest = plexDefinition.manifest;
+const youtubeMusicManifest = youtubeMusicDefinition.manifest;
 
 const failure = Symbol("failure");
 type Route = JsonValue | typeof failure;

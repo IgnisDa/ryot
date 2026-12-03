@@ -23,7 +23,9 @@ import { mediaFilesystem, resetMediaFilesystem } from "../../imports/ingestion.t
 import { mediaIntegrations } from "../../imports/references";
 import { MediaSandboxError } from "../../lib/failures";
 import type { YankInput } from "../schemas";
-import definition, { manifest } from "./anilist.sandbox";
+import definition from "./anilist.sandbox";
+
+const { manifest } = definition;
 
 const ACCESS_TOKEN = "anilist-private-access-token";
 const PRIVATE_RESPONSE_BODY = "private response body";

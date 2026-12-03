@@ -1,19 +1,13 @@
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import { FitnessStageInput, FitnessStageOutput } from "./schemas";
 import { runFitnessStage } from "./shared";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
+export default defineOperation({
 	slug: "import.hevy",
-	name: "Collect Hevy import",
-});
-
-export default defineActivity({
-	manifest,
 	input: FitnessStageInput,
 	output: FitnessStageOutput,
+	name: "Collect Hevy import",
 	run: (input) => runFitnessStage("hevy", input).pipe(Effect.map((output) => ({ output }))),
 });

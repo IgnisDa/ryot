@@ -1,5 +1,4 @@
 import {
-	defineManifest,
 	defineWorkflow,
 	Effect,
 	Schema,
@@ -16,14 +15,10 @@ import {
 import { mediaIntegrations } from "../imports/references";
 import { collectMediaIntegrationWindows } from "../integrations/collection";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	slug: "workflow.media-integration-segment",
-	name: "Collect and apply bounded media integration windows",
-});
 const contextSchema = Schema.Record(Schema.String, Schema.Unknown);
 export default defineWorkflow({
-	manifest,
+	slug: "workflow.media-integration-segment",
+	name: "Collect and apply bounded media integration windows",
 	input: Schema.Union([MediaApplicationInput, MediaIntegrationCollectionInput]),
 	output: Schema.Union([MediaApplicationOutput, MediaIntegrationCollectionOutput]),
 	run: (input, step) =>

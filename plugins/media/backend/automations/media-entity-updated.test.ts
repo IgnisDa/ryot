@@ -12,7 +12,9 @@ import {
 	containmentRyotql,
 	entityRecord,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./media-entity-updated.sandbox";
+import definition from "./media-entity-updated.sandbox";
+
+const { manifest } = definition;
 
 type EntitySnapshot = ReturnType<typeof entityRecord>;
 type Population = typeof AutomationPopulationContext.Encoded;

@@ -3,26 +3,17 @@ import {
 	genericImportCaptureReference,
 	importActivityOperation,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import {
-	defineManifest,
-	defineWorkflow,
-	Effect,
-	selectExecutable,
-} from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { MediaCollectionInput, MediaCollectionOutput } from "../imports/process";
 import { mediaSources } from "../imports/references";
 import { mediaSortedRuns } from "../imports/sorted-runs";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Collect media source steps",
-	slug: "workflow.media-import-collection",
-});
 export default defineWorkflow({
-	manifest,
 	input: MediaCollectionInput,
 	output: MediaCollectionOutput,
+	name: "Collect media source steps",
+	slug: "workflow.media-import-collection",
 	run: (input, calls) =>
 		Effect.gen(function* () {
 			const source = selectExecutable(mediaSources, input.source);

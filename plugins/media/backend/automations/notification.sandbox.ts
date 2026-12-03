@@ -1,44 +1,10 @@
 import { defineAutomation, notifySignals } from "@ryot-app/plugin-backend-sdk/automation";
 import { CHANGE_SET_LIMITS } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { isCalendarDate } from "@ryot-app/plugin-kit/messages";
 
 import { type MediaAssociation, MediaAssociationSchema } from "../../shared/credit-roles";
 import { catalogMessage } from "../../shared/messages.generated";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "automation",
-	name: "Media Signal Notification",
-	slug: "automation.media-notification",
-	inputProjection: {
-		signal: {
-			properties: [
-				"entityName",
-				"subjectName",
-				"associations",
-				"oldStatus",
-				"newStatus",
-				"contentType",
-				"oldCount",
-				"newCount",
-				"seasonNumber",
-				"discoveredCount",
-				"changeKind",
-				"oldYear",
-				"newYear",
-				"episodeNumber",
-				"oldDate",
-				"newDate",
-				"oldName",
-				"newName",
-				"days",
-				"lifecycleState",
-			],
-		},
-	},
-});
 
 const optionalNumber = Schema.optional(Schema.NullOr(Schema.Finite));
 const optionalString = Schema.optional(Schema.NullOr(Schema.String));
@@ -101,7 +67,34 @@ const association = {
 };
 
 export default defineAutomation({
-	manifest,
+	name: "Media Signal Notification",
+	slug: "automation.media-notification",
+	inputProjection: {
+		signal: {
+			properties: [
+				"entityName",
+				"subjectName",
+				"associations",
+				"oldStatus",
+				"newStatus",
+				"contentType",
+				"oldCount",
+				"newCount",
+				"seasonNumber",
+				"discoveredCount",
+				"changeKind",
+				"oldYear",
+				"newYear",
+				"episodeNumber",
+				"oldDate",
+				"newDate",
+				"oldName",
+				"newName",
+				"days",
+				"lifecycleState",
+			],
+		},
+	},
 	run: notifySignals({
 		"person.media.associated": association,
 		"company.media.associated": association,

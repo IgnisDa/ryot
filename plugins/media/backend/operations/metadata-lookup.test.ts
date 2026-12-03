@@ -12,7 +12,9 @@ import {
 	integrationRecord,
 } from "../../tests/backend/automations/automation-test-utils";
 import { MediaSandboxError } from "../lib/failures";
-import definition, { manifest } from "./metadata-lookup.sandbox";
+import definition from "./metadata-lookup.sandbox";
+
+const { manifest } = definition;
 
 const tmdbResults = (pathname: string, query: string): JsonValue[] => {
 	if (pathname.endsWith("/search/tv")) {

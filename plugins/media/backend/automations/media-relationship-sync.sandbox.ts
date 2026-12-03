@@ -1,14 +1,11 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { libraryTitleFolds } from "../lib/library-titles";
 import { getSeasonContext, isSpecialSeason } from "./season-context";
 
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "automation",
+export default defineAutomation({
 	name: "Media Relationship Sync Detector",
 	slug: "automation.media-relationship-sync",
 	inputProjection: {
@@ -18,10 +15,6 @@ export const manifest = defineManifest({
 			parentEntityProperties: ["seasonNumber"],
 		},
 	},
-});
-
-export default defineAutomation({
-	manifest,
 	run: ({ automation }, host) =>
 		Effect.gen(function* () {
 			const source = automation.payload;

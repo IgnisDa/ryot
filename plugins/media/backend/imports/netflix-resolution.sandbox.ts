@@ -1,5 +1,5 @@
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import {
 	chooseBestMetadataLookupTitleMatch,
@@ -10,16 +10,11 @@ import { manifest as movieManifest, search as movieSearch } from "../providers/m
 import { manifest as showManifest, search as showSearch } from "../providers/show/tmdb/shared";
 import { NetflixResolutionInput, NetflixResolutionOutput } from "./schemas";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "Resolve Netflix titles",
-	slug: "import.netflix-resolution",
-});
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: NetflixResolutionInput,
+	name: "Resolve Netflix titles",
 	output: NetflixResolutionOutput,
+	slug: "import.netflix-resolution",
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const results: Array<(typeof NetflixResolutionOutput.Type)["results"][number]> = [];

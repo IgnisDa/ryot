@@ -10,9 +10,13 @@ import {
 	ExerciseNoteCreateInput,
 	type ExerciseNoteUpdateInput,
 } from "../../shared/exercise-note-operations";
-import createDefinition, { manifest as createManifest } from "./exercise-note-create.sandbox";
-import deleteDefinition, { manifest as deleteManifest } from "./exercise-note-delete.sandbox";
-import updateDefinition, { manifest as updateManifest } from "./exercise-note-update.sandbox";
+import createDefinition from "./exercise-note-create.sandbox";
+import deleteDefinition from "./exercise-note-delete.sandbox";
+import updateDefinition from "./exercise-note-update.sandbox";
+
+const createManifest = createDefinition.manifest;
+const deleteManifest = deleteDefinition.manifest;
+const updateManifest = updateDefinition.manifest;
 
 const execution = { metadata: {}, sandboxScriptId: "script-test" };
 

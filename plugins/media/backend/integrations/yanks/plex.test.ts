@@ -16,7 +16,9 @@ import {
 } from "../../../tests/backend/automations/automation-test-utils";
 import { MediaNormalizedSourceRecord } from "../../imports/collection-schemas";
 import { mediaFilesystem, resetMediaFilesystem } from "../../imports/ingestion.test-support";
-import plex, { manifest } from "./plex.sandbox";
+import plex from "./plex.sandbox";
+
+const { manifest } = plex;
 
 afterEach(resetMediaFilesystem);
 

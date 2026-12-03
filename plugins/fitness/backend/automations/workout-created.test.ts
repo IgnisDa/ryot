@@ -7,7 +7,9 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { fitnessPlugin } from "../../manifest/plugin";
-import definition, { manifest } from "./workout-created.sandbox";
+import definition from "./workout-created.sandbox";
+
+const { manifest } = definition;
 
 const timestamp = "2026-07-20T10:00:00.000Z";
 

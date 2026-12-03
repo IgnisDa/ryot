@@ -1,6 +1,6 @@
 import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import { captureIntegrationRecords } from "../artifacts";
 import { IntegrationArtifactOutput } from "../schemas";
@@ -8,16 +8,12 @@ import { SinkInput } from "../shared";
 import { findEmbyShow } from "./emby-episode";
 import { parseMediaServer } from "./shared";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "Emby sink",
-	slug: "integration.emby",
-});
+const definitionSlug = "integration.emby";
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: SinkInput,
+	name: "Emby sink",
+	slug: definitionSlug,
 	output: IntegrationArtifactOutput,
 	run: (input, host, execution) =>
 		Effect.gen(function* () {
@@ -34,7 +30,7 @@ export default defineActivity({
 				(payload) => findEmbyShow(payload, host),
 			);
 		}).pipe(
-			Effect.flatMap((result) => captureIntegrationRecords(manifest.slug, result)),
+			Effect.flatMap((result) => captureIntegrationRecords(definitionSlug, result)),
 			Effect.map((output) => ({ output })),
 		),
 });

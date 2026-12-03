@@ -13,7 +13,9 @@ import {
 	ryotqlRows,
 	updatePolicyAutomationContext,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./episodic-session-policy.sandbox";
+import definition from "./episodic-session-policy.sandbox";
+
+const { manifest } = definition;
 
 type BatchItem = { readonly itemIdentity: string; readonly context: AutomationPolicyInput };
 const batch = (first: BatchItem, ...rest: BatchItem[]) => {

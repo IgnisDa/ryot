@@ -39,9 +39,12 @@ import root from "../imports/integration.sandbox";
 import { MediaApplicationInput, MediaIntegrationCollectionInput } from "../imports/process";
 import reader from "../imports/read-batch.sandbox";
 import { MediaImportWriteChunkActivityInput } from "../imports/schemas";
-import writer, { manifest as writerManifest } from "../imports/write-chunks.sandbox";
+import writer from "../imports/write-chunks.sandbox";
 import segment from "../workflows/media-integration-segment.sandbox";
-import spotify, { manifest as spotifyManifest } from "./yanks/spotify.sandbox";
+import spotify from "./yanks/spotify.sandbox";
+
+const writerManifest = writer.manifest;
+const spotifyManifest = spotify.manifest;
 
 type DriverError =
 	| Schema.SchemaError

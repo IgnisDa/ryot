@@ -1,5 +1,4 @@
 import {
-	defineManifest,
 	defineScriptReference,
 	defineWorkflow,
 	Effect,
@@ -7,12 +6,6 @@ import {
 } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { MediaTrendingProviderOutput, MediaTrendingWorkflowOutput } from "../contracts/workflows";
-
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Media trending refresh",
-	slug: "workflow.media-trending",
-});
 
 const providerReference = <const Slug extends string>(scriptSlug: Slug) =>
 	defineScriptReference({
@@ -27,8 +20,9 @@ const providers = [
 ] as const;
 
 export default defineWorkflow({
-	manifest,
 	input: Schema.Struct({}),
+	name: "Media trending refresh",
+	slug: "workflow.media-trending",
 	output: MediaTrendingWorkflowOutput,
 	run: (_input, step) =>
 		Effect.gen(function* () {

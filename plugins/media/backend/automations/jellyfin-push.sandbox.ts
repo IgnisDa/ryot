@@ -1,6 +1,5 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import type { IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
@@ -17,14 +16,6 @@ import {
 
 const JELLYFIN_AUTH_HEADER =
 	'MediaBrowser Client="Ryot", Device="Ryot", DeviceId="ryot-integration", Version="2.0.0"';
-
-export const manifest = defineManifest({
-	kind: "automation",
-	name: "Jellyfin Push",
-	automationType: "automation",
-	slug: "trigger.jellyfin-push",
-	inputProjection: { event: { compareProperties: [], properties: ["completionSilent"] } },
-});
 
 type JellyfinSession = { readonly userId: string; readonly accessToken: string };
 type JellyfinItem = { readonly title: null | string; readonly tmdbId: null | string };
@@ -141,7 +132,9 @@ const markPlayedInJellyfin = (
 };
 
 export default defineAutomation({
-	manifest,
+	name: "Jellyfin Push",
+	slug: "trigger.jellyfin-push",
+	inputProjection: { event: { compareProperties: [], properties: ["completionSilent"] } },
 	run: ({ automation }, host) => {
 		const payload = automation.payload;
 		if (

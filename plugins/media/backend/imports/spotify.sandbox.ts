@@ -1,6 +1,6 @@
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { importRecordReader, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import {
 	collectMediaJson,
@@ -18,16 +18,11 @@ import {
 } from "./collection-schemas";
 import { adaptSpotifyStreamingHistory } from "./spotify";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
+export default defineOperation({
 	slug: "import.spotify",
-	name: "Collect Spotify history",
-});
-export default defineActivity({
-	manifest,
 	input: MediaSourceInput,
 	output: MediaSourceOutput,
+	name: "Collect Spotify history",
 	run: (input) =>
 		Effect.gen(function* () {
 			if (input.action !== "normalize") {

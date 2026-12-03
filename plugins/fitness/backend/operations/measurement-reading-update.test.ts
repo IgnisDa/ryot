@@ -6,8 +6,10 @@ import { inMemoryRyotql } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import updateDefinition, { manifest } from "./measurement-reading-update.sandbox";
+import updateDefinition from "./measurement-reading-update.sandbox";
 import { executeMeasurementRyotql, measurementTables } from "./measurement-ryotql.test-support";
+
+const { manifest } = updateDefinition;
 
 const execution = { metadata: {}, sandboxScriptId: "script-test" };
 const occurredAt = "2026-04-28T07:30:00.000Z";

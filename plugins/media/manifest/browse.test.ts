@@ -8,6 +8,7 @@ import { mediaPlugin } from "./plugin";
 const entitySchemas = revisionDefinitions("media-plugin", {
 	...mediaPlugin,
 	scripts: [],
+	operations: [],
 }).entitySchemas;
 
 const browse = (slug: string) => {

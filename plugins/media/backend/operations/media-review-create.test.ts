@@ -10,7 +10,9 @@ import type { MediaPosition } from "../../shared/consumption";
 import { catalogMessage } from "../../shared/messages.generated";
 import { execution } from "../../tests/backend/automations/automation-test-utils";
 import { ryotqlDocumentNodes } from "../../tests/ryotql-test-utils";
-import definition, { manifest } from "./media-review-create.sandbox";
+import definition from "./media-review-create.sandbox";
+
+const { manifest } = definition;
 
 const rows = (items: readonly unknown[]) => ({
 	items,

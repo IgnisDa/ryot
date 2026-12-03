@@ -1,6 +1,6 @@
 import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import { resolvedMediaRef } from "../../imports/source-helpers";
 import { toMediaSandboxError } from "../../lib/failures";
@@ -8,12 +8,7 @@ import { captureIntegrationRecords } from "../artifacts";
 import { IntegrationArtifactOutput } from "../schemas";
 import { failureResult, jsonRecord, progressResult, showEpisodeRef, SinkInput } from "../shared";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "Kodi sink",
-	slug: "integration.kodi",
-});
+const definitionSlug = "integration.kodi";
 
 export const parseKodi = (rawBody: string, occurredAt: string) =>
 	Effect.try({
@@ -64,9 +59,10 @@ export const parseKodi = (rawBody: string, occurredAt: string) =>
 		},
 	}).pipe(Effect.orElseSucceed(() => failureResult("Could not parse Kodi webhook payload")));
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: SinkInput,
+	name: "Kodi sink",
+	slug: definitionSlug,
 	output: IntegrationArtifactOutput,
 	run: (input, host, execution) =>
 		Effect.gen(function* () {
@@ -77,7 +73,7 @@ export default defineActivity({
 			yield* host.getCurrentIntegration();
 			return yield* parseKodi(input.rawBody, occurredAt);
 		}).pipe(
-			Effect.flatMap((result) => captureIntegrationRecords(manifest.slug, result)),
+			Effect.flatMap((result) => captureIntegrationRecords(definitionSlug, result)),
 			Effect.map((output) => ({ output })),
 		),
 });

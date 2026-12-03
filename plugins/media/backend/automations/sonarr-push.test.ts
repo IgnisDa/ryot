@@ -16,7 +16,9 @@ import {
 	integrationRecord,
 	toRecord,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./sonarr-push.sandbox";
+import definition from "./sonarr-push.sandbox";
+
+const { manifest } = definition;
 
 type HttpCall = { url: string; method: string; options: Record<string, unknown> };
 type SonarrHost = Pick<

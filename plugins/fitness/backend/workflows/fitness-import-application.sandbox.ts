@@ -5,7 +5,6 @@ import {
 	importActivityOperation,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineManifest,
 	defineWorkflow,
 	Effect,
 	Schema,
@@ -15,22 +14,17 @@ import {
 import { fitnessParsers } from "../imports/references";
 import { FitnessApplicationInput, FitnessApplicationOutput } from "../imports/schemas";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	slug: "workflow.import-application",
-	name: "Apply Fitness import captures",
-});
-
 export class FitnessApplicationError extends Schema.TaggedError<
 	FitnessApplicationError,
 	{ readonly brand: unique symbol }
 >()("FitnessApplicationError", { message: Schema.String }) {}
 
 export default defineWorkflow({
-	manifest,
 	input: FitnessApplicationInput,
 	output: FitnessApplicationOutput,
+	slug: "workflow.import-application",
 	checkpoint: FitnessApplicationOutput,
+	name: "Apply Fitness import captures",
 	run: (initial, step, checkpoint) =>
 		Effect.gen(function* () {
 			const input = { ...initial, ...checkpoint };

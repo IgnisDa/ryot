@@ -3,7 +3,9 @@ import { expect, it } from "bun:test";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
 
-import definition, { manifest } from "./workout-editor-context.sandbox";
+import definition from "./workout-editor-context.sandbox";
+
+const { manifest } = definition;
 
 it("returns trusted availability and own resolved settings without writing them", () => {
 	const settings = {

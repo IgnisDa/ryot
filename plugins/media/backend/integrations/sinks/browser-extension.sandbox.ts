@@ -1,7 +1,7 @@
 import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { resolvedMediaRef } from "../../imports/source-helpers";
 import { toMediaSandboxError } from "../../lib/failures";
@@ -16,12 +16,7 @@ import {
 	SinkInput,
 } from "../shared";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "Ryot browser extension sink",
-	slug: "integration.browser-extension",
-});
+const definitionSlug = "integration.browser-extension";
 
 const hostname = (url?: string) => {
 	if (!url || !URL.canParse(url)) {
@@ -46,10 +41,11 @@ const hostname = (url?: string) => {
 	);
 };
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: SinkInput,
+	slug: definitionSlug,
 	output: IntegrationArtifactOutput,
+	name: "Ryot browser extension sink",
 	run: (input, host, execution) =>
 		Effect.gen(function* () {
 			if ("ingestionConfirmation" in input) {
@@ -117,7 +113,7 @@ export default defineActivity({
 				),
 			);
 		}).pipe(
-			Effect.flatMap((result) => captureIntegrationRecords(manifest.slug, result)),
+			Effect.flatMap((result) => captureIntegrationRecords(definitionSlug, result)),
 			Effect.map((output) => ({ output })),
 		),
 });

@@ -6,8 +6,10 @@ import { inMemoryRyotql } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import pinDefinition, { manifest } from "./measurement-metric-pin.sandbox";
+import pinDefinition from "./measurement-metric-pin.sandbox";
 import { measurementTables } from "./measurement-ryotql.test-support";
+
+const { manifest } = pinDefinition;
 
 const execution = { metadata: {}, sandboxScriptId: "script-test" };
 

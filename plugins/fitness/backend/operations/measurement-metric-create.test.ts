@@ -6,8 +6,10 @@ import { inMemoryRyotql, type StoredTables } from "@ryot-app/ryotql-recipes/test
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import createDefinition, { manifest } from "./measurement-metric-create.sandbox";
+import createDefinition from "./measurement-metric-create.sandbox";
 import { measurementTables } from "./measurement-ryotql.test-support";
+
+const { manifest } = createDefinition;
 
 const execution = { metadata: {}, sandboxScriptId: "script-test" };
 

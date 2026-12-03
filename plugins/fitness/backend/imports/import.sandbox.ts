@@ -11,7 +11,6 @@ import {
 	sortedRunMergeOutputSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineManifest,
 	defineScriptReference,
 	defineWorkflow,
 	defineWorkflowReference,
@@ -29,12 +28,6 @@ import {
 	type FitnessStageResult,
 } from "./schemas";
 import { FitnessSettingsInput, FitnessSettingsOutput } from "./settings";
-
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Fitness import",
-	slug: "workflow.import",
-});
 
 export class FitnessWorkflowError extends Schema.TaggedError<
 	FitnessWorkflowError,
@@ -76,7 +69,8 @@ const checkpointSchema = Schema.Struct({
 	phase: Schema.Literals(["collection", "normalization", "application"]),
 });
 export default defineWorkflow({
-	manifest,
+	name: "Fitness import",
+	slug: "workflow.import",
 	checkpoint: checkpointSchema,
 	input: genericImportWorkflowInputSchema,
 	output: genericImportWorkflowResultSchema,

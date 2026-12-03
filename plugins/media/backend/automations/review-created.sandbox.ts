@@ -1,18 +1,11 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { entityReadRecipe, executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
 
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "automation",
+export default defineAutomation({
 	name: "Review Created Detector",
 	slug: "automation.review-created",
 	inputProjection: { event: { properties: [], compareProperties: [] } },
-});
-
-export default defineAutomation({
-	manifest,
 	run: ({ automation }, host) => {
 		const payload = automation.payload;
 		if (

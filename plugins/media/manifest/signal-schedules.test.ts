@@ -88,6 +88,7 @@ describe("media signal schedules", () => {
 		const materialized = revisionDefinitions("media-plugin", {
 			...mediaPlugin,
 			scripts: [],
+			operations: [],
 		}).signalSchedules;
 		expect(materialized.map(({ slug }) => slug)).toEqual(signalSchedules.map(({ slug }) => slug));
 		for (const { slug, readSchemaSlugs } of materialized) {
@@ -150,6 +151,7 @@ describe("media signal schedules", () => {
 const materialized = revisionDefinitions(mediaPluginId, {
 	...mediaPlugin,
 	scripts: [],
+	operations: [],
 }).signalSchedules;
 
 const evaluate = (slug: string, user: MediaUser) =>

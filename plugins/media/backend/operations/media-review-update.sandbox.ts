@@ -1,5 +1,4 @@
 import { expectedEventFields, updateEventChange } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
 import { EventId, reviewPropertiesPatch } from "@ryot-app/plugin-kit/schema";
@@ -18,16 +17,19 @@ import {
 } from "./media-activity-edits";
 import { requireReviewConsumption } from "./media-review-consumption";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Update media review",
-	slug: "operation.media-review-update",
-});
-
 export default defineOperation({
-	manifest,
 	output: MediaReviewOutput,
+	name: "Update media review",
+	slug: "media-review-update",
 	input: MediaReviewUpdateInput,
+	public: {
+		auth: "user",
+		title: "Update review",
+		demoAccess: "protected",
+		hints: { readOnly: false, destructive: true, idempotent: false },
+		description:
+			"Replace rating or text on an existing private media review. Rejects stale edits using the expected review snapshot.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const [target] = yield* loadEditTargets(

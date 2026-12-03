@@ -13,7 +13,9 @@ import {
 	policyAutomationContext,
 	ryotqlRows,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./consumption-policy.sandbox";
+import definition from "./consumption-policy.sandbox";
+
+const { manifest } = definition;
 
 const harness = (properties: Readonly<Record<string, Schema.Json>> = {}) => {
 	let reads = 0;

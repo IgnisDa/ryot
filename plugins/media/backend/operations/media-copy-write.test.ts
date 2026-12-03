@@ -8,7 +8,9 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import type { MediaCopyRow } from "../../shared/media-copy-recipes";
 import { execution } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./media-copy-write.sandbox";
+import definition from "./media-copy-write.sandbox";
+
+const { manifest } = definition;
 
 const pageInfo = { limit: 50, hasMore: false, nextCursor: null };
 const hostFor = (copies: readonly MediaCopyRow[]) =>

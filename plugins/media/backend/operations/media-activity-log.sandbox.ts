@@ -4,7 +4,6 @@ import {
 	existingEntity,
 	type ScriptHost,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
 import {
@@ -366,16 +365,19 @@ const rememberedLists = (host: SettingsHost, schemaSlug: string, details: MediaA
 		),
 	);
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Log media activity",
-	slug: "operation.media-activity-log",
-});
-
 export default defineOperation({
-	manifest,
+	name: "Log media activity",
+	slug: "media-activity-log",
 	input: MediaActivityLogInput,
 	output: MediaActivityLogOutput,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Log media activity",
+		hints: { readOnly: false, idempotent: false, destructive: false },
+		description:
+			"Record completion, progress, lifecycle state, or episode activity for a title. Returns the saved count; repeated calls can create additional events.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const { events, details, schemaSlug } = yield* buildEvents(input, host);

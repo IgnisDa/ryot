@@ -3,18 +3,9 @@ import {
 	type AutomationPolicyInput,
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "policy",
-	name: "Custom Media Publish Year Policy",
-	slug: "policy.media-custom-publish-year",
-	inputProjection: { entity: { properties: ["publishDate", "publishYear"] } },
-});
 
 const decide = (payload: AutomationPolicyInput["automation"]["payload"]) => {
 	if (
@@ -47,7 +38,9 @@ const decide = (payload: AutomationPolicyInput["automation"]["payload"]) => {
 };
 
 export default defineAutomationPolicy({
-	manifest,
+	name: "Custom Media Publish Year Policy",
+	slug: "policy.media-custom-publish-year",
+	inputProjection: { entity: { properties: ["publishDate", "publishYear"] } },
 	run: ({ items }: AutomationPolicyBatchInput) =>
 		Effect.succeed({
 			items: items.map(({ payload, itemIdentity }) => ({

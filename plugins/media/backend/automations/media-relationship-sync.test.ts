@@ -11,7 +11,9 @@ import {
 	automationContext,
 	containmentRyotql,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./media-relationship-sync.sandbox";
+import definition from "./media-relationship-sync.sandbox";
+
+const { manifest } = definition;
 
 type Population = typeof AutomationPopulationContext.Encoded;
 

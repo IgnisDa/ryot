@@ -16,7 +16,9 @@ import {
 	integrationRecord,
 	toRecord,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./radarr-push.sandbox";
+import definition from "./radarr-push.sandbox";
+
+const { manifest } = definition;
 
 type HttpCall = { url: string; method: string; options: Record<string, unknown> };
 type RadarrHost = Pick<

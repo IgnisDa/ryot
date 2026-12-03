@@ -1,5 +1,4 @@
 import { createEventChange, existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
 import {
@@ -61,16 +60,19 @@ const reviewTargetRecipe = (() => {
 		},
 	});
 })();
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Create media review",
-	slug: "operation.media-review-create",
-});
-
 export default defineOperation({
-	manifest,
 	output: MediaReviewOutput,
+	name: "Create media review",
+	slug: "media-review-create",
 	input: MediaReviewCreateInput,
+	public: {
+		auth: "user",
+		title: "Write review",
+		demoAccess: "protected",
+		hints: { readOnly: false, idempotent: false, destructive: false },
+		description:
+			"Create a private media review with a rating or text, optionally linking an existing consumption event. Repeated calls can create additional review events.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const target = yield* executeRyotqlRecipe(host.executeRyotql, reviewTargetRecipe, {

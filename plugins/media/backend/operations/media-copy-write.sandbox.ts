@@ -1,5 +1,4 @@
 import { existingEntity, expectedRelationshipProperties } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
 import {
@@ -65,16 +64,19 @@ const ownershipTargetsRecipe = (() => {
 })();
 const reference = { kind: "self" } as const;
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Manage owned copies",
-	slug: "operation.media-copy-write",
-});
-
 export default defineOperation({
-	manifest,
+	slug: "media-copy-write",
 	input: MediaCopyWriteInput,
+	name: "Manage owned copies",
 	output: MediaCopyWriteOutput,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Manage an owned copy",
+		hints: { readOnly: false, idempotent: true, destructive: true },
+		description:
+			"Add, update, or remove an owned copy by its stable client-selected ID. Adding the copy also saves its title to the media library.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const copyId = input.action === "add" ? `manual:${input.copyId}` : input.copyId;

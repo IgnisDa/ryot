@@ -1,21 +1,15 @@
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import { collectMediaCsv } from "./collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
 import { adaptHardcoverCsv } from "./hardcover";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	slug: "import.hardcover",
-	name: "Parse Hardcover import",
-});
-
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: MediaSourceInput,
+	slug: "import.hardcover",
 	output: MediaSourceOutput,
+	name: "Parse Hardcover import",
 	run: (input) =>
 		collectMediaCsv("hardcover", input, (text) => adaptHardcoverCsv(text, input.importedAt)).pipe(
 			Effect.map((output) => ({ output })),

@@ -2,8 +2,8 @@ import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
 import { executionStartedAt, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { importEntityRefIdentifier } from "../../imports/groups";
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../../imports/schemas";
@@ -14,12 +14,7 @@ import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
 import { baseUrl, requestJson } from "../shared";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "Komga yank",
-	slug: "integration.komga",
-});
+const definitionSlug = "integration.komga";
 
 const Link = Schema.Struct({ url: Schema.String, label: Schema.String });
 
@@ -219,9 +214,10 @@ const komgaChapterProgress = (input: {
 		: undefined;
 };
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: YankInput,
+	name: "Komga yank",
+	slug: definitionSlug,
 	output: IntegrationWindowOutput,
 	run: (input, host, execution) =>
 		Effect.gen(function* () {
@@ -360,7 +356,7 @@ export default defineActivity({
 				next = { page: 0, itemIndex, occurredAt, ownership: true };
 			}
 			return yield* captureIntegrationWindow(
-				manifest.slug,
+				definitionSlug,
 				{ failures, entityGroups },
 				next ? yield* Schema.encodeEffect(cursorJson)(next) : null,
 			);

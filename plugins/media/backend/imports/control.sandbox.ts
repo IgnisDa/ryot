@@ -1,21 +1,16 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { listZipEntries } from "@ryot-app/plugin-backend-sdk/fflate";
 import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { MediaControlInput, MediaControlOutput } from "./references";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
+export default defineOperation({
 	slug: "import.control",
-	name: "Read media import settings and archive directory",
-});
-export default defineActivity({
-	manifest,
 	input: MediaControlInput,
 	output: MediaControlOutput,
+	name: "Read media import settings and archive directory",
 	run: (input) =>
 		Effect.gen(function* () {
 			if (input.action === "directory") {

@@ -24,7 +24,9 @@ import { catalogMessage } from "../../shared/messages.generated";
 import { execution } from "../../tests/backend/automations/automation-test-utils";
 import { ryotqlDocumentNodes } from "../../tests/ryotql-test-utils";
 import deleteDefinition from "./media-activity-delete.sandbox";
-import updateDefinition, { manifest as updateManifest } from "./media-activity-update.sandbox";
+import updateDefinition from "./media-activity-update.sandbox";
+
+const updateManifest = updateDefinition.manifest;
 
 type StoredEvent = {
 	readonly id: string;

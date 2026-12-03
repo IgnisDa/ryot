@@ -5,7 +5,7 @@ import {
 	type ScriptHost,
 } from "@ryot-app/plugin-backend-sdk/core";
 import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
@@ -15,12 +15,7 @@ import { integrationRecordId } from "../identity";
 import { IntegrationArtifactOutput, YankInput } from "../schemas";
 import { confirmIntegrationSource, integrationSourceAttribution } from "../source-state";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "Spotify yank",
-	slug: "integration.spotify",
-});
+const definitionSlug = "integration.spotify";
 
 const RecentlyPlayed = Schema.Struct({
 	items: Schema.Array(
@@ -185,13 +180,14 @@ const runSpotifyYank = (
 		return { failures: [], entityGroups };
 	});
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: YankInput,
+	name: "Spotify yank",
+	slug: definitionSlug,
 	output: IntegrationArtifactOutput,
 	run: (input, host, execution) =>
 		runSpotifyYank(input, host, execution).pipe(
-			Effect.flatMap((result) => captureIntegrationRecords(manifest.slug, result)),
+			Effect.flatMap((result) => captureIntegrationRecords(definitionSlug, result)),
 			Effect.map((output) => ({ output })),
 		),
 });

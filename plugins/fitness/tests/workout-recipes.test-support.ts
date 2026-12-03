@@ -58,9 +58,11 @@ const workoutBindingContext = (
 							pluginScope: "user",
 							packageId: PLUGIN_PACKAGE_ID,
 							browse:
-								revisionDefinitions(pluginId, { ...fitnessPlugin, scripts: [] }).entitySchemas.find(
-									(schema) => schema.slug === "workout",
-								)?.browse ?? null,
+								revisionDefinitions(pluginId, {
+									...fitnessPlugin,
+									scripts: [],
+									operations: [],
+								}).entitySchemas.find((schema) => schema.slug === "workout")?.browse ?? null,
 						},
 					],
 					document,

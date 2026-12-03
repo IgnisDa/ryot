@@ -13,7 +13,9 @@ import { catalogMessage } from "../../shared/messages.generated";
 import { execution } from "../../tests/backend/automations/automation-test-utils";
 import { ryotqlDocumentNodes } from "../../tests/ryotql-test-utils";
 import deleteDefinition from "./media-review-delete.sandbox";
-import updateDefinition, { manifest } from "./media-review-update.sandbox";
+import updateDefinition from "./media-review-update.sandbox";
+
+const { manifest } = updateDefinition;
 
 const submittedAt = "2026-03-10T09:00:00.000Z";
 

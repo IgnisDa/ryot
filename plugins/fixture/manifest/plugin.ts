@@ -5,11 +5,9 @@ import {
 	stringArrayField,
 	stringField,
 } from "@ryot-app/contract/schema/core";
-import { operationJsonSchema } from "@ryot-app/plugin-kit/operations";
 import { castNumber, column, jsonPath, table } from "@ryot-app/ryotql";
 
 import { movePresentationSource, pokemonPresentationSource } from "../shared/entity-presentations";
-import { GreetInput, GreetOutput } from "../shared/greet";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import { allFieldControlsSchema } from "./all-field-controls";
@@ -48,20 +46,6 @@ export const fixturePlugin = definePlugin({
 			rootEntitySchemaSlug: "move",
 			information: { source: "pokeapi" },
 			name: catalogMessage("provider.pokeapi.name"),
-		},
-	],
-	operations: [
-		{
-			auth: "user",
-			slug: "greet",
-			title: "Greet",
-			demoAccess: "allowed",
-			scriptSlug: "operation.greet",
-			input: operationJsonSchema(GreetInput),
-			output: operationJsonSchema(GreetOutput),
-			hints: { readOnly: true, idempotent: true, destructive: false },
-			description:
-				"Return a greeting for the supplied nonempty name without reading or changing stored data.",
 		},
 	],
 	client: {

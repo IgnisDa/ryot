@@ -1,20 +1,14 @@
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import { ResolveEpisodesInput, ResolveEpisodesOutput } from "../../shared/integration-operations";
 import { resolveEpisodes } from "../operations/resolve-episodes";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	slug: "import.resolve-episodes",
-	name: "Resolve imported episodes",
-});
-
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: ResolveEpisodesInput,
 	output: ResolveEpisodesOutput,
+	slug: "import.resolve-episodes",
+	name: "Resolve imported episodes",
 	run: (input, host) =>
 		resolveEpisodes(input.refs, host.executeRyotql).pipe(
 			Effect.map((results) => ({ results })),

@@ -1,4 +1,3 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
@@ -25,12 +24,6 @@ import {
 	search as showTmdbSearch,
 } from "../providers/show/tmdb/shared";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Metadata Lookup",
-	slug: "operation.metadata-lookup",
-});
-
 const searchProviders = [
 	{ script: movieTmdbSearch, entitySchemaSlug: "movie", providerSlug: movieTmdbManifest.slug },
 	{ script: showTmdbSearch, entitySchemaSlug: "show", providerSlug: showTmdbManifest.slug },
@@ -39,9 +32,17 @@ const searchProviders = [
 const notFound = { notFound: true, status: "notFound" } as const satisfies MetadataLookupResult;
 
 export default defineOperation({
-	manifest,
+	name: "Metadata Lookup",
+	slug: "metadata-lookup",
 	input: MetadataLookupInput,
 	output: MetadataLookupOutput,
+	public: {
+		auth: "integration",
+		title: "Match extension titles",
+		hints: { readOnly: true, idempotent: true, destructive: false },
+		description:
+			"Match browser extension titles against TMDB movies and shows and return provider identifiers or per-title misses. Requires a browser extension integration and does not import entities.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const titles = input.titles.map((title) => title.trim());

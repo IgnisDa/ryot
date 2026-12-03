@@ -13,7 +13,9 @@ import {
 	returnedChanges,
 	ryotqlRows,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./review-created.sandbox";
+import definition from "./review-created.sandbox";
+
+const { manifest } = definition;
 
 it.live(
 	"emits a review signal using the inline event identity and current entity name",

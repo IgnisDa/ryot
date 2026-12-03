@@ -17,7 +17,9 @@ import {
 } from "../../../tests/backend/automations/automation-test-utils";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { runIntegrationTestScript } from "../artifacts.test-support";
-import definition, { manifest } from "./audiobookshelf.sandbox";
+import definition from "./audiobookshelf.sandbox";
+
+const { manifest } = definition;
 
 const requestFailure = Symbol("request failure");
 type Route = JsonValue | typeof requestFailure;

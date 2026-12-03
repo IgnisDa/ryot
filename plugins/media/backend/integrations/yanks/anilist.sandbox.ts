@@ -6,9 +6,9 @@ import {
 } from "@ryot-app/plugin-backend-sdk/core";
 import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
 import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { type ListStateProperties, ListStatePropertiesSchema } from "../../../shared/list-state";
 import { listStateSnapshotsRecipe } from "../../../shared/list-state-recipes";
@@ -31,12 +31,7 @@ import {
 	sameAniListState,
 } from "./anilist";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "AniList yank",
-	slug: "integration.anilist",
-});
+const definitionSlug = "integration.anilist";
 
 const ANILIST_GRAPHQL_URL = "https://graphql.anilist.co";
 const ANILIST_PAGE_SIZE = 100;
@@ -221,7 +216,7 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 		const mediaType = mediaTypes[0];
 		if (!mediaType) {
 			return yield* captureIntegrationWindow(
-				manifest.slug,
+				definitionSlug,
 				{ failures: [], entityGroups: [] },
 				null,
 			);
@@ -386,16 +381,17 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 		};
 	}
 	return yield* captureIntegrationWindow(
-		manifest.slug,
+		definitionSlug,
 		{ failures, entityGroups },
 		next ? yield* Schema.encodeEffect(Schema.fromJsonString(AniListCarry))(next) : null,
 		cursor.sourceIndex,
 	);
 });
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: YankInput,
+	name: "AniList yank",
+	slug: definitionSlug,
 	output: IntegrationWindowOutput,
 	run: (input, host, execution) =>
 		runAniListYank(input, host, execution).pipe(Effect.map((output) => ({ output }))),

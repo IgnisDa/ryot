@@ -1,19 +1,14 @@
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import { collectAnilist, normalizeAnilist } from "./anilist-collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
+export default defineOperation({
 	slug: "import.anilist",
-	name: "Collect AniList export",
-});
-export default defineActivity({
-	manifest,
 	input: MediaSourceInput,
 	output: MediaSourceOutput,
+	name: "Collect AniList export",
 	run: (input) =>
 		(input.action === "normalize" ? normalizeAnilist(input) : collectAnilist(input)).pipe(
 			Effect.map((output) => ({ output })),

@@ -11,7 +11,9 @@ import resolve, { manifest as resolveManifest } from "./resolve.sandbox";
 import search, { manifest as searchManifest } from "./search.sandbox";
 import { manifest } from "./shared";
 import translate, { manifest as translateManifest } from "./translate.sandbox";
-import trending, { manifest as trendingManifest } from "./trending.sandbox";
+import trending from "./trending.sandbox";
+
+const trendingManifest = trending.manifest;
 
 type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
 const httpSuccess = (body: unknown) =>
@@ -100,12 +102,12 @@ describe("show.tmdb sandbox script", () => {
 		]);
 	});
 
-	it("declares trending as a generic provider-associated script", () => {
+	it("declares trending as a provider-associated operation", () => {
 		expect({
 			kind: trendingManifest.kind,
 			slug: trendingManifest.slug,
 			operation: "operation" in trending ? trending.operation : null,
-		}).toEqual({ kind: "script", operation: null, slug: "show.tmdb.trending" });
+		}).toEqual({ operation: null, kind: "operation", slug: "show.tmdb.trending" });
 	});
 
 	it("builds the TMDB show search endpoint", () => {

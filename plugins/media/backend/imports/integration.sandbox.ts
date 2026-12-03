@@ -9,7 +9,6 @@ import {
 	integrationConfirmationWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineManifest,
 	defineScriptReference,
 	defineWorkflow,
 	defineWorkflowReference,
@@ -33,11 +32,8 @@ import { mediaControl, mediaIntegrations } from "./references";
 import { appendMediaIssues } from "./reports";
 import { mediaSortedRuns } from "./sorted-runs";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	slug: "workflow.media-integration",
-	name: "Media integration ingestion",
-});
+const definitionSlug = "workflow.media-integration";
+
 const application = defineWorkflowReference({
 	input: MediaApplicationInput,
 	output: MediaApplicationOutput,
@@ -68,8 +64,9 @@ const checkpointSchema = Schema.Struct({
 	phase: Schema.Literals(["collection", "application", "seal"]),
 });
 export default defineWorkflow({
-	manifest,
+	slug: definitionSlug,
 	checkpoint: checkpointSchema,
+	name: "Media integration ingestion",
 	input: Schema.Union([
 		genericImportWorkflowInputSchema,
 		integrationConfirmationWorkflowInputSchema,
@@ -82,7 +79,7 @@ export default defineWorkflow({
 		Effect.gen(function* () {
 			if ("ingestionConfirmation" in input) {
 				const slug = input.plan.selection["integration-adapter"];
-				if (input.plan.operation !== manifest.slug || typeof slug !== "string") {
+				if (input.plan.operation !== definitionSlug || typeof slug !== "string") {
 					throw new Error("Media confirmation plan does not select its admitted adapter");
 				}
 				const context = yield* Schema.decodeUnknownEffect(

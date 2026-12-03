@@ -19,7 +19,9 @@ import {
 	replayExerciseRecords,
 	updateExerciseRecords,
 } from "./exercise-records";
-import definition, { manifest } from "./exercise-records.sandbox";
+import definition from "./exercise-records.sandbox";
+
+const { manifest } = definition;
 
 const workoutRecord = (id: string, weight: number, occurredAt: string) => ({
 	id,

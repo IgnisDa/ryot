@@ -8,7 +8,9 @@ import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import definition, { manifest } from "./workout-exercise-policy.sandbox";
+import definition from "./workout-exercise-policy.sandbox";
+
+const { manifest } = definition;
 
 const now = "2026-10-01T10:00:00.000Z";
 const properties = { targets: [], equipment: [], exerciseOrder: 0, exerciseKind: "reps" };

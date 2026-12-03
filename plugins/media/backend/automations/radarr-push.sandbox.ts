@@ -1,6 +1,5 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import type { IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
@@ -14,16 +13,6 @@ import {
 	normalizeBaseUrl,
 	resolveEntityProviderSlug,
 } from "../lib/integration-push";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	name: "Radarr Push",
-	slug: "trigger.radarr-push",
-	automationType: "automation",
-	inputProjection: {
-		event: { compareProperties: [], properties: ["entitySchemaSlug", "entityId"] },
-	},
-});
 
 const pushMovieToRadarr = (
 	host: IntegrationPushHost,
@@ -58,7 +47,11 @@ const pushMovieToRadarr = (
 };
 
 export default defineAutomation({
-	manifest,
+	name: "Radarr Push",
+	slug: "trigger.radarr-push",
+	inputProjection: {
+		event: { compareProperties: [], properties: ["entitySchemaSlug", "entityId"] },
+	},
 	run: ({ automation }, host) => {
 		const payload = automation.payload;
 		if (

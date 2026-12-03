@@ -7,7 +7,9 @@ import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 
-import definition, { manifest } from "./exercise-merge.sandbox";
+import definition from "./exercise-merge.sandbox";
+
+const { manifest } = definition;
 
 type Row = Readonly<Record<string, unknown>>;
 

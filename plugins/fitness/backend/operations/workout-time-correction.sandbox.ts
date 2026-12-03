@@ -3,7 +3,6 @@ import {
 	expectedEventFields,
 	updateEventChange,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
 import {
@@ -21,15 +20,19 @@ import {
 } from "../../shared/workout-time-operations";
 import { readWorkoutOccurrences } from "./workout-occurrences";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Correct workout times",
-	slug: "operation.workout-time-correction",
-});
 export default defineOperation({
-	manifest,
+	name: "Correct workout times",
+	slug: "workout-time-correction",
 	input: WorkoutTimeCorrectionInputSchema,
 	output: WorkoutTimeCorrectionOutputSchema,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Correct workout time",
+		hints: { readOnly: false, destructive: true, idempotent: false },
+		description:
+			"Correct a workout’s start, end, and active duration using a conflict token. Returns saved, conflict, or invalid; timestamp ordering is validated at runtime.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const decoded = decodeWorkoutEditorBaseline(input.conflictToken);

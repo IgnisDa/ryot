@@ -5,8 +5,10 @@ import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-ba
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import deleteDefinition, { manifest } from "./measurement-reading-delete.sandbox";
+import deleteDefinition from "./measurement-reading-delete.sandbox";
 import { executeMeasurementRyotql } from "./measurement-ryotql.test-support";
+
+const { manifest } = deleteDefinition;
 
 const execution = { metadata: {}, sandboxScriptId: "script-test" };
 

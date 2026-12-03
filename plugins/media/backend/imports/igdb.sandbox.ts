@@ -1,20 +1,14 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import { collectMediaCsv } from "./collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
 import { adaptIgdbCsv } from "./igdb";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
+export default defineOperation({
 	slug: "import.igdb",
-	name: "Parse IGDB import",
-});
-
-export default defineActivity({
-	manifest,
 	input: MediaSourceInput,
+	name: "Parse IGDB import",
 	output: MediaSourceOutput,
 	run: (input) =>
 		Schema.decodeUnknownEffect(Schema.String)(input.settings["collection"]).pipe(

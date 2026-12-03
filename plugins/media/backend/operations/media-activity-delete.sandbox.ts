@@ -1,4 +1,3 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation, StaleBaselineError } from "@ryot-app/plugin-backend-sdk/operation";
 
@@ -9,16 +8,19 @@ import {
 import { catalogMessage } from "../../shared/messages.generated";
 import { activityCombinations, deleteTargetChanges, loadEditTargets } from "./media-activity-edits";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Delete media activity",
-	slug: "operation.media-activity-delete",
-});
-
 export default defineOperation({
-	manifest,
+	name: "Delete media activity",
+	slug: "media-activity-delete",
 	output: MediaActivityEditOutput,
 	input: MediaActivityDeleteInput,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Delete media activity",
+		hints: { readOnly: false, destructive: true, idempotent: false },
+		description:
+			"Permanently delete selected personal media activity events. An optional expected snapshot protects a single event from stale deletion.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const targets = yield* loadEditTargets(

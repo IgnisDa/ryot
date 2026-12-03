@@ -5,20 +5,27 @@ import {
 	CLIENT_API_VERSION,
 } from "@ryot-app/contract/modules/plugins/manifest";
 import { parseAppSchemaPropertiesSafe } from "@ryot-app/contract/schema/property-values";
+import { declareFolds } from "@ryot-app/definitions/plugin-folds";
 import { assert } from "@ryot-app/testing/assert";
 import { anyOf } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
-import { manifest as hevyManifest } from "../backend/imports/hevy.sandbox";
-import { manifest as openScaleManifest } from "../backend/imports/open-scale.sandbox";
-import { manifest as settingsManifest } from "../backend/imports/settings.sandbox";
-import { manifest as strongAppManifest } from "../backend/imports/strong-app.sandbox";
+import exerciseRecordsFold from "../backend/exercise-records.sandbox";
+import hevyDefinition from "../backend/imports/hevy.sandbox";
+import openScaleDefinition from "../backend/imports/open-scale.sandbox";
+import settingsDefinition from "../backend/imports/settings.sandbox";
+import strongAppDefinition from "../backend/imports/strong-app.sandbox";
 import { catalogMessage } from "../shared/messages.generated";
 import { fitnessClientRoutes } from "../shared/workout-editor-routes";
 import { FitnessCreateImportRunBody } from "./import-sources";
 import { fitnessPlugin } from "./plugin";
+
+const hevyManifest = hevyDefinition.manifest;
+const openScaleManifest = openScaleDefinition.manifest;
+const settingsManifest = settingsDefinition.manifest;
+const strongAppManifest = strongAppDefinition.manifest;
 
 const expectedImportSources = [
 	{
@@ -389,10 +396,10 @@ it.effect(
 					({ kind, slug }) => ({ kind, slug }),
 				),
 			).toEqual([
-				{ kind: "script", slug: "import.hevy" },
-				{ kind: "script", slug: "import.open-scale" },
-				{ kind: "script", slug: "import.strong-app" },
-				{ kind: "script", slug: "import.settings" },
+				{ kind: "operation", slug: "import.hevy" },
+				{ kind: "operation", slug: "import.open-scale" },
+				{ kind: "operation", slug: "import.strong-app" },
+				{ kind: "operation", slug: "import.settings" },
 			]);
 			expect(fitnessPlugin.savedViews.map(({ name, renderer }) => ({ name, renderer }))).toEqual([
 				{
@@ -433,7 +440,11 @@ it("binds the combined set policy and folds workout records on exercises", () =>
 		stage: "before",
 		scriptSlug: "policy.workout-set",
 	});
-	expect(fitnessPlugin.entitySchemas.find(({ slug }) => slug === "exercise")).toMatchObject({
+	expect(
+		declareFolds(fitnessPlugin.entitySchemas, [exerciseRecordsFold]).find(
+			({ slug }) => slug === "exercise",
+		),
+	).toMatchObject({
 		fold: {
 			eventSchemaSlugs: ["workout-set"],
 			scriptSlug: "fold.exercise-records",

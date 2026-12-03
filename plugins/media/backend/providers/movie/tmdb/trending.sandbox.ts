@@ -1,17 +1,11 @@
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import { trending } from "./shared";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "TMDB Movie Trending",
-	slug: "movie.tmdb.trending",
-});
-
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	run: trending.run,
 	input: trending.input,
 	output: trending.output,
+	name: "TMDB Movie Trending",
+	slug: "movie.tmdb.trending",
 });

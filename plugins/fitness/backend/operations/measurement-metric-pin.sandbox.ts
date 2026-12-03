@@ -1,5 +1,4 @@
 import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
@@ -13,16 +12,19 @@ import { catalogMessage } from "../../shared/messages.generated";
 import { measurementMetricPinChanges, pinnedMeasurementMetricIds } from "./measurement-pins";
 import { requireMeasurementMetrics } from "./measurement-readings";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Pin measurement metric",
-	slug: "operation.measurement-metric-pin",
-});
-
 export default defineOperation({
-	manifest,
+	name: "Pin measurement metric",
+	slug: "measurement-metric-pin",
 	input: MeasurementMetricPinInput,
 	output: MeasurementMetricPinOutput,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Pin measurement metric",
+		hints: { readOnly: false, idempotent: true, destructive: false },
+		description:
+			"Set whether a measurement metric is pinned. Enforces the pin limit without changing recorded readings.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			yield* requireMeasurementMetrics([input.metricId], host.executeRyotql);

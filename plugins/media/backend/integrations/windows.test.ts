@@ -14,8 +14,11 @@ import {
 	integrationRecord,
 } from "../../tests/backend/automations/automation-test-utils";
 import { mediaFilesystem, resetMediaFilesystem } from "../imports/ingestion.test-support";
-import plex, { manifest } from "./yanks/plex.sandbox";
-import { manifest as youtubeManifest, runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+import plex from "./yanks/plex.sandbox";
+import youtubeDefinition, { runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+
+const { manifest } = plex;
+const youtubeManifest = youtubeDefinition.manifest;
 
 afterEach(resetMediaFilesystem);
 it.effect(

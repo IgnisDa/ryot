@@ -14,7 +14,9 @@ import {
 	returnedChanges,
 	ryotqlRows,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./media-association.sandbox";
+import definition from "./media-association.sandbox";
+
+const { manifest } = definition;
 
 type InputOverrides = {
 	rootEntityId?: string;

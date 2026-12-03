@@ -14,9 +14,13 @@ import {
 } from "../../shared/media-monitoring-operations";
 import { execution } from "../../tests/backend/automations/automation-test-utils";
 import { ryotqlDocumentNodes } from "../../tests/ryotql-test-utils";
-import disableDefinition, { manifest as disableManifest } from "./media-monitoring-disable.sandbox";
-import enableDefinition, { manifest as enableManifest } from "./media-monitoring-enable.sandbox";
-import statusDefinition, { manifest as statusManifest } from "./media-monitoring-status.sandbox";
+import disableDefinition from "./media-monitoring-disable.sandbox";
+import enableDefinition from "./media-monitoring-enable.sandbox";
+import statusDefinition from "./media-monitoring-status.sandbox";
+
+const disableManifest = disableDefinition.manifest;
+const enableManifest = enableDefinition.manifest;
+const statusManifest = statusDefinition.manifest;
 
 const target = (entityId: string, monitoringLibraryId: null | string = null) => ({
 	entityId,

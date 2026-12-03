@@ -16,7 +16,9 @@ import {
 	type WorkoutEditorEvent,
 	type WorkoutEditorExercise,
 } from "../../shared/workout-editor-recipes";
-import definition, { manifest } from "./workout-editor-save.sandbox";
+import definition from "./workout-editor-save.sandbox";
+
+const { manifest } = definition;
 
 const time = "2026-10-01T10:00:00.000Z";
 const setTime = "2026-10-01T10:15:00.000Z";

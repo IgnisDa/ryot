@@ -2,7 +2,6 @@ import { reviewRatingField, staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { exerciseTargetKinds } from "../../shared/taxonomy";
-import { exerciseFoldEventSchemaSlugs } from "../../shared/workout-records";
 import {
 	exercisePropertiesSchema,
 	measurementEntryPropertiesSchema,
@@ -47,11 +46,6 @@ export const fitnessEntitySchemas = [
 				{ slug: "exercise-targets", direction: "outgoing" as const },
 				{ direction: "outgoing" as const, slug: "exercise-uses-equipment" },
 			],
-		},
-		fold: {
-			scriptSlug: "fold.exercise-records",
-			eventSchemaSlugs: exerciseFoldEventSchemaSlugs,
-			entityProperties: [{ properties: ["startedAt"], entitySchemaSlug: "workout" }],
 		},
 		eventSchemas: [
 			{

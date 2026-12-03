@@ -1,38 +1,11 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import type { SignalChange } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { isPositional } from "../../shared/media-schema-slugs";
 import { libraryTitleFolds } from "../lib/library-titles";
 import { getSeasonContext, isSpecialSeason } from "./season-context";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "automation",
-	name: "Media Entity Updated Detector",
-	slug: "automation.media-entity-updated",
-	inputProjection: {
-		entity: {
-			parentEntityProperties: ["seasonNumber"],
-			properties: [
-				"productionStatus",
-				"publishYear",
-				"episodes",
-				"chapters",
-				"episodeNumber",
-				"publishDate",
-			],
-			compareProperties: [
-				{ equality: "json", property: "primaryArtworkSourceId" },
-				{ equality: "json", property: "airingAt" },
-				{ equality: "json", property: "publishDate" },
-				{ equality: "json", property: "episodeNumber" },
-			],
-		},
-	},
-});
 
 const parentMediaSlugs = new Set([
 	"book",
@@ -56,7 +29,27 @@ const numberValue = (value: JsonValue | undefined) =>
 	typeof value === "number" && Number.isFinite(value) ? value : null;
 
 export default defineAutomation({
-	manifest,
+	name: "Media Entity Updated Detector",
+	slug: "automation.media-entity-updated",
+	inputProjection: {
+		entity: {
+			parentEntityProperties: ["seasonNumber"],
+			properties: [
+				"productionStatus",
+				"publishYear",
+				"episodes",
+				"chapters",
+				"episodeNumber",
+				"publishDate",
+			],
+			compareProperties: [
+				{ equality: "json", property: "primaryArtworkSourceId" },
+				{ equality: "json", property: "airingAt" },
+				{ equality: "json", property: "publishDate" },
+				{ equality: "json", property: "episodeNumber" },
+			],
+		},
+	},
 	run: ({ automation }, host) =>
 		Effect.gen(function* () {
 			const source = automation.payload;

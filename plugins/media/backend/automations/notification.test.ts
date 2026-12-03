@@ -7,7 +7,9 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { englishCatalog } from "../../tests/english-catalog";
-import definition, { manifest } from "./notification.sandbox";
+import definition from "./notification.sandbox";
+
+const { manifest } = definition;
 
 const cases = [
 	["review.created", { entityName: "Dune" }, "Review posted for Dune"],

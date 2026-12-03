@@ -1,6 +1,5 @@
 import {
 	defineExecutableAlternatives,
-	defineManifest,
 	defineScriptReference,
 	defineWorkflow,
 	Effect,
@@ -13,12 +12,6 @@ import {
 	MediaImportResolutionWorkflowInput,
 	MediaImportResolutionWorkflowOutput,
 } from "../contracts/workflows";
-
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Media import resolution",
-	slug: "workflow.media-import-resolution",
-});
 
 const reference = <const Slug extends string>(scriptSlug: Slug) =>
 	defineScriptReference({
@@ -39,7 +32,8 @@ const candidates = defineExecutableAlternatives({
 });
 
 export default defineWorkflow({
-	manifest,
+	name: "Media import resolution",
+	slug: "workflow.media-import-resolution",
 	input: MediaImportResolutionWorkflowInput,
 	output: MediaImportResolutionWorkflowOutput,
 	run: (input, step) =>

@@ -1,18 +1,13 @@
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import { mergeMediaRecords } from "./collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
+export default defineOperation({
 	slug: "import.merge",
-	name: "Merge captured media records",
-});
-export default defineActivity({
-	manifest,
 	input: MediaSourceInput,
 	output: MediaSourceOutput,
+	name: "Merge captured media records",
 	run: (input) => mergeMediaRecords(input).pipe(Effect.map((output) => ({ output }))),
 });

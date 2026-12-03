@@ -1,7 +1,7 @@
 import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
 import { mediaCopyRelationship } from "../../../shared/media-copy";
@@ -9,19 +9,13 @@ import { mediaCopiesRecipe, mediaCopyBatchSize } from "../../../shared/media-cop
 import { userMediaLibraryRecipe } from "../../../shared/user-media-library";
 import { inventoryReconcileInput, inventoryReconcileOutput } from "./reconciliation";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	slug: "integration.reconcile-inventory",
-	name: "Reconcile a completed media inventory",
-});
-
 const reference = { kind: "self" } as const;
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: inventoryReconcileInput,
 	output: inventoryReconcileOutput,
+	slug: "integration.reconcile-inventory",
+	name: "Reconcile a completed media inventory",
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const integration = yield* host.getCurrentIntegration();

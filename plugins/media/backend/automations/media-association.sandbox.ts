@@ -1,5 +1,4 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { entityReadRecipe, executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
 import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
@@ -11,20 +10,6 @@ import {
 	type MediaAssociation,
 } from "../../shared/credit-roles";
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "automation",
-	name: "Media Association Detector",
-	slug: "automation.media-association",
-	inputProjection: {
-		relationship: {
-			compareProperties: [],
-			parentEntityProperties: [],
-			properties: ["roles", "roleCodes"],
-		},
-	},
-});
 
 type AssociatedRole = { readonly role: string } | { readonly roleCode: CreditRoleCode };
 
@@ -48,7 +33,15 @@ const associatedRoles = (
 ];
 
 export default defineAutomation({
-	manifest,
+	name: "Media Association Detector",
+	slug: "automation.media-association",
+	inputProjection: {
+		relationship: {
+			compareProperties: [],
+			parentEntityProperties: [],
+			properties: ["roles", "roleCodes"],
+		},
+	},
 	run: ({ automation }, host) => {
 		const source = automation.payload;
 		if (source.resource !== "relationship" || source.operation !== "batch") {

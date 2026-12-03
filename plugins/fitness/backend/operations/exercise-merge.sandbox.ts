@@ -4,7 +4,6 @@ import {
 	existingEntity,
 	readAllPages,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
@@ -20,12 +19,6 @@ import {
 } from "../../shared/exercise-merge-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
 import { WorkoutEditorPropertiesSchema } from "../../shared/workout-editor-recipes";
-
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Merge exercise",
-	slug: "operation.exercise-merge",
-});
 
 const reference = { kind: "self" } as const;
 
@@ -53,9 +46,18 @@ const swapTemplateExercise = (
 };
 
 export default defineOperation({
-	manifest,
+	name: "Merge exercise",
+	slug: "exercise-merge",
 	input: ExerciseMergeInputSchema,
 	output: ExerciseMergeOutputSchema,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Merge exercises",
+		hints: { readOnly: false, destructive: true, idempotent: false },
+		description:
+			"Merge a custom exercise into another exercise, rewriting references and removing the source exercise. This permanently changes existing workout data.",
+	},
 	run: ({ mergeFrom, mergeInto }, host) =>
 		Effect.gen(function* () {
 			if (mergeFrom === mergeInto) {

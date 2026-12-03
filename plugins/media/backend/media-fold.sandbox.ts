@@ -1,12 +1,9 @@
 import { readAllPages, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
 import { Array, Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import {
+	defineFold,
 	type FoldEventChange,
-	FoldInput,
-	FoldOutput,
 	type FoldRun,
-	foldSubjects,
 	type FoldValueResult,
 	readFoldSubjects,
 } from "@ryot-app/plugin-backend-sdk/folds";
@@ -17,12 +14,19 @@ import {
 } from "@ryot-app/plugin-backend-sdk/ryotql";
 
 import { consumptionEventSlugs } from "../shared/consumption-projection";
+import { consumptionRollup } from "../shared/consumption-rollup";
 import {
 	librarySummaryKind,
 	librarySummaryProperties,
 	librarySummaryRefresh,
 	librarySummarySourceRecipe,
 } from "../shared/library-summary";
+import { podcastEpisodicKindConfig, showEpisodicKindConfig } from "../shared/lifecycle-expressions";
+import {
+	builtinMediaEntitySchemaSlugs,
+	mediaFoldEventSchemaSlugs,
+	mediaLibraryMemberEntitySchemaSlugs,
+} from "../shared/media-schema-slugs";
 import { absorbFoldValues, MediaFoldValue } from "./fold/history";
 import { foldMediaHistory, replayReadsInventory } from "./fold/incremental";
 import {
@@ -34,11 +38,30 @@ import {
 } from "./fold/recipes";
 import { MediaSandboxError } from "./lib/failures";
 
-export const manifest = defineManifest({
-	kind: "script",
-	slug: "fold.media-history",
-	name: "Fold media history",
-});
+const episodicKinds = [showEpisodicKindConfig, podcastEpisodicKindConfig];
+
+/**
+ * What the history fold reads of each library member: a title's release date, and for a show or
+ * podcast its production status and its episodes' releases and numbers.
+ */
+const subjectProperties = (slug: (typeof mediaLibraryMemberEntitySchemaSlugs)[number]) => {
+	const episodic = episodicKinds.find(({ parentSchemaSlug }) => parentSchemaSlug === slug);
+	if (episodic) {
+		return [
+			{ entitySchemaSlug: slug, properties: ["productionStatus", "publishDate", "publishYear"] },
+			{
+				entitySchemaSlug: episodic.episodeSchemaSlug,
+				properties: ["airingAt", "episodeNumber", "publishDate"],
+			},
+		] as const;
+	}
+	if (builtinMediaEntitySchemaSlugs.some((title) => title === slug)) {
+		return [{ entitySchemaSlug: slug, properties: ["publishDate", "publishYear"] }] as const;
+	}
+	return episodicKinds.some(({ episodeSchemaSlug }) => episodeSchemaSlug === slug)
+		? ([{ entitySchemaSlug: slug, properties: ["publishDate"] }] as const)
+		: [];
+};
 
 const terminalStatuses = new Set(["ended", "canceled", "cancelled"]);
 
@@ -254,14 +277,16 @@ const foldSubject = (
 		} satisfies FoldValueResult<MediaFoldValue>;
 	});
 
-export default defineScript({
-	manifest,
-	input: FoldInput,
-	output: FoldOutput,
-	run: foldSubjects({
-		load: loadRun,
-		update: foldSubject,
-		value: MediaFoldValue,
-		replay: (subject, host, run) => foldSubject({ ...subject, changes: null }, host, run),
-	}),
+export default defineFold({
+	load: loadRun,
+	update: foldSubject,
+	value: MediaFoldValue,
+	slug: "fold.media-history",
+	name: "Fold media history",
+	rollups: [consumptionRollup],
+	events: mediaFoldEventSchemaSlugs,
+	replay: (subject, host, run) => foldSubject({ ...subject, changes: null }, host, run),
+	subject: Object.fromEntries(
+		mediaLibraryMemberEntitySchemaSlugs.map((slug) => [slug, subjectProperties(slug)]),
+	),
 });

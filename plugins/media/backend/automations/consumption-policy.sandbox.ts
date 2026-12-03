@@ -4,7 +4,6 @@ import {
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { DateTime, Effect, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	and,
@@ -34,29 +33,6 @@ import {
 import { canonicalGamePlatform } from "../../shared/game-platforms";
 import { catalogMessage } from "../../shared/messages.generated";
 
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "policy",
-	slug: "policy.media-consumption",
-	name: "Retain media consumption basis",
-	inputProjection: {
-		event: {
-			properties: [
-				"consumptionBasis",
-				"calendarDate",
-				"dateUnknown",
-				"progressPages",
-				"progressPercent",
-				"position",
-				"timeSpent",
-				"completionKey",
-				"sourceRun",
-				"sourceProgress",
-				"platform",
-			],
-		},
-	},
-});
 const targetRecipe = (() => {
 	const inputParameters = parameters({
 		fields: {
@@ -267,9 +243,27 @@ const decide = Effect.fn("canonicalConsumptionFacts")(function* (
 });
 
 export default defineAutomationPolicy({
-	manifest,
+	slug: "policy.media-consumption",
+	name: "Retain media consumption basis",
 	run: ({ items }: AutomationPolicyBatchInput, host) =>
 		Effect.forEach(items, ({ payload, itemIdentity }) =>
 			decide(payload, host).pipe(Effect.map((decision) => ({ decision, itemIdentity }))),
 		).pipe(Effect.map((decisions) => ({ items: decisions }))),
+	inputProjection: {
+		event: {
+			properties: [
+				"consumptionBasis",
+				"calendarDate",
+				"dateUnknown",
+				"progressPages",
+				"progressPercent",
+				"position",
+				"timeSpent",
+				"completionKey",
+				"sourceRun",
+				"sourceProgress",
+				"platform",
+			],
+		},
+	},
 });

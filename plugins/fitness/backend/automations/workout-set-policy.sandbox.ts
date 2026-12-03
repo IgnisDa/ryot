@@ -3,7 +3,6 @@ import {
 	type AutomationPolicyResult,
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { IsoDateString } from "@ryot-app/plugin-backend-sdk/ryotql";
 
@@ -11,20 +10,6 @@ import { exerciseKindSchema } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";
 import { WorkoutSetMeasurementsSchema } from "../../shared/workout-records";
 import { workoutEventExercise } from "./workout-event-exercise";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "policy",
-	slug: "policy.workout-set",
-	name: "Validate workout sets",
-	inputProjection: {
-		event: {
-			entityProperties: ["kind"],
-			sessionEntityProperties: ["startedAt"],
-			properties: ["confirmedAt", "distance", "duration", "exerciseKind", "reps", "weight"],
-		},
-	},
-});
 
 const validate = ({ automation }: AutomationPolicyInput): AutomationPolicyResult => {
 	const payload = automation.payload;
@@ -96,7 +81,15 @@ const validate = ({ automation }: AutomationPolicyInput): AutomationPolicyResult
 };
 
 export default defineAutomationPolicy({
-	manifest,
+	slug: "policy.workout-set",
+	name: "Validate workout sets",
+	inputProjection: {
+		event: {
+			entityProperties: ["kind"],
+			sessionEntityProperties: ["startedAt"],
+			properties: ["confirmedAt", "distance", "duration", "exerciseKind", "reps", "weight"],
+		},
+	},
 	run: ({ items, automation }) =>
 		Effect.succeed({
 			items: items.map(({ payload, itemIdentity }) => ({

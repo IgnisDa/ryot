@@ -2,7 +2,6 @@ import {
 	type AutomationPolicyResult,
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Array, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	executeRyotqlRecipe,
@@ -18,16 +17,6 @@ import {
 	workoutExerciseTaxonomyRecipe,
 } from "../../shared/taxonomy-recipes";
 import { workoutEventExercise } from "./workout-event-exercise";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "policy",
-	slug: "policy.workout-exercise",
-	name: "Freeze workout taxonomy",
-	inputProjection: {
-		event: { properties: [], entityProperties: ["kind"], sessionEntityProperties: ["startedAt"] },
-	},
-});
 
 type ExerciseLink = {
 	readonly id: string;
@@ -77,7 +66,11 @@ const contextMissing: AutomationPolicyResult = {
 };
 
 export default defineAutomationPolicy({
-	manifest,
+	slug: "policy.workout-exercise",
+	name: "Freeze workout taxonomy",
+	inputProjection: {
+		event: { properties: [], entityProperties: ["kind"], sessionEntityProperties: ["startedAt"] },
+	},
 	run: ({ items, automation }, host) =>
 		Effect.gen(function* () {
 			const created = items.flatMap(({ payload, itemIdentity }) =>

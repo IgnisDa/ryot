@@ -9,9 +9,11 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import { hostSuccess, httpSuccess } from "../../../tests/backend/automations/automation-test-utils";
 import { findEmbyShow } from "./emby-episode";
-import { manifest } from "./emby.sandbox";
+import definition from "./emby.sandbox";
 import { findJellyfinShow } from "./jellyfin-episode";
 import { parseMediaServer } from "./shared";
+
+const { manifest } = definition;
 
 type LookupHost = Pick<
 	ScriptHost,

@@ -18,7 +18,9 @@ import { ryotqlDocumentNodes } from "../../tests/ryotql-test-utils";
 import { createMediaImportChunk } from "./chunks";
 import { admitIntegrationProgress } from "./integration-progress";
 import type { MediaImportWriteChunkInput } from "./schemas";
-import { manifest } from "./write-chunks.sandbox";
+import definition from "./write-chunks.sandbox";
+
+const { manifest } = definition;
 
 const input = (
 	properties: Readonly<Record<string, JsonValue>> = { progressPercent: 50, consumedOn: ["Plex"] },

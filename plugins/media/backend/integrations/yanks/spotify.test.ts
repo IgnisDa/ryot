@@ -17,7 +17,9 @@ import { mediaFilesystem } from "../../imports/ingestion.test-support";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
 import { integrationTestResult } from "../artifacts.test-support";
-import spotifyDefinition, { manifest as spotifyManifest } from "./spotify.sandbox";
+import spotifyDefinition from "./spotify.sandbox";
+
+const spotifyManifest = spotifyDefinition.manifest;
 
 const encodeClaimKey = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(Schema.String)));
 const accessToken = "spotify-access-token";

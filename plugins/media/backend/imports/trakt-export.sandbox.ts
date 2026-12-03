@@ -4,7 +4,7 @@ import {
 	readImportCapture,
 	writeImportCapture,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import {
 	collectMediaJson,
@@ -23,20 +23,15 @@ import {
 import { normalizeTraktRecord, type TraktRecordContext } from "./trakt";
 import { classifyTraktExportName } from "./trakt-files";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	slug: "import.trakt-export",
-	name: "Collect Trakt export",
-});
 const ListMetadata = Schema.Struct({
 	name: Schema.String,
 	ids: Schema.Struct({ trakt: Schema.optional(Schema.Finite) }),
 });
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: MediaSourceInput,
 	output: MediaSourceOutput,
+	slug: "import.trakt-export",
+	name: "Collect Trakt export",
 	run: (input) =>
 		Effect.gen(function* () {
 			if (input.action !== "normalize") {

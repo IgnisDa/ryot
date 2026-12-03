@@ -1,6 +1,5 @@
 import { LifecycleCommand } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineManifest,
 	defineWorkflow,
 	defineWorkflowReference,
 	Effect,
@@ -12,12 +11,6 @@ import {
 	MediaImportPopulationWorkflowInput,
 	MediaImportPopulationWorkflowOutput,
 } from "../contracts/workflows";
-
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Media import population",
-	slug: "workflow.media-import-population",
-});
 
 const entityImport = defineWorkflowReference({
 	output: KernelEntityImportResult,
@@ -41,7 +34,8 @@ const entityImport = defineWorkflowReference({
 const ITEM_CONCURRENCY = 4;
 
 export default defineWorkflow({
-	manifest,
+	name: "Media import population",
+	slug: "workflow.media-import-population",
 	input: MediaImportPopulationWorkflowInput,
 	output: MediaImportPopulationWorkflowOutput,
 	run: (input, step) =>

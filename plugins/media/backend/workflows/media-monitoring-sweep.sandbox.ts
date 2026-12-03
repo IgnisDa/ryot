@@ -1,5 +1,4 @@
 import {
-	defineManifest,
 	defineScriptReference,
 	defineWorkflow,
 	defineWorkflowReference,
@@ -13,12 +12,6 @@ import {
 	MediaMonitoringTargetsActivityInput,
 	MediaMonitoringTargetsActivityOutput,
 } from "../contracts/workflows";
-
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Media monitoring sweep",
-	slug: "workflow.media-monitoring-sweep",
-});
 
 const BATCH_SIZE = 100;
 
@@ -44,7 +37,8 @@ const providerEntityPopulation = defineWorkflowReference({
 });
 
 export default defineWorkflow({
-	manifest,
+	name: "Media monitoring sweep",
+	slug: "workflow.media-monitoring-sweep",
 	input: MediaMonitoringSweepWorkflowInput,
 	output: MediaMonitoringSweepWorkflowOutput,
 	checkpoint: Schema.Struct({

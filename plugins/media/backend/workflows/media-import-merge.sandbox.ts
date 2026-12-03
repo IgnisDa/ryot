@@ -3,20 +3,16 @@ import {
 	mergeSortedImportRunPages,
 	sortedRunMergeOutputSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineManifest, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { MediaMergeInput } from "../imports/process";
 import { mediaMerge } from "../imports/references";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	slug: "workflow.media-import-merge",
-	name: "Merge media source captures",
-});
 export default defineWorkflow({
-	manifest,
 	input: MediaMergeInput,
 	output: sortedRunMergeOutputSchema,
+	slug: "workflow.media-import-merge",
+	name: "Merge media source captures",
 	checkpoint: sortedRunMergeOutputSchema,
 	run: (initial, step, checkpoint) =>
 		Effect.gen(function* () {

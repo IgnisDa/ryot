@@ -1,6 +1,6 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { importRecordReader, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import {
 	collectMediaCsv,
@@ -13,12 +13,6 @@ import {
 import { MediaSourceInput, MediaSourceOutput, MediaSourceRecord } from "./collection-schemas";
 import { adaptNetflixCsv, netflixViewingContext } from "./netflix";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	slug: "import.netflix",
-	name: "Collect Netflix export",
-});
 const TitleContext = Schema.Struct({
 	title: Schema.String,
 	preferred: Schema.Literals(["movie", "show"]),
@@ -27,10 +21,11 @@ const State = Schema.Struct({
 	key: Schema.String,
 	preferred: Schema.Literals(["movie", "show", ""]),
 });
-export default defineActivity({
-	manifest,
+export default defineOperation({
+	slug: "import.netflix",
 	input: MediaSourceInput,
 	output: MediaSourceOutput,
+	name: "Collect Netflix export",
 	run: (input) =>
 		Effect.gen(function* () {
 			if (input.action !== "normalize") {

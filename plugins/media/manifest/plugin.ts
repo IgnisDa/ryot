@@ -10,23 +10,7 @@ import {
 } from "@ryot-app/contract/modules/plugins/manifest";
 import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
 import { timezoneUploadInputSchema, uploadInputSchema } from "@ryot-app/plugin-kit/import-inputs";
-import { operationJsonSchema } from "@ryot-app/plugin-kit/operations";
 
-import { consumptionRollup } from "../shared/consumption-rollup";
-import {
-	MetadataLookupInput,
-	MetadataLookupOutput,
-	ResolveEpisodesInput,
-	ResolveEpisodesOutput,
-} from "../shared/integration-operations";
-import { podcastEpisodicKindConfig, showEpisodicKindConfig } from "../shared/lifecycle-expressions";
-import {
-	MediaActivityDeleteInput,
-	MediaActivityEditOutput,
-	MediaActivityLogInput,
-	MediaActivityLogOutput,
-	MediaActivityUpdateInput,
-} from "../shared/media-activity-operations";
 import {
 	isMediaChildEntitySchemaSlug,
 	mediaEntityCreateRoute,
@@ -34,25 +18,10 @@ import {
 	mediaEntityEditors,
 } from "../shared/media-entity-editors";
 import {
-	MediaMonitoringDisableInput,
-	MediaMonitoringEnableInput,
-	MediaMonitoringOutput,
-	MediaMonitoringStatusInput,
-} from "../shared/media-monitoring-operations";
-import { MediaCopyWriteInput, MediaCopyWriteOutput } from "../shared/media-ownership-operations";
-import {
-	MediaReviewCreateInput,
-	MediaReviewDeleteInput,
-	MediaReviewOutput,
-	MediaReviewUpdateInput,
-} from "../shared/media-review-operations";
-import {
 	builtinMediaEntitySchemaSlugs,
-	mediaFoldEventSchemaSlugs,
 	mediaGroupSlugs,
 	mediaLibraryMemberEntitySchemaSlugs,
 } from "../shared/media-schema-slugs";
-import { MediaUserDataInput, MediaUserDataOutput } from "../shared/media-user-data-operations";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import { mediaPresentationDeclaration } from "../shared/presentation-sources";
@@ -80,34 +49,6 @@ import { mediaSignalSchedules } from "./signal-schedules";
 import { mediaUserStatePolicy } from "./user-state";
 import { watchProviderUserSettingFields } from "./watch-provider-settings";
 
-/**
- * What the history fold reads of a title: its release date, and for a show or podcast its production
- * status and its episodes' releases and numbers.
- */
-const foldEntityProperties = (schema: ReturnType<typeof mediaEntitySchemas>[number]) => {
-	const episodic = [showEpisodicKindConfig, podcastEpisodicKindConfig].find(
-		({ parentSchemaSlug }) => parentSchemaSlug === schema.slug,
-	);
-	const [read, ...reads] = [
-		...(episodic ? ["productionStatus"] : []),
-		"publishDate",
-		"publishYear",
-	].filter((property) => Object.hasOwn(schema.propertiesSchema.fields, property));
-	return [
-		...(read === undefined
-			? []
-			: [{ entitySchemaSlug: schema.slug, properties: [read, ...reads] as const }]),
-		...(episodic
-			? [
-					{
-						entitySchemaSlug: episodic.episodeSchemaSlug,
-						properties: ["airingAt", "episodeNumber", "publishDate"] as const,
-					},
-				]
-			: []),
-	];
-};
-
 const entitySchemas = mediaEntitySchemas().map(
 	(
 		schema,
@@ -121,15 +62,7 @@ const entitySchemas = mediaEntitySchemas().map(
 		const browse = mediaBrowse(schema);
 		const browsed = browse === undefined ? schema : Object.assign({}, schema, { browse });
 		const definition = mediaLibraryMemberEntitySchemaSlugs.some((slug) => slug === schema.slug)
-			? Object.assign({}, browsed, {
-					userState: mediaUserStatePolicy(schema.slug),
-					fold: {
-						rollups: [consumptionRollup],
-						scriptSlug: "fold.media-history",
-						eventSchemaSlugs: mediaFoldEventSchemaSlugs,
-						entityProperties: foldEntityProperties(schema),
-					},
-				})
+			? Object.assign({}, browsed, { userState: mediaUserStatePolicy(schema.slug) })
 			: browsed;
 		const projected = [...builtinMediaEntitySchemaSlugs, "show-episode", "podcast-episode"].some(
 			(slug) => slug === schema.slug,
@@ -1140,163 +1073,6 @@ export const mediaPlugin = definePlugin({
 				operation: "emit" as const,
 				resource: "signal" as const,
 			})),
-		},
-	],
-	operations: [
-		{
-			auth: "user",
-			demoAccess: "protected",
-			slug: "media-user-data",
-			title: "Remove or merge title history",
-			scriptSlug: "operation.media-user-data",
-			input: operationJsonSchema(MediaUserDataInput),
-			output: operationJsonSchema(MediaUserDataOutput),
-			hints: { readOnly: false, destructive: true, idempotent: false },
-			description:
-				"Remove media library membership and personal history, or merge that data into another title. Existing user data may be permanently deleted.",
-		},
-		{
-			auth: "user",
-			title: "Write review",
-			demoAccess: "protected",
-			slug: "media-review-create",
-			scriptSlug: "operation.media-review-create",
-			output: operationJsonSchema(MediaReviewOutput),
-			input: operationJsonSchema(MediaReviewCreateInput),
-			hints: { readOnly: false, idempotent: false, destructive: false },
-			description:
-				"Create a private media review with a rating or text, optionally linking an existing consumption event. Repeated calls can create additional review events.",
-		},
-		{
-			auth: "user",
-			demoAccess: "protected",
-			slug: "media-activity-log",
-			title: "Log media activity",
-			scriptSlug: "operation.media-activity-log",
-			input: operationJsonSchema(MediaActivityLogInput),
-			output: operationJsonSchema(MediaActivityLogOutput),
-			hints: { readOnly: false, idempotent: false, destructive: false },
-			description:
-				"Record completion, progress, lifecycle state, or episode activity for a title. Returns the saved count; repeated calls can create additional events.",
-		},
-		{
-			auth: "user",
-			demoAccess: "protected",
-			slug: "media-activity-update",
-			title: "Update media activity",
-			scriptSlug: "operation.media-activity-update",
-			output: operationJsonSchema(MediaActivityEditOutput),
-			input: operationJsonSchema(MediaActivityUpdateInput),
-			hints: { readOnly: false, destructive: true, idempotent: false },
-			description:
-				"Change existing media activity using its expected snapshot. Rejects stale edits and invalid episode or time changes.",
-		},
-		{
-			auth: "user",
-			demoAccess: "protected",
-			slug: "media-activity-delete",
-			title: "Delete media activity",
-			scriptSlug: "operation.media-activity-delete",
-			output: operationJsonSchema(MediaActivityEditOutput),
-			input: operationJsonSchema(MediaActivityDeleteInput),
-			hints: { readOnly: false, destructive: true, idempotent: false },
-			description:
-				"Permanently delete selected personal media activity events. An optional expected snapshot protects a single event from stale deletion.",
-		},
-		{
-			auth: "user",
-			title: "Update review",
-			demoAccess: "protected",
-			slug: "media-review-update",
-			scriptSlug: "operation.media-review-update",
-			output: operationJsonSchema(MediaReviewOutput),
-			input: operationJsonSchema(MediaReviewUpdateInput),
-			hints: { readOnly: false, destructive: true, idempotent: false },
-			description:
-				"Replace rating or text on an existing private media review. Rejects stale edits using the expected review snapshot.",
-		},
-		{
-			auth: "user",
-			title: "Delete review",
-			demoAccess: "protected",
-			slug: "media-review-delete",
-			scriptSlug: "operation.media-review-delete",
-			output: operationJsonSchema(MediaReviewOutput),
-			input: operationJsonSchema(MediaReviewDeleteInput),
-			hints: { readOnly: false, destructive: true, idempotent: false },
-			description:
-				"Permanently delete an existing private media review and return the affected count.",
-		},
-		{
-			auth: "user",
-			demoAccess: "allowed",
-			slug: "media-monitoring-status",
-			title: "Read monitoring status",
-			scriptSlug: "operation.media-monitoring-status",
-			output: operationJsonSchema(MediaMonitoringOutput),
-			input: operationJsonSchema(MediaMonitoringStatusInput),
-			hints: { readOnly: true, idempotent: true, destructive: false },
-			description:
-				"Read library membership and monitoring status for visible provider-backed titles without changing user data.",
-		},
-		{
-			auth: "user",
-			demoAccess: "protected",
-			title: "Monitor titles",
-			slug: "media-monitoring-enable",
-			scriptSlug: "operation.media-monitoring-enable",
-			output: operationJsonSchema(MediaMonitoringOutput),
-			input: operationJsonSchema(MediaMonitoringEnableInput),
-			hints: { readOnly: false, idempotent: true, destructive: false },
-			description:
-				"Add provider-backed titles to the media library and enable monitoring. Existing membership and monitoring are preserved.",
-		},
-		{
-			auth: "user",
-			demoAccess: "protected",
-			title: "Stop monitoring titles",
-			slug: "media-monitoring-disable",
-			scriptSlug: "operation.media-monitoring-disable",
-			output: operationJsonSchema(MediaMonitoringOutput),
-			input: operationJsonSchema(MediaMonitoringDisableInput),
-			hints: { readOnly: false, idempotent: true, destructive: true },
-			description:
-				"Remove monitoring from provider-backed titles while retaining their library membership and personal history.",
-		},
-		{
-			auth: "user",
-			demoAccess: "protected",
-			slug: "media-copy-write",
-			title: "Manage an owned copy",
-			scriptSlug: "operation.media-copy-write",
-			input: operationJsonSchema(MediaCopyWriteInput),
-			output: operationJsonSchema(MediaCopyWriteOutput),
-			hints: { readOnly: false, idempotent: true, destructive: true },
-			description:
-				"Add, update, or remove an owned copy by its stable client-selected ID. Adding the copy also saves its title to the media library.",
-		},
-		{
-			auth: "integration",
-			slug: "metadata-lookup",
-			title: "Match extension titles",
-			scriptSlug: "operation.metadata-lookup",
-			input: operationJsonSchema(MetadataLookupInput),
-			output: operationJsonSchema(MetadataLookupOutput),
-			hints: { readOnly: true, idempotent: true, destructive: false },
-			description:
-				"Match browser extension titles against TMDB movies and shows and return provider identifiers or per-title misses. Requires a browser extension integration and does not import entities.",
-		},
-		{
-			auth: "user",
-			demoAccess: "allowed",
-			slug: "resolve-episodes",
-			title: "Resolve episodes",
-			scriptSlug: "operation.resolve-episodes",
-			input: operationJsonSchema(ResolveEpisodesInput),
-			output: operationJsonSchema(ResolveEpisodesOutput),
-			hints: { readOnly: true, idempotent: true, destructive: false },
-			description:
-				"Look up existing show seasons, show episodes, or podcast episodes by parent and number or title. Returns an entity ID or null for each caller index without importing or changing entities.",
 		},
 	],
 	importSources: (

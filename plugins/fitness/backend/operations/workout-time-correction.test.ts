@@ -9,7 +9,9 @@ import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import type { WorkoutEditorBaselineSchema } from "../../shared/workout-editor-recipes";
 import { encodeWorkoutEditorBaseline } from "../../shared/workout-editor-recipes";
 import { WorkoutTimeCorrectionInputSchema } from "../../shared/workout-time-operations";
-import definition, { manifest } from "./workout-time-correction.sandbox";
+import definition from "./workout-time-correction.sandbox";
+
+const { manifest } = definition;
 
 const time = "2026-10-01T10:00:00.000Z";
 const corrected = "2026-10-01T09:00:00.000Z";

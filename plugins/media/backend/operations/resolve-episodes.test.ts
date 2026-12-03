@@ -10,7 +10,9 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import { execution } from "../../tests/backend/automations/automation-test-utils";
 import { ryotqlDocumentNodes } from "../../tests/ryotql-test-utils";
-import definition, { manifest } from "./resolve-episodes.sandbox";
+import definition from "./resolve-episodes.sandbox";
+
+const { manifest } = definition;
 
 const rowsResponse = (entityIds: string[]) => ({
 	data: {

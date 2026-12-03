@@ -17,7 +17,9 @@ import {
 	integrationRecord,
 	toRecord,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./jellyfin-push.sandbox";
+import definition from "./jellyfin-push.sandbox";
+
+const { manifest } = definition;
 
 type HttpCall = { url: string; method: string; options: Record<string, unknown> };
 type JellyfinHost = Pick<
