@@ -44,31 +44,44 @@ export const requiredReference = (
 		: Effect.succeed(replacement);
 };
 
-const collectPropertyReferenceIds = (
+const visitReferenceFields = (
 	definition: AppPropertyDefinition<unknown>,
 	value: unknown,
-	ids: Set<string>,
-	kind: "event-id" | "entity-id" | "relationship-id",
+	visit: (kind: PropertyReference["kind"], value: unknown) => void,
 ) => {
 	if (
 		definition.type === "string" &&
-		definition.reference?.kind === kind &&
-		typeof value === "string"
+		definition.reference &&
+		definition.reference.kind !== "entity-source"
 	) {
-		ids.add(value);
+		visit(definition.reference.kind, value);
 		return;
 	}
 	if (definition.type === "object" && isJsonObject(value)) {
 		for (const [key, child] of Object.entries(definition.properties)) {
-			collectPropertyReferenceIds(child, value[key], ids, kind);
+			visitReferenceFields(child, value[key], visit);
 		}
 		return;
 	}
 	if (definition.type === "array" && isUnknownArray(value)) {
 		for (const item of value) {
-			collectPropertyReferenceIds(definition.items, item, ids, kind);
+			visitReferenceFields(definition.items, item, visit);
 		}
 	}
+};
+
+/** Every value in a schema-declared entity, relationship or event reference field, at any depth. */
+export const referenceFieldValues = (
+	properties: Readonly<Record<string, unknown>>,
+	schema: AppSchema<unknown>,
+) => {
+	const values: Array<{ readonly value: unknown; readonly kind: PropertyReference["kind"] }> = [];
+	for (const [key, definition] of Object.entries(schema.fields)) {
+		visitReferenceFields(definition, properties[key], (kind, value) =>
+			values.push({ kind, value }),
+		);
+	}
+	return values;
 };
 
 export const collectEmbeddedReferenceIds = (
@@ -80,8 +93,10 @@ export const collectEmbeddedReferenceIds = (
 ) => {
 	const ids = new Set<string>();
 	for (const { properties, propertiesSchema } of records) {
-		for (const [key, definition] of Object.entries(propertiesSchema.fields)) {
-			collectPropertyReferenceIds(definition, properties[key], ids, kind);
+		for (const reference of referenceFieldValues(properties, propertiesSchema)) {
+			if (reference.kind === kind && typeof reference.value === "string") {
+				ids.add(reference.value);
+			}
 		}
 	}
 	return [...ids].sort();

@@ -19,6 +19,7 @@ import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { stableStringify } from "@ryot-app/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
@@ -580,7 +581,7 @@ layer(
 	);
 
 	test.effect(
-		"resolves run keys in property reference fields, records relationship run keys, and refuses a plugin item naming another owner",
+		"resolves run keys in property reference fields only, records relationship run keys, and refuses a plugin item naming another owner",
 		() =>
 			Effect.gen(function* () {
 				const fixture = yield* chunkFixture(
@@ -592,6 +593,14 @@ layer(
 								fields: {
 									about: referenceField("entity-id"),
 									link: referenceField("relationship-id"),
+									detail: {
+										type: "object",
+										description: "detail",
+										label: { key: "test.text" },
+										properties: {
+											runKey: { type: "string", description: "text", label: { key: "test.text" } },
+										},
+									},
 								},
 							},
 						},
@@ -623,6 +632,7 @@ layer(
 							about: { runKey: "created" },
 						}),
 						runKeyNote("missing", "created", { about: { runKey: "missing" } }),
+						runKeyNote("plain", "created", { detail: { runKey: "absent" } }),
 						{ ...runKeyCreated("foreign"), owner: { kind: "kernel" } },
 					],
 					["created"],
@@ -643,13 +653,17 @@ layer(
 				const link = fixture.runKeys.get("link");
 				assert(created !== undefined && "entityId" in created);
 				assert(link !== undefined && "relationshipId" in link);
-				const [note] = yield* (yield* DatabaseSession).run((db) =>
+				const notes = yield* (yield* DatabaseSession).run((db) =>
 					db
 						.select({ properties: tables.event.properties })
 						.from(tables.event)
 						.where(eq(tables.event.entityId, created.entityId)),
 				);
-				expect(note?.properties).toEqual({ about: created.entityId, link: link.relationshipId });
+				expect(notes.map(({ properties }) => stableStringify(properties)).sort()).toEqual(
+					[{ about: created.entityId, link: link.relationshipId }, { detail: { runKey: "absent" } }]
+						.map(stableStringify)
+						.sort(),
+				);
 			}),
 		testTimeout,
 	);
