@@ -1,7 +1,8 @@
-import type { DataRecordEntry } from "@ryot-app/contract/modules/data-records/records";
+import { DataRecordEntry } from "@ryot-app/contract/modules/data-records/records";
 import type { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
 import type { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
-import { Effect } from "effect";
+import { IMPORT_RECORD_MAX_BYTES } from "@ryot-app/plugin-backend-sdk/imports";
+import { Effect, Schema } from "effect";
 
 import { mapReferences } from "./references";
 import { dataGraphPropertiesSchema, validateRecords } from "./validate";
@@ -56,4 +57,34 @@ export const dataRecordEntries = Effect.fn("dataRecordEntries")(function* (
 		}),
 	);
 	return [...failures, ...records];
+});
+
+const encodeEntry = Schema.encodeEffect(Schema.fromJsonString(DataRecordEntry));
+const utf8 = new TextEncoder();
+
+/** Room an entry's chunk item needs beyond the entry: intent fields and its key repeated. */
+const entryItemBytes = (entry: DataRecordEntry) =>
+	1024 + 6 * utf8.encode(entry.kind === "failure" ? entry.key : entry.record.key).byteLength;
+
+/**
+ * The entries as the newline-delimited file a run reads. A record whose entry would not fit one
+ * chunk item is a failure instead.
+ */
+export const encodeDataRecordEntries = Effect.fn("encodeDataRecordEntries")(function* (
+	entries: ReadonlyArray<DataRecordEntry>,
+) {
+	const lines = yield* Effect.forEach(entries, (entry) =>
+		Effect.gen(function* () {
+			const line = yield* encodeEntry(entry);
+			if (
+				entry.kind === "failure" ||
+				line.length * 3 + entryItemBytes(entry) <= IMPORT_RECORD_MAX_BYTES ||
+				utf8.encode(line).byteLength + entryItemBytes(entry) <= IMPORT_RECORD_MAX_BYTES
+			) {
+				return line;
+			}
+			return yield* encodeEntry({ kind: "failure", key: entry.record.key, recordKind: entry.kind });
+		}),
+	);
+	return utf8.encode(lines.map((line) => `${line}\n`).join(""));
 });

@@ -1,6 +1,4 @@
 import type { CurrentUserValue } from "@ryot-app/contract/auth-middleware";
-import { UPLOAD_MAX_FILE_BYTES } from "@ryot-app/contract/modules/assets/upload-policy";
-import { DataRecordEntry } from "@ryot-app/contract/modules/data-records/records";
 import { DataJsonImportBody, dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
 import {
 	type CreateImportRunBody,
@@ -24,7 +22,7 @@ import { IngestionPayloads } from "#modules/assets/storage/ingestion-payloads";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { decodeDataJsonDocument, maximumDocumentBytes } from "#modules/data-records/decoder";
-import { dataRecordEntries } from "#modules/data-records/entries";
+import { dataRecordEntries, encodeDataRecordEntries } from "#modules/data-records/entries";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
@@ -40,8 +38,6 @@ import { ImportSourceStateStore } from "./runtime/source-state-store";
 
 /** The kernel script that imports a data document admitted here. */
 const dataJsonWorkflowScript = "workflow.data-json";
-
-const encodeEntry = Schema.encodeEffect(Schema.fromJsonString(DataRecordEntry));
 
 export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 	"@ryot-app/kernel-backend/modules/imports/data-admission/DataImportAdmission",
@@ -79,13 +75,7 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 						document,
 						yield* definitions.getUserSnapshot(input.userId, { listed: false }),
 					);
-					const lines = yield* Effect.forEach(entries, (entry) => encodeEntry(entry));
-					const bytes = new TextEncoder().encode(lines.map((line) => `${line}\n`).join(""));
-					if (bytes.byteLength > UPLOAD_MAX_FILE_BYTES) {
-						return yield* new ImportRequestError({
-							reason: { field: null, code: "invalid-input" },
-						});
-					}
+					const bytes = yield* encodeDataRecordEntries(entries);
 					const payload = yield* payloads.describe({ scope, bytes, id: "admitted-data" });
 					const admitted = yield* database.transaction(
 						Effect.gen(function* () {
@@ -123,7 +113,7 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 									phase: "collection",
 									id: "admitted-data",
 									scope: admittedScope,
-									maxBytes: UPLOAD_MAX_FILE_BYTES,
+									maxBytes: bytes.byteLength,
 								});
 								const records = yield* Effect.fromNullishOr(capture.payload).pipe(Effect.orDie);
 								yield* sourceStates.store({

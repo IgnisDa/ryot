@@ -22,7 +22,7 @@ against the definitions available to the user (`validateRecords`), and stores it
 order the run writes them: the records validation refuses, then the others, each after the records
 it references and, among those ready, entities before relationships before events, so consecutive
 events share one commit. Each document key in a reference field is named as `{ runKey }`
-(`mapReferences`). The scripts read those entries a page at a
+(`mapReferences`). A record whose entry would not fit one chunk item is stored as a refused record, so only that record fails. The scripts read those entries a page at a
 time and emit generic chunks: a failure per refused record, an item per entity, whose key becomes
 its run key, an item per relationship, naming its entities and declaring its own key as run keys,
 and the events of consecutive event records in shared items. Entities and relationships commit one

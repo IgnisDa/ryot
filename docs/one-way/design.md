@@ -24,6 +24,8 @@ implementing phase may adjust only to fit existing naming, not to change the sha
    submission key. Under decision 2, this adds no required field, setting or URL change for plugin
    integrations: a delivery without a key behaves as today.
 6. **This note is approved.** Phase 1 may start.
+7. A `data-json` record over the per-record size limit is reported as an issue on that record; the
+   rest of the document imports. (User decision, 3 Dec.)
 
 ## End state
 

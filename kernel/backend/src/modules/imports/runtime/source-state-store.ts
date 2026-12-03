@@ -124,7 +124,7 @@ export class ImportSourceStateStore extends Context.Service<ImportSourceStateSto
 				const { files, ...state } = yield* load(scope);
 				const namedArtifactPaths: Record<string, string> = {};
 				for (const [key, payload] of Object.entries(files)) {
-					namedArtifactPaths[key] = yield* payloads.materialize(payload, maximumFileBytes);
+					namedArtifactPaths[key] = yield* payloads.materialize(payload, payload.byteSize);
 				}
 				return { ...state, namedArtifactPaths };
 			});
