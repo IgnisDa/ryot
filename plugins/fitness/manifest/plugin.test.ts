@@ -329,10 +329,10 @@ it.effect(
 			]);
 			expect(declaredManifest.providers).toEqual([
 				{
-					rootEntitySchemaSlug: "exercise",
-					slug: "exercise.free-exercise-db",
-					information: { source: "free-exercise-db" },
-					name: catalogMessage("provider.exercise-free-exercise-db.name"),
+					rootEntitySchemaSlug: "exercise-equipment",
+					slug: "exercise-equipment.fitness-catalog",
+					information: { source: "fitness-catalog" },
+					name: catalogMessage("provider.exercise-equipment-fitness-catalog.name"),
 				},
 				{
 					rootEntitySchemaSlug: "exercise-target",
@@ -341,10 +341,10 @@ it.effect(
 					name: catalogMessage("provider.exercise-target-fitness-catalog.name"),
 				},
 				{
-					rootEntitySchemaSlug: "exercise-equipment",
-					slug: "exercise-equipment.fitness-catalog",
-					information: { source: "fitness-catalog" },
-					name: catalogMessage("provider.exercise-equipment-fitness-catalog.name"),
+					rootEntitySchemaSlug: "exercise",
+					slug: "exercise.free-exercise-db",
+					information: { source: "free-exercise-db" },
+					name: catalogMessage("provider.exercise-free-exercise-db.name"),
 				},
 			]);
 			expect(declaredManifest.workflows).toEqual([

@@ -12,49 +12,52 @@ input each receives, how they are batched and retried, and how installation pins
 
 ## Declaring hooks
 
-Every manifest declares `hooks`, including `[]` when empty.
+Each `defineAutomation` (an after hook) and `defineAutomationPolicy` (a before hook) declares its
+hook with a `trigger`. `ryot plugin build` derives the manifest's `hooks` from these definitions,
+and fails when the authored manifest declares `hooks`.
 
-- A hook's identity is `(pluginId, slug)`. Keep its slug stable when changing its script, targets,
-  order or metadata.
+- A hook's slug is its definition's slug, and its identity is `(pluginId, slug)`. Keep the slug
+  stable when changing its targets, order or metadata.
 - Ordinary hook targets name schemas declared by the manifest. Event targets name both their entity
   schema and event schema.
 - There are no wildcards or expression rules.
-- The archive includes only active discovered scripts, and every hook must reference an
-  automation-kind script with the correct `automationType`.
 
-```ts title="manifest/plugin.ts"
+```ts title="backend/automations/ensure-membership.sandbox.ts"
 // "item" must be a declared entity schema.
-hooks: [
-  {
-    slug: "item.ensure-membership",
-    name: "Ensure library membership",
-    scriptSlug: "ensure-membership",
-    stage: "after",
+export default defineAutomation({
+  slug: "item.ensure-membership",
+  name: "Ensure library membership",
+  retry: { maxAttempts: 3, initialDelayMs: 1000, maxDelayMs: 60000, externalIdempotency: "none" },
+  trigger: {
+    inputProjection: {
+      entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
+      providerEntityImport: true,
+    },
     targets: [
       { resource: "entity", operation: "create", entitySchemaSlug: "item" },
       { resource: "provider-entity-import", operation: "complete", entitySchemaSlug: "item" },
     ],
     causationSources: ["api", "import", "integration"],
-    retry: { maxAttempts: 3, initialDelayMs: 1000, maxDelayMs: 60000, externalIdempotency: "none" },
   },
-],
+  run: ({ automation }) => Effect.succeed({}),
+});
 ```
 
-| Field              | Stage  | Meaning                                                        |
-| ------------------ | ------ | -------------------------------------------------------------- |
-| `slug`             | Both   | Stable hook identity                                           |
-| `name`             | Both   | English name                                                   |
-| `scriptSlug`       | Both   | An `automation`-kind script with the matching `automationType` |
-| `stage`            | Both   | `before` or `after`                                            |
-| `targets`          | Both   | At least one [target](#hook-targets)                           |
-| `metadata`         | Both   | Optional JSON handed to the script as `hookMetadata`           |
-| `causationSources` | Both   | Optional [causation](#causation) filter                        |
-| `position`         | Before | Order among policies; omitted means 1000                       |
-| `batchFrequency`   | Before | Event targets only: `item` (default) or `once-per-subject`     |
-| `executionScope`   | After  | `user` or `global`; omitted matches both                       |
-| `frequency`        | After  | `item` (default) or `batch`                                    |
-| `batchMaxItems`    | After  | 1–1000; requires `frequency: "batch"`                          |
-| `retry`            | After  | [Retry policy](#retries)                                       |
+| Field                      | Hook   | Meaning                                                    |
+| -------------------------- | ------ | ---------------------------------------------------------- |
+| `trigger.targets`          | Both   | At least one [target](#hook-targets)                       |
+| `trigger.inputProjection`  | Both   | The [input](#input-projections) the hook receives          |
+| `trigger.metadata`         | Both   | Optional JSON handed to the script as `hookMetadata`       |
+| `trigger.causationSources` | Both   | Optional [causation](#causation) filter                    |
+| `trigger.position`         | Before | Order among policies; omitted means 1000                   |
+| `trigger.batchFrequency`   | Before | Event targets only: `item` (default) or `once-per-subject` |
+| `trigger.executionScope`   | After  | `user` or `global`; omitted matches both                   |
+| `trigger.frequency`        | After  | `item` (default) or `batch`                                |
+| `trigger.batchMaxItems`    | After  | 1–1000; requires `frequency: "batch"`                      |
+| `retry`                    | After  | [Retry policy](#retries)                                   |
+
+An after hook may also declare `integrationProviders`, the push
+[integration providers](/plugins/reference/imports-and-ingestion) whose integrations it pushes to.
 
 ## Hook targets
 
@@ -67,8 +70,7 @@ hooks: [
 | `signal`                 | `emit`                       | After  | `signalSchemaSlug`                       |
 
 - Import completion remains a fact even when the global entity already exists.
-- `signalSchemas[].notificationHookSlug` names an after hook that targets that signal; it is never a
-  script slug.
+- `signalSchemas[].notificationHookSlug` names an after hook that targets that signal.
 
 ### Kernel collection events
 
@@ -101,9 +103,9 @@ An after hook may also observe the kernel's collection events with an explicit t
 Hooks receive a deterministic projection of the complete immutable trigger retained by the kernel.
 Projection changes only the sandbox input; it never removes evidence from the retained trigger.
 
-Each automation definition must declare `inputProjection`. At least one resource
-is required, names are trimmed and unique, and undeclared resources fail closed rather than receiving
-a complete payload. Every resource a hook targets must be declared in its script's projection.
+Each trigger must declare `inputProjection`. At least one resource is required, names are trimmed
+and unique, and undeclared resources fail closed rather than receiving a complete payload. Every
+resource a hook targets must be declared in its projection.
 
 ```ts title="After-automation projection shape"
 inputProjection: {
@@ -139,7 +141,7 @@ Comparison kinds:
 
 ## Before hooks
 
-Before hooks use `defineAutomationPolicy` and `automationType: "policy"`.
+Before hooks use `defineAutomationPolicy`.
 
 - They apply to submitted mutations, never to provider population, whose data the provider's
   `details` script shapes.
@@ -219,7 +221,7 @@ Share those scales with the property definitions instead of repeating literals.
 
 ## After hooks
 
-After hooks use `defineAutomation` and `automationType: "automation"`.
+After hooks use `defineAutomation`.
 
 ### Automation input
 

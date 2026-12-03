@@ -275,7 +275,10 @@ const sandboxEntries = (cwd: string) =>
 	Stream.fromAsyncIterable(
 		new Bun.Glob("backend/**/*.sandbox.ts").scan({ cwd, onlyFiles: true }),
 		(error) => new BuildError({ message: `Unable to discover backend sources: ${String(error)}` }),
-	).pipe(Stream.runCollect);
+	).pipe(
+		Stream.runCollect,
+		Effect.map((entries) => entries.sort()),
+	);
 
 export const loadManifest = Effect.fn("loadManifest")(function* (cwd: string) {
 	const manifestEntry = (yield* readPackageJson(cwd)).exports?.["."]?.default;

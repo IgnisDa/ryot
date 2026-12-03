@@ -3,9 +3,12 @@
 Use `@ryot-app/plugin-backend-sdk/effect` for Effect and Schema in ordinary sandbox entrypoints. Each
 sandbox entrypoint's default export is one definition: `defineOperation` (`/operation`),
 `defineWorkflow` (`/workflow`), `defineAutomation` or `defineAutomationPolicy` (`/automation`),
-`defineProvider` (`/provider`), or `defineFold` (`/folds`). Every definition but a provider declares
-its `slug` and `name` itself; a provider passes a `defineManifest` value from `/driver`. Definitions
-retain the failure type returned by `run`. Declare expected plugin failures as typed values (for example,
+`defineProvider` (`/provider`), or `defineFold` (`/folds`). Every definition declares its `slug` and
+`name` itself. `defineAutomation` and `defineAutomationPolicy` take a `trigger` holding their hook's
+targets, options and `inputProjection`, from which `ryot plugin build` derives the hook. A provider's
+`operations` map each supported operation to a `run` typed by that operation's contract in
+`providerOperationContracts`; `defineProviderOperation(operation, run)` types a `run` written in
+another module. The kernel calls a provider with `{ operation, input }`. Definitions retain the failure type returned by `run`. Declare expected plugin failures as typed values (for example,
 tagged errors), and map external-library failures where they enter the script. The host methods
 continue to fail with `SandboxHostError`; composing them into `run` includes that error in its
 inferred failure union. No plugin-wide error schema is required.
@@ -87,6 +90,8 @@ writes section.
 results paged by the request's `page` and `pageSize`. Related inventories paged by offset report
 `offsetCoverage({ total, nextOffset })` and read the continuation back with
 `decodeOffsetContinuation`, which answers `Option.none()` for a malformed or overrun offset.
+`providerTestOperation("details", provider.operations.details)` from `/testing` wraps one operation's
+`run` with its contract for `runSandboxTestScript`.
 
 ## Markdown Conversion
 

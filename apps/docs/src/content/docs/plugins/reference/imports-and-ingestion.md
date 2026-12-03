@@ -29,8 +29,10 @@ export const LogEntryInput = Schema.Struct({ ...SubmissionEnvelope.fields, note:
 
 ## Import sources
 
-Import sources map strict input schemas to workflows. Each declares a `slug`, `name`, `description`,
-the `workflowSlug` it starts, an `inputSchema`, and optionally `exportHelp` and a `plan`.
+Import sources map strict input schemas to workflows. A workflow lists the sources that start it in
+its definition's `importSources`, and `ryot plugin build` derives the manifest's `importSources`
+from them. Each declares a `slug`, `name`, `description`, an `inputSchema`, and optionally
+`exportHelp` and a `plan`.
 
 | Input kind   | How it is declared                                                                                                                        |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,13 +54,12 @@ Build input schemas with `@ryot-app/plugin-kit/import-inputs`:
 
 Export documentation links stay plugin-owned.
 
-```ts title="manifest/plugin.ts"
+```ts title="backend/imports/import.sandbox.ts"
 import { timezoneUploadInputSchema } from "@ryot-app/plugin-kit/import-inputs";
 
 importSources: [
   {
     slug: "hevy",
-    workflowSlug: "import",
     exportHelp: { docsUrl: "https://docs.ryot.io/importing/hevy" },
     name: catalogMessage("import-source.hevy.name"),
     description: catalogMessage("import-source.hevy.description"),
@@ -181,8 +182,11 @@ from `@ryot-app/ryotql-recipes`. With the selected catalog item, call
 - Refresh the catalog after OAuth success or configuration changes.
 - Presence does not validate remote credentials.
 
-Integration providers have a `lot` of `push`, `sink` or `yank`. Sink and yank providers name the
-script they run and may declare a [plan](#plans); push providers have no script.
+Integration providers have a `lot` of `push`, `sink` or `yank`. A workflow declares the sink and
+yank providers it runs in its definition's `integrationProviders`, and they may declare a
+[plan](#plans). An after hook declares the push providers it pushes to in its own
+`integrationProviders`, without a `lot`. `ryot plugin build` derives the manifest's
+`integrationProviders` from both.
 
 Each webhook delivery to a sink creates one run. A delivery may send an `Idempotency-Key` header: a
 repeat with the same key and body answers the first delivery's run without importing again, and a

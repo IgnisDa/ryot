@@ -55,10 +55,12 @@ its own analyzed configuration and executable-dependency facts.
 
 The default export is a direct call to one definition helper imported from its own module:
 `defineOperation`, `defineWorkflow`, `defineAutomation`, `defineAutomationPolicy`, `defineFold`, or
-`defineProvider`. The helper fixes the kind. Its `slug`, `name`, and an automation's
-`inputProjection` are read from the call as literals or module-level `const` literals. A provider
-still passes a `defineManifest` value with kind-specific fields such as `searchOptionsSchema`,
-related-only `relatedInputs`, or translate-only `translationInputs`. Capabilities and execution
+`defineProvider`. The helper fixes the kind. Its `slug`, `name`, an automation's
+`trigger.inputProjection` and a provider's `operations` keys are read from the call as literals or
+module-level `const` literals. The `operations` keys become the provider's `providerOperations`; a
+provider declares `assetInputs` exactly when it has `assets` and `translationInputs` exactly when it
+has `translate`, and only `related` and `search` admit `relatedInputs` and `searchOptionsSchema`.
+Capabilities and execution
 requirements are never authored. Source-authored fields and compiler-derived execution metadata
 remain separate when local plugin builds derive and validate script records. Runtime installation
 validates archive metadata and hashes without recompiling or proving that metadata came from source.

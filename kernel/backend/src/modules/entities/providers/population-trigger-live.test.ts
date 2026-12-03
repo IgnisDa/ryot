@@ -6,12 +6,13 @@ import {
 	AutomationExecutionId,
 	EntityId,
 	EntitySchemaSlug,
+	SandboxScriptId,
 	UserId,
 } from "@ryot-app/contract/schema/brands";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { Context, Effect, Exit, Layer, Ref, Schema } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
@@ -312,18 +313,31 @@ layer(triggerLayer("user"))((test) => {
 					fixture.request.command.accountUserId,
 					fixture.request.execution,
 				);
-				const search = yield* (yield* PluginRuntimeResolver).resolveUserSearchScript(
-					userId,
-					fixture.request.providerId,
+				const pluginId = fixture.request.entitySchemaPluginId;
+				assert(pluginId);
+				const [task] = yield* session.run((db) =>
+					db
+						.select({ id: tables.sandboxScript.id, contentHash: tables.sandboxScript.contentHash })
+						.from(tables.sandboxScript)
+						.innerJoin(
+							tables.plugin,
+							eq(tables.plugin.activeRevisionId, tables.sandboxScript.pluginRevisionId),
+						)
+						.where(
+							and(
+								eq(tables.plugin.id, pluginId),
+								eq(tables.sandboxScript.slug, "population-trigger.task"),
+							),
+						),
 				);
-				assert(fixture.request.entitySchemaPluginId);
+				assert(task);
 				yield* session.transaction(
 					references.registerInTransaction({
 						userId,
+						pluginId,
 						executionId,
-						scriptId: search.id,
-						contentHash: search.contentHash,
-						pluginId: fixture.request.entitySchemaPluginId,
+						contentHash: task.contentHash,
+						scriptId: SandboxScriptId.make(task.id),
 					}),
 				);
 				const registrations = yield* references.listReferences();

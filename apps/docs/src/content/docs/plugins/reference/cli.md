@@ -34,17 +34,19 @@ Validates the plugin and writes a deterministic, source-free archive.
 A build stops at the first failing step and leaves any existing archive untouched.
 
 1. **Messages.** Runs the [`ryot plugin messages`](#ryot-plugin-messages) step.
-2. **Manifest.** Loads the authored manifest and validates it against the strict authored schema.
+2. **Manifest.** Loads the authored manifest and validates it against the strict authored schema,
+   which rejects any entry the build derives.
 3. **Backend.** Compiles every `backend/**/*.sandbox.ts` entry, with the `shared/` sources it reaches,
-   and derives the manifest's `scripts` section from the compiled entries (see
-   [Script discovery](/plugins/reference/package-layout#script-discovery)).
+   derives the manifest's `scripts` section from the compiled entries, and derives its operations,
+   providers, hooks, workflows, import sources, integration providers and folds from their
+   definitions (see [Script discovery](/plugins/reference/package-layout#script-discovery)).
 4. **Manifest text.** Requires every manifest display text, including property schema labels, hints
    and choice labels and the search options schemas of compiled provider scripts, to name an English
    key whose arguments are exactly the declared ones: none, except
    [row text](/plugins/reference/manifest#captions) bindings.
 5. **Client.** When the manifest declares `client`, compiles `client/` and the `shared/` sources it
    reaches into a client artifact.
-6. **Full manifest.** Validates the manifest together with the derived `scripts`.
+6. **Full manifest.** Validates the manifest together with its derived entries and `scripts`.
 7. **Definitions.** Validates the plugin's definitions, declared queries, saved views and controls
    with the ingestion validator against the kernel baseline and the declared dependency closure.
 8. **Archive.** Writes the archive.

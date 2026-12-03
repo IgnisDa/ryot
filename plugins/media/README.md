@@ -1,6 +1,8 @@
 # Media Plugin
 
-Media owns its schemas, relationships, views, providers, operations, and lifecycle hooks.
+Media owns its schemas, relationships, views, providers, operations, and lifecycle hooks. Providers,
+hooks, workflows, import sources, and integration providers are declared by their `backend/`
+definitions; `manifest/` authors the rest.
 `shared/plugin-identity.ts` declares `ryot/media`. Generic authoring and execution contracts belong to
 the [plugin authoring reference](../../apps/docs/src/content/docs/plugins/reference/index.mdx); provider declarations identify their root
 entity schema, while saved views reference client renderers rather than sandbox scripts.
@@ -331,7 +333,7 @@ Recommendations are curated selections, separate from exhaustive credits, group 
 catalogs. Metron arc suggestions select the first three arcs and twenty issues per arc; TMDB trending
 selects three pages. Execution limits are safety boundaries, not successful inventory truncation.
 
-`workflow.media-trending` runs `movie.tmdb.trending` and then `show.tmdb.trending` as activities.
+`media-trending` runs `movie.tmdb.trending` and then `show.tmdb.trending` as activities.
 Each returns its fetched titles as global entity upserts and its own batch ranked from 1 at the
 current time, under a `self` selector scoped to its entity schema, so the commit replaces only that
 schema's `media-trending` rows and other schemas' batches stay. A failed fetch returns no changes, so the
@@ -618,7 +620,7 @@ History correction leaves library membership and monitoring unchanged.
 
 ## Imports
 
-`workflow.media-import` uses its admitted `source-parser` selection. Generic admission, capture,
+`import` uses its admitted `source-parser` selection. Generic admission, capture,
 reporting, cancellation, and replay contracts belong to
 [imports](../../kernel/backend/src/modules/imports/README.md). Independent imports append history and
 can duplicate earlier activity.
@@ -643,7 +645,7 @@ operation identity; reports exclude raw captures, credentials, and execution pin
 
 ## Integrations
 
-`workflow.media-integration` uses its admitted `integration-adapter` for collection and confirmation.
+`integration` uses its admitted `integration-adapter` for collection and confirmation.
 Imports and integrations share bounded application writers, but integration executable closures
 exclude manual collectors. Adapter identities retain persistent cache namespaces. Collection stores
 sorted artifacts and continuation before advancing; application never refetches captured source data.

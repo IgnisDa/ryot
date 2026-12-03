@@ -164,18 +164,17 @@ Each `.sandbox.ts` file default-exports one definition. Group them in folders by
 `operations/`, `automations/`, `workflows/`, `imports/`, `integrations/`, `providers/` and
 `bootstrap/`, with shared helpers in `backend/lib/`.
 
-| Definition               | Use it for                                                                                                                                          | Learn more                                            |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `defineOperation`        | Actions that screens, Ryo and other clients call (with `public`), and internal steps that workflows, crons and per-user setup (`userBootstrap`) run | [Data contracts](/plugins/reference/data-contracts)   |
-| `defineAutomation`       | Reacting after something changes, listed in the manifest's `hooks`                                                                                  | [Lifecycle hooks](/plugins/reference/lifecycle-hooks) |
-| `defineAutomationPolicy` | Checking a change before it is saved, and allowing or rejecting it                                                                                  | [Lifecycle hooks](/plugins/reference/lifecycle-hooks) |
-| `defineWorkflow`         | Long jobs split into saved steps, such as imports                                                                                                   | [Execution](/plugins/reference/execution)             |
-| `defineFold`             | State derived from an entity's events, such as totals and progress, kept current as events change                                                   | [Execution](/plugins/reference/execution)             |
-| `defineProvider`         | Searching an online source and fetching item details                                                                                                | [Package layout](/plugins/reference/package-layout)   |
+| Definition               | Use it for                                                                                                                                          | Learn more                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `defineOperation`        | Actions that screens, Ryo and other clients call (with `public`), and internal steps that workflows, crons and per-user setup (`userBootstrap`) run | [Data contracts](/plugins/reference/data-contracts)           |
+| `defineAutomation`       | Reacting after something changes, with a `trigger` naming what it reacts to                                                                         | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)         |
+| `defineAutomationPolicy` | Checking a change before it is saved, and allowing or rejecting it                                                                                  | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)         |
+| `defineWorkflow`         | Long jobs split into saved steps, such as imports                                                                                                   | [Execution](/plugins/reference/execution)                     |
+| `defineFold`             | State derived from an entity's events, such as totals and progress, kept current as events change                                                   | [Execution](/plugins/reference/execution)                     |
+| `defineProvider`         | Searching an online source and fetching item details, with one `run` per operation                                                                  | [Package layout](/plugins/reference/package-layout#providers) |
 
-Imports and integrations are built from these pieces: an `importSources` entry in the manifest
-starts a workflow with the uploaded file, and `integrationProviders` connect services such as media
-servers. See [Imports and ingestion](/plugins/reference/imports-and-ingestion).
+Imports and integrations are built from these pieces: a workflow's `importSources` start it with
+the uploaded file, and its `integrationProviders` connect services such as media servers. See [Imports and ingestion](/plugins/reference/imports-and-ingestion).
 
 Workflows use a smaller toolkit from `@ryot-app/plugin-backend-sdk/workflow`, because they must
 replay the same way if the server restarts mid-job.

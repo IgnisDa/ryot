@@ -27,7 +27,6 @@ export default definePlugin({
     version: "1.0.0",
     icon: "list-checks",
   },
-  hooks: [],
   crons: [],
   // ...every other required section, using [] when empty
 });
@@ -35,8 +34,9 @@ export default definePlugin({
 
 - Required array sections use explicit empty arrays.
 - Unknown fields are rejected.
-- `scripts`, `operations` and entity schemas' `fold` are not authored; the build derives them from
-  the plugin's definitions (see [Script discovery](/plugins/reference/package-layout#script-discovery)).
+- Derived sections are not authored: `ryot plugin build` derives them, and entity schemas' `fold`,
+  from the plugin's definitions and fails when the authored manifest declares one (see
+  [Script discovery](/plugins/reference/package-layout#script-discovery)).
 - Manifest slugs use lowercase letters and numbers separated by `.`, `_` or `-`. `/` is reserved for
   path mapping.
 
@@ -49,16 +49,16 @@ export default definePlugin({
 | `configSchema`         | Yes      | Plugin-owned environment configuration                                      | [Configuration schema](/plugins/reference/data-contracts#configuration-schema) |
 | `userSettingsSchema`   | No       | Non-secret per-user preferences rendered by the kernel                      | [User settings](/plugins/reference/data-contracts#user-settings)               |
 | `scripts`              | Derived  | Build-derived sandbox entries and requirements                              | [Script discovery](/plugins/reference/package-layout#script-discovery)         |
-| `providers`            | Yes      | Logical provider names, information and root entity schemas                 | [Logical providers](/plugins/reference/package-layout#logical-providers)       |
-| `workflows`            | Yes      | Public workflow slugs                                                       | [Checkpoint workflows](/plugins/reference/execution#checkpoint-workflows)      |
+| `providers`            | Derived  | Provider names, information and root entity schemas                         | [Logical providers](/plugins/reference/package-layout#logical-providers)       |
+| `workflows`            | Derived  | Workflow slugs                                                              | [Checkpoint workflows](/plugins/reference/execution#checkpoint-workflows)      |
 | `operations`           | Derived  | Operations whose definitions declare `public`                               | [Operations](/plugins/reference/data-contracts#operations)                     |
-| `hooks`                | Yes      | Before and after lifecycle hooks                                            | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)                          |
+| `hooks`                | Derived  | Before and after lifecycle hooks                                            | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)                          |
 | `userBootstrap`        | Yes      | Per-user bootstrap entities or scripts for system and private plugins       | [User bootstrap](/plugins/reference/execution#user-bootstrap)                  |
 | `memberships`          | No       | Relationships the kernel keeps from member entities to a bootstrap entity   | [Memberships](/plugins/reference/execution#memberships)                        |
 | `crons`                | Yes      | Scheduled system-subject dispatches                                         | [Crons](/plugins/reference/data-contracts#crons)                               |
-| `importSources`        | Yes      | Payload, single-file or named-file workflow inputs                          | [Import sources](/plugins/reference/imports-and-ingestion#import-sources)      |
+| `importSources`        | Derived  | Payload, single-file or named-file workflow inputs                          | [Import sources](/plugins/reference/imports-and-ingestion#import-sources)      |
 | `httpRateLimits`       | Yes      | Deployment-global limits by normalized HTTP(S) origin                       | [HTTP rate limits](/plugins/reference/execution#http-rate-limits)              |
-| `integrationProviders` | Yes      | Push, sink or yank integrations                                             | [Ingestion setup](/plugins/reference/imports-and-ingestion#ingestion-setup)    |
+| `integrationProviders` | Derived  | Push, sink or yank integrations                                             | [Ingestion setup](/plugins/reference/imports-and-ingestion#ingestion-setup)    |
 | `oauthProviders`       | No       | Kernel-managed OAuth clients for integration settings (system plugins only) | [OAuth providers](#oauth-providers)                                            |
 | `entitySchemas`        | Yes      | Entities, events, editors, browse fields, user-data policy, merge identity  | [Data contracts](/plugins/reference/data-contracts#entity-schema-contracts)    |
 | `relationshipSchemas`  | Yes      | Relationship endpoints, user-write ownership, retention and projections     | [Relationship schemas](#relationship-schemas)                                  |

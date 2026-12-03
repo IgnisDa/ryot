@@ -306,7 +306,12 @@ change-set notification, and undecodable properties fail with `SignalNotificatio
 
 ```ts title="backend/automations/notification.sandbox.ts"
 export default defineAutomation({
-  manifest,
+  slug: "notification",
+  name: "Notification",
+  trigger: {
+    inputProjection: { signal: { properties: ["message"] } },
+    targets: [{ resource: "signal", operation: "emit", signalSchemaSlug: "reminder.due" }],
+  },
   run: notifySignals({
     "reminder.due": {
       properties: Schema.Struct({ message: Schema.String }),

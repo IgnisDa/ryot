@@ -26,10 +26,13 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 
 export default defineAutomation({
-  inputProjection: { signal: { properties: [] } },
   name: "Automation",
   slug: "automation.test",
   run: () => Effect.succeed({}),
+  trigger: {
+    inputProjection: { signal: { properties: [] } },
+    targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "test.signal" }],
+  },
 });
 `;
 

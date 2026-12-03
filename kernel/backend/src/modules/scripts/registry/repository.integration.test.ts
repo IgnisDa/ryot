@@ -812,7 +812,7 @@ describe("single-statement script pin resolution", () => {
 					const subject = userSubject(world.userId);
 					const pin = yield* repository.getScriptPin(world.scripts.task, undefined, subject);
 					assert(pin?.pluginRevision);
-					expect(Object.keys(yield* revisionHashes(world.revisionId))).toHaveLength(5);
+					expect(Object.keys(yield* revisionHashes(world.revisionId))).toHaveLength(4);
 					expect(pin.pluginRevision.scriptsDigest).toBe(
 						scriptsDigestOf(yield* revisionHashes(world.revisionId)),
 					);
