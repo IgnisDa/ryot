@@ -19,6 +19,7 @@ import { PluginId, type UserId } from "@ryot-app/contract/schema/brands";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
+import { kernelAutomationTargets } from "#modules/definitions/builtin-scripts";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { lockPluginConfigShared } from "#modules/plugins/packages/ingestion-fence";
@@ -458,6 +459,13 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 						return result;
 					}
 					const slug = kernelSignal.notificationHookSlug;
+					const targets = kernelAutomationTargets.get(slug) ?? [];
+					if (
+						payload === null ||
+						!targets.some((target) => matchesTarget(definitionOwner(null), target, payload))
+					) {
+						return result;
+					}
 					const script = yield* repository.findKernelScript(slug);
 					if (script?.metadata.kind !== "automation") {
 						return yield* new DbError({ message: "Kernel notification script is unavailable" });
@@ -466,19 +474,7 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 						script,
 						plugin: null,
 						executionUserId,
-						hook: {
-							slug,
-							stage: "after",
-							scriptSlug: slug,
-							name: kernelSignal.slug,
-							targets: [
-								{
-									operation: "emit",
-									resource: "signal",
-									signalSchemaSlug: signal.signalSchemaSlug,
-								},
-							],
-						},
+						hook: { slug, targets, stage: "after", scriptSlug: slug, name: kernelSignal.slug },
 					});
 				}
 				return result;

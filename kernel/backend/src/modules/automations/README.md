@@ -8,7 +8,9 @@ Owning services commit the source write, its matching pinned after-hook runs and
 
 Each run is an `after-hook` row of the scripts module's `script_run` history table. It pins the exact
 sandbox script, its input projection, plugin revision and configuration revision accepted during
-planning; kernel runs pin a source-zero script with null revisions. Its `script-run` job starts the
+planning; kernel runs pin a source-zero script with null revisions. A kernel signal runs the kernel
+automation its schema's `notificationHookSlug` names only when that automation's trigger `targets`
+match the signal. Its `script-run` job starts the
 run, derives a deterministic invocation from retained evidence and the pinned projection, and records
 one bounded outcome: logs, error, failure kind, output and timing. A hook returns `{ changes? }`, and a
 succeeded run commits them through `ScriptChanges` in the transaction that settles it. The run row is
