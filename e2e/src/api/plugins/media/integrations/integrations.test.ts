@@ -14,6 +14,7 @@ import {
 	markEntityPopulated,
 	pollImportRunUntilTerminal,
 	pollUntil,
+	postIntegrationWebhook,
 	postIntegrationWebhookAndWait,
 	waitForEventSlugs,
 	waitForEventWithSchema,
@@ -235,18 +236,21 @@ describe("Progress normalization", () => {
 				showName: "Completed Playback",
 			});
 			const partial = yield* seedGlobalShowEpisodeTree(client, { showName: "Quiet Playback" });
-			const postProgress = Effect.fnUntraced(function* (
-				tmdbId: string,
-				progress: number,
-				result: "created" | "unchanged",
-			) {
-				const { run } = yield* postIntegrationWebhookAndWait(client, integration, {
+			const postProgress = Effect.fnUntraced(function* (tmdbId: string, progress: number) {
+				const { runId } = yield* postIntegrationWebhook(client, integration, {
 					progress,
 					lot: "show",
 					identifier: tmdbId,
 					show_season_number: 1,
 					show_episode_number: 2,
 				});
+				return requirePresent(runId, "Expected runId from webhook");
+			});
+			const expectProgressRun = Effect.fnUntraced(function* (
+				runId: string,
+				result: "created" | "unchanged",
+			) {
+				const run = yield* pollImportRunUntilTerminal(client, runId);
 				expect(run.status).toBe("completed");
 				expect(run.summary.every(({ counts }) => counts.unsuccessful === 0)).toBe(true);
 				expect(
@@ -257,15 +261,19 @@ describe("Progress normalization", () => {
 				listEventsForEntity(client, episodeId, undefined, 20, { eventSchemaSlug: "progress" }).pipe(
 					Effect.map((events) => events.map(({ properties }) => properties)),
 				);
-			yield* postProgress(completed.tmdbId, 31, "created");
-			yield* postProgress(completed.tmdbId, 51, "unchanged");
-			yield* postProgress(completed.tmdbId, 100, "created");
+			yield* expectProgressRun(yield* postProgress(completed.tmdbId, 31), "created");
+			const pausedRun = yield* postProgress(completed.tmdbId, 51);
+			const finishedRun = yield* postProgress(completed.tmdbId, 100);
+			yield* expectProgressRun(pausedRun, "unchanged");
+			yield* expectProgressRun(finishedRun, "created");
 			yield* waitForEventWithSchema(client, completed.episodeId, "complete");
 
-			yield* postProgress(partial.tmdbId, 35, "created");
+			yield* expectProgressRun(yield* postProgress(partial.tmdbId, 35), "created");
 			expect(yield* progressEvents(partial.episodeId)).toMatchObject([{ progressPercent: 35 }]);
-			yield* postProgress(partial.tmdbId, 48, "unchanged");
-			yield* postProgress(partial.tmdbId, 62, "unchanged");
+			const earlierRun = yield* postProgress(partial.tmdbId, 48);
+			const latestRun = yield* postProgress(partial.tmdbId, 62);
+			yield* expectProgressRun(earlierRun, "unchanged");
+			yield* expectProgressRun(latestRun, "unchanged");
 			const flushed = yield* pollUntil(
 				"latest progress after quiet playback",
 				progressEvents(partial.episodeId).pipe(
