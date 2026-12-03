@@ -329,9 +329,13 @@ code/configuration pins, artifact retention, and cancellation attached across ch
 
 A plugin's generic import event intent can declare a sample interval and comparison fingerprint,
 or mark an event as a boundary for the same stream. Streams are scoped to the admitted integration,
-resolved subject, and event schema. Acceptance time orders source deliveries. A sample within the
-interval replaces the pending intent and queues a durable flush. The persisted event keeps its
-source occurrence time. The event writer commits its next eligibility time with the event, and a
-successful boundary clears pending work in that same transaction. Buffered observations settle
+resolved subject, and event schema. Acceptance time orders source deliveries and decides sampling,
+so how long a delivery waits to execute never changes its outcome. A sample accepted before the
+stream's next eligibility replaces the pending intent and queues a durable flush at that deadline.
+The flush waits while the integration still has a delivery accepted before the deadline pending,
+running or cancelling, since that delivery may replace or clear the pending intent. The persisted
+event keeps its source occurrence time. The event writer commits its next eligibility, one interval
+after the written sample's acceptance or the flushed deadline, with the event, and a successful
+boundary clears pending work in that same transaction. Buffered observations settle
 their ingestion receipt as unchanged. A later flush uses the captured write authority and normal
 event validation and lifecycle dispatch.

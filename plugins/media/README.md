@@ -865,7 +865,7 @@ Audiobookshelf, YouTube Music, and Spotify, written as one-item arrays; the brow
 Integration progress admission runs after population/episode resolution in `import.write-chunks`.
 It accepts a percent or, for Anime/Manga, a position; an event with neither is rejected. Minimum
 filtering, maximum clamping, and configured 100% debounce apply to percent only. Continuous progress from push integrations, Audiobookshelf, and Komga uses a rolling 30-second
-interval per integration and resolved item. The first changed observation writes immediately. During
+interval per integration and resolved item, timed by when Ryot accepted each delivery. The first changed observation writes immediately. During
 the interval, the newest observation replaces the pending value, which flushes at the deadline
 even if the source goes quiet. Unchanged values append nothing. Completions bypass the sampling
 window and clear older pending progress. Source-owned historical plays and list changes use their
