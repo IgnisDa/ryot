@@ -11,7 +11,7 @@ import {
 	FoldSubjectInput,
 } from "@ryot-app/contract/modules/events/folds";
 import type {
-	PluginEntityFold,
+	PluginFoldDeclaration,
 	PluginFoldRollup,
 } from "@ryot-app/contract/modules/plugins/manifest";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
@@ -57,13 +57,6 @@ type FoldedSubject<Value> = {
 	}>;
 };
 
-type FoldDeclaration = Pick<PluginEntityFold, "rollups"> & {
-	/** The event schemas whose changes route to the subject's fold. */
-	readonly events: PluginEntityFold["eventSchemaSlugs"];
-	/** Each subject entity schema the fold folds, and the entity properties its subjects read. */
-	readonly subject: Readonly<Record<string, PluginEntityFold["entityProperties"]>>;
-};
-
 /**
  * A fold. `subject`, `events` and `rollups` are what the build declares on each subject's entity
  * schema. `load` reads once, for the whole run, what its subjects' handlers share. `value` decodes
@@ -73,7 +66,7 @@ type FoldDeclaration = Pick<PluginEntityFold, "rollups"> & {
  */
 export const defineFold = <Value extends Schema.Codec<unknown, unknown>, Loaded, E>(
 	definition: DefinitionIdentity &
-		FoldDeclaration & {
+		PluginFoldDeclaration & {
 			readonly value: Value;
 			readonly load: (run: FoldRun<Value["Type"]>, host: ScriptHost) => Effect.Effect<Loaded, E>;
 			readonly replay: (
@@ -91,7 +84,7 @@ export const defineFold = <Value extends Schema.Codec<unknown, unknown>, Loaded,
 			) => Effect.Effect<FoldValueResult<Value["Type"]>, E>;
 		},
 ): DefinitionIdentity &
-	FoldDeclaration &
+	PluginFoldDeclaration &
 	Omit<GenericScriptDefinition<FoldManifest, typeof FoldInput, typeof FoldOutput, never>, "run"> & {
 		readonly run: (
 			input: FoldInput,

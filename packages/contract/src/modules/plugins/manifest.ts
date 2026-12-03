@@ -493,6 +493,14 @@ export const PluginEntityFold = strictStruct({
 
 export type PluginEntityFold = Schema.Schema.Type<typeof PluginEntityFold>;
 
+/** What a fold definition declares, which the build writes onto each subject's entity schema. */
+export type PluginFoldDeclaration = Pick<PluginEntityFold, "rollups"> & {
+	/** The event schemas whose changes route to the subject's fold. */
+	readonly events: PluginEntityFold["eventSchemaSlugs"];
+	/** Each subject entity schema the fold folds, and the entity properties its subjects read. */
+	readonly subject: Readonly<Record<string, PluginEntityFold["entityProperties"]>>;
+};
+
 const PluginEntitySchemaFields = {
 	name: ManifestText,
 	icon: Schema.String,

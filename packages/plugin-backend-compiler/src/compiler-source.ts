@@ -29,7 +29,6 @@ const sourceAllowedImports = new Set<string>([
 ]);
 const sharedAllowedImports = new Set<string>(PLUGIN_KIT_IMPORTS);
 
-/** The definition helper each kind's default export calls, with the module that exports it. */
 const definitionHelpers = {
 	defineProvider: { kind: "provider", module: SANDBOX_SDK_PROVIDER_IMPORT },
 	defineWorkflow: { kind: "workflow", module: SANDBOX_SDK_WORKFLOW_IMPORT },
@@ -348,7 +347,6 @@ const providerOperationNames = {
 	"search-options": true,
 };
 
-/** The properties each kind's definition literal must declare directly. */
 const requiredDefinitionProperties: Record<SandboxManifest["kind"], ReadonlyArray<string>> = {
 	provider: ["manifest", "operation", "run"],
 	workflow: ["slug", "name", "input", "output", "run"],
@@ -445,7 +443,6 @@ const inspectScriptDefinition = (
 	return { helper, definition, diagnostics: [], providerOperation };
 };
 
-/** The kind of manifest a definition helper produces, and for an automation its automation type. */
 export const definitionManifestKind = (helper: DefinitionHelper) => ({
 	kind: definitionHelpers[helper].kind,
 	...(helper === "defineAutomation" ? { automationType: "automation" as const } : {}),

@@ -160,7 +160,10 @@ const DefinitionModule = Schema.Struct({
 			subject: Schema.Record(Schema.String, PluginEntityFold.fields.entityProperties),
 		}),
 		Schema.Struct({
-			manifest: Schema.Struct({ kind: Schema.Literals(["workflow", "automation", "provider"]) }),
+			manifest: Schema.Struct({
+				slug: Schema.String,
+				kind: Schema.Literals(["workflow", "automation", "provider"]),
+			}),
 		}),
 	]),
 });
@@ -172,16 +175,22 @@ const DefinitionModule = Schema.Struct({
 const declareDefinitions = Effect.fn("declareDefinitions")(function* (
 	directory: string,
 	manifest: AuthoredPluginManifest,
-	entries: ReadonlyArray<string>,
+	entries: ReadonlyArray<{ readonly entry: string; readonly slug?: string }>,
 ) {
-	const definitions = yield* Effect.forEach(entries, (entry) =>
+	const definitions = yield* Effect.forEach(entries, ({ slug, entry }) =>
 		importModule(directory, entry).pipe(
 			Effect.flatMap(Schema.decodeUnknownEffect(DefinitionModule)),
-			Effect.mapBoth({
-				onSuccess: (module) => module.default,
-				onFailure: (error) =>
-					new BuildError({ message: `Invalid definition in ${entry}: ${String(error)}` }),
-			}),
+			Effect.mapError(
+				(error) => new BuildError({ message: `Invalid definition in ${entry}: ${String(error)}` }),
+			),
+			Effect.filterOrFail(
+				({ default: definition }) => slug === undefined || definition.manifest.slug === slug,
+				({ default: definition }) =>
+					new BuildError({
+						message: `The definition in ${entry} declares slug ${slug} but runs as ${definition.manifest.slug}`,
+					}),
+			),
+			Effect.map((module) => module.default),
 		),
 	);
 	const operations = yield* Effect.forEach(definitions, (definition) => {
@@ -323,7 +332,7 @@ const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 				manifest: yield* declareDefinitions(
 					dependency.directory,
 					dependency.manifest,
-					yield* sandboxEntries(dependency.directory),
+					(yield* sandboxEntries(dependency.directory)).map((entry) => ({ entry })),
 				),
 			});
 			yield* visit(dependency.directory, dependency.manifest);
@@ -534,7 +543,9 @@ const buildPlugin = Effect.fn("buildPlugin")(function* ({ cwd, output }: BuildOp
 	const declared = yield* declareDefinitions(
 		cwd,
 		authored,
-		scripts.flatMap(({ kind, entry }) => (kind === "operation" || kind === "fold" ? [entry] : [])),
+		scripts.flatMap(({ kind, slug, entry }) =>
+			kind === "operation" || kind === "fold" ? [{ slug, entry }] : [],
+		),
 	);
 	const diagnostics = manifestTextIssues({ ...declared, scripts }, messages.source);
 	yield* logCatalogDiagnostics(diagnostics);

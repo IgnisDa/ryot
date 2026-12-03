@@ -20,7 +20,6 @@ type ScriptExecution<
 	) => Effect.Effect<Output["Type"], Failure>;
 };
 
-/** A provider's static manifest; every other kind declares its slug and name in its definition. */
 export const defineManifest = <
 	const Manifest extends Extract<SandboxManifest, { readonly kind: "provider" }>,
 >(

@@ -214,6 +214,24 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 	);
 
 	test.effect(
+		"keeps the assistant program import out of plugin sources",
+		() =>
+			Effect.gen(function* () {
+				const specifier = "@ryot-app/plugin-backend-sdk/agent";
+				const source = `import { defineAssistantProgram } from "${specifier}";\nvoid defineAssistantProgram;\n${script}`;
+				expect(yield* packageDiagnostics({ [ENTRY]: source })).toEqual<unknown>([
+					diagnostic(
+						"RYOT_IMPORT",
+						ENTRY,
+						disallowedSandboxImport(specifier),
+						at(source, `"${specifier}"`),
+					),
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"reads the identity a definition declares beside a spread",
 		() =>
 			Effect.gen(function* () {

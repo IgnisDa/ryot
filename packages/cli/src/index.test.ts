@@ -906,6 +906,33 @@ export default ${helper}({
 	);
 
 	test.effect(
+		"fails the build when a definition runs under another slug than it declares",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				const mainPath = path.join(plugin, "backend", "main.sandbox.ts");
+				const main = yield* fs.readFileString(mainPath);
+				yield* fs.writeFileString(
+					mainPath,
+					`const tampered: { slug?: string } = { slug: "other" };\n${main.replace(
+						'slug: "main",',
+						'slug: "main",\n\t...tampered,',
+					)}`,
+				);
+
+				const result = yield* run(plugin, ["plugin", "build"]);
+
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain(
+					"The definition in backend/main.sandbox.ts declares slug main but runs as other",
+				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"fails the build when a definition slug is not a literal",
 		() =>
 			Effect.gen(function* () {

@@ -141,7 +141,7 @@ recipe its backend or client runs inline, is a `PluginRyotQLDocument`.
 | `editor`                  | Opts the schema into the kernel entity editor (see below)                                                                                                  |
 | `refreshIntervalDays`     | Provider refresh interval; see [Population levels](/plugins/reference/package-layout#population-levels)                                                    |
 | `browse`                  | Filters and sorts; see [Browse fields](/plugins/reference/manifest#browse-fields)                                                                          |
-| `fold`                    | Derived values; see [Folds](/plugins/reference/execution#folds)                                                                                            |
+| `fold`                    | Derived by the build from the plugin's `defineFold` definitions; see [Folds](/plugins/reference/execution#folds)                                           |
 
 ### Entity dates
 

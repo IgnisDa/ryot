@@ -76,7 +76,7 @@ it.effect(
 );
 
 it.effect(
-	"requires a compiled direct script",
+	"requires an operation script",
 	() => {
 		const manifest = userBootstrapManifest();
 		const entry = manifest.userBootstrap[0];

@@ -119,10 +119,8 @@ const decodeManifest = (node: ts.Node, value: unknown) => {
 		: { manifest: parsed.success };
 };
 
-/** The properties of a definition's manifest that its object literal declares as literals. */
 const definitionManifestProperties = new Set(["slug", "name", "inputProjection"]);
 
-/** The initializer of the module-level `const` named `name`, if the module declares one. */
 const moduleConstant = (file: ts.SourceFile, name: string) => {
 	for (const statement of file.statements) {
 		if (ts.isVariableStatement(statement) && statement.declarationList.flags & ts.NodeFlags.Const) {
