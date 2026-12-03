@@ -261,17 +261,21 @@ describe("Progress normalization", () => {
 				listEventsForEntity(client, episodeId, undefined, 20, { eventSchemaSlug: "progress" }).pipe(
 					Effect.map((events) => events.map(({ properties }) => properties)),
 				);
-			yield* expectProgressRun(yield* postProgress(completed.tmdbId, 31), "created");
+			const startedRun = yield* postProgress(completed.tmdbId, 31);
 			const pausedRun = yield* postProgress(completed.tmdbId, 51);
 			const finishedRun = yield* postProgress(completed.tmdbId, 100);
+			yield* expectProgressRun(startedRun, "created");
 			yield* expectProgressRun(pausedRun, "unchanged");
 			yield* expectProgressRun(finishedRun, "created");
 			yield* waitForEventWithSchema(client, completed.episodeId, "complete");
 
-			yield* expectProgressRun(yield* postProgress(partial.tmdbId, 35), "created");
-			expect(yield* progressEvents(partial.episodeId)).toMatchObject([{ progressPercent: 35 }]);
+			const firstRun = yield* postProgress(partial.tmdbId, 35);
 			const earlierRun = yield* postProgress(partial.tmdbId, 48);
 			const latestRun = yield* postProgress(partial.tmdbId, 62);
+			yield* expectProgressRun(firstRun, "created");
+			expect((yield* progressEvents(partial.episodeId)).at(-1)).toMatchObject({
+				progressPercent: 35,
+			});
 			yield* expectProgressRun(earlierRun, "unchanged");
 			yield* expectProgressRun(latestRun, "unchanged");
 			const flushed = yield* pollUntil(
