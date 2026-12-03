@@ -6,4 +6,5 @@ export * from "./translations";
 export * from "./entity-schemas";
 export * from "./library-summary";
 export * from "./media-monitoring";
+export * from "./artwork-provider";
 export * from "./operational-gate";
