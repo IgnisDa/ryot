@@ -199,21 +199,6 @@ export default defineOperation({
 `;
 }
 
-export function eventRowsSandboxSource(input: SandboxSourceIdentity) {
-	return scriptModuleSource({
-		...input,
-		outputSchema: "Schema.Array(Schema.Unknown)",
-		ryotqlImports: ["eventReadRecipe", "executeRyotqlRecipe"],
-		inputSchema:
-			"Schema.Struct({ entityId: Schema.String, entitySchemaSlug: Schema.String, eventSchemaSlug: Schema.String })",
-		run: `(input, host) => executeRyotqlRecipe(host.executeRyotql, eventReadRecipe({
-        owner: { kind: "self" },
-        entitySchemaSlug: input.entitySchemaSlug,
-        eventSchemaSlug: input.eventSchemaSlug,
-	      }), { entityId: input.entityId }).pipe(Effect.map((result) => result.items))`,
-	});
-}
-
 export function deepThrowingSandboxSource(
 	input: SandboxSourceIdentity & { readonly message: string },
 ) {
@@ -234,6 +219,22 @@ export function deepThrowingSandboxSource(
     ${frames}
     return sandboxFrame0();
   })`,
+	});
+}
+
+export function eventRowsSandboxSource(input: SandboxSourceIdentity) {
+	return scriptModuleSource({
+		...input,
+		ryotqlImports: ["eventReadRecipe"],
+		sdkImports: ["executeRyotqlRecipe"],
+		outputSchema: "Schema.Array(Schema.Unknown)",
+		inputSchema:
+			"Schema.Struct({ entityId: Schema.String, entitySchemaSlug: Schema.String, eventSchemaSlug: Schema.String })",
+		run: `(input, host) => executeRyotqlRecipe(host.executeRyotql, eventReadRecipe({
+        owner: { kind: "self" },
+        entitySchemaSlug: input.entitySchemaSlug,
+        eventSchemaSlug: input.eventSchemaSlug,
+	      }), { entityId: input.entityId }).pipe(Effect.map((result) => result.items))`,
 	});
 }
 
@@ -303,31 +304,6 @@ export default defineOperation({
 `;
 }
 
-export function entityRowsSandboxSource(input: SandboxSourceIdentity) {
-	return scriptModuleSource({
-		...input,
-		outputSchema: "Schema.Array(entityRowSchema)",
-		inputSchema: "Schema.Struct({ ids: Schema.Array(Schema.String) })",
-		ryotqlImports: ["entityReadRecipe", "executeRyotqlRecipe", "JsonValue"],
-		run: `(input, host) => input.ids.length === 0
-    ? Effect.succeed([])
-	    : executeRyotqlRecipe(host.executeRyotql, entityReadRecipe, { entityIds: input.ids }).pipe(Effect.map((result) => result.items))`,
-		declarations: `const nullableString = Schema.NullOr(Schema.String);
-const entityRowSchema = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  properties: JsonValue,
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
-  externalId: nullableString,
-  providerId: nullableString,
-  populatedAt: nullableString,
-  entitySchemaSlug: Schema.String,
-  entitySchemaPluginId: nullableString,
-});`,
-	});
-}
-
 export function observabilitySandboxSource(input: SandboxSourceIdentity) {
 	return scriptModuleSource({
 		...input,
@@ -386,6 +362,32 @@ export default defineOperation({
   }),
 });
 `;
+}
+
+export function entityRowsSandboxSource(input: SandboxSourceIdentity) {
+	return scriptModuleSource({
+		...input,
+		ryotqlImports: ["entityReadRecipe"],
+		outputSchema: "Schema.Array(entityRowSchema)",
+		sdkImports: ["executeRyotqlRecipe", "JsonValue"],
+		inputSchema: "Schema.Struct({ ids: Schema.Array(Schema.String) })",
+		run: `(input, host) => input.ids.length === 0
+    ? Effect.succeed([])
+	    : executeRyotqlRecipe(host.executeRyotql, entityReadRecipe, { entityIds: input.ids }).pipe(Effect.map((result) => result.items))`,
+		declarations: `const nullableString = Schema.NullOr(Schema.String);
+const entityRowSchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  properties: JsonValue,
+  createdAt: Schema.String,
+  updatedAt: Schema.String,
+  externalId: nullableString,
+  providerId: nullableString,
+  populatedAt: nullableString,
+  entitySchemaSlug: Schema.String,
+  entitySchemaPluginId: nullableString,
+});`,
+	});
 }
 
 export function ryotqlSandboxSource(
