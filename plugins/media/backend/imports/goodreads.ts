@@ -1,28 +1,13 @@
-import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
-
-import { isValidIsbn, normalizeIsbn } from "../lib/isbn";
+import { normalizeIsbn } from "../lib/isbn";
 import { nowIso, parseDateWithFormat } from "./dates";
-import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
-	addCollectionMembership,
-	assertRequiredHeaders,
-	createBacklogEvent,
-	createCompleteEvent,
-	createDroppedEvent,
-	createOnHoldEvent,
-	createProgressEvent,
-	createReviewEvent,
-	finalizeEntityGroups,
 	isLifecycleAlias,
-	nextEventOffset,
 	normalizeLifecycleStatus,
 	normalizeRating,
-	normalizeReadCount,
-	readCountCompletions,
 	splitCommaList,
 	toTitleCaseWords,
 } from "./helpers";
-import type { MediaImportAdapterFailure } from "./schemas";
+import { adaptIsbnBookCsv, type IsbnBookCsvSource } from "./isbn-book-csv";
 
 const selectLifecycleStatus = (shelves: string[]) => {
 	const statuses = new Set(shelves.map(normalizeLifecycleStatus).filter(Boolean));
@@ -34,125 +19,51 @@ const selectLifecycleStatus = (shelves: string[]) => {
 	return undefined;
 };
 
+const parseDateRead = (dateRead: string) => {
+	if (!dateRead) {
+		return null;
+	}
+	if (dateRead.split("/")[0]?.length === 4) {
+		return parseDateWithFormat(dateRead, "YYYY/MM/DD");
+	}
+	const parts = dateRead.split("/");
+	if (parts.length !== 3) {
+		return null;
+	}
+	const month = (parts[0] ?? "").padStart(2, "0");
+	const day = (parts[1] ?? "").padStart(2, "0");
+	const year = parts[2] ?? "";
+	return year.length === 4 && month && day
+		? parseDateWithFormat(`${year}-${month}-${day}`, "YYYY-MM-DD")
+		: null;
+};
+
+const goodreads: IsbnBookCsvSource = {
+	label: "Goodreads",
+	invalidIsbnMessage: "ISBN13 is invalid",
+	requiredHeaders: ["Title", "ISBN13", "Bookshelves"],
+	isbn: (row) => {
+		const rawIsbn = (row["ISBN13"] ?? "").trim();
+		const stripped = rawIsbn.replace(/^=/, "").replaceAll(/^"|"$/g, "");
+		if (stripped && !/^\d+$/.test(stripped)) {
+			return { context: { rawIsbn }, sourceIdentifier: stripped, message: "Invalid ISBN format" };
+		}
+		return normalizeIsbn(rawIsbn) || { message: "ISBN13 is empty" };
+	},
+	book: (row) => {
+		const shelves = splitCommaList(row["Bookshelves"] ?? "");
+		return {
+			lifecycleStatus: selectLifecycleStatus(shelves),
+			completedOn: parseDateRead(row["Date Read"]?.trim() ?? ""),
+			collections: shelves.filter((shelf) => !isLifecycleAlias(shelf)).map(toTitleCaseWords),
+			review: { text: row["My Review"] ?? "", rating: normalizeRating(row["My Rating"] ?? "", 5) },
+		};
+	},
+};
+
 export const adaptGoodreadsCsv = (
 	csvText: string,
 	importedAt = nowIso(),
 	eventStart = 0,
 	eventLimit = Number.MAX_SAFE_INTEGER,
-) => {
-	const { rows, headers } = parseCsvText(csvText);
-	assertRequiredHeaders(headers, ["Title", "ISBN13", "Bookshelves"], "Goodreads");
-	const failures: MediaImportAdapterFailure[] = [];
-	const groupMap = new Map<string, ImportMediaEntityGroupBuilder>();
-	let nextOffset = 0;
-	for (let itemIndex = 0; itemIndex < rows.length; itemIndex++) {
-		const row = rows[itemIndex];
-		if (!row) {
-			continue;
-		}
-		const title = row["Title"]?.trim();
-		const sourceLabel = title?.length ? title : `Goodreads row ${itemIndex + 1}`;
-		const rawIsbn = (row["ISBN13"] ?? "").trim();
-		const stripped = rawIsbn.replace(/^=/, "").replaceAll(/^"|"$/g, "");
-		if (stripped && !/^\d+$/.test(stripped)) {
-			failures.push({
-				itemIndex,
-				sourceLabel,
-				context: { rawIsbn },
-				sourceIdentifier: stripped,
-				message: "Invalid ISBN format",
-			});
-			continue;
-		}
-		const isbn = normalizeIsbn(rawIsbn);
-		if (!isbn) {
-			failures.push({ itemIndex, sourceLabel, message: "ISBN13 is empty" });
-			continue;
-		}
-		if (!isValidIsbn(isbn)) {
-			failures.push({
-				itemIndex,
-				sourceLabel,
-				context: { isbn },
-				sourceIdentifier: isbn,
-				message: "ISBN13 is invalid",
-			});
-			continue;
-		}
-		const group = getOrCreateMediaEntityGroup(
-			groupMap,
-			{
-				sourceLabel,
-				kind: "unresolved",
-				identifierValue: isbn,
-				identifierType: "isbn",
-				entitySchemaSlug: "book",
-			},
-			itemIndex,
-		);
-		const shelves = splitCommaList(row["Bookshelves"] ?? "");
-		const lifecycleStatus = selectLifecycleStatus(shelves);
-		const dateRead = row["Date Read"]?.trim() ?? "";
-		let completedOn: null | string = null;
-		if (dateRead) {
-			if (dateRead.split("/")[0]?.length === 4) {
-				completedOn = parseDateWithFormat(dateRead, "YYYY/MM/DD");
-			} else {
-				const parts = dateRead.split("/");
-				if (parts.length === 3) {
-					const month = (parts[0] ?? "").padStart(2, "0");
-					const day = (parts[1] ?? "").padStart(2, "0");
-					const year = parts[2] ?? "";
-					if (year.length === 4 && month && day) {
-						completedOn = parseDateWithFormat(`${year}-${month}-${day}`, "YYYY-MM-DD");
-					}
-				}
-			}
-		}
-		const fallbackOccurredAt = completedOn ?? importedAt;
-		const readCount = normalizeReadCount(row["Read Count"] ?? "");
-		group.events.push(
-			...readCountCompletions(readCount, completedOn, fallbackOccurredAt, eventStart, eventLimit),
-		);
-		nextOffset = nextEventOffset(eventStart, eventLimit, readCount);
-		if (nextOffset) {
-			continue;
-		}
-		if (lifecycleStatus === "complete" && readCount === 0) {
-			group.events.push(
-				createCompleteEvent({
-					occurredAt: fallbackOccurredAt,
-					dateUnknown: completedOn === null,
-					...(completedOn ? { calendarDate: completedOn.slice(0, 10) } : {}),
-				}),
-			);
-		} else if (lifecycleStatus === "progress") {
-			group.events.push(createProgressEvent(fallbackOccurredAt));
-		} else if (lifecycleStatus === "backlog") {
-			group.events.push(createBacklogEvent(fallbackOccurredAt));
-		} else if (lifecycleStatus === "dropped") {
-			group.events.push(createDroppedEvent({ occurredAt: fallbackOccurredAt }));
-		} else if (lifecycleStatus === "on_hold") {
-			group.events.push(createOnHoldEvent({ occurredAt: fallbackOccurredAt }));
-		}
-		const review = createReviewEvent({
-			text: row["My Review"] ?? "",
-			occurredAt: fallbackOccurredAt,
-			rating: normalizeRating(row["My Rating"] ?? "", 5),
-		});
-		if (review) {
-			group.events.push(review);
-		}
-		for (const shelf of shelves) {
-			if (!isLifecycleAlias(shelf)) {
-				addCollectionMembership(group, toTitleCaseWords(shelf));
-			}
-		}
-	}
-	return {
-		failures,
-		totalItems: rows.length,
-		nextEventOffset: nextOffset,
-		entityGroups: finalizeEntityGroups(groupMap.values()),
-	};
-};
+) => adaptIsbnBookCsv(goodreads, csvText, importedAt, eventStart, eventLimit);
