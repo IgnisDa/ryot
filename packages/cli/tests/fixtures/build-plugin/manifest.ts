@@ -4,7 +4,6 @@ export default {
 	workflows: [],
 	providers: [],
 	savedViews: [],
-	operations: [],
 	entitySchemas: [],
 	signalSchemas: [],
 	importSources: [],
