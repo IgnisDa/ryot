@@ -139,14 +139,12 @@ describe("provider entity search result", () => {
 			assertPresent(declaration, "Expected the installed provider declaration");
 			expect(declaration).not.toHaveProperty("operations");
 			expect(
-				bookProvider.manifest.scripts
-					.flatMap((script) =>
-						script.kind === "provider" && script.providerSlug === bookProvider.providerSlug
-							? [script.providerOperation]
-							: [],
-					)
-					.sort(),
-			).toEqual(["details", "search"]);
+				bookProvider.manifest.scripts.flatMap((script) =>
+					script.kind === "provider" && script.slug === bookProvider.providerSlug
+						? [script.providerOperations]
+						: [],
+				),
+			).toEqual([["details", "search"]]);
 			const search = yield* searchProviderEntities(providerClient, {
 				page: 1,
 				pageSize: 5,

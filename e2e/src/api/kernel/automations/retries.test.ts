@@ -62,7 +62,10 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
   slug: ${JSON.stringify(slug)},
-  inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
+  trigger: {
+    targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
+    inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
+  },
   run: ({ automation }, host) => Effect.gen(function* () {
     const claim = yield* host.claimPersistentValue(
       "e2e-retry:" + automation.runId,
@@ -88,7 +91,10 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
   slug: ${JSON.stringify(slug)},
-  inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
+  trigger: {
+    targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
+    inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
+  },
   run: (_input, host) =>
     host.httpCall("GET", ${JSON.stringify(UNREACHABLE_URL)}).pipe(Effect.as({})),
 });
@@ -101,7 +107,10 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
   slug: ${JSON.stringify(slug)},
-  inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
+  trigger: {
+    targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
+    inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
+  },
   run: () => Effect.fail(new Error("E2E terminal business failure")),
 });
 `;

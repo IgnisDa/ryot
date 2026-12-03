@@ -30,7 +30,7 @@ import type { Client } from "./auth";
 import { checkpointWaitSource } from "./checkpoint-wait";
 import { pollUntil } from "./polling";
 import { executeRyotQLRecipe } from "./ryotql";
-import { providerSandboxSource } from "./sandbox-provider";
+import { providerSandboxScript, providerSandboxSource } from "./sandbox-provider";
 import { installTestPluginBundle } from "./test-plugin";
 
 export const FIXTURE_IMPORT_SOURCE = "e2e_archive_import_v2";
@@ -383,12 +383,9 @@ export const installTestPartialResultCancellationImportPlugin = Effect.flatMap(
 		const workflowSlug = `partial-result-cancellation-${suffix}`;
 		const workflowScriptSlug = `workflow.e2e-partial-result-cancellation-${suffix}`;
 		const chunkScriptSlug = `import.e2e-partial-result-cancellation-chunk-${suffix}`;
-		const detailsScriptSlug = `${providerSlug}.details`;
-		const resolveScriptSlug = `${providerSlug}.resolve`;
 		const workflowEntry = `backend/scripts/${workflowSlug}.sandbox.ts`;
 		const chunkEntry = `backend/scripts/${chunkScriptSlug}.sandbox.ts`;
-		const detailsEntry = `backend/providers/${providerSlug}/details.sandbox.ts`;
-		const resolveEntry = `backend/providers/${providerSlug}/resolve.sandbox.ts`;
+		const providerEntry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
 		const namePrefix = `E2E partial cancellation ${suffix}`;
 		const committedNames = Array.from(
 			{ length: PARTIAL_RESULT_COMMITTED_ITEM_COUNT },
@@ -433,18 +430,13 @@ export const installTestPartialResultCancellationImportPlugin = Effect.flatMap(
 			},
 			directItem(laterName, PARTIAL_RESULT_COMMITTED_ITEM_COUNT + 1),
 		];
-		const detailsSource = providerSandboxSource({
-			delayMs: 120_000,
-			operation: "details",
-			slug: detailsScriptSlug,
-			result: { properties: {}, name: blockedName },
-			name: "E2E partial-result cancellation provider details",
-		});
-		const resolveSource = providerSandboxSource({
-			operation: "resolve",
-			slug: resolveScriptSlug,
-			result: { externalId: `blocked-${suffix}` },
-			name: "E2E partial-result cancellation provider resolve",
+		const providerSource = providerSandboxSource({
+			slug: providerSlug,
+			entitySchema: entitySchemaSlug,
+			operations: [
+				{ delayMs: 120_000, operation: "details", result: { properties: {}, name: blockedName } },
+				{ operation: "resolve", result: { externalId: `blocked-${suffix}` } },
+			],
 		});
 
 		return installTestPluginBundle({
@@ -468,8 +460,7 @@ export const installTestPartialResultCancellationImportPlugin = Effect.flatMap(
 				},
 			],
 			files: {
-				[detailsEntry]: detailsSource,
-				[resolveEntry]: resolveSource,
+				[providerEntry]: providerSource,
 				[chunkEntry]: partialResultCancellationChunkSource(chunkScriptSlug, items),
 				[workflowEntry]: partialResultCancellationWorkflowSource(
 					workflowScriptSlug,
@@ -502,26 +493,7 @@ export const installTestPartialResultCancellationImportPlugin = Effect.flatMap(
 					requiredPluginConfigKeys: [],
 					name: "E2E partial-result cancellation chunk",
 				},
-				{
-					providerSlug,
-					kind: "provider",
-					capabilities: [],
-					entry: detailsEntry,
-					slug: detailsScriptSlug,
-					providerOperation: "details",
-					requiredPluginConfigKeys: [],
-					name: "E2E partial-result cancellation provider details",
-				},
-				{
-					providerSlug,
-					kind: "provider",
-					capabilities: [],
-					entry: resolveEntry,
-					slug: resolveScriptSlug,
-					providerOperation: "resolve",
-					requiredPluginConfigKeys: [],
-					name: "E2E partial-result cancellation provider resolve",
-				},
+				{ ...providerSandboxScript(providerSource), entry: providerEntry },
 			],
 		}).pipe(
 			Effect.map((plugin) => ({

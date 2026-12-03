@@ -56,8 +56,19 @@ const automationScript = (
 	entry: `backend/scripts/${slug}.sandbox.ts`,
 });
 
-const definitionFields = ({ name, slug, inputProjection }: AutomationScript) =>
-	`name: ${JSON.stringify(name)}, slug: ${JSON.stringify(slug)}, inputProjection: ${JSON.stringify(inputProjection)},`;
+/** The installed manifest declares each hook; the source trigger only has to name a target of its kind. */
+const sourceTarget = ({ inputProjection }: AutomationScript) =>
+	inputProjection.signal === undefined
+		? {
+				resource: "event",
+				operation: "create",
+				eventSchemaSlug: "event",
+				entitySchemaSlug: "entity",
+			}
+		: { operation: "emit", resource: "signal", signalSchemaSlug: "recursion" };
+
+const definitionFields = (script: AutomationScript) =>
+	`name: ${JSON.stringify(script.name)}, slug: ${JSON.stringify(script.slug)}, trigger: ${JSON.stringify({ targets: [sourceTarget(script)], inputProjection: script.inputProjection })},`;
 
 const noOpAutomationSource = (script: AutomationScript) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";

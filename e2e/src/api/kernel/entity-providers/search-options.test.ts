@@ -138,7 +138,6 @@ describe("POST /entity-providers/search-options", () => {
 			assertCondition(genres.choices.kind === "static", "Expected materialized static choices");
 			expect(genres.choices.values).toEqual(SEARCH_OPTIONS_RESULT.sources.genres);
 			expect(genres.choices).not.toHaveProperty("source");
-			assertPresent(dynamicProvider.searchOptionsScriptId, "Expected a search options script ID");
 		}),
 	);
 

@@ -22,55 +22,41 @@ import {
 } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
-const providerCacheSource = (input: {
-	key: string;
-	slug: string;
-	name: string;
-	value: string;
-	operation: "search" | "details";
-}) => `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
+const providerCacheSource = (input: { key: string; slug: string; value: string }) => `
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 
-export const manifest = defineManifest({
-  kind: "provider",
-  name: ${JSON.stringify(input.name)},
-  slug: ${JSON.stringify(input.slug)},
-});
-
 export default defineProvider({
-  manifest,
-  operation: ${JSON.stringify(input.operation)},
-  run: ${
-		input.operation === "details"
-			? `({ externalId }, host) => Effect.gen(function* () {
-    yield* host.setCachedValue(${JSON.stringify(input.key)}, ${JSON.stringify(input.value)}, 60);
-    return { name: externalId, properties: {} };
-  })`
-			: `(_input, host) => Effect.gen(function* () {
-    const data = yield* host.getCachedValue(${JSON.stringify(input.key)});
-    return {
-      items: typeof data === "string"
-        ? [{ externalId: "cached", title: data }]
-        : [],
-    };
-  })`
-	},
+  slug: ${JSON.stringify(input.slug)},
+  entitySchema: ${JSON.stringify(`${input.slug}-entity`)},
+  name: { key: "cache.provider" },
+  information: { source: "e2e" },
+  operations: {
+    details: ({ externalId }, host) => Effect.gen(function* () {
+      yield* host.setCachedValue(${JSON.stringify(input.key)}, ${JSON.stringify(input.value)}, 60);
+      return { name: externalId, properties: {} };
+    }),
+    search: (_input, host) => Effect.gen(function* () {
+      const data = yield* host.getCachedValue(${JSON.stringify(input.key)});
+      return {
+        items: typeof data === "string"
+          ? [{ externalId: "cached", title: data }]
+          : [],
+      };
+    }),
+  },
 });
 `;
 
 const installCacheProviderScoped = (client: Client, key: string, value: string) => {
 	const providerSlug = `cache-provider-${crypto.randomUUID()}`;
 	const entitySchemaSlug = `${providerSlug}-entity`;
-	const writerSlug = `${providerSlug}.details`;
-	const readerSlug = `${providerSlug}.search`;
-	const writerEntry = `backend/providers/${providerSlug}/details.sandbox.ts`;
-	const readerEntry = `backend/providers/${providerSlug}/search.sandbox.ts`;
+	const entry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
 	return Effect.acquireRelease(
 		installTestPluginBundle({
 			client,
 			configSchema: { fields: {}, unknownKeys: "strict" },
+			files: { [entry]: providerCacheSource({ key, value, slug: providerSlug }) },
 			providers: [
 				{
 					slug: providerSlug,
@@ -88,42 +74,15 @@ const installCacheProviderScoped = (client: Client, key: string, value: string) 
 					propertiesSchema: { fields: {}, unknownKeys: "strict" },
 				},
 			],
-			files: {
-				[readerEntry]: providerCacheSource({
-					key,
-					value,
-					slug: readerSlug,
-					operation: "search",
-					name: "Cache reader",
-				}),
-				[writerEntry]: providerCacheSource({
-					key,
-					value,
-					slug: writerSlug,
-					operation: "details",
-					name: "Cache writer",
-				}),
-			},
 			scripts: [
 				{
-					providerSlug,
+					entry,
 					kind: "provider",
-					slug: writerSlug,
-					entry: writerEntry,
-					name: "Cache writer",
+					slug: providerSlug,
+					name: providerSlug,
 					requiredPluginConfigKeys: [],
-					providerOperation: "details",
-					capabilities: ["setCachedValue"],
-				},
-				{
-					providerSlug,
-					kind: "provider",
-					slug: readerSlug,
-					entry: readerEntry,
-					name: "Cache reader",
-					providerOperation: "search",
-					requiredPluginConfigKeys: [],
-					capabilities: ["getCachedValue"],
+					providerOperations: ["details", "search"],
+					capabilities: ["getCachedValue", "setCachedValue"],
 				},
 			],
 		}),
@@ -136,7 +95,7 @@ const runProviderCache = (userId: string, scriptId: SandboxScriptId) =>
 		const { jobId } = yield* enqueueSandboxScript(userId, {
 			scriptId,
 			lane: "interactive",
-			context: { page: 1, pageSize: 1, query: "cache" },
+			context: { operation: "search", input: { page: 1, pageSize: 1, query: "cache" } },
 		});
 		return yield* pollSandboxResult(userId, jobId);
 	});
@@ -242,7 +201,7 @@ describe("sandbox cache functions", () => {
 		}),
 	);
 
-	it.live("provider scripts share cache while users and providers remain isolated", () =>
+	it.live("provider operations share cache while users and providers remain isolated", () =>
 		Effect.gen(function* () {
 			const { client: clientA, userId: userIdA } = yield* createAuthenticatedClient();
 			const { client: clientB, userId: userIdB } = yield* createAuthenticatedClient();
@@ -250,50 +209,32 @@ describe("sandbox cache functions", () => {
 			const cachedValue = `private-${yield* randomUuid}`;
 			const providerA = yield* installCacheProviderScoped(clientA, key, cachedValue);
 			const providerB = yield* installCacheProviderScoped(clientB, key, "other-provider-value");
-			const writerScriptId =
-				providerA.scriptIds[
-					providerA.manifest.scripts.find(
-						(script) => script.kind === "provider" && script.providerOperation === "details",
-					)?.slug ?? ""
-				];
-			const readerScriptId =
-				providerA.scriptIds[
-					providerA.manifest.scripts.find(
-						(script) => script.kind === "provider" && script.providerOperation === "search",
-					)?.slug ?? ""
-				];
-			const otherProviderReaderScriptId =
-				providerB.scriptIds[
-					providerB.manifest.scripts.find(
-						(script) => script.kind === "provider" && script.providerOperation === "search",
-					)?.slug ?? ""
-				];
-			assertPresent(writerScriptId, "Expected provider cache writer script ID");
-			assertPresent(readerScriptId, "Expected provider cache reader script ID");
-			assertPresent(otherProviderReaderScriptId, "Expected other provider cache reader script ID");
-			expect(writerScriptId).not.toBe(readerScriptId);
-
+			const scriptId = providerA.scriptIds[providerA.manifest.providers[0]?.slug ?? ""];
+			const otherProviderScriptId =
+				providerB.scriptIds[providerB.manifest.providers[0]?.slug ?? ""];
+			assertPresent(scriptId, "Expected provider cache script ID");
+			assertPresent(otherProviderScriptId, "Expected other provider cache script ID");
 			const { jobId: writeJobId } = yield* enqueueSandboxScript(userIdA, {
+				scriptId,
 				lane: "interactive",
-				scriptId: writerScriptId,
-				context: { externalId: "cache-writer" },
+				context: { operation: "details", input: { externalId: "cache-writer" } },
 			});
 			requireCompletedSandboxValue(yield* pollSandboxResult(userIdA, writeJobId));
 
-			const sharedItems = yield* readProviderCache(userIdA, readerScriptId);
+			const sharedItems = yield* readProviderCache(userIdA, scriptId);
 			const sharedItem = requireObjectRecord(sharedItems[0], "Expected provider cache item");
 			expect(sharedItem.title).toBe(cachedValue);
-			expect(yield* readProviderCache(userIdB, otherProviderReaderScriptId)).toEqual([]);
+			expect(yield* readProviderCache(userIdB, otherProviderScriptId)).toEqual([]);
 
-			for (const [userId, scriptId] of [
-				[userIdB, readerScriptId],
-				[userIdA, otherProviderReaderScriptId],
+			for (const [userId, foreignScriptId] of [
+				[userIdB, scriptId],
+				[userIdA, otherProviderScriptId],
 			] as const) {
 				const failure = yield* Effect.flip(
 					enqueueSandboxScript(userId, {
-						scriptId,
 						lane: "interactive",
-						context: { page: 1, pageSize: 1, query: "cache" },
+						scriptId: foreignScriptId,
+						context: { operation: "search", input: { page: 1, pageSize: 1, query: "cache" } },
 					}),
 				);
 				assertTaggedError(failure, "TestSupportNotFound");

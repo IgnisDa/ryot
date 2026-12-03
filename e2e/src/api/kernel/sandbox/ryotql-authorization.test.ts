@@ -41,6 +41,7 @@ import {
 	installTestPluginBundle,
 	literalSandboxSource,
 	pollUntil,
+	providerSandboxScript,
 	providerSandboxSource,
 	requireRows,
 	requireRyotQLValue,
@@ -266,8 +267,7 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 
 			const pluginSlug = `e2e-ryotql-auth-owned-${suffix}`;
 			const providerSlug = `e2e-ryotql-auth-provider-${suffix}`;
-			const providerScriptSlug = `${providerSlug}.details`;
-			const providerEntry = `backend/providers/${providerSlug}/details.sandbox.ts`;
+			const providerEntry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
 			const rootSlug = `e2e-ryotql-auth-root-${suffix}`;
 			const targetSlug = `e2e-ryotql-auth-target-${suffix}`;
 			const eventSlug = `e2e-ryotql-auth-event-${suffix}`;
@@ -517,6 +517,16 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 				});
 			}) satisfies readonly AuthorizationProbe[];
 
+			const providerSource = providerSandboxSource({
+				slug: providerSlug,
+				entitySchema: rootSlug,
+				operations: [
+					{
+						operation: "details",
+						result: fakeProviderDetailsResult({ name: "RyotQL authorization provider" }),
+					},
+				],
+			});
 			const installed = yield* Effect.acquireRelease(
 				installTestPluginBundle({
 					pluginSlug,
@@ -554,31 +564,19 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 								}),
 							]),
 						),
-						[providerEntry]: providerSandboxSource({
-							operation: "details",
-							slug: providerScriptSlug,
-							name: "RyotQL authorization provider details",
-							result: fakeProviderDetailsResult({ name: "RyotQL authorization provider" }),
-						}),
+						[providerEntry]: providerSource,
 					},
 					scripts: [
 						{
-							providerSlug,
-							kind: "provider",
-							capabilities: [],
+							...providerSandboxScript(providerSource),
 							entry: providerEntry,
-							slug: providerScriptSlug,
 							oauthConnectionFields: [],
 							executableDependencies: [],
-							providerOperation: "details",
-							requiredPluginConfigKeys: [],
 							optionalPluginConfigKeys: [],
-							name: "RyotQL authorization provider details",
 						} satisfies PluginScript,
 						...probes.map(
 							(probe) =>
 								({
-									providerSlug,
 									slug: probe.slug,
 									name: probe.name,
 									kind: "operation",

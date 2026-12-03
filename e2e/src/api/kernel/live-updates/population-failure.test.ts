@@ -12,11 +12,10 @@ import {
 	openLiveUpdatesScoped,
 	pollUntil,
 	populateEntities,
-	providerSandboxSource,
-	replaceSandboxScriptCompiledRepresentation,
 	seedEntity,
 	testProviderEntitySchema,
 	uninstallTestProvider,
+	updateTestProvider,
 } from "~/fixtures/kernel";
 import type { InstalledTestProvider } from "~/fixtures/kernel/sandbox-provider";
 import { afterAll, beforeAll, describe, expect, it, runPromise } from "~/support/effect-test";
@@ -89,16 +88,10 @@ describe("failed entity population", () => {
 					availability: "missing",
 				});
 
-				yield* replaceSandboxScriptCompiledRepresentation(
-					client,
-					provider.detailsScriptId,
-					providerSandboxSource({
-						operation: "details",
-						name: "E2E Provider Script details",
-						slug: `${provider.providerSlug}.details`,
-						result: fakeProviderDetailsResult({ name: POPULATED_NAME }),
-					}),
-				);
+				yield* updateTestProvider(provider, {
+					detailsFailure: undefined,
+					details: fakeProviderDetailsResult({ name: POPULATED_NAME }),
+				});
 				const retry = () =>
 					client.call((contract) =>
 						contract.entities.requestEnrichment({

@@ -6,7 +6,6 @@ import { manifestText } from "~/fixtures/kernel/manifest-text";
 
 import type { Client } from "./auth";
 import { getApiClient } from "./contract-client";
-import { providerSandboxSource } from "./sandbox-provider";
 import {
 	installTestPluginBundle,
 	installTestSupportSystemPlugin,
@@ -21,8 +20,6 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 		const suffix = yield* randomUuid;
 		const entitySchemaSlug = `sidecar-recovery-${suffix}`;
 		const providerSlug = `${entitySchemaSlug}.provider`;
-		const detailsSlug = `${providerSlug}.details`;
-		const resolveSlug = `${providerSlug}.resolve`;
 		const workflowSlug = `recovery-${suffix}`;
 		const workflowScriptSlug = `workflow.${workflowSlug}`;
 		const chunkSlug = `chunk.${workflowSlug}`;
@@ -60,18 +57,19 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 		);
 		const literals = yield* Effect.all({
 			chunks: encodeJson(chunks),
+			suffix: encodeJson(suffix),
 			chunkSlug: encodeJson(chunkSlug),
 			checkpoint: encodeJson(checkpoint),
-			detailsSlug: encodeJson(detailsSlug),
+			providerSlug: encodeJson(providerSlug),
 			recoveredName: encodeJson(recoveredName),
+			entitySchemaSlug: encodeJson(entitySchemaSlug),
 			enterUrl: encodeJson(`${checkpointUrl}/enter`),
 			workflowScriptSlug: encodeJson(workflowScriptSlug),
 			checkpointUrl: encodeJson(`${checkpointUrl}/checkpoint`),
 		});
 		const workflowEntry = "backend/scripts/import.sandbox.ts";
 		const chunkEntry = "backend/scripts/chunks.sandbox.ts";
-		const detailsEntry = `backend/providers/${providerSlug}/details.sandbox.ts`;
-		const resolveEntry = `backend/providers/${providerSlug}/resolve.sandbox.ts`;
+		const providerEntry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
 		const policyManifest = testPluginManifest({
 			pluginSlug: `sidecar-recovery-policy-${suffix}`,
 			httpRateLimits: [
@@ -145,33 +143,16 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 					name: "Sidecar recovery chunks",
 				},
 				{
-					providerSlug,
 					kind: "provider",
-					slug: detailsSlug,
-					entry: detailsEntry,
+					slug: providerSlug,
+					name: providerSlug,
+					entry: providerEntry,
 					requiredPluginConfigKeys: [],
-					providerOperation: "details",
-					name: "Sidecar recovery details",
 					capabilities: ["httpCall", "log"],
-				},
-				{
-					providerSlug,
-					kind: "provider",
-					capabilities: [],
-					slug: resolveSlug,
-					entry: resolveEntry,
-					requiredPluginConfigKeys: [],
-					providerOperation: "resolve",
-					name: "Sidecar recovery resolve",
+					providerOperations: ["details", "resolve"],
 				},
 			],
 			files: {
-				[resolveEntry]: providerSandboxSource({
-					slug: resolveSlug,
-					operation: "resolve",
-					result: { externalId: suffix },
-					name: "Sidecar recovery resolve",
-				}),
 				[chunkEntry]: `
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
@@ -179,20 +160,19 @@ import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 export default defineOperation({ name: "Sidecar recovery chunks", slug: ${literals.chunkSlug}, input: Schema.Struct({}), output: sandboxScratchManifestSchema,
   run: () => Effect.map(writeScratchChunks(${literals.chunks}), (output) => ({ output })),
 });`,
-				[detailsEntry]: `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
+				[providerEntry]: `
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-export const manifest = defineManifest({ kind: "provider", name: "Sidecar recovery details", slug: ${literals.detailsSlug} });
-export default defineProvider({ manifest, operation: "details",
-  run: (input, host, execution) => Effect.gen(function* () {
+export default defineProvider({ slug: ${literals.providerSlug}, entitySchema: ${literals.entitySchemaSlug}, name: { key: "sidecar.provider" }, information: { source: "e2e" }, operations: {
+  resolve: () => Effect.succeed({ externalId: ${literals.suffix} }),
+  details: (input, host, execution) => Effect.gen(function* () {
     yield* host.httpCall("POST", ${literals.enterUrl}, { body: JSON.stringify({ input, startedAt: execution.startedAt, scriptId: execution.sandboxScriptId }), headers: { "content-type": "application/json" } });
     yield* host.httpCall("GET", ${literals.checkpointUrl});
     yield* host.log([{ level: "info", message: ${literals.checkpoint} }]);
     yield* Effect.sleep("20 seconds");
     return { name: ${literals.recoveredName}, properties: {} };
   }),
-});`,
+} });`,
 				[workflowEntry]: `
 import {
   genericImportApplyReference, genericImportCaptureReference, genericImportSealReference,
@@ -223,8 +203,7 @@ export default defineWorkflow({ name: "Sidecar recovery import", slug: ${literal
 			source,
 			suffix,
 			checkpoint,
-			detailsSlug,
-			resolveSlug,
+			providerSlug,
 			committedName,
 			recoveredName,
 			entitySchemaSlug,

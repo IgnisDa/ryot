@@ -133,7 +133,10 @@ const decide = Effect.fn(function* (automation: AutomationPolicyInput["automatio
 export default defineAutomationPolicy({
   slug: ${JSON.stringify(slugs.policyScript)},
   name: "E2E lifecycle policy",
-  inputProjection: { event: { properties: ["marker"] } },
+  trigger: {
+    targets: [{ resource: "event", operation: "create", entitySchemaSlug: ${JSON.stringify(slugs.entity)}, eventSchemaSlug: ${JSON.stringify(slugs.policyEvent)} }],
+    inputProjection: { event: { properties: ["marker"] } },
+  },
   run: ({ automation, items }) => Effect.forEach(items, ({ itemIdentity, payload }) => Effect.gen(function* () {
     return { itemIdentity, decision: yield* decide({ ...automation, payload }) };
   })).pipe(Effect.map((items) => ({ items }))),
@@ -151,10 +154,13 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 export default defineAutomation({
   slug: ${JSON.stringify(input.slug)},
   name: ${JSON.stringify(input.name)},
-  inputProjection: {
-    entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
-    event: { properties: [], compareProperties: [] },
-    relationship: { properties: [], compareProperties: [], parentEntityProperties: [] },
+  trigger: {
+    targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(slugs.entity)} }],
+    inputProjection: {
+      entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
+      event: { properties: [], compareProperties: [] },
+      relationship: { properties: [], compareProperties: [], parentEntityProperties: [] },
+    },
   },
   run: () => ${input.body},
 });

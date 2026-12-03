@@ -1,5 +1,6 @@
 import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import {
 	EntitySchemaSlug,
@@ -45,35 +46,20 @@ import {
 
 export type AttachedTestProvider = Pick<
 	InstalledTestProvider,
-	| "pluginId"
-	| "providerId"
-	| "providerSlug"
-	| "searchScriptId"
-	| "detailsScriptId"
-	| "resolveScriptId"
-	| "translateScriptId"
-	| "searchOptionsScriptId"
+	"pluginId" | "providerId" | "providerSlug" | "providerScriptId"
 >;
 export type InstalledTestProvider = Omit<InstalledTestPlugin, "slug" | "scriptId"> & {
 	providerSlug: string;
 	providerId: SandboxProviderId;
-	detailsScriptId: SandboxScriptId;
-	searchScriptId?: SandboxScriptId;
-	resolveScriptId?: SandboxScriptId;
-	relatedScriptId?: SandboxScriptId;
-	translateScriptId?: SandboxScriptId;
-	searchOptionsScriptId?: SandboxScriptId;
+	providerScriptId: SandboxScriptId;
 };
+type ProviderOperation = PluginProviderOperation;
+
 type HttpCalls = { readonly url: string; readonly count: number };
 
 type TestPluginManifestInput = Parameters<typeof testPluginManifest>[0];
 
 type PluginProviderInformation = PluginManifest["providers"][number]["information"];
-
-type ProviderOperation = Extract<
-	PluginManifest["scripts"][number],
-	{ kind: "provider" }
->["providerOperation"];
 
 type TestProviderDeclaration = {
 	readonly files: Readonly<Record<string, string>>;
@@ -99,6 +85,15 @@ type ProviderOperationResult =
 	| Readonly<Record<string, ProviderRelatedResult>>
 	| Readonly<Record<string, ProviderTranslateResult>>;
 
+type ProviderOperationSpec = {
+	readonly delayMs?: number;
+	readonly httpCalls?: HttpCalls;
+	readonly executionFailure?: string;
+	readonly operation: ProviderOperation;
+	readonly result: ProviderOperationResult;
+	readonly relatedPageHttpCalls?: Readonly<Record<string, HttpCalls>>;
+};
+
 type TestProviderSpec = {
 	slug?: string;
 	name?: string;
@@ -120,20 +115,17 @@ type TestProviderSpec = {
 	translations?: Readonly<Record<string, ProviderTranslateResult>>;
 };
 
+const specsBySlug = new Map<string, TestProviderSpec>();
+
 const testProviderDeclaration = (input: TestProviderSpec): TestProviderDeclaration => {
 	const name = input.name ?? "E2E Provider Script";
 	const providerSlug = input.slug ?? `e2e-provider-${crypto.randomUUID()}`;
-	const operations: Array<{
-		delayMs?: number;
-		httpCalls?: HttpCalls;
-		executionFailure?: string;
-		operation: ProviderOperation;
-		result: ProviderOperationResult;
-	}> = [
+	specsBySlug.set(providerSlug, { ...input, slug: providerSlug });
+	const operations: Array<ProviderOperationSpec> = [
 		{
 			operation: "details",
 			result: input.details,
-			delayMs: input.detailsDelayMs,
+			...(input.detailsDelayMs === undefined ? {} : { delayMs: input.detailsDelayMs }),
 			...(input.detailsFailure === undefined ? {} : { executionFailure: input.detailsFailure }),
 			...(input.detailsHttpCalls === undefined ? {} : { httpCalls: input.detailsHttpCalls }),
 		},
@@ -144,8 +136,10 @@ const testProviderDeclaration = (input: TestProviderSpec): TestProviderDeclarati
 	if (input.searchOptions !== undefined || input.searchOptionsFailure !== undefined) {
 		operations.push({
 			operation: "search-options",
-			executionFailure: input.searchOptionsFailure,
 			result: input.searchOptions ?? { sources: {} },
+			...(input.searchOptionsFailure === undefined
+				? {}
+				: { executionFailure: input.searchOptionsFailure }),
 		});
 	}
 	if (input.resolve) {
@@ -155,91 +149,40 @@ const testProviderDeclaration = (input: TestProviderSpec): TestProviderDeclarati
 		operations.push({ operation: "assets", result: input.assets });
 	}
 	if (input.relatedPages) {
-		operations.push({ operation: "related", result: input.relatedPages });
+		operations.push({
+			operation: "related",
+			result: input.relatedPages,
+			...(input.relatedPageHttpCalls === undefined
+				? {}
+				: { relatedPageHttpCalls: input.relatedPageHttpCalls }),
+		});
 	}
 	if (input.translations) {
 		operations.push({ operation: "translate", result: input.translations });
 	}
-	const scripts = operations.map(({ operation, httpCalls }) => {
-		const slug = `${providerSlug}.${operation}`;
-		const script = {
-			slug,
-			providerSlug,
-			kind: "provider" as const,
-			requiredPluginConfigKeys: [],
-			name: `${name} ${operation}`,
-			entry: `backend/providers/${providerSlug}/${operation}.sandbox.ts`,
-			capabilities:
-				httpCalls === undefined &&
-				!(operation === "related" && input.relatedPageHttpCalls !== undefined)
-					? []
-					: ["httpCall" as const],
-		};
-		if (operation === "translate") {
-			return {
-				...script,
-				providerOperation: operation,
-				translationInputs: input.translationInputs ?? { [input.rootEntitySchemaSlug]: [] },
-			};
-		}
-		if (operation === "assets") {
-			return {
-				...script,
-				providerOperation: operation,
-				assetInputs: { [input.rootEntitySchemaSlug]: [] },
-			};
-		}
-		if (operation === "search") {
-			return {
-				...script,
-				providerOperation: operation,
-				...(input.searchOptionsSchema === undefined
-					? {}
-					: { searchOptionsSchema: input.searchOptionsSchema }),
-			};
-		}
-		return { ...script, providerOperation: operation };
-	});
-	const files = Object.fromEntries(
-		scripts.map((script) => {
-			const operationDefinition = operations.find(
-				({ operation }) => operation === script.providerOperation,
-			);
-			return [
-				script.entry,
-				providerSandboxSource({
-					name: script.name,
-					slug: script.slug,
-					operation: script.providerOperation,
-					...(script.providerOperation === "assets" ? { assetInputs: script.assetInputs } : {}),
-					...(script.providerOperation === "related" && input.relatedPageHttpCalls !== undefined
-						? { relatedPageHttpCalls: input.relatedPageHttpCalls }
-						: {}),
-					...(script.providerOperation === "translate"
-						? { translationInputs: script.translationInputs }
-						: {}),
-					delayMs: operationDefinition?.delayMs,
-					...(operationDefinition?.httpCalls === undefined
-						? {}
-						: { httpCalls: operationDefinition.httpCalls }),
-					result: operationDefinition?.result ?? input.details,
-					...(operationDefinition?.executionFailure !== undefined
-						? { executionFailure: operationDefinition.executionFailure }
-						: {}),
-					...(script.providerOperation === "search" && input.searchOptionsSchema !== undefined
-						? { searchOptionsSchema: input.searchOptionsSchema }
-						: {}),
-				}),
-			];
-		}),
-	);
+	const entry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
+	const spec = {
+		operations,
+		slug: providerSlug,
+		entitySchema: input.rootEntitySchemaSlug,
+		...(input.searchOptionsSchema === undefined
+			? {}
+			: { searchOptionsSchema: input.searchOptionsSchema }),
+		...(input.assets === undefined ? {} : { assetInputs: { [input.rootEntitySchemaSlug]: [] } }),
+		...(input.translations === undefined
+			? {}
+			: { translationInputs: input.translationInputs ?? { [input.rootEntitySchemaSlug]: [] } }),
+	};
+	const source = providerSandboxSource(spec);
+	const files = { [entry]: source };
+	const script = { ...providerSandboxScript(source), entry };
 	const provider = {
 		slug: providerSlug,
 		name: manifestText(name),
 		rootEntitySchemaSlug: input.rootEntitySchemaSlug,
 		information: input.information ?? { source: "e2e" },
 	};
-	return { files, scripts, provider };
+	return { files, provider, scripts: [script] };
 };
 
 const resolveTestProviders = <Key extends string>(
@@ -253,31 +196,15 @@ const resolveTestProviders = <Key extends string>(
 	listAdminSandboxScripts(installed.activePluginRevisionId, installed.target).pipe(
 		Effect.map((storedScripts) =>
 			Record.map(declarations, ({ provider: { slug: providerSlug } }) => {
-				const scriptId = (operation: string) => installed.scriptIds[`${providerSlug}.${operation}`];
-				const detailsScriptId = requirePresent(
-					scriptId("details"),
-					`Provider '${providerSlug}' details script was not installed`,
-				);
-				const providerScripts = storedScripts.filter(({ slug }) =>
-					slug.startsWith(`${providerSlug}.`),
+				const providerScriptId = requirePresent(
+					installed.scriptIds[providerSlug],
+					`Provider '${providerSlug}' script was not installed`,
 				);
 				const providerId = requirePresent(
-					providerScripts.find(({ id }) => id === detailsScriptId)?.providerId,
+					storedScripts.find(({ id }) => id === providerScriptId)?.providerId,
 					`Provider '${providerSlug}' ID was not returned by test support`,
 				);
-				if (providerScripts.some((script) => script.providerId !== providerId)) {
-					throw new Error(`Provider '${providerSlug}' scripts do not share one provider ID`);
-				}
-				return {
-					providerId,
-					providerSlug,
-					detailsScriptId,
-					searchScriptId: scriptId("search"),
-					resolveScriptId: scriptId("resolve"),
-					relatedScriptId: scriptId("related"),
-					translateScriptId: scriptId("translate"),
-					searchOptionsScriptId: scriptId("search-options"),
-				};
+				return { providerId, providerSlug, providerScriptId };
 			}),
 		),
 	);
@@ -438,21 +365,29 @@ export const testProviderEntitySchema = (provider: InstalledTestProvider) => ({
 });
 
 export const uninstallTestProvider = (seeded: InstalledTestProvider) =>
-	uninstallTestPlugin({ ...seeded, slug: seeded.providerSlug, scriptId: seeded.detailsScriptId });
+	uninstallTestPlugin({ ...seeded, slug: seeded.providerSlug, scriptId: seeded.providerScriptId });
 
-export const replaceSandboxScriptCompiledRepresentation = (
-	_client: Client,
-	targetScriptId: string,
-	source: string,
-) => {
-	const metadata = providerMetadataBySource.get(source);
-	if (!metadata) {
-		return Effect.die(
-			new Error("Replacement provider source was not built by providerSandboxSource"),
+/** Recompiles an installed provider's module with `changes` applied to the spec it was installed from. */
+export const updateTestProvider = (
+	provider: Pick<InstalledTestProvider, "providerSlug" | "providerScriptId">,
+	changes: Partial<TestProviderSpec>,
+) =>
+	Effect.suspend(() => {
+		const spec = {
+			...requirePresent(
+				specsBySlug.get(provider.providerSlug),
+				`Provider '${provider.providerSlug}' was not installed by this fixture`,
+			),
+			...changes,
+		};
+		const [source] = Object.values(testProviderDeclaration(spec).files);
+		const present = requirePresent(source, `Provider '${provider.providerSlug}' has no source`);
+		return reinstallTestPluginScript(
+			provider.providerScriptId,
+			present,
+			providerSandboxScript(present),
 		);
-	}
-	return reinstallTestPluginScript(targetScriptId, source, metadata).pipe(Effect.asVoid);
-};
+	}).pipe(Effect.asVoid);
 
 type FakeSearchItem = Pick<
 	ProviderSearchResult["items"][number],
@@ -487,123 +422,138 @@ export function fakeProviderTranslations(
 
 const providerMetadataBySource = new Map<string, Extract<TestPluginScript, { kind: "provider" }>>();
 
-export function providerSandboxSource(input: {
-	readonly name: string;
-	readonly slug: string;
-	readonly delayMs?: number;
-	readonly httpCalls?: HttpCalls;
-	readonly executionFailure?: string;
-	readonly operation: ProviderOperation;
-	readonly result: ProviderOperationResult;
-	readonly searchOptionsSchema?: AuthoredAppSchema;
-	readonly assetInputs?: Readonly<Record<string, readonly string[]>>;
-	readonly relatedPageHttpCalls?: Readonly<Record<string, HttpCalls>>;
-	readonly translationInputs?: Readonly<Record<string, readonly string[]>>;
-}) {
-	const resultSchema = `providerOperationContracts[${sourceLiteral(input.operation)}].output`;
-	const isTranslate = input.operation === "translate";
-	const isRelated = input.operation === "related";
-	const decoded = (name: string, schema: string) => `const ${name} = Schema.decodeSync(${schema})(
-  JSON.parse(${sourceLiteral(JSON.stringify(input.result))}),
+const operationSource = (spec: ProviderOperationSpec, index: number) => {
+	const resultSchema = `providerOperationContracts[${sourceLiteral(spec.operation)}].output`;
+	const constant = `result${index}`;
+	const decoded = (schema: string) => `const ${constant} = Schema.decodeSync(${schema})(
+  JSON.parse(${sourceLiteral(JSON.stringify(spec.result))}),
 );`;
-	let declarations = decoded("result", resultSchema);
-	if (isRelated) {
-		declarations = decoded("pages", `Schema.Record(Schema.String, ${resultSchema})`);
-		if (input.relatedPageHttpCalls !== undefined) {
-			declarations += `\nconst pageHttpCalls: Readonly<Record<string, { readonly url: string; readonly count: number }>> = ${sourceLiteral(input.relatedPageHttpCalls)};`;
-		}
-	} else if (isTranslate) {
-		declarations = decoded("translations", `Schema.Record(Schema.String, ${resultSchema})`);
+	const pageCalls = `pageHttpCalls${index}`;
+	if (spec.executionFailure !== undefined) {
+		return { declarations: "", run: `() => Effect.die(${sourceLiteral(spec.executionFailure)})` };
 	}
-	let run: string;
-	if (input.executionFailure !== undefined) {
-		run = `() => Effect.die(${sourceLiteral(input.executionFailure)})`;
-	} else if (input.httpCalls !== undefined) {
-		run = `(_input, host) => Effect.forEach(
-    Array.from({ length: ${input.httpCalls.count} }),
-    () => host.httpCall("GET", ${sourceLiteral(input.httpCalls.url)}),
-    { discard: true },
-  ).pipe(Effect.as(result))`;
-	} else if (isRelated) {
-		run =
-			input.relatedPageHttpCalls === undefined
-				? `({ continuation }) => {
-    const page = pages[JSON.stringify(continuation)];
+	if (spec.operation === "related") {
+		const declarations = decoded(`Schema.Record(Schema.String, ${resultSchema})`);
+		if (spec.relatedPageHttpCalls === undefined) {
+			return {
+				declarations,
+				run: `({ continuation }) => {
+    const page = ${constant}[JSON.stringify(continuation)];
     return page === undefined
       ? Effect.die("No fixture related page for " + JSON.stringify(continuation))
       : Effect.succeed(page);
-  }`
-				: `({ continuation }, host) => Effect.gen(function* () {
+  }`,
+			};
+		}
+		return {
+			declarations: `${declarations}\nconst ${pageCalls}: Readonly<Record<string, { readonly url: string; readonly count: number }>> = ${sourceLiteral(spec.relatedPageHttpCalls)};`,
+			run: `({ continuation }, host) => Effect.gen(function* () {
     const key = JSON.stringify(continuation);
-    const calls = pageHttpCalls[key];
+    const calls = ${pageCalls}[key];
     if (calls !== undefined) {
       yield* Effect.forEach(Array.from({ length: calls.count }), () => host.httpCall("GET", calls.url), { discard: true });
     }
-    const page = pages[key];
+    const page = ${constant}[key];
     return page === undefined
       ? yield* Effect.die("No fixture related page for " + key)
       : page;
-  })`;
-	} else if (isTranslate) {
-		run = "({ language }) => Effect.succeed(translations[language] ?? {})";
-	} else {
-		run =
-			input.delayMs === undefined
-				? "() => Effect.succeed(result)"
-				: `() => Effect.sleep(${sourceLiteral(`${input.delayMs} millis`)}).pipe(Effect.as(result))`;
+  })`,
+		};
 	}
-	const searchOptionsSchema =
+	if (spec.operation === "translate") {
+		return {
+			run: `({ language }) => Effect.succeed(${constant}[language] ?? {})`,
+			declarations: decoded(`Schema.Record(Schema.String, ${resultSchema})`),
+		};
+	}
+	const declarations = decoded(resultSchema);
+	if (spec.httpCalls !== undefined) {
+		return {
+			declarations,
+			run: `(_input, host) => Effect.forEach(
+    Array.from({ length: ${spec.httpCalls.count} }),
+    () => host.httpCall("GET", ${sourceLiteral(spec.httpCalls.url)}),
+    { discard: true },
+  ).pipe(Effect.as(${constant}))`,
+		};
+	}
+	return {
+		declarations,
+		run:
+			spec.delayMs === undefined
+				? `() => Effect.succeed(${constant})`
+				: `() => Effect.sleep(${sourceLiteral(`${spec.delayMs} millis`)}).pipe(Effect.as(${constant}))`,
+	};
+};
+
+/** One provider module that defines each operation from its fixture result, plus its manifest script. */
+export function providerSandboxSource(input: {
+	readonly slug: string;
+	readonly entitySchema?: string;
+	readonly searchOptionsSchema?: AuthoredAppSchema;
+	readonly operations: ReadonlyArray<ProviderOperationSpec>;
+	readonly assetInputs?: Readonly<Record<string, readonly string[]>>;
+	readonly translationInputs?: Readonly<Record<string, readonly string[]>>;
+}) {
+	const operations = input.operations.map((spec, index) => ({
+		spec,
+		...operationSource(spec, index),
+	}));
+	const optional = [
 		input.searchOptionsSchema === undefined
 			? ""
-			: `\n  searchOptionsSchema: ${sourceLiteral(input.searchOptionsSchema)},`;
-
+			: `searchOptionsSchema: ${sourceLiteral(input.searchOptionsSchema)},`,
+		input.assetInputs === undefined ? "" : `assetInputs: ${sourceLiteral(input.assetInputs)},`,
+		input.translationInputs === undefined
+			? ""
+			: `translationInputs: ${sourceLiteral(input.translationInputs)},`,
+	].join("\n  ");
 	const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider, providerOperationContracts } from "@ryot-app/plugin-backend-sdk/provider";
 
-export const manifest = defineManifest({
-  kind: "provider",
-  name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},
-${searchOptionsSchema}
-${input.assetInputs === undefined ? "" : `assetInputs: ${sourceLiteral(input.assetInputs)},`}
-${input.translationInputs === undefined ? "" : `translationInputs: ${sourceLiteral(input.translationInputs)},`}
-});
-
-${declarations}
+${operations.map(({ declarations }) => declarations).join("\n")}
 
 export default defineProvider({
-  manifest,
-  run: ${run},
-  operation: ${sourceLiteral(input.operation)},
+  slug: ${sourceLiteral(input.slug)},
+  name: { key: "e2e.provider" },
+  information: { source: "e2e" },
+  entitySchema: ${sourceLiteral(input.entitySchema ?? "e2e-entity")},
+  ${optional}
+  operations: {
+    ${operations.map(({ run, spec }) => `${sourceLiteral(spec.operation)}: ${run},`).join("\n    ")}
+  },
 });
 `;
-	const metadata = {
-		name: input.name,
+	const declared = new Set(input.operations.map(({ operation }) => operation));
+	providerMetadataBySource.set(source, {
+		name: input.slug,
 		slug: input.slug,
 		kind: "provider",
 		requiredPluginConfigKeys: [],
-		providerSlug: input.slug.slice(0, -(input.operation.length + 1)),
-		capabilities:
-			input.httpCalls === undefined && input.relatedPageHttpCalls === undefined
-				? []
-				: ["httpCall" as const],
-	} as const;
-	if (input.operation === "translate") {
-		providerMetadataBySource.set(source, {
-			...metadata,
-			providerOperation: input.operation,
-			translationInputs: input.translationInputs ?? {},
-		});
-	} else if (input.operation === "assets") {
-		providerMetadataBySource.set(source, {
-			...metadata,
-			providerOperation: input.operation,
-			assetInputs: input.assetInputs ?? {},
-		});
-	} else {
-		providerMetadataBySource.set(source, { ...metadata, providerOperation: input.operation });
-	}
+		providerOperations: PluginProviderOperation.literals.filter((operation) =>
+			declared.has(operation),
+		),
+		capabilities: input.operations.some(
+			({ httpCalls, relatedPageHttpCalls }) =>
+				httpCalls !== undefined || relatedPageHttpCalls !== undefined,
+		)
+			? ["httpCall"]
+			: [],
+		...(input.searchOptionsSchema === undefined
+			? {}
+			: { searchOptionsSchema: input.searchOptionsSchema }),
+		...(input.assetInputs === undefined ? {} : { assetInputs: input.assetInputs }),
+		...(input.translationInputs === undefined
+			? {}
+			: { translationInputs: input.translationInputs }),
+	});
 	return source;
 }
+
+/** The manifest script `providerSandboxSource` declares for `source`. */
+export const providerSandboxScript = (source: string) =>
+	requirePresent(
+		providerMetadataBySource.get(source),
+		"Source was not built by providerSandboxSource",
+	);

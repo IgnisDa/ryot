@@ -4,18 +4,11 @@ import { Effect, FileSystem, Path } from "effect";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import type { shippedPluginTestProviders } from "~/fixtures/kernel/sandbox-provider";
 
-const detailsSource = (input: { slug: string; exerciseName: string }) => `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
+const providerSource = (input: { slug: string; exerciseName: string }) => `
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 
 import { getExerciseDetails } from "../free-exercise-db/shared";
-
-export const manifest = defineManifest({
-  kind: "provider",
-  name: "E2E Free Exercise DB details",
-  slug: ${JSON.stringify(input.slug)},
-});
 
 const exerciseData = ${JSON.stringify([
 	{
@@ -42,9 +35,11 @@ const host = {
 };
 
 export default defineProvider({
-  manifest,
-  operation: "details",
-  run: (input, _host, execution) => getExerciseDetails(input, host, execution),
+  slug: ${JSON.stringify(input.slug)},
+  entitySchema: "exercise",
+  name: { key: "e2e.free-exercise-db" },
+  information: { source: "e2e" },
+  operations: { details: (input, _host, execution) => getExerciseDetails(input, host, execution) },
 });
 `;
 
@@ -67,8 +62,7 @@ export const attachFitnessTaxonomyProvider = (
 		const suffix = yield* randomUuid;
 		const exerciseName = `E2E Taxonomy Exercise ${suffix}`;
 		const providerSlug = `exercise.e2e-free-exercise-db-${suffix}`;
-		const detailsScriptSlug = `${providerSlug}.details`;
-		const detailsEntry = `backend/providers/exercise/e2e-free-exercise-db-${suffix}/details.sandbox.ts`;
+		const providerEntry = `backend/providers/exercise/e2e-free-exercise-db-${suffix}/provider.sandbox.ts`;
 		const { taxonomy } = yield* providers.attachDeclarations({
 			taxonomy: {
 				provider: {
@@ -77,24 +71,23 @@ export const attachFitnessTaxonomyProvider = (
 					rootEntitySchemaSlug: "exercise",
 					name: manifestText("E2E Free Exercise DB"),
 				},
+				scripts: [
+					{
+						capabilities: [],
+						kind: "provider",
+						slug: providerSlug,
+						name: providerSlug,
+						entry: providerEntry,
+						requiredPluginConfigKeys: [],
+						providerOperations: ["details"],
+					},
+				],
 				files: {
 					"shared/taxonomy.ts": taxonomySource,
 					"shared/exercise-kinds.ts": exerciseKindsSource,
 					"backend/providers/exercise/free-exercise-db/shared.ts": sharedSource,
-					[detailsEntry]: detailsSource({ exerciseName, slug: detailsScriptSlug }),
+					[providerEntry]: providerSource({ exerciseName, slug: providerSlug }),
 				},
-				scripts: [
-					{
-						providerSlug,
-						capabilities: [],
-						kind: "provider",
-						entry: detailsEntry,
-						slug: detailsScriptSlug,
-						providerOperation: "details",
-						requiredPluginConfigKeys: [],
-						name: "E2E Free Exercise DB details",
-					},
-				],
 			},
 		});
 		return { exerciseName, providerId: taxonomy.providerId };

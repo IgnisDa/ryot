@@ -23,10 +23,9 @@ import {
 	installTestProvider,
 	pollProviderEntityImportResult,
 	pollUntil,
-	providerSandboxSource,
-	replaceSandboxScriptCompiledRepresentation,
 	searchProviderEntities,
 	uninstallTestProvider,
+	updateTestProvider,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import type { InstalledTestProvider } from "~/fixtures/kernel/sandbox-provider";
@@ -209,16 +208,9 @@ describe("GET /entity-providers/imports/:jobId — provider entity import result
 			const first = yield* pollProviderEntityImportResult(providerClient, firstJob.jobId);
 			assertCompleted(first, "first import job");
 
-			yield* replaceSandboxScriptCompiledRepresentation(
-				providerClient,
-				provider.detailsScriptId,
-				providerSandboxSource({
-					operation: "details",
-					name: "Reingested E2E Provider details",
-					slug: `${provider.providerSlug}.details`,
-					result: fakeProviderDetailsResult({ properties: {}, name: "Reingested Entity" }),
-				}),
-			);
+			yield* updateTestProvider(provider, {
+				details: fakeProviderDetailsResult({ properties: {}, name: "Reingested Entity" }),
+			});
 
 			const secondJob = yield* enqueueProviderEntityImport(providerClient, {
 				externalId,

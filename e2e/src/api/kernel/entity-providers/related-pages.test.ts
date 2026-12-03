@@ -15,17 +15,16 @@ import {
 	pollProviderEntityImportResult,
 	pollUntil,
 	populateRelatedInteractively,
-	providerSandboxSource,
 	relatedPageKey,
-	replaceSandboxScriptCompiledRepresentation,
 	sampleOperationalPressure,
 	setEntityPopulatedAt,
 	testProviderEntitySchema,
 	uninstallTestProvider,
+	updateTestProvider,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import type { InstalledTestProvider } from "~/fixtures/kernel/sandbox-provider";
-import { assertCompleted, requirePresent } from "~/support/assertions";
+import { assertCompleted } from "~/support/assertions";
 import { afterAll, beforeAll, describe, expect, it, runPromise } from "~/support/effect-test";
 
 const COMPANY_TO_MOVIE = "company-to-movie";
@@ -130,29 +129,7 @@ afterAll(() =>
 const setStudioResults = (
 	details: ReturnType<typeof studioDetails>,
 	relatedPages: ReturnType<typeof pages>,
-) =>
-	Effect.gen(function* () {
-		yield* replaceSandboxScriptCompiledRepresentation(
-			client,
-			studioProvider.detailsScriptId,
-			providerSandboxSource({
-				result: details,
-				operation: "details",
-				name: "E2E Paged Studio details",
-				slug: `${studioProvider.providerSlug}.details`,
-			}),
-		);
-		yield* replaceSandboxScriptCompiledRepresentation(
-			client,
-			requirePresent(studioProvider.relatedScriptId, "Studio related script was not installed"),
-			providerSandboxSource({
-				operation: "related",
-				result: relatedPages,
-				name: "E2E Paged Studio related",
-				slug: `${studioProvider.providerSlug}.related`,
-			}),
-		);
-	});
+) => updateTestProvider(studioProvider, { details, relatedPages });
 
 const relatedMovieIds = (companyId: string) =>
 	Effect.forEach(MOVIE_IDS, (externalId) =>

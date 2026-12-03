@@ -6,11 +6,7 @@ import {
 	definitionOwner,
 	type PluginPackageReference,
 } from "@ryot-app/contract/modules/plugins/references";
-import type {
-	PluginId,
-	SandboxProviderId,
-	SandboxScriptId,
-} from "@ryot-app/contract/schema/brands";
+import type { PluginId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
 import { entityDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
 import { randomUuid } from "@ryot-app/testing/random";
 import { Brand, Effect } from "effect";
@@ -77,35 +73,13 @@ export const listEntitySchemas = (
 			collectRyotQLRecipeItems(client, entityDefinitionsRecipe, {}, "entities"),
 			listAdminSandboxScripts(undefined, client.target),
 		]);
-		const providers = new Map<
-			string,
-			{
-				name: string;
-				providerSlug: string;
-				providerId: SandboxProviderId;
-				searchScriptId?: SandboxScriptId;
-				detailsScriptId?: SandboxScriptId;
-				resolveScriptId?: SandboxScriptId;
-				translateScriptId?: SandboxScriptId;
-			}
-		>();
-		const providerOperationNames = ["details", "search", "resolve", "translate"] as const;
-		for (const script of scripts) {
-			const providerOperation = providerOperationNames.find((operation) =>
-				script.slug.endsWith(`.${operation}`),
-			);
-			if (!script.providerId || !providerOperation) {
-				continue;
-			}
-			const providerSlug = script.slug.slice(0, -(providerOperation.length + 1));
-			const provider = providers.get(script.providerId) ?? {
-				providerSlug,
-				name: script.name,
-				providerId: script.providerId,
-			};
-			provider[`${providerOperation}ScriptId`] = script.id;
-			providers.set(script.providerId, provider);
-		}
+		const providers = new Map(
+			scripts.flatMap(({ id, name, slug, providerId }) =>
+				providerId
+					? [[providerId, { name, providerId, scriptId: id, providerSlug: slug }] as const]
+					: [],
+			),
+		);
 		return schemas
 			.filter((schema) => !options.slugs || options.slugs.includes(schema.slug))
 			.filter((schema) => !options.pluginId || schema.pluginId === options.pluginId)
@@ -198,13 +172,10 @@ export const pollProviderEntityImportResult = (client: Client, jobId: string) =>
 		}),
 	);
 
-export function getFirstProviderSearchScriptId(schema: {
-	providers: ReadonlyArray<{ searchScriptId?: SandboxScriptId }>;
+export function getFirstProviderScriptId(schema: {
+	providers: ReadonlyArray<{ scriptId: SandboxScriptId }>;
 }) {
-	return requirePresent(
-		schema.providers[0]?.searchScriptId,
-		"No searchable provider found for schema",
-	);
+	return requirePresent(schema.providers[0]?.scriptId, "No provider found for schema");
 }
 
 export const createPluginSchema = (

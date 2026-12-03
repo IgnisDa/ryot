@@ -30,7 +30,7 @@ import {
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import type { InstalledTestProvider } from "~/fixtures/kernel/sandbox-provider";
 import { testPluginEntitySchema } from "~/fixtures/kernel/test-plugin";
-import { assertPresent, requireObjectRecord } from "~/support/assertions";
+import { requireObjectRecord } from "~/support/assertions";
 import { afterAll, beforeAll, describe, expect, it, runPromise } from "~/support/effect-test";
 
 const CANONICAL_LANGUAGE = "en";
@@ -89,12 +89,10 @@ describe("entity translation via client-declared interest", () => {
 
 	it.live("executes the installed resolve operation independently", () =>
 		Effect.gen(function* () {
-			const resolveScriptId = provider.resolveScriptId;
-			assertPresent(resolveScriptId, "Installed provider resolve script not found");
 			const { jobId } = yield* enqueueSandboxScript(providerUserId, {
 				lane: "interactive",
-				scriptId: resolveScriptId,
-				context: { value: "tt-e2e", identifierType: "imdb" },
+				scriptId: provider.providerScriptId,
+				context: { operation: "resolve", input: { value: "tt-e2e", identifierType: "imdb" } },
 			});
 			const value = requireObjectRecord(
 				requireCompletedSandboxValue(

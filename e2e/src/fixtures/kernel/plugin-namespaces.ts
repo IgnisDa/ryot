@@ -36,7 +36,7 @@ import type { PluginPackageInput } from "./compiled-package";
 import { pollUntil } from "./polling";
 import { installPrivatePluginPackage } from "./private-plugin";
 import { executeRyotQLRecipe } from "./ryotql";
-import { providerSandboxSource } from "./sandbox-provider";
+import { providerSandboxScript, providerSandboxSource } from "./sandbox-provider";
 import { uploadPrivatePluginPackage } from "./temporary-archive";
 import { encodePluginSourceFiles, testPluginManifest, testPluginPackageId } from "./test-plugin";
 
@@ -427,7 +427,7 @@ export default defineOperation({
 const policySource = (label: string) => `
 import { defineAutomationPolicy } from "@ryot-app/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-export default defineAutomationPolicy({ name: "Whiskey policy", slug: "policy", inputProjection: { event: { properties: ["note"] } }, run: ({ automation, items }) => Effect.succeed({ items: items.map(({ itemIdentity, payload }) => {
+export default defineAutomationPolicy({ name: "Whiskey policy", slug: "policy", trigger: { targets: [{ resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"] } } }, run: ({ automation, items }) => Effect.succeed({ items: items.map(({ itemIdentity, payload }) => {
   const itemAutomation = { ...automation, payload };
   return {
     itemIdentity,
@@ -441,7 +441,7 @@ export default defineAutomationPolicy({ name: "Whiskey policy", slug: "policy", 
 const afterSource = (label: string) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-export default defineAutomation({ name: "Whiskey after hook", slug: "after", inputProjection: { event: { properties: ["note"], compareProperties: [] } }, run: ({ automation }) => Effect.sync(() => {
+export default defineAutomation({ name: "Whiskey after hook", slug: "after", trigger: { targets: [{ resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"], compareProperties: [] } } }, run: ({ automation }) => Effect.sync(() => {
   const payload = automation.payload;
   if (payload.resource !== "event" || payload.operation !== "create") return {};
   return { changes: { signals: [{ schemaSlug: "tasted", discriminator: payload.after.id, subjectEntityId: payload.after.entityId, properties: { label: ${JSON.stringify(label)} } }] } };
@@ -451,7 +451,7 @@ export default defineAutomation({ name: "Whiskey after hook", slug: "after", inp
 const formatterSource = `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-export default defineAutomation({ name: "Whiskey formatter", slug: "formatter", inputProjection: { signal: { properties: ["label"] } }, run: ({ automation }) => Effect.succeed(automation.payload.resource === "signal" ? { changes: { notifications: [{ key: "e2e.tasting" }] } } : {}) });
+export default defineAutomation({ name: "Whiskey formatter", slug: "formatter", trigger: { targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "tasted" }], inputProjection: { signal: { properties: ["label"] } } }, run: ({ automation }) => Effect.succeed(automation.payload.resource === "signal" ? { changes: { notifications: [{ key: "e2e.tasting" }] } } : {}) });
 `;
 
 const clientRecipeSource = `
@@ -508,7 +508,55 @@ const namespacePackage = (input: {
 }): PluginPackageInput => {
 	const entry = "backend/scripts/inspect.sandbox.ts";
 	const bootstrapEntry = "backend/scripts/bootstrap.sandbox.ts";
-	const providerEntry = "backend/providers/catalog/details.sandbox.ts";
+	const providerEntry = "backend/providers/catalog/provider.sandbox.ts";
+	const distilleryEntry = "backend/providers/distillery/provider.sandbox.ts";
+	const distillerySource = providerSandboxSource({
+		slug: "distillery",
+		entitySchema: "distillery",
+		operations: [
+			{
+				operation: "details",
+				result: { properties: {}, name: `${input.label} provider distillery` },
+			},
+		],
+	});
+	const catalogSource = providerSandboxSource({
+		slug: "catalog",
+		entitySchema: "bottle",
+		operations: [
+			{
+				operation: "details",
+				result: {
+					name: `${input.label} provider bottle`,
+					properties: { opaque: input.opaque, strength: input.strength },
+					childEntities: [
+						{
+							properties: {},
+							name: `${input.label} child`,
+							externalId: `${input.opaque}-child`,
+							entitySchemaSlug: input.uniqueSchema,
+						},
+					],
+					relatedEntityGroups: [
+						{
+							direction: "outgoing",
+							coverage: { status: "complete" },
+							synchronization: "authoritative",
+							relationshipSchemaSlug: "bottled-by",
+							entities: [
+								{
+									properties: {},
+									providerSlug: "distillery",
+									externalId: `${input.opaque}-distillery`,
+									name: `${input.label} provider distillery`,
+								},
+							],
+						},
+					],
+				},
+			},
+		],
+	});
 	const importEntry = "backend/scripts/import.sandbox.ts";
 	const manifest = testPluginManifest({
 		pluginSlug: "whiskey",
@@ -871,26 +919,8 @@ const namespacePackage = (input: {
 				name: "Whiskey bootstrap",
 				requiredPluginConfigKeys: [],
 			},
-			{
-				kind: "provider",
-				capabilities: [],
-				entry: providerEntry,
-				name: "Whiskey details",
-				slug: "catalog.details",
-				providerSlug: "catalog",
-				providerOperation: "details",
-				requiredPluginConfigKeys: [],
-			},
-			{
-				kind: "provider",
-				capabilities: [],
-				name: "Distillery details",
-				slug: "distillery.details",
-				providerSlug: "distillery",
-				providerOperation: "details",
-				requiredPluginConfigKeys: [],
-				entry: "backend/providers/distillery/details.sandbox.ts",
-			},
+			{ ...providerSandboxScript(catalogSource), entry: providerEntry },
+			{ ...providerSandboxScript(distillerySource), entry: distilleryEntry },
 			{
 				kind: "workflow",
 				capabilities: [],
@@ -961,6 +991,8 @@ const namespacePackage = (input: {
 		},
 		files: encodePluginSourceFiles({
 			[importEntry]: importSource,
+			[providerEntry]: catalogSource,
+			[distilleryEntry]: distillerySource,
 			[entry]: operationSource(input.label),
 			"shared/query-recipes.ts": clientRecipeSource,
 			"backend/scripts/checkpoint.sandbox.ts": checkpointSource,
@@ -989,45 +1021,6 @@ const namespacePackage = (input: {
 				input.strength,
 				input.opaque,
 			),
-			"backend/providers/distillery/details.sandbox.ts": providerSandboxSource({
-				operation: "details",
-				name: "Distillery details",
-				slug: "distillery.details",
-				result: { properties: {}, name: `${input.label} provider distillery` },
-			}),
-			[providerEntry]: providerSandboxSource({
-				operation: "details",
-				name: "Whiskey details",
-				slug: "catalog.details",
-				result: {
-					name: `${input.label} provider bottle`,
-					properties: { opaque: input.opaque, strength: input.strength },
-					childEntities: [
-						{
-							properties: {},
-							name: `${input.label} child`,
-							externalId: `${input.opaque}-child`,
-							entitySchemaSlug: input.uniqueSchema,
-						},
-					],
-					relatedEntityGroups: [
-						{
-							direction: "outgoing",
-							coverage: { status: "complete" },
-							synchronization: "authoritative",
-							relationshipSchemaSlug: "bottled-by",
-							entities: [
-								{
-									properties: {},
-									providerSlug: "distillery",
-									externalId: `${input.opaque}-distillery`,
-									name: `${input.label} provider distillery`,
-								},
-							],
-						},
-					],
-				},
-			}),
 		}),
 	};
 };
