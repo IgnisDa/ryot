@@ -3,7 +3,7 @@ import type { IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { jellyfinPushIntegrationProvider } from "../integrations/providers";
+import { jellyfinPushIntegrationProvider } from "../integrations/push-providers";
 import { fetchEntity } from "../lib/host-reads";
 import {
 	type IntegrationPushHost,

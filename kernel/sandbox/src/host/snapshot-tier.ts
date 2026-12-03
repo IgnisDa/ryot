@@ -22,6 +22,7 @@ const tierByRuntimeName = {
 	filesystem: "core",
 	compression: "data",
 	"fast-xml-parser": "data",
+	"ryotql-execution": "core",
 	"dependency-runtime": "core",
 } as const satisfies Record<(typeof SANDBOX_RUNTIME_REGISTRY)[number]["name"], SnapshotTier>;
 

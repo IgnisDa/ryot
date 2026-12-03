@@ -64,3 +64,116 @@ Per-round values (cold ms / warm p50 ms):
   - Each call loads a larger provider module: fitness's grows from 31 KiB to 41 KiB.
 - **Cold calls: within noise.** For media, cold calls vary by ±15 ms between rounds, which is more
   than the difference between base and head.
+
+## Bundle regression fix
+
+Measured on 4 Dec on the laptop (macOS, development sandbox), paired in one session. The base is the
+phase 3 head `8f95f1b979` in a temporary worktree. "Before" is `6c9bd4da57`; "fix" is the working tree
+of the bundle fix. One heavy job ran at a time, and the 1-minute load average stayed between 1.3
+and 4.4.
+
+### Cause
+
+Every compiled sandbox script bundles the modules it reaches, except the runtimes in
+`SANDBOX_RUNTIME_REGISTRY`. Three imports pulled contract schema graphs into scripts:
+
+- **`executeRyotqlRecipe` from `@ryot-app/plugin-backend-sdk/core` (phase 5c).** Its defining module,
+  `core/ryotql.ts`, also builds `executeRyotqlArgsSchema = Schema.Tuple([PluginExecutionRequest])` at
+  top level. A script that used the helper kept that statement and the contract RyotQL request,
+  authored-document and app-schema graph behind it: `property-schema`, `property-values`,
+  `ryotql/language`, `ryotql/authored` and 17 more modules, about 67 KB of code per script before its
+  source map. Before 5c the helper came from the `ryotql` runtime. 40 of 110 comparable scripts were
+  affected, among them every operation and automation that reads through a recipe and both folds.
+- **Any import from `@ryot-app/plugin-kit/schema`.** Plugin Kit did not declare itself free of side
+  effects, so a script importing one symbol evaluated every contract module the entry re-exports.
+  Phase 4 added `DataRecordEntry` (`data-records/records`, 4 KB of code) to the entry, and 5c added
+  `EntitySyncState`, `RatingScale` and the asset locators. 82 scripts carried `data-records`.
+- **Media push automations (phase 5b).** Radarr, Sonarr and Jellyfin push import their integration
+  provider for their trigger. It lived in `integrations/providers.ts`, whose source-provider table
+  (10 KB of code) is built at top level, so each push automation carried it.
+
+The 6b SDK helpers, the media `lib/` helpers and the `effect` and `manifest` entries pull in no
+contract graph of their own. After the fix, the modules scripts still carry beyond base are the
+definitions' own declarations from 5a and 5b (operation envelope, automation triggers, import sources,
+provider inputs) and small 6b plugin modules such as `imports/isbn-book-csv` and `lib/host`.
+
+### Fix
+
+- `executeRyotqlRecipe` and `RyotqlRecipeDecodeError` are defined in
+  `@ryot-app/plugin-backend-sdk/ryotql-execution`, a core-tier runtime marked `sdkInternal` in the
+  registry. `/core` re-exports it by that specifier, so plugins still import the helper from `/core`
+  while compiled scripts import it from the shared runtime. Plugin sources cannot import the entry.
+- `@ryot-app/plugin-kit` declares `"sideEffects": false`, as the backend SDK already does.
+- The push providers and their setting builders moved to `integrations/push-providers.ts` and
+  `integrations/provider-settings.ts`.
+
+### Compiled bundles
+
+Each plugin was built with `ryot plugin build`. Sizes are the archive's `compiled-backend` files,
+including their inline source maps.
+
+| Plugin  | Scripts         | Base (`8f95f1b979`) |     Before |        Fix | Fix vs base | Before vs base |
+| ------- | --------------- | ------------------: | ---------: | ---------: | ----------: | -------------: |
+| Media   | All             |    30,091,025 (224) | 28,043,255 | 21,269,972 |      −29.3% |          −6.8% |
+| Media   | Non-provider    |     18,834,778 (80) | 22,258,866 | 17,460,888 |       −7.3% |         +18.2% |
+| Media   | Providers       |    11,256,247 (144) |  5,784,389 |  3,809,084 |      −66.2% |         −48.6% |
+| Fitness | All             |      4,335,656 (36) |  6,037,888 |  3,736,910 |      −13.8% |         +39.3% |
+| Fitness | Non-provider    |      3,992,431 (27) |  5,888,347 |  3,604,084 |       −9.7% |         +47.5% |
+| Fitness | Providers       |         343,225 (9) |    149,541 |    132,826 |      −61.3% |         −56.4% |
+| Media   | Archive (`zip`) |           7,996,105 |          – |  5,710,328 |      −28.6% |              – |
+| Fitness | Archive (`zip`) |           1,441,922 |          – |  1,314,794 |       −8.8% |              – |
+
+Median script bytes by kind:
+
+| Kind                |    Base |  Before |     Fix |
+| ------------------- | ------: | ------: | ------: |
+| Media automations   | 104,361 | 251,578 | 108,026 |
+| Media operations    | 159,342 | 275,521 | 139,342 |
+| Media imports       | 328,142 | 332,974 | 307,593 |
+| Media integrations  | 332,406 | 338,345 | 313,416 |
+| Media workflows     | 156,930 | 140,030 | 130,137 |
+| Fitness operations  | 127,062 | 259,790 | 105,893 |
+| Fitness automations | 105,695 | 110,786 |  95,598 |
+
+Largest changes against base:
+
+| Script                                         |    Base |  Before |     Fix | Fix vs base |
+| ---------------------------------------------- | ------: | ------: | ------: | ----------: |
+| media `media-fold.sandbox.ts`                  | 328,601 | 435,744 | 321,502 |       −2.2% |
+| fitness `exercise-records.sandbox.ts`          | 179,598 | 286,678 | 172,546 |       −3.9% |
+| media `operations/media-review-delete`         | 163,935 | 294,133 | 142,256 |      −13.2% |
+| fitness `operations/workout-editor-save`       | 197,307 | 327,944 | 182,489 |       −7.5% |
+| media `automations/sonarr-push` (worst common) | 103,802 | 251,587 | 112,088 |       +8.0% |
+| media `providers/music/youtube-music/history`  |  67,183 | 141,181 | 109,624 |      +63.2% |
+
+- **No script is more than 10% larger than at base, with one exception.** Of the 110 scripts present
+  on both sides, 109 are within +8.0%.
+- **The exception is `youtube-music/history`, a phase 5a kind change.** At base it was a plain script;
+  it is now a `defineOperation`, whose `{ output, changes? }` envelope carries the contract change-set
+  schemas every other operation already carried at base. It belongs to the YouTube Music provider
+  directory: that provider's scripts total 311,307 bytes at base and 174,812 now (−43.8%).
+- **Per provider, all 55 merged provider modules are smaller than the per-operation scripts they
+  replace**; the closest is `person/openlibrary` at −41.1%.
+
+### Module evaluation micro-measure
+
+No local probe exercises folds, operations or automations; the phase 5b provider probe calls only
+`genre.media-catalog` and `exercise-target.fitness-catalog`, whose modules this regression did not
+touch, and it does not exist at the base commit. As a proxy for the per-attempt guest cost, a scratch
+Node 24 (V8) script resolved each tree's runtime payload through its import map, loaded the runtimes
+once, then imported each compiled script 210 times under fresh URLs. The table shows the median of
+the last 200 imports (parse, compile and top-level evaluation), with base, before and fix alternated
+over three rounds; rounds agreed within 0.16 ms.
+
+| Script                                   |    Base |  Before |     Fix | Fix vs base |
+| ---------------------------------------- | ------: | ------: | ------: | ----------: |
+| media `media-fold.sandbox.ts`            | 4.26 ms | 5.86 ms | 4.25 ms |       −0.2% |
+| fitness `exercise-records.sandbox.ts`    | 2.72 ms | 4.16 ms | 2.63 ms |       −3.3% |
+| media `operations/media-review-delete`   | 2.64 ms | 4.62 ms | 2.33 ms |      −11.7% |
+| fitness `operations/workout-editor-save` | 2.55 ms | 4.49 ms | 2.29 ms |      −10.2% |
+| media `automations/review-created`       | 1.50 ms | 3.47 ms | 1.54 ms |       +2.7% |
+| media `automations/sonarr-push`          | 1.62 ms | 3.83 ms | 1.75 ms |       +8.0% |
+
+Before the fix each module cost 1.4–2.3 ms more to load in V8; the fix returns every one to within
+0.13 ms of base. This is V8 in Node, not the sandbox: it shows the direction and the relative size of
+the module cost, not the host's guest milliseconds per attempt.

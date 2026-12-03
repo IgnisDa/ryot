@@ -169,6 +169,13 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 				'import type { WorkflowReplayHost } from "@ryot-app/plugin-backend-sdk/workflow/protocol";',
 		},
 		{
+			label: "SDK-internal runtime",
+			token: '"@ryot-app/plugin-backend-sdk/ryotql-execution"',
+			message: disallowedSandboxImport("@ryot-app/plugin-backend-sdk/ryotql-execution"),
+			prefix:
+				'import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql-execution";',
+		},
+		{
 			token: '"zod"',
 			label: "type-only import",
 			message: disallowedSandboxImport("zod"),

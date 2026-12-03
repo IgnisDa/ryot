@@ -75,6 +75,10 @@
 			"types": "./src/provider.ts",
 			"default": "./src/provider.ts"
 		},
+		"./ryotql-execution": {
+			"types": "./src/ryotql-execution.ts",
+			"default": "./src/ryotql-execution.ts"
+		},
 		"./runtime-registry": {
 			"types": "./src/runtime-registry.ts",
 			"default": "./src/runtime-registry.ts"

@@ -100,7 +100,11 @@ does not depend on kernel modules.
 `SANDBOX_RUNTIME_REGISTRY` in the backend SDK is the authority for external runtime specifiers;
 `SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS` is derived from it. Other approved SDK entries are bundled via
 exact aliases. Effect, RyotQL, languages and compression runtimes are built from their Plugin Kit
-entries; bare `effect` is an alias of the Plugin Kit Effect runtime.
+entries; bare `effect` is an alias of the Plugin Kit Effect runtime. An `sdkInternal` runtime, such as
+`@ryot-app/plugin-backend-sdk/ryotql-execution` behind `executeRyotqlRecipe`, is external in compiled
+scripts but not importable by plugin sources: `/core` re-exports it, so scripts reach it through
+the shared runtime instead of bundling it. Plugin Kit and the backend SDK declare
+`sideEffects: false`, so a script bundles only the re-exported modules it uses.
 
 `@ryot-app/plugin-backend-sdk/markdown` is a data-tier runtime module. The dependency-free
 `@ryot-app/plugin-backend-sdk/markdown-text` entry point is compiler-bundled and does not raise the snapshot tier.

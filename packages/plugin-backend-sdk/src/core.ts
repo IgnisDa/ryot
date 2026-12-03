@@ -12,6 +12,15 @@ export type { IntegrationRecord, ListIntegrationsOptions } from "./core/integrat
 export { sandboxManifestSchema, executionMetadataSchema } from "./core/script-manifest";
 export type { SignalChange, RelationshipUpsert, GlobalRelationship } from "./core/changes";
 export type { ChangeSetEntityReference } from "@ryot-app/contract/modules/changes/references";
+export {
+	executeRyotqlArgsSchema,
+	executeRyotqlDataSchema,
+	executeRyotqlResultSchema,
+} from "./core/ryotql";
+export {
+	executeRyotqlRecipe,
+	RyotqlRecipeDecodeError,
+} from "@ryot-app/plugin-backend-sdk/ryotql-execution";
 export type {
 	PolicyHost,
 	ScriptHost,
@@ -33,13 +42,6 @@ export {
 	CHANGE_SET_LIMITS,
 	ChangesOutput as changesOutputSchema,
 } from "@ryot-app/contract/modules/changes/change-set";
-export {
-	executeRyotqlRecipe,
-	RyotqlRecipeDecodeError,
-	executeRyotqlArgsSchema,
-	executeRyotqlDataSchema,
-	executeRyotqlResultSchema,
-} from "./core/ryotql";
 export {
 	httpCallArgsSchema,
 	httpFailureResponse,

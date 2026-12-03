@@ -1,6 +1,6 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 
-import { radarrIntegrationProvider } from "../integrations/providers";
+import { radarrIntegrationProvider } from "../integrations/push-providers";
 import { pushCollectionEntityToArr } from "../lib/integration-push";
 import { kernelCollectionEventTarget, singleAttempt } from "./triggers";
 

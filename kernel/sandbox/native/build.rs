@@ -17,7 +17,13 @@ use sha2::{Digest, Sha256};
 const TIER_ADDITIONS: [(&str, &[&str]); 3] = [
     (
         "core",
-        &["effect", "ryotql", "dependency-runtime", "filesystem"],
+        &[
+            "effect",
+            "ryotql",
+            "ryotql-execution",
+            "dependency-runtime",
+            "filesystem",
+        ],
     ),
     (
         "data",

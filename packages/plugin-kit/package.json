@@ -1,6 +1,7 @@
 {
 	"name": "@ryot-app/plugin-kit",
 	"private": true,
+	"sideEffects": false,
 	"exports": {
 		"./config": {
 			"types": "./src/config.ts",
