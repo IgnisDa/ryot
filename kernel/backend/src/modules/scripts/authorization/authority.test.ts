@@ -288,12 +288,12 @@ describe("sandbox execution authority", () => {
 						db
 							.select()
 							.from(tables.sandboxScript)
-							.where(eq(tables.sandboxScript.slug, `${slug}.details`)),
+							.where(eq(tables.sandboxScript.slug, `${slug}-provider`)),
 					);
 					assert(row);
 					expect(row.metadata).toMatchObject({
-						providerOperation: "details",
-						providerSlug: `${slug}-provider`,
+						kind: "provider",
+						providerOperations: ["details", "search"],
 					});
 					const pin = yield* sandbox.getScriptPin(SandboxScriptId.make(row.id));
 					assert(pin?.pluginRevision);
@@ -584,7 +584,7 @@ describe("sandbox execution authority", () => {
 
 						const userSlug = `runtime-authority-user-${yield* randomUuid}`;
 						yield* installRevisionPackage(revisionPackage(userSlug), owner);
-						const userPin = yield* scriptPin(`${userSlug}.details`);
+						const userPin = yield* scriptPin(`${userSlug}-provider`);
 						assert(userPin.pluginRevision);
 						const userRevision = { ...userPin, subject: ownerSubject };
 						yield* locatesTo(userRevision, "user/core");
@@ -635,7 +635,7 @@ describe("sandbox execution authority", () => {
 								],
 							},
 						});
-						const firstPartyPin = yield* scriptPin(`${firstPartySlug}.details`);
+						const firstPartyPin = yield* scriptPin(`${firstPartySlug}-provider`);
 						expect(firstPartyPin.pluginRevision?.userBootstrapScriptSlugs).toEqual([
 							bootstrapScriptSlug,
 						]);
@@ -674,7 +674,7 @@ describe("sandbox execution authority", () => {
 							db
 								.select({ id: tables.sandboxScript.id })
 								.from(tables.sandboxScript)
-								.where(eq(tables.sandboxScript.slug, `${slug}.details`))
+								.where(eq(tables.sandboxScript.slug, `${slug}-provider`))
 								.limit(1),
 						);
 						assert(row);
@@ -688,7 +688,7 @@ describe("sandbox execution authority", () => {
 							scriptId: SandboxScriptId.make(row.id),
 						});
 						const { principal } = yield* pinning.establish(payload, executionId);
-						expect(principal.metadata).toHaveProperty("providerOperation", "details");
+						expect(principal.metadata).toHaveProperty("providerOperations", ["details", "search"]);
 						expect(yield* supervisor.locate(principal)).toMatchObject({ instance: "user/core" });
 					}),
 				),

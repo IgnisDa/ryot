@@ -15,8 +15,8 @@ import {
 import type { BindingContext } from "@ryot-app/ryotql/binding";
 import { Result } from "effect";
 
-import { fitnessPlugin } from "../manifest/plugin";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+import { declaredManifest } from "./declared-manifest";
 
 export const bindWorkoutRecipe = <Data, Parameters extends AuthoredAppSchema>(
 	recipe: Recipe<Data, Parameters>,
@@ -59,9 +59,8 @@ const workoutBindingContext = (
 							packageId: PLUGIN_PACKAGE_ID,
 							browse:
 								revisionDefinitions(pluginId, {
-									...fitnessPlugin,
+									...declaredManifest,
 									scripts: [],
-									operations: [],
 								}).entitySchemas.find((schema) => schema.slug === "workout")?.browse ?? null,
 						},
 					],

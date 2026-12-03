@@ -2,9 +2,20 @@ import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 
 export default defineAutomation({
-	name: "Workout Created Detector",
-	slug: "automation.workout-created",
-	inputProjection: { event: { compareProperties: [], properties: ["workoutName"] } },
+	name: "Workout created",
+	slug: "fitness.workout-created",
+	trigger: {
+		causationSources: ["api"],
+		inputProjection: { event: { compareProperties: [], properties: ["workoutName"] } },
+		targets: [
+			{
+				resource: "event" as const,
+				entitySchemaSlug: "workout",
+				operation: "create" as const,
+				eventSchemaSlug: "workout-completed",
+			},
+		],
+	},
 	run: ({ automation }) => {
 		const payload = automation.payload;
 		if (

@@ -16,6 +16,7 @@ import {
 	type LibraryLinkSlug,
 	libraryLinkSource,
 } from "../shared/entity-selections";
+import { declaredManifest } from "../tests/declared-manifest";
 import {
 	insertEntities,
 	insertEpisodicTitle,
@@ -86,9 +87,8 @@ describe("media signal schedules", () => {
 
 	it("bounds every schedule's global reads to the schemas it queries", () => {
 		const materialized = revisionDefinitions("media-plugin", {
-			...mediaPlugin,
+			...declaredManifest,
 			scripts: [],
-			operations: [],
 		}).signalSchedules;
 		expect(materialized.map(({ slug }) => slug)).toEqual(signalSchedules.map(({ slug }) => slug));
 		for (const { slug, readSchemaSlugs } of materialized) {
@@ -149,9 +149,8 @@ describe("media signal schedules", () => {
 });
 
 const materialized = revisionDefinitions(mediaPluginId, {
-	...mediaPlugin,
+	...declaredManifest,
 	scripts: [],
-	operations: [],
 }).signalSchedules;
 
 const evaluate = (slug: string, user: MediaUser) =>

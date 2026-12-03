@@ -1,12 +1,10 @@
 import { expect } from "bun:test";
 
 import { EnrichmentState } from "@ryot-app/contract/modules/entities/schemas";
-import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import type { SandboxProviderId } from "@ryot-app/contract/schema/brands";
 import { EntityId, UserId } from "@ryot-app/contract/schema/brands";
 import { JsonValue } from "@ryot-app/contract/schema/json";
-import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
 import {
 	column,
 	defineRecipe,
@@ -89,24 +87,9 @@ class EnrichmentCatalogFixture extends Context.Service<
 const catalogLayer = Layer.unwrap(
 	Effect.gen(function* () {
 		const base = revisionPackage("enrichment-catalog", "one", "record");
-		const translationScript = {
-			...emptySandboxExecutionMetadata,
-			kind: "provider",
-			name: "Translate",
-			providerOperation: "translate",
-			slug: "enrichment-catalog.translate",
-			entry: "backend/translate.sandbox.ts",
+		const enriched = {
 			translationInputs: { record: ["name"] },
-			providerSlug: "enrichment-catalog-provider",
-		} satisfies PluginManifest["scripts"][number];
-		const relatedScript = {
-			...emptySandboxExecutionMetadata,
-			name: "Related",
-			kind: "provider",
-			providerOperation: "related",
-			slug: "enrichment-catalog.related",
-			entry: "backend/related.sandbox.ts",
-			providerSlug: "enrichment-catalog-provider",
+			providerOperations: ["details", "search", "related", "translate"],
 			relatedInputs: {
 				part: {
 					properties: [],
@@ -119,27 +102,22 @@ const catalogLayer = Layer.unwrap(
 					],
 				},
 			},
-		} satisfies PluginManifest["scripts"][number];
+		} as const;
 		const [providerDefinition] = base.manifest.providers;
 		const [recordSchema] = base.manifest.entitySchemas;
 		assert(providerDefinition && recordSchema);
 		const installed = yield* installRevisionPackage({
 			...base,
-			scripts: [
-				...base.scripts,
-				...[translationScript, relatedScript].map(({ entry, ...metadata }) => ({
-					entry,
-					metadata,
-					compiledFormat: 1,
-					slug: metadata.slug,
-					name: metadata.name,
-					contentHash: metadata.slug,
-					compiledCode: metadata.slug,
-				})),
-			],
+			scripts: base.scripts.map((script) =>
+				script.metadata.kind === "provider"
+					? { ...script, metadata: { ...script.metadata, ...enriched } }
+					: script,
+			),
 			manifest: {
 				...base.manifest,
-				scripts: [...base.manifest.scripts, translationScript, relatedScript],
+				scripts: base.manifest.scripts.map((script) =>
+					script.kind === "provider" ? { ...script, ...enriched } : script,
+				),
 				providers: [
 					{
 						...providerDefinition,

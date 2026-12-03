@@ -1669,8 +1669,8 @@ layer(
 									capabilities: [],
 									runtimeImports: [],
 									executableDependencies: [
-										{ kind: "script", slug: "activity.first" },
-										{ kind: "script", slug: "activity.second" },
+										{ kind: "operation", slug: "activity.first" },
+										{ kind: "operation", slug: "activity.second" },
 									],
 								},
 							}),

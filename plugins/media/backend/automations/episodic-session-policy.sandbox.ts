@@ -17,6 +17,7 @@ import {
 	type EpisodeParentResolution,
 	resolveEpisodeParentRecipe,
 } from "../contracts/episode-parent-recipe";
+import { eventTarget } from "./triggers";
 
 type AutomationHost = Pick<ScriptHost, "executeRyotql">;
 
@@ -85,9 +86,8 @@ const runItem = (input: AutomationPolicyInput, host: AutomationHost) => {
 };
 
 export default defineAutomationPolicy({
-	name: "Media Episodic Session Policy",
-	slug: "policy.media-episodic-session",
-	inputProjection: { event: { properties: [] } },
+	slug: "media.episodic-session",
+	name: "Assign episodic session",
 	run: ({ items, automation }: AutomationPolicyBatchInput, host) =>
 		Effect.forEach(items, ({ payload, itemIdentity }) =>
 			Effect.gen(function* () {
@@ -95,4 +95,27 @@ export default defineAutomationPolicy({
 				return { decision, itemIdentity };
 			}),
 		).pipe(Effect.map((decisions) => ({ items: decisions }))),
+	trigger: {
+		position: 200,
+		inputProjection: { event: { properties: [] } },
+		targets: [
+			"show:backlog",
+			"show:complete",
+			"show:dropped",
+			"show:on_hold",
+			"show-episode:progress",
+			"show-episode:complete",
+			"podcast:backlog",
+			"podcast:complete",
+			"podcast:dropped",
+			"podcast:on_hold",
+			"podcast-episode:progress",
+			"podcast-episode:complete",
+		].flatMap((slug) => {
+			const target = eventTarget(slug);
+			return slug.includes("-episode")
+				? [target, { ...target, operation: "update" as const }]
+				: [target];
+		}),
+	},
 });

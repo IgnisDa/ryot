@@ -2,31 +2,21 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import resolve, { manifest as resolveManifest } from "./resolve.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
+import provider from "./provider.sandbox";
 
 type OpenLibraryBookHost = Pick<ScriptHost, "httpCall">;
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const makeHost = (httpCall: OpenLibraryBookHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, { httpCall });
+	defineSandboxTestHost(provider.manifest, { httpCall });
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("book.openlibrary sandbox script", () => {
-	it("declares one script per operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-			[resolveManifest.slug, resolve.operation],
-		]).toEqual([
-			["book.openlibrary.search", "search"],
-			["book.openlibrary.details", "details"],
-			["book.openlibrary.resolve", "resolve"],
-		]);
-	});
 	it("maps search docs and drops docs missing a key or title", () => {
 		const host = makeHost((_method, url) => {
 			expect(new URL(url).host).toBe("openlibrary.org");
@@ -39,7 +29,12 @@ describe("book.openlibrary sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "work" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "work" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
 						{
@@ -78,7 +73,12 @@ describe("book.openlibrary sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "OL1W" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "OL1W" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("The Work");
 					expect(result.relatedEntityGroups).toEqual([
@@ -135,8 +135,18 @@ describe("book.openlibrary sandbox script", () => {
 		const missing = makeHost(() => Effect.fail({ message: "not found" }));
 		return Effect.runPromise(
 			Effect.all([
-				runSandboxTestScript(resolve, { value: "123", identifierType: "isbn" }, found, execution),
-				runSandboxTestScript(resolve, { value: "999", identifierType: "isbn" }, missing, execution),
+				runSandboxTestScript(
+					providerTestOperation("resolve", provider.operations.resolve),
+					{ value: "123", identifierType: "isbn" },
+					found,
+					execution,
+				),
+				runSandboxTestScript(
+					providerTestOperation("resolve", provider.operations.resolve),
+					{ value: "999", identifierType: "isbn" },
+					missing,
+					execution,
+				),
 			]).pipe(
 				Effect.map(([foundResult, missingResult]) => {
 					expect(foundResult).toEqual({ externalId: "OL1W" });

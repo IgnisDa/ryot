@@ -170,7 +170,7 @@ it.effect(
 					} else {
 						assert(request.kind === "child");
 						const slug = request.args.workflowSlug;
-						if (slug === "media-integration-collection") {
+						if (request.name.startsWith("collection:")) {
 							const input = yield* Schema.decodeUnknownEffect(MediaIntegrationCollectionInput)(
 								request.args.input,
 							);
@@ -252,7 +252,7 @@ it.effect(
 				sourcePayloadHandle: "settings",
 				command: mediaImportTestCommand("integration-1"),
 				plan: {
-					operation: "workflow.media-integration",
+					operation: "integration",
 					selection: { "integration-adapter": "integration.spotify" },
 				},
 			};

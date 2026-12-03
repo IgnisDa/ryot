@@ -33,7 +33,7 @@ const candidates = defineExecutableAlternatives({
 
 export default defineWorkflow({
 	name: "Media import resolution",
-	slug: "workflow.media-import-resolution",
+	slug: "media-import-resolution",
 	input: MediaImportResolutionWorkflowInput,
 	output: MediaImportResolutionWorkflowOutput,
 	run: (input, step) =>

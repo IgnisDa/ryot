@@ -6,21 +6,19 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 const entry = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 import { value } from "./helper";
 
-export const manifest = defineManifest({
-  kind: "provider",
-  name: "Built-in provider",
-	slug: "builtin.provider",
-});
-
 export default defineProvider({
-	manifest,
-	operation: "resolve",
-	run: () => Effect.succeed({ externalId: value }),
+	slug: "builtin.provider",
+	entitySchema: "record",
+	name: { key: "test.provider" },
+	information: { source: "Built-in" },
+	operations: {
+		details: () => Effect.die("unused"),
+		resolve: () => Effect.succeed({ externalId: value }),
+	},
 });
 `;
 
@@ -37,11 +35,12 @@ it.layer(compilerPlatformLayer)("compileBuiltInSandboxEntry", (test) => {
 				kind: "provider",
 				capabilities: [],
 				slug: "builtin.provider",
-				name: "Built-in provider",
+				name: "builtin.provider",
 				oauthConnectionFields: [],
 				executableDependencies: [],
 				requiredPluginConfigKeys: [],
 				optionalPluginConfigKeys: [],
+				providerOperations: ["details", "resolve"],
 				runtimeImports: ["@ryot-app/plugin-backend-sdk/effect", "effect"],
 			});
 			expect(result.compiled.javascript).toContain("resolved-id");

@@ -1,6 +1,5 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord, strictStruct } from "@ryot-app/plugin-backend-sdk/wire";
 
 import {
@@ -17,8 +16,6 @@ import {
 	titleCase,
 	toEntries,
 } from "../../../lib/vendors/pokeapi";
-
-export const manifest = defineManifest({ name: "PokeAPI", kind: "provider", slug: "move.pokeapi" });
 
 const searchOptionsSchema = strictStruct({
 	generation: Schema.optional(Schema.String),
@@ -89,93 +86,86 @@ const toSearchItem = (host: PokeApiHost, entry: PokeApiEntry) =>
 		}),
 	);
 
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			const options = yield* Schema.decodeEffect(searchOptionsSchema)(input.options ?? {});
-			const typeNames = options.typeNames ?? [];
-			const paths = [
-				options.generation === undefined
-					? null
-					: `generation/${encodeURIComponent(options.generation)}`,
-				options.damageClass === undefined
-					? null
-					: `move-damage-class/${encodeURIComponent(options.damageClass)}`,
-			].flatMap((path) => (path === null ? [] : [path]));
-			const typed =
-				typeNames.length === 0
-					? []
-					: [
-							unionEntries(
-								yield* Effect.forEach(
-									typeNames,
-									(typeName) => loadMovesAt(host, `type/${encodeURIComponent(typeName)}`),
-									{ concurrency: 3 },
-								),
+export const search = defineProviderOperation("search", (input, host) =>
+	Effect.gen(function* () {
+		const options = yield* Schema.decodeEffect(searchOptionsSchema)(input.options ?? {});
+		const typeNames = options.typeNames ?? [];
+		const paths = [
+			options.generation === undefined
+				? null
+				: `generation/${encodeURIComponent(options.generation)}`,
+			options.damageClass === undefined
+				? null
+				: `move-damage-class/${encodeURIComponent(options.damageClass)}`,
+		].flatMap((path) => (path === null ? [] : [path]));
+		const typed =
+			typeNames.length === 0
+				? []
+				: [
+						unionEntries(
+							yield* Effect.forEach(
+								typeNames,
+								(typeName) => loadMovesAt(host, `type/${encodeURIComponent(typeName)}`),
+								{ concurrency: 3 },
 							),
-						];
-			const filtered = [
-				...typed,
-				...(yield* Effect.forEach(paths, (path) => loadMovesAt(host, path), { concurrency: 2 })),
-			];
-			const candidates =
-				filtered.length === 0 ? yield* loadIndexEntries(host) : intersectEntries(filtered);
-			const query = input.query.trim().toLowerCase();
-			const matches = candidates
-				.filter((entry) => query.length === 0 || entry.name.includes(query))
-				.sort((left, right) => left.id - right.id);
-			const offset = (input.page - 1) * input.pageSize;
-			const pageEntries = matches.slice(offset, offset + input.pageSize);
-			const items = yield* Effect.forEach(pageEntries, (entry) => toSearchItem(host, entry), {
-				concurrency: 5,
-			});
-			return {
-				items,
-				details: {
-					totalItems: matches.length,
-					nextPage: offset + pageEntries.length < matches.length ? input.page + 1 : null,
-				},
-			};
-		}),
-});
+						),
+					];
+		const filtered = [
+			...typed,
+			...(yield* Effect.forEach(paths, (path) => loadMovesAt(host, path), { concurrency: 2 })),
+		];
+		const candidates =
+			filtered.length === 0 ? yield* loadIndexEntries(host) : intersectEntries(filtered);
+		const query = input.query.trim().toLowerCase();
+		const matches = candidates
+			.filter((entry) => query.length === 0 || entry.name.includes(query))
+			.sort((left, right) => left.id - right.id);
+		const offset = (input.page - 1) * input.pageSize;
+		const pageEntries = matches.slice(offset, offset + input.pageSize);
+		const items = yield* Effect.forEach(pageEntries, (entry) => toSearchItem(host, entry), {
+			concurrency: 5,
+		});
+		return {
+			items,
+			details: {
+				totalItems: matches.length,
+				nextPage: offset + pageEntries.length < matches.length ? input.page + 1 : null,
+			},
+		};
+	}),
+);
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) => {
-		if (!/^\d+$/.test(input.externalId)) {
-			return Effect.fail(
-				new PokeApiError({ message: "externalId must be a numeric PokeAPI move ID (e.g. '85')" }),
-			);
-		}
-		return loadMove(host, input.externalId).pipe(
-			Effect.flatMap((move) => {
-				const name = stringValue(move["name"]);
-				if (!name) {
-					return Effect.fail(new PokeApiError({ message: "PokeAPI move payload is missing name" }));
-				}
-				const target = namedValue(move["target"]);
-				const typeName = namedValue(move["type"]);
-				const generation = namedValue(move["generation"]);
-				const damageClass = namedValue(move["damage_class"]);
-				return Effect.succeed({
-					name: titleCase(name),
-					properties: {
-						effect: englishEffect(move),
-						pp: integerValue(move["pp"]),
-						power: integerValue(move["power"]),
-						accuracy: integerValue(move["accuracy"]),
-						priority: integerValue(move["priority"]),
-						sourceUrl: `${API_BASE_URL}/move/${name}`,
-						target: target === null ? null : titleCase(target),
-						type: typeName === null ? null : titleCase(typeName),
-						generation: generation === null ? null : titleCase(generation),
-						damageClass: damageClass === null ? null : titleCase(damageClass),
-					},
-				});
-			}),
+export const details = defineProviderOperation("details", (input, host) => {
+	if (!/^\d+$/.test(input.externalId)) {
+		return Effect.fail(
+			new PokeApiError({ message: "externalId must be a numeric PokeAPI move ID (e.g. '85')" }),
 		);
-	},
+	}
+	return loadMove(host, input.externalId).pipe(
+		Effect.flatMap((move) => {
+			const name = stringValue(move["name"]);
+			if (!name) {
+				return Effect.fail(new PokeApiError({ message: "PokeAPI move payload is missing name" }));
+			}
+			const target = namedValue(move["target"]);
+			const typeName = namedValue(move["type"]);
+			const generation = namedValue(move["generation"]);
+			const damageClass = namedValue(move["damage_class"]);
+			return Effect.succeed({
+				name: titleCase(name),
+				properties: {
+					effect: englishEffect(move),
+					pp: integerValue(move["pp"]),
+					power: integerValue(move["power"]),
+					accuracy: integerValue(move["accuracy"]),
+					priority: integerValue(move["priority"]),
+					sourceUrl: `${API_BASE_URL}/move/${name}`,
+					target: target === null ? null : titleCase(target),
+					type: typeName === null ? null : titleCase(typeName),
+					generation: generation === null ? null : titleCase(generation),
+					damageClass: damageClass === null ? null : titleCase(damageClass),
+				},
+			});
+		}),
+	);
 });

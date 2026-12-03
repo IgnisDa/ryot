@@ -1,5 +1,4 @@
 import type {
-	AuthoredPluginManifest,
 	PluginClientEntry,
 	PluginManifest,
 } from "@ryot-app/contract/modules/plugins/manifest";
@@ -22,7 +21,7 @@ export class PluginSourceError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("PluginSourceError", { message: Schema.String }) {}
 
-export const withCatalogs = <Source extends { readonly manifest: AuthoredPluginManifest }>(
+export const withCatalogs = <Source extends { readonly manifest: PluginManifest }>(
 	source: Source,
 ) => ({ ...source, catalogs: manifestCatalogs(source.manifest) });
 

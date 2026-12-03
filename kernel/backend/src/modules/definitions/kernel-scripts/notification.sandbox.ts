@@ -10,8 +10,15 @@ const MessageProperty = Schema.Unknown.pipe(Schema.refine(isMessage));
 export default defineAutomation({
 	name: "Signal Notification",
 	slug: "automation.notification",
-	inputProjection: {
-		signal: { properties: ["providerName", "message", "entityId", "dueAt", "timezone"] },
+	trigger: {
+		inputProjection: {
+			signal: { properties: ["providerName", "message", "entityId", "dueAt", "timezone"] },
+		},
+		targets: ["integration.disabled", "reminder.due"].map((signalSchemaSlug) => ({
+			signalSchemaSlug,
+			operation: "emit" as const,
+			resource: "signal" as const,
+		})),
 	},
 	run: notifySignals({
 		"integration.disabled": {

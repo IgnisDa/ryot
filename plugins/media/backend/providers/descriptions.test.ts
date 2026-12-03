@@ -2,7 +2,11 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
 import { details as anilistAnimeDetails } from "./anime/anilist/shared";
 import { details as hardcoverGroupDetails } from "./book-group/hardcover/shared";
@@ -22,6 +26,7 @@ import { details as openlibraryPersonDetails } from "./person/openlibrary/shared
 import { translate as tmdbPersonTranslate } from "./person/tmdb/shared";
 import { translate as tvdbPersonTranslate } from "./person/tvdb/shared";
 import { details as vndbPersonDetails } from "./person/vndb/shared";
+import showTmdb from "./show/tmdb/provider.sandbox";
 import { details as tmdbShowDetails, translate as tmdbShowTranslate } from "./show/tmdb/shared";
 import { details as tvdbShowDetails, translate as tvdbShowTranslate } from "./show/tvdb/shared";
 
@@ -29,7 +34,7 @@ const execution = { metadata: {}, sandboxScriptId: "script_test" };
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const makeHost = (httpCall: ScriptHost["httpCall"]) =>
-	defineSandboxTestHost(tmdbShowTranslate.manifest, {
+	defineSandboxTestHost(showTmdb.manifest, {
 		httpCall,
 		setCachedValue: () => Effect.succeed(null),
 		getCachedValue: () => Effect.succeed("Bearer token"),
@@ -68,7 +73,7 @@ describe("plain provider descriptions", () => {
 		);
 		return Effect.runPromise(
 			runSandboxTestScript(
-				provider,
+				providerTestOperation("translate", provider),
 				{
 					externalId: "1",
 					entitySchemaSlug,
@@ -101,7 +106,7 @@ describe("plain provider descriptions", () => {
 		);
 		return Effect.runPromise(
 			runSandboxTestScript(
-				provider,
+				providerTestOperation("translate", provider),
 				{
 					externalId: "1",
 					entitySchemaSlug,
@@ -137,7 +142,12 @@ describe("plain provider descriptions", () => {
 			return httpSuccess({});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(tmdbShowDetails, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", tmdbShowDetails),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({ description: "\\*Show\\*" });
 					expect(result.childEntities).toMatchObject([
@@ -173,7 +183,12 @@ describe("plain provider descriptions", () => {
 			return httpSuccess({ data: [] });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(tvdbShowDetails, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", tvdbShowDetails),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({ description: "\\*Show\\*" });
 					expect(result.childEntities).toMatchObject([
@@ -186,8 +201,9 @@ describe("plain provider descriptions", () => {
 });
 
 describe("rich provider descriptions", () => {
-	for (const [provider, payload] of [
+	for (const [label, provider, payload] of [
 		[
+			"hardcoverBookDetails",
 			hardcoverBookDetails,
 			{
 				data: {
@@ -196,6 +212,7 @@ describe("rich provider descriptions", () => {
 			},
 		],
 		[
+			"hardcoverGroupDetails",
 			hardcoverGroupDetails,
 			{
 				data: {
@@ -204,28 +221,34 @@ describe("rich provider descriptions", () => {
 			},
 		],
 		[
+			"hardcoverPersonDetails",
 			hardcoverPersonDetails,
 			{
 				data: { authors_by_pk: { name: "Author", bio: "<p><strong>Story</strong></p>\n\n*More*" } },
 			},
 		],
 		[
+			"openlibraryBookDetails",
 			openlibraryBookDetails,
 			{ title: "Book", description: { value: "<p><strong>Story</strong></p>\n\n*More*" } },
 		],
 		[
+			"openlibraryPersonDetails",
 			openlibraryPersonDetails,
 			{ name: "Author", bio: { value: "<p><strong>Story</strong></p>\n\n*More*" } },
 		],
 		[
+			"mangaUpdatesDetails",
 			mangaUpdatesDetails,
 			{ title: "Manga", description: "<p><strong>Story</strong></p>\n\n*More*" },
 		],
 		[
+			"metronDetails",
 			metronDetails,
 			{ number: "1", series: { name: "Comic" }, desc: "<p><strong>Story</strong></p>\n\n*More*" },
 		],
 		[
+			"spotifyGroupDetails",
 			spotifyGroupDetails,
 			{
 				artists: [],
@@ -235,10 +258,15 @@ describe("rich provider descriptions", () => {
 			},
 		],
 	] as const) {
-		it(`${provider.manifest.slug} normalizes mixed description prose`, () => {
+		it(`${label} normalizes mixed description prose`, () => {
 			const host = makeHost(() => httpSuccess(payload));
 			return Effect.runPromise(
-				runSandboxTestScript(provider, { externalId: "1" }, host, execution).pipe(
+				runSandboxTestScript(
+					providerTestOperation("details", provider),
+					{ externalId: "1" },
+					host,
+					execution,
+				).pipe(
 					Effect.map((result) => {
 						expect(result.properties).toMatchObject({ description: "**Story**\n\n*More*" });
 					}),
@@ -247,8 +275,9 @@ describe("rich provider descriptions", () => {
 		});
 	}
 
-	for (const [provider, payload] of [
+	for (const [label, provider, payload] of [
 		[
+			"anilistAnimeDetails",
 			anilistAnimeDetails,
 			{
 				data: {
@@ -264,6 +293,7 @@ describe("rich provider descriptions", () => {
 			},
 		],
 		[
+			"anilistMangaDetails",
 			anilistMangaDetails,
 			{
 				data: {
@@ -277,6 +307,7 @@ describe("rich provider descriptions", () => {
 			},
 		],
 		[
+			"anilistPersonDetails",
 			anilistPersonDetails,
 			{
 				data: {
@@ -291,13 +322,18 @@ describe("rich provider descriptions", () => {
 			},
 		],
 	] as const) {
-		it(`${provider.manifest.slug} requests HTML and preserves formatted spoilers`, () => {
+		it(`${label} requests HTML and preserves formatted spoilers`, () => {
 			const host = makeHost((_method, _url, options) => {
 				expect(options?.body).toContain("description(asHtml: true)");
 				return httpSuccess(payload);
 			});
 			return Effect.runPromise(
-				runSandboxTestScript(provider, { externalId: "1" }, host, execution).pipe(
+				runSandboxTestScript(
+					providerTestOperation("details", provider),
+					{ externalId: "1" },
+					host,
+					execution,
+				).pipe(
 					Effect.map((result) => {
 						expect(result.properties).toMatchObject({
 							description:
@@ -316,7 +352,12 @@ describe("rich provider descriptions", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(vndbPersonDetails, { externalId: "p1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", vndbPersonDetails),
+				{ externalId: "p1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({
 						description: "**Biography** :spoiler[hidden]",

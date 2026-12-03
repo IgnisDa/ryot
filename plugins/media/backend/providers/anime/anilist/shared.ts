@@ -1,7 +1,6 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
 import {
-	defineProvider,
+	defineProviderOperation,
 	type ProviderDetailsRelatedEntity,
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
@@ -26,17 +25,9 @@ import {
 	translateAnilistMedia,
 } from "../../../lib/vendors/anilist";
 
-export const manifest = defineManifest({
-	name: "Anilist",
-	kind: "provider",
-	slug: "anime.anilist",
-});
-
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) => searchAnilistMedia(host, input, { type: "ANIME", label: "anime" }),
-});
+export const search = defineProviderOperation("search", (input, host) =>
+	searchAnilistMedia(host, input, { type: "ANIME", label: "anime" }),
+);
 
 const MEDIA_DETAILS_QUERY = `
 query MediaDetailsQuery($id: Int!) {
@@ -148,94 +139,83 @@ const collectStudios = (studios: unknown) => {
 	return entities;
 };
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) => {
-		const titleLanguage = bcp47ToAnilistMode("en") ?? "english";
-		return Effect.gen(function* () {
-			const mediaId = yield* Effect.try({
-				catch: toMediaSandboxError,
-				try: () => parseAnilistId(input.externalId, "media"),
-			});
-			const data = yield* anilistGraphql(host, "anime details", MEDIA_DETAILS_QUERY, {
+export const details = defineProviderOperation("details", (input, host) => {
+	const titleLanguage = bcp47ToAnilistMode("en") ?? "english";
+	return Effect.gen(function* () {
+		const mediaId = yield* Effect.try({
+			catch: toMediaSandboxError,
+			try: () => parseAnilistId(input.externalId, "media"),
+		});
+		const data = yield* anilistGraphql(host, "anime details", MEDIA_DETAILS_QUERY, { id: mediaId });
+		const media = yield* Effect.try({
+			catch: toMediaSandboxError,
+			try: () => requireAnilistMedia(data, "ANIME"),
+		});
+		const idValue = numberValue(media["id"]);
+		const payloadIdentifier = idValue === null ? input.externalId : String(Math.trunc(idValue));
+		const title = pickAnilistTitle(media["title"], titleLanguage);
+		if (!title) {
+			return yield* Effect.fail({ message: "Anilist anime payload is missing title" });
+		}
+		const episodesValue = numberValue(media["episodes"]);
+		const statusValue = stringValue(media["status"]);
+		const genres = yield* Effect.try({
+			catch: toMediaSandboxError,
+			try: () => collectGenres(media["genres"]),
+		});
+		const studios = yield* Effect.try({
+			catch: toMediaSandboxError,
+			try: () => collectStudios(media["studios"]),
+		});
+		let airing = anilistConnection(media["airingSchedule"], "nodes");
+		const airingNodes = [...airing.items];
+		for (let page = 2; airing.hasNextPage; page += 1) {
+			if (page > 40) {
+				return yield* new MediaSandboxError({
+					message: "AniList airing schedule exceeds the request budget",
+				});
+			}
+			const scheduleData = yield* anilistGraphql(host, "airing schedule", AIRING_SCHEDULE_QUERY, {
+				page,
 				id: mediaId,
 			});
-			const media = yield* Effect.try({
-				catch: toMediaSandboxError,
-				try: () => requireAnilistMedia(data, "ANIME"),
-			});
-			const idValue = numberValue(media["id"]);
-			const payloadIdentifier = idValue === null ? input.externalId : String(Math.trunc(idValue));
-			const title = pickAnilistTitle(media["title"], titleLanguage);
-			if (!title) {
-				return yield* Effect.fail({ message: "Anilist anime payload is missing title" });
-			}
-			const episodesValue = numberValue(media["episodes"]);
-			const statusValue = stringValue(media["status"]);
-			const genres = yield* Effect.try({
-				catch: toMediaSandboxError,
-				try: () => collectGenres(media["genres"]),
-			});
-			const studios = yield* Effect.try({
-				catch: toMediaSandboxError,
-				try: () => collectStudios(media["studios"]),
-			});
-			let airing = anilistConnection(media["airingSchedule"], "nodes");
-			const airingNodes = [...airing.items];
-			for (let page = 2; airing.hasNextPage; page += 1) {
-				if (page > 40) {
-					return yield* new MediaSandboxError({
-						message: "AniList airing schedule exceeds the request budget",
-					});
-				}
-				const scheduleData = yield* anilistGraphql(host, "airing schedule", AIRING_SCHEDULE_QUERY, {
-					page,
-					id: mediaId,
-				});
-				airing = anilistConnection(asRecord(scheduleData?.["Media"])?.["airingSchedule"], "nodes");
-				airingNodes.push(...airing.items);
-			}
-			return {
-				name: title,
-				relatedEntityGroups: [
-					{
-						entities: studios,
-						direction: "incoming" as const,
-						synchronization: "authoritative" as const,
-						coverage: { status: "complete" as const },
-						relationshipSchemaSlug: "company-to-anime",
-					},
-					{
-						direction: "outgoing" as const,
-						synchronization: "authoritative" as const,
-						coverage: { status: "complete" as const },
-						relationshipSchemaSlug: "media-suggestion",
-						entities: collectSuggestions(media["recommendations"], titleLanguage),
-					},
-					...mediaGenreGroups("anime", genres),
-				],
-				properties: {
-					publishYear: parsePublishYear(media["startDate"]),
-					providerRating: numberValue(media["averageScore"]),
-					productionStatus: statusValue ? toTitleCase(statusValue) : null,
-					images: collectImages(media["coverImage"], media["bannerImage"]),
-					isNsfw: typeof media["isAdult"] === "boolean" ? media["isAdult"] : null,
-					episodes: episodesValue === null ? null : Math.max(0, Math.trunc(episodesValue)),
-					sourceUrl: `https://anilist.co/anime/${payloadIdentifier}/${encodeURIComponent(title)}`,
-					airingSchedule: parseAiringSchedule({ nodes: airingNodes }, media["nextAiringEpisode"]),
-					description: yield* normalizeAnilistDescription(
-						media["description"],
-						"https://anilist.co",
-					),
+			airing = anilistConnection(asRecord(scheduleData?.["Media"])?.["airingSchedule"], "nodes");
+			airingNodes.push(...airing.items);
+		}
+		return {
+			name: title,
+			relatedEntityGroups: [
+				{
+					entities: studios,
+					direction: "incoming" as const,
+					synchronization: "authoritative" as const,
+					coverage: { status: "complete" as const },
+					relationshipSchemaSlug: "company-to-anime",
 				},
-			};
-		});
-	},
+				{
+					direction: "outgoing" as const,
+					synchronization: "authoritative" as const,
+					coverage: { status: "complete" as const },
+					relationshipSchemaSlug: "media-suggestion",
+					entities: collectSuggestions(media["recommendations"], titleLanguage),
+				},
+				...mediaGenreGroups("anime", genres),
+			],
+			properties: {
+				publishYear: parsePublishYear(media["startDate"]),
+				providerRating: numberValue(media["averageScore"]),
+				productionStatus: statusValue ? toTitleCase(statusValue) : null,
+				images: collectImages(media["coverImage"], media["bannerImage"]),
+				isNsfw: typeof media["isAdult"] === "boolean" ? media["isAdult"] : null,
+				episodes: episodesValue === null ? null : Math.max(0, Math.trunc(episodesValue)),
+				sourceUrl: `https://anilist.co/anime/${payloadIdentifier}/${encodeURIComponent(title)}`,
+				airingSchedule: parseAiringSchedule({ nodes: airingNodes }, media["nextAiringEpisode"]),
+				description: yield* normalizeAnilistDescription(media["description"], "https://anilist.co"),
+			},
+		};
+	});
 });
 
-export const translate = defineProvider({
-	manifest,
-	operation: "translate",
-	run: (input, host) => translateAnilistMedia(host, input, { type: "ANIME", label: "anime" }),
-});
+export const translate = defineProviderOperation("translate", (input, host) =>
+	translateAnilistMedia(host, input, { type: "ANIME", label: "anime" }),
+);

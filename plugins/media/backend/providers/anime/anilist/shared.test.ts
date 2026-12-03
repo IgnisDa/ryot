@@ -2,18 +2,19 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
-import translate, { manifest as translateManifest } from "./translate.sandbox";
+import provider from "./provider.sandbox";
 
 type AnilistAnimeHost = Pick<ScriptHost, "httpCall" | "getUserSettings">;
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const makeHost = (httpCall: AnilistAnimeHost["httpCall"], allowNsfw = false) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getUserSettings: () => Effect.succeed({ allowNsfw }),
 	});
@@ -49,7 +50,12 @@ describe("anime.anilist sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(bodies).toHaveLength(3);
 					expect(bodies[0]).toContain("recommendations(page: 1, perPage: 25, sort: RATING_DESC)");
@@ -69,17 +75,6 @@ describe("anime.anilist sandbox script", () => {
 				}),
 			),
 		);
-	});
-	it("declares one script per operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-			[translateManifest.slug, translate.operation],
-		]).toEqual([
-			["anime.anilist.search", "search"],
-			["anime.anilist.details", "details"],
-			["anime.anilist.translate", "translate"],
-		]);
 	});
 	it("keeps recommendations as related entities", () => {
 		const host = makeHost(() =>
@@ -110,7 +105,12 @@ describe("anime.anilist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups).toEqual([
 						{
@@ -163,7 +163,14 @@ describe("anime.anilist sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			Effect.flip(runSandboxTestScript(details, { externalId: "1" }, host, execution)).pipe(
+			Effect.flip(
+				runSandboxTestScript(
+					providerTestOperation("details", provider.operations.details),
+					{ externalId: "1" },
+					host,
+					execution,
+				),
+			).pipe(
 				Effect.map((error) =>
 					expect(error).toMatchObject({ message: "AniList studio identity is malformed" }),
 				),
@@ -209,7 +216,12 @@ describe("anime.anilist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups?.[0]?.entities).toEqual([
 						{
@@ -265,7 +277,7 @@ describe("anime.anilist sandbox script", () => {
 		};
 		return Effect.runPromise(
 			runSandboxTestScript(
-				search,
+				providerTestOperation("search", provider.operations.search),
 				{ page: 2, pageSize: 20, query: "hero" },
 				makeHost((_method, url, options) => {
 					expect(new URL(url).host).toBe("graphql.anilist.co");
@@ -276,7 +288,7 @@ describe("anime.anilist sandbox script", () => {
 				Effect.flatMap((result) => {
 					expect(result.details).toEqual({ nextPage: 3, totalItems: 41 });
 					return runSandboxTestScript(
-						search,
+						providerTestOperation("search", provider.operations.search),
 						{ page: 3, pageSize: 20, query: "hero" },
 						makeHost((_method, url, options) => {
 							expect(new URL(url).host).toBe("graphql.anilist.co");
@@ -323,7 +335,12 @@ describe("anime.anilist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "pick" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "pick" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
 						{
@@ -352,7 +369,7 @@ describe("anime.anilist sandbox script", () => {
 		);
 		return Effect.runPromise(
 			runSandboxTestScript(
-				translate,
+				providerTestOperation("translate", provider.operations.translate),
 				{
 					name: "Anime",
 					properties: {},
@@ -366,7 +383,7 @@ describe("anime.anilist sandbox script", () => {
 				Effect.flatMap((result) => {
 					expect(result).toEqual({ name: "Romaji" });
 					return runSandboxTestScript(
-						translate,
+						providerTestOperation("translate", provider.operations.translate),
 						{
 							name: "Anime",
 							language: "fr",
@@ -388,7 +405,14 @@ describe("anime.anilist sandbox script", () => {
 	it("rejects non-numeric external ids", () => {
 		const host = makeHost(() => httpSuccess({ data: {} }));
 		return expect(
-			Effect.runPromise(runSandboxTestScript(details, { externalId: "abc" }, host, execution)),
+			Effect.runPromise(
+				runSandboxTestScript(
+					providerTestOperation("details", provider.operations.details),
+					{ externalId: "abc" },
+					host,
+					execution,
+				),
+			),
 		).rejects.toThrow("externalId must be a numeric Anilist media id");
 	});
 });

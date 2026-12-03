@@ -35,7 +35,7 @@ const ITEM_CONCURRENCY = 4;
 
 export default defineWorkflow({
 	name: "Media import population",
-	slug: "workflow.media-import-population",
+	slug: "media-import-population",
 	input: MediaImportPopulationWorkflowInput,
 	output: MediaImportPopulationWorkflowOutput,
 	run: (input, step) =>

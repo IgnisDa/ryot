@@ -2,17 +2,20 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
 import { mediaFailureMessage } from "../../../lib/error-message";
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
+import provider from "./provider.sandbox";
 
 type VndbHost = Pick<ScriptHost, "httpCall">;
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-const makeHost = (httpCall: VndbHost["httpCall"]) => defineSandboxTestHost(manifest, { httpCall });
+const makeHost = (httpCall: VndbHost["httpCall"]) =>
+	defineSandboxTestHost(provider.manifest, { httpCall });
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("visual-novel.vndb sandbox script", () => {
 	it("keeps VNDB spoilers concealed and resolves BBCode links", () => {
@@ -29,7 +32,12 @@ describe("visual-novel.vndb sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "v17" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "v17" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({
 						description: "**Story** :spoiler[hidden *ending*] [related](https://vndb.org/v4)",
@@ -37,15 +45,6 @@ describe("visual-novel.vndb sandbox script", () => {
 				}),
 			),
 		);
-	});
-	it("declares a script for each operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-		]).toEqual([
-			["visual-novel.vndb.search", "search"],
-			["visual-novel.vndb.details", "details"],
-		]);
 	});
 	it("maps VN search hits and drops entries missing an id or title", () => {
 		const host = makeHost((_method, url) => {
@@ -69,7 +68,12 @@ describe("visual-novel.vndb sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "ever" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "ever" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
 						{ title: "Ever17", metadata: [2002], externalId: "v17", imageUrl: "https://i/17.jpg" },
@@ -110,7 +114,12 @@ describe("visual-novel.vndb sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "v17" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "v17" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Ever17");
 					expect(result.relatedEntityGroups).toEqual([
@@ -165,7 +174,12 @@ describe("visual-novel.vndb sandbox script", () => {
 	it("rejects an externalId that is not a VNDB VN id", () => {
 		const host = makeHost(() => httpSuccess({ results: [] }));
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "p1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "p1" },
+				host,
+				execution,
+			).pipe(
 				Effect.flip,
 				Effect.map((error) =>
 					expect(mediaFailureMessage(error)).toContain("externalId must be a VNDB VN ID"),

@@ -28,6 +28,7 @@ import {
 	type FitnessStageResult,
 } from "./schemas";
 import { FitnessSettingsInput, FitnessSettingsOutput } from "./settings";
+import { fitnessImportSources } from "./sources";
 
 export class FitnessWorkflowError extends Schema.TaggedError<
 	FitnessWorkflowError,
@@ -69,9 +70,10 @@ const checkpointSchema = Schema.Struct({
 	phase: Schema.Literals(["collection", "normalization", "application"]),
 });
 export default defineWorkflow({
+	slug: "import",
 	name: "Fitness import",
-	slug: "workflow.import",
 	checkpoint: checkpointSchema,
+	importSources: fitnessImportSources,
 	input: genericImportWorkflowInputSchema,
 	output: genericImportWorkflowResultSchema,
 	run: (input, step, checkpoint) =>

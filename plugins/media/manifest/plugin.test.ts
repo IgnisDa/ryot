@@ -7,7 +7,6 @@ import {
 } from "@ryot-app/contract/modules/plugins/manifest";
 import { AuthoredEntityBrowserAddAction } from "@ryot-app/contract/modules/saved-views/schemas";
 import { declareFolds } from "@ryot-app/definitions/plugin-folds";
-import { providerOperationContracts } from "@ryot-app/plugin-backend-sdk/provider";
 import { assert } from "@ryot-app/testing/assert";
 import { anyOf, arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
@@ -16,9 +15,8 @@ import { it, layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Schema } from "effect";
 
 import mediaHistoryFold from "../backend/media-fold.sandbox";
-import { manifest as googleBooksSearchManifest } from "../backend/providers/book/google-books/search.sandbox";
-import { manifest as igdbSearchOptionsManifest } from "../backend/providers/video-game/igdb/search-options.sandbox";
-import { manifest as igdbSearchManifest } from "../backend/providers/video-game/igdb/search.sandbox";
+import googleBooksProvider from "../backend/providers/book/google-books/provider.sandbox";
+import igdbProvider from "../backend/providers/video-game/igdb/provider.sandbox";
 import monitoringTargetsDefinition from "../backend/workflows/media-monitoring-targets.sandbox";
 import { consumptionRollup } from "../shared/consumption-rollup";
 import {
@@ -34,6 +32,7 @@ import {
 } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
 import { consumedOnSettingKeys, platformSettingKeys } from "../shared/remembered-lists";
+import { declaredManifest } from "../tests/declared-manifest";
 import { mediaPlugin } from "./plugin";
 import { mediaSavedViews } from "./saved-views";
 
@@ -48,28 +47,28 @@ layer(BunFileSystem.layer)((test) => {
 				const entries = yield* fs.glob("backend/providers/**/*.sandbox.ts", {
 					root: process.cwd(),
 				});
-				const operationsByProvider = new Map<string, string[]>();
+				const filesByProvider = new Map<string, string[]>();
 				for (const entry of entries) {
 					const segments = entry.slice("backend/providers/".length).split("/");
 					const file = segments.at(-1);
 					assert(file && segments.length > 1);
 					const providerSlug = segments.slice(0, -1).join(".");
-					operationsByProvider.set(providerSlug, [
-						...(operationsByProvider.get(providerSlug) ?? []),
+					filesByProvider.set(providerSlug, [
+						...(filesByProvider.get(providerSlug) ?? []),
 						file.replace(".sandbox.ts", ""),
 					]);
 				}
 
-				expect(sortBy([...operationsByProvider.keys()])).toEqual(
-					sortBy(mediaPlugin.providers.map(({ slug }) => slug)),
+				expect(sortBy([...filesByProvider.keys()])).toEqual(
+					sortBy(declaredManifest.providers.map(({ slug }) => slug)),
 				);
 				const associatedScripts: string[] = [];
-				for (const provider of mediaPlugin.providers) {
-					const files = operationsByProvider.get(provider.slug) ?? [];
-					expect(files).toContain("details");
+				for (const provider of declaredManifest.providers) {
+					const files = filesByProvider.get(provider.slug) ?? [];
+					expect(files).toContain("provider");
 					associatedScripts.push(
 						...files
-							.filter((file) => !Object.hasOwn(providerOperationContracts, file))
+							.filter((file) => file !== "provider")
 							.map((file) => `${provider.slug}.${file}`),
 					);
 				}
@@ -640,8 +639,8 @@ it.effect(
 			expect(mediaPlugin.httpRateLimits.flatMap(({ origins }) => origins)).not.toContain(
 				"https://coverartarchive.org",
 			);
-			expect(mediaPlugin.providers).toHaveLength(52);
-			expect(mediaPlugin.integrationProviders).toHaveLength(16);
+			expect(declaredManifest.providers).toHaveLength(52);
+			expect(declaredManifest.integrationProviders).toHaveLength(16);
 			expect(mediaPlugin.oauthProviders).toEqual([
 				{
 					scopes: [],
@@ -667,46 +666,46 @@ it.effect(
 					authorizeUrl: "https://accounts.spotify.com/authorize",
 				},
 			]);
-			expect(mediaPlugin.integrationProviders.find(({ slug }) => slug === "anilist")).toMatchObject(
-				{
-					lot: "yank",
-					entitlement: "pro",
-					scriptSlug: "workflow.media-integration",
-					plan: { selections: { "integration-adapter": { value: "integration.anilist" } } },
-					settingsSchema: {
-						fields: {
-							syncAnime: { type: "boolean", defaultValue: true },
-							syncManga: { type: "boolean", defaultValue: true },
-							account: {
-								type: "string",
-								validation: { required: true },
-								format: { provider: "anilist", kind: "oauth-connection" },
-							},
+			expect(
+				declaredManifest.integrationProviders.find(({ slug }) => slug === "anilist"),
+			).toMatchObject({
+				lot: "yank",
+				entitlement: "pro",
+				scriptSlug: "integration",
+				plan: { selections: { "integration-adapter": { value: "integration.anilist" } } },
+				settingsSchema: {
+					fields: {
+						syncAnime: { type: "boolean", defaultValue: true },
+						syncManga: { type: "boolean", defaultValue: true },
+						account: {
+							type: "string",
+							validation: { required: true },
+							format: { provider: "anilist", kind: "oauth-connection" },
 						},
 					},
 				},
-			);
-			expect(mediaPlugin.integrationProviders.find(({ slug }) => slug === "spotify")).toMatchObject(
-				{
-					lot: "yank",
-					entitlement: "pro",
-					scriptSlug: "workflow.media-integration",
-					plan: { selections: { "integration-adapter": { value: "integration.spotify" } } },
-					settingsSchema: {
-						fields: {
-							account: {
-								type: "string",
-								validation: { required: true },
-								format: { provider: "spotify", kind: "oauth-connection" },
-							},
+			});
+			expect(
+				declaredManifest.integrationProviders.find(({ slug }) => slug === "spotify"),
+			).toMatchObject({
+				lot: "yank",
+				entitlement: "pro",
+				scriptSlug: "integration",
+				plan: { selections: { "integration-adapter": { value: "integration.spotify" } } },
+				settingsSchema: {
+					fields: {
+						account: {
+							type: "string",
+							validation: { required: true },
+							format: { provider: "spotify", kind: "oauth-connection" },
 						},
 					},
 				},
-			);
-			expect(googleBooksSearchManifest).toMatchObject({
+			});
+			expect(googleBooksProvider.manifest).toMatchObject({
 				searchOptionsSchema: { unknownKeys: "strict" },
 			});
-			expect(igdbSearchManifest).toMatchObject({
+			expect(igdbProvider.manifest).toMatchObject({
 				searchOptionsSchema: {
 					unknownKeys: "strict",
 					fields: {
@@ -722,10 +721,7 @@ it.effect(
 					},
 				},
 			});
-			expect(igdbSearchOptionsManifest).toMatchObject({
-				kind: "provider",
-				slug: "video-game.igdb.search-options",
-			});
+			expect(igdbProvider.manifest.providerOperations).toContain("search-options");
 			expect(mediaPlugin.userBootstrap).toEqual([
 				{
 					slug: "initialize-workspace",
@@ -733,7 +729,7 @@ it.effect(
 					entities: [{ properties: {}, name: "Media Library", entitySchemaSlug: "media-library" }],
 				},
 			]);
-			expect(mediaPlugin.importSources.map(({ slug }) => slug)).toEqual([
+			expect(declaredManifest.importSources.map(({ slug }) => slug)).toEqual([
 				"spotify",
 				"netflix",
 				"goodreads",
@@ -757,23 +753,23 @@ it.effect(
 				{
 					slug: "media-monitoring",
 					schedule: { tier: "infrequent" },
-					scriptSlug: "workflow.media-monitoring-sweep",
+					scriptSlug: "media-monitoring-sweep",
 					description: "Refresh monitored provider-backed media",
 				},
 				{
 					slug: "media-trending",
+					scriptSlug: "media-trending",
 					schedule: { tier: "infrequent" },
-					scriptSlug: "workflow.media-trending",
 					description: "Refresh global media trending rankings",
 				},
 			]);
-			expect(mediaPlugin.workflows).toContainEqual({
+			expect(declaredManifest.workflows).toContainEqual({
 				slug: "media-trending",
-				scriptSlug: "workflow.media-trending",
+				scriptSlug: "media-trending",
 			});
-			expect(mediaPlugin.workflows).toContainEqual({
+			expect(declaredManifest.workflows).toContainEqual({
 				slug: "media-monitoring-sweep",
-				scriptSlug: "workflow.media-monitoring-sweep",
+				scriptSlug: "media-monitoring-sweep",
 			});
 
 			expect(monitoringTargetsManifest).toMatchObject({
@@ -812,7 +808,7 @@ it.effect(
 				{ slug: "all-video-game-franchises", entitySchemaSlug: "video-game-group" },
 			]);
 			expect(
-				mediaPlugin.providers.find(({ slug }) => slug === "book.google-books"),
+				declaredManifest.providers.find(({ slug }) => slug === "book.google-books"),
 			).toEqual<unknown>(objectContaining({ rootEntitySchemaSlug: "book" }));
 			expect(mediaPlugin.entitySchemas.map(({ slug }) => slug).sort()).toEqual(
 				[...mediaLibraryEligibleEntitySchemaSlugs, "genre"].sort(),
@@ -822,12 +818,12 @@ it.effect(
 );
 
 it("derives missing publish years only for API media creates and updates", () => {
-	expect(mediaPlugin.hooks.find(({ slug }) => slug === "media.custom-publish-year")).toEqual({
+	expect(declaredManifest.hooks.find(({ slug }) => slug === "media.custom-publish-year")).toEqual({
 		stage: "before",
 		causationSources: ["api"],
 		slug: "media.custom-publish-year",
+		scriptSlug: "media.custom-publish-year",
 		name: "Derive custom media publish year",
-		scriptSlug: "policy.media-custom-publish-year",
 		targets: builtinMediaEntitySchemaSlugs.flatMap((entitySchemaSlug) => [
 			{ entitySchemaSlug, resource: "entity", operation: "create" },
 			{ entitySchemaSlug, resource: "entity", operation: "update" },
@@ -844,7 +840,7 @@ it("declares genres as provider-backed entities with outgoing media relationship
 		propertiesSchema: { fields: {} },
 		name: catalogMessage("entity-schema.genre.name"),
 	});
-	expect(mediaPlugin.providers.find(({ slug }) => slug === "genre.media-catalog")).toEqual({
+	expect(declaredManifest.providers.find(({ slug }) => slug === "genre.media-catalog")).toEqual({
 		slug: "genre.media-catalog",
 		rootEntitySchemaSlug: "genre",
 		name: catalogMessage("provider.media-catalog.name"),
@@ -908,20 +904,20 @@ it("declares library membership for member creates, imports, events, and collect
 		},
 	]);
 	expect(
-		mediaPlugin.hooks.filter(({ scriptSlug }) => scriptSlug.includes("library-membership")),
+		declaredManifest.hooks.filter(({ scriptSlug }) => scriptSlug.includes("library-membership")),
 	).toEqual([]);
 });
 
 it("declares ownership sync only for integrations that import ownership", () => {
 	expect(
-		mediaPlugin.integrationProviders
+		declaredManifest.integrationProviders
 			.filter((provider) => "syncCopies" in provider.settingsSchema.fields)
 			.map(({ slug }) => slug),
 	).toEqual(["komga", "plex_yank", "audiobookshelf"]);
 });
 
 it("observes only explicit kernel collection targets in user-scoped after hooks", () => {
-	const observers = mediaPlugin.hooks.flatMap((hook) =>
+	const observers = declaredManifest.hooks.flatMap((hook) =>
 		hook.targets.flatMap((target) =>
 			"owner" in target
 				? [
@@ -955,8 +951,8 @@ it("observes only explicit kernel collection targets in user-scoped after hooks"
 });
 
 it("binds deterministic episodic sessions at policy position 200", () => {
-	const hooks = mediaPlugin.hooks.filter(
-		({ scriptSlug }) => scriptSlug === "policy.media-episodic-session",
+	const hooks = declaredManifest.hooks.filter(
+		({ scriptSlug }) => scriptSlug === "media.episodic-session",
 	);
 
 	expect(hooks).toHaveLength(1);
@@ -1059,7 +1055,7 @@ it("replays each library member on every release property its schema declares", 
 });
 
 it("does not automatically retry external pushes or notifications", () => {
-	const hooks = mediaPlugin.hooks.filter(({ slug }) =>
+	const hooks = declaredManifest.hooks.filter(({ slug }) =>
 		[
 			"media.radarr-push",
 			"media.sonarr-push",

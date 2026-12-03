@@ -2,13 +2,14 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 import { arrayContaining, stringMatching } from "@ryot-app/testing/matchers";
 
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
-import translate, { manifest as translateManifest } from "./translate.sandbox";
+import provider from "./provider.sandbox";
 
 type TvdbHost = Pick<
 	ScriptHost,
@@ -17,7 +18,7 @@ type TvdbHost = Pick<
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const makeHost = (httpCall: TvdbHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		log: () => Effect.succeed(null),
 		setCachedValue: () => Effect.succeed(null),
@@ -36,7 +37,7 @@ describe("show.tvdb sandbox script", () => {
 					["", undefined],
 				] as const) {
 					const result = yield* runSandboxTestScript(
-						details,
+						providerTestOperation("details", provider.operations.details),
 						{ level: "base", externalId: "1" },
 						makeHost((_method, url) =>
 							httpSuccess({
@@ -56,20 +57,9 @@ describe("show.tvdb sandbox script", () => {
 			}),
 		));
 
-	it("declares a script for each operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-			[translateManifest.slug, translate.operation],
-		]).toEqual([
-			["show.tvdb.search", "search"],
-			["show.tvdb.details", "details"],
-			["show.tvdb.translate", "translate"],
-		]);
-	});
 	it("fetches and caches a token before searching on a cache miss", () => {
 		const cacheWrites: Array<readonly [string, unknown, number]> = [];
-		const host = defineSandboxTestHost(manifest, {
+		const host = defineSandboxTestHost(provider.manifest, {
 			getCachedValue: () => Effect.succeed(null),
 			setCachedValue: (key, value, ttl) => {
 				cacheWrites.push([key, value, ttl]);
@@ -90,7 +80,12 @@ describe("show.tvdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "show" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "show" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(cacheWrites).toEqual([["tvdb_access_token", "Bearer test-token", 82800]]);
 					expect(result.items).toEqual([]);
@@ -184,7 +179,12 @@ describe("show.tvdb sandbox script", () => {
 			return httpSuccess({ data: {} });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(requested).toEqual<unknown>(
 						arrayContaining([
@@ -331,7 +331,12 @@ describe("show.tvdb sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "123" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "123" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Localized Name");
 					expect(result.childEntities).toEqual([]);
@@ -444,7 +449,12 @@ describe("show.tvdb sandbox script", () => {
 				return httpSuccess({ data: { seasons: [], name: "Show", ...inventories } });
 			});
 			return Effect.runPromise(
-				runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+				runSandboxTestScript(
+					providerTestOperation("details", provider.operations.details),
+					{ externalId: "1" },
+					host,
+					execution,
+				).pipe(
 					Effect.map((result) => {
 						const groups = result.relatedEntityGroups ?? [];
 						expect(
@@ -493,7 +503,7 @@ describe("show.tvdb sandbox script", () => {
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(
-				translate,
+				providerTestOperation("translate", provider.operations.translate),
 				{
 					language: "en",
 					name: "Season",
@@ -518,7 +528,7 @@ describe("show.tvdb sandbox script", () => {
 						},
 					});
 					return runSandboxTestScript(
-						translate,
+						providerTestOperation("translate", provider.operations.translate),
 						{
 							language: "en",
 							name: "Episode",
@@ -553,7 +563,7 @@ describe("show.tvdb sandbox script", () => {
 		return expect(
 			Effect.runPromise(
 				runSandboxTestScript(
-					translate,
+					providerTestOperation("translate", provider.operations.translate),
 					{
 						language: "en",
 						externalId: "1",
@@ -578,7 +588,12 @@ describe("show.tvdb sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "test" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "test" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
 						{ externalId: "42", imageUrl: "p.jpg", title: "Found Show" },

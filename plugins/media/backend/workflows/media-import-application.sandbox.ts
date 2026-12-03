@@ -11,9 +11,9 @@ import { appendMediaIssues } from "../imports/reports";
 export default defineWorkflow({
 	input: MediaApplicationInput,
 	output: MediaApplicationOutput,
+	slug: "media-import-application",
 	checkpoint: MediaApplicationOutput,
 	name: "Apply captured media batches",
-	slug: "workflow.media-import-application",
 	run: (input, step, checkpoint) =>
 		Effect.gen(function* () {
 			if (input.integrationScriptSlug !== null) {

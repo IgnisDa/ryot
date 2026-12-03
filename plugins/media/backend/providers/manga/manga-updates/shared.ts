@@ -1,7 +1,6 @@
 import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../../../lib/failures";
@@ -23,12 +22,6 @@ import {
 	searchTotalItems,
 } from "../../../lib/vendors/manga-updates";
 
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "MangaUpdates",
-	slug: "manga.manga-updates",
-});
-
 const parsePublishYear = (value: unknown) => {
 	const trimmed = stringValue(value);
 	if (!trimmed) {
@@ -41,50 +34,47 @@ const parsePublishYear = (value: unknown) => {
 	return DateTime.getPartUtc(parsed.value, "year");
 };
 
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) =>
-		mangaUpdatesPost(
-			host,
-			"/series/search",
-			{ page: input.page, search: input.query, perpage: input.pageSize },
-			"search",
-		).pipe(
-			Effect.map((payloadValue) => {
-				const payload = asRecord(payloadValue);
-				const totalItems = searchTotalItems(payload);
-				const results = payload?.["results"];
-				const items = asArray(results).flatMap((item) => {
-					const itemRecord = asRecord(item);
-					const record = asRecord(itemRecord?.["record"]);
-					if (!record) {
-						return [];
-					}
-					const idValue = numberValue(record["series_id"]);
-					const seriesId = idValue === null ? null : Math.trunc(idValue);
-					if (seriesId === null || seriesId <= 0) {
-						return [];
-					}
-					const title = stringValue(itemRecord?.["hit_title"]);
-					if (!title) {
-						return [];
-					}
-					const image = imageUrlValue(record["image"]);
-					const publishYear = parsePublishYear(record["year"]);
-					return [
-						{
-							title,
-							externalId: String(seriesId),
-							...(image === null ? {} : { imageUrl: image }),
-							...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-						},
-					];
-				});
-				return { items, details: searchPageDetails(input, totalItems) };
-			}),
-		),
-});
+export const search = defineProviderOperation("search", (input, host) =>
+	mangaUpdatesPost(
+		host,
+		"/series/search",
+		{ page: input.page, search: input.query, perpage: input.pageSize },
+		"search",
+	).pipe(
+		Effect.map((payloadValue) => {
+			const payload = asRecord(payloadValue);
+			const totalItems = searchTotalItems(payload);
+			const results = payload?.["results"];
+			const items = asArray(results).flatMap((item) => {
+				const itemRecord = asRecord(item);
+				const record = asRecord(itemRecord?.["record"]);
+				if (!record) {
+					return [];
+				}
+				const idValue = numberValue(record["series_id"]);
+				const seriesId = idValue === null ? null : Math.trunc(idValue);
+				if (seriesId === null || seriesId <= 0) {
+					return [];
+				}
+				const title = stringValue(itemRecord?.["hit_title"]);
+				if (!title) {
+					return [];
+				}
+				const image = imageUrlValue(record["image"]);
+				const publishYear = parsePublishYear(record["year"]);
+				return [
+					{
+						title,
+						externalId: String(seriesId),
+						...(image === null ? {} : { imageUrl: image }),
+						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
+					},
+				];
+			});
+			return { items, details: searchPageDetails(input, totalItems) };
+		}),
+	),
+);
 
 const extractStatus = (input: unknown) => {
 	if (typeof input !== "string") {
@@ -170,48 +160,45 @@ const collectSuggestions = (host: MangaUpdatesHost, payload: null | UnknownRecor
 	);
 };
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			const payloadValue = yield* mangaUpdatesGet(
-				host,
-				`/series/${encodeURIComponent(input.externalId)}`,
-				"details",
-			);
-			const payload = asRecord(payloadValue);
-			const title = typeof payload?.["title"] === "string" ? payload["title"] : "";
-			if (!title) {
-				return yield* Effect.fail({ message: "MangaUpdates payload is missing title" });
-			}
-			const { volumes, productionStatus } = extractStatus(payload?.["status"]);
-			const url = payload?.["url"];
-			const description = payload?.["description"];
-			const genres = yield* collectGenres(payload?.["genres"]);
-			const suggestions = yield* collectSuggestions(host, payload);
-			return {
-				name: title,
-				relatedEntityGroups: [
-					{
-						entities: suggestions,
-						direction: "outgoing" as const,
-						synchronization: "authoritative" as const,
-						coverage: { status: "complete" as const },
-						relationshipSchemaSlug: "media-suggestion",
-					},
-					...mediaGenreGroups("manga", genres),
-				],
-				properties: {
-					volumes,
-					productionStatus,
-					images: collectImages(payload?.["image"]),
-					sourceUrl: typeof url === "string" ? url : null,
-					publishYear: parsePublishYear(payload?.["year"]),
-					chapters: numberValue(payload?.["latest_chapter"]),
-					providerRating: scaledRating(numberValue(payload?.["bayesian_rating"]), 10),
-					description: yield* normalizeRichDescription(description, "https://www.mangaupdates.com"),
+export const details = defineProviderOperation("details", (input, host) =>
+	Effect.gen(function* () {
+		const payloadValue = yield* mangaUpdatesGet(
+			host,
+			`/series/${encodeURIComponent(input.externalId)}`,
+			"details",
+		);
+		const payload = asRecord(payloadValue);
+		const title = typeof payload?.["title"] === "string" ? payload["title"] : "";
+		if (!title) {
+			return yield* Effect.fail({ message: "MangaUpdates payload is missing title" });
+		}
+		const { volumes, productionStatus } = extractStatus(payload?.["status"]);
+		const url = payload?.["url"];
+		const description = payload?.["description"];
+		const genres = yield* collectGenres(payload?.["genres"]);
+		const suggestions = yield* collectSuggestions(host, payload);
+		return {
+			name: title,
+			relatedEntityGroups: [
+				{
+					entities: suggestions,
+					direction: "outgoing" as const,
+					synchronization: "authoritative" as const,
+					coverage: { status: "complete" as const },
+					relationshipSchemaSlug: "media-suggestion",
 				},
-			};
-		}),
-});
+				...mediaGenreGroups("manga", genres),
+			],
+			properties: {
+				volumes,
+				productionStatus,
+				images: collectImages(payload?.["image"]),
+				sourceUrl: typeof url === "string" ? url : null,
+				publishYear: parsePublishYear(payload?.["year"]),
+				chapters: numberValue(payload?.["latest_chapter"]),
+				providerRating: scaledRating(numberValue(payload?.["bayesian_rating"]), 10),
+				description: yield* normalizeRichDescription(description, "https://www.mangaupdates.com"),
+			},
+		};
+	}),
+);

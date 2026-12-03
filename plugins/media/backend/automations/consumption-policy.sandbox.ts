@@ -32,6 +32,7 @@ import {
 } from "../../shared/consumption";
 import { canonicalGamePlatform } from "../../shared/game-platforms";
 import { catalogMessage } from "../../shared/messages.generated";
+import { consumedEntitySchemaSlugs, eventTarget } from "./triggers";
 
 const targetRecipe = (() => {
 	const inputParameters = parameters({
@@ -243,27 +244,45 @@ const decide = Effect.fn("canonicalConsumptionFacts")(function* (
 });
 
 export default defineAutomationPolicy({
-	slug: "policy.media-consumption",
-	name: "Retain media consumption basis",
+	slug: "media.consumption",
+	name: "Retain consumption basis",
 	run: ({ items }: AutomationPolicyBatchInput, host) =>
 		Effect.forEach(items, ({ payload, itemIdentity }) =>
 			decide(payload, host).pipe(Effect.map((decision) => ({ decision, itemIdentity }))),
 		).pipe(Effect.map((decisions) => ({ items: decisions }))),
-	inputProjection: {
-		event: {
-			properties: [
-				"consumptionBasis",
-				"calendarDate",
-				"dateUnknown",
-				"progressPages",
-				"progressPercent",
-				"position",
-				"timeSpent",
-				"completionKey",
-				"sourceRun",
-				"sourceProgress",
-				"platform",
-			],
+	trigger: {
+		position: 200,
+		inputProjection: {
+			event: {
+				properties: [
+					"consumptionBasis",
+					"calendarDate",
+					"dateUnknown",
+					"progressPages",
+					"progressPercent",
+					"position",
+					"timeSpent",
+					"completionKey",
+					"sourceRun",
+					"sourceProgress",
+					"platform",
+				],
+			},
 		},
+		targets: consumedEntitySchemaSlugs.flatMap((entity) => {
+			const events =
+				entity === "show" || entity === "podcast" ? ["complete"] : ["progress", "complete"];
+			if (!entity.endsWith("-episode")) {
+				events.push("dropped", "on_hold");
+			}
+			if (entity === "anime" || entity === "manga") {
+				events.push("item-complete");
+			}
+			return events.flatMap((event) =>
+				(["create", "update"] as const).map((operation) =>
+					Object.assign({}, eventTarget(`${entity}:${event}`), { operation }),
+				),
+			);
+		}),
 	},
 });

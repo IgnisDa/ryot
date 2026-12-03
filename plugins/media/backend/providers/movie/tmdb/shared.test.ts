@@ -2,14 +2,13 @@ import { describe, expect, it } from "bun:test";
 
 import { type ScriptHost, upsertedGlobalEntity } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
-import assets from "./assets.sandbox";
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import resolve, { manifest as resolveManifest } from "./resolve.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
-import translate, { manifest as translateManifest } from "./translate.sandbox";
+import provider from "./provider.sandbox";
 import trending from "./trending.sandbox";
 
 const trendingManifest = trending.manifest;
@@ -22,7 +21,7 @@ const httpSuccess = (body: unknown) =>
 		body: typeof body === "string" ? body : JSON.stringify(body),
 	});
 const makeHost = (httpCall: TmdbHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getUserSettings: () => Effect.succeed({ allowNsfw: false }),
 		getPluginConfig: ({ required: keys = [] }) =>
@@ -69,7 +68,7 @@ describe("movie.tmdb sandbox script", () => {
 					["", undefined],
 				] as const) {
 					const result = yield* runSandboxTestScript(
-						details,
+						providerTestOperation("details", provider.operations.details),
 						{ level: "base", externalId: "1" },
 						makeMovieHost({ movie: { id: 1, title: "Source", original_language: code } }),
 						execution,
@@ -82,20 +81,6 @@ describe("movie.tmdb sandbox script", () => {
 				}
 			}),
 		));
-
-	it("declares a script for each operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-			[resolveManifest.slug, resolve.operation],
-			[translateManifest.slug, translate.operation],
-		]).toEqual([
-			["movie.tmdb.search", "search"],
-			["movie.tmdb.details", "details"],
-			["movie.tmdb.resolve", "resolve"],
-			["movie.tmdb.translate", "translate"],
-		]);
-	});
 
 	it("declares trending as a provider-associated operation", () => {
 		expect({
@@ -134,7 +119,12 @@ describe("movie.tmdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.assets).toMatchObject([
 						image("cover", "/poster.jpg"),
@@ -200,7 +190,12 @@ describe("movie.tmdb sandbox script", () => {
 		});
 
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					const people = result.relatedEntityGroups?.find(
 						({ relationshipSchemaSlug }) => relationshipSchemaSlug === "person-to-movie",
@@ -242,7 +237,12 @@ describe("movie.tmdb sandbox script", () => {
 		({ movie, appended, peopleCoverage, companyCoverage }) => {
 			const host = makeMovieHost({ movie, appended });
 			return Effect.runPromise(
-				runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+				runSandboxTestScript(
+					providerTestOperation("details", provider.operations.details),
+					{ externalId: "1" },
+					host,
+					execution,
+				).pipe(
 					Effect.map((result) => {
 						const groups = result.relatedEntityGroups ?? [];
 						expect(
@@ -285,7 +285,12 @@ describe("movie.tmdb sandbox script", () => {
 			requests,
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { level: "base", externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ level: "base", externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(
 						requests.map(({ pathname, searchParams }) => [
@@ -307,9 +312,19 @@ describe("movie.tmdb sandbox script", () => {
 		const requests: URL[] = [];
 		const host = makeMovieHost({ movie: { id: 1, title: "Source" } }, requests);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.flatMap(() =>
-					runSandboxTestScript(details, { level: "full", externalId: "1" }, host, execution),
+					runSandboxTestScript(
+						providerTestOperation("details", provider.operations.details),
+						{ level: "full", externalId: "1" },
+						host,
+						execution,
+					),
 				),
 				Effect.map(() => {
 					expect(
@@ -344,7 +359,7 @@ describe("movie.tmdb sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const result = yield* runSandboxTestScript(
-					assets,
+					providerTestOperation("assets", provider.operations.assets),
 					{ properties: {}, externalId: "1", continuation: null, entitySchemaSlug: "movie" },
 					host,
 					execution,
@@ -383,7 +398,12 @@ describe("movie.tmdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({
 						watchProviders: [
@@ -444,7 +464,7 @@ describe("movie.tmdb sandbox script", () => {
 		);
 		return Effect.runPromise(
 			runSandboxTestScript(
-				translate,
+				providerTestOperation("translate", provider.operations.translate),
 				{ language, name: "Movie", properties: {}, externalId: "1", entitySchemaSlug: "movie" },
 				host,
 				execution,
@@ -466,7 +486,7 @@ describe("movie.tmdb sandbox script", () => {
 		);
 		return Effect.runPromise(
 			runSandboxTestScript(
-				translate,
+				providerTestOperation("translate", provider.operations.translate),
 				{
 					name: "Movie",
 					properties: {},
@@ -507,7 +527,7 @@ describe("movie.tmdb sandbox script", () => {
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(
-				translate,
+				providerTestOperation("translate", provider.operations.translate),
 				{ language, name: "Movie", properties: {}, externalId: "1", entitySchemaSlug: "movie" },
 				host,
 				execution,
@@ -534,7 +554,7 @@ describe("movie.tmdb sandbox script", () => {
 
 	it("returns the TMDB trending movies it fetched, deduplicated in fetch order", () => {
 		const requestedPages: string[] = [];
-		const host = defineSandboxTestHost(manifest, {
+		const host = defineSandboxTestHost(provider.manifest, {
 			getPluginConfig: ({ required: keys = [] }) =>
 				Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
 			httpCall: (_method, url) => {
@@ -605,7 +625,7 @@ describe("movie.tmdb sandbox script", () => {
 
 	it("logs and reports a failed status when the TMDB trending fetch fails", () => {
 		const logs: Parameters<ScriptHost["log"]>[0][] = [];
-		const host = defineSandboxTestHost(manifest, {
+		const host = defineSandboxTestHost(provider.manifest, {
 			httpCall: () => Effect.fail({ message: "provider unavailable" }),
 			log: (entries) =>
 				Effect.sync(() => {

@@ -2,9 +2,13 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
-import { details, manifest, search } from "./shared";
+import provider from "./provider.sandbox";
 
 type HardcoverCompanyHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -12,7 +16,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: HardcoverCompanyHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getPluginConfig: ({ required: keys = [] }) =>
 			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "hardcover-key"]))),
@@ -31,7 +35,7 @@ describe("company.hardcover sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			search,
+			providerTestOperation("search", provider.operations.search),
 			{ page: 2, query: "pub", pageSize: 20 },
 			host,
 			execution,
@@ -49,7 +53,14 @@ describe("company.hardcover sandbox script", () => {
 		const host = makeHost(() => httpSuccess({ errors: [{ message: "boom" }] }));
 
 		return expect(
-			Effect.runPromise(runSandboxTestScript(details, { externalId: "200" }, host, execution)),
+			Effect.runPromise(
+				runSandboxTestScript(
+					providerTestOperation("details", provider.operations.details),
+					{ externalId: "200" },
+					host,
+					execution,
+				),
+			),
 		).rejects.toThrow("Hardcover publisher details GraphQL error: boom");
 	});
 
@@ -67,7 +78,12 @@ describe("company.hardcover sandbox script", () => {
 			}),
 		);
 
-		return runSandboxTestScript(details, { externalId: "200" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", provider.operations.details),
+			{ externalId: "200" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Pub House");
 				expect(result.properties).toEqual({

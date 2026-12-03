@@ -1,6 +1,5 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { stringValue } from "../../../lib/records";
@@ -15,12 +14,6 @@ import {
 	readResults,
 	readTotalItems,
 } from "../../../lib/vendors/giant-bomb";
-
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "GiantBomb",
-	slug: "person.giant-bomb",
-});
 
 const lastNonEmptySegment = (value: unknown) => {
 	const apiUrl = typeof value === "string" ? value : "";
@@ -51,54 +44,51 @@ const formatBirthDate = (dateStr: unknown) => {
 	return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 };
 
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) =>
-		giantBombRequest(
-			host,
-			"search/",
-			{
-				query: input.query,
-				resources: "person",
-				limit: String(input.pageSize),
-				offset: String((input.page - 1) * input.pageSize),
-			},
-			"GiantBomb person search request failed",
-		).pipe(
-			Effect.map((payload) => {
-				const items = readResults(payload).flatMap((person) => {
-					const record = asRecord(person);
-					if (!record) {
+export const search = defineProviderOperation("search", (input, host) =>
+	giantBombRequest(
+		host,
+		"search/",
+		{
+			query: input.query,
+			resources: "person",
+			limit: String(input.pageSize),
+			offset: String((input.page - 1) * input.pageSize),
+		},
+		"GiantBomb person search request failed",
+	).pipe(
+		Effect.map((payload) => {
+			const items = readResults(payload).flatMap((person) => {
+				const record = asRecord(person);
+				if (!record) {
+					return [];
+				}
+				const guid = stringValue(record["guid"]);
+				if (!guid) {
+					const fallback = lastNonEmptySegment(record["api_detail_url"]);
+					if (!fallback || !GUID_PATTERN.test(fallback)) {
 						return [];
 					}
-					const guid = stringValue(record["guid"]);
-					if (!guid) {
-						const fallback = lastNonEmptySegment(record["api_detail_url"]);
-						if (!fallback || !GUID_PATTERN.test(fallback)) {
-							return [];
-						}
-					}
-					const name = stringValue(record["name"]);
-					if (!name) {
-						return [];
-					}
-					const externalId = guid ?? lastNonEmptySegment(record["api_detail_url"]) ?? "";
-					const birthYear = extractYear(record["birth_date"]);
-					const image = getPrioritizedImage(record["image"]);
-					return [
-						{
-							externalId,
-							title: name,
-							...(image === null ? {} : { imageUrl: image }),
-							...(birthYear === null ? {} : { metadata: [birthYear] as const }),
-						},
-					];
-				});
-				return { items, details: searchPageDetails(input, readTotalItems(payload)) };
-			}),
-		),
-});
+				}
+				const name = stringValue(record["name"]);
+				if (!name) {
+					return [];
+				}
+				const externalId = guid ?? lastNonEmptySegment(record["api_detail_url"]) ?? "";
+				const birthYear = extractYear(record["birth_date"]);
+				const image = getPrioritizedImage(record["image"]);
+				return [
+					{
+						externalId,
+						title: name,
+						...(image === null ? {} : { imageUrl: image }),
+						...(birthYear === null ? {} : { metadata: [birthYear] as const }),
+					},
+				];
+			});
+			return { items, details: searchPageDetails(input, readTotalItems(payload)) };
+		}),
+	),
+);
 
 const FIELD_LIST = [
 	"id",
@@ -137,65 +127,61 @@ const collectRelated = (items: unknown, providerSlug: string): RoleRelatedEntity
 	});
 };
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) => {
-		if (!GUID_PATTERN.test(input.externalId)) {
-			throw new Error("externalId must be a GiantBomb GUID (e.g., '4010-1')");
-		}
-		return giantBombRequest(
-			host,
-			`person/${encodeURIComponent(input.externalId)}/`,
-			{ field_list: FIELD_LIST },
-			"GiantBomb person details request failed",
-		).pipe(
-			Effect.flatMap((payload) =>
-				Effect.gen(function* () {
-					const person = asRecord(payload?.["results"]);
-					if (!person) {
-						throw new Error("GiantBomb returned no person data");
-					}
-					const name = stringValue(person["name"]);
-					if (!name) {
-						throw new Error("GiantBomb person payload is missing name");
-					}
+export const details = defineProviderOperation("details", (input, host) => {
+	if (!GUID_PATTERN.test(input.externalId)) {
+		throw new Error("externalId must be a GiantBomb GUID (e.g., '4010-1')");
+	}
+	return giantBombRequest(
+		host,
+		`person/${encodeURIComponent(input.externalId)}/`,
+		{ field_list: FIELD_LIST },
+		"GiantBomb person details request failed",
+	).pipe(
+		Effect.flatMap((payload) =>
+			Effect.gen(function* () {
+				const person = asRecord(payload?.["results"]);
+				if (!person) {
+					throw new Error("GiantBomb returned no person data");
+				}
+				const name = stringValue(person["name"]);
+				if (!name) {
+					throw new Error("GiantBomb person payload is missing name");
+				}
 
-					const primaryImage = getPrioritizedImage(person["image"]);
-					const hometown = stringValue(person["hometown"]);
+				const primaryImage = getPrioritizedImage(person["image"]);
+				const hometown = stringValue(person["hometown"]);
 
-					return {
-						name,
-						properties: {
-							alternateNames: [],
-							birthPlace: hometown,
-							deathDate: formatBirthDate(person["death_date"]),
-							sourceUrl: stringValue(person["site_detail_url"]),
-							birthDate: formatBirthDate(person["birth_date"] ?? person["date_of_birth"]),
-							description: yield* combineDescription(person["deck"], person["description"]),
-							images: primaryImage
-								? [{ url: primaryImage, type: "remote" as const, purpose: "profile" as const }]
-								: [],
+				return {
+					name,
+					properties: {
+						alternateNames: [],
+						birthPlace: hometown,
+						deathDate: formatBirthDate(person["death_date"]),
+						sourceUrl: stringValue(person["site_detail_url"]),
+						birthDate: formatBirthDate(person["birth_date"] ?? person["date_of_birth"]),
+						description: yield* combineDescription(person["deck"], person["description"]),
+						images: primaryImage
+							? [{ url: primaryImage, type: "remote" as const, purpose: "profile" as const }]
+							: [],
+					},
+					relatedEntityGroups: [
+						{
+							direction: "outgoing" as const,
+							synchronization: "additive" as const,
+							coverage: { status: "complete" as const },
+							relationshipSchemaSlug: "person-to-video-game",
+							entities: collectRelated(person["games"], "video-game.giant-bomb"),
 						},
-						relatedEntityGroups: [
-							{
-								direction: "outgoing" as const,
-								synchronization: "additive" as const,
-								coverage: { status: "complete" as const },
-								relationshipSchemaSlug: "person-to-video-game",
-								entities: collectRelated(person["games"], "video-game.giant-bomb"),
-							},
-							{
-								direction: "outgoing" as const,
-								synchronization: "additive" as const,
-								coverage: { status: "complete" as const },
-								relationshipSchemaSlug: "person-to-video-game-group",
-								entities: collectRelated(person["franchises"], "video-game-group.giant-bomb"),
-							},
-						],
-					};
-				}),
-			),
-		);
-	},
+						{
+							direction: "outgoing" as const,
+							synchronization: "additive" as const,
+							coverage: { status: "complete" as const },
+							relationshipSchemaSlug: "person-to-video-game-group",
+							entities: collectRelated(person["franchises"], "video-game-group.giant-bomb"),
+						},
+					],
+				};
+			}),
+		),
+	);
 });

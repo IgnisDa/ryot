@@ -1,6 +1,5 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 
 import { getUserAllowNsfw } from "../../../lib/host";
 import { normalizePlainDescription } from "../../../lib/plain-description";
@@ -22,53 +21,48 @@ import {
 } from "../../../lib/vendors/tmdb";
 import { getImageUrl, tmdbArtwork } from "../../../lib/vendors/tmdb-artwork";
 
-export const manifest = defineManifest({ name: "TMDB", kind: "provider", slug: "person.tmdb" });
-
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) =>
-		getTmdbAccessToken(host).pipe(
-			Effect.flatMap((token) =>
-				getUserAllowNsfw(host).pipe(
-					Effect.flatMap((allowNsfw) =>
-						tmdbGet(
-							host,
-							"/search/person",
-							{
-								language: "en-US",
-								query: input.query,
-								page: String(input.page),
-								include_adult: allowNsfw ? "true" : "false",
-							},
-							token,
-						),
+export const search = defineProviderOperation("search", (input, host) =>
+	getTmdbAccessToken(host).pipe(
+		Effect.flatMap((token) =>
+			getUserAllowNsfw(host).pipe(
+				Effect.flatMap((allowNsfw) =>
+					tmdbGet(
+						host,
+						"/search/person",
+						{
+							language: "en-US",
+							query: input.query,
+							page: String(input.page),
+							include_adult: allowNsfw ? "true" : "false",
+						},
+						token,
 					),
 				),
 			),
-			Effect.map((data) => {
-				const results = recordsValue(data["results"]);
-				const items = results
-					.flatMap((person) => {
-						const id = numberValue(person["id"]);
-						const name = stringValue(person["name"]);
-						if (id === null || !name) {
-							return [];
-						}
-						const image = getImageUrl(person["profile_path"], "profile");
-						return [
-							{
-								title: name,
-								externalId: String(Math.trunc(id)),
-								...(image === null ? {} : { imageUrl: image }),
-							},
-						];
-					})
-					.slice(0, input.pageSize);
-				return { items, details: tmdbSearchDetails(input.page, data, results.length) };
-			}),
 		),
-});
+		Effect.map((data) => {
+			const results = recordsValue(data["results"]);
+			const items = results
+				.flatMap((person) => {
+					const id = numberValue(person["id"]);
+					const name = stringValue(person["name"]);
+					if (id === null || !name) {
+						return [];
+					}
+					const image = getImageUrl(person["profile_path"], "profile");
+					return [
+						{
+							title: name,
+							externalId: String(Math.trunc(id)),
+							...(image === null ? {} : { imageUrl: image }),
+						},
+					];
+				})
+				.slice(0, input.pageSize);
+			return { items, details: tmdbSearchDetails(input.page, data, results.length) };
+		}),
+	),
+);
 
 const collectCredits = (combinedCredits: UnknownRecord) => {
 	const related = createRoleAccumulator();
@@ -126,111 +120,94 @@ const collectCredits = (combinedCredits: UnknownRecord) => {
 	return related.entities;
 };
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) => {
-		if (!/^\d+$/.test(input.externalId)) {
-			throw new Error("externalId must be a numeric TMDB person ID");
-		}
-		return getTmdbAccessToken(host).pipe(
-			Effect.flatMap((token) =>
-				Effect.all(
-					[
-						tmdbGet(host, `/person/${input.externalId}`, { language: "en" }, token),
-						tmdbGet(
-							host,
-							`/person/${input.externalId}/combined_credits`,
-							{ language: "en" },
-							token,
-						),
-					],
-					{ concurrency: "unbounded" },
-				),
+export const details = defineProviderOperation("details", (input, host) => {
+	if (!/^\d+$/.test(input.externalId)) {
+		throw new Error("externalId must be a numeric TMDB person ID");
+	}
+	return getTmdbAccessToken(host).pipe(
+		Effect.flatMap((token) =>
+			Effect.all(
+				[
+					tmdbGet(host, `/person/${input.externalId}`, { language: "en" }, token),
+					tmdbGet(host, `/person/${input.externalId}/combined_credits`, { language: "en" }, token),
+				],
+				{ concurrency: "unbounded" },
 			),
-			Effect.map(([personData, combinedCredits]) => {
-				const name = stringValue(personData["name"]);
-				if (!name) {
-					throw new Error("TMDB returned no name for this person");
-				}
-				const profile = tmdbArtwork(personData["profile_path"], "profile");
-				const genderValue = numberValue(personData["gender"]);
-				const genders: Readonly<Record<number, string>> = {
-					2: "Male",
-					1: "Female",
-					3: "Non-Binary",
-				};
-				const gender = genderValue === null ? null : (genders[Math.trunc(genderValue)] ?? null);
-				const alternateNames = Array.isArray(personData["also_known_as"])
-					? personData["also_known_as"].filter(
-							(value): value is string => typeof value === "string" && Boolean(value.trim()),
-						)
-					: [];
-				const relatedEntities = collectCredits(combinedCredits);
-				return {
-					name,
-					properties: {
-						gender,
-						alternateNames,
-						website: stringValue(personData["homepage"]),
-						images: profile === undefined ? [] : [profile],
-						birthDate: stringValue(personData["birthday"]),
-						deathDate: stringValue(personData["deathday"]),
-						birthPlace: stringValue(personData["place_of_birth"]),
-						description: normalizePlainDescription(personData["biography"]),
-						sourceUrl: `https://www.themoviedb.org/person/${input.externalId}`,
+		),
+		Effect.map(([personData, combinedCredits]) => {
+			const name = stringValue(personData["name"]);
+			if (!name) {
+				throw new Error("TMDB returned no name for this person");
+			}
+			const profile = tmdbArtwork(personData["profile_path"], "profile");
+			const genderValue = numberValue(personData["gender"]);
+			const genders: Readonly<Record<number, string>> = { 2: "Male", 1: "Female", 3: "Non-Binary" };
+			const gender = genderValue === null ? null : (genders[Math.trunc(genderValue)] ?? null);
+			const alternateNames = Array.isArray(personData["also_known_as"])
+				? personData["also_known_as"].filter(
+						(value): value is string => typeof value === "string" && Boolean(value.trim()),
+					)
+				: [];
+			const relatedEntities = collectCredits(combinedCredits);
+			return {
+				name,
+				properties: {
+					gender,
+					alternateNames,
+					website: stringValue(personData["homepage"]),
+					images: profile === undefined ? [] : [profile],
+					birthDate: stringValue(personData["birthday"]),
+					deathDate: stringValue(personData["deathday"]),
+					birthPlace: stringValue(personData["place_of_birth"]),
+					description: normalizePlainDescription(personData["biography"]),
+					sourceUrl: `https://www.themoviedb.org/person/${input.externalId}`,
+				},
+				relatedEntityGroups: [
+					{
+						direction: "outgoing" as const,
+						synchronization: "additive" as const,
+						coverage: { status: "complete" as const },
+						relationshipSchemaSlug: "person-to-movie",
+						entities: relatedEntities.filter(({ providerSlug }) => providerSlug === "movie.tmdb"),
 					},
-					relatedEntityGroups: [
-						{
-							direction: "outgoing" as const,
-							synchronization: "additive" as const,
-							coverage: { status: "complete" as const },
-							relationshipSchemaSlug: "person-to-movie",
-							entities: relatedEntities.filter(({ providerSlug }) => providerSlug === "movie.tmdb"),
-						},
-						{
-							direction: "outgoing" as const,
-							synchronization: "additive" as const,
-							relationshipSchemaSlug: "person-to-show",
-							coverage: { status: "complete" as const },
-							entities: relatedEntities.filter(({ providerSlug }) => providerSlug === "show.tmdb"),
-						},
-					],
-				};
-			}),
-		);
-	},
+					{
+						direction: "outgoing" as const,
+						synchronization: "additive" as const,
+						relationshipSchemaSlug: "person-to-show",
+						coverage: { status: "complete" as const },
+						entities: relatedEntities.filter(({ providerSlug }) => providerSlug === "show.tmdb"),
+					},
+				],
+			};
+		}),
+	);
 });
 
-export const translate = defineProvider({
-	manifest,
-	operation: "translate",
-	run: (input, host) => {
-		if (!/^\d+$/.test(input.externalId)) {
-			throw new Error("externalId must be a numeric TMDB person ID");
-		}
-		const { region, script, langCode } = parseTranslationLanguage(input.language);
-		return getTmdbAccessToken(host).pipe(
-			Effect.flatMap((token) =>
-				Effect.all(
-					[
-						tmdbGet(host, `/person/${input.externalId}/translations`, {}, token),
-						tmdbGet(host, `/person/${input.externalId}/images`, {}, token).pipe(
-							Effect.orElseSucceed(() => ({})),
-						),
-					],
-					{ concurrency: "unbounded" },
-				),
+export const translate = defineProviderOperation("translate", (input, host) => {
+	if (!/^\d+$/.test(input.externalId)) {
+		throw new Error("externalId must be a numeric TMDB person ID");
+	}
+	const { region, script, langCode } = parseTranslationLanguage(input.language);
+	return getTmdbAccessToken(host).pipe(
+		Effect.flatMap((token) =>
+			Effect.all(
+				[
+					tmdbGet(host, `/person/${input.externalId}/translations`, {}, token),
+					tmdbGet(host, `/person/${input.externalId}/images`, {}, token).pipe(
+						Effect.orElseSucceed(() => ({})),
+					),
+				],
+				{ concurrency: "unbounded" },
 			),
-			Effect.map(([translationsData, imagesData]) => {
-				const candidates = orderedTranslationCandidates(translationsData, langCode, region, script);
-				const name = firstTranslationValue(candidates, (data) => data["name"]);
-				const description = normalizePlainDescription(
-					firstTranslationValue(candidates, (data) => data["biography"]),
-				);
-				const image = getLocalizedTmdbArtwork(imagesData, "profiles", langCode, "profile");
-				return mediaTranslationResult(name, description, image);
-			}),
-		);
-	},
+		),
+		Effect.map(([translationsData, imagesData]) => {
+			const candidates = orderedTranslationCandidates(translationsData, langCode, region, script);
+			const name = firstTranslationValue(candidates, (data) => data["name"]);
+			const description = normalizePlainDescription(
+				firstTranslationValue(candidates, (data) => data["biography"]),
+			);
+			const image = getLocalizedTmdbArtwork(imagesData, "profiles", langCode, "profile");
+			return mediaTranslationResult(name, description, image);
+		}),
+	);
 });

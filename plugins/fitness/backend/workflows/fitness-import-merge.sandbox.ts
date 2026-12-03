@@ -9,8 +9,8 @@ import { fitnessParsers } from "../imports/references";
 import { FitnessMergeInput } from "../imports/schemas";
 
 export default defineWorkflow({
+	slug: "import-merge",
 	input: FitnessMergeInput,
-	slug: "workflow.import-merge",
 	output: sortedRunMergeOutputSchema,
 	name: "Merge Fitness import captures",
 	checkpoint: sortedRunMergeOutputSchema,

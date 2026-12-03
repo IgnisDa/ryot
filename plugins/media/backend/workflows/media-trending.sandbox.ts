@@ -20,9 +20,9 @@ const providers = [
 ] as const;
 
 export default defineWorkflow({
+	slug: "media-trending",
 	input: Schema.Struct({}),
 	name: "Media trending refresh",
-	slug: "workflow.media-trending",
 	output: MediaTrendingWorkflowOutput,
 	run: (_input, step) =>
 		Effect.gen(function* () {

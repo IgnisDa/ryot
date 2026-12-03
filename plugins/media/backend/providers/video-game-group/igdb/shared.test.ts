@@ -2,9 +2,13 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
-import { details, manifest, search } from "./shared";
+import provider from "./provider.sandbox";
 
 type IgdbGroupHost = Pick<
 	ScriptHost,
@@ -15,7 +19,7 @@ const httpSuccess = (body: unknown, headers: Record<string, string> = {}) =>
 	Effect.succeed({ headers, status: 200, body: JSON.stringify(body) });
 
 const makeHost = (overrides: Partial<IgdbGroupHost>) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		getCachedValue: () => Effect.succeed(null),
 		setCachedValue: () => Effect.succeed(null),
 		httpCall: () => Effect.fail({ message: "no route" }),
@@ -56,7 +60,12 @@ describe("video-game-group.igdb sandbox script", () => {
 		});
 
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "saga" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "saga" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(tokenPosts).toBe(1);
 					expect(result.items).toEqual([
@@ -94,7 +103,12 @@ describe("video-game-group.igdb sandbox script", () => {
 		});
 
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "3" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "3" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("The Saga");
 					expect(result.properties).toEqual({

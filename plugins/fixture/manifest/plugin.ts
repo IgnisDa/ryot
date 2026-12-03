@@ -16,14 +16,10 @@ import { fixtureSavedViews } from "./saved-views";
 
 export const fixturePlugin = definePlugin({
 	crons: [],
-	hooks: [],
-	workflows: [],
 	signalSchemas: [],
-	importSources: [],
 	userBootstrap: [],
 	httpRateLimits: [],
 	relationshipSchemas: [],
-	integrationProviders: [],
 	savedViews: fixtureSavedViews,
 	calendarSources: fixtureCalendarSources,
 	configSchema: { fields: {}, unknownKeys: "strict" },
@@ -34,20 +30,6 @@ export const fixturePlugin = definePlugin({
 		name: catalogMessage("plugin.name"),
 		description: catalogMessage("plugin.description"),
 	},
-	providers: [
-		{
-			slug: "pokemon.pokeapi",
-			rootEntitySchemaSlug: "pokemon",
-			information: { source: "pokeapi" },
-			name: catalogMessage("provider.pokeapi.name"),
-		},
-		{
-			slug: "move.pokeapi",
-			rootEntitySchemaSlug: "move",
-			information: { source: "pokeapi" },
-			name: catalogMessage("provider.pokeapi.name"),
-		},
-	],
 	client: {
 		homeView: null,
 		apiVersion: CLIENT_API_VERSION,

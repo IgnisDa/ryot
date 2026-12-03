@@ -5,6 +5,7 @@ import { isCalendarDate } from "@ryot-app/plugin-kit/messages";
 
 import { type MediaAssociation, MediaAssociationSchema } from "../../shared/credit-roles";
 import { catalogMessage } from "../../shared/messages.generated";
+import { singleAttempt } from "./triggers";
 
 const optionalNumber = Schema.optional(Schema.NullOr(Schema.Finite));
 const optionalString = Schema.optional(Schema.NullOr(Schema.String));
@@ -67,33 +68,57 @@ const association = {
 };
 
 export default defineAutomation({
-	name: "Media Signal Notification",
-	slug: "automation.media-notification",
-	inputProjection: {
-		signal: {
-			properties: [
-				"entityName",
-				"subjectName",
-				"associations",
-				"oldStatus",
-				"newStatus",
-				"contentType",
-				"oldCount",
-				"newCount",
-				"seasonNumber",
-				"discoveredCount",
-				"changeKind",
-				"oldYear",
-				"newYear",
-				"episodeNumber",
-				"oldDate",
-				"newDate",
-				"oldName",
-				"newName",
-				"days",
-				"lifecycleState",
-			],
+	retry: singleAttempt,
+	slug: "media.notification",
+	name: "Media notification",
+	trigger: {
+		inputProjection: {
+			signal: {
+				properties: [
+					"entityName",
+					"subjectName",
+					"associations",
+					"oldStatus",
+					"newStatus",
+					"contentType",
+					"oldCount",
+					"newCount",
+					"seasonNumber",
+					"discoveredCount",
+					"changeKind",
+					"oldYear",
+					"newYear",
+					"episodeNumber",
+					"oldDate",
+					"newDate",
+					"oldName",
+					"newName",
+					"days",
+					"lifecycleState",
+				],
+			},
 		},
+		targets: [
+			"review.created",
+			"person.media.associated",
+			"company.media.associated",
+			"person.media-group.associated",
+			"company.media-group.associated",
+			"media.status.changed",
+			"media.content-count.changed",
+			"media.release-date.changed",
+			"media.episode.name.changed",
+			"media.episode.images.changed",
+			"media.season-count.changed",
+			"media.released",
+			"media.progress-stale",
+			"media.episodes-available",
+			"media.episode.discovered",
+		].map((signalSchemaSlug) => ({
+			signalSchemaSlug,
+			operation: "emit" as const,
+			resource: "signal" as const,
+		})),
 	},
 	run: notifySignals({
 		"person.media.associated": association,

@@ -38,7 +38,7 @@ const providerEntityPopulation = defineWorkflowReference({
 
 export default defineWorkflow({
 	name: "Media monitoring sweep",
-	slug: "workflow.media-monitoring-sweep",
+	slug: "media-monitoring-sweep",
 	input: MediaMonitoringSweepWorkflowInput,
 	output: MediaMonitoringSweepWorkflowOutput,
 	checkpoint: Schema.Struct({

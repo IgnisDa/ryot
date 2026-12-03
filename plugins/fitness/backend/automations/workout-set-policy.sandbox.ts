@@ -81,15 +81,8 @@ const validate = ({ automation }: AutomationPolicyInput): AutomationPolicyResult
 };
 
 export default defineAutomationPolicy({
-	slug: "policy.workout-set",
-	name: "Validate workout sets",
-	inputProjection: {
-		event: {
-			entityProperties: ["kind"],
-			sessionEntityProperties: ["startedAt"],
-			properties: ["confirmedAt", "distance", "duration", "exerciseKind", "reps", "weight"],
-		},
-	},
+	slug: "fitness.workout-set",
+	name: "Normalize workout sets",
 	run: ({ items, automation }) =>
 		Effect.succeed({
 			items: items.map(({ payload, itemIdentity }) => ({
@@ -97,4 +90,20 @@ export default defineAutomationPolicy({
 				decision: validate({ automation: { ...automation, payload } }),
 			})),
 		}),
+	trigger: {
+		position: 110,
+		targets: (["create", "update"] as const).map((operation) => ({
+			operation,
+			resource: "event" as const,
+			entitySchemaSlug: "exercise",
+			eventSchemaSlug: "workout-set",
+		})),
+		inputProjection: {
+			event: {
+				entityProperties: ["kind"],
+				sessionEntityProperties: ["startedAt"],
+				properties: ["confirmedAt", "distance", "duration", "exerciseKind", "reps", "weight"],
+			},
+		},
+	},
 });

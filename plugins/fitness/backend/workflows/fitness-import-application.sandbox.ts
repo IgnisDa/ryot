@@ -20,9 +20,9 @@ export class FitnessApplicationError extends Schema.TaggedError<
 >()("FitnessApplicationError", { message: Schema.String }) {}
 
 export default defineWorkflow({
+	slug: "import-application",
 	input: FitnessApplicationInput,
 	output: FitnessApplicationOutput,
-	slug: "workflow.import-application",
 	checkpoint: FitnessApplicationOutput,
 	name: "Apply Fitness import captures",
 	run: (initial, step, checkpoint) =>

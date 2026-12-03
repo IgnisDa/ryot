@@ -183,7 +183,7 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 				executionKind: "integration",
 				integrationId: IntegrationId.make("integration-1"),
 				plan: {
-					operation: "workflow.media-integration",
+					operation: "integration",
 					selection: { "integration-adapter": `integration.${provider}` },
 				},
 			});

@@ -13,17 +13,16 @@ const providerManifest = () => {
 	const script = manifest.scripts[0];
 	assert(script);
 	const { automationType: _automationType, inputProjection: _inputProjection, ...common } = script;
-	const details = {
+	const provider = {
 		...common,
-		name: "Fixture details",
-		slug: "fixture.details",
+		name: "fixture-provider",
+		slug: "fixture-provider",
 		kind: "provider" as const,
-		providerSlug: "fixture-provider",
-		providerOperation: "details" as const,
+		providerOperations: ["details"] as const,
 	};
 	return {
 		...manifest,
-		scripts: [...manifest.scripts, details],
+		scripts: [...manifest.scripts, provider],
 		providers: [
 			{
 				slug: "fixture-provider",
@@ -49,17 +48,17 @@ it.effect(
 );
 
 it.effect(
-	"rejects unknown providers, missing details, and duplicate generated operation tuples",
+	"rejects unknown providers, missing provider scripts, and providers without details",
 	() => {
 		const manifest = providerManifest();
 		const provider = manifest.providers[0];
 		assert(provider);
-		const details = manifest.scripts.find((script) => script.kind === "provider");
-		assert(details);
+		const script = manifest.scripts.find((candidate) => candidate.kind === "provider");
+		assert(script);
 		const cases = [
 			{ ...manifest, providers: [] },
-			{ ...manifest, scripts: manifest.scripts.filter(({ slug }) => slug !== details.slug) },
-			{ ...manifest, scripts: [...manifest.scripts, { ...details, slug: "duplicate.details" }] },
+			{ ...manifest, scripts: manifest.scripts.filter(({ slug }) => slug !== script.slug) },
+			{ ...manifest, scripts: [...manifest.scripts, { ...script, slug: "other-provider" }] },
 		];
 		return Effect.forEach(cases, (candidate) =>
 			Effect.gen(function* () {

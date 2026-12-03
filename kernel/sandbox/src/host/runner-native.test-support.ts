@@ -86,7 +86,7 @@ ${options.topLevel ?? ""}
 ${kind === "operation" ? `const nativeSchemas = { ${schemas} };\nconst nativeRun: (input: typeof nativeSchemas.input.Type, host: ScriptHost, execution: ExecutionMetadata) => Effect.Effect<typeof nativeSchemas.output.Type, unknown> = ${run};` : ""}
 export default ${definitionEntryPoint[kind]}({
   name: "${options.name ?? "Native runner"}", slug: "${options.slug ?? "native-runner"}",
-  ${kind === "automation" ? 'inputProjection: { signal: { properties: ["message"] } },' : schemas}
+  ${kind === "automation" ? 'trigger: { targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "changed" }], inputProjection: { signal: { properties: ["message"] } } },' : schemas}
   run: ${kind === "operation" ? "(input, host, execution) => Effect.map(nativeRun(input, host, execution), (output) => ({ output }))" : run},
 });
 `;

@@ -3,8 +3,6 @@ import { expect } from "bun:test";
 import { SandboxRunError } from "@ryot-app/contract/errors";
 import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import { EntityId, UserId } from "@ryot-app/contract/schema/brands";
-import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
-import { declaredScriptMetadata } from "@ryot-app/plugin-backend-compiler/script-metadata";
 import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { randomUuid } from "@ryot-app/testing/random";
@@ -52,31 +50,23 @@ const harness = Effect.fnUntraced(function* (
 	const runtime = yield* PluginRuntimeResolver;
 	const slug = `translation-admission-${yield* randomUuid}`;
 	const original = revisionPackage(slug, "one", "record");
-	const declaration = {
-		...emptySandboxExecutionMetadata,
-		name: "Translate",
-		kind: "provider" as const,
-		slug: `${slug}.translate`,
-		providerSlug: `${slug}-provider`,
+	const translated = {
 		translationInputs: { record: [] },
-		entry: "backend/translate.sandbox.ts",
-		providerOperation: "translate" as const,
+		providerOperations: ["details", "search", "translate"] as const,
 	};
 	const installed = yield* installRevisionPackage({
 		...original,
-		manifest: { ...original.manifest, scripts: [...original.manifest.scripts, declaration] },
-		scripts: [
-			...original.scripts,
-			{
-				compiledFormat: 1,
-				name: declaration.name,
-				slug: declaration.slug,
-				entry: declaration.entry,
-				contentHash: "translation",
-				compiledCode: "translation",
-				metadata: declaredScriptMetadata(declaration),
-			},
-		],
+		scripts: original.scripts.map((script) =>
+			script.metadata.kind === "provider"
+				? { ...script, metadata: { ...script.metadata, ...translated } }
+				: script,
+		),
+		manifest: {
+			...original.manifest,
+			scripts: original.manifest.scripts.map((script) =>
+				script.kind === "provider" ? Object.assign({}, script, translated) : script,
+			),
+		},
 	});
 	const userId = UserId.make("owner");
 	const account = yield* requests.account(userId);

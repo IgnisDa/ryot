@@ -120,10 +120,10 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 				}
 
 				const execution = yield* sandbox.executeScript({
-					input: {},
 					lane: "interactive",
 					scriptId: searchOptionsScript.id,
 					subject: { type: "user", userId: user.id },
+					input: { input: {}, operation: "search-options" },
 					executionId: `provider-search-options-${generateId()}`,
 				});
 				if (execution.error) {
@@ -227,10 +227,13 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 					subject: { type: "user", userId: user.id },
 					executionId: `provider-search-${generateId()}`,
 					input: {
-						page: input.page,
-						query: input.query,
-						pageSize: input.pageSize,
-						...(options === undefined ? {} : { options }),
+						operation: "search",
+						input: {
+							page: input.page,
+							query: input.query,
+							pageSize: input.pageSize,
+							...(options === undefined ? {} : { options }),
+						},
 					},
 				});
 				if (execution.error) {

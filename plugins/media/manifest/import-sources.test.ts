@@ -3,11 +3,11 @@ import { expect, it } from "bun:test";
 import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
 import { assert } from "@ryot-app/testing/assert";
 
+import { mediaImportSources } from "../backend/imports/sources";
 import { catalogMessage } from "../shared/messages.generated";
-import { mediaPlugin } from "./plugin";
 
-const sources = new Map(mediaPlugin.importSources.map((source) => [source.slug, source]));
-type MediaImportSource = (typeof mediaPlugin.importSources)[number];
+const sources = new Map(mediaImportSources.map((source) => [source.slug, source]));
+type MediaImportSource = (typeof mediaImportSources)[number];
 
 function assertSourceSlug<Slug extends MediaImportSource["slug"]>(
 	source: MediaImportSource,
@@ -46,7 +46,7 @@ it("declares strict, positioned input schemas and export documentation for every
 	} as const;
 
 	expect([...sources.keys()].sort()).toEqual<unknown>(Object.keys(docsPages).sort());
-	for (const source of mediaPlugin.importSources) {
+	for (const source of mediaImportSources) {
 		const docsPage = docsPages[source.slug];
 		expect(source.inputSchema.unknownKeys).toBe("strict");
 		expect(source.exportHelp).toEqual({
@@ -64,7 +64,7 @@ it("declares strict, positioned input schemas and export documentation for every
 
 it("declares every upload field with its extensions and required state", () => {
 	const uploads = Object.fromEntries(
-		mediaPlugin.importSources.flatMap((source) =>
+		mediaImportSources.flatMap((source) =>
 			Object.entries<AuthoredAppSchema["fields"][string]>(source.inputSchema.fields).flatMap(
 				([field, property]) =>
 					property.type === "string" && property.format?.kind === "upload"

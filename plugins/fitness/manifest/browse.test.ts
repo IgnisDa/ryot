@@ -4,12 +4,11 @@ import { revisionDefinitions } from "@ryot-app/definitions/source";
 import { browseConsistencyIssue, browseIssue } from "@ryot-app/ryotql-recipes/browse-validation";
 import { arrayContaining, objectContaining } from "@ryot-app/testing/matchers";
 
-import { fitnessPlugin } from "./plugin";
+import { declaredManifest } from "../tests/declared-manifest";
 
 const entitySchemas = revisionDefinitions("fitness-plugin", {
-	...fitnessPlugin,
+	...declaredManifest,
 	scripts: [],
-	operations: [],
 }).entitySchemas;
 
 const browse = (slug: string) =>

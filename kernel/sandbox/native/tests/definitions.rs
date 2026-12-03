@@ -55,6 +55,7 @@ fn compiled_fixture_script(slug: &str) -> (String, Value) {
         "name",
         "oauthConnectionFields",
         "optionalPluginConfigKeys",
+        "providerOperations",
         "requiredPluginConfigKeys",
         "runtimeImports",
         "searchOptionsSchema",
@@ -67,6 +68,10 @@ fn compiled_fixture_script(slug: &str) -> (String, Value) {
         }
     }
     (source, Value::Object(metadata))
+}
+
+fn details_input(external_id: &str) -> Value {
+    json!({ "operation": "details", "input": { "externalId": external_id } })
 }
 
 fn definition_invocation(metadata: Value, context: Value, execution_id: &str) -> Value {
@@ -119,7 +124,7 @@ fn large_limits() -> Limits {
 
 #[test]
 fn definitions_preserve_validation_manifests_and_failure_phases() {
-    let (source, metadata) = compiled_fixture_script("move.pokeapi.details");
+    let (source, metadata) = compiled_fixture_script("move.pokeapi");
     let mut sidecar = support::spawn(Tier::Core, &[]);
     sidecar.send(&support::run_frame(
         "definition-success",
@@ -127,7 +132,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
         &source,
         definition_invocation(
             metadata.clone(),
-            json!({ "externalId": "1" }),
+            details_input("1"),
             "native-definition-success",
         ),
         support::limits(),
@@ -177,11 +182,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
         "definition-invalid-input",
         Tier::Core,
         &source,
-        definition_invocation(
-            metadata.clone(),
-            json!({ "externalId": "" }),
-            "invalid-input",
-        ),
+        definition_invocation(metadata.clone(), details_input(""), "invalid-input"),
         support::limits(),
     );
     sidecar.send(&invalid_input);
@@ -202,11 +203,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
     let mismatched = sidecar.execute(
         Tier::Core,
         &source,
-        definition_invocation(
-            mismatched_metadata,
-            json!({ "externalId": "1" }),
-            "manifest-mismatch",
-        ),
+        definition_invocation(mismatched_metadata, details_input("1"), "manifest-mismatch"),
     );
     let mismatched = mismatched.value();
     assert_eq!(mismatched["success"], false);
@@ -222,7 +219,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
         "definition-host-failure",
         Tier::Core,
         &source,
-        definition_invocation(metadata, json!({ "externalId": "1" }), "host-failure"),
+        definition_invocation(metadata, details_input("1"), "host-failure"),
         support::limits(),
     ));
     let failed = sidecar.finish("definition-host-failure", |name, _| {
@@ -245,7 +242,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
 fn definition_envelopes_use_done_limit_while_values_keep_the_four_mib_limit() {
     const RESULT_VALUE_BYTES: usize = 4 * 1024 * 1024;
 
-    let (source, metadata) = compiled_fixture_script("move.pokeapi.details");
+    let (source, metadata) = compiled_fixture_script("move.pokeapi");
     let mut expected_value = json!({
         "name": "Oversize",
         "properties": {
@@ -288,11 +285,7 @@ fn definition_envelopes_use_done_limit_while_values_keep_the_four_mib_limit() {
         "definition-large-envelope",
         Tier::Core,
         &source,
-        definition_invocation(
-            metadata,
-            json!({ "externalId": "1" }),
-            "large-definition-output",
-        ),
+        definition_invocation(metadata, details_input("1"), "large-definition-output"),
         limits,
     ));
     let mut http_urls = Vec::new();

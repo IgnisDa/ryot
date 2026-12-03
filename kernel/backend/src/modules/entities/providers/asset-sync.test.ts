@@ -30,22 +30,22 @@ import { ProviderAssetAdmission, ProviderAssetJobLive } from "./asset-sync";
 
 const fixturePackage = () => {
 	const source = revisionPackage("artwork");
-	const details = source.scripts.find(({ metadata }) => metadata.kind === "provider");
-	assert(details?.metadata.kind === "provider");
-	const slug = "artwork.assets";
-	const metadata = {
-		...details.metadata,
-		slug,
-		providerOperation: "assets" as const,
+	const assets = {
 		assetInputs: { "artwork-entity": [] },
+		providerOperations: ["details", "search", "assets"] as const,
 	};
-	const script = { ...details, slug, metadata, entry: "backend/assets.sandbox.ts" };
 	return {
 		...source,
-		scripts: [...source.scripts, script],
+		scripts: source.scripts.map((script) =>
+			script.metadata.kind === "provider"
+				? { ...script, metadata: { ...script.metadata, ...assets } }
+				: script,
+		),
 		manifest: {
 			...source.manifest,
-			scripts: [...source.manifest.scripts, { ...metadata, entry: script.entry }],
+			scripts: source.manifest.scripts.map((script) =>
+				script.kind === "provider" ? Object.assign({}, script, assets) : script,
+			),
 		},
 	};
 };

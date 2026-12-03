@@ -51,6 +51,10 @@ const compileTrustedRunner = (sandboxDirectory: string) =>
 					replacement: Bun.resolveSync("@ryot-app/plugin-backend-sdk/core", import.meta.dir),
 				},
 				{
+					find: "@ryot-app/plugin-backend-sdk/provider",
+					replacement: Bun.resolveSync("@ryot-app/plugin-backend-sdk/provider", import.meta.dir),
+				},
+				{
 					find: "@ryot-app/plugin-backend-sdk/workflow/protocol",
 					replacement: Bun.resolveSync(
 						"@ryot-app/plugin-backend-sdk/workflow/protocol",

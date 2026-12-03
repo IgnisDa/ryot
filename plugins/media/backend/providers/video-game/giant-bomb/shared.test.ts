@@ -2,32 +2,25 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
+import provider from "./provider.sandbox";
 
 type GiantBombHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const makeHost = (httpCall: GiantBombHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getPluginConfig: ({ required: keys = [] }) =>
 			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "api-key"]))),
 	});
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("video-game.giant-bomb sandbox script", () => {
-	it("declares a script for each operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-		]).toEqual([
-			["video-game.giant-bomb.search", "search"],
-			["video-game.giant-bomb.details", "details"],
-		]);
-	});
 	it("maps search hits from the GiantBomb search endpoint", () => {
 		const host = makeHost((_method, url) => {
 			const requestUrl = new URL(url);
@@ -47,7 +40,12 @@ describe("video-game.giant-bomb sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "game" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "game" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result).toMatchObject({
 						details: { totalItems: 1, nextPage: null },
@@ -82,7 +80,12 @@ describe("video-game.giant-bomb sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "3030-1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "3030-1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups).toEqual([
 						{

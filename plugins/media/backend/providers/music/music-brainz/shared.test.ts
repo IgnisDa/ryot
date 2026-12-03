@@ -1,17 +1,19 @@
 import { describe, expect, it } from "bun:test";
 
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
+import provider from "./provider.sandbox";
 
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const httpFailure = () => Effect.fail({ message: "not found" });
 const makeHost = (route: (url: string) => unknown) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall: (_method: string, url: string) => {
 			const body = route(url);
 			return body === null ? httpFailure() : httpSuccess(body);
@@ -19,15 +21,6 @@ const makeHost = (route: (url: string) => unknown) =>
 	});
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("music.music-brainz sandbox script", () => {
-	it("declares a script for each operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-		]).toEqual([
-			["music.music-brainz.search", "search"],
-			["music.music-brainz.details", "details"],
-		]);
-	});
 	it("maps recording search hits and drops entries missing an id", () => {
 		const host = makeHost((url) => {
 			const requestUrl = new URL(url);
@@ -43,7 +36,12 @@ describe("music.music-brainz sandbox script", () => {
 			};
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "song" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "song" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([{ metadata: [2001], externalId: "r1", title: "Song One" }]);
 					expect(result.details).toEqual({ totalItems: 2, nextPage: null });
@@ -72,7 +70,12 @@ describe("music.music-brainz sandbox script", () => {
 			};
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "r1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "r1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Song One");
 					expect(result.relatedEntityGroups).toEqual([

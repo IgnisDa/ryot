@@ -1,20 +1,23 @@
 import { describe, expect, it } from "bun:test";
 
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 import { assert } from "@ryot-app/testing/assert";
 
 import { mediaFailureMessage } from "../../../lib/error-message";
 import type { SpotifyHost } from "../../../lib/vendors/spotify";
-import relatedScript, { manifest as relatedManifest } from "./related.sandbox";
-import { details, manifest, related, search } from "./shared";
+import provider from "./provider.sandbox";
 
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const forbidden = () =>
 	Effect.fail({ message: "HTTP 403", data: { status: 403, headers: {}, body: "Forbidden" } });
 const makeHost = (route: (request: URL) => unknown, overrides: Partial<SpotifyHost> = {}) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		getPluginConfig: () => Effect.succeed({}),
 		setCachedValue: () => Effect.succeed(null),
 		getCachedValue: () => Effect.succeed("cached-token"),
@@ -40,13 +43,6 @@ const relatedInput = {
 };
 
 describe("person.spotify sandbox script", () => {
-	it("declares the canonical related entrypoint", () => {
-		expect([relatedManifest.slug, relatedScript.operation]).toEqual([
-			"person.spotify.related",
-			"related",
-		]);
-	});
-
 	it("uses a fixed page size of 10 for artist search", () => {
 		const host = makeHost((request) => {
 			expect(request.href).toBe(
@@ -60,7 +56,12 @@ describe("person.spotify sandbox script", () => {
 			};
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 2, pageSize: 5, query: "artist" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 2, pageSize: 5, query: "artist" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
 						{ externalId: "a1", title: "The Artist", imageUrl: "https://img/a.jpg" },
@@ -123,7 +124,12 @@ describe("person.spotify sandbox script", () => {
 		});
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const root = yield* runSandboxTestScript(details, { externalId: "a1" }, host, execution);
+				const root = yield* runSandboxTestScript(
+					providerTestOperation("details", provider.operations.details),
+					{ externalId: "a1" },
+					host,
+					execution,
+				);
 				expect(root.properties).toEqual({
 					images: [],
 					alternateNames: [],
@@ -137,7 +143,7 @@ describe("person.spotify sandbox script", () => {
 				expect(tracks.synchronization).toBe("additive");
 				expect(albums.synchronization).toBe("authoritative");
 				const songs = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						...relatedInput,
 						relationshipSchemaSlug: "person-to-music",
@@ -168,7 +174,7 @@ describe("person.spotify sandbox script", () => {
 					},
 				]);
 				const catalog = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						...relatedInput,
 						continuation: albums.coverage.continuation,
@@ -209,11 +215,16 @@ describe("person.spotify sandbox script", () => {
 		});
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const root = yield* runSandboxTestScript(details, { externalId: "a1" }, host, execution);
+				const root = yield* runSandboxTestScript(
+					providerTestOperation("details", provider.operations.details),
+					{ externalId: "a1" },
+					host,
+					execution,
+				);
 				const group = root.relatedEntityGroups?.[0];
 				assert(group?.coverage.status === "more");
 				const first = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						...relatedInput,
 						relationshipSchemaSlug: "person-to-music",
@@ -233,7 +244,7 @@ describe("person.spotify sandbox script", () => {
 					).byteLength,
 				).toBeLessThan(4096);
 				const last = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						...relatedInput,
 						relationshipSchemaSlug: "person-to-music",
@@ -259,7 +270,7 @@ describe("person.spotify sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const first = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						...relatedInput,
 						continuation: { offset: 0, total: 43 },
@@ -272,7 +283,7 @@ describe("person.spotify sandbox script", () => {
 				expect(first.entities).toHaveLength(39);
 				expect(offsets).toHaveLength(40);
 				const last = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						...relatedInput,
 						continuation: first.coverage.continuation,
@@ -312,11 +323,16 @@ describe("person.spotify sandbox script", () => {
 		});
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const root = yield* runSandboxTestScript(details, { externalId: "a1" }, host, execution);
+				const root = yield* runSandboxTestScript(
+					providerTestOperation("details", provider.operations.details),
+					{ externalId: "a1" },
+					host,
+					execution,
+				);
 				const group = root.relatedEntityGroups?.[0];
 				assert(group?.coverage.status === "more");
 				const first = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						...relatedInput,
 						relationshipSchemaSlug: "person-to-music",
@@ -335,7 +351,7 @@ describe("person.spotify sandbox script", () => {
 					pending: ["al37", "al38", "al39"],
 				});
 				const last = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						...relatedInput,
 						relationshipSchemaSlug: "person-to-music",
@@ -363,7 +379,12 @@ describe("person.spotify sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "a1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "a1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("The Artist");
 					expect(
@@ -394,7 +415,7 @@ describe("person.spotify sandbox script", () => {
 		const host = makeHost(() => null, { httpCall: () => forbidden() });
 		return Effect.runPromise(
 			runSandboxTestScript(
-				related,
+				providerTestOperation("related", provider.operations.related),
 				{
 					...relatedInput,
 					relationshipSchemaSlug: "person-to-music",
@@ -427,7 +448,7 @@ describe("person.spotify sandbox script", () => {
 	])("does not silently complete malformed catalog pages", (body) => {
 		return Effect.runPromise(
 			runSandboxTestScript(
-				related,
+				providerTestOperation("related", provider.operations.related),
 				{
 					...relatedInput,
 					continuation: { total: 3, offset: 1 },
@@ -455,7 +476,7 @@ describe("person.spotify sandbox script", () => {
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(
-				related,
+				providerTestOperation("related", provider.operations.related),
 				{
 					...relatedInput,
 					relationshipSchemaSlug: "person-to-music",

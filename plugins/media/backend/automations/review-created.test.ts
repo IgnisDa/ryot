@@ -5,7 +5,6 @@ import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { mediaPlugin } from "../../manifest/plugin";
 import {
 	entityRecord,
 	eventAutomationContext,
@@ -47,9 +46,7 @@ it.live(
 					},
 				},
 			]);
-			expect(mediaPlugin.hooks.find(({ slug }) => slug === "media.review-created")).toMatchObject({
-				causationSources: ["api"],
-			});
+			expect(definition.trigger).toMatchObject({ causationSources: ["api"] });
 		}),
 	testTimeout,
 );

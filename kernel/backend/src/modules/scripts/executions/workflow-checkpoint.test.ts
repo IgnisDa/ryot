@@ -184,7 +184,7 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 			kind: "workflow" as const,
 			capabilities: harnessOptions.capabilities ?? [],
 			executableDependencies: [
-				{ slug: "activity", kind: "script" as const },
+				{ slug: "activity", kind: "operation" as const },
 				{ kind: "workflow" as const, slug: firstRequest.args.workflowSlug },
 			],
 		},

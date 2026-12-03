@@ -41,7 +41,6 @@ import { mediaHasCopies } from "../shared/media-copy-recipes";
 import { builtinMediaEntitySchemaSlugs, mediaGroupMemberSlugs } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
 import { averageUserRating } from "../shared/user-rating";
-import { mediaProviders } from "./providers";
 
 const subject = table("entity", "subject");
 
@@ -99,19 +98,15 @@ export const creditCount = (entity: Table, slug: "person" | "company") => {
 export const recentActivity = (entity: Table) =>
 	librarySummary(ownLibraryLink(entity)).lastActivityAt;
 
-const sourceField = (slug: string): AuthoredBrowseField => {
+const sourceField = (): AuthoredBrowseField => {
 	const provider = table("sandboxProvider", "browseProvider");
 	return {
 		type: "enum",
 		key: "source",
 		kind: "value",
+		providerChoices: true,
 		label: catalogMessage("property.source"),
-		choices: [
-			{ value: "custom", label: catalogMessage("browse.source.custom") },
-			...mediaProviders
-				.filter(({ rootEntitySchemaSlug }) => rootEntitySchemaSlug === slug)
-				.map(({ name, slug: value }) => ({ value, label: name })),
-		],
+		choices: [{ value: "custom", label: catalogMessage("browse.source.custom") }],
 		expression: conditional(
 			isNull(column(subject, "providerId")),
 			literal("custom"),
@@ -289,7 +284,7 @@ const titleFields = (
 			descending: catalogMessage("browse.sort.newest-first"),
 		},
 	},
-	sourceField(slug),
+	sourceField(),
 	...propertyFields(propertiesSchema),
 	{
 		key: "genres",
@@ -318,7 +313,7 @@ const titleFields = (
 ];
 
 const creatorFields = (slug: "person" | "company"): readonly AuthoredBrowseField[] => [
-	sourceField(slug),
+	sourceField(),
 	userRatingField(subjectUserRating()),
 	slug === "person"
 		? {
@@ -362,8 +357,8 @@ const creatorFields = (slug: "person" | "company"): readonly AuthoredBrowseField
 
 export const groupParts = (entity: Table) => propertyNumber(entity, "parts");
 
-const groupFields = (slug: string): readonly AuthoredBrowseField[] => [
-	sourceField(slug),
+const groupFields = (): readonly AuthoredBrowseField[] => [
+	sourceField(),
 	userRatingField(subjectUserRating()),
 	{
 		key: "parts",
@@ -388,7 +383,7 @@ export const mediaBrowse = (schema: {
 		return { fields: creatorFields(schema.slug) };
 	}
 	if (Object.hasOwn(mediaGroupMemberSlugs, schema.slug)) {
-		return { fields: groupFields(schema.slug) };
+		return { fields: groupFields() };
 	}
 	if (builtinMediaEntitySchemaSlugs.some((slug) => slug === schema.slug)) {
 		return { fields: titleFields(schema.slug, schema.propertiesSchema) };

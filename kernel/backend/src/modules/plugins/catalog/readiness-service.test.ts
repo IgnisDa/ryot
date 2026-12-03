@@ -502,7 +502,7 @@ layer(services)((test) => {
 								...script,
 								executableDependencies: [
 									{
-										kind: "script",
+										kind: "operation",
 										slug: "planned-import.task",
 										selection: { key: "api", id: "collector", stage: "settings" },
 									},

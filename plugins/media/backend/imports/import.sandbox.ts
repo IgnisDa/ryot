@@ -22,6 +22,7 @@ import {
 } from "./process";
 import { mediaControl, MediaControlOutput, mediaSources } from "./references";
 import { mediaSortedRuns } from "./sorted-runs";
+import { mediaImportSources } from "./sources";
 import { classifyTraktExportName } from "./trakt-files";
 
 const application = defineWorkflowReference({
@@ -59,9 +60,10 @@ const checkpointSchema = Schema.Struct({
 	phase: Schema.Literals(["collection", "normalization", "application"]),
 });
 export default defineWorkflow({
+	slug: "import",
 	name: "Media import",
 	checkpoint: checkpointSchema,
-	slug: "workflow.media-import",
+	importSources: mediaImportSources,
 	input: genericImportWorkflowInputSchema,
 	output: genericImportWorkflowResultSchema,
 	run: (input, step, checkpoint) =>

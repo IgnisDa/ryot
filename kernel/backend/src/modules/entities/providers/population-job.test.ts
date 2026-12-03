@@ -159,16 +159,15 @@ const populationLayer = () =>
 					.values({ id: userId, name: "Population", email: "population@example.test" }),
 			);
 			const source = revisionPackage("population", "v1", rootSchemaSlug);
-			const details = source.scripts.find(
-				({ metadata }) => metadata.kind === "provider" && metadata.providerOperation === "details",
-			);
-			assert(details?.metadata.kind === "provider");
+			const providerScript = source.scripts.find(({ metadata }) => metadata.kind === "provider");
+			assert(providerScript?.metadata.kind === "provider");
 			const relatedScript = {
-				...details,
-				slug: "person.details",
-				contentHash: "person-details",
-				entry: "backend/person-details.sandbox.ts",
-				metadata: { ...details.metadata, slug: "person.details", providerSlug: "person.provider" },
+				...providerScript,
+				slug: "person.provider",
+				name: "person.provider",
+				contentHash: "person-provider",
+				entry: "backend/person-provider.sandbox.ts",
+				metadata: { ...providerScript.metadata, slug: "person.provider", name: "person.provider" },
 			};
 			const installed = yield* installRevisionPackage({
 				...source,

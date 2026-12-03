@@ -3,6 +3,7 @@ import type { IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
+import { radarrIntegrationProvider } from "../integrations/providers";
 import { fetchEntity } from "../lib/host-reads";
 import {
 	collectionSyncMatches,
@@ -13,6 +14,7 @@ import {
 	normalizeBaseUrl,
 	resolveEntityProviderSlug,
 } from "../lib/integration-push";
+import { kernelCollectionEventTarget, singleAttempt } from "./triggers";
 
 const pushMovieToRadarr = (
 	host: IntegrationPushHost,
@@ -47,10 +49,16 @@ const pushMovieToRadarr = (
 };
 
 export default defineAutomation({
-	name: "Radarr Push",
-	slug: "trigger.radarr-push",
-	inputProjection: {
-		event: { compareProperties: [], properties: ["entitySchemaSlug", "entityId"] },
+	name: "radarr push",
+	retry: singleAttempt,
+	slug: "media.radarr-push",
+	integrationProviders: [radarrIntegrationProvider],
+	trigger: {
+		executionScope: "user",
+		targets: [kernelCollectionEventTarget("add-entity-to-collection")],
+		inputProjection: {
+			event: { compareProperties: [], properties: ["entitySchemaSlug", "entityId"] },
+		},
 	},
 	run: ({ automation }, host) => {
 		const payload = automation.payload;

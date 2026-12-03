@@ -623,15 +623,31 @@ export default defineWorkflow({ name: "Checkpoint", slug: "checkpoint", input: S
 						});
 					}
 					const provider = yield* compileTestScript(`
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-export const manifest = defineManifest({ kind: "provider", name: "Native provider", slug: "native-provider" });
-export default defineProvider({ manifest, operation: "search", run: input => Effect.succeed({ items: [{ title: input.query, externalId: "result-1" }] }) });`);
-					expect((yield* runNative(provider, { query: "native result" })).response).toMatchObject({
+export default defineProvider({
+  slug: "native-provider", entitySchema: "record", name: { key: "test.native" }, information: { source: "native" },
+  operations: {
+    details: () => Effect.die("unused"),
+    search: input => Effect.succeed({ items: [{ title: input.query, externalId: "result-1" }] }),
+  },
+});`);
+					expect(
+						(yield* runNative(provider, { operation: "search", input: { query: "native result" } }))
+							.response,
+					).toMatchObject({
 						success: true,
 						value: { items: [{ title: "native result", externalId: "result-1" }] },
 					});
+					for (const context of [
+						{ operation: "resolve", input: { value: "id" } },
+						{ query: "native result" },
+					]) {
+						expect((yield* runNative(provider, context)).response).toMatchObject({
+							success: false,
+							error: { phase: "input" },
+						});
+					}
 				}
 				{
 					const compiled = yield* compileTestScript(

@@ -1,4 +1,5 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
+import { CHANGE_SET_LIMITS } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { entityReadRecipe, executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
 import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
@@ -10,6 +11,7 @@ import {
 	type MediaAssociation,
 } from "../../shared/credit-roles";
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
+import { creditRelationshipSchemaSlugs, relationshipTargets } from "./triggers";
 
 type AssociatedRole = { readonly role: string } | { readonly roleCode: CreditRoleCode };
 
@@ -33,13 +35,18 @@ const associatedRoles = (
 ];
 
 export default defineAutomation({
-	name: "Media Association Detector",
-	slug: "automation.media-association",
-	inputProjection: {
-		relationship: {
-			compareProperties: [],
-			parentEntityProperties: [],
-			properties: ["roles", "roleCodes"],
+	slug: "media.association",
+	name: "Media association",
+	trigger: {
+		frequency: "batch",
+		batchMaxItems: CHANGE_SET_LIMITS.signals,
+		targets: relationshipTargets(creditRelationshipSchemaSlugs),
+		inputProjection: {
+			relationship: {
+				compareProperties: [],
+				parentEntityProperties: [],
+				properties: ["roles", "roleCodes"],
+			},
 		},
 	},
 	run: ({ automation }, host) => {

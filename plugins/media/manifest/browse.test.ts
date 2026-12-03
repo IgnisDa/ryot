@@ -3,12 +3,11 @@ import { describe, expect, it } from "bun:test";
 import { revisionDefinitions } from "@ryot-app/definitions/source";
 import { browseConsistencyIssue, browseIssue } from "@ryot-app/ryotql-recipes/browse-validation";
 
-import { mediaPlugin } from "./plugin";
+import { declaredManifest } from "../tests/declared-manifest";
 
 const entitySchemas = revisionDefinitions("media-plugin", {
-	...mediaPlugin,
+	...declaredManifest,
 	scripts: [],
-	operations: [],
 }).entitySchemas;
 
 const browse = (slug: string) => {

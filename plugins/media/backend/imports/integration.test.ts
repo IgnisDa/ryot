@@ -24,7 +24,7 @@ it.live(
 				sourcePayloadHandle: "settings",
 				command: mediaImportTestCommand("provider"),
 				plan: {
-					operation: "workflow.media-integration",
+					operation: "integration",
 					selection: { "integration-adapter": "integration.spotify" },
 				},
 			};
@@ -69,7 +69,7 @@ it.live(
 					assert(request.kind === "child");
 					if (request.name === "seal") {
 						record(request, { summary: [], sealed: true });
-					} else if (request.args.workflowSlug === "media-integration-collection") {
+					} else if (request.name.startsWith("collection:")) {
 						expect(request.args.input).toMatchObject({
 							page: 0,
 							carry: null,
@@ -83,7 +83,7 @@ it.live(
 							ordinal: 65,
 							run: { pages: 1, prefix: "integration-source-0" },
 						});
-					} else if (request.args.workflowSlug === "media-integration-segment") {
+					} else if (request.name.startsWith("application:")) {
 						expect(request.args.input).toMatchObject({
 							integrationContext: { marker: "admitted" },
 							integrationScriptSlug: "integration.spotify",
@@ -114,9 +114,7 @@ it.live(
 			expect(envelope.state).toBe("completed");
 			expect(
 				requests.filter(
-					(request) =>
-						request.kind === "child" &&
-						request.args.workflowSlug === "media-integration-collection",
+					(request) => request.kind === "child" && request.name.startsWith("collection:"),
 				),
 			).toHaveLength(1);
 			expect(
@@ -139,7 +137,7 @@ it.live(
 				sourcePayloadHandle: "settings",
 				command: mediaImportTestCommand("provider"),
 				plan: {
-					operation: "workflow.media-integration",
+					operation: "integration",
 					selection: { "integration-adapter": "integration.spotify" },
 				},
 			};
@@ -187,7 +185,7 @@ it.live(
 				sourcePayloadHandle: "settings",
 				command: mediaImportTestCommand("provider"),
 				plan: {
-					operation: "workflow.media-integration",
+					operation: "integration",
 					selection: { "integration-adapter": "integration.kodi" },
 				},
 			};

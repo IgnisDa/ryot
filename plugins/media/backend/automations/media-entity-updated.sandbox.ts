@@ -6,6 +6,7 @@ import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { isPositional } from "../../shared/media-schema-slugs";
 import { libraryTitleFolds } from "../lib/library-titles";
 import { getSeasonContext, isSpecialSeason } from "./season-context";
+import { consumedEntitySchemaSlugs } from "./triggers";
 
 const parentMediaSlugs = new Set([
 	"book",
@@ -29,25 +30,32 @@ const numberValue = (value: JsonValue | undefined) =>
 	typeof value === "number" && Number.isFinite(value) ? value : null;
 
 export default defineAutomation({
-	name: "Media Entity Updated Detector",
-	slug: "automation.media-entity-updated",
-	inputProjection: {
-		entity: {
-			parentEntityProperties: ["seasonNumber"],
-			properties: [
-				"productionStatus",
-				"publishYear",
-				"episodes",
-				"chapters",
-				"episodeNumber",
-				"publishDate",
-			],
-			compareProperties: [
-				{ equality: "json", property: "primaryArtworkSourceId" },
-				{ equality: "json", property: "airingAt" },
-				{ equality: "json", property: "publishDate" },
-				{ equality: "json", property: "episodeNumber" },
-			],
+	slug: "media.entity-updated",
+	name: "Media entity updated",
+	trigger: {
+		targets: consumedEntitySchemaSlugs.map((entitySchemaSlug) => ({
+			entitySchemaSlug,
+			resource: "entity" as const,
+			operation: "update" as const,
+		})),
+		inputProjection: {
+			entity: {
+				parentEntityProperties: ["seasonNumber"],
+				properties: [
+					"productionStatus",
+					"publishYear",
+					"episodes",
+					"chapters",
+					"episodeNumber",
+					"publishDate",
+				],
+				compareProperties: [
+					{ equality: "json", property: "primaryArtworkSourceId" },
+					{ equality: "json", property: "airingAt" },
+					{ equality: "json", property: "publishDate" },
+					{ equality: "json", property: "episodeNumber" },
+				],
+			},
 		},
 	},
 	run: ({ automation }, host) =>

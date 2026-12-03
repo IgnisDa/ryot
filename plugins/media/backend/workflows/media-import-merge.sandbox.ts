@@ -10,8 +10,8 @@ import { mediaMerge } from "../imports/references";
 
 export default defineWorkflow({
 	input: MediaMergeInput,
+	slug: "media-import-merge",
 	output: sortedRunMergeOutputSchema,
-	slug: "workflow.media-import-merge",
 	name: "Merge media source captures",
 	checkpoint: sortedRunMergeOutputSchema,
 	run: (initial, step, checkpoint) =>

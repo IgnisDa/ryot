@@ -7,8 +7,14 @@ export default defineAutomation({
 	name: "Fixture Automation",
 	slug: "fixture.automation",
 	run: () => Effect.succeed(invalid),
-	inputProjection: {
-		signal: { properties: [] },
-		entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
+	trigger: {
+		inputProjection: {
+			signal: { properties: [] },
+			entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
+		},
+		targets: [
+			{ resource: "entity", operation: "create", entitySchemaSlug: "fixture-entity" },
+			{ operation: "emit", resource: "signal", signalSchemaSlug: "fixture.signal" },
+		],
 	},
 });

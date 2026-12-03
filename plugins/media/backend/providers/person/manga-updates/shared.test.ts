@@ -2,9 +2,13 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
-import { details, manifest, search } from "./shared";
+import provider from "./provider.sandbox";
 
 type MangaUpdatesPersonHost = Pick<ScriptHost, "httpCall">;
 
@@ -12,7 +16,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: MangaUpdatesPersonHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, { httpCall });
+	defineSandboxTestHost(provider.manifest, { httpCall });
 
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
@@ -30,7 +34,7 @@ describe("person.manga-updates sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			search,
+			providerTestOperation("search", provider.operations.search),
 			{ page: 1, pageSize: 20, query: "author" },
 			host,
 			execution,
@@ -66,7 +70,12 @@ describe("person.manga-updates sandbox script", () => {
 			});
 		});
 
-		return runSandboxTestScript(details, { externalId: "4" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", provider.operations.details),
+			{ externalId: "4" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Author Name");
 				expect(result.relatedEntityGroups).toEqual([
@@ -113,7 +122,12 @@ describe("person.manga-updates sandbox script", () => {
 				: httpSuccess({ name: "Author Name", birthday: { day: 7, month: 13, year: 1980 } }),
 		);
 
-		return runSandboxTestScript(details, { externalId: "4" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", provider.operations.details),
+			{ externalId: "4" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result.properties).toMatchObject({ birthDate: null });
 				return undefined;

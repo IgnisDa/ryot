@@ -22,6 +22,7 @@ import {
 	inventoryReconcileInput,
 	inventoryReconcileOutput,
 } from "../integrations/inventory/reconciliation";
+import { mediaSourceIntegrationProviders } from "../integrations/providers";
 import {
 	MediaApplicationInput,
 	MediaApplicationOutput,
@@ -32,7 +33,7 @@ import { mediaControl, mediaIntegrations } from "./references";
 import { appendMediaIssues } from "./reports";
 import { mediaSortedRuns } from "./sorted-runs";
 
-const definitionSlug = "workflow.media-integration";
+const definitionSlug = "integration";
 
 const application = defineWorkflowReference({
 	input: MediaApplicationInput,
@@ -42,7 +43,7 @@ const application = defineWorkflowReference({
 const collection = defineWorkflowReference({
 	input: MediaIntegrationCollectionInput,
 	output: MediaIntegrationCollectionOutput,
-	workflowSlug: "media-integration-collection",
+	workflowSlug: "media-integration-segment",
 });
 const reconcile = defineScriptReference({
 	input: inventoryReconcileInput,
@@ -67,6 +68,7 @@ export default defineWorkflow({
 	slug: definitionSlug,
 	checkpoint: checkpointSchema,
 	name: "Media integration ingestion",
+	integrationProviders: mediaSourceIntegrationProviders,
 	input: Schema.Union([
 		genericImportWorkflowInputSchema,
 		integrationConfirmationWorkflowInputSchema,
@@ -101,7 +103,7 @@ export default defineWorkflow({
 					});
 					const integrationScriptSlug = admitted.settings["integrationScriptSlug"];
 					if (
-						input.plan.operation !== "workflow.media-integration" ||
+						input.plan.operation !== "integration" ||
 						typeof integrationScriptSlug !== "string" ||
 						input.plan.selection["integration-adapter"] !== integrationScriptSlug
 					) {

@@ -35,20 +35,18 @@ const user = {
 } satisfies CurrentUserValue;
 
 const providerSource = (call: string) => `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 
-export const manifest = defineManifest({
-  kind: "provider",
-  name: "Failing search",
-  slug: "failing.search",
-});
-
 export default defineProvider({
-  manifest,
-  operation: "search",
-  run: (_input, host) => ${call}.pipe(Effect.as({ items: [] })),
+  slug: "failing.provider",
+  entitySchema: "record",
+  name: { key: "test.failing" },
+  information: { source: "failing" },
+  operations: {
+    details: () => Effect.die("unused"),
+    search: (_input, host) => ${call}.pipe(Effect.as({ items: [] })),
+  },
 });
 `;
 
@@ -82,9 +80,9 @@ const searchLayer = (source: string) =>
 									compiledFormat: 1,
 									optionsSchema: null,
 									id: installed.scriptId,
-									name: "Failing search",
-									slug: "failing.search",
 									createdAt: new Date(0),
+									name: "failing.provider",
+									slug: "failing.provider",
 									contentHash: installed.contentHash,
 									pluginId: installed.pluginRevision.id,
 									metadata: installed.compiled.manifest,

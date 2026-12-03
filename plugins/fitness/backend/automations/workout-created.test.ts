@@ -6,7 +6,6 @@ import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { fitnessPlugin } from "../../manifest/plugin";
 import definition from "./workout-created.sandbox";
 
 const { manifest } = definition;
@@ -67,8 +66,7 @@ it.effect(
 					properties: { workoutId: "workout-1", workoutName: "Morning Run" },
 				},
 			]);
-			const hook = fitnessPlugin.hooks.find(({ slug }) => slug === "fitness.workout-created");
-			expect(hook).toMatchObject({
+			expect(definition.trigger).toMatchObject({
 				causationSources: ["api"],
 				targets: [
 					{

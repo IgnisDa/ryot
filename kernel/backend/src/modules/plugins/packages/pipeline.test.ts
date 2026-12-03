@@ -242,12 +242,11 @@ it.effect(
 
 			const { runtimeImports, ...scriptWithoutRuntimeImports } = script;
 			expect(runtimeImports).toEqual([]);
-			const missing = yield* normalizePluginSource(
-				withCatalogs({
-					manifest: { ...manifest, scripts: [scriptWithoutRuntimeImports] },
-					compiledScripts: [{ format: 1, entry: script.entry, javascript: "export {};" }],
-				}),
-			).pipe(Effect.flip);
+			const missing = yield* normalizePluginSource({
+				catalogs: manifestCatalogs(manifest),
+				manifest: { ...manifest, scripts: [scriptWithoutRuntimeImports] },
+				compiledScripts: [{ format: 1, entry: script.entry, javascript: "export {};" }],
+			}).pipe(Effect.flip);
 			expect(missing.issues.join("\n")).toContain("runtimeImports");
 		}),
 	testTimeout,

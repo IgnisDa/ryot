@@ -1,6 +1,5 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
@@ -16,12 +15,6 @@ import {
 	pickPreferredMediaName,
 } from "../../../lib/vendors/anilist";
 
-export const manifest = defineManifest({
-	name: "Anilist",
-	kind: "provider",
-	slug: "company.anilist",
-});
-
 const STUDIO_SEARCH_QUERY = `
 query StudioSearchQuery($search: String!, $page: Int!, $perPage: Int!) {
   Page(page: $page, perPage: $perPage) {
@@ -34,42 +27,39 @@ query StudioSearchQuery($search: String!, $page: Int!, $perPage: Int!) {
 }
 `;
 
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) =>
-		anilistGraphql(host, "studio search", STUDIO_SEARCH_QUERY, {
-			page: input.page,
-			search: input.query,
-			perPage: input.pageSize,
-		}).pipe(
-			Effect.map((data) => {
-				const pageData = asRecord(data?.["Page"]);
-				if (!pageData) {
-					throw new Error("Anilist returned invalid response structure");
+export const search = defineProviderOperation("search", (input, host) =>
+	anilistGraphql(host, "studio search", STUDIO_SEARCH_QUERY, {
+		page: input.page,
+		search: input.query,
+		perPage: input.pageSize,
+	}).pipe(
+		Effect.map((data) => {
+			const pageData = asRecord(data?.["Page"]);
+			if (!pageData) {
+				throw new Error("Anilist returned invalid response structure");
+			}
+			const totalValue = numberValue(asRecord(pageData["pageInfo"])?.["total"]);
+			const totalItems = totalValue === null ? 0 : Math.max(0, Math.trunc(totalValue));
+			const studios = asArray(pageData["studios"]);
+			const items = studios.flatMap((studio) => {
+				const record = asRecord(studio);
+				if (!record) {
+					return [];
 				}
-				const totalValue = numberValue(asRecord(pageData["pageInfo"])?.["total"]);
-				const totalItems = totalValue === null ? 0 : Math.max(0, Math.trunc(totalValue));
-				const studios = asArray(pageData["studios"]);
-				const items = studios.flatMap((studio) => {
-					const record = asRecord(studio);
-					if (!record) {
-						return [];
-					}
-					const idValue = numberValue(record["id"]);
-					if (idValue === null) {
-						return [];
-					}
-					const name = stringValue(record["name"]);
-					if (!name) {
-						return [];
-					}
-					return [{ title: name, externalId: String(Math.trunc(idValue)) }];
-				});
-				return { items, details: searchPageDetails(input, totalItems) };
-			}),
-		),
-});
+				const idValue = numberValue(record["id"]);
+				if (idValue === null) {
+					return [];
+				}
+				const name = stringValue(record["name"]);
+				if (!name) {
+					return [];
+				}
+				return [{ title: name, externalId: String(Math.trunc(idValue)) }];
+			});
+			return { items, details: searchPageDetails(input, totalItems) };
+		}),
+	),
+);
 
 const STUDIO_DETAILS_QUERY = `
 query StudioDetailsQuery($id: Int!, $page: Int!) {
@@ -123,78 +113,70 @@ const studioInventory = (studio: UnknownRecord, page: number) => {
 	};
 };
 
-export const related = defineProvider({
-	manifest,
-	operation: "related",
-	run: (input, host) => {
-		if (
-			input.direction !== "outgoing" ||
-			!["company-to-anime", "company-to-manga"].includes(input.relationshipSchemaSlug)
-		) {
-			throw new Error("Unsupported AniList studio inventory");
-		}
-		const page = anilistRelatedPage(input.continuation);
-		return getStudioPage(host, parseAnilistId(input.externalId, "studio"), page).pipe(
-			Effect.flatMap((studio) =>
-				Effect.try({ catch: toMediaSandboxError, try: () => studioInventory(studio, page) }).pipe(
-					Effect.map((inventory) => ({
-						coverage: inventory.coverage,
-						entities: inventory.entities.filter(
-							(entity) =>
-								entity.providerSlug ===
-								(input.relationshipSchemaSlug === "company-to-anime"
-									? "anime.anilist"
-									: "manga.anilist"),
-						),
-					})),
-				),
+export const related = defineProviderOperation("related", (input, host) => {
+	if (
+		input.direction !== "outgoing" ||
+		!["company-to-anime", "company-to-manga"].includes(input.relationshipSchemaSlug)
+	) {
+		throw new Error("Unsupported AniList studio inventory");
+	}
+	const page = anilistRelatedPage(input.continuation);
+	return getStudioPage(host, parseAnilistId(input.externalId, "studio"), page).pipe(
+		Effect.flatMap((studio) =>
+			Effect.try({ catch: toMediaSandboxError, try: () => studioInventory(studio, page) }).pipe(
+				Effect.map((inventory) => ({
+					coverage: inventory.coverage,
+					entities: inventory.entities.filter(
+						(entity) =>
+							entity.providerSlug ===
+							(input.relationshipSchemaSlug === "company-to-anime"
+								? "anime.anilist"
+								: "manga.anilist"),
+					),
+				})),
 			),
-		);
-	},
+		),
+	);
 });
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) => {
-		const studioId = parseAnilistId(input.externalId, "studio");
-		return getStudioPage(host, studioId, 1).pipe(
-			Effect.flatMap((studio) =>
-				Effect.try({ catch: toMediaSandboxError, try: () => studioInventory(studio, 1) }).pipe(
-					Effect.map((inventory) => {
-						const name = stringValue(studio["name"]);
-						if (!name) {
-							throw new Error("Anilist studio payload is missing name");
-						}
-						const sourceUrl =
-							stringValue(studio["siteUrl"]) ?? `https://anilist.co/studio/${input.externalId}`;
-						return {
-							name,
-							properties: { sourceUrl, images: [], alternateNames: [] },
-							relatedEntityGroups: [
-								{
-									coverage: inventory.coverage,
-									direction: "outgoing" as const,
-									synchronization: "additive" as const,
-									relationshipSchemaSlug: "company-to-anime",
-									entities: inventory.entities.filter(
-										(entity) => entity.providerSlug === "anime.anilist",
-									),
-								},
-								{
-									coverage: inventory.coverage,
-									direction: "outgoing" as const,
-									synchronization: "additive" as const,
-									relationshipSchemaSlug: "company-to-manga",
-									entities: inventory.entities.filter(
-										(entity) => entity.providerSlug === "manga.anilist",
-									),
-								},
-							],
-						};
-					}),
-				),
+export const details = defineProviderOperation("details", (input, host) => {
+	const studioId = parseAnilistId(input.externalId, "studio");
+	return getStudioPage(host, studioId, 1).pipe(
+		Effect.flatMap((studio) =>
+			Effect.try({ catch: toMediaSandboxError, try: () => studioInventory(studio, 1) }).pipe(
+				Effect.map((inventory) => {
+					const name = stringValue(studio["name"]);
+					if (!name) {
+						throw new Error("Anilist studio payload is missing name");
+					}
+					const sourceUrl =
+						stringValue(studio["siteUrl"]) ?? `https://anilist.co/studio/${input.externalId}`;
+					return {
+						name,
+						properties: { sourceUrl, images: [], alternateNames: [] },
+						relatedEntityGroups: [
+							{
+								coverage: inventory.coverage,
+								direction: "outgoing" as const,
+								synchronization: "additive" as const,
+								relationshipSchemaSlug: "company-to-anime",
+								entities: inventory.entities.filter(
+									(entity) => entity.providerSlug === "anime.anilist",
+								),
+							},
+							{
+								coverage: inventory.coverage,
+								direction: "outgoing" as const,
+								synchronization: "additive" as const,
+								relationshipSchemaSlug: "company-to-manga",
+								entities: inventory.entities.filter(
+									(entity) => entity.providerSlug === "manga.anilist",
+								),
+							},
+						],
+					};
+				}),
 			),
-		);
-	},
+		),
+	);
 });

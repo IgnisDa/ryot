@@ -19,6 +19,7 @@ import settingsDefinition from "../backend/imports/settings.sandbox";
 import strongAppDefinition from "../backend/imports/strong-app.sandbox";
 import { catalogMessage } from "../shared/messages.generated";
 import { fitnessClientRoutes } from "../shared/workout-editor-routes";
+import { declaredManifest } from "../tests/declared-manifest";
 import { FitnessCreateImportRunBody } from "./import-sources";
 import { fitnessPlugin } from "./plugin";
 
@@ -326,7 +327,7 @@ it.effect(
 					],
 				},
 			]);
-			expect(fitnessPlugin.providers).toEqual([
+			expect(declaredManifest.providers).toEqual([
 				{
 					rootEntitySchemaSlug: "exercise",
 					slug: "exercise.free-exercise-db",
@@ -346,15 +347,15 @@ it.effect(
 					name: catalogMessage("provider.exercise-equipment-fitness-catalog.name"),
 				},
 			]);
-			expect(fitnessPlugin.workflows).toEqual([
-				{ slug: "import", scriptSlug: "workflow.import" },
-				{ slug: "import-application", scriptSlug: "workflow.import-application" },
-				{ slug: "import-merge", scriptSlug: "workflow.import-merge" },
+			expect(declaredManifest.workflows).toEqual([
+				{ slug: "import", scriptSlug: "import" },
+				{ slug: "import-application", scriptSlug: "import-application" },
+				{ slug: "import-merge", scriptSlug: "import-merge" },
 			]);
-			expect(fitnessPlugin.importSources.map(({ slug }) => slug)).toEqual(
+			expect(declaredManifest.importSources.map(({ slug }) => slug)).toEqual(
 				expectedImportSources.map(({ slug }) => slug),
 			);
-			for (const [index, source] of fitnessPlugin.importSources.entries()) {
+			for (const [index, source] of declaredManifest.importSources.entries()) {
 				const expected = expectedImportSources[index];
 				assert(expected);
 				expect(source).toMatchObject({
@@ -385,7 +386,7 @@ it.effect(
 						},
 					},
 				});
-				yield* Schema.decodeEffect(FitnessCreateImportRunBody)({
+				yield* Schema.decodeUnknownEffect(FitnessCreateImportRunBody)({
 					source: source.slug,
 					uploadToken: "upload-1",
 					timezone: "Asia/Kolkata",
@@ -424,8 +425,10 @@ it.effect(
 );
 
 it("binds the combined set policy and folds workout records on exercises", () => {
-	const setPolicy = fitnessPlugin.hooks.find(({ slug }) => slug === "fitness.workout-set");
-	const notificationHook = fitnessPlugin.hooks.find(({ slug }) => slug === "fitness.notification");
+	const setPolicy = declaredManifest.hooks.find(({ slug }) => slug === "fitness.workout-set");
+	const notificationHook = declaredManifest.hooks.find(
+		({ slug }) => slug === "fitness.notification",
+	);
 
 	expect(setPolicy?.targets).toEqual(
 		(["create", "update"] as const).map((operation) => ({
@@ -438,7 +441,7 @@ it("binds the combined set policy and folds workout records on exercises", () =>
 	expect(setPolicy).toMatchObject({
 		position: 110,
 		stage: "before",
-		scriptSlug: "policy.workout-set",
+		scriptSlug: "fitness.workout-set",
 	});
 	expect(
 		declareFolds(fitnessPlugin.entitySchemas, [exerciseRecordsFold]).find(
@@ -472,6 +475,6 @@ it("declares exercise library membership for creates and imports", () => {
 		},
 	]);
 	expect(
-		fitnessPlugin.hooks.filter(({ scriptSlug }) => scriptSlug.includes("library-membership")),
+		declaredManifest.hooks.filter(({ scriptSlug }) => scriptSlug.includes("library-membership")),
 	).toEqual([]);
 });

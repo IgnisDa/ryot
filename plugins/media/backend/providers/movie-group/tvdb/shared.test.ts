@@ -2,9 +2,13 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
-import { details, manifest, search, translate } from "./shared";
+import provider from "./provider.sandbox";
 
 type TvdbHost = Pick<
 	ScriptHost,
@@ -21,7 +25,7 @@ const httpMissing = () =>
 	});
 
 const makeHost = (httpCall: TvdbHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		setCachedValue: () => Effect.succeed(null),
 		getCachedValue: () => Effect.succeed("Bearer test-token"),
@@ -36,7 +40,7 @@ describe("movie-group.tvdb sandbox script", () => {
 		expect(
 			Effect.runPromise(
 				runSandboxTestScript(
-					search,
+					providerTestOperation("search", provider.operations.search),
 					{ page: 1, query: "x", pageSize: 20 },
 					makeHost((_method, _url) => httpSuccess({})),
 					execution,
@@ -67,7 +71,12 @@ describe("movie-group.tvdb sandbox script", () => {
 		});
 
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "42" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "42" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({
 						name: "My List",
@@ -135,8 +144,18 @@ describe("movie-group.tvdb sandbox script", () => {
 		return Effect.runPromise(
 			Effect.all(
 				[
-					runSandboxTestScript(details, { externalId: "7" }, missingHost, execution),
-					runSandboxTestScript(details, { externalId: "8" }, translatedHost, execution),
+					runSandboxTestScript(
+						providerTestOperation("details", provider.operations.details),
+						{ externalId: "7" },
+						missingHost,
+						execution,
+					),
+					runSandboxTestScript(
+						providerTestOperation("details", provider.operations.details),
+						{ externalId: "8" },
+						translatedHost,
+						execution,
+					),
 				],
 				{ concurrency: "unbounded" },
 			).pipe(
@@ -176,7 +195,7 @@ describe("movie-group.tvdb sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				translate,
+				providerTestOperation("translate", provider.operations.translate),
 				{
 					name: "Group",
 					language: "es",
@@ -201,7 +220,7 @@ describe("movie-group.tvdb sandbox script", () => {
 		expect(
 			Effect.runPromise(
 				runSandboxTestScript(
-					translate,
+					providerTestOperation("translate", provider.operations.translate),
 					{
 						name: "Group",
 						language: "es",

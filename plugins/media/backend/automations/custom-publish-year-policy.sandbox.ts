@@ -38,9 +38,8 @@ const decide = (payload: AutomationPolicyInput["automation"]["payload"]) => {
 };
 
 export default defineAutomationPolicy({
-	name: "Custom Media Publish Year Policy",
-	slug: "policy.media-custom-publish-year",
-	inputProjection: { entity: { properties: ["publishDate", "publishYear"] } },
+	slug: "media.custom-publish-year",
+	name: "Derive custom media publish year",
 	run: ({ items }: AutomationPolicyBatchInput) =>
 		Effect.succeed({
 			items: items.map(({ payload, itemIdentity }) => ({
@@ -48,4 +47,15 @@ export default defineAutomationPolicy({
 				decision: decide(payload),
 			})),
 		}),
+	trigger: {
+		causationSources: ["api"],
+		inputProjection: { entity: { properties: ["publishDate", "publishYear"] } },
+		targets: builtinMediaEntitySchemaSlugs.flatMap((entitySchemaSlug) =>
+			(["create", "update"] as const).map((operation) => ({
+				operation,
+				entitySchemaSlug,
+				resource: "entity" as const,
+			})),
+		),
+	},
 });

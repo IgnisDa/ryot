@@ -35,31 +35,31 @@ it("declares the media automation input projections", () => {
 		[relationshipSync.slug]: relationshipSync.inputProjection,
 		[customPublishYear.slug]: customPublishYear.inputProjection,
 	}).toEqual({
-		"policy.media-episodic-session": { event: { properties: [] } },
-		"automation.review-created": { event: { properties: [], compareProperties: [] } },
-		"policy.media-custom-publish-year": { entity: { properties: ["publishDate", "publishYear"] } },
-		"trigger.jellyfin-push": { event: { compareProperties: [], properties: ["completionSilent"] } },
-		"trigger.sonarr-push": {
+		"media.episodic-session": { event: { properties: [] } },
+		"media.review-created": { event: { properties: [], compareProperties: [] } },
+		"media.custom-publish-year": { entity: { properties: ["publishDate", "publishYear"] } },
+		"media.jellyfin-push": { event: { compareProperties: [], properties: ["completionSilent"] } },
+		"media.sonarr-push": {
 			event: { compareProperties: [], properties: ["entitySchemaSlug", "entityId"] },
 		},
-		"trigger.radarr-push": {
+		"media.radarr-push": {
 			event: { compareProperties: [], properties: ["entitySchemaSlug", "entityId"] },
 		},
-		"automation.media-association": {
+		"media.association": {
 			relationship: {
 				compareProperties: [],
 				parentEntityProperties: [],
 				properties: ["roles", "roleCodes"],
 			},
 		},
-		"automation.media-relationship-sync": {
+		"media.relationship-sync": {
 			relationship: {
 				properties: [],
 				compareProperties: [],
 				parentEntityProperties: ["seasonNumber"],
 			},
 		},
-		"automation.media-notification": {
+		"media.notification": {
 			signal: {
 				properties: [
 					"entityName",
@@ -85,7 +85,7 @@ it("declares the media automation input projections", () => {
 				],
 			},
 		},
-		"automation.media-entity-updated": {
+		"media.entity-updated": {
 			entity: {
 				parentEntityProperties: ["seasonNumber"],
 				properties: [

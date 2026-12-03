@@ -1,7 +1,6 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../../../lib/failures";
@@ -18,11 +17,6 @@ import { releaseInstant } from "../../../lib/release-time";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { fetchVendorJson } from "../../../lib/vendors/http";
 
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "Listen Notes",
-	slug: "podcast.listennotes",
-});
 type ListennotesHost = Pick<
 	ScriptHost,
 	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
@@ -217,7 +211,7 @@ const mapRecommendation = (raw: unknown) => {
 	if (!item || !externalId || !title) {
 		return null;
 	}
-	return { externalId, name: title, providerSlug: manifest.slug };
+	return { externalId, name: title, providerSlug: "podcast.listennotes" };
 };
 const fetchPodcastDetails = (
 	host: ListennotesHost,
@@ -238,165 +232,159 @@ const fetchRecommendations = (host: ListennotesHost, externalId: string) =>
 			});
 		}),
 	);
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) =>
-		listennotesGet(host, "/search", {
-			q: input.query,
-			type: "podcast",
-			len_per_page: input.pageSize,
-			offset: (input.page - 1) * input.pageSize,
-		}).pipe(
-			Effect.map((payloadValue) => {
-				const payload = asRecord(payloadValue);
-				const totalItems = positiveInt(payload?.["total"]) ?? 0;
-				const results = payload?.["results"];
-				const items = asArray(results).flatMap((raw) => {
-					const item = mapSearchItem(raw);
-					return item ? [item] : [];
-				});
-				const nextOffset = payload?.["next_offset"];
+export const search = defineProviderOperation("search", (input, host) =>
+	listennotesGet(host, "/search", {
+		q: input.query,
+		type: "podcast",
+		len_per_page: input.pageSize,
+		offset: (input.page - 1) * input.pageSize,
+	}).pipe(
+		Effect.map((payloadValue) => {
+			const payload = asRecord(payloadValue);
+			const totalItems = positiveInt(payload?.["total"]) ?? 0;
+			const results = payload?.["results"];
+			const items = asArray(results).flatMap((raw) => {
+				const item = mapSearchItem(raw);
+				return item ? [item] : [];
+			});
+			const nextOffset = payload?.["next_offset"];
+			return {
+				items,
+				details: {
+					totalItems,
+					nextPage: nextOffset === null || nextOffset === undefined ? null : input.page + 1,
+				},
+			};
+		}),
+	),
+);
+export const details = defineProviderOperation("details", (input, host) =>
+	Effect.gen(function* () {
+		const genresById = yield* getGenresById(host);
+		const firstPage = yield* fetchPodcastDetails(host, input.externalId, null);
+		const title = trimmedString(firstPage?.["title"]);
+		if (!title) {
+			return yield* new MediaSandboxError({ message: "Podcast is missing title" });
+		}
+		const totalEpisodes = positiveInt(firstPage?.["total_episodes"]);
+		const publisher = stringValue(firstPage?.["publisher"]);
+		const image = stringValue(firstPage?.["image"]);
+		const explicit = firstPage?.["explicit_content"];
+		const genres = yield* collectGenres(firstPage?.["genre_ids"], genresById);
+		const rootMetadata = {
+			name: title,
+			relatedEntityGroups: mediaGenreGroups("podcast", genres),
+			properties: {
+				...(totalEpisodes === null ? {} : { totalEpisodes }),
+				sourceUrl: getSourceUrl(title, input.externalId),
+				isNsfw: typeof explicit === "boolean" ? explicit : null,
+				providerRating: numberValue(firstPage?.["listen_score"]),
+				publishDate: getIsoDateFromTimestamp(firstPage?.["earliest_pub_date_ms"]),
+				publishYear: getPublishYearFromTimestamp(firstPage?.["earliest_pub_date_ms"]),
+				unlinkedCreators: publisher ? [{ name: publisher, roleCode: "publisher" }] : [],
+				images: image ? [{ url: image, type: "remote" as const, purpose: "cover" as const }] : [],
+				description: yield* normalizeRichDescription(
+					firstPage?.["description"],
+					"https://www.listennotes.com",
+				),
+			},
+		};
+		if (input.level === "base") {
+			return rootMetadata;
+		}
+		const episodes: MappedEpisode[] = [];
+		const seenEpisodeIds = new Set<string>();
+		const incompleteInventory = () =>
+			Effect.fail(
+				new MediaSandboxError({
+					message: `Listen Notes episode inventory is incomplete: expected ${totalEpisodes} episodes, received ${episodes.length}`,
+				}),
+			);
+		const repeatedCursor = () =>
+			Effect.fail(
+				new MediaSandboxError({
+					message: `Listen Notes episode inventory is incomplete: cursor repeated after ${episodes.length} unique episodes`,
+				}),
+			);
+		const collectPage = (
+			currentPodcast: null | UnknownRecord,
+			episodeNumberOffset: number,
+			previousEpisodePubDate: null | number,
+		): Effect.Effect<
+			null | UnknownRecord,
+			Effect.Error<ReturnType<typeof fetchPodcastDetails>>
+		> => {
+			const pageEpisodes: MappedEpisode[] = [];
+			const rawEpisodesValue = currentPodcast?.["episodes"];
+			const rawEpisodes = asArray(rawEpisodesValue);
+			for (const rawEpisode of rawEpisodes) {
+				const episode = mapEpisode(rawEpisode, episodeNumberOffset, pageEpisodes.length);
+				if (!episode || seenEpisodeIds.has(episode.id)) {
+					continue;
+				}
+				seenEpisodeIds.add(episode.id);
+				pageEpisodes.push(episode);
+			}
+			episodes.push(...pageEpisodes);
+			const nextOffset = episodeNumberOffset + pageEpisodes.length;
+			if (totalEpisodes !== null && episodes.length >= totalEpisodes) {
+				return Effect.succeed(firstPage);
+			}
+			if (pageEpisodes.length === 0) {
+				return totalEpisodes === null ? Effect.succeed(firstPage) : incompleteInventory();
+			}
+			const nextEpisodePubDate = truncInt(currentPodcast?.["next_episode_pub_date"]);
+			if (nextEpisodePubDate === null) {
+				return totalEpisodes === null ? Effect.succeed(firstPage) : incompleteInventory();
+			}
+			if (nextEpisodePubDate === previousEpisodePubDate) {
+				return repeatedCursor();
+			}
+			return fetchPodcastDetails(host, input.externalId, nextEpisodePubDate).pipe(
+				Effect.flatMap((nextPodcast) => collectPage(nextPodcast, nextOffset, nextEpisodePubDate)),
+			);
+		};
+		yield* collectPage(firstPage, 0, null);
+		const recommendations = yield* fetchRecommendations(host, input.externalId);
+		const childEntities = yield* Effect.forEach(episodes, (episode) =>
+			Effect.gen(function* () {
 				return {
-					items,
-					details: {
-						totalItems,
-						nextPage: nextOffset === null || nextOffset === undefined ? null : input.page + 1,
+					externalId: episode.id,
+					entitySchemaSlug: "podcast-episode",
+					name: episode.title || `Episode ${episode.number}`,
+					properties: {
+						runtime: episode.runtime,
+						airingAt: episode.airingAt,
+						episodeNumber: episode.number,
+						publishDate: episode.publishDate,
+						description: yield* normalizeRichDescription(
+							episode.overview,
+							"https://www.listennotes.com",
+						),
+						...(episode.thumbnail
+							? { images: [{ type: "remote", purpose: "cover", url: episode.thumbnail }] }
+							: {}),
 					},
 				};
 			}),
-		),
-});
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			const genresById = yield* getGenresById(host);
-			const firstPage = yield* fetchPodcastDetails(host, input.externalId, null);
-			const title = trimmedString(firstPage?.["title"]);
-			if (!title) {
-				return yield* new MediaSandboxError({ message: "Podcast is missing title" });
-			}
-			const totalEpisodes = positiveInt(firstPage?.["total_episodes"]);
-			const publisher = stringValue(firstPage?.["publisher"]);
-			const image = stringValue(firstPage?.["image"]);
-			const explicit = firstPage?.["explicit_content"];
-			const genres = yield* collectGenres(firstPage?.["genre_ids"], genresById);
-			const rootMetadata = {
-				name: title,
-				relatedEntityGroups: mediaGenreGroups("podcast", genres),
-				properties: {
-					...(totalEpisodes === null ? {} : { totalEpisodes }),
-					sourceUrl: getSourceUrl(title, input.externalId),
-					isNsfw: typeof explicit === "boolean" ? explicit : null,
-					providerRating: numberValue(firstPage?.["listen_score"]),
-					publishDate: getIsoDateFromTimestamp(firstPage?.["earliest_pub_date_ms"]),
-					publishYear: getPublishYearFromTimestamp(firstPage?.["earliest_pub_date_ms"]),
-					unlinkedCreators: publisher ? [{ name: publisher, roleCode: "publisher" }] : [],
-					images: image ? [{ url: image, type: "remote" as const, purpose: "cover" as const }] : [],
-					description: yield* normalizeRichDescription(
-						firstPage?.["description"],
-						"https://www.listennotes.com",
-					),
+		);
+		return {
+			...rootMetadata,
+			...(totalEpisodes === null
+				? { properties: { ...rootMetadata.properties, totalEpisodes: episodes.length } }
+				: {}),
+			childEntities,
+			expectedChildEntitySchemaSlug: "podcast-episode",
+			relatedEntityGroups: [
+				{
+					entities: recommendations,
+					direction: "outgoing" as const,
+					synchronization: "authoritative" as const,
+					coverage: { status: "complete" as const },
+					relationshipSchemaSlug: "media-suggestion",
 				},
-			};
-			if (input.level === "base") {
-				return rootMetadata;
-			}
-			const episodes: MappedEpisode[] = [];
-			const seenEpisodeIds = new Set<string>();
-			const incompleteInventory = () =>
-				Effect.fail(
-					new MediaSandboxError({
-						message: `Listen Notes episode inventory is incomplete: expected ${totalEpisodes} episodes, received ${episodes.length}`,
-					}),
-				);
-			const repeatedCursor = () =>
-				Effect.fail(
-					new MediaSandboxError({
-						message: `Listen Notes episode inventory is incomplete: cursor repeated after ${episodes.length} unique episodes`,
-					}),
-				);
-			const collectPage = (
-				currentPodcast: null | UnknownRecord,
-				episodeNumberOffset: number,
-				previousEpisodePubDate: null | number,
-			): Effect.Effect<
-				null | UnknownRecord,
-				Effect.Error<ReturnType<typeof fetchPodcastDetails>>
-			> => {
-				const pageEpisodes: MappedEpisode[] = [];
-				const rawEpisodesValue = currentPodcast?.["episodes"];
-				const rawEpisodes = asArray(rawEpisodesValue);
-				for (const rawEpisode of rawEpisodes) {
-					const episode = mapEpisode(rawEpisode, episodeNumberOffset, pageEpisodes.length);
-					if (!episode || seenEpisodeIds.has(episode.id)) {
-						continue;
-					}
-					seenEpisodeIds.add(episode.id);
-					pageEpisodes.push(episode);
-				}
-				episodes.push(...pageEpisodes);
-				const nextOffset = episodeNumberOffset + pageEpisodes.length;
-				if (totalEpisodes !== null && episodes.length >= totalEpisodes) {
-					return Effect.succeed(firstPage);
-				}
-				if (pageEpisodes.length === 0) {
-					return totalEpisodes === null ? Effect.succeed(firstPage) : incompleteInventory();
-				}
-				const nextEpisodePubDate = truncInt(currentPodcast?.["next_episode_pub_date"]);
-				if (nextEpisodePubDate === null) {
-					return totalEpisodes === null ? Effect.succeed(firstPage) : incompleteInventory();
-				}
-				if (nextEpisodePubDate === previousEpisodePubDate) {
-					return repeatedCursor();
-				}
-				return fetchPodcastDetails(host, input.externalId, nextEpisodePubDate).pipe(
-					Effect.flatMap((nextPodcast) => collectPage(nextPodcast, nextOffset, nextEpisodePubDate)),
-				);
-			};
-			yield* collectPage(firstPage, 0, null);
-			const recommendations = yield* fetchRecommendations(host, input.externalId);
-			const childEntities = yield* Effect.forEach(episodes, (episode) =>
-				Effect.gen(function* () {
-					return {
-						externalId: episode.id,
-						entitySchemaSlug: "podcast-episode",
-						name: episode.title || `Episode ${episode.number}`,
-						properties: {
-							runtime: episode.runtime,
-							airingAt: episode.airingAt,
-							episodeNumber: episode.number,
-							publishDate: episode.publishDate,
-							description: yield* normalizeRichDescription(
-								episode.overview,
-								"https://www.listennotes.com",
-							),
-							...(episode.thumbnail
-								? { images: [{ type: "remote", purpose: "cover", url: episode.thumbnail }] }
-								: {}),
-						},
-					};
-				}),
-			);
-			return {
-				...rootMetadata,
-				...(totalEpisodes === null
-					? { properties: { ...rootMetadata.properties, totalEpisodes: episodes.length } }
-					: {}),
-				childEntities,
-				expectedChildEntitySchemaSlug: "podcast-episode",
-				relatedEntityGroups: [
-					{
-						entities: recommendations,
-						direction: "outgoing" as const,
-						synchronization: "authoritative" as const,
-						coverage: { status: "complete" as const },
-						relationshipSchemaSlug: "media-suggestion",
-					},
-					...rootMetadata.relatedEntityGroups,
-				],
-			};
-		}),
-});
+				...rootMetadata.relatedEntityGroups,
+			],
+		};
+	}),
+);

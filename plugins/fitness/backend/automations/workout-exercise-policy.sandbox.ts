@@ -66,10 +66,19 @@ const contextMissing: AutomationPolicyResult = {
 };
 
 export default defineAutomationPolicy({
-	slug: "policy.workout-exercise",
 	name: "Freeze workout taxonomy",
-	inputProjection: {
-		event: { properties: [], entityProperties: ["kind"], sessionEntityProperties: ["startedAt"] },
+	slug: "fitness.workout-exercise",
+	trigger: {
+		position: 110,
+		inputProjection: {
+			event: { properties: [], entityProperties: ["kind"], sessionEntityProperties: ["startedAt"] },
+		},
+		targets: (["create", "update"] as const).map((operation) => ({
+			operation,
+			resource: "event" as const,
+			entitySchemaSlug: "exercise",
+			eventSchemaSlug: "workout-exercise",
+		})),
 	},
 	run: ({ items, automation }, host) =>
 		Effect.gen(function* () {

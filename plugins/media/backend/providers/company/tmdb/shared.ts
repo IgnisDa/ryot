@@ -1,6 +1,8 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider, type ProviderRelatedResult } from "@ryot-app/plugin-backend-sdk/provider";
+import {
+	defineProviderOperation,
+	type ProviderRelatedResult,
+} from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
 import { MediaSandboxError } from "../../../lib/failures";
@@ -14,39 +16,34 @@ import {
 } from "../../../lib/vendors/tmdb";
 import { getImageUrl, tmdbArtwork } from "../../../lib/vendors/tmdb-artwork";
 
-export const manifest = defineManifest({ name: "TMDB", kind: "provider", slug: "company.tmdb" });
-
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) =>
-		getTmdbAccessToken(host).pipe(
-			Effect.flatMap((token) =>
-				tmdbGet(host, "/search/company", { query: input.query, page: String(input.page) }, token),
-			),
-			Effect.map((data) => {
-				const results = recordsValue(data["results"]);
-				const items = results
-					.flatMap((company) => {
-						const id = numberValue(company["id"]);
-						const name = stringValue(company["name"]);
-						if (id === null || !name) {
-							return [];
-						}
-						const image = getImageUrl(company["logo_path"], "logo");
-						return [
-							{
-								title: name,
-								externalId: String(Math.trunc(id)),
-								...(image === null ? {} : { imageUrl: image }),
-							},
-						];
-					})
-					.slice(0, input.pageSize);
-				return { items, details: tmdbSearchDetails(input.page, data, results.length) };
-			}),
+export const search = defineProviderOperation("search", (input, host) =>
+	getTmdbAccessToken(host).pipe(
+		Effect.flatMap((token) =>
+			tmdbGet(host, "/search/company", { query: input.query, page: String(input.page) }, token),
 		),
-});
+		Effect.map((data) => {
+			const results = recordsValue(data["results"]);
+			const items = results
+				.flatMap((company) => {
+					const id = numberValue(company["id"]);
+					const name = stringValue(company["name"]);
+					if (id === null || !name) {
+						return [];
+					}
+					const image = getImageUrl(company["logo_path"], "logo");
+					return [
+						{
+							title: name,
+							externalId: String(Math.trunc(id)),
+							...(image === null ? {} : { imageUrl: image }),
+						},
+					];
+				})
+				.slice(0, input.pageSize);
+			return { items, details: tmdbSearchDetails(input.page, data, results.length) };
+		}),
+	),
+);
 
 const TMDB_DISCOVER_MAX_PAGE = 500;
 const RELATED_PAGES_PER_RUN = 40;
@@ -105,62 +102,45 @@ const productionGroup = (slug: keyof typeof productionGroups, firstPage: Unknown
 	};
 };
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) => {
-		if (!/^\d+$/.test(input.externalId)) {
-			throw new Error("externalId must be a numeric TMDB company ID");
-		}
-		return getTmdbAccessToken(host).pipe(
-			Effect.flatMap((token) =>
-				Effect.all(
-					[
-						tmdbGet(host, `/company/${input.externalId}`, { language: "en-US" }, token),
-						discoverPage(
-							host,
-							productionGroups["company-to-movie"].path,
-							input.externalId,
-							1,
-							token,
-						),
-						discoverPage(
-							host,
-							productionGroups["company-to-show"].path,
-							input.externalId,
-							1,
-							token,
-						),
-					],
-					{ concurrency: "unbounded" },
-				),
+export const details = defineProviderOperation("details", (input, host) => {
+	if (!/^\d+$/.test(input.externalId)) {
+		throw new Error("externalId must be a numeric TMDB company ID");
+	}
+	return getTmdbAccessToken(host).pipe(
+		Effect.flatMap((token) =>
+			Effect.all(
+				[
+					tmdbGet(host, `/company/${input.externalId}`, { language: "en-US" }, token),
+					discoverPage(host, productionGroups["company-to-movie"].path, input.externalId, 1, token),
+					discoverPage(host, productionGroups["company-to-show"].path, input.externalId, 1, token),
+				],
+				{ concurrency: "unbounded" },
 			),
-			Effect.map(([companyData, movies, shows]) => {
-				const name = stringValue(companyData["name"]);
-				if (!name) {
-					throw new Error("TMDB returned no name for this company");
-				}
-				const logo = tmdbArtwork(companyData["logo_path"], "logo");
-				return {
-					name,
-					relatedEntityGroups: [
-						productionGroup("company-to-movie", movies),
-						productionGroup("company-to-show", shows),
-					],
-					properties: {
-						alternateNames: [],
-						images: logo === undefined ? [] : [logo],
-						website: stringValue(companyData["homepage"]),
-						description: normalizePlainDescription(companyData["description"]),
-						sourceUrl: `https://www.themoviedb.org/company/${input.externalId}`,
-						headquarters:
-							stringValue(companyData["headquarters"]) ??
-							stringValue(companyData["origin_country"]),
-					},
-				};
-			}),
-		);
-	},
+		),
+		Effect.map(([companyData, movies, shows]) => {
+			const name = stringValue(companyData["name"]);
+			if (!name) {
+				throw new Error("TMDB returned no name for this company");
+			}
+			const logo = tmdbArtwork(companyData["logo_path"], "logo");
+			return {
+				name,
+				relatedEntityGroups: [
+					productionGroup("company-to-movie", movies),
+					productionGroup("company-to-show", shows),
+				],
+				properties: {
+					alternateNames: [],
+					images: logo === undefined ? [] : [logo],
+					website: stringValue(companyData["homepage"]),
+					description: normalizePlainDescription(companyData["description"]),
+					sourceUrl: `https://www.themoviedb.org/company/${input.externalId}`,
+					headquarters:
+						stringValue(companyData["headquarters"]) ?? stringValue(companyData["origin_country"]),
+				},
+			};
+		}),
+	);
 });
 
 const decodeContinuation = (continuation: unknown) => {
@@ -172,53 +152,49 @@ const decodeContinuation = (continuation: unknown) => {
 		: Effect.fail(new MediaSandboxError({ message: "Invalid TMDB company continuation" }));
 };
 
-export const related = defineProvider({
-	manifest,
-	operation: "related",
-	run: (input, host) => {
-		if (!/^\d+$/.test(input.externalId)) {
-			throw new Error("externalId must be a numeric TMDB company ID");
-		}
-		const config =
-			input.relationshipSchemaSlug === "company-to-movie" ||
-			input.relationshipSchemaSlug === "company-to-show"
-				? productionGroups[input.relationshipSchemaSlug]
-				: null;
-		if (config === null) {
-			return Effect.fail(
-				new MediaSandboxError({
-					message: `Unsupported TMDB company relationship: ${input.relationshipSchemaSlug}`,
-				}),
-			);
-		}
-		return Effect.all([getTmdbAccessToken(host), decodeContinuation(input.continuation)]).pipe(
-			Effect.flatMap(([token, { page, totalPages }]) => {
-				const lastPage = Math.min(
-					page + RELATED_PAGES_PER_RUN - 1,
-					totalPages,
-					TMDB_DISCOVER_MAX_PAGE,
-				);
-				const pageNumbers = Array.from({ length: lastPage - page + 1 }, (_, index) => page + index);
-				let coverage: ProviderRelatedResult["coverage"] = { status: "complete" };
-				if (lastPage < Math.min(totalPages, TMDB_DISCOVER_MAX_PAGE)) {
-					coverage = { status: "more", continuation: { totalPages, page: lastPage + 1 } };
-				} else if (totalPages > TMDB_DISCOVER_MAX_PAGE) {
-					coverage = { status: "source-limited", reason: "TMDB discover is capped at 500 pages" };
-				}
-				return Effect.forEach(
-					pageNumbers,
-					(number) => discoverPage(host, config.path, input.externalId, number, token),
-					{ concurrency: RELATED_PAGE_CONCURRENCY },
-				).pipe(
-					Effect.map((pages) => ({
-						coverage,
-						entities: productionEntities(
-							pages.flatMap((result) => recordsValue(result["results"])),
-							config,
-						),
-					})),
-				);
+export const related = defineProviderOperation("related", (input, host) => {
+	if (!/^\d+$/.test(input.externalId)) {
+		throw new Error("externalId must be a numeric TMDB company ID");
+	}
+	const config =
+		input.relationshipSchemaSlug === "company-to-movie" ||
+		input.relationshipSchemaSlug === "company-to-show"
+			? productionGroups[input.relationshipSchemaSlug]
+			: null;
+	if (config === null) {
+		return Effect.fail(
+			new MediaSandboxError({
+				message: `Unsupported TMDB company relationship: ${input.relationshipSchemaSlug}`,
 			}),
 		);
-	},
+	}
+	return Effect.all([getTmdbAccessToken(host), decodeContinuation(input.continuation)]).pipe(
+		Effect.flatMap(([token, { page, totalPages }]) => {
+			const lastPage = Math.min(
+				page + RELATED_PAGES_PER_RUN - 1,
+				totalPages,
+				TMDB_DISCOVER_MAX_PAGE,
+			);
+			const pageNumbers = Array.from({ length: lastPage - page + 1 }, (_, index) => page + index);
+			let coverage: ProviderRelatedResult["coverage"] = { status: "complete" };
+			if (lastPage < Math.min(totalPages, TMDB_DISCOVER_MAX_PAGE)) {
+				coverage = { status: "more", continuation: { totalPages, page: lastPage + 1 } };
+			} else if (totalPages > TMDB_DISCOVER_MAX_PAGE) {
+				coverage = { status: "source-limited", reason: "TMDB discover is capped at 500 pages" };
+			}
+			return Effect.forEach(
+				pageNumbers,
+				(number) => discoverPage(host, config.path, input.externalId, number, token),
+				{ concurrency: RELATED_PAGE_CONCURRENCY },
+			).pipe(
+				Effect.map((pages) => ({
+					coverage,
+					entities: productionEntities(
+						pages.flatMap((result) => recordsValue(result["results"])),
+						config,
+					),
+				})),
+			);
+		}),
+	);
 });

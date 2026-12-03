@@ -145,7 +145,7 @@ const createWorld = Effect.fn(function* (scope: Scope) {
 		revisionId,
 		installationId,
 		activationId: plugin.activationId,
-		scripts: { task: scriptId(`${slug}.task`), details: scriptId(`${slug}.details`) },
+		scripts: { task: scriptId(`${slug}.task`), details: scriptId(`${slug}-provider`) },
 	} satisfies World;
 });
 
@@ -301,15 +301,15 @@ const activeConfigId = Effect.fn(function* (world: World) {
 
 const initializing = { isHidden: true, health: "installing", isInitialized: false } as const;
 
-const deleteScripts = (world: World, slugs: ReadonlyArray<string>) =>
-	Effect.forEach(slugs, (slug) =>
+const deleteScripts = (world: World, suffixes: ReadonlyArray<string>) =>
+	Effect.forEach(suffixes, (suffix) =>
 		run((db) =>
 			db
 				.delete(schema.sandboxScript)
 				.where(
 					and(
 						eq(schema.sandboxScript.pluginRevisionId, world.revisionId),
-						eq(schema.sandboxScript.slug, `${world.slug}.${slug}`),
+						eq(schema.sandboxScript.slug, `${world.slug}${suffix}`),
 					),
 				),
 		),
@@ -330,7 +330,7 @@ const mutations = {
 	initialized: (world: World) => setInstallation(world, { ...initializing, isInitialized: true }),
 	needsConfiguration: (world: World) => setInstallation(world, { health: "needs-configuration" }),
 	scriptDeleted: (world: World) =>
-		Effect.andThen(supersede(world), deleteScripts(world, ["details"])),
+		Effect.andThen(supersede(world), deleteScripts(world, ["-provider"])),
 	userDeleted: (world: World) =>
 		run((db) => db.delete(schema.user).where(eq(schema.user.id, world.userId))),
 	inactive: (world: World) =>
@@ -338,7 +338,7 @@ const mutations = {
 	pluginDeleted: (world: World) =>
 		run((db) => db.delete(schema.plugin).where(eq(schema.plugin.id, world.pluginId))),
 	siblingsDeleted: (world: World) =>
-		Effect.andThen(supersede(world), deleteScripts(world, ["automation", "search", "workflow"])),
+		Effect.andThen(supersede(world), deleteScripts(world, [".automation", ".workflow"])),
 	uninstalled: (world: World) =>
 		Effect.flatMap(PluginInstallationRepository, (installations) =>
 			installations.remove(world.installationId),
@@ -828,10 +828,10 @@ describe("single-statement script pin resolution", () => {
 					expect(shrunk?.pluginRevision?.scriptsDigest).toBe(
 						scriptsDigestOf({
 							[`${world.slug}.task`]: `${world.slug}.task-v1`,
-							[`${world.slug}.details`]: `${world.slug}.details-v1`,
+							[`${world.slug}-provider`]: `${world.slug}-provider-v1`,
 						}),
 					);
-					yield* deleteScripts(world, ["details"]);
+					yield* deleteScripts(world, ["-provider"]);
 					expect(
 						yield* repository.getScriptPin(world.scripts.details, pin.pluginRevision, subject),
 					).toBeNull();

@@ -12,7 +12,7 @@ import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Cause, Context, Effect, Exit, Layer, Option, Ref } from "effect";
+import { Cause, Context, Effect, Exit, Layer, Option, Predicate, Ref } from "effect";
 
 import {
 	PluginRuntimeResolver,
@@ -89,30 +89,19 @@ const searchScript = {
 	id: SandboxScriptId.make("search-script-id"),
 	metadata: {
 		...emptySandboxExecutionMetadata,
-		name: "Records search",
-		slug: "records.search",
+		name: "records.provider",
+		slug: "records.provider",
 		kind: "provider" as const,
-		providerSlug: "records.provider",
-		providerOperation: "search" as const,
+		providerOperations: ["details", "search", "search-options"] as const,
 	},
 };
 
-const searchOptionsScript = {
-	...searchScript,
-	optionsSchema: null,
-	name: "Records search options",
-	slug: "records.search-options",
-	contentHash: "records-search-options-hash",
-	id: SandboxScriptId.make("search-options-script-id"),
-	metadata: {
-		...searchScript.metadata,
-		name: "Records search options",
-		slug: "records.search-options",
-		providerOperation: "search-options" as const,
-	},
-};
+const searchOptionsScript = { ...searchScript, optionsSchema: null };
 
 type ExecuteInput = Parameters<Execute>[0];
+
+const runsSearchOptions = (input: ExecuteInput) =>
+	Predicate.hasProperty(input.input, "operation") && input.input.operation === "search-options";
 
 type Execute = ScriptExecutionService["Service"]["executeScript"];
 type ResolutionCounts = { search: number; provider: number; searchOptions: number };
@@ -262,7 +251,10 @@ layer(
 					lane: "interactive",
 					scriptId: "search-script-id",
 					subject: { type: "user", userId: user.id },
-					input: { page: 2, pageSize: 10, query: "record", options: { passRawQuery: true } },
+					input: {
+						operation: "search",
+						input: { page: 2, pageSize: 10, query: "record", options: { passRawQuery: true } },
+					},
 				});
 			}),
 		testTimeout,
@@ -352,10 +344,10 @@ layer(
 				const executions = yield* (yield* FakeProviderSearch).executions;
 				expect(executions).toHaveLength(1);
 				expect(executions[0]).toMatchObject({
-					input: {},
 					lane: "interactive",
 					scriptId: searchOptionsScript.id,
 					subject: { type: "user", userId: user.id },
+					input: { input: {}, operation: "search-options" },
 				});
 			}),
 		testTimeout,
@@ -366,7 +358,7 @@ layer(
 	makeLayer({
 		optionsSchema: dynamicOptionsSchema,
 		execute: (input) =>
-			input.scriptId !== searchOptionsScript.id
+			!runsSearchOptions(input)
 				? Effect.die("unexpected search execution")
 				: Effect.succeed({
 						logs: [],
@@ -431,9 +423,9 @@ layer(
 				expect(executions).toHaveLength(1);
 				expect(executions[0]).toMatchObject({
 					scriptId: searchScript.id,
-					input: { query: "record" },
+					input: { operation: "search", input: { query: "record" } },
 				});
-				expect(executions[0]?.input).not.toHaveProperty("options");
+				expect(executions[0]?.input).not.toHaveProperty("input.options");
 			}),
 		testTimeout,
 	);
@@ -467,10 +459,9 @@ const dynamicOptionsExecute: Execute = (input) =>
 		logs: [],
 		error: null,
 		status: "completed" as const,
-		value:
-			input.scriptId === searchOptionsScript.id
-				? { sources: { statuses: [{ value: "active" }] } }
-				: { items: [] },
+		value: runsSearchOptions(input)
+			? { sources: { statuses: [{ value: "active" }] } }
+			: { items: [] },
 	});
 
 layer(makeLayer({ execute: dynamicOptionsExecute, optionsSchema: dynamicOptionsSchema }))(
@@ -492,7 +483,7 @@ layer(makeLayer({ execute: dynamicOptionsExecute, optionsSchema: dynamicOptionsS
 					assertFailureInstance(exit, ProviderEntityBadRequest);
 					const executions = yield* (yield* FakeProviderSearch).executions;
 					expect(executions).toHaveLength(1);
-					expect(executions[0]?.scriptId).toBe(searchOptionsScript.id);
+					expect(executions[0]?.input).toMatchObject({ operation: "search-options" });
 				}),
 			testTimeout,
 		);

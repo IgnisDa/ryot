@@ -2,9 +2,13 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 
-import { details, manifest, search } from "./shared";
+import provider from "./provider.sandbox";
 
 type HardcoverPersonHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -12,7 +16,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: HardcoverPersonHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getPluginConfig: ({ required: keys = [] }) =>
 			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "hardcover-key"]))),
@@ -39,7 +43,7 @@ describe("person.hardcover sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			search,
+			providerTestOperation("search", provider.operations.search),
 			{ page: 1, pageSize: 20, query: "jane" },
 			host,
 			execution,
@@ -74,7 +78,12 @@ describe("person.hardcover sandbox script", () => {
 			}),
 		);
 
-		return runSandboxTestScript(details, { externalId: "7" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", provider.operations.details),
+			{ externalId: "7" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Jane Doe");
 				expect(result.relatedEntityGroups).toEqual([

@@ -3,6 +3,7 @@ import type { IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 
+import { jellyfinPushIntegrationProvider } from "../integrations/providers";
 import { fetchEntity } from "../lib/host-reads";
 import {
 	type IntegrationPushHost,
@@ -13,6 +14,7 @@ import {
 	parseJsonBody,
 	resolveEntityProviderSlug,
 } from "../lib/integration-push";
+import { completableEntitySchemaSlugs, eventTarget, singleAttempt } from "./triggers";
 
 const JELLYFIN_AUTH_HEADER =
 	'MediaBrowser Client="Ryot", Device="Ryot", DeviceId="ryot-integration", Version="2.0.0"';
@@ -132,9 +134,15 @@ const markPlayedInJellyfin = (
 };
 
 export default defineAutomation({
-	name: "Jellyfin Push",
-	slug: "trigger.jellyfin-push",
-	inputProjection: { event: { compareProperties: [], properties: ["completionSilent"] } },
+	retry: singleAttempt,
+	name: "jellyfin push",
+	slug: "media.jellyfin-push",
+	integrationProviders: [jellyfinPushIntegrationProvider],
+	trigger: {
+		executionScope: "user",
+		targets: completableEntitySchemaSlugs.map((slug) => eventTarget(`${slug}:complete`)),
+		inputProjection: { event: { compareProperties: [], properties: ["completionSilent"] } },
+	},
 	run: ({ automation }, host) => {
 		const payload = automation.payload;
 		if (

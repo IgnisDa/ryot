@@ -2,10 +2,14 @@ import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 import { objectContaining } from "@ryot-app/testing/matchers";
 
-import { details, manifest, related } from "./shared";
+import provider from "./provider.sandbox";
 
 type AnilistCompanyHost = Pick<ScriptHost, "httpCall">;
 
@@ -13,7 +17,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: AnilistCompanyHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, { httpCall });
+	defineSandboxTestHost(provider.manifest, { httpCall });
 
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
@@ -33,7 +37,7 @@ describe("company.anilist sandbox script", () => {
 		return expect(
 			Effect.runPromise(
 				runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						properties: {},
 						externalId: "1",
@@ -54,7 +58,7 @@ describe("company.anilist sandbox script", () => {
 		);
 		return Effect.runPromise(
 			runSandboxTestScript(
-				related,
+				providerTestOperation("related", provider.operations.related),
 				{
 					properties: {},
 					externalId: "1",
@@ -83,7 +87,7 @@ describe("company.anilist sandbox script", () => {
 			return expect(
 				Effect.runPromise(
 					runSandboxTestScript(
-						related,
+						providerTestOperation("related", provider.operations.related),
 						{
 							properties: {},
 							externalId: "1",
@@ -120,7 +124,12 @@ describe("company.anilist sandbox script", () => {
 			}),
 		);
 
-		return runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", provider.operations.details),
+			{ externalId: "1" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result.properties).toEqual({
 					images: [],
@@ -188,7 +197,12 @@ describe("company.anilist sandbox script", () => {
 			});
 		});
 
-		return runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", provider.operations.details),
+			{ externalId: "1" },
+			host,
+			execution,
+		).pipe(
 			Effect.flatMap((result) => {
 				expect(requestedPages).toEqual([1]);
 				expect(result.relatedEntityGroups?.[0]).toEqual<unknown>(
@@ -198,7 +212,7 @@ describe("company.anilist sandbox script", () => {
 					}),
 				);
 				return runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						properties: {},
 						externalId: "1",
@@ -214,7 +228,7 @@ describe("company.anilist sandbox script", () => {
 			Effect.flatMap((result) => {
 				expect(result.coverage).toEqual({ status: "more", continuation: { page: 3 } });
 				return runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						properties: {},
 						externalId: "1",

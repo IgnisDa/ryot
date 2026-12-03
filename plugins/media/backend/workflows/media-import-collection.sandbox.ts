@@ -12,8 +12,8 @@ import { mediaSortedRuns } from "../imports/sorted-runs";
 export default defineWorkflow({
 	input: MediaCollectionInput,
 	output: MediaCollectionOutput,
+	slug: "media-import-collection",
 	name: "Collect media source steps",
-	slug: "workflow.media-import-collection",
 	run: (input, calls) =>
 		Effect.gen(function* () {
 			const source = selectExecutable(mediaSources, input.source);

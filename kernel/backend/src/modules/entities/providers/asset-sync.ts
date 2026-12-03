@@ -187,7 +187,10 @@ const synchronizeAssets = Effect.fnUntraced(function* (
 				lane: "background",
 				scriptId: script.id,
 				executionId: `provider-assets-${requestId}-${attempt}-${index}`,
-				input: { properties, externalId, continuation, entitySchemaSlug },
+				input: {
+					operation: "assets",
+					input: { properties, externalId, continuation, entitySchemaSlug },
+				},
 			});
 			if (result.error) {
 				return yield* new SandboxRunError(result.error);

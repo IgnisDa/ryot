@@ -5,6 +5,7 @@ import {
 	type PluginClientEntry,
 	type PluginManifest,
 } from "@ryot-app/contract/modules/plugins/manifest";
+import type { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import {
 	EntitySchemaSlug,
@@ -80,20 +81,17 @@ const providerScriptFields = {
 };
 
 const providerScript = (
-	providerSlug: string,
-	providerOperation: "details" | "resolve" | "translate" | "search-options",
-) => {
-	const common = {
-		...providerScriptFields,
-		providerSlug,
-		name: providerOperation,
-		slug: `${providerSlug}.${providerOperation}`,
-		entry: `backend/${providerSlug}-${providerOperation}.sandbox.ts`,
-	};
-	return providerOperation === "translate"
-		? { ...common, providerOperation, translationInputs: { "multi-entity": [] } }
-		: { ...common, providerOperation };
-};
+	slug: string,
+	providerOperations: ReadonlyArray<PluginProviderOperation>,
+	fields: { readonly translationInputs?: { readonly "multi-entity": [] } } = {},
+) => ({
+	...providerScriptFields,
+	...fields,
+	slug,
+	name: slug,
+	providerOperations,
+	entry: `backend/${slug}.sandbox.ts`,
+});
 
 const multiProvider = (slug: string) => ({
 	slug,
@@ -117,21 +115,16 @@ const multiProviderPackage = (
 		],
 		scripts: [
 			...value.manifest.scripts.filter(({ kind }) => kind !== "provider"),
-			providerScript("multi-provider", "details"),
-			providerScript("multi-provider", "resolve"),
-			providerScript("multi-provider", "translate"),
-			providerScript("multi-provider", "search-options"),
 			{
-				...providerScriptFields,
-				name: "search",
-				providerOperation: "search",
-				slug: "multi-provider.search",
-				providerSlug: "multi-provider",
+				...providerScript(
+					"multi-provider",
+					["details", "search", "resolve", "translate", "search-options"],
+					{ translationInputs: { "multi-entity": [] } },
+				),
 				searchOptionsSchema: { fields: {} },
-				entry: "backend/multi-provider-search.sandbox.ts",
 			},
-			providerScript("multi-second", "details"),
-			...(retired ? [providerScript("multi-retired", "details")] : []),
+			providerScript("multi-second", ["details"]),
+			...(retired ? [providerScript("multi-retired", ["details"])] : []),
 		],
 	};
 	return {
@@ -343,10 +336,10 @@ describe("revision-backed runtime resolution", () => {
 					expect(fixtureProvider.entitySchemaSlug).toBe<unknown>("fixture-entity");
 					expect(fixtureProvider.provider.pluginId).toBe(installed.pluginId);
 					expect((yield* runtime.resolveDetailsScript(fixtureProvider.provider.id)).slug).toBe(
-						"fixture.details",
+						"fixture-provider",
 					);
 					expect((yield* runtime.resolveSearchScript(fixtureProvider.provider.id)).slug).toBe(
-						"fixture.search",
+						"fixture-provider",
 					);
 					expect(
 						(yield* runtime.resolveUserDetailsScript(owner, fixtureProvider.provider.id))
@@ -445,7 +438,7 @@ describe("revision-backed runtime resolution", () => {
 					});
 					expect(yield* runtime.listPluginsAvailableToUser(owner)).toEqual([]);
 					expect(
-						yield* runtime.findScriptAvailableToUser(owner, installed.pluginId, "fixture.details"),
+						yield* runtime.findScriptAvailableToUser(owner, installed.pluginId, "fixture-provider"),
 					).toBeNull();
 					expect((yield* runtime.listPluginsAvailableToUser(owner, true)).length).toBe(1);
 					yield* installations.updateState({
@@ -483,19 +476,19 @@ describe("revision-backed runtime resolution", () => {
 					const ownScript = yield* runtime.findScriptAvailableToUser(
 						owner,
 						first.pluginId,
-						"notes.details",
+						"notes-provider",
 					);
 					const otherScript = yield* runtime.findScriptAvailableToUser(
 						other,
 						second.pluginId,
-						"notes.details",
+						"notes-provider",
 					);
 					assert(ownScript && otherScript);
 					expect(ownScript.id).not.toBe(otherScript.id);
 					expect(ownScript.pluginRevisionId).toBe(first.revisionId);
 					expect(otherScript.pluginRevisionId).toBe(second.revisionId);
 					expect(
-						yield* runtime.findScriptAvailableToUser(other, first.pluginId, "notes.details"),
+						yield* runtime.findScriptAvailableToUser(other, first.pluginId, "notes-provider"),
 					).toBeNull();
 					expect((yield* runtime.listPluginsAvailableToUser(owner)).map(({ id }) => id)).toEqual([
 						first.pluginId,
@@ -1106,7 +1099,7 @@ describe("catalog reads across revision boundaries", () => {
 					);
 					const secondScript = yield* runtime.resolveDetailsScript(provider.provider.id);
 					expect(secondScript.id).not.toBe(firstScript.id);
-					expect(secondScript.contentHash).toBe("fixture.details-v2");
+					expect(secondScript.contentHash).toBe("fixture-provider-v2");
 				}),
 			testTimeout,
 		);
@@ -1242,8 +1235,8 @@ describe("provider eligibility", () => {
 					expect(yield* eligibility(providerId)).toEqual({
 						listed: true,
 						active: true,
-						details: "fixture.details",
-						userSearch: "fixture.search",
+						details: "fixture-provider",
+						userSearch: "fixture-provider",
 						operations: ["details", "search"],
 					});
 				}),
@@ -1356,7 +1349,7 @@ describe("provider eligibility", () => {
 							.where(
 								and(
 									eq(tables.sandboxScript.pluginRevisionId, revisionId),
-									eq(tables.sandboxScript.slug, "fixture.details"),
+									eq(tables.sandboxScript.slug, "fixture-provider"),
 								),
 							),
 					);
@@ -1369,7 +1362,7 @@ describe("provider eligibility", () => {
 							.where(
 								and(
 									eq(tables.sandboxScript.pluginRevisionId, revisionId),
-									eq(tables.sandboxScript.slug, "fixture.search"),
+									eq(tables.sandboxScript.slug, "fixture-provider"),
 								),
 							),
 					);

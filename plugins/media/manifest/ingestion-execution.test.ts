@@ -9,7 +9,7 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import mediaPlugin from "./plugin";
+import { declaredManifest } from "../tests/declared-manifest";
 
 layer(pluginLoadLayer, { excludeTestServices: true })((test) => {
 	test.effect(
@@ -18,11 +18,11 @@ layer(pluginLoadLayer, { excludeTestServices: true })((test) => {
 			Effect.gen(function* () {
 				const compiled = yield* loadPluginSandboxScripts(new URL("..", import.meta.url).pathname);
 				const scripts = compiled.map(({ script }) => script);
-				const manifest = { ...mediaPlugin, scripts };
+				const manifest = { ...declaredManifest, scripts };
 				expect(hasValidExecutableDependencies(manifest)).toBe(true);
 				const bySlug = new Map(scripts.map((script) => [script.slug, script]));
 				const workflows = new Map<string, string>(
-					mediaPlugin.workflows.map((workflow) => [workflow.slug, workflow.scriptSlug]),
+					declaredManifest.workflows.map((workflow) => [workflow.slug, workflow.scriptSlug]),
 				);
 				const closure = (root: string) => {
 					const visited = new Set<string>();
@@ -41,7 +41,7 @@ layer(pluginLoadLayer, { excludeTestServices: true })((test) => {
 							if (dependency.selection?.stage === "settings") {
 								selectors.add(dependency.selection.id);
 							}
-							if (dependency.kind === "script") {
+							if (dependency.kind === "operation") {
 								pending.push(dependency.slug);
 							} else if (!dependency.slug.startsWith("kernel:")) {
 								const target = workflows.get(dependency.slug);
@@ -52,8 +52,8 @@ layer(pluginLoadLayer, { excludeTestServices: true })((test) => {
 					}
 					return { scripts: [...visited], selectors: [...selectors].sort() };
 				};
-				const manual = closure("workflow.media-import");
-				const integration = closure("workflow.media-integration");
+				const manual = closure("import");
+				const integration = closure("integration");
 				expect(manual.selectors).toEqual(["source-parser"]);
 				expect(manual.scripts.filter((slug) => slug.startsWith("integration."))).toEqual([]);
 				expect(integration.selectors).toEqual(["integration-adapter"]);
@@ -66,14 +66,12 @@ layer(pluginLoadLayer, { excludeTestServices: true })((test) => {
 				]) {
 					expect(integration.scripts).not.toContain(collector);
 				}
-				for (const provider of mediaPlugin.integrationProviders) {
+				for (const provider of declaredManifest.integrationProviders) {
 					if (provider.lot === "push") {
 						continue;
 					}
-					expect(provider.scriptSlug).toBe<unknown>("workflow.media-integration");
-					assert(provider.plan);
-					const selection = provider.plan.selections["integration-adapter"];
-					assert("value" in selection);
+					const selection = provider.plan?.selections["integration-adapter"];
+					assert(selection && "value" in selection);
 					expect(integration.scripts).toContain(selection.value);
 				}
 			}),
@@ -86,7 +84,9 @@ layer(pluginLoadLayer, { excludeTestServices: true })((test) => {
 			Effect.gen(function* () {
 				const compiled = yield* loadPluginSandboxScripts(new URL("..", import.meta.url).pathname);
 				for (const slug of ["watcharr", "media-history"]) {
-					const source = mediaPlugin.importSources.find((candidate) => candidate.slug === slug);
+					const source = declaredManifest.importSources.find(
+						(candidate) => candidate.slug === slug,
+					);
 					assert(source);
 					expect(
 						evaluateIngestionReadiness({
@@ -98,7 +98,7 @@ layer(pluginLoadLayer, { excludeTestServices: true })((test) => {
 							metadata: {
 								oauthProviders: [],
 								availableConfigKeys: [],
-								workflows: mediaPlugin.workflows,
+								workflows: declaredManifest.workflows,
 								scripts: compiled.map(({ script }) => script),
 							},
 						}).blockReasons,

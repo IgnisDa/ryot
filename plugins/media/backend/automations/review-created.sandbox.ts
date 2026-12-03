@@ -2,10 +2,20 @@ import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { entityReadRecipe, executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
 
+import { eventTarget, kernelCollectionEventTarget, reviewableEntitySchemaSlugs } from "./triggers";
+
 export default defineAutomation({
-	name: "Review Created Detector",
-	slug: "automation.review-created",
-	inputProjection: { event: { properties: [], compareProperties: [] } },
+	name: "Review created",
+	slug: "media.review-created",
+	trigger: {
+		executionScope: "user",
+		causationSources: ["api"],
+		inputProjection: { event: { properties: [], compareProperties: [] } },
+		targets: [
+			...reviewableEntitySchemaSlugs.map((slug) => eventTarget(`${slug}:review`)),
+			kernelCollectionEventTarget("review"),
+		],
+	},
 	run: ({ automation }, host) => {
 		const payload = automation.payload;
 		if (

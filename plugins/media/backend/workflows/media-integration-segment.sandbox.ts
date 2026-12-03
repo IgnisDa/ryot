@@ -17,7 +17,7 @@ import { collectMediaIntegrationWindows } from "../integrations/collection";
 
 const contextSchema = Schema.Record(Schema.String, Schema.Unknown);
 export default defineWorkflow({
-	slug: "workflow.media-integration-segment",
+	slug: "media-integration-segment",
 	name: "Collect and apply bounded media integration windows",
 	input: Schema.Union([MediaApplicationInput, MediaIntegrationCollectionInput]),
 	output: Schema.Union([MediaApplicationOutput, MediaIntegrationCollectionOutput]),
