@@ -67,11 +67,16 @@ export const reconcileIngestionBatch = Effect.fn("imports.reconcileIngestionBatc
 		recordKind: string;
 		result: "created" | "updated" | "skipped" | "unchanged" | "unsuccessful";
 	}> = [];
+	const results = new Map(committed.map((item) => [item.itemIdentity, item.result]));
+	const recordedOutcomes = yield* repository.getOutcomes(
+		scope,
+		operations.map((operation) => operation.operationId),
+	);
 	for (const operation of operations) {
-		const recorded = yield* repository.getOutcome(scope, operation.operationId);
-		const item = committed.find((value) => value.itemIdentity === operation.itemIdentity);
-		if (item) {
-			outcomes.push({ ...operation, result: item.result });
+		const recorded = recordedOutcomes.get(operation.operationId);
+		const result = results.get(operation.itemIdentity);
+		if (result !== undefined) {
+			outcomes.push({ ...operation, result });
 		} else if (recorded) {
 			outcomes.push(recorded);
 		}
@@ -158,9 +163,14 @@ export const genericIngestionBatchResult = Effect.fn("imports.genericIngestionBa
 			itemIdentities: operations.map((operation) => operation.itemIdentity),
 		});
 		const confirmed: Array<(typeof genericImportApplyResultSchema.Type)["confirmed"][number]> = [];
+		const items = new Map(committed.map((item) => [item.itemIdentity, item]));
+		const recordedOutcomes = yield* repository.getOutcomes(
+			scope,
+			operations.map((operation) => operation.operationId),
+		);
 		for (const operation of operations) {
-			const recorded = yield* repository.getOutcome(scope, operation.operationId);
-			const item = committed.find((value) => value.itemIdentity === operation.itemIdentity);
+			const recorded = recordedOutcomes.get(operation.operationId);
+			const item = items.get(operation.itemIdentity);
 			const result = item ? item.result : recorded?.result;
 			if (
 				result === "created" ||

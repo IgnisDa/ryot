@@ -1180,7 +1180,9 @@ layer(
 						),
 					))._tag,
 				).toBe("Failure");
-				expect(yield* repository.getOutcome(scope, outcome.operationId)).toEqual(outcome);
+				expect(
+					(yield* repository.getOutcomes(scope, [outcome.operationId])).get(outcome.operationId),
+				).toEqual(outcome);
 				const issue = {
 					recordKind: "event",
 					id: "record-7:warning",

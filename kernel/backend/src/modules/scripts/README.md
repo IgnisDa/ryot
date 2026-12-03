@@ -13,7 +13,8 @@ generates source-zero kernel scripts. Root scripts pin before execution; childre
 exact pinned plugin revision when first observed and retain that target for their durable step.
 
 Kernel scripts are one sandbox package rooted at `src/modules/definitions/kernel-scripts`, with
-entries registered in `builtin-scripts.ts`. Its catalog is the kernel's English catalog from
+entries registered in `builtin-scripts.ts`. A kernel workflow's `step.activity` calls resolve among
+the kernel scripts. Its catalog is the kernel's English catalog from
 `@ryot-app/kernel-messages`: `tooling/kernel-script-messages.ts` writes the reserved
 `shared/messages.generated.ts` with `catalogMessagesModule` for editors and type checks, and
 `tooling/kernel-scripts.ts` passes the same catalog to the compiler, which regenerates that module.

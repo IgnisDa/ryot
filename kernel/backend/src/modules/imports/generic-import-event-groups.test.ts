@@ -144,7 +144,6 @@ const chunkFixture = Effect.fnUntraced(function* (
 			startBatch: () => Effect.succeed(true),
 			projectBatch: () => Effect.succeed(true),
 			registerBatch: () => Effect.succeed(true),
-			getOutcome: (_scope, id) => Effect.sync(() => outcomes.get(id) ?? null),
 			getBatchIssues: () => Effect.sync(() => [...issues.values()].map((data) => ({ data }))),
 			recordedOutcomeIds: (_scope, ids) =>
 				Effect.sync(() => new Set(ids.filter((id) => outcomes.has(id)))),
@@ -180,6 +179,16 @@ const chunkFixture = Effect.fnUntraced(function* (
 					phase: "application",
 					payload: { byteSize: 0, locator: "owned", checksum: "fingerprint" },
 				}),
+			getOutcomes: (_scope, ids) =>
+				Effect.sync(
+					() =>
+						new Map(
+							ids.flatMap((id) => {
+								const outcome = outcomes.get(id);
+								return outcome === undefined ? [] : [[id, outcome] as const];
+							}),
+						),
+				),
 			getIngestionRunControl: () =>
 				Effect.succeed(
 					ingestionTestRun({
@@ -355,8 +364,20 @@ const noteFixture = (properties: GenericImportWriteItem["events"][number]["prope
 		["created", "found", "link", "note"],
 	);
 
+const referenceField = (kind: "entity-id" | "relationship-id") =>
+	({
+		type: "string",
+		description: kind,
+		reference: { kind },
+		label: { key: "test.text" },
+	}) as const;
+
 /** An event-only item naming its subject by `runKey`. */
-const runKeyNote = (operationId: string, runKey: string, text: string) => ({
+const runKeyNote = (
+	operationId: string,
+	runKey: string,
+	properties: GenericImportWriteItem["events"][number]["properties"],
+) => ({
 	itemIndex: 0,
 	entities: [],
 	relationships: [],
@@ -366,8 +387,8 @@ const runKeyNote = (operationId: string, runKey: string, text: string) => ({
 	subjectEntityAlias: { runKey },
 	events: [
 		{
+			properties,
 			operationId,
-			properties: { text },
 			entityAlias: { runKey },
 			eventSchemaSlug: "note",
 			occurredAt: "2024-01-01T00:00:00.000Z",
@@ -491,11 +512,11 @@ layer(
 					noteSchemas,
 					() => [
 						runKeyCreated("created"),
-						runKeyNote("one", "created", "One"),
-						runKeyNote("two", "created", "Two"),
-						runKeyNote("missing", "missing", "Missing"),
+						runKeyNote("one", "created", { text: "One" }),
+						runKeyNote("two", "created", { text: "Two" }),
+						runKeyNote("missing", "missing", { text: "Missing" }),
 						runKeyCreated("again"),
-						runKeyNote("earlier", "earlier", "Earlier"),
+						runKeyNote("earlier", "earlier", { text: "Earlier" }),
 					],
 					["created"],
 				);
@@ -554,6 +575,81 @@ layer(
 						);
 				expect(yield* texts(entityId)).toEqual(["One", "Two"]);
 				expect(yield* texts(fixture.subjectId)).toEqual(["Earlier"]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"resolves run keys in property reference fields, records relationship run keys, and refuses a plugin item naming another owner",
+		() =>
+			Effect.gen(function* () {
+				const fixture = yield* chunkFixture(
+					[
+						{
+							slug: "note",
+							name: { key: "test.note" },
+							propertiesSchema: {
+								fields: {
+									about: referenceField("entity-id"),
+									link: referenceField("relationship-id"),
+								},
+							},
+						},
+					],
+					(base) => [
+						runKeyCreated("created"),
+						{
+							events: [],
+							itemIndex: 0,
+							entities: [],
+							recordId: "link",
+							sourceLabel: "fixture",
+							sourceIdentifier: "link",
+							subjectEntityAlias: { runKey: "created" },
+							relationships: [
+								{
+									properties: {},
+									runKey: "link",
+									operationId: "link",
+									sourceAlias: { runKey: "created" },
+									targetAlias: { runKey: "created" },
+									outcome: { unit: "links", recordKind: "links" },
+									relationshipSchemaSlug: base.relationshipSchemaSlug,
+								},
+							],
+						},
+						runKeyNote("note", "created", {
+							link: { runKey: "link" },
+							about: { runKey: "created" },
+						}),
+						runKeyNote("missing", "created", { about: { runKey: "missing" } }),
+						{ ...runKeyCreated("foreign"), owner: { kind: "kernel" } },
+					],
+					["created"],
+				);
+				yield* fixture.apply;
+				expect(
+					[...fixture.outcomes.values()].map(({ reason, operationId }) => ({
+						reason,
+						operationId,
+					})),
+				).toEqual(
+					["missing", "foreign"].map((operationId) => ({
+						operationId,
+						reason: { key: null, code: "input-transformation-failed" },
+					})),
+				);
+				const created = fixture.runKeys.get("created");
+				const link = fixture.runKeys.get("link");
+				assert(created !== undefined && "entityId" in created);
+				assert(link !== undefined && "relationshipId" in link);
+				const [note] = yield* (yield* DatabaseSession).run((db) =>
+					db
+						.select({ properties: tables.event.properties })
+						.from(tables.event)
+						.where(eq(tables.event.entityId, created.entityId)),
+				);
+				expect(note?.properties).toEqual({ about: created.entityId, link: link.relationshipId });
 			}),
 		testTimeout,
 	);

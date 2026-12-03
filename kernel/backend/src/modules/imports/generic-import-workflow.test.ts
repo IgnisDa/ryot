@@ -130,7 +130,6 @@ const applyCase = (
 			}),
 			Layer.mock(ImportsRepository)({
 				getBatch: (_scope, id) => Effect.sync(() => batches.get(id) ?? null),
-				getOutcome: (_scope, id) => Effect.sync(() => outcomes.get(id) ?? null),
 				getBatchIssues: () => Effect.sync(() => [...issues.values()].map((data) => ({ data }))),
 				startBatch: (...input) =>
 					Effect.sync(() => {
@@ -171,6 +170,16 @@ const applyCase = (
 						phase: "application",
 						payload: { byteSize: 0, locator: "owned", checksum: "fingerprint" },
 					}),
+				getOutcomes: (_scope, ids) =>
+					Effect.sync(
+						() =>
+							new Map(
+								ids.flatMap((id) => {
+									const outcome = outcomes.get(id);
+									return outcome === undefined ? [] : [[id, outcome] as const];
+								}),
+							),
+					),
 			}),
 			Layer.mock(DefinitionRepository)({
 				getSnapshotForContext: () =>

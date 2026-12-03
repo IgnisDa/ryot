@@ -109,12 +109,20 @@ it.effect(
 				}),
 				Layer.mock(ImportsRepository)({
 					getBatchIssues: () => Effect.succeed([]),
-					getOutcome: (_scope, id) => Effect.succeed(outcomes.get(id) ?? null),
 					projectBatch: (_scope, value) =>
 						Effect.sync(() => {
 							projections.push(value);
 							return true;
 						}),
+					getOutcomes: (_scope, ids) =>
+						Effect.succeed(
+							new Map(
+								ids.flatMap((id) => {
+									const outcome = outcomes.get(id);
+									return outcome === undefined ? [] : [[id, outcome] as const];
+								}),
+							),
+						),
 				}),
 			);
 			yield* Effect.gen(function* () {

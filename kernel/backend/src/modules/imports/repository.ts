@@ -2081,19 +2081,35 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				yield* database.run((db) => db.delete(schema.importRun).where(owned(scope)));
 				return true;
 			});
-			const getOutcome = Effect.fn("ImportsRepository.getOutcome")(function* (
+			/** The recorded outcomes of the operations, by operation ID. */
+			const getOutcomes = Effect.fn("ImportsRepository.getOutcomes")(function* (
 				scope: IngestionScope,
-				operationId: string,
+				operationIds: ReadonlyArray<string>,
 			) {
-				const [row] = yield* database.run((db) =>
+				if (operationIds.length === 0) {
+					return new Map<string, IngestionOutcome>();
+				}
+				const rows = yield* database.run((db) =>
 					db
-						.select({ data: schema.importItem.data })
+						.select({ id: schema.importItem.id, data: schema.importItem.data })
 						.from(schema.importItem)
 						.innerJoin(schema.importRun, eq(schema.importRun.id, schema.importItem.runId))
-						.where(and(owned(scope), itemOf("outcome", scope.runId, operationId)))
-						.limit(1),
+						.where(
+							and(
+								owned(scope),
+								itemsOf("outcome", scope.runId),
+								inArray(schema.importItem.id, [...operationIds]),
+							),
+						),
 				);
-				return row ? yield* decodeItem(IngestionOutcome)(row.data) : null;
+				return new Map(
+					yield* Effect.forEach(rows, (row) =>
+						Effect.map(
+							decodeItem(IngestionOutcome)(row.data),
+							(outcome) => [row.id, outcome] as const,
+						),
+					),
+				);
 			});
 			const recordedOutcomeIds = Effect.fn("ImportsRepository.recordedOutcomeIds")(function* (
 				scope: IngestionScope,
@@ -2212,11 +2228,11 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 			return {
 				getBatch,
 				retireRuns,
-				getOutcome,
 				listIssues,
 				getRunById,
 				getCapture,
 				startBatch,
+				getOutcomes,
 				listBatches,
 				putActivity,
 				recordIssue,
