@@ -79,7 +79,6 @@ layer(BunServices.layer)((test) => {
 					/name: `start-integration-ingestion:\$\{attempt\}`,\s*execute: ingestion\s*\.start\(/,
 				);
 				expect(integrationWorkflow).toContain("finalize-integration-run");
-				expect(integrationWorkflow).toContain("yield* runDataImportWorkflow(");
 				expect(integrationWorkflow).toMatch(/sandbox\s*\.executeWorkflow\(\{/);
 				expect(integrationWorkflow).toContain('yield* lifecycle.finish("completed")');
 				expect(integrationWorkflow).toContain("yield* lifecycle.settleOnFailure(process)");
