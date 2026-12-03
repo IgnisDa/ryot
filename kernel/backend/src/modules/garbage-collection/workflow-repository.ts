@@ -14,8 +14,10 @@ const identityFilter = (identity: WorkflowIdentity) =>
 const treeFilter = (root: WorkflowIdentity) =>
 	and(eq(table.rootWorkflowName, root.workflowName), eq(table.rootExecutionId, root.executionId));
 
+const succeededRetention = sql`interval '24 hours'`;
+const failedRetention = sql`interval '168 hours'`;
 const retentionInterval = sql`case when bool_or(member.status = 'failed')
-	then interval '168 hours' else interval '24 hours' end`;
+	then ${failedRetention} else ${succeededRetention} end`;
 
 export class WorkflowGarbageCollectionRepository extends Context.Service<WorkflowGarbageCollectionRepository>()(
 	"@ryot-app/kernel-backend/modules/garbage-collection/workflow-repository/WorkflowGarbageCollectionRepository",
@@ -27,6 +29,8 @@ export class WorkflowGarbageCollectionRepository extends Context.Service<Workflo
 				limit: number,
 			) {
 				yield* session.requireTransaction;
+				// A tree completes no earlier than its root, so the root's own bounds skip trees not yet due
+				// without reading their members.
 				const roots = yield* session.run((db) =>
 					db.execute<WorkflowIdentity>(
 						sql`
@@ -35,6 +39,9 @@ export class WorkflowGarbageCollectionRepository extends Context.Service<Workflo
 						where root.workflow_name = root.root_workflow_name
 							and root.execution_id = root.root_execution_id
 							and root.expired_at is null and root.completed_at is not null
+							and root.completed_at <= ${now.toISOString()}::timestamptz - ${succeededRetention}
+							and (root.status <> 'failed'
+								or root.completed_at <= ${now.toISOString()}::timestamptz - ${failedRetention})
 							and (
 								select case when bool_and(member.status <> 'active') then
 									max(member.completed_at) + ${retentionInterval} end

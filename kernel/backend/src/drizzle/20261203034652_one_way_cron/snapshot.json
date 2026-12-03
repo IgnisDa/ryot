@@ -1,0 +1,89 @@
+{
+	"type": "diff",
+	"version": "9",
+	"dialect": "postgres",
+	"id": "caebfa01-008c-430b-8e2c-dcb6b0729cef",
+	"prevIds": ["2bb71c7f-6ad9-4a6e-80f2-1bf4cfe989a4"],
+	"footprints": [
+		{
+			"statementType": "recreate_index",
+			"statementTarget": ["index", "public", "script_run", "script_run_artifact_retention_idx"],
+			"writes": [
+				"s|idx|public.script_run_artifact_retention_idx",
+				"n|idx|public.script_run_artifact_retention_idx",
+				"e|idx|public.script_run_artifact_retention_idx",
+				"n|rel|public.script_run_artifact_retention_idx"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|col|public.script_run.artifacts_expire_at",
+				"n|col|public.script_run.id"
+			],
+			"sharedWrites": [],
+			"sqlHash": "ebe7c61a3d084269"
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "workflow_execution", "workflow_execution_expiry_idx"],
+			"writes": [
+				"s|idx|public.workflow_execution_expiry_idx",
+				"n|idx|public.workflow_execution_expiry_idx",
+				"e|idx|public.workflow_execution_expiry_idx",
+				"n|rel|public.workflow_execution_expiry_idx"
+			],
+			"reads": [
+				"n|tbl|public.workflow_execution",
+				"n|sch|public",
+				"n|col|public.workflow_execution.completed_at",
+				"n|col|public.workflow_execution.workflow_name",
+				"n|col|public.workflow_execution.execution_id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "workflow_execution",
+				"name": "workflow_execution_expiry_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "completed_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "workflow_name",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "execution_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": "\"expired_at\" is null and \"completed_at\" is not null and \"workflow_name\" = \"root_workflow_name\" and \"execution_id\" = \"root_execution_id\"",
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "indexes\u0000[\"public\",\"script_run_artifact_retention_idx\"]",
+			"set": { "where": "\"sandbox_script_id\" is not null" }
+		}
+	]
+}

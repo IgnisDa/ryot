@@ -74,7 +74,9 @@ export const scriptRun = snakeCase.table(
 		index("script_run_revision_idx").on(table.pluginRevisionId),
 		index("script_run_config_idx").on(table.pluginConfigRevisionId),
 		index("script_run_script_idx").on(table.sandboxScriptId),
-		index("script_run_artifact_retention_idx").on(table.artifactsExpireAt, table.id),
+		index("script_run_artifact_retention_idx")
+			.on(table.artifactsExpireAt, table.id)
+			.where(sql`${table.sandboxScriptId} is not null`),
 		index("script_run_history_retention_idx").on(table.queuedAt, table.id),
 		check(
 			"script_run_owner_check",
