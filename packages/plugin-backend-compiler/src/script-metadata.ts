@@ -21,7 +21,6 @@ export const declaredScriptMetadata = (script: PluginScript): PluginScriptMetada
 			kind: script.kind,
 			capabilities: script.capabilities,
 			requiredPluginConfigKeys: script.requiredPluginConfigKeys,
-			...(script.providerSlug ? { providerSlug: script.providerSlug } : {}),
 		};
 	}
 	if (script.kind === "automation") {
@@ -68,42 +67,17 @@ export const declaredScriptMetadata = (script: PluginScript): PluginScriptMetada
 			requiredPluginConfigKeys: script.requiredPluginConfigKeys,
 		};
 	}
-	const provider = {
+	return {
 		...execution,
+		kind: "provider",
 		slug: script.slug,
 		name: script.name,
-		kind: "provider" as const,
 		capabilities: script.capabilities,
-		providerSlug: script.providerSlug,
+		providerOperations: script.providerOperations,
 		requiredPluginConfigKeys: script.requiredPluginConfigKeys,
+		...(script.assetInputs ? { assetInputs: script.assetInputs } : {}),
+		...(script.relatedInputs ? { relatedInputs: script.relatedInputs } : {}),
+		...(script.translationInputs ? { translationInputs: script.translationInputs } : {}),
+		...(script.searchOptionsSchema ? { searchOptionsSchema: script.searchOptionsSchema } : {}),
 	};
-	if (script.providerOperation === "translate") {
-		return {
-			...provider,
-			providerOperation: script.providerOperation,
-			translationInputs: script.translationInputs,
-		};
-	}
-	if (script.providerOperation === "assets") {
-		return {
-			...provider,
-			assetInputs: script.assetInputs,
-			providerOperation: script.providerOperation,
-		};
-	}
-	if (script.providerOperation === "related") {
-		return {
-			...provider,
-			providerOperation: script.providerOperation,
-			...(script.relatedInputs ? { relatedInputs: script.relatedInputs } : {}),
-		};
-	}
-	if (script.providerOperation === "search") {
-		return {
-			...provider,
-			providerOperation: script.providerOperation,
-			...(script.searchOptionsSchema ? { searchOptionsSchema: script.searchOptionsSchema } : {}),
-		};
-	}
-	return { ...provider, providerOperation: script.providerOperation };
 };

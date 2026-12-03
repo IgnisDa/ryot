@@ -29,6 +29,20 @@ export default defineOperation({
 });
 `;
 
+const providerSource = (fields: string, operations = `details: () => Effect.die("unused")`) => `
+import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+
+export default defineProvider({
+slug: "record.catalog",
+entitySchema: "record",
+name: { key: "test.provider" },
+information: { source: "Test source" },
+${fields}
+operations: { ${operations} },
+});
+`;
+
 it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 	test.effect(
 		"runtime_import_facts_match_emitted_module_audit",
@@ -180,7 +194,12 @@ import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 export default defineAutomation({
 	name: "Automation",
 	slug: "automation",
-	inputProjection: { event: { compareProperties: [], properties: [] } },
+	trigger: {
+		targets: [
+			{ resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" },
+		],
+		inputProjection: { event: { compareProperties: [], properties: [] } },
+	},
 	run: () => Effect.die("unused"),
 });
 `;
@@ -443,36 +462,19 @@ export default defineOperation({
 	);
 
 	test.effect(
-		"rejects a provider operation that differs from its plugin declaration",
+		"rejects a provider without a details operation",
 		() =>
 			Effect.gen(function* () {
-				const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-
-export const manifest = defineManifest({
-	name: "Provider",
-	slug: "provider",
-	kind: "provider",
-});
-
-export default defineProvider({
-	manifest,
-	operation: "details",
-	run: () => Effect.die("unused"),
-});
-`;
 				const failure = yield* compilePluginSandboxSourceEntries(
-					{ "provider.sandbox.ts": source },
-					[{ kind: "provider", providerOperation: "search", entry: "provider.sandbox.ts" }],
+					{ "provider.sandbox.ts": providerSource("", `search: () => Effect.die("unused")`) },
+					[{ kind: "provider", entry: "provider.sandbox.ts" }],
 				).pipe(Effect.flip);
 
 				expect(failure.diagnostics).toEqual<unknown>([
 					objectContaining({
 						code: "RYOT_DEFINITION",
 						message:
-							'Provider definition operation "details" does not match plugin declaration "search"',
+							'The provider definition\'s operations must be an object literal of standard operations, including "details"',
 					}),
 				]);
 			}),
@@ -480,32 +482,25 @@ export default defineProvider({
 	);
 
 	test.effect(
-		"accepts the related provider operation",
+		"derives one provider script with its operations in standard order",
 		() =>
 			Effect.gen(function* () {
-				const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "Provider Related",
-	slug: "provider.related",
-});
-
-export default defineProvider({
-	manifest,
-	operation: "related",
-	run: () => Effect.succeed({ entities: [], coverage: { status: "complete" as const } }),
-});
-`;
-				const compiled = yield* compilePluginSandboxSourceEntries(
-					{ "provider.sandbox.ts": source },
-					[{ kind: "provider", providerOperation: "related", entry: "provider.sandbox.ts" }],
+				const [compiled] = yield* derivePluginSandboxScripts(
+					{
+						"backend/providers/record/catalog/provider.sandbox.ts": providerSource(
+							"",
+							`related: () => Effect.succeed({ entities: [], coverage: { status: "complete" as const } }),
+		details: () => Effect.die("unused"),`,
+						),
+					},
+					{},
 				);
-
-				expect(compiled[0]?.compiled.manifest.kind).toBe("provider");
+				expect(compiled?.script).toMatchObject({
+					kind: "provider",
+					name: "record.catalog",
+					slug: "record.catalog",
+					providerOperations: ["details", "related"],
+				});
 			}),
 		testTimeout,
 	);
@@ -514,43 +509,7 @@ export default defineProvider({
 		"preserves provider search options metadata",
 		() =>
 			Effect.gen(function* () {
-				const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "Provider Search",
-	slug: "provider.search",
-	searchOptionsSchema: {
-		unknownKeys: "strict",
-		fields: {
-			passRawQuery: {
-				type: "boolean",
-				label: { key: "test.pass-raw-query" },
-				description: "Pass the query without modification",
-			},
-		},
-	},
-});
-
-export default defineProvider({
-	manifest,
-	operation: "search",
-	run: () => Effect.die("unused"),
-});
-`;
-				const compiled = yield* compilePluginSandboxSourceEntries(
-					{ "provider.sandbox.ts": source },
-					[{ kind: "provider", providerOperation: "search", entry: "provider.sandbox.ts" }],
-				);
-
-				const compiledManifest = compiled[0]?.compiled.manifest;
-				if (compiledManifest?.kind !== "provider") {
-					throw new Error("Expected a compiled provider manifest");
-				}
-				expect(compiledManifest.searchOptionsSchema).toEqual({
+				const searchOptionsSchema = {
 					unknownKeys: "strict",
 					fields: {
 						passRawQuery: {
@@ -559,7 +518,22 @@ export default defineProvider({
 							description: "Pass the query without modification",
 						},
 					},
-				});
+				} as const;
+				const compiled = yield* compilePluginSandboxSourceEntries(
+					{
+						"provider.sandbox.ts": providerSource(
+							`searchOptionsSchema: { unknownKeys: "strict", fields: { passRawQuery: { type: "boolean", label: { key: "test.pass-raw-query" }, description: "Pass the query without modification" } } },`,
+							`details: () => Effect.die("unused"), search: () => Effect.die("unused")`,
+						),
+					},
+					[{ kind: "provider", entry: "provider.sandbox.ts" }],
+				);
+
+				const compiledManifest = compiled[0]?.compiled.manifest;
+				if (compiledManifest?.kind !== "provider") {
+					throw new Error("Expected a compiled provider manifest");
+				}
+				expect(compiledManifest.searchOptionsSchema).toEqual(searchOptionsSchema);
 			}),
 		testTimeout,
 	);
@@ -568,65 +542,60 @@ export default defineProvider({
 		"preserves selected translation schemas and fields in generated metadata",
 		() =>
 			Effect.gen(function* () {
-				const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-export const manifest = defineManifest({
-  kind: "provider", name: "Translation", slug: "record.catalog.translate",
-  translationInputs: { record: [], "record-part": ["parentExternalId", "position"] },
-});
-export default defineProvider({ manifest, operation: "translate", run: () => Effect.succeed({}) });
-`;
+				const translationInputs = { record: [], "record-part": ["parentExternalId", "position"] };
 				const [compiled] = yield* derivePluginSandboxScripts(
-					{ "backend/providers/record/catalog/translate.sandbox.ts": source },
+					{
+						"backend/providers/record/catalog/provider.sandbox.ts": providerSource(
+							`translationInputs: { record: [], "record-part": ["parentExternalId", "position"] },`,
+							`details: () => Effect.die("unused"), translate: () => Effect.succeed({})`,
+						),
+					},
 					{},
 				);
-				expect(compiled?.compiled.manifest).toMatchObject({
-					translationInputs: { record: [], "record-part": ["parentExternalId", "position"] },
-				});
 				if (!compiled) {
-					throw new Error("Expected a compiled translation");
+					throw new Error("Expected a compiled provider");
 				}
+				expect(compiled.compiled.manifest).toMatchObject({ translationInputs });
 				expect(declaredScriptMetadata(compiled.script)).toMatchObject({
-					providerSlug: "record.catalog",
-					providerOperation: "translate",
-					translationInputs: { record: [], "record-part": ["parentExternalId", "position"] },
+					translationInputs,
+					providerOperations: ["details", "translate"],
 				});
-				const storedMetadata = yield* Schema.decodeEffect(SandboxScriptMetadata)(
-					declaredScriptMetadata(compiled.script),
-				);
-				expect(storedMetadata).toMatchObject({
-					translationInputs: { record: [], "record-part": ["parentExternalId", "position"] },
-				});
+				expect(
+					yield* Schema.decodeEffect(SandboxScriptMetadata)(
+						declaredScriptMetadata(compiled.script),
+					),
+				).toMatchObject({ translationInputs });
 			}),
 		testTimeout,
 	);
 
-	for (const operation of ["details", "translate"] as const) {
+	for (const [fields, operations, message] of [
+		[
+			"translationInputs: { record: [] },",
+			`details: () => Effect.die("unused")`,
+			"A provider declares translationInputs exactly when it has a translate operation",
+		],
+		[
+			"",
+			`details: () => Effect.die("unused"), translate: () => Effect.succeed({})`,
+			"A provider declares translationInputs exactly when it has a translate operation",
+		],
+		[
+			`relatedInputs: { "record-part": { properties: [], groups: [{ relationshipSchemaSlug: "parts", direction: "incoming", synchronization: "authoritative" }] } },`,
+			`details: () => Effect.die("unused")`,
+			"Only a provider with a related operation may declare relatedInputs",
+		],
+	] as const) {
 		test.effect(
-			`rejects ${operation} with invalid translation selection ownership`,
+			`rejects inconsistent provider inputs: ${message}`,
 			() =>
 				Effect.gen(function* () {
-					const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-export const manifest = defineManifest({
-  kind: "provider", name: "Provider", slug: "record.catalog.${operation}",
-  ${operation === "details" ? "translationInputs: { record: [] }," : ""}
-});
-export default defineProvider({ manifest, operation: "${operation}", run: () => Effect.die("unused") });
-`;
 					const failure = yield* compilePluginSandboxSourceEntries(
-						{ "provider.sandbox.ts": source },
-						[{ kind: "provider", providerOperation: operation, entry: "provider.sandbox.ts" }],
+						{ "provider.sandbox.ts": providerSource(fields, operations) },
+						[{ kind: "provider", entry: "provider.sandbox.ts" }],
 					).pipe(Effect.flip);
 					expect(failure.diagnostics).toEqual<unknown>([
-						objectContaining({
-							code: "RYOT_MANIFEST",
-							message: "Only translate providers must declare translationInputs",
-						}),
+						objectContaining({ message, code: "RYOT_MANIFEST" }),
 					]);
 				}),
 			testTimeout,
@@ -634,28 +603,10 @@ export default defineProvider({ manifest, operation: "${operation}", run: () => 
 	}
 
 	test.effect(
-		"preserves related inputs on related providers and rejects them elsewhere",
+		"preserves related inputs on related providers",
 		() =>
 			Effect.gen(function* () {
-				const relatedInputs = `{ "record-part": { properties: ["position"], groups: [{ relationshipSchemaSlug: "person-to-record-part", direction: "incoming", synchronization: "authoritative" }] } }`;
-				const source = (operation: "details" | "related") => `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-export const manifest = defineManifest({
-  kind: "provider", name: "Provider", slug: "record.catalog.${operation}",
-  relatedInputs: ${relatedInputs},
-});
-export default defineProvider({ manifest, operation: "${operation}", run: () => Effect.die("unused") });
-`;
-				const [compiled] = yield* derivePluginSandboxScripts(
-					{ "backend/providers/record/catalog/related.sandbox.ts": source("related") },
-					{},
-				);
-				if (!compiled) {
-					throw new Error("Expected a compiled related provider");
-				}
-				const expected = {
+				const relatedInputs = {
 					"record-part": {
 						properties: ["position"],
 						groups: [
@@ -667,21 +618,23 @@ export default defineProvider({ manifest, operation: "${operation}", run: () => 
 						],
 					},
 				};
+				const [compiled] = yield* derivePluginSandboxScripts(
+					{
+						"backend/providers/record/catalog/provider.sandbox.ts": providerSource(
+							`relatedInputs: { "record-part": { properties: ["position"], groups: [{ direction: "incoming", synchronization: "authoritative", relationshipSchemaSlug: "person-to-record-part" }] } },`,
+							`details: () => Effect.die("unused"), related: () => Effect.die("unused")`,
+						),
+					},
+					{},
+				);
+				if (!compiled) {
+					throw new Error("Expected a compiled related provider");
+				}
 				expect(
 					yield* Schema.decodeEffect(SandboxScriptMetadata)(
 						declaredScriptMetadata(compiled.script),
 					),
-				).toMatchObject({ relatedInputs: expected });
-				const failure = yield* compilePluginSandboxSourceEntries(
-					{ "provider.sandbox.ts": source("details") },
-					[{ kind: "provider", providerOperation: "details", entry: "provider.sandbox.ts" }],
-				).pipe(Effect.flip);
-				expect(failure.diagnostics).toEqual<unknown>([
-					objectContaining({
-						code: "RYOT_MANIFEST",
-						message: "Only related providers may declare relatedInputs",
-					}),
-				]);
+				).toMatchObject({ relatedInputs });
 			}),
 		testTimeout,
 	);
@@ -696,18 +649,8 @@ export const TYPE_CHOICES = [
 	{ value: "blue", label: { key: "test.blue" } },
 ] as const;
 `;
-				const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-
-import { TYPE_CHOICES } from "./shared";
-
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "Record search",
-	slug: "record.search",
-	searchOptionsSchema: {
+				const source = providerSource(
+					`searchOptionsSchema: {
 		unknownKeys: "strict",
 		fields: {
 			typeNames: {
@@ -717,18 +660,15 @@ export const manifest = defineManifest({
 				choices: { kind: "static", values: TYPE_CHOICES },
 			},
 		},
-	},
-});
-
-export default defineProvider({
-	manifest,
-	operation: "search",
-	run: () => Effect.die("unused"),
-});
-`;
+	},`,
+					`details: () => Effect.die("unused"), search: () => Effect.die("unused")`,
+				).replace(
+					'import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";',
+					'import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";\n\nimport { TYPE_CHOICES } from "./shared";',
+				);
 				const failure = yield* compilePluginSandboxSourceEntries(
 					{ "shared.ts": shared, "record-search.sandbox.ts": source },
-					[{ kind: "provider", providerOperation: "search", entry: "record-search.sandbox.ts" }],
+					[{ kind: "provider", entry: "record-search.sandbox.ts" }],
 				).pipe(Effect.flip);
 
 				expect(failure.diagnostics).toEqual<unknown>([

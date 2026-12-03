@@ -353,17 +353,15 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 	);
 
 	test.effect(
-		"rejects a provider operation given as a constant identifier",
+		"rejects a provider operation given by a computed key",
 		() =>
 			Effect.gen(function* () {
 				const definition =
-					'{ manifest, operation: OP, run: () => Effect.succeed({ entities: [], coverage: { status: "complete" as const } }) }';
+					'{ slug: "provider.related", name: { key: "test.provider" }, entitySchema: "record", information: { source: "Test" }, operations: { details: () => Effect.die("unused"), [OP]: () => Effect.die("unused") } }';
 				const source = [
-					'import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";',
 					'import { Effect } from "@ryot-app/plugin-backend-sdk/effect";',
 					'import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";',
 					'const OP = "related";',
-					'export const manifest = defineManifest({ kind: "provider", name: "Provider", slug: "provider.related" });',
 					`export default defineProvider(${definition});`,
 				].join("\n");
 				const failure = yield* compileSandboxSource(source).pipe(Effect.flip);
@@ -371,7 +369,7 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 					diagnostic(
 						"RYOT_DEFINITION",
 						STANDALONE,
-						'The provider definition must contain the exported "manifest", a static standard operation, and a run function',
+						'The provider definition\'s operations must be an object literal of standard operations, including "details"',
 						at(source, definition),
 					),
 				]);

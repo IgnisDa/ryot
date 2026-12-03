@@ -33,17 +33,12 @@ const dependencyName = "@test/dependency-plugin";
 
 const dependencyManifest = (dependencyPackageId: string, entitySchemas: string) => `export default {
 	crons: [],
-	hooks: [],
-	workflows: [],
-	providers: [],
 	savedViews: [],
 	entitySchemas: ${entitySchemas},
 	signalSchemas: [],
-	importSources: [],
 	userBootstrap: [],
 	httpRateLimits: [],
 	relationshipSchemas: [],
-	integrationProviders: [],
 	configSchema: { fields: {}, unknownKeys: "strict" },
 	metadata: {
 		icon: "test",
@@ -111,6 +106,27 @@ const declaredQuery = (table: string) =>
 const browseQuery = (slug: string) =>
 	`queries: { records: { title: "Records", description: "Records", document: { controls: { filter: { kind: "browse", alias: "record", schemas: [{ slug: "${slug}", owner: { kind: "package", packageId: "test/other", scope: "system" } }] } }, queries: { records: { from: { table: "entity", alias: "record" }, output: { type: "rows", fields: [{ key: "id", expr: { type: "column", tableAlias: "record", field: "id" } }], orderBy: [], pagination: { limit: 20, maxLimit: 100 } } } } } } },`;
 
+const recordSchema =
+	'entitySchemas: [{ slug: "record", name: { key: "entity-schema.record.name" }, icon: "box", eventSchemas: [], propertiesSchema: { fields: {} } }]';
+
+const writeProvider = Effect.fn("writeProvider")(function* (plugin: string, fields: string) {
+	const path = yield* Path.Path;
+	const fs = yield* FileSystem.FileSystem;
+	const providerRoot = path.join(plugin, "backend/providers/catalog/remote");
+	yield* fs.makeDirectory(providerRoot, { recursive: true });
+	yield* fs.writeFileString(
+		path.join(providerRoot, "provider.sandbox.ts"),
+		`
+import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+export default defineProvider({
+  slug: "catalog.remote", entitySchema: "record", name: { key: "provider.remote.name" }, information: { source: "remote" },${fields}
+  operations: { details: () => Effect.succeed({ name: "Record", properties: {} }), search: () => Effect.succeed({ items: [] }) },
+});
+`,
+	);
+});
+
 const collect = <E>(stream: Stream.Stream<Uint8Array, E>) =>
 	stream.pipe(
 		Stream.decodeText({ encoding: "utf-8" }),
@@ -153,42 +169,23 @@ const waitFor = Effect.fn("waitFor")(function* <E>(check: Effect.Effect<boolean,
 
 it.layer(BunServices.layer)("ryot plugin build", (test) => {
 	test.effect(
-		"discovers provider bindings without an authored operation map",
+		"derives providers from their definitions and rejects authored derived entries",
 		() =>
 			Effect.gen(function* () {
 				const fs = yield* FileSystem.FileSystem;
 				const path = yield* Path.Path;
 				const plugin = yield* createPlugin();
 				const manifestPath = path.join(plugin, "manifest.ts");
-				const original = yield* fs.readFileString(manifestPath);
-				const authored = original
-					.replace(
-						"providers: []",
-						'providers: [{ slug: "catalog.remote", name: { key: "provider.remote.name" }, rootEntitySchemaSlug: "record", information: { source: "remote" } }]',
-					)
-					.replace(
-						"entitySchemas: []",
-						'entitySchemas: [{ slug: "record", name: { key: "entity-schema.record.name" }, icon: "box", eventSchemas: [], propertiesSchema: { fields: {} } }]',
-					);
+				const authored = (yield* fs.readFileString(manifestPath)).replace(
+					"entitySchemas: []",
+					recordSchema,
+				);
 				yield* fs.writeFileString(manifestPath, authored);
 				yield* writeMessages(plugin, {
 					"provider.remote.name": "Remote",
 					"entity-schema.record.name": "Record",
 				});
-				const providerRoot = path.join(plugin, "backend/providers/catalog/remote");
-				yield* fs.makeDirectory(providerRoot, { recursive: true });
-				for (const operation of ["details", "search"] as const) {
-					yield* fs.writeFileString(
-						path.join(providerRoot, `${operation}.sandbox.ts`),
-						`
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-export const manifest = defineManifest({ kind: "provider", slug: "custom.${operation}", name: "Remote ${operation}" });
-export default defineProvider({ manifest, operation: "${operation}", run: () => Effect.succeed(${operation === "details" ? '{ name: "Record", properties: {} }' : "{ items: [] }"}) });
-`,
-					);
-				}
+				yield* writeProvider(plugin, "");
 				const result = yield* run(plugin, ["plugin", "build"]);
 				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
 				const archivePath = path.join(plugin, "dist", archiveName);
@@ -203,14 +200,21 @@ export default defineProvider({ manifest, operation: "${operation}", run: () => 
 					},
 				]);
 				expect(archive.manifest.scripts.filter(({ kind }) => kind === "provider")).toMatchObject([
-					{ slug: "custom.details", providerOperation: "details", providerSlug: "catalog.remote" },
-					{ slug: "custom.search", providerOperation: "search", providerSlug: "catalog.remote" },
+					{
+						slug: "catalog.remote",
+						name: "catalog.remote",
+						providerOperations: ["details", "search"],
+						entry: "backend/providers/catalog/remote/provider.sandbox.ts",
+					},
 				]);
-				yield* fs.remove(path.join(providerRoot, "details.sandbox.ts"));
-				const missingDetails = yield* run(plugin, ["plugin", "build"]);
-				expect(missingDetails.exitCode).not.toBe(0);
-				expect(missingDetails.stdout + missingDetails.stderr).toContain(
-					"Expected valid plugin config, provider, and script references",
+				yield* fs.writeFileString(
+					manifestPath,
+					authored.replace("export default {", "export default {\n\tproviders: [],"),
+				);
+				const declared = yield* run(plugin, ["plugin", "build"]);
+				expect(declared.exitCode).not.toBe(0);
+				expect(declared.stdout + declared.stderr).toContain(
+					"The authored manifest declares providers, which plugin build derives from definitions",
 				);
 				expect(yield* fs.readFile(archivePath)).toEqual(bytes);
 			}),
@@ -383,17 +387,27 @@ export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Unknow
 				const path = yield* Path.Path;
 				const fs = yield* FileSystem.FileSystem;
 				const plugin = yield* createPlugin();
+				const manifestPath = path.join(plugin, "manifest.ts");
+				yield* fs.writeFileString(
+					manifestPath,
+					(yield* fs.readFileString(manifestPath)).replace("entitySchemas: []", recordSchema),
+				);
+				yield* writeMessages(plugin, { "entity-schema.record.name": "Record" });
 				for (const automationType of ["policy", "automation"] as const) {
 					const helper =
 						automationType === "policy" ? "defineAutomationPolicy" : "defineAutomation";
+					const projection =
+						automationType === "policy"
+							? "{ entity: { properties: [] } }"
+							: "{ entity: { properties: [], compareProperties: [], parentEntityProperties: [] } }";
 					yield* fs.writeFileString(
 						path.join(plugin, "backend", `${automationType}.sandbox.ts`),
 						`
 import { ${helper} } from "@ryot-app/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 export default ${helper}({
-  slug: "${automationType}", name: "${automationType}",
-  inputProjection: ${automationType === "policy" ? "{ event: { properties: [] } }" : "{ signal: { properties: [] } }"},
+  slug: "${automationType}", name: "${automationType} hook",
+  trigger: { targets: [{ resource: "entity", operation: "create", entitySchemaSlug: "record" }], inputProjection: ${projection} },
   run: (_input) => Effect.succeed(${automationType === "policy" ? '{ items: _input.items.map(({ itemIdentity }) => ({ itemIdentity, decision: { action: "allow" as const } })) }' : "{}"}) });
 `,
 					);
@@ -403,20 +417,43 @@ export default ${helper}({
 				const archive = yield* readPluginArchive(
 					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
 				);
+				const target = {
+					resource: "entity",
+					operation: "create",
+					entitySchemaSlug: "record",
+				} as const;
+				expect(archive.manifest.hooks).toEqual([
+					{
+						stage: "after",
+						targets: [target],
+						slug: "automation",
+						name: "automation hook",
+						scriptSlug: "automation",
+					},
+					{
+						slug: "policy",
+						stage: "before",
+						targets: [target],
+						name: "policy hook",
+						scriptSlug: "policy",
+					},
+				]);
 				expect(archive.manifest.scripts.filter(({ kind }) => kind === "automation")).toMatchObject([
 					{
 						capabilities: [],
 						slug: "automation",
 						automationType: "automation",
 						entry: "backend/automation.sandbox.ts",
-						inputProjection: { signal: { properties: [] } },
+						inputProjection: {
+							entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
+						},
 					},
 					{
 						slug: "policy",
 						capabilities: [],
 						automationType: "policy",
 						entry: "backend/policy.sandbox.ts",
-						inputProjection: { event: { properties: [] } },
+						inputProjection: { entity: { properties: [] } },
 					},
 				]);
 				expect(
@@ -1119,42 +1156,20 @@ it.layer(BunServices.layer)("ryot plugin messages", (test) => {
 				const manifestPath = path.join(plugin, "manifest.ts");
 				yield* fs.writeFileString(
 					manifestPath,
-					(yield* fs.readFileString(manifestPath))
-						.replace(
-							"providers: []",
-							'providers: [{ slug: "catalog.remote", name: { key: "provider.remote.name" }, rootEntitySchemaSlug: "record", information: { source: "remote" } }]',
-						)
-						.replace(
-							"entitySchemas: []",
-							'entitySchemas: [{ slug: "record", name: { key: "entity-schema.record.name" }, icon: "box", eventSchemas: [], propertiesSchema: { fields: {} } }]',
-						),
+					(yield* fs.readFileString(manifestPath)).replace("entitySchemas: []", recordSchema),
 				);
 				yield* writeMessages(plugin, {
 					"provider.remote.name": "Remote",
 					"entity-schema.record.name": "Record",
 				});
-				const providerRoot = path.join(plugin, "backend/providers/catalog/remote");
-				yield* fs.makeDirectory(providerRoot, { recursive: true });
-				for (const operation of ["details", "search"] as const) {
-					const options =
-						operation === "search"
-							? ', searchOptionsSchema: { unknownKeys: "strict", fields: { category: { type: "string", label: { key: "search-option.category" }, description: "Category" } } }'
-							: "";
-					yield* fs.writeFileString(
-						path.join(providerRoot, `${operation}.sandbox.ts`),
-						`
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-export const manifest = defineManifest({ kind: "provider", slug: "custom.${operation}", name: "Remote ${operation}"${options} });
-export default defineProvider({ manifest, operation: "${operation}", run: () => Effect.succeed(${operation === "details" ? '{ name: "Record", properties: {} }' : "{ items: [] }"}) });
-`,
-					);
-				}
+				yield* writeProvider(
+					plugin,
+					' searchOptionsSchema: { unknownKeys: "strict", fields: { category: { type: "string", label: { key: "search-option.category" }, description: "Category" } } },',
+				);
 				const result = yield* run(plugin, ["plugin", "build"]);
 				expect(result.exitCode).not.toBe(0);
 				expect(result.stdout + result.stderr).toContain(
-					"scripts.custom.search.searchOptionsSchema.fields.category.label names a key that has no source-locale message",
+					"scripts.catalog.remote.searchOptionsSchema.fields.category.label names a key that has no source-locale message",
 				);
 				expect(yield* fs.exists(path.join(plugin, "dist", archiveName))).toBe(false);
 			}),

@@ -1,4 +1,6 @@
 import { ProviderAsset } from "@ryot-app/contract/modules/assets/schemas";
+import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppChoice } from "@ryot-app/contract/schema/property-schema";
 import {
@@ -8,8 +10,9 @@ import {
 	SchemaTransformation,
 } from "@ryot-app/plugin-backend-sdk/effect";
 
-import type { SandboxManifest } from "./core/script-manifest";
-import { type GenericScriptDefinition, SANDBOX_SCRIPT_DEFINITION } from "./driver";
+import type { ScriptHost } from "./core/script-host";
+import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest";
+import { SANDBOX_SCRIPT_DEFINITION } from "./driver";
 import { jsonValueSchema, strictStruct } from "./wire";
 
 const trimmedNonEmptyString = Schema.Trim.pipe(Schema.check(Schema.isMinLength(1)));
@@ -41,7 +44,6 @@ const integerWithFallback = (fallback: number, maximum?: number) =>
 		),
 	);
 
-export type ProviderManifest = Extract<SandboxManifest, { readonly kind: "provider" }>;
 export const providerSearchInputSchema = strictStruct({
 	options: Schema.optional(Schema.Record(Schema.String, jsonValueSchema)),
 	query: querySchema.pipe(
@@ -271,31 +273,53 @@ export type ProviderDetailsRelatedEntity = Schema.Schema.Type<
 export type ProviderDetailsRelatedEntityGroup = Schema.Schema.Type<
 	typeof providerDetailsRelatedEntityGroupSchema
 >;
-export type ProviderDefinition<
-	Manifest extends ProviderManifest,
-	Operation extends ProviderOperation,
-	Failure,
-> = { readonly operation: Operation } & GenericScriptDefinition<
-	Manifest,
-	(typeof providerOperationContracts)[Operation]["input"],
-	(typeof providerOperationContracts)[Operation]["output"],
-	Failure
->;
-export const defineProvider = <
-	const Manifest extends ProviderManifest,
-	const Operation extends ProviderOperation,
-	Failure,
-	Run extends ProviderDefinition<Manifest, Operation, Failure>["run"],
->(definition: {
-	readonly run: Run;
-	readonly manifest: Manifest;
-	readonly operation: Operation;
-}): { readonly run: Run } & Omit<
-	ProviderDefinition<Manifest, Operation, Effect.Error<ReturnType<Run>>>,
-	"run"
-> => ({
-	...definition,
-	definitionType: SANDBOX_SCRIPT_DEFINITION,
-	input: providerOperationContracts[definition.operation].input,
-	output: providerOperationContracts[definition.operation].output,
-});
+/** The `run` of one provider operation, typed by that operation's standard contract. */
+export type ProviderOperationRun<Operation extends ProviderOperation, Failure = unknown> = (
+	input: ProviderContracts[Operation]["input"]["Type"],
+	host: ScriptHost,
+	execution: ExecutionMetadata,
+) => Effect.Effect<ProviderContracts[Operation]["output"]["Type"], Failure>;
+
+type ProviderContracts = typeof providerOperationContracts;
+
+type ProviderOperationRuns = { readonly details: ProviderOperationRun<"details"> } & {
+	readonly [Operation in Exclude<ProviderOperation, "details">]?: ProviderOperationRun<Operation>;
+};
+
+/** Types a provider operation's `run` outside its provider module, so several modules can share it. */
+export const defineProviderOperation = <const Operation extends ProviderOperation, Failure>(
+	_operation: Operation,
+	run: ProviderOperationRun<Operation, Failure>,
+) => run;
+
+type ProviderManifest = Extract<SandboxManifest, { readonly kind: "provider" }>;
+
+/**
+ * One provider: its identity, the entity schema it populates, and a `run` for each operation it
+ * supports. The kernel calls each operation with the input and output of its standard contract.
+ */
+export const defineProvider = <const Operations extends ProviderOperationRuns>(
+	definition: Omit<ProviderManifest, "kind" | "name" | "providerOperations"> & {
+		readonly name: ManifestText;
+		readonly entitySchema: string;
+		readonly operations: Operations;
+		readonly information: { readonly source: string; readonly canonicalLanguage?: string };
+	},
+) => {
+	const { name, operations, information, entitySchema, ...manifest } = definition;
+	return {
+		name,
+		operations,
+		information,
+		entitySchema,
+		definitionType: SANDBOX_SCRIPT_DEFINITION,
+		manifest: {
+			...manifest,
+			name: manifest.slug,
+			kind: "provider" as const,
+			providerOperations: PluginProviderOperation.literals.filter((operation) =>
+				Object.hasOwn(operations, operation),
+			),
+		},
+	};
+};

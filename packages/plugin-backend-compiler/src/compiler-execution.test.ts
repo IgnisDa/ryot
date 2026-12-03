@@ -96,7 +96,7 @@ import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 
 const allowed: AutomationPolicyResult = { action: "allow" };
-export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", inputProjection: { event: { properties: [] } }, run: ({ items }) => {
+export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", trigger: { targets: [{ resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" }], inputProjection: { event: { properties: [] } } }, run: ({ items }) => {
   const helpers = {
     nested: {
       pure: () => Effect.succeed(allowed),
@@ -136,7 +136,7 @@ import { defineAutomationPolicy } from "@ryot-app/plugin-backend-sdk/automation"
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { helpers } from "./helpers";
 
-export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", inputProjection: { event: { properties: [] } }, run: ({ items }) => {
+export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", trigger: { targets: [{ resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" }], inputProjection: { event: { properties: [] } } }, run: ({ items }) => {
   const { nested } = helpers;
   return nested.pure().pipe(Effect.map((decision) => ({
     items: items.map(({ itemIdentity }) => ({ itemIdentity, decision })),
@@ -356,12 +356,12 @@ export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Struct
 				expect(result?.compiled.manifest.executableDependencies).toEqual([
 					{
 						slug: "api",
-						kind: "script",
+						kind: "operation",
 						selection: { key: "api", id: "collector", stage: "settings" },
 					},
 					{
 						slug: "file",
-						kind: "script",
+						kind: "operation",
 						selection: { key: "file", id: "collector", stage: "settings" },
 					},
 				]);
@@ -389,7 +389,7 @@ export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Struct
 					[{ kind: "workflow", entry: "backend/root.sandbox.ts" }],
 				);
 				expect(result?.compiled.manifest.executableDependencies).toEqual([
-					{ kind: "script", slug: "collect" },
+					{ slug: "collect", kind: "operation" },
 					{ slug: "notify", kind: "workflow" },
 				]);
 			}),

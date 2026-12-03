@@ -53,7 +53,11 @@ import { SandboxExecutionMetadata } from "./execution-metadata";
 import { AuthoredAppSchema, type AuthoredSchemaText, ManifestText } from "./manifest-text";
 import { pluginConfigEnvironmentKey } from "./plugin-config";
 import { presentationDeclarationIssue } from "./presentation";
-import { ProviderEntityInputs, ProviderRelatedInputs } from "./provider-inputs";
+import {
+	PluginProviderOperation,
+	ProviderEntityInputs,
+	ProviderRelatedInputs,
+} from "./provider-inputs";
 import {
 	AuthoredEventSchemaReference,
 	AuthoredRelationshipSchemaReference,
@@ -720,18 +724,6 @@ const PluginScriptFields = {
 	name: sandboxManifestString,
 };
 
-export const PluginProviderOperation = Schema.Literals([
-	"details",
-	"search",
-	"search-options",
-	"related",
-	"assets",
-	"resolve",
-	"translate",
-]);
-
-export type PluginProviderOperation = Schema.Schema.Type<typeof PluginProviderOperation>;
-
 export const PluginProviderInformation = strictStruct({
 	source: sandboxManifestString,
 	canonicalLanguage: Schema.optional(sandboxManifestString),
@@ -748,12 +740,26 @@ export const PluginProvider = strictStruct({
 
 export type PluginProvider = Schema.Schema.Type<typeof PluginProvider>;
 
+const providerOperationsDeclare = (
+	script: { readonly providerOperations: ReadonlyArray<PluginProviderOperation> } & Partial<
+		Record<"assetInputs" | "relatedInputs" | "translationInputs" | "searchOptionsSchema", unknown>
+	>,
+) => {
+	const declares = (operation: PluginProviderOperation) =>
+		script.providerOperations.includes(operation);
+	return (
+		(new Set(script.providerOperations).size === script.providerOperations.length &&
+			declares("details") &&
+			declares("assets") === (script.assetInputs !== undefined) &&
+			declares("translate") === (script.translationInputs !== undefined) &&
+			(declares("related") || script.relatedInputs === undefined) &&
+			(declares("search") || script.searchOptionsSchema === undefined)) ||
+		"A provider declares details and unique operations; asset and translation inputs exactly with their operation, related inputs and search options only with theirs"
+	);
+};
+
 export const PluginScript = Schema.Union([
-	strictStruct({
-		...PluginScriptFields,
-		kind: Schema.Literal("operation"),
-		providerSlug: Schema.optional(sandboxManifestSlug),
-	}),
+	strictStruct({ ...PluginScriptFields, kind: Schema.Literal("operation") }),
 	strictStruct({ ...PluginScriptFields, kind: Schema.Literal("fold") }),
 	strictStruct({
 		...PluginScriptFields,
@@ -773,42 +779,15 @@ export const PluginScript = Schema.Union([
 		inputProjection: AutomationPolicyInputProjection,
 		capabilities: Schema.Array(Schema.Literals([...POLICY_SAFE_SANDBOX_CAPABILITIES])),
 	}),
-	Schema.Union([
-		strictStruct({
-			...PluginScriptFields,
-			kind: Schema.Literal("provider"),
-			providerSlug: sandboxManifestSlug,
-			providerOperation: Schema.Literal("search"),
-			searchOptionsSchema: Schema.optional(PluginAppSchema),
-		}),
-		strictStruct({
-			...PluginScriptFields,
-			kind: Schema.Literal("provider"),
-			providerSlug: sandboxManifestSlug,
-			translationInputs: ProviderEntityInputs,
-			providerOperation: Schema.Literal("translate"),
-		}),
-		strictStruct({
-			...PluginScriptFields,
-			kind: Schema.Literal("provider"),
-			providerSlug: sandboxManifestSlug,
-			providerOperation: Schema.Literal("related"),
-			relatedInputs: Schema.optional(ProviderRelatedInputs),
-		}),
-		strictStruct({
-			...PluginScriptFields,
-			kind: Schema.Literal("provider"),
-			providerSlug: sandboxManifestSlug,
-			assetInputs: ProviderEntityInputs,
-			providerOperation: Schema.Literal("assets"),
-		}),
-		strictStruct({
-			...PluginScriptFields,
-			kind: Schema.Literal("provider"),
-			providerSlug: sandboxManifestSlug,
-			providerOperation: Schema.Literals(["details", "resolve", "search-options"]),
-		}),
-	]),
+	strictStruct({
+		...PluginScriptFields,
+		kind: Schema.Literal("provider"),
+		assetInputs: Schema.optional(ProviderEntityInputs),
+		searchOptionsSchema: Schema.optional(PluginAppSchema),
+		relatedInputs: Schema.optional(ProviderRelatedInputs),
+		translationInputs: Schema.optional(ProviderEntityInputs),
+		providerOperations: Schema.Array(PluginProviderOperation),
+	}).pipe(Schema.check(Schema.makeFilter(providerOperationsDeclare))),
 ]);
 
 export type PluginScript = Schema.Schema.Type<typeof PluginScript>;
@@ -1180,23 +1159,18 @@ export const DEFAULT_POLICY_HOOK_POSITION = 1_000;
 
 const PluginManifestAuthoredFields = {
 	metadata: PluginMetadata,
-	hooks: Schema.Array(PluginHook),
 	crons: Schema.Array(PluginCron),
 	configSchema: PluginConfigSchema,
 	httpRateLimits: PluginHttpRateLimits,
-	workflows: Schema.Array(PluginWorkflow),
-	providers: Schema.Array(PluginProvider),
 	savedViews: Schema.Array(PluginSavedView),
 	client: Schema.optional(PluginClientEntry),
 	signalSchemas: Schema.Array(PluginSignalSchema),
-	importSources: Schema.Array(PluginImportSource),
 	userBootstrap: Schema.Array(PluginUserBootstrap),
 	dependencies: Schema.optional(PluginDependencies),
 	entitySchemas: Schema.Array(AuthoredPluginEntitySchema),
 	relationshipSchemas: Schema.Array(PluginRelationshipSchema),
 	memberships: Schema.optional(Schema.Array(PluginMembership)),
 	userSettingsSchema: Schema.optional(PluginUserSettingsSchema),
-	integrationProviders: Schema.Array(PluginIntegrationProvider),
 	oauthProviders: Schema.optional(Schema.Array(PluginOAuthProvider)),
 	calendarSources: Schema.optional(Schema.Array(PluginCalendarSource)),
 	signalSchedules: Schema.optional(Schema.Array(PluginSignalSchedule)),
@@ -1215,14 +1189,26 @@ const PluginManifestAuthoredFields = {
 
 const AuthoredPluginManifestFields = strictStruct(PluginManifestAuthoredFields);
 
+/** The manifest entries `ryot plugin build` derives from definitions; an authored manifest declares none. */
+const PluginManifestDerivedFields = {
+	hooks: Schema.Array(PluginHook),
+	scripts: Schema.Array(PluginScript),
+	workflows: Schema.Array(PluginWorkflow),
+	providers: Schema.Array(PluginProvider),
+	operations: Schema.Array(PluginOperation),
+	importSources: Schema.Array(PluginImportSource),
+	integrationProviders: Schema.Array(PluginIntegrationProvider),
+};
+
+export const DERIVED_MANIFEST_KEYS = Object.keys(PluginManifestDerivedFields);
+
 const PluginManifestFields = strictStruct({
 	...PluginManifestAuthoredFields,
-	scripts: Schema.Array(PluginScript),
-	operations: Schema.Array(PluginOperation),
+	...PluginManifestDerivedFields,
 	entitySchemas: Schema.Array(PluginEntitySchema),
 });
 
-const hasValidHookTargets = (manifest: typeof AuthoredPluginManifestFields.Type) => {
+const hasValidHookTargets = (manifest: typeof PluginManifestFields.Type) => {
 	if (new Set(manifest.hooks.map(({ slug }) => slug)).size !== manifest.hooks.length) {
 		return false;
 	}
@@ -1419,11 +1405,8 @@ const hasValidClientManifestReferences = (
 	return true;
 };
 
-const hasValidOAuthProviderReferences = (
-	manifest: Pick<
-		typeof AuthoredPluginManifestFields.Type,
-		"configSchema" | "oauthProviders" | "integrationProviders"
-	>,
+const hasValidOAuthProviders = (
+	manifest: Pick<typeof AuthoredPluginManifestFields.Type, "configSchema" | "oauthProviders">,
 ) => {
 	const oauthProviders = manifest.oauthProviders ?? [];
 	const oauthProviderSlugs = new Set(oauthProviders.map(({ slug }) => slug));
@@ -1442,6 +1425,13 @@ const hasValidOAuthProviderReferences = (
 			return false;
 		}
 	}
+	return true;
+};
+
+const hasValidIntegrationProviderConnections = (
+	manifest: Pick<typeof PluginManifestFields.Type, "oauthProviders" | "integrationProviders">,
+) => {
+	const oauthProviderSlugs = new Set((manifest.oauthProviders ?? []).map(({ slug }) => slug));
 	return manifest.integrationProviders.every((integrationProvider) =>
 		Object.values(integrationProvider.settingsSchema.fields).every(
 			(field) =>
@@ -1522,7 +1512,6 @@ const hasValidLocalDeclarations = (manifest: typeof AuthoredPluginManifestFields
 	return (
 		manifest.entitySchemas.every(hasValidEditor) &&
 		manifest.entitySchemas.every(({ eventSchemas }) => uniqueSlugs(eventSchemas)) &&
-		manifest.providers.every(({ rootEntitySchemaSlug }) => entities.has(rootEntitySchemaSlug)) &&
 		manifest.relationshipSchemas.every(
 			({ sourceEntitySchemaSlug, targetEntitySchemaSlug }) =>
 				(sourceEntitySchemaSlug === null || entities.has(sourceEntitySchemaSlug)) &&
@@ -1538,45 +1527,16 @@ const hasValidLocalDeclarations = (manifest: typeof AuthoredPluginManifestFields
 const hasValidAuthoredPluginManifestReferences = (
 	manifest: typeof AuthoredPluginManifestFields.Type,
 ) => {
-	if (
-		!hasValidLocalDeclarations(manifest) ||
-		!hasValidClientManifestReferences(manifest) ||
-		!hasValidHookTargets(manifest) ||
-		!hasValidOAuthProviderReferences(manifest)
-	) {
-		return false;
-	}
-	const workflowSlugs = new Set(manifest.workflows.map(({ slug }) => slug));
-	const configKeys = new Set(Object.keys(manifest.configSchema.fields));
-	const configEnvironmentKeys = [...configKeys].map((key) =>
+	const configEnvironmentKeys = Object.keys(manifest.configSchema.fields).map((key) =>
 		pluginConfigEnvironmentKey(manifest.metadata.packageId, key),
 	);
-	if (new Set(configEnvironmentKeys).size !== configEnvironmentKeys.length) {
-		return false;
-	}
-	if (new Set(manifest.providers.map(({ slug }) => slug)).size !== manifest.providers.length) {
-		return false;
-	}
-	if (workflowSlugs.size !== manifest.workflows.length) {
-		return false;
-	}
-	if (
-		new Set(manifest.userBootstrap.map(({ slug }) => slug)).size !== manifest.userBootstrap.length
-	) {
-		return false;
-	}
-	if (
-		new Set(manifest.importSources.map(({ slug }) => slug)).size !== manifest.importSources.length
-	) {
-		return false;
-	}
-	if (
-		new Set(manifest.integrationProviders.map(({ slug }) => slug)).size !==
-		manifest.integrationProviders.length
-	) {
-		return false;
-	}
-	return manifest.importSources.every(({ workflowSlug }) => workflowSlugs.has(workflowSlug));
+	return (
+		hasValidLocalDeclarations(manifest) &&
+		hasValidClientManifestReferences(manifest) &&
+		hasValidOAuthProviders(manifest) &&
+		new Set(configEnvironmentKeys).size === configEnvironmentKeys.length &&
+		uniqueSlugs(manifest.userBootstrap)
+	);
 };
 
 export const AuthoredPluginManifest = AuthoredPluginManifestFields.pipe(
@@ -1585,7 +1545,7 @@ export const AuthoredPluginManifest = AuthoredPluginManifestFields.pipe(
 		Schema.makeFilter(
 			(manifest) =>
 				hasValidAuthoredPluginManifestReferences(manifest) ||
-				"Expected valid plugin config, provider, workflow, and import-source references",
+				"Expected valid plugin config, schema, client, and OAuth provider references",
 		),
 	),
 );
@@ -1594,54 +1554,34 @@ export type AuthoredPluginManifest = Schema.Schema.Type<typeof AuthoredPluginMan
 
 const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.Type) => {
 	if (
-		!hasValidLocalDeclarations(manifest) ||
-		!hasValidClientManifestReferences(manifest) ||
+		!hasValidAuthoredPluginManifestReferences(manifest) ||
 		!hasValidHookTargets(manifest) ||
-		!hasValidOAuthProviderReferences(manifest)
+		!hasValidIntegrationProviderConnections(manifest)
 	) {
 		return false;
 	}
-	if (!uniqueSlugs(manifest.operations)) {
-		return false;
-	}
+	const entitySchemaSlugs = new Set(manifest.entitySchemas.map(({ slug }) => slug));
 	const scriptSlugs = new Set(manifest.scripts.map(({ slug }) => slug));
 	const workflowSlugs = new Set(manifest.workflows.map(({ slug }) => slug));
 	const providerSlugs = new Set(manifest.providers.map(({ slug }) => slug));
-	const userBootstrapSlugs = new Set(manifest.userBootstrap.map(({ slug }) => slug));
 	const configKeys = new Set(Object.keys(manifest.configSchema.fields));
-	const configEnvironmentKeys = [...configKeys].map((key) =>
-		pluginConfigEnvironmentKey(manifest.metadata.packageId, key),
-	);
-	if (new Set(configEnvironmentKeys).size !== configEnvironmentKeys.length) {
-		return false;
-	}
 	const requiredConfigKeys = [
 		...manifest.scripts.flatMap(({ requiredPluginConfigKeys }) => requiredPluginConfigKeys),
 		...manifest.scripts.flatMap(({ optionalPluginConfigKeys }) => optionalPluginConfigKeys),
 	];
-	if (!requiredConfigKeys.every((key) => configKeys.has(key))) {
-		return false;
-	}
-	if (scriptSlugs.size !== manifest.scripts.length) {
-		return false;
-	}
-	if (providerSlugs.size !== manifest.providers.length) {
-		return false;
-	}
-	if (workflowSlugs.size !== manifest.workflows.length) {
-		return false;
-	}
-	if (userBootstrapSlugs.size !== manifest.userBootstrap.length) {
-		return false;
-	}
 	if (
-		new Set(manifest.importSources.map(({ slug }) => slug)).size !== manifest.importSources.length
-	) {
-		return false;
-	}
-	if (
-		new Set(manifest.integrationProviders.map(({ slug }) => slug)).size !==
-		manifest.integrationProviders.length
+		!requiredConfigKeys.every((key) => configKeys.has(key)) ||
+		![
+			manifest.operations,
+			manifest.scripts,
+			manifest.providers,
+			manifest.workflows,
+			manifest.importSources,
+			manifest.integrationProviders,
+		].every(uniqueSlugs) ||
+		!manifest.providers.every(({ rootEntitySchemaSlug }) =>
+			entitySchemaSlugs.has(rootEntitySchemaSlug),
+		)
 	) {
 		return false;
 	}
@@ -1706,17 +1646,13 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 		return false;
 	}
 
+	const providerScripts = manifest.scripts.filter((script) => script.kind === "provider");
 	if (
-		manifest.scripts.some(
-			(script) =>
-				"providerSlug" in script &&
-				script.providerSlug !== undefined &&
-				!providerSlugs.has(script.providerSlug),
-		)
+		providerScripts.length !== manifest.providers.length ||
+		!providerScripts.every(({ slug }) => providerSlugs.has(slug))
 	) {
 		return false;
 	}
-	const providerScripts = manifest.scripts.filter((script) => script.kind === "provider");
 	const declaresProperties = (schemaSlug: string, keys: ReadonlyArray<string>) => {
 		const entitySchema = manifest.entitySchemas.find(({ slug }) => slug === schemaSlug);
 		return (
@@ -1725,23 +1661,22 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 		);
 	};
 	for (const script of providerScripts) {
-		const entityInputs =
-			"translationInputs" in script
-				? script.translationInputs
-				: "assetInputs" in script && script.assetInputs;
 		if (
-			entityInputs &&
-			!Object.entries(entityInputs).every(([schemaSlug, keys]) =>
-				declaresProperties(schemaSlug, keys),
-			)
+			![script.translationInputs, script.assetInputs].every(
+				(entityInputs) =>
+					entityInputs === undefined ||
+					Object.entries(entityInputs).every(([schemaSlug, keys]) =>
+						declaresProperties(schemaSlug, keys),
+					),
+			) ||
+			(script.searchOptionsSchema !== undefined &&
+				Object.values(script.searchOptionsSchema.fields).some(hasDynamicChoices) &&
+				!script.providerOperations.includes("search-options"))
 		) {
 			return false;
 		}
-		if (script.providerOperation !== "related" || script.relatedInputs === undefined) {
-			continue;
-		}
-		const provider = manifest.providers.find(({ slug }) => slug === script.providerSlug);
-		for (const [schemaSlug, input] of Object.entries(script.relatedInputs)) {
+		const provider = manifest.providers.find(({ slug }) => slug === script.slug);
+		for (const [schemaSlug, input] of Object.entries(script.relatedInputs ?? {})) {
 			if (
 				schemaSlug === provider?.rootEntitySchemaSlug ||
 				!declaresProperties(schemaSlug, input.properties) ||
@@ -1757,43 +1692,6 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 				return false;
 			}
 		}
-	}
-
-	if (
-		new Set(
-			providerScripts.map(
-				({ providerSlug, providerOperation }) => `${providerSlug}:${providerOperation}`,
-			),
-		).size !== providerScripts.length
-	) {
-		return false;
-	}
-
-	if (
-		manifest.providers.some(
-			(provider) =>
-				!providerScripts.some(
-					(script) =>
-						script.providerSlug === provider.slug && script.providerOperation === "details",
-				),
-		)
-	) {
-		return false;
-	}
-	if (
-		providerScripts.some(
-			(script) =>
-				script.providerOperation === "search" &&
-				script.searchOptionsSchema !== undefined &&
-				Object.values(script.searchOptionsSchema.fields).some(hasDynamicChoices) &&
-				!providerScripts.some(
-					(candidate) =>
-						candidate.providerSlug === script.providerSlug &&
-						candidate.providerOperation === "search-options",
-				),
-		)
-	) {
-		return false;
 	}
 
 	const referencedScriptSlugs = [
@@ -1833,16 +1731,16 @@ export const definePlugin = <const Manifest extends AuthoredPluginManifest>(
 /** A kernel message embedded by a kernel-provided AppSchema building block. */
 export type ManifestKernelMessageUse = { readonly path: string; readonly message: Message };
 
-/** Compiled manifests add sandbox scripts, whose provider search options carry display text. */
-export type ManifestTextSource = AuthoredPluginManifest & {
-	readonly scripts?: PluginManifest["scripts"];
-};
-
 /** A manifest text and the argument names its message must declare exactly, none when absent. */
 export type ManifestTextUse = {
 	readonly path: string;
 	readonly text: ManifestText;
 	readonly arguments?: ReadonlyArray<string>;
+};
+
+/** A built manifest, whose derived entries and provider search options carry display text too. */
+export type ManifestTextSource = Omit<PluginManifest, "operations" | "entitySchemas"> & {
+	readonly entitySchemas: AuthoredPluginManifest["entitySchemas"];
 };
 
 type AuthoredTextUse = {
@@ -1898,8 +1796,8 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 		{ text: name, path: `signalSchemas.${slug}.name` },
 		...schemaTexts(`signalSchemas.${slug}.propertiesSchema`, propertiesSchema),
 	]),
-	...(manifest.scripts ?? []).flatMap((script) =>
-		script.kind === "provider" && script.providerOperation === "search"
+	...manifest.scripts.flatMap((script) =>
+		script.kind === "provider"
 			? schemaTexts(`scripts.${script.slug}.searchOptionsSchema`, script.searchOptionsSchema)
 			: [],
 	),

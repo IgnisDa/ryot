@@ -11,6 +11,7 @@ export const PLUGIN_KIT_LANGUAGES_IMPORT = "@ryot-app/plugin-kit/languages";
 export const PLUGIN_KIT_SCHEMA_IMPORT = "@ryot-app/plugin-kit/schema";
 export const PLUGIN_KIT_MESSAGES_IMPORT = "@ryot-app/plugin-kit/messages";
 export const PLUGIN_KIT_COMPRESSION_IMPORT = "@ryot-app/plugin-kit/compression";
+export const PLUGIN_KIT_IMPORT_INPUTS_IMPORT = "@ryot-app/plugin-kit/import-inputs";
 
 const sharedRuntimeExternals = ["effect", "dependency-runtime", "filesystem"] as const;
 
@@ -129,4 +130,5 @@ export const PLUGIN_KIT_IMPORTS = [
 	PLUGIN_KIT_SCHEMA_IMPORT,
 	PLUGIN_KIT_MESSAGES_IMPORT,
 	PLUGIN_KIT_COMPRESSION_IMPORT,
+	PLUGIN_KIT_IMPORT_INPUTS_IMPORT,
 ] as const;

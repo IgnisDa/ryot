@@ -21,17 +21,17 @@ const metadata: IngestionReadinessMetadata = {
 			executableDependencies: [
 				{
 					slug: "api",
-					kind: "script",
+					kind: "operation",
 					selection: { key: "api", id: "collector", stage: "settings" },
 				},
 				{
-					kind: "script",
 					slug: "export",
+					kind: "operation",
 					selection: { key: "export", id: "collector", stage: "settings" },
 				},
 				{
-					kind: "script",
 					slug: "provider",
+					kind: "operation",
 					selection: { key: "remote", id: "provider", stage: "record" },
 				},
 			],
@@ -123,7 +123,7 @@ describe("ingestion readiness", () => {
 				metadata: {
 					...metadata,
 					scripts: [
-						{ ...script("root"), executableDependencies: [{ kind: "script", slug: "helper" }] },
+						{ ...script("root"), executableDependencies: [{ slug: "helper", kind: "operation" }] },
 						{
 							...script("helper", ["token"]),
 							executableDependencies: [{ slug: "import", kind: "workflow" }],

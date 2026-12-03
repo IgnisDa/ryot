@@ -1,6 +1,6 @@
 import type { SandboxSourceExecutionMetadata } from "@ryot-app/contract/modules/plugins/execution-metadata";
+import type { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { SandboxManifest } from "@ryot-app/plugin-backend-sdk/core";
-import type { ProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import {
 	type TypeScriptProjectDiagnostics,
 	typeScriptProjectErrors,
@@ -13,7 +13,7 @@ import {
 	pluginBackendCompilerDiagnostic,
 	sandboxCompilationFailure,
 } from "./compiler-diagnostics";
-import { extractDefinitionManifest, extractSandboxManifest } from "./compiler-manifest";
+import { extractDefinitionManifest } from "./compiler-manifest";
 import { validateSandboxCapabilities } from "./compiler-metadata";
 import { type SandboxProjectEntry, sandboxSourcePath } from "./compiler-project";
 import {
@@ -25,12 +25,7 @@ import {
 	resolveRelativeModulePath,
 } from "./compiler-source";
 
-export type SandboxEntryDeclaration =
-	| { readonly kind: "provider"; readonly providerOperation: ProviderOperation }
-	| {
-			readonly providerOperation?: never;
-			readonly kind: Exclude<SandboxManifest["kind"], "provider">;
-	  };
+export type SandboxEntryDeclaration = { readonly kind: SandboxManifest["kind"] };
 
 const inspectedSandboxEntry = Symbol("InspectedSandboxEntry");
 
@@ -134,55 +129,43 @@ export const validateSandboxEntry = Effect.fn("validateSandboxEntry")(function* 
 		return yield* sandboxCompilationFailure(inspection.diagnostics);
 	}
 	const kind = definitionManifestKind(inspection.helper);
-	const extracted =
-		kind.kind === "provider"
-			? extractSandboxManifest(sourceFile, inspection.manifestHelpers)
-			: extractDefinitionManifest(sourceFile, inspection.definition, kind);
+	const extracted = extractDefinitionManifest(
+		sourceFile,
+		inspection.definition,
+		kind,
+		inspection.providerOperations,
+	);
 	if (extracted.diagnostic) {
 		return yield* sandboxCompilationFailure([extracted.diagnostic]);
 	}
-	if (extracted.manifest.kind !== kind.kind) {
-		return yield* sandboxCompilationFailure([
-			pluginBackendCompilerDiagnostic(
-				"RYOT_DEFINITION",
-				`Manifest kind "${extracted.manifest.kind}" must use the matching definition helper`,
-			),
-		]);
-	}
-	if (
-		extracted.manifest.kind === "provider" &&
-		(inspection.providerOperation === "translate") !==
-			(extracted.manifest.translationInputs !== undefined)
-	) {
-		return yield* sandboxCompilationFailure([
-			pluginBackendCompilerDiagnostic(
-				"RYOT_MANIFEST",
-				"Only translate providers must declare translationInputs",
-			),
-		]);
-	}
-	if (
-		extracted.manifest.kind === "provider" &&
-		(inspection.providerOperation === "assets") !== (extracted.manifest.assetInputs !== undefined)
-	) {
-		return yield* sandboxCompilationFailure([
-			pluginBackendCompilerDiagnostic(
-				"RYOT_MANIFEST",
-				"Only asset providers must declare assetInputs",
-			),
-		]);
-	}
-	if (
-		extracted.manifest.kind === "provider" &&
-		inspection.providerOperation !== "related" &&
-		extracted.manifest.relatedInputs !== undefined
-	) {
-		return yield* sandboxCompilationFailure([
-			pluginBackendCompilerDiagnostic(
-				"RYOT_MANIFEST",
-				"Only related providers may declare relatedInputs",
-			),
-		]);
+	const { manifest } = extracted;
+	if (manifest.kind === "provider") {
+		const declares = (operation: PluginProviderOperation) =>
+			manifest.providerOperations.includes(operation);
+		const issue = [
+			[
+				declares("translate") !== (manifest.translationInputs !== undefined),
+				"A provider declares translationInputs exactly when it has a translate operation",
+			],
+			[
+				declares("assets") !== (manifest.assetInputs !== undefined),
+				"A provider declares assetInputs exactly when it has an assets operation",
+			],
+			[
+				!declares("related") && manifest.relatedInputs !== undefined,
+				"Only a provider with a related operation may declare relatedInputs",
+			],
+			[
+				!declares("search") && manifest.searchOptionsSchema !== undefined,
+				"Only a provider with a search operation may declare searchOptionsSchema",
+			],
+		] as const satisfies ReadonlyArray<readonly [boolean, string]>;
+		const found = issue.find(([inconsistent]) => inconsistent);
+		if (found) {
+			return yield* sandboxCompilationFailure([
+				pluginBackendCompilerDiagnostic("RYOT_MANIFEST", found[1]),
+			]);
+		}
 	}
 	if (extracted.manifest.kind === "workflow") {
 		const diagnostics = workflowSourceFiles(sourceFile, sourceFiles).flatMap((file) =>
@@ -197,17 +180,6 @@ export const validateSandboxEntry = Effect.fn("validateSandboxEntry")(function* 
 			pluginBackendCompilerDiagnostic(
 				"RYOT_DEFINITION",
 				`Plugin declaration kind "${declaration.kind}" must use the matching definition helper`,
-			),
-		]);
-	}
-	if (
-		declaration?.kind === "provider" &&
-		inspection.providerOperation !== declaration.providerOperation
-	) {
-		return yield* sandboxCompilationFailure([
-			pluginBackendCompilerDiagnostic(
-				"RYOT_DEFINITION",
-				`Provider definition operation "${inspection.providerOperation ?? "none"}" does not match plugin declaration "${declaration.providerOperation}"`,
 			),
 		]);
 	}

@@ -4,8 +4,13 @@ import {
 	AutomationPolicyBatchOutput as automationPolicyBatchResultSchema,
 	AutomationPolicyInput as automationPolicyInputSchema,
 	AutomationPolicyOutput as automationPolicyResultSchema,
+	type AutomationRetryPolicy,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import { type ChangeSet, ChangesOutput } from "@ryot-app/contract/modules/changes/change-set";
+import type {
+	PluginHook,
+	PluginIntegrationProvider,
+} from "@ryot-app/contract/modules/plugins/manifest";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 
 import type { SandboxManifest } from "./core/script-manifest";
@@ -34,10 +39,31 @@ export type AutomationPolicyBatchInput = Schema.Schema.Type<
 export type AutomationPolicyBatchResult = Schema.Schema.Type<
 	typeof automationPolicyBatchResultSchema
 >;
+/** A push integration provider whose integrations this automation pushes to. */
+export type AutomationIntegrationProvider = Omit<
+	Extract<PluginIntegrationProvider, { readonly lot: "push" }>,
+	"lot"
+>;
+/** What starts a before-hook: the targets, order and filters of its hook, and the input it projects. */
+export type AutomationPolicyTrigger = {
+	readonly inputProjection: AutomationPolicyManifest["inputProjection"];
+} & Pick<BeforeHook, "targets" | "metadata" | "position" | "batchFrequency" | "causationSources">;
+
+/** What starts an after-hook: the targets and filters of its hook, and the input it projects. */
+export type AutomationTrigger = {
+	readonly inputProjection: AutomationManifest["inputProjection"];
+} & Pick<
+	AfterHook,
+	"targets" | "metadata" | "frequency" | "batchMaxItems" | "executionScope" | "causationSources"
+>;
+type AfterHook = Extract<PluginHook, { readonly stage: "after" }>;
+
+type BeforeHook = Extract<PluginHook, { readonly stage: "before" }>;
 type AutomationManifest = Extract<
 	SandboxManifest,
 	{ readonly kind: "automation"; readonly automationType: "automation" }
 >;
+
 type AutomationPolicyManifest = Extract<
 	SandboxManifest,
 	{ readonly kind: "automation"; readonly automationType: "policy" }
@@ -49,6 +75,12 @@ type AutomationDefinition<Failure> = GenericScriptDefinition<
 	typeof ChangesOutput,
 	Failure
 >;
+
+type AutomationDeclarations = {
+	readonly retry?: AutomationRetryPolicy;
+	readonly integrationProviders?: ReadonlyArray<AutomationIntegrationProvider>;
+};
+
 type AutomationPolicyDefinition<Failure> = GenericScriptDefinition<
 	AutomationPolicyManifest,
 	typeof automationPolicyBatchInputSchema,
@@ -56,44 +88,57 @@ type AutomationPolicyDefinition<Failure> = GenericScriptDefinition<
 	Failure
 >;
 
-/** An after-hook: it reads the projected input its hooks deliver and returns the changes to commit. */
+/** An after-hook: it reads the projected input its trigger delivers and returns the changes to commit. */
 export const defineAutomation = <
-	const InputProjection extends AutomationManifest["inputProjection"],
+	const Trigger extends AutomationTrigger,
 	Failure,
 	Run extends AutomationDefinition<Failure>["run"],
 >(
-	definition: DefinitionIdentity & { readonly run: Run; readonly inputProjection: InputProjection },
-): { readonly run: Run } & Omit<
-	AutomationDefinition<Effect.Error<ReturnType<Run>>>,
-	"run" | "manifest"
-> & { readonly manifest: AutomationManifest & { readonly inputProjection: InputProjection } } => ({
+	definition: DefinitionIdentity &
+		AutomationDeclarations & { readonly run: Run; readonly trigger: Trigger },
+): { readonly run: Run } & AutomationDeclarations &
+	Omit<AutomationDefinition<Effect.Error<ReturnType<Run>>>, "run" | "manifest"> & {
+		readonly trigger: Trigger;
+		readonly manifest: AutomationManifest & {
+			readonly inputProjection: Trigger["inputProjection"];
+		};
+	} => ({
 	run: definition.run,
 	output: ChangesOutput,
+	trigger: definition.trigger,
 	input: automationInputSchema,
 	definitionType: SANDBOX_SCRIPT_DEFINITION,
+	...(definition.retry === undefined ? {} : { retry: definition.retry }),
+	...(definition.integrationProviders === undefined
+		? {}
+		: { integrationProviders: definition.integrationProviders }),
 	manifest: {
 		kind: "automation",
 		slug: definition.slug,
 		name: definition.name,
 		automationType: "automation",
-		inputProjection: definition.inputProjection,
+		inputProjection: definition.trigger.inputProjection,
 	},
 });
 
 /** A before-hook: it only decides each request, with the policy-safe host capabilities. */
 export const defineAutomationPolicy = <
-	const InputProjection extends AutomationPolicyManifest["inputProjection"],
+	const Trigger extends AutomationPolicyTrigger,
 	Failure,
 	Run extends AutomationPolicyDefinition<Failure>["run"],
 >(
-	definition: DefinitionIdentity & { readonly run: Run; readonly inputProjection: InputProjection },
+	definition: DefinitionIdentity & { readonly run: Run; readonly trigger: Trigger },
 ): { readonly run: Run } & Omit<
 	AutomationPolicyDefinition<Effect.Error<ReturnType<Run>>>,
 	"run" | "manifest"
 > & {
-		readonly manifest: AutomationPolicyManifest & { readonly inputProjection: InputProjection };
+		readonly trigger: Trigger;
+		readonly manifest: AutomationPolicyManifest & {
+			readonly inputProjection: Trigger["inputProjection"];
+		};
 	} => ({
 	run: definition.run,
+	trigger: definition.trigger,
 	input: automationPolicyBatchInputSchema,
 	output: automationPolicyBatchResultSchema,
 	definitionType: SANDBOX_SCRIPT_DEFINITION,
@@ -102,7 +147,7 @@ export const defineAutomationPolicy = <
 		slug: definition.slug,
 		name: definition.name,
 		automationType: "policy",
-		inputProjection: definition.inputProjection,
+		inputProjection: definition.trigger.inputProjection,
 	},
 });
 

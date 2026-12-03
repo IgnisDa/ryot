@@ -305,13 +305,15 @@ export const second = (host: Pick<ScriptHost, "log">) => {
 };
 `,
 						"provider-helper.sandbox.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { usedProvider } from "./providers";
+import { usedSearch } from "./providers";
 
-const parent = (host: Pick<ScriptHost, "httpCall" | "log">) =>
-  usedProvider.run({ query: "", page: 1, pageSize: 20 }, host);
+type Host = Parameters<typeof usedSearch>[1];
+type Execution = Parameters<typeof usedSearch>[2];
 
-export default (host: Pick<ScriptHost, "httpCall" | "log">) => parent(host);
+const parent = (host: Host, execution: Execution) =>
+  usedSearch({ query: "", page: 1, pageSize: 20 }, host, execution);
+
+export default (host: Host, execution: Execution) => parent(host, execution);
 `,
 						"workflow.sandbox.ts": `
 import { defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
@@ -325,6 +327,18 @@ export default defineWorkflow({
   output: Schema.Null,
   run: (_input, replay) => replay.activity("child", child, {}).pipe(Effect.as(null)),
 });
+`,
+						"providers.ts": `
+import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
+
+export const usedSearch = defineProviderOperation("search", (_input, host) =>
+  host.httpCall("GET", "https://example.com").pipe(Effect.as({ items: [] })),
+);
+
+export const unusedSearch = defineProviderOperation("search", (_input, host) =>
+  host.log([{ message: "unused", level: "info" }]).pipe(Effect.as({ items: [] })),
+);
 `,
 						"child.sandbox.ts": `
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
@@ -358,35 +372,13 @@ export const unused = Effect.fn("unused")((host: Pick<ScriptHost, "httpCall">) =
   host.httpCall("GET", "https://unused.example.com"),
 );
 `,
-						"providers.ts": `
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-
-const manifest = defineManifest({ kind: "provider", slug: "fixture", name: "Fixture" });
-
-export const usedProvider = defineProvider({
-  manifest,
-  operation: "search",
-  run: (_input, host: Pick<ScriptHost, "httpCall">) =>
-    host.httpCall("GET", "https://example.com").pipe(Effect.as({ items: [] })),
-});
-
-export const unusedProvider = defineProvider({
-  manifest,
-  operation: "search",
-  run: (_input, host: Pick<ScriptHost, "log">) =>
-    host.log([{ message: "unused", level: "info" }]).pipe(Effect.as({ items: [] })),
-});
-`,
 					},
 					entries,
 					(project) => analyzeEntries(project, entries),
 				);
 
 				expect(results[3]?.metadata.executableDependencies).toEqual([
-					{ slug: "child", kind: "script" },
+					{ slug: "child", kind: "operation" },
 				]);
 				expect(results[6]?.metadata.executableDependencies).toEqual([]);
 				expect(results.map(({ metadata }) => metadata.capabilities)).toEqual([
@@ -615,7 +607,7 @@ export default (input: { value: string }, host: Pick<ScriptHost, "httpCall">) =>
 					oauthConnectionFields: [],
 					requiredPluginConfigKeys: [],
 					optionalPluginConfigKeys: [],
-					executableDependencies: [{ slug: "child", kind: "script" }],
+					executableDependencies: [{ slug: "child", kind: "operation" }],
 				});
 				expect(results[1]?.metadata).toEqual({
 					oauthConnectionFields: [],
@@ -739,7 +731,7 @@ export default (
 					oauthConnectionFields: ["account"],
 					requiredPluginConfigKeys: ["token"],
 					optionalPluginConfigKeys: ["threshold"],
-					executableDependencies: [{ kind: "script", slug: "used-child" }],
+					executableDependencies: [{ kind: "operation", slug: "used-child" }],
 					capabilities: ["getOAuthAccessToken", "getPluginConfig", "invalidateOAuthAccessToken"],
 				});
 				expect(results.map(({ diagnostics }) => diagnostics)).toEqual([[], [], []]);

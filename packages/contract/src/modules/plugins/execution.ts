@@ -101,7 +101,7 @@ export const hasReachableExternalEffects = (
 				return undefined;
 			}
 			traversalCount += 1;
-			if (dependency.kind === "script") {
+			if (dependency.kind === "operation") {
 				if (scripts.get(dependency.slug)?.kind !== "operation") {
 					return undefined;
 				}
@@ -215,7 +215,7 @@ export const hasValidExecutableDependencies = (manifest: ExecutableManifest): bo
 	);
 	for (const script of manifest.scripts) {
 		for (const dependency of script.executableDependencies) {
-			if (dependency.kind === "script") {
+			if (dependency.kind === "operation") {
 				if (scripts.get(dependency.slug)?.kind !== "operation") {
 					return false;
 				}
@@ -257,7 +257,7 @@ export const hasValidExecutableDependencies = (manifest: ExecutableManifest): bo
 					choices.set(dependency.selection.id, keys);
 				}
 				pending.push(
-					dependency.kind === "script" ? dependency.slug : workflows.get(dependency.slug),
+					dependency.kind === "operation" ? dependency.slug : workflows.get(dependency.slug),
 				);
 			}
 		}

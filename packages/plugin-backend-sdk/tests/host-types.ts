@@ -9,19 +9,20 @@ import {
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
 
 import type { LogEntry, PolicyHost, ScriptHost, SpanEntry } from "../src/core.js";
-import { defineManifest } from "../src/driver.js";
 import { defineOperation } from "../src/operation.js";
+import { defineProvider } from "../src/provider.js";
 import { jsonValueSchema, type SandboxHostError } from "../src/wire.js";
 import type { Equal, Expect } from "./type-assertions.js";
 
-const providerManifest = {
-	kind: "provider",
-	name: "Provider host",
+defineProvider({
 	slug: "provider-host",
-} as const;
-const manifestWithCapabilities = { ...providerManifest, capabilities: ["httpCall"] as const };
-// @ts-expect-error source manifests cannot declare generated capabilities.
-defineManifest(manifestWithCapabilities);
+	entitySchema: "record",
+	// @ts-expect-error source definitions cannot declare generated capabilities.
+	capabilities: ["httpCall"],
+	name: { key: "test.provider-host" },
+	information: { source: "Provider host" },
+	operations: { details: () => Effect.die("unused") },
+});
 
 defineOperation({
 	slug: "script-host",
@@ -154,7 +155,17 @@ defineOperation({
 defineAutomationPolicy({
 	slug: "policy-host",
 	name: "Policy host",
-	inputProjection: { event: { properties: [] } },
+	trigger: {
+		inputProjection: { event: { properties: [] } },
+		targets: [
+			{
+				resource: "event",
+				operation: "create",
+				entitySchemaSlug: "item",
+				eventSchemaSlug: "progress",
+			},
+		],
+	},
 	run: (_input, host) => {
 		const hostType: Expect<Equal<keyof typeof host, keyof PolicyHost>> = true;
 		void hostType;

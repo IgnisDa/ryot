@@ -3,6 +3,9 @@ import type { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import type { PolicyHost, ScriptHost } from "./core/script-host";
 import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest";
 
+/** The identity a definition declares; the compiler reads both as string literals. */
+export type DefinitionIdentity = { readonly slug: string; readonly name: string };
+
 type ScriptExecution<
 	Input extends Schema.Codec<unknown, unknown>,
 	Output extends Schema.Codec<unknown, unknown>,
@@ -19,15 +22,6 @@ type ScriptExecution<
 		execution: ExecutionMetadata,
 	) => Effect.Effect<Output["Type"], Failure>;
 };
-
-export const defineManifest = <
-	const Manifest extends Extract<SandboxManifest, { readonly kind: "provider" }>,
->(
-	manifest: Manifest & { readonly capabilities?: never; readonly runtimeImports?: never },
-): Manifest => manifest;
-
-/** The identity a definition declares; the compiler reads both as string literals. */
-export type DefinitionIdentity = { readonly slug: string; readonly name: string };
 
 export const SANDBOX_SCRIPT_DEFINITION = "ryot:sandbox-script" as const;
 export type GenericScriptDefinition<

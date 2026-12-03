@@ -6,6 +6,7 @@ import {
 	defineProvider,
 	offsetCoverage,
 	providerDetailsResultSchema,
+	providerOperationContracts,
 	providerRelatedInputSchema,
 	providerRelatedResultSchema,
 	providerResolveResultSchema,
@@ -16,24 +17,50 @@ import {
 	providerTranslateResultSchema,
 	searchPageDetails,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { defineManifest, SANDBOX_SCRIPT_DEFINITION } from "../src/driver";
+import { SANDBOX_SCRIPT_DEFINITION } from "../src/driver";
 
-const manifest = defineManifest({ kind: "provider", name: "Test provider", slug: "test.provider" });
+const provider = defineProvider({
+	slug: "test.provider",
+	entitySchema: "record",
+	name: { key: "test.provider" },
+	information: { source: "Test source" },
+	operations: {
+		details: () => Effect.die("unused"),
+		translate: (input) => Effect.succeed({ name: input.name }),
+		related: () => Effect.succeed({ entities: [], coverage: { status: "complete" as const } }),
+		resolve: (input) =>
+			Effect.succeed({ externalId: input.value === "known" ? "provider-1" : null }),
+		"search-options": () =>
+			Effect.succeed({ sources: { statuses: [{ value: "active", label: "Active" }] } }),
+	},
+});
+
+const execution = (sandboxScriptId: string) => ({ metadata: {}, sandboxScriptId });
 
 describe("provider definitions", () => {
+	test("declares the operations it defines in standard order under its own slug", () => {
+		expect(provider.definitionType).toBe(SANDBOX_SCRIPT_DEFINITION);
+		expect(provider.manifest).toMatchObject({
+			kind: "provider",
+			name: "test.provider",
+			slug: "test.provider",
+			providerOperations: ["details", "search-options", "related", "resolve", "translate"],
+		});
+	});
+
 	it.effect(
 		"requires and preserves the canonical name in translation input",
 		() =>
 			Effect.gen(function* () {
-				const definition = defineProvider({
-					manifest,
-					operation: "translate",
-					run: (input) => Effect.succeed({ name: input.name }),
-				});
+				const translate = providerOperationContracts.translate.input;
 				const input = {
 					properties: {},
 					language: "es",
@@ -41,9 +68,9 @@ describe("provider definitions", () => {
 					name: " Canonical record ",
 					entitySchemaSlug: "record",
 				};
-				expect(yield* Schema.decodeEffect(definition.input)(input)).toEqual(input);
+				expect(yield* Schema.decodeEffect(translate)(input)).toEqual(input);
 				yield* Effect.flip(
-					Schema.decodeUnknownEffect(definition.input)({
+					Schema.decodeUnknownEffect(translate)({
 						properties: {},
 						language: "es",
 						externalId: "record-1",
@@ -53,23 +80,21 @@ describe("provider definitions", () => {
 			}),
 		testTimeout,
 	);
+
 	it.effect(
-		"selects standard schemas for a provider operation",
+		"runs an operation with its standard contract",
 		() =>
 			Effect.gen(function* () {
-				const definition = defineProvider({
-					manifest,
-					operation: "resolve",
-					run: (input) =>
-						Effect.succeed({ externalId: input.value === "known" ? "provider-1" : null }),
-				});
-
-				expect(definition.definitionType).toBe(SANDBOX_SCRIPT_DEFINITION);
-				expect(definition.operation).toBe("resolve");
-				expect(definition.output).toBe(providerResolveResultSchema);
+				const resolve = providerTestOperation("resolve", provider.operations.resolve);
+				expect(resolve.output).toBe(providerResolveResultSchema);
 				expect(
-					yield* Schema.decodeEffect(definition.input)({ value: "known", identifierType: "sku" }),
-				).toEqual({ value: "known", identifierType: "sku" });
+					yield* runSandboxTestScript(
+						resolve,
+						{ value: "known", identifierType: "sku" },
+						defineSandboxTestHost(provider.manifest, {}),
+						execution("provider-resolve"),
+					),
+				).toEqual({ externalId: "provider-1" });
 			}),
 		testTimeout,
 	);
@@ -103,16 +128,14 @@ describe("provider definitions", () => {
 		"supports the search-options provider operation",
 		() =>
 			Effect.gen(function* () {
-				const definition = defineProvider({
-					manifest,
-					operation: "search-options",
-					run: () =>
-						Effect.succeed({ sources: { statuses: [{ value: "active", label: "Active" }] } }),
-				});
+				const searchOptions = providerTestOperation(
+					"search-options",
+					provider.operations["search-options"],
+				);
 
-				expect(definition.input).toBe(providerSearchOptionsInputSchema);
-				expect(definition.output).toBe(providerSearchOptionsResultSchema);
-				expect(yield* Schema.decodeEffect(definition.input)({})).toEqual({});
+				expect(searchOptions.input).toBe(providerSearchOptionsInputSchema);
+				expect(searchOptions.output).toBe(providerSearchOptionsResultSchema);
+				expect(yield* Schema.decodeEffect(searchOptions.input)({})).toEqual({});
 			}),
 		testTimeout,
 	);
@@ -136,11 +159,7 @@ describe("provider related pages", () => {
 		"selects the related operation contract",
 		() =>
 			Effect.gen(function* () {
-				const definition = defineProvider({
-					manifest,
-					operation: "related",
-					run: () => Effect.succeed({ entities: [], coverage: { status: "complete" as const } }),
-				});
+				const definition = providerTestOperation("related", provider.operations.related);
 
 				expect(definition.input).toBe(providerRelatedInputSchema);
 				expect(definition.output).toBe(providerRelatedResultSchema);
@@ -161,7 +180,7 @@ describe("provider related pages", () => {
 					entitySchemaSlug: "company",
 					relationshipSchemaSlug: "company-to-record",
 				});
-				const host = defineSandboxTestHost(manifest, {});
+				const host = defineSandboxTestHost(provider.manifest, {});
 				expect(
 					yield* runSandboxTestScript(
 						definition,
@@ -174,7 +193,7 @@ describe("provider related pages", () => {
 							relationshipSchemaSlug: "company-to-record",
 						},
 						host,
-						{ metadata: {}, sandboxScriptId: "provider-related" },
+						execution("provider-related"),
 					),
 				).toEqual({ entities: [], coverage: { status: "complete" } });
 			}),

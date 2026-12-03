@@ -119,8 +119,6 @@ const decodeManifest = (node: ts.Node, value: unknown) => {
 		: { manifest: parsed.success };
 };
 
-const definitionManifestProperties = new Set(["slug", "name", "inputProjection"]);
-
 const moduleConstant = (file: ts.SourceFile, name: string) => {
 	for (const statement of file.statements) {
 		if (ts.isVariableStatement(statement) && statement.declarationList.flags & ts.NodeFlags.Const) {
@@ -135,130 +133,114 @@ const moduleConstant = (file: ts.SourceFile, name: string) => {
 	return undefined;
 };
 
+/** A property's initializer, or the initializer of the module-level `const` it names. */
+const propertyInitializer = (
+	file: ts.SourceFile,
+	object: ts.ObjectLiteralExpression,
+	key: string,
+): { readonly property?: ts.Node; readonly initializer?: undefined | ts.Expression } => {
+	for (const property of object.properties) {
+		if (ts.isSpreadAssignment(property) || propertyName(property.name) !== key) {
+			continue;
+		}
+		if (ts.isShorthandPropertyAssignment(property)) {
+			return { property, initializer: moduleConstant(file, key) };
+		}
+		if (ts.isPropertyAssignment(property)) {
+			return {
+				property,
+				initializer: ts.isIdentifier(property.initializer)
+					? moduleConstant(file, property.initializer.text)
+					: property.initializer,
+			};
+		}
+		return { property };
+	}
+	return {};
+};
+
+type LiteralProperty =
+	{ readonly value?: unknown } | { readonly diagnostic: PluginBackendCompilerDiagnostic };
+
+const readLiteralProperty = (
+	file: ts.SourceFile,
+	object: ts.ObjectLiteralExpression,
+	key: string,
+	label = key,
+): LiteralProperty => {
+	const { property, initializer } = propertyInitializer(file, object, key);
+	if (property === undefined) {
+		return {};
+	}
+	if (initializer === undefined) {
+		return {
+			diagnostic: diagnosticAt(
+				property,
+				"RYOT_MANIFEST",
+				`The definition's ${label} must be a literal or a module-level constant`,
+			),
+		};
+	}
+	const literal = readLiteral(initializer);
+	return literal.ok ? { value: literal.value } : { diagnostic: literal.diagnostic };
+};
+
+const providerManifestProperties = [
+	"assetInputs",
+	"relatedInputs",
+	"translationInputs",
+	"searchOptionsSchema",
+];
+
 /**
  * The manifest of a definition that declares its identity in its own object literal: each manifest
- * property is a literal, or names a module-level `const` whose initializer is one.
+ * property is a literal, or names a module-level `const` whose initializer is one. An automation's
+ * input projection is read from its trigger, and a provider's operations are its `operations` keys.
  */
 export const extractDefinitionManifest = (
 	file: ts.SourceFile,
 	definition: ts.ObjectLiteralExpression,
 	kind: ReturnType<typeof definitionManifestKind>,
+	providerOperations: ReadonlyArray<string>,
 ) => {
 	const value: Record<string, unknown> = { ...kind };
-	for (const property of definition.properties) {
-		const key = ts.isSpreadAssignment(property) ? null : propertyName(property.name);
-		if (key === null || !definitionManifestProperties.has(key)) {
-			continue;
+	const read = (object: ts.ObjectLiteralExpression, key: string, label?: string) => {
+		const property = readLiteralProperty(file, object, key, label);
+		if ("diagnostic" in property) {
+			return property.diagnostic;
 		}
-		let initializer: undefined | ts.Expression;
-		if (ts.isShorthandPropertyAssignment(property)) {
-			initializer = moduleConstant(file, key);
-		} else if (ts.isPropertyAssignment(property)) {
-			initializer = ts.isIdentifier(property.initializer)
-				? moduleConstant(file, property.initializer.text)
-				: property.initializer;
+		if (property.value !== undefined) {
+			value[key] = property.value;
 		}
-		if (initializer === undefined) {
+		return undefined;
+	};
+	const keys =
+		kind.kind === "provider" ? ["slug", ...providerManifestProperties] : ["slug", "name"];
+	for (const key of keys) {
+		const diagnostic = read(definition, key);
+		if (diagnostic) {
+			return { diagnostic };
+		}
+	}
+	if (kind.kind === "provider") {
+		value["name"] = value["slug"];
+		value["providerOperations"] = providerOperations;
+	}
+	if (kind.kind === "automation") {
+		const { initializer } = propertyInitializer(file, definition, "trigger");
+		if (initializer === undefined || !ts.isObjectLiteralExpression(initializer)) {
 			return {
 				diagnostic: diagnosticAt(
-					property,
+					initializer ?? definition,
 					"RYOT_MANIFEST",
-					`The definition's ${key} must be a literal or a module-level constant`,
+					"The automation's trigger must be an object literal or a module-level constant",
 				),
 			};
 		}
-		const literal = readLiteral(initializer);
-		if (!literal.ok) {
-			return { diagnostic: literal.diagnostic };
+		const diagnostic = read(initializer, "inputProjection", "trigger.inputProjection");
+		if (diagnostic) {
+			return { diagnostic };
 		}
-		value[key] = literal.value;
 	}
 	return decodeManifest(definition, value);
-};
-
-export const extractSandboxManifest = (
-	file: ts.SourceFile,
-	manifestHelpers: ReadonlySet<string>,
-) => {
-	const declarations: ts.VariableDeclaration[] = [];
-	for (const statement of file.statements) {
-		if (
-			!ts.isVariableStatement(statement) ||
-			!statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
-		) {
-			continue;
-		}
-		for (const declaration of statement.declarationList.declarations) {
-			if (ts.isIdentifier(declaration.name) && declaration.name.text === "manifest") {
-				declarations.push(declaration);
-			}
-		}
-	}
-
-	if (declarations.length !== 1) {
-		return {
-			diagnostic: diagnosticAt(
-				file,
-				"RYOT_MANIFEST",
-				"Source must export exactly one const named manifest",
-			),
-		};
-	}
-
-	const declaration = declarations[0];
-	if (!declaration || !(declaration.parent.flags & ts.NodeFlags.Const)) {
-		return {
-			diagnostic: diagnosticAt(
-				declaration ?? file,
-				"RYOT_MANIFEST",
-				"The exported manifest must be declared with const",
-			),
-		};
-	}
-	if (declaration.type) {
-		return {
-			diagnostic: diagnosticAt(
-				declaration.type,
-				"RYOT_MANIFEST",
-				"The exported manifest must not have an explicit type annotation",
-			),
-		};
-	}
-	const initializer = declaration.initializer;
-	if (
-		!initializer ||
-		!ts.isCallExpression(initializer) ||
-		!ts.isIdentifier(initializer.expression) ||
-		!manifestHelpers.has(initializer.expression.text) ||
-		initializer.typeArguments?.length ||
-		initializer.arguments.length !== 1
-	) {
-		return {
-			diagnostic: diagnosticAt(
-				declaration,
-				"RYOT_MANIFEST",
-				"The exported manifest must be a direct defineManifest call from @ryot-app/plugin-backend-sdk/driver",
-			),
-		};
-	}
-
-	const argument = initializer.arguments[0];
-	if (!argument) {
-		return { diagnostic: diagnosticAt(initializer, "RYOT_MANIFEST", "Manifest is required") };
-	}
-	if (!ts.isObjectLiteralExpression(argument)) {
-		return {
-			diagnostic: diagnosticAt(
-				argument,
-				"RYOT_MANIFEST",
-				"The exported manifest argument must be a direct object literal",
-			),
-		};
-	}
-	const literal = readLiteral(argument);
-	if (!literal.ok) {
-		return { diagnostic: literal.diagnostic };
-	}
-
-	return decodeManifest(argument, literal.value);
 };

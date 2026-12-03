@@ -1,8 +1,6 @@
 import {
 	AuthoredPluginManifest as AuthoredPluginManifestSchema,
-	PluginEntityFold,
 	PluginManifest as PluginManifestSchema,
-	PluginOperationPublic,
 } from "@ryot-app/contract/modules/plugins/manifest";
 import { manifestTextIssues } from "@ryot-app/contract/modules/plugins/manifest-text-issues";
 import type { PluginPackageReference } from "@ryot-app/contract/modules/plugins/references";
@@ -11,7 +9,6 @@ import {
 	validateDefinitionSet,
 } from "@ryot-app/definitions/definition-set";
 import { kernelDefinitionSource } from "@ryot-app/definitions/kernel-definitions";
-import { declareFolds } from "@ryot-app/definitions/plugin-folds";
 import {
 	catalogErrorCount,
 	hasCatalogErrors,
@@ -23,10 +20,7 @@ import {
 	writePluginArchive,
 } from "@ryot-app/plugin-archive";
 import type { PluginBackendCompilerDiagnostic } from "@ryot-app/plugin-backend-compiler/diagnostics";
-import {
-	derivePluginSandboxScripts,
-	pluginScriptCompileMismatchIssue,
-} from "@ryot-app/plugin-backend-compiler/plugin-manifest";
+import { derivePluginSandboxScripts } from "@ryot-app/plugin-backend-compiler/plugin-manifest";
 import { compileClientPluginModule } from "@ryot-app/plugin-client-compiler";
 import {
 	clientDeclarationHash,
@@ -38,51 +32,38 @@ import {
 	CATALOG_MESSAGES_DIRECTORY,
 	CATALOG_MESSAGES_MODULE,
 } from "@ryot-app/plugin-kit/messages-module";
-import { operationJsonSchema } from "@ryot-app/plugin-kit/operations";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import {
-	Clock,
 	Effect,
 	FileSystem,
 	Layer,
 	Option,
 	Path,
 	type PlatformError,
-	Random,
 	Result,
 	Schema,
 	Stream,
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import {
+	type AuthoredPluginManifest,
+	BuildError,
+	declareDefinitions,
+	type DeclaredPluginManifest,
+	declarePluginPackage,
+	decodeManifestModule,
+	importModule,
+	loadManifest,
+	readPackageJson,
+} from "./declare";
 import { buildPluginMessages, type PluginMessages, PluginMessagesError } from "./messages";
-
-class BuildError extends Schema.TaggedError<BuildError, { readonly brand: unique symbol }>()(
-	"BuildError",
-	{ message: Schema.String },
-) {}
-
-const PackageDependencies = Schema.optional(Schema.Record(Schema.String, Schema.String));
-
-const PackageJson = Schema.Struct({
-	dependencies: PackageDependencies,
-	devDependencies: PackageDependencies,
-	peerDependencies: PackageDependencies,
-	exports: Schema.optional(
-		Schema.Struct({
-			".": Schema.optional(Schema.Struct({ default: Schema.optional(Schema.String) })),
-		}),
-	),
-});
 
 type PluginManifest = Schema.Schema.Type<typeof PluginManifestSchema>;
 
 type SourceFile = { readonly path: string; readonly contents: Uint8Array };
 
 type BuildOptions = { readonly cwd: string; readonly output: string | undefined };
-
-type AuthoredPluginManifest = Schema.Schema.Type<typeof AuthoredPluginManifestSchema>;
-
 const isWithin = (path: Path.Path, root: string, candidate: string) => {
 	const relative = path.relative(root, candidate);
 	return (
@@ -90,39 +71,6 @@ const isWithin = (path: Path.Path, root: string, candidate: string) => {
 		(relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
 	);
 };
-
-const readPackageJson = Effect.fn("readPackageJson")(function* (directory: string) {
-	const path = yield* Path.Path;
-	const fs = yield* FileSystem.FileSystem;
-	const source = yield* fs.readFileString(path.join(directory, "package.json"));
-	return yield* Schema.decodeEffect(Schema.fromJsonString(PackageJson))(source).pipe(
-		Effect.mapError(
-			(error) => new BuildError({ message: `Invalid package.json: ${String(error)}` }),
-		),
-	);
-});
-
-const importModule = Effect.fn("importModule")(function* (directory: string, entry: string) {
-	const path = yield* Path.Path;
-	const moduleUrl = yield* path.toFileUrl(path.resolve(directory, entry));
-	const cacheBust = yield* Clock.currentTimeMillis;
-	const cacheBustNonce = yield* Random.nextInt;
-	return yield* Effect.tryPromise({
-		catch: (error) => new BuildError({ message: `Unable to load ${entry}: ${String(error)}` }),
-		try: (): Promise<unknown> =>
-			import(`${moduleUrl.href}?cacheBust=${cacheBust}-${cacheBustNonce}`),
-	});
-});
-
-const decodeManifestModule = (module: unknown, label: string) =>
-	Schema.decodeUnknownEffect(Schema.Struct({ default: AuthoredPluginManifestSchema }))(module).pipe(
-		Effect.mapBoth({
-			onSuccess: (decoded) => decoded.default,
-			onFailure: (error) =>
-				new BuildError({ message: `Invalid plugin manifest${label}: ${String(error)}` }),
-		}),
-	);
-
 const ManifestIdentity = Schema.Struct({
 	default: Schema.Struct({
 		metadata: Schema.Struct({
@@ -130,117 +78,6 @@ const ManifestIdentity = Schema.Struct({
 		}),
 	}),
 });
-
-const SchemaValue = Schema.declare((value: unknown): value is Schema.Constraint =>
-	Schema.isSchema(value),
-);
-
-const OperationResult = Schema.declare(
-	(value: unknown): value is { readonly fields: { readonly output: Schema.Constraint } } =>
-		Schema.isSchema(value) &&
-		"fields" in value &&
-		typeof value.fields === "object" &&
-		value.fields !== null &&
-		"output" in value.fields &&
-		Schema.isSchema(value.fields.output),
-);
-
-const DefinitionModule = Schema.Struct({
-	default: Schema.Union([
-		Schema.Struct({
-			input: SchemaValue,
-			output: OperationResult,
-			public: Schema.optional(PluginOperationPublic),
-			manifest: Schema.Struct({ slug: Schema.String, kind: Schema.Literal("operation") }),
-		}),
-		Schema.Struct({
-			rollups: PluginEntityFold.fields.rollups,
-			events: PluginEntityFold.fields.eventSchemaSlugs,
-			manifest: Schema.Struct({ slug: Schema.String, kind: Schema.Literal("fold") }),
-			subject: Schema.Record(Schema.String, PluginEntityFold.fields.entityProperties),
-		}),
-		Schema.Struct({
-			manifest: Schema.Struct({
-				slug: Schema.String,
-				kind: Schema.Literals(["workflow", "automation", "provider"]),
-			}),
-		}),
-	]),
-});
-
-/**
- * The manifest declarations a plugin's definitions carry: the operations whose definitions declare
- * `public`, and the fold each fold definition declares on its subjects' entity schemas.
- */
-const declareDefinitions = Effect.fn("declareDefinitions")(function* (
-	directory: string,
-	manifest: AuthoredPluginManifest,
-	entries: ReadonlyArray<{ readonly entry: string; readonly slug?: string }>,
-) {
-	const definitions = yield* Effect.forEach(entries, ({ slug, entry }) =>
-		importModule(directory, entry).pipe(
-			Effect.flatMap(Schema.decodeUnknownEffect(DefinitionModule)),
-			Effect.mapError(
-				(error) => new BuildError({ message: `Invalid definition in ${entry}: ${String(error)}` }),
-			),
-			Effect.filterOrFail(
-				({ default: definition }) => slug === undefined || definition.manifest.slug === slug,
-				({ default: definition }) =>
-					new BuildError({
-						message: `The definition in ${entry} declares slug ${slug} but runs as ${definition.manifest.slug}`,
-					}),
-			),
-			Effect.map((module) => module.default),
-		),
-	);
-	const operations = yield* Effect.forEach(definitions, (definition) => {
-		const declared = "public" in definition ? definition.public : undefined;
-		return !("public" in definition) || declared === undefined
-			? Effect.succeed([])
-			: Effect.try({
-					catch: (error) =>
-						new BuildError({
-							message: `Operation ${definition.manifest.slug} has no JSON schema: ${String(error)}`,
-						}),
-					try: () => [
-						{
-							...declared,
-							slug: definition.manifest.slug,
-							scriptSlug: definition.manifest.slug,
-							input: operationJsonSchema(definition.input),
-							output: operationJsonSchema(definition.output.fields.output),
-						},
-					],
-				});
-	});
-	const entitySchemas = yield* Effect.try({
-		catch: (error) =>
-			new BuildError({ message: error instanceof Error ? error.message : String(error) }),
-		try: () =>
-			declareFolds(
-				manifest.entitySchemas,
-				definitions.flatMap((definition) => ("subject" in definition ? [definition] : [])),
-			),
-	});
-	return { ...manifest, entitySchemas, operations: operations.flat() };
-});
-
-type DeclaredPluginManifest = Effect.Success<ReturnType<typeof declareDefinitions>>;
-
-const sandboxEntries = (cwd: string) =>
-	Stream.fromAsyncIterable(
-		new Bun.Glob("backend/**/*.sandbox.ts").scan({ cwd, onlyFiles: true }),
-		(error) => new BuildError({ message: `Unable to discover backend sources: ${String(error)}` }),
-	).pipe(Stream.runCollect);
-
-const loadManifest = Effect.fn("loadManifest")(function* (cwd: string) {
-	const manifestEntry = (yield* readPackageJson(cwd)).exports?.["."]?.default;
-	if (manifestEntry === undefined) {
-		return yield* new BuildError({ message: 'package.json must define exports["."].default' });
-	}
-	return yield* decodeManifestModule(yield* importModule(cwd, manifestEntry), "");
-});
-
 const findInstalledPackage = Effect.fn("findInstalledPackage")(function* (
 	name: string,
 	from: string,
@@ -329,11 +166,7 @@ const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 			}
 			resolved.set(dependencyKey(reference), {
 				scope: reference.scope,
-				manifest: yield* declareDefinitions(
-					dependency.directory,
-					dependency.manifest,
-					(yield* sandboxEntries(dependency.directory)).map((entry) => ({ entry })),
-				),
+				manifest: yield* declarePluginPackage(dependency.directory, dependency.manifest),
 			});
 			yield* visit(dependency.directory, dependency.manifest);
 		}
@@ -437,14 +270,13 @@ const deriveManifestScripts = Effect.fn("deriveManifestScripts")(function* (
 			),
 	});
 	const derived = yield* derivePluginSandboxScripts(files, messages.source).pipe(
-		Effect.catchTags({
-			PluginScriptCompileMismatch: (error) =>
-				new BuildError({ message: pluginScriptCompileMismatchIssue(error) }),
-			PluginBackendCompilerFailure: (error) =>
+		Effect.catchTag(
+			"PluginBackendCompilerFailure",
+			(error) =>
 				new BuildError({
 					message: [`${error.message}:`, ...error.diagnostics.map(formatDiagnostic)].join("\n"),
 				}),
-		}),
+		),
 	);
 	return {
 		scripts: derived.map(({ script }) => script),
@@ -543,9 +375,7 @@ const buildPlugin = Effect.fn("buildPlugin")(function* ({ cwd, output }: BuildOp
 	const declared = yield* declareDefinitions(
 		cwd,
 		authored,
-		scripts.flatMap(({ kind, slug, entry }) =>
-			kind === "operation" || kind === "fold" ? [{ slug, entry }] : [],
-		),
+		scripts.map(({ slug, entry }) => ({ slug, entry })),
 	);
 	const diagnostics = manifestTextIssues({ ...declared, scripts }, messages.source);
 	yield* logCatalogDiagnostics(diagnostics);

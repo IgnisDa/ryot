@@ -10,6 +10,11 @@ import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest"
 import { Effect, Schema } from "./effect";
 import { configureSandboxFilesystem, type SandboxFilesystemBinding } from "./filesystem";
 import {
+	type ProviderOperation,
+	providerOperationContracts,
+	type ProviderOperationRun,
+} from "./provider";
+import {
 	type WorkflowReplayEnvelope,
 	type WorkflowReplayHost,
 	type WorkflowReplayJournal,
@@ -165,3 +170,15 @@ export const runSandboxTestScript = <
 		Effect.flatMap(Schema.decodeUnknownEffect(script.output)),
 	);
 };
+
+/** A provider operation's `run` with its standard contract, to run as a test script. */
+export const providerTestOperation = <
+	const Operation extends ProviderOperation,
+	Run extends ProviderOperationRun<Operation>,
+>(
+	operation: Operation,
+	run: Run,
+): { readonly run: Run } & (typeof providerOperationContracts)[Operation] => ({
+	...providerOperationContracts[operation],
+	run,
+});

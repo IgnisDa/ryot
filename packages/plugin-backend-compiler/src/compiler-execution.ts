@@ -321,7 +321,11 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 					selection = { id: id[0], key: key[0], stage: stage[0] };
 				}
 				for (const slug of slugs) {
-					executables.push({ kind, slug, ...(selection ? { selection } : {}) });
+					executables.push({
+						slug,
+						kind: kind === "script" ? "operation" : "workflow",
+						...(selection ? { selection } : {}),
+					});
 				}
 			}
 		});
@@ -463,7 +467,6 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 					receiver !== false &&
 					sdkMethod &&
 					symbol !== undefined &&
-					symbol.name !== "defineManifest" &&
 					deferredSdkInitializers.has(symbol.name);
 				if (definitionReceiver && typeof receiver === "string") {
 					const definition = node.arguments[0];
@@ -699,7 +702,6 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 		const initialized = new Set<ts.SourceFile>();
 		const deferredSdkInitializers = new Set([
 			"defineFold",
-			"defineManifest",
 			"defineWorkflow",
 			"defineProvider",
 			"defineOperation",

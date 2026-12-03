@@ -36,7 +36,6 @@ export type CompiledBuiltInSandboxEntry = {
 	readonly entry: string;
 	readonly source: string;
 	readonly compiled: CompiledSandboxModule;
-	readonly providerOperation: null | string;
 };
 
 type SandboxCompilerDependencies = Effect.Success<typeof resolveSandboxCompilerDependencies>;
@@ -200,7 +199,7 @@ const compileValidatedSandboxEntries = (
 			SANDBOX_COMPILER_LIMITS.concurrency,
 		);
 		const outputByEntry = new Map(bundled.map((output) => [output.entry, output]));
-		return yield* Effect.forEach(entries, ({ entry, source, manifest, metadata, inspection }) => {
+		return yield* Effect.forEach(entries, ({ entry, source, manifest, metadata }) => {
 			const output = outputByEntry.get(entry);
 			if (!output) {
 				return sandboxCompilationFailure([
@@ -217,13 +216,7 @@ const compileValidatedSandboxEntries = (
 				runtimeImports: output.runtimeImports,
 			}).pipe(
 				Effect.map(
-					(compiled) =>
-						({
-							entry,
-							source,
-							compiled,
-							providerOperation: inspection.providerOperation,
-						}) satisfies CompiledBuiltInSandboxEntry,
+					(compiled) => ({ entry, source, compiled }) satisfies CompiledBuiltInSandboxEntry,
 				),
 			);
 		});

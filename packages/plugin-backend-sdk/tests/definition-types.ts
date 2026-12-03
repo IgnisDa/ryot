@@ -44,13 +44,21 @@ const automation = defineAutomation({
 	slug: "typed-automation",
 	name: "Typed automation",
 	run: () => Effect.fail({ _tag: "AutomationFailure" as const }),
-	inputProjection: { event: { properties: [], compareProperties: [] } },
+	trigger: {
+		targets: [{ resource: "entity", operation: "create", entitySchemaSlug: "item" }],
+		inputProjection: {
+			entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
+		},
+	},
 });
 const policy = defineAutomationPolicy({
 	slug: "typed-automation",
 	name: "Typed automation",
-	inputProjection: { event: { properties: [] } },
 	run: () => Effect.fail({ _tag: "PolicyFailure" as const }),
+	trigger: {
+		inputProjection: { entity: { properties: [] } },
+		targets: [{ resource: "entity", operation: "create", entitySchemaSlug: "item" }],
+	},
 });
 
 const workflowIdentity = { slug: "typed-workflow", name: "Typed workflow" };

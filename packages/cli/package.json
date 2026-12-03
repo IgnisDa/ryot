@@ -4,6 +4,9 @@
 		"ryot": "./src/index.ts"
 	},
 	"type": "module",
+	"exports": {
+		"./declare": "./src/declare.ts"
+	},
 	"scripts": {
 		"test": "bun ../../packages/testing/src/run-tests.ts --timeout=60000 ./src",
 		"check": "bun --check && bun fmt . --write && oxlint . --fix"

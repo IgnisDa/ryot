@@ -22,10 +22,12 @@ const browseFields = <
 	Text extends Schema.Top,
 	Relationship extends Schema.Top,
 	Event extends Schema.Top,
+	EnumFields extends Schema.Struct.Fields,
 >(
 	text: Text,
 	relationship: Relationship,
 	event: Event,
+	enumFields: EnumFields,
 ) => {
 	const sort = browseSort(text);
 	const valueFieldBase = {
@@ -38,6 +40,7 @@ const browseFields = <
 	const value = Schema.Union([
 		strictStruct({
 			...valueFieldBase,
+			...enumFields,
 			type: Schema.Literals(["enum", "enum-list"]),
 			choices: Schema.NonEmptyArray(filterChoice(text)),
 		}),
@@ -64,12 +67,14 @@ const browseFields = <
 	};
 };
 
-const resolved = browseFields(Message, RelationshipSchemaReference, EventSchemaReference);
+const resolved = browseFields(Message, RelationshipSchemaReference, EventSchemaReference, {});
 
+/** `providerChoices` adds a choice for each provider of the entity schema, by provider slug. */
 const authored = browseFields(
 	ManifestText,
 	AuthoredRelationshipSchemaReference,
 	AuthoredEventSchemaReference,
+	{ providerChoices: Schema.optional(Schema.Literal(true)) },
 );
 
 export const BrowseValueField = resolved.value;
@@ -111,6 +116,7 @@ type BrowseResolution = {
 	readonly text: (text: ManifestText) => Message;
 	readonly owner: (owner: AuthoredDefinitionOwner) => DefinitionOwner;
 	readonly reference: (reference: PluginIdentityReference) => PluginIdentityReference;
+	readonly providerChoices: ReadonlyArray<{ readonly value: string; readonly label: Message }>;
 };
 
 const resolveSort = (
@@ -125,7 +131,7 @@ const resolveSort = (
 
 const resolveValueField = (
 	field: typeof authored.value.Type,
-	{ text, reference }: BrowseResolution,
+	{ text, reference, providerChoices }: BrowseResolution,
 ): BrowseValueField => {
 	const base = {
 		key: field.key,
@@ -138,7 +144,10 @@ const resolveValueField = (
 		? {
 				...base,
 				type: field.type,
-				choices: Arr.map(field.choices, ({ value, label }) => ({ value, label: text(label) })),
+				choices: Arr.appendAll(
+					Arr.map(field.choices, ({ value, label }) => ({ value, label: text(label) })),
+					field.providerChoices ? providerChoices : [],
+				),
 			}
 		: { ...base, type: field.type };
 };

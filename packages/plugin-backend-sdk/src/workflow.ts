@@ -1,4 +1,8 @@
 import type { ChangeSet } from "@ryot-app/contract/modules/changes/change-set";
+import type {
+	PluginImportSource,
+	PluginIntegrationProvider,
+} from "@ryot-app/contract/modules/plugins/manifest";
 import { boundaryReasonOfError } from "@ryot-app/contract/modules/scripts/boundary-reason";
 import type { SANDBOX_FAILURE_KINDS } from "@ryot-app/contract/modules/scripts/wire";
 import { Effect as RuntimeEffect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
@@ -17,11 +21,20 @@ import type { WorkflowReference, WorkflowScriptReference } from "./workflow/refe
 
 const pending = Symbol("workflow-durable-call-pending");
 
+/** An import source whose runs this workflow executes. */
+export type WorkflowImportSource = Omit<PluginImportSource, "workflowSlug">;
+
 export type WorkflowStepFailure =
 	typeof pending | SandboxHostError | Schema.SchemaError | WorkflowJournalMismatchError;
 
-export type WorkflowDefinition<Input extends Schema.Codec<unknown, unknown>> =
-	DefinitionIdentity & {
+/** A yank or sink integration provider whose runs this workflow executes. */
+export type WorkflowIntegrationProvider = Omit<
+	Extract<PluginIntegrationProvider, { readonly lot: "yank" | "sink" }>,
+	"scriptSlug"
+>;
+
+export type WorkflowDefinition<Input extends Schema.Codec<unknown, unknown>> = DefinitionIdentity &
+	WorkflowSources & {
 		readonly input: Input;
 		readonly manifest: WorkflowManifest;
 		readonly output: typeof workflowReplayEnvelopeSchema;
@@ -54,30 +67,36 @@ export type WorkflowStep = {
 
 type WorkflowManifest = Extract<SandboxManifest, { readonly kind: "workflow" }>;
 
+type WorkflowSources = {
+	readonly importSources?: ReadonlyArray<WorkflowImportSource>;
+	readonly integrationProviders?: ReadonlyArray<WorkflowIntegrationProvider>;
+};
+
 type WorkflowExecution<
 	Input extends Schema.Codec<unknown, unknown>,
 	Output extends Schema.ConstraintDecoder<unknown>,
 	Failure,
 	Checkpoint extends Schema.ConstraintDecoder<unknown>,
-> = DefinitionIdentity & {
-	readonly input: Input;
-	readonly output: Output;
-	readonly checkpoint?: Checkpoint;
-	readonly run: (
-		input: Input["Type"],
-		step: WorkflowStep & {
-			readonly save: (
-				checkpoint: Checkpoint["Type"],
-				changes?: ChangeSet,
-			) => RuntimeEffect.Effect<never, unknown>;
-		},
-		checkpoint: null | Checkpoint["Type"],
-		execution: ExecutionMetadata,
-	) => RuntimeEffect.Effect<
-		{ readonly changes?: ChangeSet; readonly output: Output["Type"] },
-		Failure
-	>;
-};
+> = DefinitionIdentity &
+	WorkflowSources & {
+		readonly input: Input;
+		readonly output: Output;
+		readonly checkpoint?: Checkpoint;
+		readonly run: (
+			input: Input["Type"],
+			step: WorkflowStep & {
+				readonly save: (
+					checkpoint: Checkpoint["Type"],
+					changes?: ChangeSet,
+				) => RuntimeEffect.Effect<never, unknown>;
+			},
+			checkpoint: null | Checkpoint["Type"],
+			execution: ExecutionMetadata,
+		) => RuntimeEffect.Effect<
+			{ readonly changes?: ChangeSet; readonly output: Output["Type"] },
+			Failure
+		>;
+	};
 
 class WorkflowJournalMismatchError extends Schema.TaggedError<
 	WorkflowJournalMismatchError,

@@ -1,3 +1,4 @@
+import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { SandboxManifest } from "@ryot-app/plugin-backend-sdk/core";
 import {
 	PLUGIN_KIT_IMPORTS,
@@ -13,6 +14,7 @@ import {
 	inspectTypeScriptReferences,
 	type TypeScriptReference,
 } from "@ryot-app/typescript-compiler/typescript-references";
+import { Schema } from "effect";
 import * as ts from "typescript/unstable/ast";
 
 import {
@@ -225,7 +227,6 @@ const inspectImports = (
 ) => {
 	const shared = sourcePath?.startsWith(SHARED_SOURCE_ROOT) === true;
 	const allowedImports = allowRelativeImports ? pluginAllowedImports : sourceAllowedImports;
-	const manifestHelpers = new Set<string>();
 	const helpers = new Map<string, DefinitionHelper>();
 	const diagnostics: PluginBackendCompilerDiagnostic[] = [];
 
@@ -278,12 +279,6 @@ const inspectImports = (
 					for (const element of bindings.elements) {
 						const importedName = (element.propertyName ?? element.name).text;
 						if (
-							importedName === "defineManifest" &&
-							specifier === "@ryot-app/plugin-backend-sdk/driver"
-						) {
-							manifestHelpers.add(element.name.text);
-						}
-						if (
 							isDefinitionHelper(importedName) &&
 							definitionHelpers[importedName].module === specifier
 						) {
@@ -334,41 +329,62 @@ const inspectImports = (
 	};
 	visit(file);
 
-	return { helpers, diagnostics, manifestHelpers };
-};
-
-const providerOperationNames = {
-	search: true,
-	assets: true,
-	details: true,
-	related: true,
-	resolve: true,
-	translate: true,
-	"search-options": true,
+	return { helpers, diagnostics };
 };
 
 const requiredDefinitionProperties: Record<SandboxManifest["kind"], ReadonlyArray<string>> = {
-	provider: ["manifest", "operation", "run"],
+	automation: ["slug", "name", "trigger", "run"],
 	workflow: ["slug", "name", "input", "output", "run"],
 	operation: ["slug", "name", "input", "output", "run"],
-	automation: ["slug", "name", "inputProjection", "run"],
 	"assistant-program": ["slug", "name", "input", "output", "run"],
+	provider: ["slug", "name", "entitySchema", "information", "operations"],
 	fold: ["slug", "name", "subject", "events", "value", "load", "replay", "update"],
 };
 
 type DefinitionInspection = {
 	readonly helper: null | DefinitionHelper;
-	readonly providerOperation: null | string;
 	readonly definition: null | ts.ObjectLiteralExpression;
+	readonly providerOperations: ReadonlyArray<PluginProviderOperation>;
 	readonly diagnostics: ReadonlyArray<PluginBackendCompilerDiagnostic>;
 };
 
 const failedInspection = (node: ts.Node, message: string): DefinitionInspection => ({
 	helper: null,
 	definition: null,
-	providerOperation: null,
+	providerOperations: [],
 	diagnostics: [diagnosticAt(node, "RYOT_DEFINITION", message)],
 });
+
+const isProviderOperation = Schema.is(PluginProviderOperation);
+
+/** The operations a provider definition's `operations` object literal declares by static key. */
+const providerOperationsOf = (definition: ts.ObjectLiteralExpression) => {
+	const property = definition.properties.find(
+		(candidate) =>
+			ts.isPropertyAssignment(candidate) && propertyName(candidate.name) === "operations",
+	);
+	if (
+		property === undefined ||
+		!ts.isPropertyAssignment(property) ||
+		!ts.isObjectLiteralExpression(property.initializer)
+	) {
+		return null;
+	}
+	const declared = new Set<string>();
+	for (const operation of property.initializer.properties) {
+		const name =
+			ts.isPropertyAssignment(operation) || ts.isShorthandPropertyAssignment(operation)
+				? propertyName(operation.name)
+				: null;
+		if (name === null || !isProviderOperation(name) || declared.has(name)) {
+			return null;
+		}
+		declared.add(name);
+	}
+	return declared.has("details")
+		? PluginProviderOperation.literals.filter((operation) => declared.has(operation))
+		: null;
+};
 
 const inspectScriptDefinition = (
 	file: ts.SourceFile,
@@ -406,41 +422,35 @@ const inspectScriptDefinition = (
 		);
 	}
 	const declared = new Set<string>();
-	let providerOperation: null | string = null;
 	for (const property of definition.properties) {
 		const name = ts.isSpreadAssignment(property) ? null : propertyName(property.name);
-		if (name === null) {
-			continue;
-		}
 		if (
-			ts.isShorthandPropertyAssignment(property) ||
-			ts.isPropertyAssignment(property) ||
-			ts.isMethodDeclaration(property)
+			name !== null &&
+			(ts.isShorthandPropertyAssignment(property) ||
+				ts.isPropertyAssignment(property) ||
+				ts.isMethodDeclaration(property))
 		) {
 			declared.add(name);
-		}
-		if (
-			name === "operation" &&
-			ts.isPropertyAssignment(property) &&
-			ts.isStringLiteralLikeNode(property.initializer)
-		) {
-			providerOperation = property.initializer.text;
 		}
 	}
 	const { kind } = definitionHelpers[helper];
 	const missing = requiredDefinitionProperties[kind].filter((name) => !declared.has(name));
-	const validProviderOperation =
-		kind !== "provider" ||
-		(providerOperation !== null && Object.hasOwn(providerOperationNames, providerOperation));
-	if (missing.length > 0 || !validProviderOperation) {
+	if (missing.length > 0) {
 		return failedInspection(
 			definition,
-			kind === "provider"
-				? 'The provider definition must contain the exported "manifest", a static standard operation, and a run function'
-				: `The ${kind} definition must declare ${requiredDefinitionProperties[kind].join(", ")}`,
+			`The ${kind} definition must declare ${requiredDefinitionProperties[kind].join(", ")}`,
 		);
 	}
-	return { helper, definition, diagnostics: [], providerOperation };
+	if (kind !== "provider") {
+		return { helper, definition, diagnostics: [], providerOperations: [] };
+	}
+	const providerOperations = providerOperationsOf(definition);
+	return providerOperations === null
+		? failedInspection(
+				definition,
+				'The provider definition\'s operations must be an object literal of standard operations, including "details"',
+			)
+		: { helper, definition, diagnostics: [], providerOperations };
 };
 
 export const definitionManifestKind = (helper: DefinitionHelper) => ({
@@ -457,17 +467,7 @@ export const inspectSandboxSource = (
 	options: { readonly allowRelativeImports?: boolean } = {},
 ) => {
 	const imports = inspectImports(file, options.allowRelativeImports ?? false);
-	if (imports.diagnostics.length > 0) {
-		return {
-			helper: null,
-			definition: null,
-			providerOperation: null,
-			diagnostics: imports.diagnostics,
-			manifestHelpers: imports.manifestHelpers,
-		};
-	}
-	return {
-		...inspectScriptDefinition(file, imports.helpers),
-		manifestHelpers: imports.manifestHelpers,
-	};
+	return imports.diagnostics.length > 0
+		? { helper: null, definition: null, providerOperations: [], diagnostics: imports.diagnostics }
+		: inspectScriptDefinition(file, imports.helpers);
 };

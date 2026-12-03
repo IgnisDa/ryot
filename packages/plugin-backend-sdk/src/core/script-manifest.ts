@@ -4,6 +4,7 @@ import {
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
 import {
+	PluginProviderOperation,
 	ProviderEntityInputs,
 	ProviderRelatedInputs,
 } from "@ryot-app/contract/modules/plugins/provider-inputs";
@@ -42,6 +43,7 @@ export const sandboxManifestSchema = Schema.Union([
 		assetInputs: Schema.optional(ProviderEntityInputs),
 		relatedInputs: Schema.optional(ProviderRelatedInputs),
 		translationInputs: Schema.optional(ProviderEntityInputs),
+		providerOperations: Schema.Array(PluginProviderOperation),
 	}),
 	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("fold") }),
 	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("assistant-program") }),

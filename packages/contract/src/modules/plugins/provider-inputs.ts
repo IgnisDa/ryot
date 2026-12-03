@@ -1,5 +1,27 @@
 import { Schema } from "effect";
 
+import { JsonValue } from "../../schema/json";
+
+export const PluginProviderOperation = Schema.Literals([
+	"details",
+	"search",
+	"search-options",
+	"related",
+	"assets",
+	"resolve",
+	"translate",
+]);
+
+export type PluginProviderOperation = Schema.Schema.Type<typeof PluginProviderOperation>;
+
+/** What the kernel sends a provider script: the operation to run and that operation's input. */
+export const ProviderOperationInvocation = Schema.Struct({
+	input: JsonValue,
+	operation: PluginProviderOperation,
+});
+
+export type ProviderOperationInvocation = Schema.Schema.Type<typeof ProviderOperationInvocation>;
+
 const nonEmptyRecord = <Value extends Schema.Top>(value: Value) =>
 	Schema.Record(Schema.NonEmptyString, value).pipe(
 		Schema.check(Schema.makeFilter((inputs) => Object.keys(inputs).length > 0)),

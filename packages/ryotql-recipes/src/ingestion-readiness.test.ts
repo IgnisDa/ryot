@@ -67,12 +67,12 @@ it("uses the same catalog snapshot for unconditional and settings-selected impor
 								executableDependencies: [
 									{
 										slug: "api",
-										kind: "script",
+										kind: "operation",
 										selection: { key: "api", id: "collector", stage: "settings" },
 									},
 									{
-										kind: "script",
 										slug: "export",
+										kind: "operation",
 										selection: { key: "export", id: "collector", stage: "settings" },
 									},
 								],
@@ -255,13 +255,13 @@ it("uses the provider plan to select settings-dependent executable requirements"
 								...script("root"),
 								executableDependencies: [
 									{
-										kind: "script",
 										slug: "remote",
+										kind: "operation",
 										selection: { key: "remote", id: "collector", stage: "settings" },
 									},
 									{
 										slug: "local",
-										kind: "script",
+										kind: "operation",
 										selection: { key: "local", id: "collector", stage: "settings" },
 									},
 								],
