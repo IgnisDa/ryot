@@ -1,21 +1,9 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { normalizeAnilistDescription } from "../../../lib/anilist-description";
-import { toMediaSandboxError } from "../../../lib/failures";
-import { mediaGenreGroups } from "../../../lib/media-genres";
-import { numberValue, stringValue } from "../../../lib/records";
-import { toTitleCase } from "../../../lib/title-case-delimiters";
+import { numberValue } from "../../../lib/records";
 import {
-	anilistGraphql,
-	bcp47ToAnilistMode,
-	collectGenres,
-	collectImages,
-	collectSuggestions,
-	parseAnilistId,
-	parsePublishYear,
-	pickAnilistTitle,
-	requireAnilistMedia,
+	anilistMediaDetails,
 	searchAnilistMedia,
 	translateAnilistMedia,
 } from "../../../lib/vendors/anilist";
@@ -45,56 +33,24 @@ query MediaDetailsQuery($id: Int!) {
 }
 `;
 
-export const details = defineProviderOperation("details", (input, host) => {
-	const titleLanguage = bcp47ToAnilistMode("en") ?? "english";
-	return Effect.gen(function* () {
-		const mediaId = yield* Effect.try({
-			catch: toMediaSandboxError,
-			try: () => parseAnilistId(input.externalId, "media"),
-		});
-		const data = yield* anilistGraphql(host, "manga details", MEDIA_DETAILS_QUERY, { id: mediaId });
-		const media = yield* Effect.try({
-			catch: toMediaSandboxError,
-			try: () => requireAnilistMedia(data, "MANGA"),
-		});
-		const idValue = numberValue(media["id"]);
-		const payloadIdentifier = idValue === null ? input.externalId : String(Math.trunc(idValue));
-		const title = pickAnilistTitle(media["title"], titleLanguage);
-		if (!title) {
-			return yield* Effect.fail({ message: "Anilist manga payload is missing title" });
-		}
-		const volumesValue = numberValue(media["volumes"]);
-		const statusValue = stringValue(media["status"]);
-		const genres = yield* Effect.try({
-			catch: toMediaSandboxError,
-			try: () => collectGenres(media["genres"]),
-		});
-		return {
-			name: title,
-			relatedEntityGroups: [
-				{
-					direction: "outgoing" as const,
-					synchronization: "authoritative" as const,
-					coverage: { status: "complete" as const },
-					relationshipSchemaSlug: "media-suggestion",
-					entities: collectSuggestions(media["recommendations"], titleLanguage),
+export const details = defineProviderOperation("details", (input, host) =>
+	anilistMediaDetails(
+		host,
+		input,
+		{ type: "MANGA", label: "manga" },
+		MEDIA_DETAILS_QUERY,
+		(media) => {
+			const volumesValue = numberValue(media["volumes"]);
+			return Effect.succeed({
+				relatedEntityGroups: [],
+				properties: {
+					chapters: numberValue(media["chapters"]),
+					volumes: volumesValue === null ? null : Math.max(0, Math.trunc(volumesValue)),
 				},
-				...mediaGenreGroups("manga", genres),
-			],
-			properties: {
-				chapters: numberValue(media["chapters"]),
-				publishYear: parsePublishYear(media["startDate"]),
-				providerRating: numberValue(media["averageScore"]),
-				productionStatus: statusValue ? toTitleCase(statusValue) : null,
-				images: collectImages(media["coverImage"], media["bannerImage"]),
-				isNsfw: typeof media["isAdult"] === "boolean" ? media["isAdult"] : null,
-				volumes: volumesValue === null ? null : Math.max(0, Math.trunc(volumesValue)),
-				sourceUrl: `https://anilist.co/manga/${payloadIdentifier}/${encodeURIComponent(title)}`,
-				description: yield* normalizeAnilistDescription(media["description"], "https://anilist.co"),
-			},
-		};
-	});
-});
+			});
+		},
+	),
+);
 
 export const translate = defineProviderOperation("translate", (input, host) =>
 	translateAnilistMedia(host, input, { type: "MANGA", label: "manga" }),

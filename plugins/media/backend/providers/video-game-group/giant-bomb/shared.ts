@@ -1,4 +1,4 @@
-import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
@@ -9,36 +9,14 @@ import {
 	extractGiantBombGuid,
 	getPrioritizedImage,
 	giantBombRequest,
+	giantBombSearchItem,
 	GUID_PATTERN,
-	readResults,
-	readTotalItems,
+	searchGiantBomb,
 } from "../../../lib/vendors/giant-bomb";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	giantBombRequest(
-		host,
-		"search/",
-		{
-			query: input.query,
-			resources: "franchise",
-			limit: String(input.pageSize),
-			offset: String((input.page - 1) * input.pageSize),
-		},
-		"GiantBomb search request failed",
-	).pipe(
-		Effect.map((payload) => {
-			const items = readResults(payload).flatMap((franchise) => {
-				const record = asRecord(franchise);
-				const externalId = stringValue(record?.["guid"]);
-				const name = stringValue(record?.["name"]);
-				if (!externalId || !name) {
-					return [];
-				}
-				const image = getPrioritizedImage(record?.["image"]);
-				return [{ externalId, title: name, ...(image === null ? {} : { imageUrl: image }) }];
-			});
-			return { items, details: searchPageDetails(input, readTotalItems(payload)) };
-		}),
+	searchGiantBomb(host, input, "franchise", "GiantBomb search request failed", (record) =>
+		giantBombSearchItem(record, null),
 	),
 );
 

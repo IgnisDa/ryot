@@ -1,6 +1,7 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import type {
+	ProviderDetailsInput,
 	ProviderDetailsRelatedEntity,
 	ProviderSearchInput,
 	ProviderTranslateInput,
@@ -8,9 +9,12 @@ import type {
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { MediaSandboxError } from "../failures";
+import { normalizeAnilistDescription } from "../anilist-description";
+import { MediaSandboxError, toMediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
+import { mediaGenreGroups } from "../media-genres";
 import { numberValue, stringValue, type UnknownRecord } from "../records";
+import { toTitleCase } from "../title-case-delimiters";
 import { fetchVendorJson, graphqlErrorMessage } from "./http";
 
 export type AnilistMediaType = "ANIME" | "MANGA";
@@ -292,6 +296,35 @@ export const searchAnilistMedia = (
 		}),
 	);
 
+/** Searches an AniList page of `field` with `query`; `item` reads each entry into search items. */
+export const searchAnilistPage = <Item>(
+	host: AnilistHost,
+	input: ProviderSearchInput,
+	label: string,
+	query: string,
+	field: "staff" | "studios",
+	item: (record: UnknownRecord) => ReadonlyArray<Item>,
+) =>
+	anilistGraphql(host, `${label} search`, query, {
+		page: input.page,
+		search: input.query,
+		perPage: input.pageSize,
+	}).pipe(
+		Effect.map((data) => {
+			const pageData = asRecord(data?.["Page"]);
+			if (!pageData) {
+				throw new Error("Anilist returned invalid response structure");
+			}
+			const totalValue = numberValue(asRecord(pageData["pageInfo"])?.["total"]);
+			const totalItems = totalValue === null ? 0 : Math.max(0, Math.trunc(totalValue));
+			const items = asArray(pageData[field]).flatMap((entry) => {
+				const record = asRecord(entry);
+				return record ? item(record) : [];
+			});
+			return { items, details: searchPageDetails(input, totalItems) };
+		}),
+	);
+
 const MEDIA_TRANSLATION_QUERY = `
 query MediaTranslationQuery($id: Int!) {
   Media(id: $id) {
@@ -321,4 +354,71 @@ export const translateAnilistMedia = (
 			return name ? { name } : {};
 		}),
 	);
+};
+
+/**
+ * Details of AniList media read with `query`: the fields anime and manga share, after the related
+ * groups and properties `extend` reads for its kind.
+ */
+export const anilistMediaDetails = <Group, Properties, Failure>(
+	host: AnilistHost,
+	input: ProviderDetailsInput,
+	kind: { readonly type: AnilistMediaType; readonly label: "anime" | "manga" },
+	query: string,
+	extend: (
+		media: UnknownRecord,
+		mediaId: number,
+	) => Effect.Effect<
+		{ readonly properties: Properties; readonly relatedEntityGroups: ReadonlyArray<Group> },
+		Failure
+	>,
+) => {
+	const titleLanguage = bcp47ToAnilistMode("en") ?? "english";
+	return Effect.gen(function* () {
+		const mediaId = yield* Effect.try({
+			catch: toMediaSandboxError,
+			try: () => parseAnilistId(input.externalId, "media"),
+		});
+		const data = yield* anilistGraphql(host, `${kind.label} details`, query, { id: mediaId });
+		const media = yield* Effect.try({
+			catch: toMediaSandboxError,
+			try: () => requireAnilistMedia(data, kind.type),
+		});
+		const idValue = numberValue(media["id"]);
+		const payloadIdentifier = idValue === null ? input.externalId : String(Math.trunc(idValue));
+		const title = pickAnilistTitle(media["title"], titleLanguage);
+		if (!title) {
+			return yield* Effect.fail({ message: `Anilist ${kind.label} payload is missing title` });
+		}
+		const statusValue = stringValue(media["status"]);
+		const genres = yield* Effect.try({
+			catch: toMediaSandboxError,
+			try: () => collectGenres(media["genres"]),
+		});
+		const extended = yield* extend(media, mediaId);
+		return {
+			name: title,
+			relatedEntityGroups: [
+				...extended.relatedEntityGroups,
+				{
+					direction: "outgoing" as const,
+					synchronization: "authoritative" as const,
+					coverage: { status: "complete" as const },
+					relationshipSchemaSlug: "media-suggestion",
+					entities: collectSuggestions(media["recommendations"], titleLanguage),
+				},
+				...mediaGenreGroups(kind.label, genres),
+			],
+			properties: {
+				...extended.properties,
+				publishYear: parsePublishYear(media["startDate"]),
+				providerRating: numberValue(media["averageScore"]),
+				productionStatus: statusValue ? toTitleCase(statusValue) : null,
+				images: collectImages(media["coverImage"], media["bannerImage"]),
+				isNsfw: typeof media["isAdult"] === "boolean" ? media["isAdult"] : null,
+				description: yield* normalizeAnilistDescription(media["description"], "https://anilist.co"),
+				sourceUrl: `https://anilist.co/${kind.label}/${payloadIdentifier}/${encodeURIComponent(title)}`,
+			},
+		};
+	});
 };

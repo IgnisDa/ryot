@@ -1,4 +1,4 @@
-import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
@@ -11,8 +11,7 @@ import {
 	getPrioritizedImage,
 	giantBombRequest,
 	GUID_PATTERN,
-	readResults,
-	readTotalItems,
+	searchGiantBomb,
 } from "../../../lib/vendors/giant-bomb";
 
 const lastNonEmptySegment = (value: unknown) => {
@@ -45,49 +44,33 @@ const formatBirthDate = (dateStr: unknown) => {
 };
 
 export const search = defineProviderOperation("search", (input, host) =>
-	giantBombRequest(
-		host,
-		"search/",
-		{
-			query: input.query,
-			resources: "person",
-			limit: String(input.pageSize),
-			offset: String((input.page - 1) * input.pageSize),
-		},
-		"GiantBomb person search request failed",
-	).pipe(
-		Effect.map((payload) => {
-			const items = readResults(payload).flatMap((person) => {
-				const record = asRecord(person);
-				if (!record) {
-					return [];
-				}
-				const guid = stringValue(record["guid"]);
-				if (!guid) {
-					const fallback = lastNonEmptySegment(record["api_detail_url"]);
-					if (!fallback || !GUID_PATTERN.test(fallback)) {
-						return [];
-					}
-				}
-				const name = stringValue(record["name"]);
-				if (!name) {
-					return [];
-				}
-				const externalId = guid ?? lastNonEmptySegment(record["api_detail_url"]) ?? "";
-				const birthYear = extractYear(record["birth_date"]);
-				const image = getPrioritizedImage(record["image"]);
-				return [
-					{
-						externalId,
-						title: name,
-						...(image === null ? {} : { imageUrl: image }),
-						...(birthYear === null ? {} : { metadata: [birthYear] as const }),
-					},
-				];
-			});
-			return { items, details: searchPageDetails(input, readTotalItems(payload)) };
-		}),
-	),
+	searchGiantBomb(host, input, "person", "GiantBomb person search request failed", (record) => {
+		if (!record) {
+			return [];
+		}
+		const guid = stringValue(record["guid"]);
+		if (!guid) {
+			const fallback = lastNonEmptySegment(record["api_detail_url"]);
+			if (!fallback || !GUID_PATTERN.test(fallback)) {
+				return [];
+			}
+		}
+		const name = stringValue(record["name"]);
+		if (!name) {
+			return [];
+		}
+		const externalId = guid ?? lastNonEmptySegment(record["api_detail_url"]) ?? "";
+		const birthYear = extractYear(record["birth_date"]);
+		const image = getPrioritizedImage(record["image"]);
+		return [
+			{
+				externalId,
+				title: name,
+				...(image === null ? {} : { imageUrl: image }),
+				...(birthYear === null ? {} : { metadata: [birthYear] as const }),
+			},
+		];
+	}),
 );
 
 const FIELD_LIST = [

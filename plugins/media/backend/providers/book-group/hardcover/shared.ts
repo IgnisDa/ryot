@@ -1,62 +1,34 @@
-import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { numberValue, stringValue } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
-import { getHardcoverApiKey, hardcoverGql, idValue } from "../../../lib/vendors/hardcover";
+import {
+	getHardcoverApiKey,
+	hardcoverGql,
+	idValue,
+	searchHardcover,
+} from "../../../lib/vendors/hardcover";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	Effect.gen(function* () {
-		const apiKey = yield* getHardcoverApiKey(host);
-		const graphqlQuery = `
-query SearchHardcover($query: String!) {
-  search(
-    page: ${input.page},
-    per_page: ${input.pageSize},
-    query: $query,
-    query_type: "series"
-  ) {
-    results
-  }
-}
-`;
-		const payloadValue = yield* hardcoverGql(
-			host,
-			{ query: graphqlQuery, variables: { query: input.query } },
-			apiKey,
-			"Hardcover GraphQL request failed",
-		);
-		const payload = asRecord(payloadValue);
-		const resultsData = asRecord(asRecord(asRecord(payload?.["data"])?.["search"])?.["results"]);
-		if (!resultsData) {
-			return yield* new MediaSandboxError({
-				message: "Hardcover returned invalid response structure",
-			});
+	searchHardcover(host, input, "series", "Hardcover GraphQL request failed", (doc) => {
+		const externalId = idValue(doc?.["id"]);
+		const name = stringValue(doc?.["name"]);
+		if (!externalId || !name) {
+			return [];
 		}
-		const found = numberValue(resultsData["found"]);
-		const totalItems = found === null ? 0 : Math.max(0, Math.trunc(found));
-		const hits = resultsData["hits"];
-		const items = asArray(hits).flatMap((hit) => {
-			const doc = asRecord(asRecord(hit)?.["document"]);
-			const externalId = idValue(doc?.["id"]);
-			const name = stringValue(doc?.["name"]);
-			if (!externalId || !name) {
-				return [];
-			}
-			const parts = numberValue(doc?.["books_count"]);
-			const image = stringValue(asRecord(doc?.["image"])?.["url"]);
-			return [
-				{
-					externalId,
-					title: name,
-					...(image === null ? {} : { imageUrl: image }),
-					...(parts === null ? {} : { metadata: [parts] as const }),
-				},
-			];
-		});
-		return { items, details: searchPageDetails(input, totalItems) };
+		const parts = numberValue(doc?.["books_count"]);
+		const image = stringValue(asRecord(doc?.["image"])?.["url"]);
+		return [
+			{
+				externalId,
+				title: name,
+				...(image === null ? {} : { imageUrl: image }),
+				...(parts === null ? {} : { metadata: [parts] as const }),
+			},
+		];
 	}),
 );
 

@@ -1,5 +1,6 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import type {
+	ProviderDetailsInput,
 	ProviderDetailsRelatedEntity,
 	ProviderSearchInput,
 } from "@ryot-app/plugin-backend-sdk/provider";
@@ -8,7 +9,10 @@ import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
-import { numberValue, stringValue } from "../records";
+import { mediaGenreGroups } from "../media-genres";
+import { normalizePlainDescription } from "../plain-description";
+import { numberValue, scaledRating, stringValue, type UnknownRecord } from "../records";
+import { toTitleCase } from "../title-case-delimiters";
 import { fetchVendorJson } from "./http";
 
 export type MyAnimeListHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
@@ -186,3 +190,63 @@ export const searchMal = (
 			);
 		}),
 	);
+
+/**
+ * Details of MyAnimeList media read with `fields`: the fields anime and manga share, after the
+ * properties `properties` reads for its kind.
+ */
+export const malMediaDetails = <Properties>(
+	host: MyAnimeListHost,
+	input: ProviderDetailsInput,
+	kind: "anime" | "manga",
+	fields: string,
+	properties: (payload: null | UnknownRecord) => Properties,
+) =>
+	Effect.gen(function* () {
+		const clientId = yield* getMalClientId(host);
+		const params = new URLSearchParams({ fields });
+		const payloadValue = yield* malGet(
+			host,
+			clientId,
+			`/${kind}/${encodeURIComponent(input.externalId)}`,
+			params,
+			`${kind} details`,
+		);
+		const payload = asRecord(payloadValue);
+		const idValue = numberValue(payload?.["id"]);
+		const payloadIdentifier = idValue === null ? input.externalId : String(Math.trunc(idValue));
+		const title = typeof payload?.["title"] === "string" ? payload["title"] : "";
+		if (!title) {
+			return yield* Effect.fail({ message: `MyAnimeList ${kind} payload is missing title` });
+		}
+		const statusValue = stringValue(payload?.["status"]);
+		const genres = yield* collectGenres(payload?.["genres"]);
+		return {
+			name: title,
+			relatedEntityGroups: [
+				{
+					direction: "outgoing" as const,
+					synchronization: "authoritative" as const,
+					coverage: { status: "complete" as const },
+					relationshipSchemaSlug: "media-suggestion",
+					entities: [
+						...collectSuggestionItems(payload?.["related_anime"], "anime.myanimelist"),
+						...collectSuggestionItems(payload?.["related_manga"], "manga.myanimelist"),
+						...collectSuggestionItems(payload?.["recommendations"], `${kind}.myanimelist`),
+					],
+				},
+				...mediaGenreGroups(kind, genres),
+			],
+			properties: {
+				...properties(payload),
+				isNsfw: parseIsNsfw(payload?.["nsfw"]),
+				images: collectImages(payload?.["main_picture"]),
+				publishDate: parsePublishDate(payload?.["start_date"]),
+				publishYear: parsePublishYear(payload?.["start_date"]),
+				description: normalizePlainDescription(payload?.["synopsis"]),
+				productionStatus: statusValue ? toTitleCase(statusValue) : null,
+				providerRating: scaledRating(numberValue(payload?.["mean"]), 10),
+				sourceUrl: `https://myanimelist.net/${kind}/${payloadIdentifier}/${title}`,
+			},
+		};
+	});

@@ -5,6 +5,7 @@ import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { type PodcastEpisode, podcastWithEpisodes } from "../../../lib/podcast-episodes";
 import { positiveInt, stringValue, trimmedString, type UnknownRecord } from "../../../lib/records";
 import { releaseInstant } from "../../../lib/release-time";
 import { normalizeRichDescription } from "../../../lib/rich-description";
@@ -178,16 +179,6 @@ export const search = defineProviderOperation("search", (input, host) => {
 		}),
 	);
 });
-type MappedEpisode = {
-	id: string;
-	title: string;
-	number: number;
-	publishDate: string;
-	runtime: null | number;
-	airingAt: null | string;
-	overview: null | string;
-	thumbnail: null | string;
-};
 export const details = defineProviderOperation("details", (input, host) => {
 	const language = "en_us";
 	return lookup(host, {
@@ -243,7 +234,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 					Effect.flatMap((episodesPayload) =>
 						Effect.gen(function* () {
 							const mappedEpisodes = resultsArray(episodesPayload).flatMap(
-								(raw): MappedEpisode[] => {
+								(raw): PodcastEpisode[] => {
 									const episode = asRecord(raw);
 									const id = idString(episode?.["trackId"]);
 									const episodeTitle = trimmedString(episode?.["trackName"]);
@@ -273,7 +264,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 									];
 								},
 							);
-							const uniqueEpisodes = new Map<string, MappedEpisode>();
+							const uniqueEpisodes = new Map<string, PodcastEpisode>();
 							for (const episode of mappedEpisodes) {
 								if (!uniqueEpisodes.has(episode.id)) {
 									uniqueEpisodes.set(episode.id, episode);
@@ -299,37 +290,10 @@ export const details = defineProviderOperation("details", (input, host) => {
 									episode.number = index + 1;
 									return episode;
 								});
-							const childEntities = yield* Effect.forEach(episodes, (episode) =>
-								Effect.gen(function* () {
-									return {
-										externalId: episode.id,
-										entitySchemaSlug: "podcast-episode",
-										name: episode.title || `Episode ${episode.number}`,
-										properties: {
-											runtime: episode.runtime,
-											airingAt: episode.airingAt,
-											episodeNumber: episode.number,
-											publishDate: episode.publishDate,
-											parentPodcastExternalId: input.externalId,
-											description: yield* normalizeRichDescription(
-												episode.overview,
-												"https://podcasts.apple.com",
-											),
-											...(episode.thumbnail
-												? { images: [{ type: "remote", purpose: "cover", url: episode.thumbnail }] }
-												: {}),
-										},
-									};
-								}),
-							);
-							return {
-								...rootMetadata,
-								...(totalEpisodes === null
-									? { properties: { ...rootMetadata.properties, totalEpisodes: episodes.length } }
-									: {}),
-								childEntities,
-								expectedChildEntitySchemaSlug: "podcast-episode",
-							};
+							return yield* podcastWithEpisodes(rootMetadata, totalEpisodes, episodes, {
+								parentPodcastExternalId: input.externalId,
+								descriptionBaseUrl: "https://podcasts.apple.com",
+							});
 						}),
 					),
 				);

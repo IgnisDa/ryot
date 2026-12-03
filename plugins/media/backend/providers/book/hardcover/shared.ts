@@ -1,5 +1,5 @@
-import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
+import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
@@ -12,7 +12,12 @@ import {
 	type RoleRelatedEntity,
 } from "../../../lib/role-accumulator";
 import { toTitleCase } from "../../../lib/title-case";
-import { getHardcoverApiKey, hardcoverGql, idValue } from "../../../lib/vendors/hardcover";
+import {
+	getHardcoverApiKey,
+	hardcoverGql,
+	idValue,
+	searchHardcover,
+} from "../../../lib/vendors/hardcover";
 import { graphqlErrorMessage } from "../../../lib/vendors/http";
 
 const collectImages = (imageField: unknown, imagesArray: unknown) => {
@@ -85,55 +90,22 @@ const collectPeople = (contributions: unknown): RoleRelatedEntity[] => {
 };
 
 export const search = defineProviderOperation("search", (input, host) =>
-	Effect.gen(function* () {
-		const apiKey = yield* getHardcoverApiKey(host);
-		const graphqlQuery = `
-query SearchHardcover($query: String!) {
-  search(
-    page: ${input.page},
-    per_page: ${input.pageSize},
-    query: $query,
-    query_type: "book"
-  ) {
-    results
-  }
-}
-`;
-		const payloadValue = yield* hardcoverGql(
-			host,
-			{ query: graphqlQuery, variables: { query: input.query } },
-			apiKey,
-			"Hardcover search request failed",
-		);
-		const payload = asRecord(payloadValue);
-		const resultsData = asRecord(asRecord(asRecord(payload?.["data"])?.["search"])?.["results"]);
-		if (!resultsData) {
-			return yield* new MediaSandboxError({
-				message: "Hardcover returned invalid response structure",
-			});
+	searchHardcover(host, input, "book", "Hardcover search request failed", (doc) => {
+		const externalId = idValue(doc?.["id"]);
+		const title = stringValue(doc?.["title"]);
+		if (!doc || !externalId || !title) {
+			return [];
 		}
-		const found = numberValue(resultsData["found"]);
-		const totalItems = found === null ? 0 : Math.max(0, Math.trunc(found));
-		const hits = resultsData["hits"];
-		const items = asArray(hits).flatMap((hit) => {
-			const doc = asRecord(asRecord(hit)?.["document"]);
-			const externalId = idValue(doc?.["id"]);
-			const title = stringValue(doc?.["title"]);
-			if (!doc || !externalId || !title) {
-				return [];
-			}
-			const releaseYear = numberValue(doc["release_year"]);
-			const image = stringValue(asRecord(doc["image"])?.["url"]);
-			return [
-				{
-					title,
-					externalId,
-					...(image === null ? {} : { imageUrl: image }),
-					...(releaseYear === null ? {} : { metadata: [releaseYear] as const }),
-				},
-			];
-		});
-		return { items, details: searchPageDetails(input, totalItems) };
+		const releaseYear = numberValue(doc["release_year"]);
+		const image = stringValue(asRecord(doc["image"])?.["url"]);
+		return [
+			{
+				title,
+				externalId,
+				...(image === null ? {} : { imageUrl: image }),
+				...(releaseYear === null ? {} : { metadata: [releaseYear] as const }),
+			},
+		];
 	}),
 );
 

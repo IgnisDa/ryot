@@ -1,5 +1,9 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import type { ProviderDetailsRelatedEntity } from "@ryot-app/plugin-backend-sdk/provider";
+import type {
+	ProviderDetailsRelatedEntity,
+	ProviderResolveInput,
+	ProviderSearchInput,
+} from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 import { canonicalLanguageCode } from "@ryot-app/plugin-kit/languages";
@@ -9,6 +13,8 @@ import type { WatchProviderOffer } from "../../../shared/watch-provider";
 import type { MediaTrendingProviderOutput } from "../../contracts/workflows";
 import { mediaFailureMessage } from "../error-message";
 import { MediaSandboxError } from "../failures";
+import { getUserAllowNsfw } from "../host";
+import { parsePublishYear } from "../parse-publish-year";
 import { numberValue, recordsValue, stringValue, type UnknownRecord } from "../records";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
 import { trendingChanges } from "../trending";
@@ -502,3 +508,72 @@ export const tmdbSearchDetails = (page: number, data: UnknownRecord, resultCount
 	totalItems: numberValue(data["total_results"]) ?? resultCount,
 	nextPage: page < (numberValue(data["total_pages"]) ?? 1) ? page + 1 : null,
 });
+
+/** Searches TMDB titles at `path`, reading each result's title and release date from `keys`. */
+export const searchTmdbTitles = (
+	host: TmdbHost & Pick<ScriptHost, "getUserSettings">,
+	input: ProviderSearchInput,
+	path: string,
+	keys: { readonly date: string; readonly title: string },
+) =>
+	Effect.gen(function* () {
+		const token = yield* getTmdbAccessToken(host);
+		const allowNsfw = yield* getUserAllowNsfw(host);
+		const data = yield* tmdbGet(
+			host,
+			path,
+			{
+				language: "en-US",
+				query: input.query,
+				page: String(input.page),
+				include_adult: allowNsfw ? "true" : "false",
+			},
+			token,
+		);
+		const results = recordsValue(data["results"]);
+		const items = results
+			.flatMap((result) => {
+				const id = numberValue(result["id"]);
+				const title = stringValue(result[keys.title]);
+				if (id === null || !title) {
+					return [];
+				}
+				const image = getImageUrl(result["poster_path"]);
+				const publishYear = parsePublishYear(result[keys.date]);
+				return [
+					{
+						title,
+						externalId: String(Math.trunc(id)),
+						...(image === null ? {} : { imageUrl: image }),
+						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
+					},
+				];
+			})
+			.slice(0, input.pageSize);
+		return { items, details: tmdbSearchDetails(input.page, data, results.length) };
+	});
+
+/** The TMDB ID of the first `results` entry TMDB finds for an IMDb ID; `kind` names it in failures. */
+export const resolveTmdbImdbId = (
+	host: TmdbHost,
+	input: ProviderResolveInput,
+	kind: "show" | "movie",
+	results: "tv_results" | "movie_results",
+) =>
+	Effect.gen(function* () {
+		if (input.identifierType !== "imdb") {
+			return yield* new MediaSandboxError({
+				message: `TMDB ${kind} resolve supports only imdb identifiers`,
+			});
+		}
+		const token = yield* getTmdbAccessToken(host);
+		const payload = yield* tmdbGet(
+			host,
+			`/find/${encodeURIComponent(input.value)}`,
+			{ external_source: "imdb_id" },
+			token,
+		);
+		const [firstResult] = recordsValue(payload[results]);
+		const id = numberValue(firstResult?.["id"]);
+		return { externalId: id === null ? null : String(Math.trunc(id)) };
+	});

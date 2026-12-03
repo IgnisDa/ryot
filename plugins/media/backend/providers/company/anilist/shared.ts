@@ -1,5 +1,5 @@
-import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
+import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
@@ -13,6 +13,7 @@ import {
 	mediaScriptSlug,
 	parseAnilistId,
 	pickPreferredMediaName,
+	searchAnilistPage,
 } from "../../../lib/vendors/anilist";
 
 const STUDIO_SEARCH_QUERY = `
@@ -28,37 +29,17 @@ query StudioSearchQuery($search: String!, $page: Int!, $perPage: Int!) {
 `;
 
 export const search = defineProviderOperation("search", (input, host) =>
-	anilistGraphql(host, "studio search", STUDIO_SEARCH_QUERY, {
-		page: input.page,
-		search: input.query,
-		perPage: input.pageSize,
-	}).pipe(
-		Effect.map((data) => {
-			const pageData = asRecord(data?.["Page"]);
-			if (!pageData) {
-				throw new Error("Anilist returned invalid response structure");
-			}
-			const totalValue = numberValue(asRecord(pageData["pageInfo"])?.["total"]);
-			const totalItems = totalValue === null ? 0 : Math.max(0, Math.trunc(totalValue));
-			const studios = asArray(pageData["studios"]);
-			const items = studios.flatMap((studio) => {
-				const record = asRecord(studio);
-				if (!record) {
-					return [];
-				}
-				const idValue = numberValue(record["id"]);
-				if (idValue === null) {
-					return [];
-				}
-				const name = stringValue(record["name"]);
-				if (!name) {
-					return [];
-				}
-				return [{ title: name, externalId: String(Math.trunc(idValue)) }];
-			});
-			return { items, details: searchPageDetails(input, totalItems) };
-		}),
-	),
+	searchAnilistPage(host, input, "studio", STUDIO_SEARCH_QUERY, "studios", (record) => {
+		const idValue = numberValue(record["id"]);
+		if (idValue === null) {
+			return [];
+		}
+		const name = stringValue(record["name"]);
+		if (!name) {
+			return [];
+		}
+		return [{ title: name, externalId: String(Math.trunc(idValue)) }];
+	}),
 );
 
 const STUDIO_DETAILS_QUERY = `

@@ -5,6 +5,7 @@ import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { type PodcastEpisode, podcastWithEpisodes } from "../../../lib/podcast-episodes";
 import {
 	numberValue,
 	positiveInt,
@@ -170,21 +171,11 @@ const mapSearchItem = (raw: unknown) => {
 		...(publishYear === null ? {} : { metadata: [publishYear] as const }),
 	};
 };
-type MappedEpisode = {
-	id: string;
-	title: string;
-	number: number;
-	publishDate: string;
-	runtime: null | number;
-	airingAt: null | string;
-	overview: null | string;
-	thumbnail: null | string;
-};
 const mapEpisode = (
 	raw: unknown,
 	episodeNumberOffset: number,
 	index: number,
-): null | MappedEpisode => {
+): null | PodcastEpisode => {
 	const item = asRecord(raw);
 	const id = trimmedString(item?.["id"]);
 	const title = trimmedString(item?.["title"]);
@@ -292,7 +283,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 		if (input.level === "base") {
 			return rootMetadata;
 		}
-		const episodes: MappedEpisode[] = [];
+		const episodes: PodcastEpisode[] = [];
 		const seenEpisodeIds = new Set<string>();
 		const incompleteInventory = () =>
 			Effect.fail(
@@ -314,7 +305,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 			null | UnknownRecord,
 			Effect.Error<ReturnType<typeof fetchPodcastDetails>>
 		> => {
-			const pageEpisodes: MappedEpisode[] = [];
+			const pageEpisodes: PodcastEpisode[] = [];
 			const rawEpisodesValue = currentPodcast?.["episodes"];
 			const rawEpisodes = asArray(rawEpisodesValue);
 			for (const rawEpisode of rawEpisodes) {
@@ -346,35 +337,11 @@ export const details = defineProviderOperation("details", (input, host) =>
 		};
 		yield* collectPage(firstPage, 0, null);
 		const recommendations = yield* fetchRecommendations(host, input.externalId);
-		const childEntities = yield* Effect.forEach(episodes, (episode) =>
-			Effect.gen(function* () {
-				return {
-					externalId: episode.id,
-					entitySchemaSlug: "podcast-episode",
-					name: episode.title || `Episode ${episode.number}`,
-					properties: {
-						runtime: episode.runtime,
-						airingAt: episode.airingAt,
-						episodeNumber: episode.number,
-						publishDate: episode.publishDate,
-						description: yield* normalizeRichDescription(
-							episode.overview,
-							"https://www.listennotes.com",
-						),
-						...(episode.thumbnail
-							? { images: [{ type: "remote", purpose: "cover", url: episode.thumbnail }] }
-							: {}),
-					},
-				};
-			}),
-		);
+		const podcast = yield* podcastWithEpisodes(rootMetadata, totalEpisodes, episodes, {
+			descriptionBaseUrl: "https://www.listennotes.com",
+		});
 		return {
-			...rootMetadata,
-			...(totalEpisodes === null
-				? { properties: { ...rootMetadata.properties, totalEpisodes: episodes.length } }
-				: {}),
-			childEntities,
-			expectedChildEntitySchemaSlug: "podcast-episode",
+			...podcast,
 			relatedEntityGroups: [
 				{
 					entities: recommendations,

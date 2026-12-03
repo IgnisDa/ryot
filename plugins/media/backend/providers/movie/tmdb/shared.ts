@@ -4,64 +4,27 @@ import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { MediaTrendingProviderOutput } from "../../../contracts/workflows";
 import { MediaSandboxError } from "../../../lib/failures";
-import { getUserAllowNsfw } from "../../../lib/host";
-import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { numberValue, recordsValue, stringValue } from "../../../lib/records";
+import { stringValue } from "../../../lib/records";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
 	getLocalizedTmdbArtwork,
 	getTmdbAccessToken,
 	orderedTranslationCandidates,
 	parseTranslationLanguage,
+	resolveTmdbImdbId,
 	runTmdbTrending,
+	searchTmdbTitles,
 	tmdbGet,
 	tmdbLocalizedImages,
-	tmdbSearchDetails,
 	type TmdbTrendingHost,
 } from "../../../lib/vendors/tmdb";
-import { getImageUrl } from "../../../lib/vendors/tmdb-artwork";
 import { getTmdbMovieDetails } from "./details";
 
 const canonicalLanguage = "en";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	Effect.gen(function* () {
-		const token = yield* getTmdbAccessToken(host);
-		const allowNsfw = yield* getUserAllowNsfw(host);
-		const data = yield* tmdbGet(
-			host,
-			"/search/movie",
-			{
-				language: "en-US",
-				query: input.query,
-				page: String(input.page),
-				include_adult: allowNsfw ? "true" : "false",
-			},
-			token,
-		);
-		const results = recordsValue(data["results"]);
-		const items = results
-			.flatMap((movie) => {
-				const id = numberValue(movie["id"]);
-				const title = stringValue(movie["title"]);
-				if (id === null || !title) {
-					return [];
-				}
-				const image = getImageUrl(movie["poster_path"]);
-				const publishYear = parsePublishYear(movie["release_date"]);
-				return [
-					{
-						title,
-						externalId: String(Math.trunc(id)),
-						...(image === null ? {} : { imageUrl: image }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
-				];
-			})
-			.slice(0, input.pageSize);
-		return { items, details: tmdbSearchDetails(input.page, data, results.length) };
-	}),
+	searchTmdbTitles(host, input, "/search/movie", { title: "title", date: "release_date" }),
 );
 
 export const details = defineProviderOperation("details", (input, host) =>
@@ -71,23 +34,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 );
 
 export const resolve = defineProviderOperation("resolve", (input, host) =>
-	Effect.gen(function* () {
-		if (input.identifierType !== "imdb") {
-			return yield* new MediaSandboxError({
-				message: "TMDB movie resolve supports only imdb identifiers",
-			});
-		}
-		const token = yield* getTmdbAccessToken(host);
-		const payload = yield* tmdbGet(
-			host,
-			`/find/${encodeURIComponent(input.value)}`,
-			{ external_source: "imdb_id" },
-			token,
-		);
-		const [firstResult] = recordsValue(payload["movie_results"]);
-		const movieId = numberValue(firstResult?.["id"]);
-		return { externalId: movieId === null ? null : String(Math.trunc(movieId)) };
-	}),
+	resolveTmdbImdbId(host, input, "movie", "movie_results"),
 );
 
 export const translate = defineProviderOperation("translate", (input, host) =>

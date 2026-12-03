@@ -1,7 +1,6 @@
 import {
 	defineProviderOperation,
 	type ProviderDetailsRelatedEntity,
-	searchPageDetails,
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
@@ -22,6 +21,7 @@ import {
 	mediaScriptSlug,
 	parseAnilistId,
 	pickPreferredMediaName,
+	searchAnilistPage,
 } from "../../../lib/vendors/anilist";
 
 const STAFF_SEARCH_QUERY = `
@@ -39,48 +39,28 @@ query StaffSearchQuery($search: String!, $page: Int!, $perPage: Int!) {
 `;
 
 export const search = defineProviderOperation("search", (input, host) =>
-	anilistGraphql(host, "person search", STAFF_SEARCH_QUERY, {
-		page: input.page,
-		search: input.query,
-		perPage: input.pageSize,
-	}).pipe(
-		Effect.map((data) => {
-			const pageData = asRecord(data?.["Page"]);
-			if (!pageData) {
-				throw new Error("Anilist returned invalid response structure");
-			}
-			const totalValue = numberValue(asRecord(pageData["pageInfo"])?.["total"]);
-			const totalItems = totalValue === null ? 0 : Math.max(0, Math.trunc(totalValue));
-			const staffItems = asArray(pageData["staff"]);
-			const items = staffItems.flatMap((item) => {
-				const staff = asRecord(item);
-				if (!staff) {
-					return [];
-				}
-				const idValue = numberValue(staff["id"]);
-				const staffId = idValue === null ? null : Math.trunc(idValue);
-				if (staffId === null || staffId <= 0) {
-					return [];
-				}
-				const name = stringValue(asRecord(staff["name"])?.["full"]);
-				if (!name) {
-					return [];
-				}
-				const image = stringValue(asRecord(staff["image"])?.["medium"]);
-				const birthYearValue = numberValue(asRecord(staff["dateOfBirth"])?.["year"]);
-				const birthYear = birthYearValue === null ? null : Math.trunc(birthYearValue);
-				return [
-					{
-						title: name,
-						externalId: String(staffId),
-						...(image === null ? {} : { imageUrl: image }),
-						...(birthYear === null ? {} : { metadata: [birthYear] as const }),
-					},
-				];
-			});
-			return { items, details: searchPageDetails(input, totalItems) };
-		}),
-	),
+	searchAnilistPage(host, input, "person", STAFF_SEARCH_QUERY, "staff", (staff) => {
+		const idValue = numberValue(staff["id"]);
+		const staffId = idValue === null ? null : Math.trunc(idValue);
+		if (staffId === null || staffId <= 0) {
+			return [];
+		}
+		const name = stringValue(asRecord(staff["name"])?.["full"]);
+		if (!name) {
+			return [];
+		}
+		const image = stringValue(asRecord(staff["image"])?.["medium"]);
+		const birthYearValue = numberValue(asRecord(staff["dateOfBirth"])?.["year"]);
+		const birthYear = birthYearValue === null ? null : Math.trunc(birthYearValue);
+		return [
+			{
+				title: name,
+				externalId: String(staffId),
+				...(image === null ? {} : { imageUrl: image }),
+				...(birthYear === null ? {} : { metadata: [birthYear] as const }),
+			},
+		];
+	}),
 );
 
 const STAFF_DETAILS_QUERY = `
