@@ -21,6 +21,7 @@ export const declaredScriptMetadata = (script: PluginScript): PluginScriptMetada
 			kind: script.kind,
 			capabilities: script.capabilities,
 			requiredPluginConfigKeys: script.requiredPluginConfigKeys,
+			...(script.providerSlug ? { providerSlug: script.providerSlug } : {}),
 		};
 	}
 	if (script.kind === "automation") {

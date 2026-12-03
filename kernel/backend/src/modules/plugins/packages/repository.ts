@@ -1229,7 +1229,9 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						(script) =>
 							Effect.gen(function* () {
 								const providerSlug =
-									script.metadata.kind === "provider" ? script.metadata.slug : undefined;
+									script.metadata.kind === "provider"
+										? script.metadata.slug
+										: script.metadata.kind === "operation" && script.metadata.providerSlug;
 								const providerId = providerSlug ? providerIdBySlug.get(providerSlug) : undefined;
 								if (providerSlug && !providerId) {
 									return yield* new DbError({

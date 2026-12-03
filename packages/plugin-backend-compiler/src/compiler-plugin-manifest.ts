@@ -19,15 +19,27 @@ export class PluginScriptCompileMismatch extends Schema.TaggedError<
 }) {}
 
 const PLUGIN_SANDBOX_ENTRY_SUFFIX = ".sandbox.ts";
+const PLUGIN_PROVIDER_ROOT = "backend/providers/";
 
 export const pluginSandboxEntryPaths = (files: SandboxTypeScriptSources["files"]) =>
 	Object.keys(files)
 		.filter((path) => path.endsWith(PLUGIN_SANDBOX_ENTRY_SUFFIX))
 		.sort();
 
+/** An operation in a provider's directory runs as that provider, whose slug its path spells. */
+const providerSlugForOperation = (output: CompiledPluginSandboxEntry) => {
+	const segments = output.entry.slice(PLUGIN_PROVIDER_ROOT.length).split("/");
+	return output.compiled.manifest.kind === "operation" &&
+		output.entry.startsWith(PLUGIN_PROVIDER_ROOT) &&
+		segments.length >= 2
+		? { providerSlug: segments.slice(0, -1).join(".") }
+		: {};
+};
+
 const derivedPluginScript = (output: CompiledPluginSandboxEntry) =>
 	Schema.decodeUnknownEffect(PluginScript)({
 		...output.compiled.manifest,
+		...providerSlugForOperation(output),
 		entry: output.entry,
 	}).pipe(
 		Effect.catch((error) =>

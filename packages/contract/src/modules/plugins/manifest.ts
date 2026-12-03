@@ -759,7 +759,11 @@ const providerOperationsDeclare = (
 };
 
 export const PluginScript = Schema.Union([
-	strictStruct({ ...PluginScriptFields, kind: Schema.Literal("operation") }),
+	strictStruct({
+		...PluginScriptFields,
+		kind: Schema.Literal("operation"),
+		providerSlug: Schema.optional(sandboxManifestSlug),
+	}),
 	strictStruct({ ...PluginScriptFields, kind: Schema.Literal("fold") }),
 	strictStruct({
 		...PluginScriptFields,
@@ -1649,7 +1653,13 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 	const providerScripts = manifest.scripts.filter((script) => script.kind === "provider");
 	if (
 		providerScripts.length !== manifest.providers.length ||
-		!providerScripts.every(({ slug }) => providerSlugs.has(slug))
+		!providerScripts.every(({ slug }) => providerSlugs.has(slug)) ||
+		manifest.scripts.some(
+			(script) =>
+				script.kind === "operation" &&
+				script.providerSlug !== undefined &&
+				!providerSlugs.has(script.providerSlug),
+		)
 	) {
 		return false;
 	}

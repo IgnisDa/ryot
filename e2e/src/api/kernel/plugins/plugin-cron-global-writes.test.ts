@@ -102,25 +102,6 @@ describe("plugin cron global writes", () => {
 							name: "E2E Test Trending refresh",
 						}),
 					},
-					scripts: [
-						{ ...providerSandboxScript(providerSource), entry: providerEntry },
-						{
-							capabilities: [],
-							kind: "operation",
-							slug: SCRIPT_SLUG,
-							entry: trendingEntry,
-							name: "E2E Test Trending",
-							requiredPluginConfigKeys: [],
-						},
-						{
-							kind: "workflow",
-							capabilities: [],
-							slug: WORKFLOW_SLUG,
-							entry: workflowEntry,
-							requiredPluginConfigKeys: [],
-							name: "E2E Test Trending refresh",
-						},
-					],
 					relationshipSchemas: [
 						{
 							slug: TRENDING_SCHEMA_SLUG,
@@ -137,6 +118,26 @@ describe("plugin cron global writes", () => {
 									},
 								},
 							},
+						},
+					],
+					scripts: [
+						{ ...providerSandboxScript(providerSource), entry: providerEntry },
+						{
+							capabilities: [],
+							kind: "operation",
+							slug: SCRIPT_SLUG,
+							entry: trendingEntry,
+							name: "E2E Test Trending",
+							providerSlug: PROVIDER_SLUG,
+							requiredPluginConfigKeys: [],
+						},
+						{
+							kind: "workflow",
+							capabilities: [],
+							slug: WORKFLOW_SLUG,
+							entry: workflowEntry,
+							requiredPluginConfigKeys: [],
+							name: "E2E Test Trending refresh",
 						},
 					],
 				});

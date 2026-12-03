@@ -214,6 +214,7 @@ describe("sandbox RyotQL reads", () => {
 						{ ...providerSandboxScript(providerSource), entry: providerEntry },
 						{
 							entry,
+							providerSlug,
 							slug: scriptSlug,
 							kind: "operation",
 							name: "RyotQL system probe",

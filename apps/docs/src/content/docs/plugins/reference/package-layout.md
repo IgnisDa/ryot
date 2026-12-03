@@ -173,6 +173,11 @@ A provider declares `assetInputs` exactly when it has `assets` and `translationI
 it has `translate`; only a provider with `related` may declare `relatedInputs`, and only one with
 `search` may declare `searchOptionsSchema`.
 
+An operation in a provider's directory, such as
+`backend/providers/movie/tmdb/trending.sandbox.ts`, runs as the provider its path spells
+(`movie.tmdb`). It shares that provider's cache namespace and, in a system plugin, may upsert global
+entities.
+
 Search results return `details.nextPage` independently of an optional `details.totalItems`. Omit the
 total when the source does not provide it; a continuation does not prove an exact catalog count.
 

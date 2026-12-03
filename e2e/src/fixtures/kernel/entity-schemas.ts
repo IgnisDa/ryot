@@ -74,8 +74,8 @@ export const listEntitySchemas = (
 			listAdminSandboxScripts(undefined, client.target),
 		]);
 		const providers = new Map(
-			scripts.flatMap(({ id, name, slug, providerId }) =>
-				providerId
+			scripts.flatMap(({ id, name, slug, metadata, providerId }) =>
+				providerId && metadata.kind === "provider"
 					? [[providerId, { name, providerId, scriptId: id, providerSlug: slug }] as const]
 					: [],
 			),

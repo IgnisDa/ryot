@@ -62,8 +62,8 @@ See [Script writes](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src
 
 - Prefer bounded batch host calls. Do not hide N+1 bridge traffic behind concurrency: each execution
   has a host-call budget and at most four calls may be in flight.
-- A provider's operations share one cache namespace by provider ID. Other scripts use their own
-  script. Both are isolated by executing user, not plugin owner.
+- A provider's operations, and operations in its directory, share one cache namespace by provider
+  ID. Other scripts use their own script. Both are isolated by executing user, not plugin owner.
 
 Exact host-function, filesystem and cache limits (key, TTL and restart semantics) are in the
 [sandbox runtime reference](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src/modules/scripts/README.md).

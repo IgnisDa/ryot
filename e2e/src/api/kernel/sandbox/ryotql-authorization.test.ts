@@ -577,6 +577,7 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 						...probes.map(
 							(probe) =>
 								({
+									providerSlug,
 									slug: probe.slug,
 									name: probe.name,
 									kind: "operation",
