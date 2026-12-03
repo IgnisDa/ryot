@@ -17,8 +17,8 @@ const encodeLane = (lane: typeof laneSchema.Type) =>
 	Schema.encodeEffect(Schema.fromJsonString(laneSchema))(lane).pipe(Effect.orDie);
 
 type Waiter = {
+	readonly queuedAt: number;
 	readonly lease: LeaseState;
-	readonly waitingAt: number;
 	readonly granted: Deferred.Deferred<void, SandboxRunError>;
 };
 
@@ -64,6 +64,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 			const lanes = new Map<string, number>();
 			const state = { runs: 0, background: 0, reservations: 0, bytes: plan.residentBytes };
 			let pressure = Deferred.makeUnsafe<void>();
+			let backgroundAdmittedAt = Number.NEGATIVE_INFINITY;
 			const fits = (amount: number) => state.bytes + amount <= capacity;
 			const startupBytes = (instance: string) =>
 				isResidentInstance(instance) || (instances.get(instance)?.bytes ?? 0) > 0
@@ -86,17 +87,19 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 				state.reservations++;
 				if (lease.lane === "background") {
 					state.background++;
+					backgroundAdmittedAt = clock.currentTimeMillisUnsafe();
 				}
 				state.bytes += amount;
 				lease.bytes = amount;
 				lease.startupBytes = startup;
 				return true;
 			};
+			// Background work precedes interactive waiters once none was admitted while its oldest waiter waited.
 			const overdue = () => {
 				const waiter = queues.background[0];
 				return waiter !== undefined &&
 					state.background < backgroundLimit &&
-					clock.currentTimeMillisUnsafe() - waiter.waitingAt >=
+					clock.currentTimeMillisUnsafe() - Math.max(waiter.queuedAt, backgroundAdmittedAt) >=
 						SANDBOX_LIMITS.admission.backgroundOverdueMs
 					? waiter
 					: undefined;
@@ -281,7 +284,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 						}
 						const waiter: Waiter = {
 							lease,
-							waitingAt,
+							queuedAt: clock.currentTimeMillisUnsafe(),
 							granted: Deferred.makeUnsafe<void, SandboxRunError>(),
 						};
 						queues[lane].push(waiter);

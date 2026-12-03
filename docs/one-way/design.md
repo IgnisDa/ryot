@@ -69,10 +69,11 @@ const planSlots: (input: { budgetBytes: number; visibleMemoryBytes: number }) =>
 
 **Admission.** `SandboxSidecarAdmission.reserveRun(lane)` stays the only gate. It keeps two FIFO
 queues: an interactive waiter is served before any background waiter until the oldest background
-waiter has waited 30 s, which then takes the next free slot ahead of interactive waiters (approved
-decision 8), and at most `backgroundLimit` slots hold background runs. Lane mode, shared mode, the per-lane pools, the
-job-queue background halving in `scripts/executions/queues.ts` and the `fold` kind's own limit are
-deleted. The sidecar keeps CPU slots and thread priority, which order CPU, not admission.
+waiter has waited 30 s with no background run admitted meanwhile, which then takes the next free slot
+ahead of interactive waiters (approved decision 8), and at most `backgroundLimit` slots hold
+background runs. Lane mode, shared mode, the per-lane pools, the job-queue background halving in
+`scripts/executions/queues.ts` and the `fold` kind's own limit are deleted. The sidecar keeps CPU
+slots and thread priority, which order CPU, not admission.
 
 **Derived values.** Job kinds whose handlers reserve a sandbox run get `concurrency: slots`; admission,
 not the kind, decides who runs. The database pool size becomes `fixed + slots × perRun`, with both

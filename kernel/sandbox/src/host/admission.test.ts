@@ -350,13 +350,14 @@ it.effect(
 );
 
 it.effect(
-	"serves a background waiter ahead of interactive waiters once it has waited 30 seconds",
+	"serves a background waiter ahead of interactive waiters once background has waited 30 seconds",
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
 				const admission = yield* makeSandboxAdmission(1100);
 				const holder = yield* admitted(admission, "system/core", "interactive");
 				const background = yield* admitted(admission, "user/core", "background");
+				const next = yield* admitted(admission, "user/core", "background");
 				yield* TestClock.adjust("29 seconds");
 				const early = yield* admitted(admission, "system/core", "interactive");
 				yield* holder.release;
@@ -368,9 +369,22 @@ it.effect(
 				yield* early.release;
 				expect(yield* background.done).toBe(true);
 				expect(yield* late.done).toBe(false);
+
+				const later = yield* admitted(admission, "system/core", "interactive");
 				yield* background.release;
 				expect(yield* late.done).toBe(true);
+				yield* TestClock.adjust("29 seconds");
 				yield* late.release;
+				expect(yield* later.done).toBe(true);
+				expect(yield* next.done).toBe(false);
+
+				yield* TestClock.adjust("1 second");
+				const last = yield* admitted(admission, "system/core", "interactive");
+				yield* later.release;
+				expect(yield* next.done).toBe(true);
+				expect(yield* last.done).toBe(false);
+				yield* next.release;
+				yield* last.release;
 				expect(admission.snapshot()).toMatchObject(idleSnapshot);
 			}),
 		),

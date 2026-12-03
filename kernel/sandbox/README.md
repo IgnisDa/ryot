@@ -38,8 +38,9 @@ Capacity is counted in slots. `planSlots` in `memory-plan.ts` plans them once, a
 `SandboxSidecarAdmission.reserveRun` is the only admission gate and the only place priority is
 decided. It takes a slot when one is free; otherwise the run waits in its lane's FIFO queue. An
 interactive waiter is served before any background waiter until the oldest background waiter has
-waited 30 seconds; from then on it takes the next free slot, ahead of interactive waiters, so
-continuous interactive load cannot starve background work. At most `max(1, slots - 1)` slots hold
+waited 30 seconds with no background run admitted meanwhile; it then takes the next free slot, ahead
+of interactive waiters. Under continuous interactive load background work so gets a slot at least
+every 30 seconds, and interactive work still runs in between. At most `max(1, slots - 1)` slots hold
 background runs, overdue or not, so with two or more slots background work never takes the last free
 slot. With one slot an action can still wait for a running background run. The job queue adds no
 priority of its own, and the sidecar only orders CPU.
