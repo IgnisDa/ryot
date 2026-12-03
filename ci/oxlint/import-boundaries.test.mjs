@@ -26,7 +26,24 @@ const fixtures = {
 	],
 	"plugins/media/shared/allowed.test.ts": ["@ryot-app/plugin-backend-sdk/core"],
 	"kernel/sandbox/src/host/allowed.ts": ["@ryot-app/plugin-backend-sdk/core", "../protocol/wire"],
-	"plugins/media/shared/restricted.ts": ["@ryot-app/plugin-backend-sdk/core", "../manifest/plugin"],
+	"plugins/media/shared/restricted.ts": [
+		"@ryot-app/plugin-backend-sdk/core",
+		"../manifest/plugin",
+		"@ryot-app/ryotql",
+		"effect",
+	],
+	"plugins/media/backend/allowed.ts": [
+		"@ryot-app/plugin-kit/ryotql",
+		"@ryot-app/plugin-kit/effect",
+		"@ryot-app/plugin-backend-sdk/core",
+	],
+	"plugins/media/backend/allowed.test.ts": ["@ryot-app/contract/schema/brands"],
+	"plugins/media/backend/restricted.ts": [
+		"@ryot-app/contract/schema/brands",
+		"@ryot-app/ryotql-recipes/saved-views",
+		"effect",
+	],
+	"plugins/media/client/restricted.ts": ["@ryot-app/contract", "@ryot-app/ryotql/authoring"],
 	"plugins/media/manifest/allowed.test.ts": [
 		"@ryot-app/kernel-backend/modules/scripts/plugin-load.test-support",
 	],
@@ -37,6 +54,8 @@ const fixtures = {
 	"plugins/media/manifest/restricted.ts": [
 		"@ryot-app/kernel-backend/modules/scripts/plugin-load.test-support",
 		"../backend/scripts/search",
+		"@ryot-app/contract/modules/plugins/manifest",
+		"@ryot-app/ryotql-recipes/entity-browser-sources",
 	],
 	"kernel/backend/src/modules/integrations/allowed.ts": [
 		"#modules/imports/integration-ingestion",
