@@ -5,14 +5,16 @@ import { strictStruct } from "@ryot-app/plugin-kit/schema";
 
 import {
 	API_BASE_URL,
-	INDEX_LIMIT,
 	integerValue,
 	intersectEntries,
+	loadIndexEntries,
 	loadJson,
+	loadResource,
 	namedValue,
 	type PokeApiEntry,
 	PokeApiError,
 	type PokeApiHost,
+	searchPage,
 	stringValue,
 	titleCase,
 	toEntries,
@@ -23,11 +25,6 @@ const searchOptionsSchema = strictStruct({
 	damageClass: Schema.optional(Schema.String),
 	typeNames: Schema.optional(Schema.Array(Schema.String)),
 });
-
-const loadIndexEntries = (host: PokeApiHost) =>
-	loadJson(host, `${API_BASE_URL}/move?limit=${INDEX_LIMIT}&offset=0`).pipe(
-		Effect.map((payload) => toEntries(asRecord(payload)?.["results"])),
-	);
 
 const loadMovesAt = (host: PokeApiHost, path: string) =>
 	loadJson(host, `${API_BASE_URL}/${path}`).pipe(
@@ -45,16 +42,7 @@ const unionEntries = (groups: ReadonlyArray<ReadonlyArray<PokeApiEntry>>) => {
 };
 
 const loadMove = (host: PokeApiHost, externalId: string) =>
-	loadJson(host, `${API_BASE_URL}/move/${encodeURIComponent(externalId)}`).pipe(
-		Effect.flatMap((payload) => {
-			const move = asRecord(payload);
-			return move
-				? Effect.succeed(move)
-				: Effect.fail(
-						new PokeApiError({ message: `PokeAPI returned no move for '${externalId}'` }),
-					);
-		}),
-	);
+	loadResource(host, "move", "move", externalId);
 
 const englishEffect = (move: Record<string, unknown>) =>
 	asArray(move["effect_entries"])
@@ -116,23 +104,8 @@ export const search = defineProviderOperation("search", (input, host) =>
 			...(yield* Effect.forEach(paths, (path) => loadMovesAt(host, path), { concurrency: 2 })),
 		];
 		const candidates =
-			filtered.length === 0 ? yield* loadIndexEntries(host) : intersectEntries(filtered);
-		const query = input.query.trim().toLowerCase();
-		const matches = candidates
-			.filter((entry) => query.length === 0 || entry.name.includes(query))
-			.sort((left, right) => left.id - right.id);
-		const offset = (input.page - 1) * input.pageSize;
-		const pageEntries = matches.slice(offset, offset + input.pageSize);
-		const items = yield* Effect.forEach(pageEntries, (entry) => toSearchItem(host, entry), {
-			concurrency: 5,
-		});
-		return {
-			items,
-			details: {
-				totalItems: matches.length,
-				nextPage: offset + pageEntries.length < matches.length ? input.page + 1 : null,
-			},
-		};
+			filtered.length === 0 ? yield* loadIndexEntries(host, "move") : intersectEntries(filtered);
+		return yield* searchPage(input, candidates, (entry) => toSearchItem(host, entry));
 	}),
 );
 

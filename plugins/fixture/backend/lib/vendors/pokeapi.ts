@@ -1,8 +1,9 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import type { ProviderSearchInput } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
-export const INDEX_LIMIT = 10_000;
+const INDEX_LIMIT = 10_000;
 export const API_BASE_URL = "https://pokeapi.co/api/v2";
 
 export type PokeApiHost = Pick<ScriptHost, "httpCall">;
@@ -68,3 +69,50 @@ export const intersectEntries = (groups: ReadonlyArray<ReadonlyArray<PokeApiEntr
 		return accumulator.filter((entry) => ids.has(entry.id));
 	}, first);
 };
+
+/** Every entry of a PokeAPI `resource` index. */
+export const loadIndexEntries = (host: PokeApiHost, resource: "move" | "pokemon") =>
+	loadJson(host, `${API_BASE_URL}/${resource}?limit=${INDEX_LIMIT}&offset=0`).pipe(
+		Effect.map((payload) => toEntries(asRecord(payload)?.["results"])),
+	);
+
+/** One PokeAPI `resource` record; `label` names it when PokeAPI returns none. */
+export const loadResource = (
+	host: PokeApiHost,
+	resource: "move" | "pokemon",
+	label: string,
+	externalId: string,
+) =>
+	loadJson(host, `${API_BASE_URL}/${resource}/${encodeURIComponent(externalId)}`).pipe(
+		Effect.flatMap((payload) => {
+			const record = asRecord(payload);
+			return record
+				? Effect.succeed(record)
+				: Effect.fail(
+						new PokeApiError({ message: `PokeAPI returned no ${label} for '${externalId}'` }),
+					);
+		}),
+	);
+
+/** The search page of `candidates` whose names contain the query, in ID order, read by `toItem`. */
+export const searchPage = <Item, Failure, Requirements>(
+	input: ProviderSearchInput,
+	candidates: ReadonlyArray<PokeApiEntry>,
+	toItem: (entry: PokeApiEntry) => Effect.Effect<Item, Failure, Requirements>,
+) =>
+	Effect.gen(function* () {
+		const query = input.query.trim().toLowerCase();
+		const matches = candidates
+			.filter((entry) => query.length === 0 || entry.name.includes(query))
+			.sort((left, right) => left.id - right.id);
+		const offset = (input.page - 1) * input.pageSize;
+		const pageEntries = matches.slice(offset, offset + input.pageSize);
+		const items = yield* Effect.forEach(pageEntries, toItem, { concurrency: 5 });
+		return {
+			items,
+			details: {
+				totalItems: matches.length,
+				nextPage: offset + pageEntries.length < matches.length ? input.page + 1 : null,
+			},
+		};
+	});

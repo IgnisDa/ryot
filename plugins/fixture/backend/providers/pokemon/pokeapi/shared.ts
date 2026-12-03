@@ -5,13 +5,15 @@ import { strictStruct } from "@ryot-app/plugin-kit/schema";
 
 import {
 	API_BASE_URL,
-	INDEX_LIMIT,
 	integerValue,
 	intersectEntries,
+	loadIndexEntries,
 	loadJson,
+	loadResource,
 	type PokeApiEntry,
 	PokeApiError,
 	type PokeApiHost,
+	searchPage,
 	stringValue,
 	titleCase,
 	toEntries,
@@ -24,11 +26,6 @@ const searchOptionsSchema = strictStruct({
 	typeNames: Schema.optional(Schema.Array(Schema.String)),
 });
 
-const loadIndexEntries = (host: PokeApiHost) =>
-	loadJson(host, `${API_BASE_URL}/pokemon?limit=${INDEX_LIMIT}&offset=0`).pipe(
-		Effect.map((payload) => toEntries(asRecord(payload)?.["results"])),
-	);
-
 const loadTypeEntries = (host: PokeApiHost, typeName: string) =>
 	loadJson(host, `${API_BASE_URL}/type/${encodeURIComponent(typeName)}`).pipe(
 		Effect.map((payload) => {
@@ -38,16 +35,7 @@ const loadTypeEntries = (host: PokeApiHost, typeName: string) =>
 	);
 
 const loadPokemon = (host: PokeApiHost, externalId: string) =>
-	loadJson(host, `${API_BASE_URL}/pokemon/${encodeURIComponent(externalId)}`).pipe(
-		Effect.flatMap((payload) => {
-			const pokemon = asRecord(payload);
-			return pokemon
-				? Effect.succeed(pokemon)
-				: Effect.fail(
-						new PokeApiError({ message: `PokeAPI returned no Pokémon for '${externalId}'` }),
-					);
-		}),
-	);
+	loadResource(host, "pokemon", "Pokémon", externalId);
 
 const namesFrom = (value: unknown, key: string) =>
 	asArray(value).flatMap((item) => {
@@ -84,31 +72,19 @@ export const search = defineProviderOperation("search", (input, host) =>
 		const typeNames = options.typeNames ?? [];
 		const candidates =
 			typeNames.length === 0
-				? yield* loadIndexEntries(host)
+				? yield* loadIndexEntries(host, "pokemon")
 				: intersectEntries(
 						yield* Effect.forEach(typeNames, (typeName) => loadTypeEntries(host, typeName), {
 							concurrency: 3,
 						}),
 					);
-		const query = input.query.trim().toLowerCase();
-		const matches = candidates
-			.filter(
+		return yield* searchPage(
+			input,
+			candidates.filter(
 				(entry) => options.includeAlternateForms === true || entry.id < ALTERNATE_FORM_ID_START,
-			)
-			.filter((entry) => query.length === 0 || entry.name.includes(query))
-			.sort((left, right) => left.id - right.id);
-		const offset = (input.page - 1) * input.pageSize;
-		const pageEntries = matches.slice(offset, offset + input.pageSize);
-		const items = yield* Effect.forEach(pageEntries, (entry) => toSearchItem(host, entry), {
-			concurrency: 5,
-		});
-		return {
-			items,
-			details: {
-				totalItems: matches.length,
-				nextPage: offset + pageEntries.length < matches.length ? input.page + 1 : null,
-			},
-		};
+			),
+			(entry) => toSearchItem(host, entry),
+		);
 	}),
 );
 
