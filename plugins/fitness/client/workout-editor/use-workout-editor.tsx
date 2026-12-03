@@ -1,4 +1,9 @@
-import { isChangesConflict, type RyotClient, RyotClientError,type RyotSchedule } from "@ryot-app/plugin-client-sdk";
+import {
+	isChangesConflict,
+	type RyotClient,
+	RyotClientError,
+	type RyotSchedule,
+} from "@ryot-app/plugin-client-sdk";
 import {
 	type PluginNavigationTarget,
 	usePluginScreenSurface,

@@ -170,10 +170,9 @@ const integrations =
 
 ## Ingestion setup
 
-Ingestion setup loads `importSourcesRecipe({ limit })` and `integrationProvidersRecipe({ limit })`
-from `@ryot-app/ryotql-recipes`. With the selected catalog item, call
-`evaluateImportSourceReadiness(item, settings)` or
-`evaluateIntegrationProviderReadiness(item, settings, integrationId?)`.
+The kernel's ingestion setup loads the import-source and integration-provider catalogs and
+evaluates the selected item's readiness against the user's settings (and, for an integration
+provider, its integration).
 
 - The structured `readiness` contains `ready`, the selected `plan` and `blockReasons`.
 - Installation metadata scopes configuration to the exact system or private plugin.
@@ -195,7 +194,7 @@ header always creates a run.
 
 ## Run reports
 
-Run reports use `@ryot-app/contract/modules/imports/ingestion`.
+Run reports follow the kernel's ingestion report schema.
 
 - Each activity has its own ID, real unit, completed count, optional exact total, last advancement
   and wait.

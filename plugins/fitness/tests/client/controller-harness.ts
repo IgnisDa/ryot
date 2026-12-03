@@ -1,5 +1,9 @@
 import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { type ManagedAssetLocator, RyotClientError,type RyotSchedule } from "@ryot-app/plugin-client-sdk";
+import {
+	type ManagedAssetLocator,
+	RyotClientError,
+	type RyotSchedule,
+} from "@ryot-app/plugin-client-sdk";
 import type {
 	PluginDeviceRequest,
 	PluginDeviceResult,
