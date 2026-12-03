@@ -19,7 +19,7 @@ export type MyAnimeListHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | 
 
 const MAL_API_BASE_URL = "https://api.myanimelist.net/v2";
 
-export const getMalClientId = (host: MyAnimeListHost) =>
+const getMalClientId = (host: MyAnimeListHost) =>
 	host.getPluginConfig({ required: ["malClientId"] }).pipe(
 		Effect.mapBoth({
 			onSuccess: ({ malClientId }) => malClientId,
@@ -37,7 +37,7 @@ export const getMalClientId = (host: MyAnimeListHost) =>
 		}),
 	);
 
-export const malGet = (
+const malGet = (
 	host: MyAnimeListHost,
 	clientId: string,
 	path: string,
@@ -70,7 +70,7 @@ export const parsePublishDate = (startDate: unknown) => {
 	return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 };
 
-export const parseIsNsfw = (nsfw: unknown) => {
+const parseIsNsfw = (nsfw: unknown) => {
 	const value = stringValue(nsfw);
 	return value === null ? null : value.toLowerCase() !== "white";
 };
@@ -115,7 +115,7 @@ export const collectGenres = Effect.fnUntraced(function* (genres: unknown) {
 	return [...genreSet];
 });
 
-export const collectSuggestionItems = (entries: unknown, providerSlug: string) => {
+const collectSuggestionItems = (entries: unknown, providerSlug: string) => {
 	if (!Array.isArray(entries)) {
 		return [];
 	}
@@ -191,10 +191,6 @@ export const searchMal = (
 		}),
 	);
 
-/**
- * Details of MyAnimeList media read with `fields`: the fields anime and manga share, after the
- * properties `properties` reads for its kind.
- */
 export const malMediaDetails = <Properties>(
 	host: MyAnimeListHost,
 	input: ProviderDetailsInput,

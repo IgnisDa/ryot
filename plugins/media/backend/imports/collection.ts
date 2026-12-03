@@ -69,7 +69,6 @@ export const compareMediaRecords = (left: MediaSourceRecord, right: MediaSourceR
 };
 export const serializeMediaRecords = importRecordSerializer(MediaSourceRecord);
 
-/** Writes `records`, sorted, as the step's `records.jsonl` capture. */
 export const writeSortedRecords = Effect.fnUntraced(function* (records: MediaSourceRecord[]) {
 	return yield* writeImportCapture([
 		{
@@ -79,10 +78,6 @@ export const writeSortedRecords = Effect.fnUntraced(function* (records: MediaSou
 	]);
 });
 
-/**
- * Reads up to 100 captured `records` from `offset` until they fill a window; `map` rewrites each
- * record or drops it with `null`.
- */
 export const readRecordWindow = Effect.fnUntraced(function* <Type, Encoded, Failure, Requirements>(
 	schema: Schema.Codec<Type, Encoded>,
 	start: { readonly offset: number; readonly itemIndex: number },

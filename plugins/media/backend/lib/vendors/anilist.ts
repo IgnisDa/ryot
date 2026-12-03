@@ -78,7 +78,7 @@ export const normalizeAnilistTitleLanguage = (language: unknown): null | Anilist
 		: null;
 };
 
-export const bcp47ToAnilistMode = (language: string): null | AnilistTitleLanguage => {
+const bcp47ToAnilistMode = (language: string): null | AnilistTitleLanguage => {
 	const locale = new Intl.Locale(language);
 	if (locale.language === "en" && locale.maximize().script === "Latn") {
 		return "english";
@@ -92,7 +92,7 @@ export const bcp47ToAnilistMode = (language: string): null | AnilistTitleLanguag
 	return null;
 };
 
-export const pickAnilistTitle = (title: unknown, language: unknown) => {
+const pickAnilistTitle = (title: unknown, language: unknown) => {
 	const record = asRecord(title);
 	const normalizedLanguage = normalizeAnilistTitleLanguage(language);
 	const requested = normalizedLanguage && record ? stringValue(record[normalizedLanguage]) : null;
@@ -212,7 +212,7 @@ export const collectGenres = (genres: unknown) => {
 	return [...genreSet];
 };
 
-export const requireAnilistMedia = (data: null | UnknownRecord, type: AnilistMediaType) => {
+const requireAnilistMedia = (data: null | UnknownRecord, type: AnilistMediaType) => {
 	const media = asRecord(data?.["Media"]);
 	if (!media) {
 		throw new Error("Anilist returned no media data");
@@ -296,7 +296,6 @@ export const searchAnilistMedia = (
 		}),
 	);
 
-/** Searches an AniList page of `field` with `query`; `item` reads each entry into search items. */
 export const searchAnilistPage = <Item>(
 	host: AnilistHost,
 	input: ProviderSearchInput,
@@ -356,10 +355,6 @@ export const translateAnilistMedia = (
 	);
 };
 
-/**
- * Details of AniList media read with `query`: the fields anime and manga share, after the related
- * groups and properties `extend` reads for its kind.
- */
 export const anilistMediaDetails = <Group, Properties, Failure>(
 	host: AnilistHost,
 	input: ProviderDetailsInput,

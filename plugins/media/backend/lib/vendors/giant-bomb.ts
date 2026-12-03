@@ -134,7 +134,6 @@ export const readResults = (payload: null | UnknownRecord) => {
 	return asArray(payload?.["results"]);
 };
 
-/** Searches Giant Bomb `resources`; `item` reads each result into search items. */
 export const searchGiantBomb = <Item>(
 	host: GiantBombHost,
 	input: ProviderSearchInput,
@@ -159,7 +158,6 @@ export const searchGiantBomb = <Item>(
 		}),
 	);
 
-/** A search item of a result's GUID, name, image and `year`; none without a GUID or name. */
 export const giantBombSearchItem = (record: null | UnknownRecord, year: null | number) => {
 	const externalId = stringValue(record?.["guid"]);
 	const name = stringValue(record?.["name"]);

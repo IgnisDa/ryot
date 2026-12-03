@@ -509,7 +509,6 @@ export const tmdbSearchDetails = (page: number, data: UnknownRecord, resultCount
 	nextPage: page < (numberValue(data["total_pages"]) ?? 1) ? page + 1 : null,
 });
 
-/** Searches TMDB titles at `path`, reading each result's title and release date from `keys`. */
 export const searchTmdbTitles = (
 	host: TmdbHost & Pick<ScriptHost, "getUserSettings">,
 	input: ProviderSearchInput,
@@ -553,7 +552,6 @@ export const searchTmdbTitles = (
 		return { items, details: tmdbSearchDetails(input.page, data, results.length) };
 	});
 
-/** The TMDB ID of the first `results` entry TMDB finds for an IMDb ID; `kind` names it in failures. */
 export const resolveTmdbImdbId = (
 	host: TmdbHost,
 	input: ProviderResolveInput,

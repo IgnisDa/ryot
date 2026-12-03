@@ -77,7 +77,7 @@ export const resolveEntityProviderSlug = (
 		? executeRyotqlRecipe(host.executeRyotql, providerSlugRecipe, { providerId: entity.providerId })
 		: Effect.succeed(null);
 
-export const collectionSyncMatches = (integration: IntegrationRecord, collectionId: string) => {
+const collectionSyncMatches = (integration: IntegrationRecord, collectionId: string) => {
 	const specifics = asRecord(integration.providerSpecifics);
 	const ids =
 		specifics && Array.isArray(specifics["syncCollectionIds"])
@@ -129,10 +129,6 @@ const pushToArr = (
 		);
 };
 
-/**
- * Adds the entity a kernel collection event added to every active `target` integration that syncs
- * that collection, when the entity comes from the integration's provider.
- */
 export const pushCollectionEntityToArr = (
 	host: IntegrationPushHost,
 	automation: AutomationContext,

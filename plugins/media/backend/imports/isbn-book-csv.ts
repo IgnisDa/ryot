@@ -19,7 +19,6 @@ import {
 } from "./helpers";
 import type { MediaImportAdapterFailure } from "./schemas";
 
-/** How a book-tracking export names its columns and reads one row. */
 export type IsbnBookCsvSource = {
 	readonly label: string;
 	readonly invalidIsbnMessage: string;
@@ -37,7 +36,6 @@ type CsvRow = Readonly<Record<string, string>>;
 
 type IsbnFailure = Omit<MediaImportAdapterFailure, "itemIndex" | "sourceLabel">;
 
-/** Adapts a book-tracking CSV export whose rows identify books by ISBN. */
 export const adaptIsbnBookCsv = (
 	source: IsbnBookCsvSource,
 	csvText: string,

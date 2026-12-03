@@ -52,7 +52,6 @@ export const hardcoverGql = (
 		headers: { Authorization: apiKey, "Content-Type": "application/json" },
 	});
 
-/** Searches Hardcover documents of `queryType`; `item` reads each hit's document into results. */
 export const searchHardcover = <Item>(
 	host: HardcoverHost,
 	input: ProviderSearchInput,

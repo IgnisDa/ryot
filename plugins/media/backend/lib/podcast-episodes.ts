@@ -13,10 +13,6 @@ export type PodcastEpisode = {
 	thumbnail: null | string;
 };
 
-/**
- * Podcast details with `episodes` as its episode children, counting them when the source gave no
- * `totalEpisodes`. Episode descriptions resolve links against `descriptionBaseUrl`.
- */
 export const podcastWithEpisodes = <Root extends { readonly properties: object }>(
 	root: Root,
 	totalEpisodes: null | number,

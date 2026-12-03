@@ -620,16 +620,10 @@ export const importSortedRunSchema = Schema.Struct({ pages: count, prefix: Schem
 export type ImportSortedRun = typeof importSortedRunSchema.Type;
 
 /** A merge of two sorted runs into `prefix`, from the first page of each. */
-export type SortedRunMerge = {
-	readonly page: 0;
-	readonly leftPage: 0;
-	readonly rightPage: 0;
-	readonly leftOffset: 0;
-	readonly prefix: string;
-	readonly rightOffset: 0;
-	readonly left: ImportSortedRun;
-	readonly right: ImportSortedRun;
-};
+export type SortedRunMerge = Pick<
+	SortedRunMergeInput,
+	"left" | "page" | "right" | "prefix" | "leftPage" | "rightPage" | "leftOffset" | "rightOffset"
+>;
 
 const sortedRunMerge = (
 	left: ImportSortedRun,

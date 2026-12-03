@@ -70,13 +70,11 @@ export const intersectEntries = (groups: ReadonlyArray<ReadonlyArray<PokeApiEntr
 	}, first);
 };
 
-/** Every entry of a PokeAPI `resource` index. */
 export const loadIndexEntries = (host: PokeApiHost, resource: "move" | "pokemon") =>
 	loadJson(host, `${API_BASE_URL}/${resource}?limit=${INDEX_LIMIT}&offset=0`).pipe(
 		Effect.map((payload) => toEntries(asRecord(payload)?.["results"])),
 	);
 
-/** One PokeAPI `resource` record; `label` names it when PokeAPI returns none. */
 export const loadResource = (
 	host: PokeApiHost,
 	resource: "move" | "pokemon",
@@ -94,7 +92,6 @@ export const loadResource = (
 		}),
 	);
 
-/** The search page of `candidates` whose names contain the query, in ID order, read by `toItem`. */
 export const searchPage = <Item, Failure, Requirements>(
 	input: ProviderSearchInput,
 	candidates: ReadonlyArray<PokeApiEntry>,
