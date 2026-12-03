@@ -72,7 +72,7 @@ const PendingWriteJson = Schema.fromJsonString(PendingWrite);
 export const agentExecutionId = (userId: UserId, key: string) =>
 	`agent-${sha256Hex(stableStringify([userId, key]))}`;
 
-export const pendingWriteKey = (executionId: string) => `agent-write/${executionId}`;
+const pendingWriteKey = (executionId: string) => `agent-write/${executionId}`;
 
 /** The error a declined write's deferred completes with; any other error refuses the write with it. */
 export const declinedWrite = "declined";
@@ -344,7 +344,7 @@ export const agentExecutionResult = Effect.fnUntraced(function* (
 	);
 });
 
-export type PreparedAgentExecution =
+type PreparedAgentExecution =
 	| { readonly _tag: "completed"; readonly result: AgentToolResult }
 	| {
 			readonly _tag: "start";

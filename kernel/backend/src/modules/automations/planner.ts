@@ -284,7 +284,6 @@ export const LifecyclePlannerLive = Layer.effect(
 				Effect.provideService(DatabaseSession, session),
 				Effect.provideService(ScriptRunRepository, scriptRuns),
 			);
-			// Each run's job commits with the source write, so no after-commit dispatch is needed.
 			for (const userId of new Set(
 				recorded.flatMap(({ executionUserId }) => executionUserId ?? []),
 			)) {

@@ -20,19 +20,19 @@ export const DataRecordTimestamp = Schema.String.pipe(
 	),
 );
 
-export const entityDataFields = {
+const entityDataFields = {
 	name: Schema.String,
 	properties: DataRecordProperties,
 	entitySchema: EntitySchemaReference,
 };
 
-export const relationshipDataFields = {
+const relationshipDataFields = {
 	properties: DataRecordProperties,
 	relationshipSchema: RelationshipSchemaReference,
 	identityKey: Schema.optionalKey(RelationshipKey),
 };
 
-export const eventDataFields = {
+const eventDataFields = {
 	eventSchemaSlug: Schema.String,
 	occurredAt: DataRecordTimestamp,
 	properties: DataRecordProperties,

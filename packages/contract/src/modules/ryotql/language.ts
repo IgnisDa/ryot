@@ -101,21 +101,6 @@ export type JsonArrayFirstExpressionOf<D extends LanguageDialect> = {
 	readonly where?: undefined | PredicateOf<D>;
 };
 
-/**
- * What an authored tree widens: its tables, the operands parameters may supply, ordering choices,
- * and the expressions and predicates resolved away before execution.
- */
-export interface LanguageDialect {
-	readonly table: unknown;
-	readonly amount: unknown;
-	readonly bucket: unknown;
-	readonly timeZone: unknown;
-	readonly inValues: unknown;
-	readonly ordering: unknown;
-	readonly predicate: unknown;
-	readonly expression: unknown;
-}
-
 export type AggregationSpecOf<D extends LanguageDialect> =
 	| { readonly function: "count" }
 	| { readonly function: "countDistinct"; readonly expr: ScalarExpressionOf<D> }
@@ -256,6 +241,21 @@ export type ScalarExpressionOf<D extends LanguageDialect> =
 	  };
 
 type ComparisonOperator = "eq" | "gt" | "lt" | "gte" | "lte" | "neq";
+
+/**
+ * What an authored tree widens: its tables, the operands parameters may supply, ordering choices,
+ * and the expressions and predicates resolved away before execution.
+ */
+interface LanguageDialect {
+	readonly table: unknown;
+	readonly amount: unknown;
+	readonly bucket: unknown;
+	readonly timeZone: unknown;
+	readonly inValues: unknown;
+	readonly ordering: unknown;
+	readonly predicate: unknown;
+	readonly expression: unknown;
+}
 
 /**
  * The codecs of one dialect's tree. Recursive codecs come in suspended, since each dialect annotates

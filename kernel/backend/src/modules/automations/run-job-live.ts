@@ -73,13 +73,13 @@ export type PreparedAutomationAttempt = PreparedAutomationRun & {
 };
 
 /** The changes a succeeded after hook returned, committed with its run's outcome. */
-export type AutomationRunChanges = {
+type AutomationRunChanges = {
 	readonly changes: ChangeSet;
 	readonly prepared: PreparedAutomationAttempt;
 };
 
 /** A run's settled outcome, recorded once; the row is its receipt. */
-export type AutomationRunSettlement = {
+type AutomationRunSettlement = {
 	readonly runId: AutomationRunId;
 	readonly outcome: ScriptRunOutcome;
 	readonly status: "failed" | "succeeded";

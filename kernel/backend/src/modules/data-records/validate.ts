@@ -132,10 +132,10 @@ export const validateRecords = (document: DataJsonDocument, definitions: Definit
 			dependents.set(dependency, dependencyDependents);
 		}
 	}
-	const queues = {
-		event: [] as Array<string>,
-		entity: [] as Array<string>,
-		relationship: [] as Array<string>,
+	const queues: Record<"event" | "entity" | "relationship", Array<string>> = {
+		event: [],
+		entity: [],
+		relationship: [],
 	};
 	const enqueue = (key: string) => {
 		const entry = validRecords.get(key);

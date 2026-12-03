@@ -601,16 +601,16 @@ export const AutomationRun = Schema.Union([AutomationPluginAfterRun, kernelRun])
 );
 export type AutomationRun = typeof AutomationRun.Type;
 
-export const ScriptRunKind = Schema.Literals(["after-hook", "workflow", "assistant"]);
-export type ScriptRunKind = typeof ScriptRunKind.Type;
+const ScriptRunKind = Schema.Literals(["after-hook", "workflow", "assistant"]);
+type ScriptRunKind = typeof ScriptRunKind.Type;
 export const ScriptRunLog = strictStruct({
 	message: Schema.String,
 	attributes: Schema.optional(properties),
 	level: Schema.Literals(["debug", "info", "warning", "error"]),
 });
 export type ScriptRunLog = typeof ScriptRunLog.Type;
-export const ScriptRunError = strictStruct({ code: nonEmpty, message: Schema.String });
-export type ScriptRunError = typeof ScriptRunError.Type;
+const ScriptRunError = strictStruct({ code: nonEmpty, message: Schema.String });
+type ScriptRunError = typeof ScriptRunError.Type;
 /** One background script run's history: its pins, status, timing and bounded outcome. */
 export const ScriptRun = strictStruct({
 	id: Schema.String,

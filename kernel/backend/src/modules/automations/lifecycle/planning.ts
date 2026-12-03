@@ -49,8 +49,6 @@ export const lifecycleRunId = (
 		)}`,
 	);
 
-export type LifecycleBatchResource = AutomationBatchChangePayload["resource"];
-
 export type LifecycleBatchChange = {
 	readonly scopeUserId: null | UserId;
 	readonly payload: AutomationBatchChangePayload["items"][number];
@@ -76,6 +74,8 @@ export type LifecyclePlanningResult =
 			readonly wasCreated: false;
 			readonly runs: readonly [];
 	  };
+
+type LifecycleBatchResource = AutomationBatchChangePayload["resource"];
 
 export class LifecyclePersistenceError extends Schema.TaggedError<
 	LifecyclePersistenceError,

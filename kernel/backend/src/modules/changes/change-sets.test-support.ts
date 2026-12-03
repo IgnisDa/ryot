@@ -7,10 +7,7 @@ import type {
 	CreateEventsResponse,
 	EventWritePrecondition,
 } from "@ryot-app/contract/modules/events/schemas";
-import {
-	type DefinitionOwner,
-	definitionOwner,
-} from "@ryot-app/contract/modules/plugins/references";
+import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import type { EntityId, EventId, UserId } from "@ryot-app/contract/schema/brands";
 import { Effect, Layer } from "effect";
 
@@ -270,12 +267,6 @@ export const commitScriptChanges = (changes: undefined | ChangeSet, command: Scr
 /** A kernel writer in `userId`'s scope naming `owner`'s schemas, the kernel's without one. */
 export const kernelWriter = (userId: null | UserId, owner?: DefinitionOwner): ChangesWriter =>
 	owner === undefined ? { userId, kind: "kernel" } : { owner, userId, kind: "kernel" };
-
-/** The kernel writer of `entity`'s plugin in `userId`'s scope. */
-export const entityWriter = (
-	userId: null | UserId,
-	entity: Pick<ListedEntity, "entitySchemaPluginId">,
-) => kernelWriter(userId, definitionOwner(entity.entitySchemaPluginId));
 
 export const entityUpdate = (entity: ListedEntity, name: string, properties: unknown) => ({
 	name,

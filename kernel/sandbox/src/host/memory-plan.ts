@@ -39,7 +39,7 @@ export type SlotPlan = {
 	};
 };
 
-export class SlotPlanRefusal extends Schema.TaggedError<
+class SlotPlanRefusal extends Schema.TaggedError<
 	SlotPlanRefusal,
 	{ readonly brand: unique symbol }
 >()("SlotPlanRefusal", { message: Schema.String }) {}

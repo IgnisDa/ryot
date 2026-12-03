@@ -49,7 +49,7 @@ const InterruptUnsafeSignal = DurableDeferred.make("Workflow/InterruptUnsafeSign
  * Runs one execution until it completes or suspends. Its key is the execution, so at most one runs at a
  * time and wakes queued while it runs collapse into one more activation.
  */
-export const WorkflowActivationJob = makeJobKind("workflow-activation", {
+const WorkflowActivationJob = makeJobKind("workflow-activation", {
 	concurrency: 64,
 	maxAttempts: 100,
 	payload: WorkflowIdentity,

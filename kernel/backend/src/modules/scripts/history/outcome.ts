@@ -12,8 +12,8 @@ import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 /** The bytes one run's logs and error may take in history, and separately its output. */
-export const SCRIPT_RUN_HISTORY_BYTES = 8_192;
-export const SCRIPT_RUN_TRUNCATION_MARKER = "[script run output truncated]";
+const SCRIPT_RUN_HISTORY_BYTES = 8_192;
+const SCRIPT_RUN_TRUNCATION_MARKER = "[script run output truncated]";
 const OMITTED_ERROR = "[History error omitted: size limit]";
 
 export type ScriptRunOutcome = Pick<

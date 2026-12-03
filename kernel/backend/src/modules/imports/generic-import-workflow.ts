@@ -177,7 +177,7 @@ const recordEventOutcomes = Effect.fn("imports.recordEventOutcomes")(function* (
  * An import item's commit: the transaction that records its result also records the outcomes of the
  * events it did not write and the run keys of the entities it committed, under the run's outcome locks.
  */
-export const importItemCommit = Effect.fn("imports.importItemCommit")(function* (
+const importItemCommit = Effect.fn("imports.importItemCommit")(function* (
 	outcomes: ImportEventOutcomes,
 ) {
 	const repository = yield* ImportsRepository;

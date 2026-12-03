@@ -520,7 +520,7 @@ const PluginEntitySchemaFields = {
 };
 
 /** An entity schema as authored; the build adds the `fold` a fold definition declares for it. */
-export const AuthoredPluginEntitySchema = strictStruct(PluginEntitySchemaFields);
+const AuthoredPluginEntitySchema = strictStruct(PluginEntitySchemaFields);
 
 export const PluginEntitySchema = strictStruct({
 	...PluginEntitySchemaFields,
