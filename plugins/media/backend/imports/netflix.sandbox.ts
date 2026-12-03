@@ -1,4 +1,3 @@
-import { importRecordReader, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
@@ -6,9 +5,9 @@ import {
 	collectMediaCsv,
 	compareMediaRecords,
 	normalizeMediaRecords,
-	serializeMediaRecords,
+	readRecordWindow,
 	sourceOutput,
-	WINDOW_BYTES,
+	writeSortedRecords,
 } from "./collection";
 import { MediaSourceInput, MediaSourceOutput, MediaSourceRecord } from "./collection-schemas";
 import { adaptNetflixCsv, netflixViewingContext } from "./netflix";
@@ -60,39 +59,25 @@ export default defineOperation({
 					},
 				);
 			}
-			const read = importRecordReader(MediaSourceRecord, WINDOW_BYTES);
-			let offset = input.offset;
-			let itemIndex = input.itemIndex;
-			let done = false;
 			let state: typeof State.Type = input.header
 				? yield* Schema.decodeEffect(Schema.fromJsonString(State))(input.header)
 				: { key: "", preferred: "" };
-			const records: MediaSourceRecord[] = [];
-			let bytes = 0;
-			for (let count = 0; count < 100; count++) {
-				const next = yield* read("records", offset);
-				if (!next) {
-					done = true;
-					break;
-				}
-				offset = next.next;
-				itemIndex++;
-				const record = next.record;
-				if (record.key !== state.key) {
-					state = { preferred: "", key: record.key };
-				}
-				if ("raw" in record && record.section === "netflix-context") {
-					const context = yield* Schema.decodeUnknownEffect(TitleContext)(record.raw);
-					state = { key: record.key, preferred: context.preferred };
-					continue;
-				}
-				const group = record.group;
-				const normalized =
-					group?.entityRef.kind === "unresolved" &&
-					group.events.some(
-						(event) => event.eventSchemaSlug === "review" || event.eventSchemaSlug === "backlog",
-					) &&
-					state.preferred
+			const window = yield* readRecordWindow(MediaSourceRecord, input, (record) =>
+				Effect.gen(function* () {
+					if (record.key !== state.key) {
+						state = { preferred: "", key: record.key };
+					}
+					if ("raw" in record && record.section === "netflix-context") {
+						const context = yield* Schema.decodeUnknownEffect(TitleContext)(record.raw);
+						state = { key: record.key, preferred: context.preferred };
+						return null;
+					}
+					const group = record.group;
+					return group?.entityRef.kind === "unresolved" &&
+						group.events.some(
+							(event) => event.eventSchemaSlug === "review" || event.eventSchemaSlug === "backlog",
+						) &&
+						state.preferred
 						? {
 								...record,
 								group: {
@@ -101,22 +86,13 @@ export default defineOperation({
 								},
 							}
 						: record;
-				records.push(normalized);
-				bytes += new TextEncoder().encode(yield* serializeMediaRecords([normalized])).length;
-				if (bytes >= WINDOW_BYTES) {
-					break;
-				}
-			}
+				}),
+			);
 			return yield* sourceOutput({
-				...(yield* writeImportCapture([
-					{
-						name: "records.jsonl",
-						contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),
-					},
-				])),
-				done,
-				offset,
-				itemIndex,
+				...(yield* writeSortedRecords(window.records)),
+				done: window.done,
+				offset: window.offset,
+				itemIndex: window.itemIndex,
 				header: yield* Schema.encodeEffect(Schema.fromJsonString(State))(state),
 			});
 		}).pipe(Effect.map((output) => ({ output }))),

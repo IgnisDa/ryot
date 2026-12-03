@@ -14,6 +14,7 @@ import {
 	serializeMediaRecords,
 	sourceOutput,
 	WINDOW_BYTES,
+	writeSortedRecords,
 } from "./collection";
 import {
 	MediaRawSourceRecord,
@@ -198,12 +199,7 @@ export const normalizeAnilist = Effect.fn(function* (input: MediaSourceInput) {
 		throw new Error("AniList custom list metadata exceeds 8 KiB");
 	}
 	return yield* sourceOutput({
-		...(yield* writeImportCapture([
-			{
-				name: "records.jsonl",
-				contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),
-			},
-		])),
+		...(yield* writeSortedRecords(records)),
 		done,
 		offset,
 		header,

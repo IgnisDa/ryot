@@ -8,6 +8,7 @@ import {
 import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
 import {
 	IMPORT_RECORD_MAX_BYTES,
+	importRecordReader,
 	importRecordSerializer,
 	mergeImportRecords,
 	readImportCapture,
@@ -67,6 +68,52 @@ export const compareMediaRecords = (left: MediaSourceRecord, right: MediaSourceR
 	);
 };
 export const serializeMediaRecords = importRecordSerializer(MediaSourceRecord);
+
+/** Writes `records`, sorted, as the step's `records.jsonl` capture. */
+export const writeSortedRecords = Effect.fnUntraced(function* (records: MediaSourceRecord[]) {
+	return yield* writeImportCapture([
+		{
+			name: "records.jsonl",
+			contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),
+		},
+	]);
+});
+
+/**
+ * Reads up to 100 captured `records` from `offset` until they fill a window; `map` rewrites each
+ * record or drops it with `null`.
+ */
+export const readRecordWindow = Effect.fnUntraced(function* <Type, Encoded, Failure, Requirements>(
+	schema: Schema.Codec<Type, Encoded>,
+	start: { readonly offset: number; readonly itemIndex: number },
+	map: (record: Type) => Effect.Effect<null | MediaSourceRecord, Failure, Requirements>,
+) {
+	const read = importRecordReader(schema, WINDOW_BYTES);
+	let offset = start.offset;
+	let itemIndex = start.itemIndex;
+	let done = false;
+	const records: MediaSourceRecord[] = [];
+	let bytes = 0;
+	for (let count = 0; count < 100; count++) {
+		const next = yield* read("records", offset);
+		if (!next) {
+			done = true;
+			break;
+		}
+		offset = next.next;
+		itemIndex++;
+		const record = yield* map(next.record);
+		if (record === null) {
+			continue;
+		}
+		records.push(record);
+		bytes += encoder.encode(yield* serializeMediaRecords([record])).length;
+		if (bytes >= WINDOW_BYTES) {
+			break;
+		}
+	}
+	return { done, offset, records, itemIndex };
+});
 
 export const normalizeMediaRecords = (
 	result: MediaIntegrationAdapterResult,

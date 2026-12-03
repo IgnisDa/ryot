@@ -1,20 +1,17 @@
-import { importRecordReader, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import {
 	collectMediaJson,
-	compareMediaRecords,
 	normalizeMediaRecords,
-	serializeMediaRecords,
+	readRecordWindow,
 	sourceOutput,
-	WINDOW_BYTES,
+	writeSortedRecords,
 } from "./collection";
 import {
 	MediaNormalizedSourceRecord,
 	MediaSourceInput,
 	MediaSourceOutput,
-	type MediaSourceRecord,
 } from "./collection-schemas";
 import { adaptSpotifyStreamingHistory } from "./spotify";
 
@@ -39,38 +36,13 @@ export default defineOperation({
 					},
 				);
 			}
-			const read = importRecordReader(MediaNormalizedSourceRecord, WINDOW_BYTES);
-			let offset = input.offset;
-			let itemIndex = input.itemIndex;
-			let done = false;
-			const records: MediaSourceRecord[] = [];
-			let bytes = 0;
-			for (let count = 0; count < 100; count++) {
-				const next = yield* read("records", offset);
-				if (!next) {
-					done = true;
-					break;
-				}
-				offset = next.next;
-				itemIndex++;
-				const record = next.record;
-				records.push(record);
-				bytes += new TextEncoder().encode(yield* serializeMediaRecords([record])).length;
-				if (bytes >= WINDOW_BYTES) {
-					break;
-				}
-			}
+			const window = yield* readRecordWindow(MediaNormalizedSourceRecord, input, Effect.succeed);
 			return yield* sourceOutput({
-				...(yield* writeImportCapture([
-					{
-						name: "records.jsonl",
-						contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),
-					},
-				])),
-				done,
-				offset,
-				itemIndex,
+				...(yield* writeSortedRecords(window.records)),
+				done: window.done,
 				header: input.header,
+				offset: window.offset,
+				itemIndex: window.itemIndex,
 			});
 		}).pipe(Effect.map((output) => ({ output }))),
 });
