@@ -177,3 +177,37 @@ over three rounds; rounds agreed within 0.16 ms.
 Before the fix each module cost 1.4–2.3 ms more to load in V8; the fix returns every one to within
 0.13 ms of base. This is V8 in Node, not the sandbox: it shows the direction and the relative size of
 the module cost, not the host's guest milliseconds per attempt.
+
+## Pin clearing
+
+Measured on 4 Dec on the laptop, in the same session as the bundle regression fix, on the unchanged
+`6c9bd4da57` statement, with `EXPLAIN (ANALYZE, BUFFERS, WAL)` on PostgreSQL 18 (`postgres:18-alpine`
+with the repository's migrations). Prepared statements were forced to generic plans, as the server's
+prepared statements end up. The table held 290,000 runs: 44,166 pinned, 4,833 of them failed runs
+with expired pins, interleaved every 60th run so each candidate sits on its own heap page. "Old" is
+the statement before `c6db2865fb` (`id in (candidates) and <recheck>`); "current" locks the
+candidates `for update` and updates `id = any(array(...))`.
+
+| Case                    | Old                    | Current                |
+| ----------------------- | ---------------------- | ---------------------- |
+| 100 to clear, warm      | 2.53–2.86 ms (5 × 10)  | 2.28–3.55 ms (5 × 10)  |
+| 100 to clear, cold      | 6.9–10.4 ms first call | 5.6–7.6 ms first call  |
+| Nothing to clear        | 0.037–0.042 ms         | 0.024–0.026 ms         |
+| WAL per 100 cleared     | 1,096 records, 1.63 MB | 1,196 records, 1.64 MB |
+| Buffers per 100 cleared | 3,026 hit, 242 read    | 3,050 hit, 244 read    |
+
+Cold runs dropped the page cache in the Colima VM and restarted PostgreSQL before each fresh copy
+of the table, then ran three calls.
+
+- **Both statements do the same writes:** per call of 100 rows, about 280 dirtied pages and 270
+  full-page images after a checkpoint, and every row writes new entries in all 9 indexes, because
+  clearing the indexed pin rules out HOT updates. The lock pass adds one `LockRows` step, 100 lock
+  WAL records (+0.3% of WAL bytes) and 24 buffer hits.
+- **The current statement is not slower in either case here.** Cold, its first call was faster in 6
+  of 7 rounds over two sessions. With nothing to clear it stays on the primary key; on the unit test's distribution
+  the old statement plans a sequential scan.
+- **The host's 46 ms is three calls with one at 95.4 ms;** the other two averaged about 21 ms, base's
+  mean. A single slow call (I/O or a checkpoint) explains the mean, not the statement shape.
+- **Dropping the lock does not pay.** Updating by key with a recheck on the expiry or the pin lets the
+  planner scan the pinned runs again; the plan-shape test caught this. Without any recheck it
+  measured the same as the current statement (cold first call 6.4–7.2 ms). The statement is unchanged.
