@@ -619,24 +619,48 @@ const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 export const importSortedRunSchema = Schema.Struct({ pages: count, prefix: Schema.String });
 export type ImportSortedRun = typeof importSortedRunSchema.Type;
 
+/** A merge of two sorted runs into `prefix`, from the first page of each. */
+export type SortedRunMerge = {
+	readonly page: 0;
+	readonly leftPage: 0;
+	readonly rightPage: 0;
+	readonly leftOffset: 0;
+	readonly prefix: string;
+	readonly rightOffset: 0;
+	readonly left: ImportSortedRun;
+	readonly right: ImportSortedRun;
+};
+
+const sortedRunMerge = (
+	left: ImportSortedRun,
+	right: ImportSortedRun,
+	prefix: string,
+): SortedRunMerge => ({
+	left,
+	right,
+	prefix,
+	page: 0,
+	leftPage: 0,
+	rightPage: 0,
+	leftOffset: 0,
+	rightOffset: 0,
+});
+
 /**
  * Accumulates sorted runs like a binary counter over `runs`: `add` merges equal levels upward, and
- * `finish` merges the remaining levels into one run and empties `runs`.
+ * `finish` merges the remaining levels into one run and empties `runs`. `merge` starts the plugin's
+ * merge workflow with the merge's fields and answers the merged run.
  */
 export const sortedImportRuns = <Failure, Requirements>(
 	runs: Array<null | ImportSortedRun>,
-	merge: (
-		left: ImportSortedRun,
-		right: ImportSortedRun,
-		prefix: string,
-	) => Effect.Effect<ImportSortedRun, Failure, Requirements>,
+	merge: (merge: SortedRunMerge) => Effect.Effect<ImportSortedRun, Failure, Requirements>,
 ) => ({
 	finish: (prefix: string) =>
 		Effect.gen(function* () {
 			let result: null | ImportSortedRun = null;
 			for (const [level, run] of runs.entries()) {
 				if (run) {
-					result = result ? yield* merge(result, run, `${prefix}-${level}`) : run;
+					result = result ? yield* merge(sortedRunMerge(result, run, `${prefix}-${level}`)) : run;
 				}
 			}
 			runs.length = 0;
@@ -651,7 +675,7 @@ export const sortedImportRuns = <Failure, Requirements>(
 					runs[level] = incoming;
 					return;
 				}
-				incoming = yield* merge(prior, incoming, `${prefix}-${level}`);
+				incoming = yield* merge(sortedRunMerge(prior, incoming, `${prefix}-${level}`));
 				runs[level] = null;
 			}
 		}),

@@ -1,6 +1,7 @@
 import {
 	type AutomationPolicyInput,
 	type AutomationPolicyResult,
+	decideEachPolicyItem,
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
@@ -83,13 +84,7 @@ const validate = ({ automation }: AutomationPolicyInput): AutomationPolicyResult
 export default defineAutomationPolicy({
 	slug: "fitness.workout-set",
 	name: "Normalize workout sets",
-	run: ({ items, automation }) =>
-		Effect.succeed({
-			items: items.map(({ payload, itemIdentity }) => ({
-				itemIdentity,
-				decision: validate({ automation: { ...automation, payload } }),
-			})),
-		}),
+	run: (input) => decideEachPolicyItem(input, (item) => Effect.succeed(validate(item))),
 	trigger: {
 		position: 110,
 		targets: (["create", "update"] as const).map((operation) => ({

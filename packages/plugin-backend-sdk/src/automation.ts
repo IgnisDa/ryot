@@ -11,6 +11,7 @@ import type {
 	PluginHook,
 	PluginIntegrationProvider,
 } from "@ryot-app/contract/modules/plugins/manifest";
+import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { SandboxManifest } from "./core/script-manifest";
@@ -150,6 +151,35 @@ export const defineAutomationPolicy = <
 		inputProjection: definition.trigger.inputProjection,
 	},
 });
+
+/**
+ * Decides each item of a policy batch on its own: `decide` receives the batch's context with the
+ * item's payload, and the items are decided in order.
+ */
+export const decideEachPolicyItem = <Failure, Requirements>(
+	{ items, automation }: AutomationPolicyBatchInput,
+	decide: (
+		input: AutomationPolicyInput,
+	) => Effect.Effect<AutomationPolicyResult, Failure, Requirements>,
+) =>
+	Effect.forEach(items, ({ payload, itemIdentity }) =>
+		decide({ automation: { ...automation, payload } }).pipe(
+			Effect.map((decision) => ({ decision, itemIdentity })),
+		),
+	).pipe(Effect.map((decisions) => ({ items: decisions })));
+
+/** A policy decision that sets `set` on the properties of the request's `resource` draft. */
+export const setDraftProperties = <
+	const Resource extends "event" | "entity",
+	const Set extends Readonly<Record<string, JsonValue>>,
+>(
+	resource: Resource,
+	set: Set,
+) =>
+	({
+		action: "transform",
+		patch: { resource, draft: { properties: { set, remove: [] } } },
+	}) as const;
 
 type Notification = NonNullable<ChangeSet["notifications"]>[number];
 

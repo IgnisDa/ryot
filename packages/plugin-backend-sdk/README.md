@@ -73,7 +73,9 @@ plugin's comparator. Records are bounded by `IMPORT_RECORD_MAX_BYTES`; pipeline 
 `SANDBOX_SDK_INTRINSICS`.
 
 Workflows keep sorted runs (`importSortedRunSchema`) as a binary counter with
-`sortedImportRuns(runs, merge)`. A merge workflow declares `sortedRunMergeInputFields` and
+`sortedImportRuns(runs, merge)`; `merge` receives a `SortedRunMerge` (both runs, the output
+`prefix`, and every page and offset at zero) to start the plugin's merge workflow with. A merge
+workflow declares `sortedRunMergeInputFields` and
 `sortedRunMergeOutputSchema` and runs `mergeSortedImportRunPages(input, { merge, capture })`; the
 plugin supplies both calls so the compiler records the merge activity and the kernel capture
 workflow as executable dependencies. `importActivityOperation` builds a progress activity
@@ -161,7 +163,10 @@ Before-stage policies receive one batch envelope: `automation` holds shared invo
 projected entity references; `items` holds `{ itemIdentity, payload }` requests. Return
 `{ items: [{ itemIdentity, decision }] }` with exactly one decision for each supplied identity.
 A `reject` decision's `reason` is a `LocalMessage` from the plugin's catalog; the kernel stamps the
-plugin's namespace before it reaches a caller.
+plugin's namespace before it reaches a caller. `decideEachPolicyItem(input, decide)` from `/automation`
+decides each item in order, handing `decide` the batch's `automation` with that item's `payload`;
+`setDraftProperties(resource, set)` is the `transform` decision that sets entity or event
+properties.
 Shared metadata is sent once, not repeated per request, so normal batches retain the sandbox input limit.
 
 ## Boundary Errors

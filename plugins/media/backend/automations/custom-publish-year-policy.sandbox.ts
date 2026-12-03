@@ -1,7 +1,8 @@
 import {
-	type AutomationPolicyBatchInput,
 	type AutomationPolicyInput,
+	decideEachPolicyItem,
 	defineAutomationPolicy,
+	setDraftProperties,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
@@ -28,25 +29,14 @@ const decide = (payload: AutomationPolicyInput["automation"]["payload"]) => {
 	if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== publishDate) {
 		return { action: "allow" } as const;
 	}
-	return {
-		action: "transform",
-		patch: {
-			resource: "entity",
-			draft: { properties: { remove: [], set: { publishYear: date.getUTCFullYear() } } },
-		},
-	} as const;
+	return setDraftProperties("entity", { publishYear: date.getUTCFullYear() });
 };
 
 export default defineAutomationPolicy({
 	slug: "media.custom-publish-year",
 	name: "Derive custom media publish year",
-	run: ({ items }: AutomationPolicyBatchInput) =>
-		Effect.succeed({
-			items: items.map(({ payload, itemIdentity }) => ({
-				itemIdentity,
-				decision: decide(payload),
-			})),
-		}),
+	run: (input) =>
+		decideEachPolicyItem(input, ({ automation }) => Effect.succeed(decide(automation.payload))),
 	trigger: {
 		causationSources: ["api"],
 		inputProjection: { entity: { properties: ["publishDate", "publishYear"] } },

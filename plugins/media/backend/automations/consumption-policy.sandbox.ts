@@ -1,7 +1,8 @@
 import {
-	type AutomationPolicyBatchInput,
 	type AutomationPolicyInput,
+	decideEachPolicyItem,
 	defineAutomationPolicy,
+	setDraftProperties,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
@@ -150,13 +151,7 @@ const decideBasis = Effect.fn("retainConsumptionFacts")(function* (
 		retainedUnit.value.unit !== consumptionBasisRule(draft.entitySchemaSlug, runUnit).unit;
 	if (retained !== undefined && !unitChanged) {
 		if (!jsonValueEquals(retained, properties["consumptionBasis"])) {
-			return {
-				action: "transform",
-				patch: {
-					resource: "event",
-					draft: { properties: { remove: [], set: { consumptionBasis: retained } } },
-				},
-			} as const;
+			return setDraftProperties("event", { consumptionBasis: retained });
 		}
 		return { action: "allow" } as const;
 	}
@@ -195,24 +190,9 @@ const decideBasis = Effect.fn("retainConsumptionFacts")(function* (
 	if (target === undefined) {
 		return reject(catalogMessage("rejection.activity.entity-not-found"));
 	}
-	return {
-		action: "transform",
-		patch: {
-			resource: "event",
-			draft: {
-				properties: {
-					remove: [],
-					set: {
-						consumptionBasis: consumptionBasisFor(
-							draft.entitySchemaSlug,
-							target.properties,
-							runUnit,
-						),
-					},
-				},
-			},
-		},
-	} as const;
+	return setDraftProperties("event", {
+		consumptionBasis: consumptionBasisFor(draft.entitySchemaSlug, target.properties, runUnit),
+	});
 });
 
 /** Writes a platform in its catalog spelling, alongside the basis decision. */
@@ -234,22 +214,14 @@ const decide = Effect.fn("canonicalConsumptionFacts")(function* (
 		return decision;
 	}
 	const set = decision.action === "transform" ? decision.patch.draft.properties.set : {};
-	return {
-		action: "transform",
-		patch: {
-			resource: "event",
-			draft: { properties: { remove: [], set: { ...set, platform: canonical } } },
-		},
-	} as const;
+	return setDraftProperties("event", { ...set, platform: canonical });
 });
 
 export default defineAutomationPolicy({
 	slug: "media.consumption",
 	name: "Retain consumption basis",
-	run: ({ items }: AutomationPolicyBatchInput, host) =>
-		Effect.forEach(items, ({ payload, itemIdentity }) =>
-			decide(payload, host).pipe(Effect.map((decision) => ({ decision, itemIdentity }))),
-		).pipe(Effect.map((decisions) => ({ items: decisions }))),
+	run: (input, host) =>
+		decideEachPolicyItem(input, ({ automation }) => decide(automation.payload, host)),
 	trigger: {
 		position: 200,
 		inputProjection: {

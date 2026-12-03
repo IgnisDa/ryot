@@ -1,6 +1,7 @@
 import {
 	type AutomationPolicyResult,
 	defineAutomationPolicy,
+	setDraftProperties,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
 import { Array, Effect, Schema } from "@ryot-app/plugin-kit/effect";
@@ -114,25 +115,11 @@ export default defineAutomationPolicy({
 				if (exercise === undefined || exerciseKind._tag === "Failure" || links === undefined) {
 					return contextMissing;
 				}
-				return {
-					action: "transform",
-					patch: {
-						resource: "event",
-						draft: {
-							properties: {
-								remove: [],
-								set: {
-									exerciseKind: exerciseKind.success,
-									equipment: links.equipment.map(({ id }) => id),
-									targets: links.targets.map(({ id, role }) => ({
-										entityId: id,
-										role: role ?? null,
-									})),
-								},
-							},
-						},
-					},
-				};
+				return setDraftProperties("event", {
+					exerciseKind: exerciseKind.success,
+					equipment: links.equipment.map(({ id }) => id),
+					targets: links.targets.map(({ id, role }) => ({ entityId: id, role: role ?? null })),
+				});
 			};
 			const decisions = new Map(
 				created.map(({ draft, itemIdentity }) => [itemIdentity, decide(draft)]),

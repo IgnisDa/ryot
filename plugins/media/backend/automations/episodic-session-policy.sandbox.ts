@@ -1,7 +1,7 @@
 import {
-	type AutomationPolicyBatchInput,
 	type AutomationPolicyInput,
 	automationPolicyResultSchema,
+	decideEachPolicyItem,
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
@@ -88,13 +88,7 @@ const runItem = (input: AutomationPolicyInput, host: AutomationHost) => {
 export default defineAutomationPolicy({
 	slug: "media.episodic-session",
 	name: "Assign episodic session",
-	run: ({ items, automation }: AutomationPolicyBatchInput, host) =>
-		Effect.forEach(items, ({ payload, itemIdentity }) =>
-			Effect.gen(function* () {
-				const decision = yield* runItem({ automation: { ...automation, payload } }, host);
-				return { decision, itemIdentity };
-			}),
-		).pipe(Effect.map((decisions) => ({ items: decisions }))),
+	run: (input, host) => decideEachPolicyItem(input, (item) => runItem(item, host)),
 	trigger: {
 		position: 200,
 		inputProjection: { event: { properties: [] } },

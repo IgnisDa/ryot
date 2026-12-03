@@ -158,24 +158,17 @@ export default defineWorkflow({
 			let itemIndex = checkpoint?.itemIndex ?? 0;
 			let header = checkpoint?.header ?? "";
 			const runs: Array<null | ImportSortedRun> = [...(checkpoint?.runs ?? [])];
-			const sortedRuns = sortedImportRuns(runs, (left, right, prefix) =>
+			const sortedRuns = sortedImportRuns(runs, (merge) =>
 				Effect.gen(function* () {
-					const result = yield* step.child(`merge:${prefix}`, mergeReference, {
+					const result = yield* step.child(`merge:${merge.prefix}`, mergeReference, {
 						...attribution,
-						left,
-						right,
-						prefix,
+						...merge,
 						ordinal,
-						page: 0,
-						leftPage: 0,
-						rightPage: 0,
-						leftOffset: 0,
-						rightOffset: 0,
 						parser: parser.operationSlug,
 					});
 					ordinal = result.ordinal;
 					advancedAt = result.advancedAt;
-					return { prefix, pages: result.page };
+					return { pages: result.page, prefix: merge.prefix };
 				}),
 			);
 			let sourceCarry = checkpoint?.sourceCarry ?? null;
