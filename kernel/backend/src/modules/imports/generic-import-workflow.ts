@@ -1098,7 +1098,12 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 			),
 		).pipe(Effect.mapError(toWorkflowError));
 		if (previous?.state === "applied") {
-			return yield* genericIngestionBatchResult(scope, previous, chunk);
+			return yield* genericIngestionBatchResult(
+				scope,
+				previous,
+				chunk,
+				(yield* repository.getIngestionRunControl(scope))?.pluginInstallationId !== null,
+			);
 		}
 		const batch = {
 			summary: [],
@@ -1488,7 +1493,12 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 			name: "project-ingestion-batch",
 			execute: reconcileGenericIngestionBatch(scope, batch).pipe(Effect.mapError(toWorkflowError)),
 		});
-		const result = yield* genericIngestionBatchResult(scope, { ...batch, summary }, chunk);
+		const result = yield* genericIngestionBatchResult(
+			scope,
+			{ ...batch, summary },
+			chunk,
+			sourceState.pluginId !== null,
+		);
 		yield* forgetWorkflowSteps(payload.batchId);
 		return result;
 	},

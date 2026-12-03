@@ -217,8 +217,8 @@ export const genericImportWriteItemSchema = strictStruct({
 });
 
 const genericImportChunkShape = strictStruct({
-	items: Schema.Array(genericImportWriteItemSchema).pipe(Schema.check(Schema.isMaxLength(100))),
-	failures: Schema.Array(genericImportFailureSchema).pipe(Schema.check(Schema.isMaxLength(100))),
+	items: Schema.Array(genericImportWriteItemSchema).pipe(Schema.check(Schema.isMaxLength(1000))),
+	failures: Schema.Array(genericImportFailureSchema).pipe(Schema.check(Schema.isMaxLength(1000))),
 });
 
 export const genericImportItemIntents = (item: GenericImportWriteItem) => [

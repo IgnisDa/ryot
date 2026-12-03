@@ -141,21 +141,28 @@ export const reconcileGenericIngestionBatch = Effect.fn("imports.reconcileGeneri
 	},
 );
 
+/**
+ * What applying the batch did: its summary, issues and, for a source that confirms what it delivered
+ * (a plugin's), the applied results of its attributed events.
+ */
 export const genericIngestionBatchResult = Effect.fn("imports.genericIngestionBatchResult")(
 	function* (
 		scope: IngestionScope,
 		batch: IngestionBatch,
 		chunk: typeof genericImportChunkSchema.Type,
+		confirms: boolean,
 	) {
 		const repository = yield* ImportsRepository;
 		const keys = yield* IdempotencyKeys.make;
-		const operations = genericIngestionOperations(chunk, scope.runId).filter((operation) =>
-			chunk.items.some((item) =>
-				item.events.some(
-					(intent) =>
-						intent.operationId === operation.operationId && intent.attribution !== undefined,
+		const operations = genericIngestionOperations(chunk, scope.runId).filter(
+			(operation) =>
+				confirms &&
+				chunk.items.some((item) =>
+					item.events.some(
+						(intent) =>
+							intent.operationId === operation.operationId && intent.attribution !== undefined,
+					),
 				),
-			),
 		);
 		const committed = yield* keys.importItems({
 			runId: scope.runId,

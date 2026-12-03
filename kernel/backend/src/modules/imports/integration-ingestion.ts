@@ -117,7 +117,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 						yield* captures.read(scope, batch.captureId, INGESTION_CAPTURE_MAX_BYTES),
 					),
 				);
-				const result = yield* genericIngestionBatchResult(scope, batch, chunk).pipe(
+				const result = yield* genericIngestionBatchResult(scope, batch, chunk, true).pipe(
 					Effect.provideService(ImportsRepository, repository),
 					Effect.provideService(DatabaseSession, database),
 				);

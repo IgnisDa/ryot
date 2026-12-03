@@ -70,6 +70,11 @@ export const dataGraphDependencies = (item: DataGraphRecord, schema: AppSchema |
 	};
 };
 
+/**
+ * The document's records in an order that writes each after the records it references, preferring
+ * entities, then relationships, then events among those ready, and those it refuses: every record when
+ * a key repeats, or one with an unavailable schema, an unknown reference, or a reference cycle.
+ */
 export const validateRecords = (document: DataJsonDocument, definitions: DefinitionSnapshot) => {
 	const records = dataGraphRecords(document);
 	const entitySchemasByKey = new Map(
@@ -127,14 +132,33 @@ export const validateRecords = (document: DataJsonDocument, definitions: Definit
 			dependents.set(dependency, dependencyDependents);
 		}
 	}
-	const queue = [...validRecords.keys()].filter((key) => remainingDependencies.get(key) === 0);
-	for (let index = 0; index < queue.length; index++) {
-		const key = queue[index];
-		if (key === undefined) {
-			continue;
-		}
+	const queues = {
+		event: [] as Array<string>,
+		entity: [] as Array<string>,
+		relationship: [] as Array<string>,
+	};
+	const enqueue = (key: string) => {
 		const entry = validRecords.get(key);
-		if (!entry) {
+		if (entry) {
+			queues[entry.item.kind].push(key);
+		}
+	};
+	for (const key of validRecords.keys()) {
+		if (remainingDependencies.get(key) === 0) {
+			enqueue(key);
+		}
+	}
+	const positions = { event: 0, entity: 0, relationship: 0 };
+	for (;;) {
+		const kind = (["entity", "relationship", "event"] as const).find(
+			(candidate) => positions[candidate] < queues[candidate].length,
+		);
+		if (kind === undefined) {
+			break;
+		}
+		const key = queues[kind][positions[kind]++];
+		const entry = key === undefined ? undefined : validRecords.get(key);
+		if (key === undefined || !entry) {
 			continue;
 		}
 		ordered.push(entry.item);
@@ -142,7 +166,7 @@ export const validateRecords = (document: DataJsonDocument, definitions: Definit
 			const remaining = (remainingDependencies.get(dependent) ?? 0) - 1;
 			remainingDependencies.set(dependent, remaining);
 			if (remaining === 0) {
-				queue.push(dependent);
+				enqueue(dependent);
 			}
 		}
 	}

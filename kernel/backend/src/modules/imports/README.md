@@ -19,11 +19,15 @@ and its run executes the source-zero kernel scripts `workflow.data-json` and
 `import.data-json-chunks` like any plugin source's workflow, under the importing user's principal.
 Admission decodes the document with the shared decoder in `modules/data-records`, validates it
 against the definitions available to the user (`validateRecords`), and stores it as entries in the
-order the run writes them: the records validation refuses, then the others, each document key in a
-reference field named as `{ runKey }` (`mapReferences`). The scripts read those entries a page at a
+order the run writes them: the records validation refuses, then the others, each after the records
+it references and, among those ready, entities before relationships before events, so consecutive
+events share one commit. Each document key in a reference field is named as `{ runKey }`
+(`mapReferences`). The scripts read those entries a page at a
 time and emit generic chunks: a failure per refused record, an item per entity, whose key becomes
 its run key, an item per relationship, naming its entities and declaring its own key as run keys,
-and the events of consecutive event records in shared items. A record whose dependency failed names
+and the events of consecutive event records in shared items. A page's chunks are captured together
+and applied in order. Only a plugin source's apply results carry the confirmations of its attributed
+events. A record whose dependency failed names
 a run key no item committed, so it fails with `input-transformation-failed`. A kernel source's items
 name the owner of the definitions they write, so they write only to definitions already available
 to the user; a plugin source's items stay pinned to the plugin and its providers. Writes are

@@ -139,6 +139,7 @@ it.effect(
 					ingestionTestScope,
 					{ ...batch, summary },
 					chunk,
+					true,
 				);
 				expect(result.confirmed).toEqual([
 					{

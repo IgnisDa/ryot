@@ -40,6 +40,11 @@ const chunksReference = defineScriptReference({
 	scriptSlug: "import.data-json-chunks",
 });
 
+class DataJsonImportError extends Schema.TaggedError<
+	DataJsonImportError,
+	{ readonly brand: unique symbol }
+>()("DataJsonImportError", { message: Schema.String }) {}
+
 const checkpointSchema = Schema.Struct({ ...DataJsonChunksInput.fields, ordinal: count });
 
 /**
@@ -60,20 +65,34 @@ export default defineWorkflow({
 				records: start.records,
 				failures: start.failures,
 			});
-			let { ordinal } = start;
-			for (const handle of page.chunkHandles) {
-				const id = `data-${ordinal}`;
-				const captured = yield* step.child(`capture:${id}`, genericImportCaptureReference, {
-					...attribution,
-					operation: {
-						handle,
-						ordinal,
-						captureId: id,
-						checkpoint: null,
-						action: "capture",
-						phase: "application",
-					},
-				});
+			const chunks = page.chunkHandles.map((handle, index) => ({
+				handle,
+				ordinal: start.ordinal + index,
+				id: `data-${start.ordinal + index}`,
+			}));
+			const captured = yield* Effect.all(
+				chunks.map(({ id, handle, ordinal }) =>
+					step.child(`capture:${id}`, genericImportCaptureReference, {
+						...attribution,
+						operation: {
+							handle,
+							ordinal,
+							captureId: id,
+							checkpoint: null,
+							action: "capture",
+							phase: "application",
+						},
+					}),
+				),
+				{ concurrency: "unbounded" },
+			);
+			for (const [index, { id, ordinal }] of chunks.entries()) {
+				const capture = captured[index];
+				if (capture === undefined) {
+					return yield* Effect.fail(
+						new DataJsonImportError({ message: "A chunk was not captured" }),
+					);
+				}
 				yield* step.child(`apply:${id}`, genericImportApplyReference, {
 					...attribution,
 					operation: {
@@ -81,11 +100,11 @@ export default defineWorkflow({
 						batchId: id,
 						captureId: id,
 						action: "apply",
-						inputFingerprint: captured.inputFingerprint,
+						inputFingerprint: capture.inputFingerprint,
 					},
 				});
-				ordinal++;
 			}
+			const ordinal = start.ordinal + chunks.length;
 			if (!page.done) {
 				return yield* step.save({
 					ordinal,

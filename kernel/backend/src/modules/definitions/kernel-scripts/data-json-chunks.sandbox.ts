@@ -1,7 +1,6 @@
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { sandboxScratchManifestSchema } from "@ryot-app/plugin-backend-sdk/filesystem";
 import {
-	genericImportChunkSchema,
 	type GenericImportFailure,
 	type GenericImportWriteItem,
 	importRecordReader,
@@ -28,11 +27,11 @@ const DataJsonChunksOutput = Schema.Struct({
 const sourceLabel = "data-json";
 const pageBytes = 4 * 1024 * 1024;
 const chunkBytes = 3 * 1024 * 1024;
-const chunkItems = 100;
+const chunkItems = 1000;
 const chunkOperations = 1000;
 const eventsPerItem = 10;
 const units = { event: "events", entity: "entities", relationship: "relationships" } as const;
-const encodeChunk = Schema.encodeEffect(Schema.fromJsonString(genericImportChunkSchema));
+const encodeChunk = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 const ownerKey = (owner: GenericImportWriteItem["owner"]) =>
 	owner === undefined || owner.kind === "kernel" ? owner?.kind : owner.pluginId;
@@ -140,7 +139,7 @@ export default defineActivity({
 	output: DataJsonChunksOutput,
 	run: (input) =>
 		Effect.gen(function* () {
-			const read = importRecordReader(DataRecordEntry, 256 * 1024);
+			const read = importRecordReader(DataRecordEntry, 1024 * 1024);
 			let { offset, records, failures } = input;
 			const files: Array<{ readonly name: string; readonly contents: string }> = [];
 			let written = 0;
