@@ -207,16 +207,16 @@ script's principal and the durable identity of its execution:
 - An after hook returns `{ changes? }`; the transaction that settles its run commits them (see
   [automations](../automations/README.md)).
 - A plugin workflow step returns `{ output, changes? }` or saves `(checkpoint, changes?)`; the
-  replay envelope carries `changes`. A script called with `step.activity` runs with `activity: true`
-  on its payload and returns `{ output, changes? }`; only `output` reaches the parent's journal, and
+  replay envelope carries `changes`. An operation called with `step.activity` runs with
+  `activity: true` on its payload and returns `{ output, changes? }`; only `output` reaches the parent's journal, and
   its replay names `output` as the sandbox's harvest root, so scratch files are harvested from it. The
   body commits a step's or activity's changes in the `commit-sandbox-workflow-changes` activity,
   before saving the checkpoint or returning the output, with `commitKeyed` under the step's
   execution ID (`<executionId>-checkpoint-<revision>` for checkpointed workflows). The journaled
   activity result covers replays; the account's idempotency key covers a stop between the commit and
   that result.
-- A user bootstrap script receives `{ userId }`, the bootstrapped user's ID, and returns
-  `{ changes? }`, usually `entities.ensures`. `runUserBootstrapScript` serves both the system user
+- A user bootstrap operation receives `{ userId }`, the bootstrapped user's ID, and returns
+  `{ output, changes? }`, usually `entities.ensures`. `runUserBootstrapScript` serves both the system user
   bootstrap and the private installation job: it pins the script, runs it through `ScriptCalls`, and
   commits with `commitKeyed` under `<bootstrap execution ID>-<script content hash>`, so a rerun of the
   same script reuses the commit and a new script version commits its own ensures.

@@ -1653,7 +1653,7 @@ layer(
 					Layer.mock(SandboxRepository)({
 						resolveWorkflowCallScript: () =>
 							Effect.succeed({
-								kind: "script" as const,
+								kind: "operation" as const,
 								contentHash: "activity-hash",
 								scriptId: batchedActivityScriptId,
 							}),
@@ -1957,6 +1957,48 @@ layer(
 						},
 					},
 				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"dispatches the child workflow of an activity as a workflow, not as an activity",
+		() =>
+			Effect.gen(function* () {
+				const subject = { type: "user" as const, userId: UserId.make("user-1") };
+				yield* performSandboxWorkflowRequest(
+					{
+						index: 0,
+						kind: "child",
+						name: "nested",
+						args: { input: {}, workflowSlug: "plugin-child" },
+					},
+					SandboxScriptId.make("child-script"),
+					{
+						subject,
+						input: {},
+						activity: true,
+						lane: "interactive",
+						resolutionMode: "exact",
+						executionId: "activity",
+						startedAt: "2026-01-01T00:00:00.000Z",
+						scriptId: SandboxScriptId.make("activity-script"),
+					},
+					{
+						subject,
+						providerId: null,
+						pluginRevision: null,
+						scriptSlug: "activity",
+						contentHash: "activity-hash",
+						scriptId: SandboxScriptId.make("activity-script"),
+						metadata: { capabilities: [], kind: "operation", runtimeImports: [] },
+					},
+					"activity",
+				);
+
+				const options = (yield* (yield* WorkflowTestCalls).entries("execute-options")).at(-1);
+				expect(options).toMatchObject({ payload: { scriptId: "child-script" } });
+				expect(options).not.toMatchObject({ payload: { activity: true } });
 			}),
 		testTimeout,
 	);

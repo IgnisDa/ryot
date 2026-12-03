@@ -104,7 +104,7 @@ const bootstrapPin =
 						initialization: binding,
 						contentHash: `${scriptId}-hash`,
 						scriptSlug: scriptId.replace(/-id$/, ""),
-						metadata: { ...emptySandboxExecutionMetadata, kind: "script" as const },
+						metadata: { ...emptySandboxExecutionMetadata, kind: "operation" as const },
 					}
 				: null;
 		});
@@ -325,7 +325,7 @@ const workflowLayer = (input: {
 												kind: "script-failure" as const,
 											},
 										}
-									: scriptCallResult({}),
+									: scriptCallResult({ output: null }),
 							),
 						);
 					}),

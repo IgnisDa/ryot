@@ -90,7 +90,7 @@ fn script_metadata(
     runtime_imports: &[&str],
 ) -> Value {
     json!({
-        "kind": "script",
+        "kind": "operation",
         "name": name,
         "slug": slug,
         "oauthConnectionFields": [],
@@ -368,7 +368,7 @@ try { configureSandboxFilesystem(() => undefined); } catch { replacementBlocked 
 if (!replacementBlocked) throw new Error("filesystem runtime was replaceable");
 export default {
     definitionType: "ryot:sandbox-script",
-    manifest: { kind: "script", name: "Filesystem", slug: "filesystem" },
+    manifest: { kind: "operation", name: "Filesystem", slug: "filesystem" },
     input: Schema.Unknown,
     output: Schema.String,
     run: () => readArtifact.pipe(
@@ -414,7 +414,7 @@ import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
 export default {
     definitionType: "ryot:sandbox-script",
-    manifest: { kind: "script", name: "Filesystem", slug: "filesystem" },
+    manifest: { kind: "operation", name: "Filesystem", slug: "filesystem" },
     input: Schema.Unknown,
     output: Schema.Number,
     run: () => readArtifactRange(0, 1).pipe(Effect.map(range => range.size)),
@@ -477,7 +477,7 @@ fn journal_reads_preserve_large_pinned_prefixes_with_bounded_frames() {
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 export default {
     definitionType: "ryot:sandbox-script",
-    manifest: { kind: "script", name: "Journal", slug: "journal" },
+    manifest: { kind: "operation", name: "Journal", slug: "journal" },
     input: Schema.Unknown,
     output: Schema.Number,
     run: (_input, host) => Effect.all(

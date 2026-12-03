@@ -50,20 +50,8 @@ const operationPackage = (version: string, packageId?: PluginPackageId) => {
 	const value = revisionPackage("whiskey", version, undefined, packageId);
 	return {
 		...value,
-		scripts: value.scripts.map((script) =>
-			script.metadata.kind === "script"
-				? Object.assign({}, script, {
-						metadata: Object.assign({}, script.metadata, { kind: "operation" as const }),
-					})
-				: script,
-		),
 		manifest: {
 			...value.manifest,
-			scripts: value.manifest.scripts.map((script) =>
-				script.kind === "script"
-					? Object.assign({}, script, { kind: "operation" as const })
-					: script,
-			),
 			operations: [
 				{
 					auth: "user" as const,
@@ -1376,7 +1364,7 @@ describe("provider eligibility", () => {
 						db
 							.update(tables.sandboxScript)
 							.set({
-								metadata: sql`jsonb_set(${tables.sandboxScript.metadata}, '{kind}', '"script"')`,
+								metadata: sql`jsonb_set(${tables.sandboxScript.metadata}, '{kind}', '"operation"')`,
 							})
 							.where(
 								and(

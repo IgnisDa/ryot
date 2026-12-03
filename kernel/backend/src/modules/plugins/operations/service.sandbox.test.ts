@@ -40,19 +40,13 @@ const OPERATION_SLUG = "operation.rejecting";
 const packageId = PluginPackageId.make("test/fixture");
 
 const operationSource = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { EntitlementRequiredError } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation, OperationRejectedError } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "operation",
+export default defineOperation({
   name: "Rejecting operation",
   slug: "${OPERATION_SLUG}",
-});
-
-export default defineOperation({
-  manifest,
   input: Schema.Struct({ mode: Schema.Literals(["read", "reject", "entitlement", "crash"]) }),
   output: Schema.String,
   run: (input) =>

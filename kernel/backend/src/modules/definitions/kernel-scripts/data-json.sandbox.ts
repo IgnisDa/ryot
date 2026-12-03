@@ -6,18 +6,11 @@ import {
 	genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineManifest,
 	defineScriptReference,
 	defineWorkflow,
 	Effect,
 	Schema,
 } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Data JSON import",
-	slug: "workflow.data-json",
-});
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -52,7 +45,8 @@ const checkpointSchema = Schema.Struct({ ...DataJsonChunksInput.fields, ordinal:
  * so a record's run keys are committed before a later chunk names them; the last step seals the run.
  */
 export default defineWorkflow({
-	manifest,
+	name: "Data JSON import",
+	slug: "workflow.data-json",
 	checkpoint: checkpointSchema,
 	input: genericImportWorkflowInputSchema,
 	output: genericImportWorkflowResultSchema,

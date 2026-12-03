@@ -200,7 +200,7 @@ export const revisionPackage = (
 			{
 				...common,
 				name: "Task",
-				kind: "script",
+				kind: "operation",
 				slug: `${slug}.task`,
 				entry: "backend/task.sandbox.ts",
 			},

@@ -44,9 +44,9 @@ export const executeSource = (code: string, capabilities: readonly Capability[])
 interface Ryot {
   call<Id extends keyof Capabilities>(id: Id, input: Capabilities[Id]["input"]): Promise<Capabilities[Id]["output"]>;
 }
-export const manifest = defineManifest({ kind: "script", name: "Agent execution", slug: "agent.execute" });
-export default defineScript({
-  manifest,
+export default defineAssistantProgram({
+  slug: "agent.execute",
+  name: "Agent execution",
   input: Schema.Struct({}),
   output: Schema.Unknown,
   run: (_input, host) => {
@@ -68,6 +68,6 @@ export default defineScript({
   },
 });
 ${capabilityDeclarations(capabilities)}
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/agent";
+import { defineAssistantProgram } from "@ryot-app/plugin-backend-sdk/agent";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 `;

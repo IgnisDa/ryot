@@ -56,18 +56,11 @@ export type RunnerOptions = Partial<
 type SidecarSettings = Parameters<SandboxSidecarClient["Service"]["connect"]>[0];
 type SidecarConnection = Effect.Success<ReturnType<SandboxSidecarClient["Service"]["connect"]>>;
 
-const definitionEntryPoint = (kind: string | undefined) => {
-	if (kind === "operation") {
-		return "defineOperation";
-	}
-	if (kind === "workflow") {
-		return "defineWorkflow";
-	}
-	if (kind === "automation") {
-		return "defineAutomation";
-	}
-	return "defineScript";
-};
+const definitionEntryPoint = {
+	workflow: "defineWorkflow",
+	operation: "defineOperation",
+	automation: "defineAutomation",
+} as const;
 
 export const defineNativeScript = (
 	run: string,
@@ -78,26 +71,26 @@ export const defineNativeScript = (
 		readonly output?: string;
 		readonly imports?: string;
 		readonly topLevel?: string;
-		readonly kind?: "script" | "workflow" | "provider" | "operation" | "automation";
+		readonly kind?: keyof typeof definitionEntryPoint;
 	} = {},
-) => `
-${options.kind === "workflow" ? 'import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";' : 'import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";'}
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-${options.kind === "operation" ? 'import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";' : ""}
-${options.kind === "workflow" ? 'import { defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";' : ""}
-${options.kind === "automation" ? 'import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";' : ""}
+) => {
+	const kind = options.kind ?? "operation";
+	const schemas = `input: ${options.input ?? "Schema.Struct({})"}, output: ${options.output ?? "Schema.Unknown"},`;
+	return `
+${kind === "workflow" ? 'import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";' : 'import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";'}
+${kind === "operation" ? 'import type { ExecutionMetadata, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";\nimport { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";' : ""}
+${kind === "workflow" ? 'import { defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";' : ""}
+${kind === "automation" ? 'import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";' : ""}
 ${options.imports ?? ""}
-export const manifest = defineManifest({
-  kind: "${options.kind ?? "script"}", name: "${options.name ?? "Native runner"}", slug: "${options.slug ?? "native-runner"}",
-  ${options.kind === "automation" ? 'automationType: "automation", inputProjection: { signal: { properties: ["message"] } },' : ""}
-});
 ${options.topLevel ?? ""}
-export default ${definitionEntryPoint(options.kind)}({
-  manifest,
-  ${options.kind === "automation" ? "" : `input: ${options.input ?? "Schema.Struct({})"}, output: ${options.output ?? "Schema.Unknown"},`}
-  run: ${run},
+${kind === "operation" ? `const nativeSchemas = { ${schemas} };\nconst nativeRun: (input: typeof nativeSchemas.input.Type, host: ScriptHost, execution: ExecutionMetadata) => Effect.Effect<typeof nativeSchemas.output.Type, unknown> = ${run};` : ""}
+export default ${definitionEntryPoint[kind]}({
+  name: "${options.name ?? "Native runner"}", slug: "${options.slug ?? "native-runner"}",
+  ${kind === "automation" ? 'inputProjection: { signal: { properties: ["message"] } },' : schemas}
+  run: ${kind === "operation" ? "(input, host, execution) => Effect.map(nativeRun(input, host, execution), (output) => ({ output }))" : run},
 });
 `;
+};
 
 export const nativePlatformLayer = Layer.mergeAll(BunServices.layer, compilerPlatformLayer);
 

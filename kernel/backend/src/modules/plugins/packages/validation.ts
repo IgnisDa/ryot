@@ -261,9 +261,9 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 				continue;
 			}
 			yield* assertReference("User bootstrap", entry.scriptSlug, scriptSlugs);
-			if (manifest.scripts.find(({ slug }) => slug === entry.scriptSlug)?.kind !== "script") {
+			if (manifest.scripts.find(({ slug }) => slug === entry.scriptSlug)?.kind !== "operation") {
 				return yield* fail(
-					`User bootstrap ${entry.slug} script ${entry.scriptSlug} must be a direct script`,
+					`User bootstrap ${entry.slug} script ${entry.scriptSlug} must be an operation`,
 				);
 			}
 		}
@@ -394,8 +394,8 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 			if (entity.fold) {
 				yield* assertReference("Entity fold", entity.fold.scriptSlug, scriptSlugs);
 				const script = manifest.scripts.find(({ slug }) => slug === entity.fold?.scriptSlug);
-				if (script?.kind !== "script") {
-					return yield* fail("Entity fold must be a script");
+				if (script?.kind !== "fold") {
+					return yield* fail("Entity fold must be a fold definition");
 				}
 				if (
 					script.capabilities.some(
@@ -590,9 +590,9 @@ export const validatePluginExecutableScripts = (plugin: {
 					`User bootstrap ${entry.slug} references missing compiled script: ${entry.scriptSlug}`,
 				);
 			}
-			if (script.metadata.kind !== "script") {
+			if (script.metadata.kind !== "operation") {
 				return yield* fail(
-					`User bootstrap ${entry.slug} script ${entry.scriptSlug} must be a direct script`,
+					`User bootstrap ${entry.slug} script ${entry.scriptSlug} must be an operation`,
 				);
 			}
 		}

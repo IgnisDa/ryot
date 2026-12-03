@@ -145,7 +145,7 @@ export class SandboxWorkflowReferenceRepository extends Context.Service<SandboxW
 				if (
 					!script ||
 					(initialization &&
-						(script.metadata.kind !== "script" ||
+						(script.metadata.kind !== "operation" ||
 							!script.userBootstrap.some(
 								(entry) => "scriptSlug" in entry && entry.scriptSlug === script.slug,
 							)))

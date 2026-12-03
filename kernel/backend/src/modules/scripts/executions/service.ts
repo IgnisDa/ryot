@@ -153,7 +153,7 @@ export class ScriptExecutionService extends Context.Service<ScriptExecutionServi
 					Effect.mapError(contextInvalid),
 				);
 				const script = yield* repository.getScript(payload.scriptId);
-				if (!script || script.metadata.kind === "operation") {
+				if (!script) {
 					return yield* scriptNotFound();
 				}
 				const executionId = generateId();
@@ -183,6 +183,7 @@ export class ScriptExecutionService extends Context.Service<ScriptExecutionServi
 							resolutionMode: "exact",
 							subject: resolvedPayload.subject,
 							scriptId: resolvedPayload.scriptId,
+							...(script.metadata.kind === "operation" ? { activity: true } : {}),
 						},
 					},
 				).pipe(Effect.orDie);

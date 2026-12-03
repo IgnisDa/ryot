@@ -35,7 +35,7 @@ const durableSource = defineNativeScript(
   const second = yield* host.getCachedValue("second").pipe(Effect.catch((error) => Effect.succeed({ message: error.message, data: error.data })));
   return { first, second, startedAt: execution.startedAt };
 })`,
-	{ kind: "script", input: "Schema.Struct({ mode: Schema.String })" },
+	{ kind: "operation", input: "Schema.Struct({ mode: Schema.String })" },
 );
 
 const cachedRequest = (index: number, key: string) => ({
@@ -48,7 +48,7 @@ const cachedRequest = (index: number, key: string) => ({
 const uncheckedDefinition = (compiled: RunnerCompiled, run: string) => ({
 	...compiled,
 	javascript: `import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-export default { definitionType: "ryot:sandbox-script", manifest: { kind: "script", name: "Native runner", slug: "native-runner" }, input: Schema.Struct({ value: Schema.Unknown }), output: Schema.Number, run: ${run} };`,
+export default { definitionType: "ryot:sandbox-script", manifest: { kind: "operation", name: "Native runner", slug: "native-runner" }, input: Schema.Struct({ value: Schema.Unknown }), output: Schema.Number, run: ${run} };`,
 });
 
 const runtimeDefinition = (compiled: RunnerCompiled, run: string, topLevel = "") => ({
@@ -64,12 +64,12 @@ layer(runnerNativeLayer, { excludeTestServices: true })((test) => {
 		() =>
 			Effect.gen(function* () {
 				const compiled = yield* compileTestScript(`
-import { defineManifest, defineScriptReference, defineWorkflow, defineWorkflowReference, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-export const manifest = defineManifest({ kind: "workflow", name: "SDK root workflow", slug: "sdk-root-workflow" });
+import { defineScriptReference, defineWorkflow, defineWorkflowReference, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
 const activity = defineScriptReference({ scriptSlug: "root-activity", input: Schema.Struct({ count: Schema.Number }), output: Schema.Number });
 const child = defineWorkflowReference({ workflowSlug: "root-child", input: Schema.Struct({ count: Schema.Number }), output: Schema.Number });
 export default defineWorkflow({
-  manifest,
+  name: "SDK root workflow",
+  slug: "sdk-root-workflow",
   input: Schema.Struct({ count: Schema.Number }),
   output: Schema.Struct({ activity: Schema.Number, child: Schema.Number, startedAt: Schema.String }),
   run: (input, replay, _checkpoint, execution) => Effect.gen(function* () {
@@ -231,7 +231,7 @@ export default defineWorkflow({
 			Effect.gen(function* () {
 				{
 					const compiled = yield* compileTestScript(
-						defineNativeScript("() => Effect.succeed(null)", { kind: "script" }),
+						defineNativeScript("() => Effect.succeed(null)", { kind: "operation" }),
 					);
 					const options = { workflowExecutionId: "deterministic-workflow" };
 					for (const [expression, message] of [
@@ -330,7 +330,9 @@ export default defineWorkflow({
 					);
 					expect((yield* runNative(clock, {})).response).toMatchObject({
 						success: true,
-						value: { elapsed: true, after: 1_785_974_400_000, before: 1_785_974_400_000 },
+						value: {
+							output: { elapsed: true, after: 1_785_974_400_000, before: 1_785_974_400_000 },
+						},
 					});
 				}
 				{
@@ -352,7 +354,7 @@ export default defineWorkflow({
 					expect(first.response).toEqual<unknown>(
 						objectContaining({
 							success: true,
-							value: objectContaining({ state: "completed", output: anyOf(String) }),
+							value: objectContaining({ state: "completed", output: { output: anyOf(String) } }),
 						}),
 					);
 					expect(second.response).toMatchObject({ success: true, value: { state: "completed" } });
@@ -427,7 +429,7 @@ export default defineWorkflow({
 						},
 					);
 					if (bytes === 4) {
-						expect(response).toMatchObject({ value: 4, success: true });
+						expect(response).toMatchObject({ success: true, value: { output: 4 } });
 					} else {
 						expect(response).toEqual<unknown>(
 							objectContaining({
@@ -442,7 +444,7 @@ export default defineWorkflow({
 
 				const journal = yield* compileTestScript(
 					defineNativeScript('(input, host) => host.getCachedValue("recorded")', {
-						kind: "script",
+						kind: "operation",
 					}),
 				);
 				const recorded = {
@@ -453,7 +455,7 @@ export default defineWorkflow({
 				} as const;
 				expect((yield* runNative(journal, {}, recorded)).response).toMatchObject({
 					success: true,
-					value: { output: "ok", state: "completed" },
+					value: { state: "completed", output: { output: "ok" } },
 				});
 				const { response, controls } = yield* runNative(
 					journal,
@@ -499,7 +501,7 @@ export default defineWorkflow({
   const value = yield* host.getCachedValue("frozen");
   return { value, ran: [...ran] };
 })`,
-						{ kind: "script" },
+						{ kind: "operation" },
 					),
 				);
 				let settled = 0;
@@ -524,7 +526,7 @@ export default defineWorkflow({
 				expect(settled).toBe(1);
 				expect(result.response).toMatchObject({
 					success: true,
-					value: { state: "completed", output: { ran: [], value: "settled" } },
+					value: { state: "completed", output: { output: { ran: [], value: "settled" } } },
 				});
 				expect(result.inline).toHaveLength(1);
 				expect(result.controls).toEqual(["inlineBatch"]);
@@ -537,9 +539,8 @@ export default defineWorkflow({
 		() =>
 			Effect.gen(function* () {
 				const compiled = yield* compileTestScript(`
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-export const manifest = defineManifest({ kind: "workflow", name: "Checkpoint", slug: "checkpoint" });
-export default defineWorkflow({ manifest, input: Schema.Null, output: Schema.Int,
+import { defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+export default defineWorkflow({ name: "Checkpoint", slug: "checkpoint", input: Schema.Null, output: Schema.Int,
   checkpoint: Schema.Struct({ next: Schema.Int }),
   run: (_input, step, checkpoint) => checkpoint === null ? step.save({ next: 4 }) : Effect.succeed({ output: checkpoint.next })
 });`);
@@ -565,14 +566,13 @@ export default defineWorkflow({ manifest, input: Schema.Null, output: Schema.Int
 		() =>
 			Effect.gen(function* () {
 				{
-					for (const kind of ["script", "operation", "workflow", "automation"] as const) {
+					for (const kind of ["operation", "workflow", "automation"] as const) {
 						const compiled = yield* compileTestScript(
 							defineNativeScript(
 								{
-									script: "() => Effect.succeed(42)",
+									operation: "() => Effect.succeed(42)",
 									automation: "() => Effect.succeed({})",
 									workflow: "() => Effect.succeed({ output: 42 })",
-									operation: "() => Effect.succeed({ output: 42 })",
 								}[kind],
 								{ kind },
 							),
@@ -616,7 +616,6 @@ export default defineWorkflow({ manifest, input: Schema.Null, output: Schema.Int
 						expect(response, yield* encodeJson(response)).toMatchObject({
 							success: true,
 							value: {
-								script: 42,
 								automation: {},
 								operation: { output: 42 },
 								workflow: { output: 42, state: "completed" },
@@ -646,8 +645,8 @@ export default defineProvider({ manifest, operation: "search", run: input => Eff
 						"(input) => Effect.succeed(input.value)",
 					);
 					expect((yield* runNative(compiled, { value: 42 })).response).toMatchObject({
-						value: 42,
 						success: true,
+						value: { output: 42 },
 					});
 					expect((yield* runNative(compiled, {})).response).toMatchObject({
 						success: false,
@@ -683,7 +682,7 @@ export default defineProvider({ manifest, operation: "search", run: input => Eff
 					for (const manifest of [
 						{ ...compiled.manifest, slug: "different-slug" },
 						{ ...compiled.manifest, name: "Different name" },
-						{ ...compiled.manifest, kind: "operation" as const },
+						{ ...compiled.manifest, kind: "fold" as const },
 					]) {
 						const result = yield* runNative({ ...compiled, manifest }, {});
 						expect(result.response).toMatchObject({
@@ -705,8 +704,8 @@ export default defineProvider({ manifest, operation: "search", run: input => Eff
 							{
 								...authoredCapabilities,
 								javascript: authoredCapabilities.javascript.replace(
-									'kind: "script"',
-									'capabilities: [], kind: "script"',
+									'kind: "operation"',
+									'capabilities: [], kind: "operation"',
 								),
 							},
 							{},
@@ -732,7 +731,7 @@ export default defineProvider({ manifest, operation: "search", run: input => Eff
 				);
 				expect((yield* runNative(compiled, {})).response).toMatchObject({
 					success: true,
-					value: { stored: "fr", vendor: "fra", name: "French" },
+					value: { output: { stored: "fr", vendor: "fra", name: "French" } },
 				});
 			}),
 		testTimeout,
@@ -753,8 +752,8 @@ import { table as pluginTable, reportingParameterFields as pluginParameterFields
 					),
 				);
 				expect((yield* runNative(compiled, {})).response).toMatchObject({
-					value: true,
 					success: true,
+					value: { output: true },
 				});
 			}),
 		testTimeout,
@@ -791,12 +790,12 @@ import { table as pluginTable, reportingParameterFields as pluginParameterFields
 		() =>
 			Effect.gen(function* () {
 				const compiled =
-					yield* compileTestScript(`import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+					yield* compileTestScript(`import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({ kind: "script", name: "Authored defect", slug: "authored-defect" });
-export default defineScript({
-  manifest,
+export default defineOperation({
+  name: "Authored defect",
+  slug: "authored-defect",
   input: Schema.Struct({}),
   output: Schema.Null,
   run: () => Effect.sync(() => {
@@ -885,17 +884,16 @@ export default defineScript({
   if (depth > 0) return failAuthored(depth - 1);
   throw new Error("nested authored defect");
 };`,
-						[entry]: `import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+						[entry]: `import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { failAuthored } from "../helpers/failure";
-export const manifest = defineManifest({ kind: "script", name: "Mapped plugin defect", slug: "mapped-plugin-defect" });
-export default defineScript({ manifest, input: Schema.Struct({}), output: Schema.Null, run: () => Effect.sync(failAuthored) });`,
+export default defineOperation({ name: "Mapped plugin defect", slug: "mapped-plugin-defect", input: Schema.Struct({}), output: Schema.Null, run: () => Effect.sync(failAuthored) });`,
 					},
-					[{ entry, kind: "script" }],
+					[{ entry, kind: "operation" }],
 				);
 				const output = outputs[0];
 				assert(output);
-				assert(output.compiled.manifest.kind === "script");
+				assert(output.compiled.manifest.kind === "operation");
 				const { response } = yield* runNative(
 					{ ...output.compiled, manifest: output.compiled.manifest },
 					{},
@@ -980,11 +978,13 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 							journalLength: 2,
 							state: "completed",
 							output: {
-								first: "recorded",
-								startedAt: "2026-08-06T00:00:00.000Z",
-								second: {
-									message: "Missing config",
-									data: { keys: ["apiToken"], code: "missing-required-config" },
+								output: {
+									first: "recorded",
+									startedAt: "2026-08-06T00:00:00.000Z",
+									second: {
+										message: "Missing config",
+										data: { keys: ["apiToken"], code: "missing-required-config" },
+									},
 								},
 							},
 						},
@@ -997,7 +997,7 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 					const compiled = yield* compileTestScript(durableSource);
 					const uncaught = yield* compileTestScript(
 						defineNativeScript('(_input, host) => host.getCachedValue("first")', {
-							kind: "script",
+							kind: "operation",
 						}),
 					);
 					for (const request of [
@@ -1035,7 +1035,7 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 				}
 				{
 					const compiled = yield* compileTestScript(
-						defineNativeScript("() => Effect.succeed(null)", { kind: "script" }),
+						defineNativeScript("() => Effect.succeed(null)", { kind: "operation" }),
 					);
 					const target = runtimeDefinition(
 						compiled,
@@ -1145,7 +1145,7 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
         yield* host.httpCall("GET", "https://example.com/budget");
       }
     })`,
-						{ kind: "script", input: "Schema.Struct({ mode: Schema.String })" },
+						{ kind: "operation", input: "Schema.Struct({ mode: Schema.String })" },
 					),
 				);
 				const overCap = yield* runNative(
@@ -1206,7 +1206,7 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 								return yield* Effect.sync(() => { throw new Error("Pending durable catch ran"); });
 							}),
 					))`,
-						{ kind: "script" },
+						{ kind: "operation" },
 					),
 				);
 				const caughtCalls: ReadonlyArray<unknown>[] = [];
@@ -1250,7 +1250,7 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 				expect(caughtCalls).toEqual([]);
 				expect(replay.response).toMatchObject({
 					success: true,
-					value: { output: error, journalLength: 1, state: "completed" },
+					value: { journalLength: 1, state: "completed", output: { output: error } },
 				});
 			}),
 		testTimeout,
@@ -1285,7 +1285,7 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 				expect(settled).toEqual(expected);
 				expect(live.response).toMatchObject({
 					success: true,
-					value: { output: expected, state: "completed" },
+					value: { state: "completed", output: { output: expected } },
 				});
 				expect(live.inline).toHaveLength(200);
 				const replay = yield* runNative(
@@ -1299,7 +1299,7 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 				);
 				expect(replay.response).toMatchObject({
 					success: true,
-					value: { output: expected, state: "completed", journalLength: 200 },
+					value: { state: "completed", journalLength: 200, output: { output: expected } },
 				});
 				expect(settled).toEqual(expected);
 			}),
@@ -1341,7 +1341,7 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 					value: {
 						journalLength: 0,
 						state: "completed",
-						output: { first: "inline-first", second: { message: "Missing config" } },
+						output: { output: { first: "inline-first", second: { message: "Missing config" } } },
 					},
 				});
 				expect(live.inline).toHaveLength(2);
@@ -1391,7 +1391,7 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 				expect(batches).toEqual([[0, 1]]);
 				expect(response).toMatchObject({
 					success: true,
-					value: { state: "completed", output: [value, value] },
+					value: { state: "completed", output: { output: [value, value] } },
 				});
 				expect(inline.map((entry) => entry.value)).toEqual([
 					{ value, state: "success" },
@@ -1486,7 +1486,7 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 				const compiled = yield* compileTestScript(
 					defineNativeScript(
 						'(input, host) => host.getCachedValue("large").pipe(Effect.map((value) => { if (typeof value !== "string") throw new Error("Expected recorded string"); return { length: value.length, first: value.slice(0, 5), last: value.slice(-5) }; }))',
-						{ kind: "script" },
+						{ kind: "operation" },
 					),
 				);
 				const value = '日\\"本語'.repeat(900_000);
@@ -1508,7 +1508,9 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 					value: {
 						journalLength: 1,
 						state: "completed",
-						output: { length: value.length, last: value.slice(-5), first: value.slice(0, 5) },
+						output: {
+							output: { length: value.length, last: value.slice(-5), first: value.slice(0, 5) },
+						},
 					},
 				});
 				expect(controls.length).toBeGreaterThan(10);
@@ -1540,7 +1542,10 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 						},
 					},
 				);
-				expect(success.response).toMatchObject({ success: true, value: { answer: 42 } });
+				expect(success.response).toMatchObject({
+					success: true,
+					value: { output: { answer: 42 } },
+				});
 				expect(args).toEqual([["key"]]);
 				const failed = yield* runNative(
 					compiled,
@@ -1560,8 +1565,10 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 				expect(failed.response).toMatchObject({
 					success: true,
 					value: {
-						message: "Missing config",
-						data: { keys: ["apiToken"], code: "missing-required-config" },
+						output: {
+							message: "Missing config",
+							data: { keys: ["apiToken"], code: "missing-required-config" },
+						},
 					},
 				});
 			}),
@@ -1610,9 +1617,11 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 					expect(response).toMatchObject({
 						success: true,
 						value: {
-							data: {
-								code: "execution-limit",
-								operation: mode === "http" ? "httpCall" : "getCachedValue",
+							output: {
+								data: {
+									code: "execution-limit",
+									operation: mode === "http" ? "httpCall" : "getCachedValue",
+								},
 							},
 						},
 					});

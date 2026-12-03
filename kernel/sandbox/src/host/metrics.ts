@@ -20,11 +20,12 @@ const RESPONSE_SIZE_BOUNDARIES = [
 ] as const;
 
 const SANDBOX_METRIC_KINDS = [
-	"script",
 	"operation",
 	"workflow",
-	"provider",
 	"automation",
+	"provider",
+	"fold",
+	"assistant-program",
 	"unknown",
 ] as const;
 

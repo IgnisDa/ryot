@@ -274,16 +274,14 @@ layer(
 	}),
 )((test) => {
 	test.effect(
-		"rejects operation scripts, which commit only through the operations service",
+		"runs an operation as an activity, which commits its changes",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* ScriptExecutionService;
-				const exit = yield* Effect.exit(
-					service.enqueue(executingUserId, { scriptId, context: {} }, "interactive"),
-				);
+				yield* service.enqueue(executingUserId, { scriptId, context: {} }, "interactive");
+				const execution = (yield* (yield* SandboxExecutorCalls).executions).at(-1);
 
-				assertExitFails(exit, notFound(kernelMessage("error.scripts.not-found")));
-				expect(yield* (yield* SandboxExecutorCalls).executions).toHaveLength(0);
+				expect(execution?.options.payload).toMatchObject({ scriptId, activity: true });
 			}),
 		testTimeout,
 	);

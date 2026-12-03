@@ -1,5 +1,4 @@
 import { DbError, SandboxRunError } from "@ryot-app/contract/errors";
-import { isActivityScript } from "@ryot-app/contract/modules/plugins/execution";
 import {
 	type SandboxExecutionSubject,
 	sandboxSubjectUserId,
@@ -41,11 +40,11 @@ type StoredScriptMetadata = (typeof schema.sandboxScript.$inferSelect)["metadata
 
 export const isWorkflowCallTarget = (
 	request: WorkflowDurableCallRequest,
-	metadata: Pick<StoredScriptMetadata, "kind" | "activity">,
+	metadata: Pick<StoredScriptMetadata, "kind">,
 ) =>
 	((request.kind === "child" || request.kind === "workflow-child") &&
 		metadata.kind === "workflow") ||
-	(request.kind === "activity" && isActivityScript(metadata));
+	(request.kind === "activity" && metadata.kind === "operation");
 
 export const pinnedRevisionScript = (revisionId: string) =>
 	sql`exists (select 1 from ${schema.sandboxScript} s where s.plugin_revision_id = ${revisionId}
@@ -240,7 +239,8 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 				const authority = decodedAuthority.value;
 				// A reset rebuilds the account while it stays disabled, so only its own bootstrap may run.
 				const bootstrapScript =
-					row.metadata.kind === "script" && authority.userBootstrapScriptSlugs.includes(row.slug);
+					row.metadata.kind === "operation" &&
+					authority.userBootstrapScriptSlugs.includes(row.slug);
 				if (authority.packageId !== row.pluginPackageId || (accountDisabled && !bootstrapScript)) {
 					return null;
 				}

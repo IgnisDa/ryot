@@ -137,6 +137,9 @@ const foldedPackage = (
 		relationshipSchemas: [
 			{ ...link, projection: { keys, propertiesSchema: linkProjectionSchema } },
 		],
+		scripts: plugin.manifest.scripts.map((script) =>
+			script.slug === "folded.task" ? { ...script, kind: "fold" as const } : script,
+		),
 		entitySchemas: [
 			{
 				...entity,
@@ -163,7 +166,10 @@ const foldedPackage = (
 		contentHash: `folded-${version}`,
 		scripts: plugin.scripts.map((script) =>
 			script.slug === "folded.task"
-				? Object.assign({}, script, { contentHash: scriptHash })
+				? Object.assign({}, script, {
+						contentHash: scriptHash,
+						metadata: { ...script.metadata, kind: "fold" as const },
+					})
 				: script,
 		),
 	};

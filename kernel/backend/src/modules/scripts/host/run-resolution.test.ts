@@ -47,7 +47,7 @@ const queryingPackage = (slug: string): NormalizedPlugin => {
 	return {
 		...normalized,
 		scripts: normalized.scripts.map((script): NormalizedPluginScript =>
-			script.slug === `${slug}.task` && script.metadata.kind === "script"
+			script.slug === `${slug}.task` && script.metadata.kind === "operation"
 				? Object.assign({}, script, {
 						metadata: Object.assign({}, script.metadata, { capabilities: ["executeRyotql"] }),
 					})

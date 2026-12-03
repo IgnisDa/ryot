@@ -591,8 +591,9 @@ export const performSandboxWorkflowRequest = Effect.fn("performSandboxWorkflowRe
 		const dispatcher = yield* SandboxDurableHostDispatcher;
 		return yield* dispatcher.dispatch(request, payload, principal, executionId, progress);
 	}
+	const { activity: _parentActivity, ...parentPayload } = payload;
 	const childPayload = {
-		...payload,
+		...parentPayload,
 		...(principal.pluginRevision ? { pluginRevision: principal.pluginRevision } : {}),
 	};
 

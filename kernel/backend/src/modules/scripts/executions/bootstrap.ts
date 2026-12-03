@@ -1,7 +1,7 @@
 import { SandboxRunError } from "@ryot-app/contract/errors";
-import { ChangesOutput } from "@ryot-app/contract/modules/changes/change-set";
+import { OutputWithChanges } from "@ryot-app/contract/modules/changes/change-set";
 import type { SandboxScriptId, UserId } from "@ryot-app/contract/schema/brands";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import type {
 	ScriptInstallationInitialization,
@@ -23,8 +23,8 @@ export type UserBootstrapRun = {
 };
 
 /**
- * Runs a user bootstrap script under its pinned principal with the bootstrapped user's ID as input,
- * and commits the changes it returns once per bootstrap execution and script content.
+ * Runs a user bootstrap operation under its pinned principal with the bootstrapped user's ID as
+ * input, and commits the changes it returns once per bootstrap execution and script content.
  */
 export const runUserBootstrapScript = Effect.fn("runUserBootstrapScript")(function* (
 	run: UserBootstrapRun,
@@ -50,7 +50,7 @@ export const runUserBootstrapScript = Effect.fn("runUserBootstrapScript")(functi
 	}
 	const result = yield* calls.run(
 		{ principal, lane: "background", executionId: run.executionId, input: { userId: run.userId } },
-		ChangesOutput,
+		OutputWithChanges(Schema.Unknown),
 	);
 	if (result.error) {
 		return { error: result.error };

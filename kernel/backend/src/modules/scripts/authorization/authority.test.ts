@@ -103,7 +103,11 @@ describe("sandbox execution authority", () => {
 					const principal = makeUserPrincipal({
 						scriptId: SandboxScriptId.make("agent-authority"),
 						subject: { type: "agent", userId: owner, accessClass: "standard" },
-						metadata: { kind: "script", runtimeImports: [], capabilities: ["invokeCapability"] },
+						metadata: {
+							runtimeImports: [],
+							kind: "assistant-program",
+							capabilities: ["invokeCapability"],
+						},
 					});
 					assertExitFails(yield* Effect.exit(authority.resolve(principal)), missingArtifact());
 					const now = yield* DateTime.nowAsDate;

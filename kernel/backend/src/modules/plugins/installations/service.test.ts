@@ -616,26 +616,21 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 
 const bootstrapScript = {
 	...emptySandboxExecutionMetadata,
-	kind: "script" as const,
 	name: "Fixture Bootstrap",
+	kind: "operation" as const,
 	slug: "script.fixture-bootstrap",
 	entry: "backend/bootstrap/bootstrap.sandbox.ts",
 };
 
-const bootstrapScriptSource = `import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+const bootstrapScriptSource = `import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-	kind: "script",
+export default defineOperation({
 	name: "Fixture Bootstrap",
 	slug: "script.fixture-bootstrap",
-});
-
-export default defineScript({
-	manifest,
 	output: Schema.Null,
 	input: Schema.Unknown,
-	run: () => Effect.succeed(null),
+	run: () => Effect.succeed({ output: null }),
 });
 `;
 
@@ -927,7 +922,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 
 const manyScriptsManifest = privateManifest({
 	scripts: Array.from({ length: 33 }, (_unused, index) => ({
-		kind: "script",
+		kind: "operation",
 		...emptySandboxExecutionMetadata,
 		slug: `task-${index}`,
 		name: `Task ${index}`,
@@ -1780,18 +1775,12 @@ const operationScript = {
 	entry: "backend/operations/operation.sandbox.ts",
 };
 
-const operationScriptSource = `import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+const operationScriptSource = `import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-	kind: "operation",
+export default defineOperation({
 	name: "Fixture Operation",
 	slug: "operation.fixture",
-});
-
-export default defineOperation({
-	manifest,
 	output: Schema.Null,
 	input: Schema.Unknown,
 	run: () => Effect.succeed({ output: null }),

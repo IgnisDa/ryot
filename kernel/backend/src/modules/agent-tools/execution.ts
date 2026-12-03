@@ -433,7 +433,7 @@ export const prepareAgentExecution = Effect.fn("prepareAgentExecution")(function
 		return yield* settled(executionFailure(executionId, compiled.failure));
 	}
 	const { manifest, javascript } = compiled.value;
-	if (manifest.kind !== "script") {
+	if (manifest.kind !== "assistant-program") {
 		return yield* settled(executionFailure(executionId, "Agent source must define a script"));
 	}
 	const subject = { userId, accessClass, type: "agent" as const };

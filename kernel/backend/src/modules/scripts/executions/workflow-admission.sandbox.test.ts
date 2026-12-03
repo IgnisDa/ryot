@@ -17,13 +17,12 @@ import { ScriptChanges } from "./script-changes";
 import { executeScriptExecutionWorkflow } from "./workflow";
 
 const activitySource = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { defineActivity, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({ kind: "script", activity: true, name: "Cached step", slug: "cached.step" });
-
-export default defineActivity({
-  manifest,
+export default defineOperation({
+  name: "Cached step",
+  slug: "cached.step",
   input: Schema.Struct({}),
   output: Schema.Unknown,
   run: (_input, host) =>
@@ -35,16 +34,15 @@ export default defineActivity({
 `;
 
 const foldSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({ kind: "script", name: "Fold", slug: "commit.fold" });
-
-export default defineScript({
-  manifest,
+export default defineOperation({
+  name: "Fold",
+  slug: "commit.fold",
   input: Schema.Struct({ executionId: Schema.String }),
   output: Schema.String,
-  run: ({ executionId }) => Effect.succeed("folded " + executionId),
+  run: ({ executionId }) => Effect.succeed({ output: "folded " + executionId }),
 });
 `;
 
@@ -132,7 +130,7 @@ for (const [name, memoryBudgetMiB] of [
 				Effect.gen(function* () {
 					const { folds, result, executionId } = yield* runStep;
 					expect(result).toMatchObject({ error: null, value: "cached" });
-					expect(folds).toEqual([`folded ${executionId}`]);
+					expect(folds).toEqual([{ output: `folded ${executionId}` }]);
 				}),
 			testTimeout,
 		);

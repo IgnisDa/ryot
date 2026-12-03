@@ -97,17 +97,12 @@ const SandboxHeadroomReplayWorkflow = Workflow.make("SandboxHeadroomReplayWorkfl
 });
 
 const headroomSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: "Sandbox runtime headroom",
   slug: "sandbox-runtime-headroom",
-});
-
-export default defineScript({
-  manifest,
   input: Schema.Struct({}),
   output: Schema.Array(Schema.Number),
   run: (_input, host) => Effect.all(
@@ -115,7 +110,7 @@ export default defineScript({
       host.getCachedValue(key).pipe(Effect.map(Number)),
     ),
     { concurrency: 4 },
-  ),
+  ).pipe(Effect.map((output) => ({ output }))),
 });
 `;
 

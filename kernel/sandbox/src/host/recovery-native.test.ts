@@ -208,13 +208,16 @@ const probationRenewsOnFatalAndClearsOnSuccess = Effect.scoped(
 					yield* Effect.exit(runSupervisedNative(reconstructed, second)),
 					quarantined,
 				);
-				expect(yield* Fiber.join(fiber)).toMatchObject({ success: true, value: "healthy" });
+				expect(yield* Fiber.join(fiber)).toMatchObject({
+					success: true,
+					value: { output: "healthy" },
+				});
 				for (const identity of identities) {
 					expect((yield* readProtection(identity))?.probation ?? false).toBe(false);
 				}
 				expect(yield* runSupervisedNative(reconstructed, second)).toMatchObject({
 					success: true,
-					value: "healthy",
+					value: { output: "healthy" },
 				});
 			}),
 		);
@@ -277,7 +280,7 @@ const systemJobQuarantineSparesOtherWork = Effect.scoped(
 		for (const input of [other, userless, userTier]) {
 			expect(yield* runSupervisedNative(supervisor, input)).toMatchObject({
 				success: true,
-				value: "healthy",
+				value: { output: "healthy" },
 			});
 		}
 	}),
@@ -354,7 +357,7 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 					yield* assertQuarantinedWithoutDispatch(supervisor, [rotated]);
 					expect(yield* runSupervisedNative(supervisor, healthy)).toMatchObject({
 						success: true,
-						value: "healthy",
+						value: { output: "healthy" },
 					});
 				}),
 			),
@@ -394,7 +397,7 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 					yield* assertQuarantinedWithoutDispatch(supervisor, [repacked]);
 					expect(yield* runSupervisedNative(supervisor, healthy)).toMatchObject({
 						success: true,
-						value: "healthy",
+						value: { output: "healthy" },
 					});
 				}),
 			),
@@ -464,7 +467,7 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 							const result = yield* runSupervisedNative(supervisor, seed);
 							expect(result).toMatchObject({
 								success: true,
-								value: { state: "completed", output: "committed-result" },
+								value: { state: "completed", output: { output: "committed-result" } },
 							});
 							expect(result.inline).toHaveLength(1);
 							return result.inline;
@@ -563,7 +566,11 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 							const result = yield* runSupervisedNative(reconstructed, victim);
 							expect(result).toMatchObject({
 								success: true,
-								value: { journalLength: 1, state: "completed", output: "committed-result" },
+								value: {
+									journalLength: 1,
+									state: "completed",
+									output: { output: "committed-result" },
+								},
 							});
 							expect(
 								yield* store.read({
@@ -650,7 +657,10 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 					).toContain("SIGKILL");
 					const freshFiber = yield* runSupervisedNative(supervisor, fresh).pipe(Effect.forkScoped);
 					const completed = yield* Effect.forEach(fibers, Fiber.join, { concurrency: "unbounded" });
-					expect(yield* Fiber.join(freshFiber)).toMatchObject({ success: true, value: "healthy" });
+					expect(yield* Fiber.join(freshFiber)).toMatchObject({
+						success: true,
+						value: { output: "healthy" },
+					});
 					const expectedOrder = yield* Effect.forEach(
 						[...initial].sort((a, b) => a.handle.localeCompare(b.handle)),
 						executionId,
@@ -685,7 +695,7 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 						}
 					}
 					for (const result of completed) {
-						expect(result).toMatchObject({ success: true, value: "healthy" });
+						expect(result).toMatchObject({ success: true, value: { output: "healthy" } });
 						assert(result.recovery);
 						expect(yield* store.read(result.recovery)).toEqual({ recoveries: 1, suspended: false });
 						yield* supervisor.completeRecovery(result.recovery);

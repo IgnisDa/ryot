@@ -46,7 +46,7 @@ export const FoldScriptsLive = Layer.effect(
 					return null;
 				}
 				const script = yield* findScript(plugin.pluginRevisionId, input.scriptSlug);
-				if (script?.metadata.kind !== "script") {
+				if (script?.metadata.kind !== "fold") {
 					return null;
 				}
 				const accountUserId = yield* admission.currentAccount(input.userId);

@@ -660,7 +660,7 @@ const userBootstrapManifest = () => {
 		scripts: [
 			...manifest.scripts,
 			{
-				kind: "script" as const,
+				kind: "operation" as const,
 				...emptySandboxExecutionMetadata,
 				name: "Fixture User Bootstrap",
 				slug: "fixture.user-bootstrap",

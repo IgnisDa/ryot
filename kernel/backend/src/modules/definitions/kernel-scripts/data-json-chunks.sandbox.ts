@@ -6,17 +6,10 @@ import {
 	importRecordReader,
 	writeImportCapture,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { DataRecordEntry } from "@ryot-app/plugin-kit/schema";
 
 import { DataJsonChunksInput } from "./data-json.sandbox";
-
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	slug: "import.data-json-chunks",
-	name: "Prepare data JSON chunks",
-});
 
 const DataJsonChunksOutput = Schema.Struct({
 	...sandboxScratchManifestSchema.fields,
@@ -145,10 +138,11 @@ const eventIntent = (record: Extract<DataRecordEntry, { readonly kind: "event" }
  * an item for each entity and relationship, and the events of consecutive event records about
  * entities of one owner in shared items.
  */
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: DataJsonChunksInput,
 	output: DataJsonChunksOutput,
+	slug: "import.data-json-chunks",
+	name: "Prepare data JSON chunks",
 	run: (input) =>
 		Effect.gen(function* () {
 			const read = importRecordReader(DataRecordEntry, 1024 * 1024);

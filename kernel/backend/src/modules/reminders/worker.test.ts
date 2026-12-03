@@ -35,7 +35,7 @@ import {
 } from "#modules/changes/change-sets.test-support";
 import { ChangeSets } from "#modules/changes/service";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";
-import { manifest as notificationManifest } from "#modules/definitions/kernel-scripts/notification.sandbox";
+import notificationDefinition from "#modules/definitions/kernel-scripts/notification.sandbox";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntityUserDataAttachments } from "#modules/entities/user-data/attachments";
 import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph-repository";
@@ -67,6 +67,8 @@ import { reminderTestInput } from "./reminders.test-support";
 import { RemindersRepository } from "./repository";
 import { RemindersService } from "./service";
 import { ReminderWorker } from "./worker";
+
+const notificationManifest = notificationDefinition.manifest;
 
 class WorkerEvidence extends Context.Service<
 	WorkerEvidence,

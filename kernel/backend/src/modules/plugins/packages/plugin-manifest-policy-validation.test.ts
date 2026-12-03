@@ -29,7 +29,7 @@ it.effect(
 				inputProjection: _inputProjection,
 				...common
 			} = requireFixtureScript();
-			const script = { ...common, slug: "fixture.script", kind: "script" as const };
+			const script = { ...common, slug: "fixture.script", kind: "operation" as const };
 			const allowed = {
 				...fixtureManifest(),
 				scripts: [...fixtureManifest().scripts, script],

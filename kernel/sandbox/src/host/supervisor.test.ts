@@ -511,7 +511,7 @@ const makePrincipal = (
 		subject: makeUserSubject(userId),
 		contentHash: sha256Hex(moduleSource),
 		scriptId: SandboxScriptId.make(scriptSlug),
-		metadata: { kind: "script", runtimeImports },
+		metadata: { runtimeImports, kind: "operation" },
 	});
 
 const makePrepare =

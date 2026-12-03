@@ -136,7 +136,7 @@ describe("requireSandboxCapabilityInput", () => {
 		const script = makeSubjectRunInput(
 			{ type: "system" },
 			null,
-			{ kind: "script" },
+			{ kind: "operation" },
 			{ pluginRevision: pluginRevision() },
 		);
 		expect(Effect.runSync(requireSandboxCapabilityInput(script, "executeRyotql"))).toBe<unknown>(
@@ -157,7 +157,7 @@ describe("requireSandboxCapabilityInput", () => {
 					makeSubjectRunInput(
 						{ type: "system" },
 						null,
-						{ kind: "operation" },
+						{ kind: "provider" },
 						{ pluginRevision: pluginRevision() },
 					),
 					"executeRyotql",
@@ -167,7 +167,7 @@ describe("requireSandboxCapabilityInput", () => {
 	});
 
 	it("rejects elevated system paths outside a pinned system plugin", () => {
-		for (const kind of ["script", "automation"] as const) {
+		for (const kind of ["operation", "automation"] as const) {
 			expect(() =>
 				Effect.runSync(
 					requireSandboxCapabilityInput(
@@ -183,7 +183,7 @@ describe("requireSandboxCapabilityInput", () => {
 					makeSubjectRunInput(
 						{ type: "system" },
 						null,
-						{ kind: "script" },
+						{ kind: "operation" },
 						{ pluginRevision: { ...pluginRevision(), scope: "user" } },
 					),
 					"executeRyotql",

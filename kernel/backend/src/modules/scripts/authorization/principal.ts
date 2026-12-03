@@ -101,7 +101,9 @@ export const ScriptExecutionPrincipal = Schema.Struct({
 			}
 			if (
 				principal.initialization &&
-				(subject.type !== "user" || pluginRevision === null || principal.metadata.kind !== "script")
+				(subject.type !== "user" ||
+					pluginRevision === null ||
+					principal.metadata.kind !== "operation")
 			) {
 				return "Installation initialization requires a pinned user bootstrap script";
 			}
@@ -131,7 +133,7 @@ export const ScriptExecutionPrincipal = Schema.Struct({
 export type ScriptExecutionPrincipal = Schema.Schema.Type<typeof ScriptExecutionPrincipal>;
 
 export const isUserBootstrapPrincipal = (principal: ScriptExecutionPrincipal) =>
-	principal.metadata.kind === "script" &&
+	principal.metadata.kind === "operation" &&
 	principal.pluginRevision?.userBootstrapScriptSlugs.includes(principal.scriptSlug) === true;
 
 export const decodeScriptExecutionPrincipal = (principal: SandboxPrincipal) =>

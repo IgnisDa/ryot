@@ -422,7 +422,11 @@ const execute = (
 					scriptSlug: "agent.execute",
 					scriptId: SandboxScriptId.make("execution"),
 					subject: { accessClass, userId: owner, type: "agent" },
-					metadata: { kind: "script", runtimeImports: [], capabilities: ["invokeCapability"] },
+					metadata: {
+						runtimeImports: [],
+						kind: "assistant-program",
+						capabilities: ["invokeCapability"],
+					},
 				},
 			}),
 		).pipe(

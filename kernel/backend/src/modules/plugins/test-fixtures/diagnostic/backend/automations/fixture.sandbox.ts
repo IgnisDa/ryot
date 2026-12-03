@@ -1,18 +1,14 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 
-export const manifest = defineManifest({
-	kind: "automation",
+const invalid: string = 42;
+
+export default defineAutomation({
 	name: "Fixture Automation",
 	slug: "fixture.automation",
-	automationType: "automation",
+	run: () => Effect.succeed(invalid),
 	inputProjection: {
 		signal: { properties: [] },
 		entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
 	},
 });
-
-const invalid: string = 42;
-
-export default defineAutomation({ manifest, run: () => Effect.succeed(invalid) });

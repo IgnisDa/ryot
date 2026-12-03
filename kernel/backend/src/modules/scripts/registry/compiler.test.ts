@@ -22,35 +22,23 @@ const approvedDependencyImports = [
 ] as const;
 
 const automationSource = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 
-export const manifest = defineManifest({
-  kind: "automation",
-  automationType: "automation",
+export default defineAutomation({
   inputProjection: { signal: { properties: [] } },
   name: "Automation",
   slug: "automation.test",
-});
-
-export default defineAutomation({
-  manifest,
   run: () => Effect.succeed({}),
 });
 `;
 
 const workflowSource = `
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "workflow",
-  name: "Workflow",
-  slug: "workflow.test",
-});
+import { defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
 
 export default defineWorkflow({
-  manifest,
+  name: "Workflow",
+  slug: "workflow.test",
   input: Schema.Struct({}),
   output: Schema.String,
   run: () => Effect.succeed({ output: "workflow" }),
@@ -64,22 +52,22 @@ layer(SandboxCompiler.layer)((test) => {
 			Effect.gen(function* () {
 				const compiled = yield* compile(
 					validSource.replace(
-						"export default defineScript",
-						'throw new Error("compilation must not execute source");\n\nexport default defineScript',
+						"export default defineOperation",
+						'throw new Error("compilation must not execute source");\n\nexport default defineOperation',
 					),
 				);
 
 				expect(compiled.format).toBe(1);
 				expect(compiled.manifest).toEqual({
-					kind: "script",
 					capabilities: [],
+					kind: "operation",
 					name: "Plain value",
 					slug: "plain-value",
 					oauthConnectionFields: [],
 					executableDependencies: [],
 					requiredPluginConfigKeys: [],
 					optionalPluginConfigKeys: [],
-					runtimeImports: ["@ryot-app/plugin-backend-sdk/effect"],
+					runtimeImports: ["@ryot-app/plugin-backend-sdk/effect", "effect"],
 				});
 				expect(compiled.javascript).toContain("export {");
 				expect(compiled.javascript).toContain("sourceMappingURL=data:application/json;base64,");
@@ -164,7 +152,7 @@ layer(SandboxCompiler.layer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const failure = yield* compileFailure(
-					validSource.replace("Effect.succeed(input.value)", 'Effect.succeed("wrong")'),
+					validSource.replace("{ output: input.value }", '{ output: "wrong" }'),
 				);
 
 				expect(failure._tag).toBe("SandboxCompilationFailure");
@@ -184,11 +172,11 @@ layer(SandboxCompiler.layer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const failure = yield* compileFailure(
-					validSource.replace('kind: "script",', 'kind: "script",\n  capabilities: [],'),
+					validSource.replace('slug: "plain-value",', 'slug: "plain-value",\n  capabilities: [],'),
 				);
 
 				expect(failure.diagnostics).toEqual<unknown>(
-					arrayContaining([objectContaining({ code: "TS2322", severity: "error" })]),
+					arrayContaining([objectContaining({ code: "TS2353", severity: "error" })]),
 				);
 			}),
 		testTimeout,
