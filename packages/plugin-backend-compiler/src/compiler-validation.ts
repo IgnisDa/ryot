@@ -13,16 +13,16 @@ import {
 	pluginBackendCompilerDiagnostic,
 	sandboxCompilationFailure,
 } from "./compiler-diagnostics";
-import { extractSandboxManifest } from "./compiler-manifest";
+import { extractDefinitionManifest, extractSandboxManifest } from "./compiler-manifest";
 import { validateSandboxCapabilities } from "./compiler-metadata";
 import { type SandboxProjectEntry, sandboxSourcePath } from "./compiler-project";
 import {
+	definitionManifestKind,
 	getModuleSpecifier,
 	inspectSandboxSource,
 	inspectWorkflowDeterminism,
 	inspectWorkflowImports,
 	resolveRelativeModulePath,
-	sandboxDefinitionMismatch,
 } from "./compiler-source";
 
 export type SandboxEntryDeclaration =
@@ -130,14 +130,23 @@ export const validateSandboxEntry = Effect.fn("validateSandboxEntry")(function* 
 		return yield* sandboxCompilationFailure(moduleDiagnostics);
 	}
 
-	const extracted = extractSandboxManifest(sourceFile, inspection.manifestHelpers);
+	if (inspection.helper === null || inspection.definition === null) {
+		return yield* sandboxCompilationFailure(inspection.diagnostics);
+	}
+	const kind = definitionManifestKind(inspection.helper);
+	const extracted =
+		kind.kind === "provider"
+			? extractSandboxManifest(sourceFile, inspection.manifestHelpers)
+			: extractDefinitionManifest(sourceFile, inspection.definition, kind);
 	if (extracted.diagnostic) {
 		return yield* sandboxCompilationFailure([extracted.diagnostic]);
 	}
-	const definitionMismatch = sandboxDefinitionMismatch(inspection, extracted.manifest);
-	if (definitionMismatch) {
+	if (extracted.manifest.kind !== kind.kind) {
 		return yield* sandboxCompilationFailure([
-			pluginBackendCompilerDiagnostic("RYOT_DEFINITION", definitionMismatch),
+			pluginBackendCompilerDiagnostic(
+				"RYOT_DEFINITION",
+				`Manifest kind "${extracted.manifest.kind}" must use the matching definition helper`,
+			),
 		]);
 	}
 	if (
@@ -183,7 +192,7 @@ export const validateSandboxEntry = Effect.fn("validateSandboxEntry")(function* 
 			return yield* sandboxCompilationFailure(diagnostics);
 		}
 	}
-	if (declaration && inspection.definitionKind !== declaration.kind) {
+	if (declaration && kind.kind !== declaration.kind) {
 		return yield* sandboxCompilationFailure([
 			pluginBackendCompilerDiagnostic(
 				"RYOT_DEFINITION",

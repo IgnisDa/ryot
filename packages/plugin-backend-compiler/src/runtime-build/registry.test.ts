@@ -57,31 +57,28 @@ it.layer(compilerPlatformLayer)("SDK runtime imports", (test) => {
 				const compiled = yield* compilePluginSandboxSourceEntries(
 					{
 						"csv.sandbox.ts": `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
-export const manifest = defineManifest({ kind: "script", slug: "csv", name: "CSV" });
-export default defineScript({ manifest, input: Schema.String, output: Schema.Int, run: (input) => Effect.succeed(parseCsvText(input).rows.length) });
+export default defineOperation({ slug: "csv", name: "CSV", input: Schema.String, output: Schema.Int, run: (input) => Effect.succeed({ output: parseCsvText(input).rows.length }) });
 `,
 						"rich.sandbox.ts": `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { normalizeMarkdown } from "@ryot-app/plugin-backend-sdk/markdown";
-export const manifest = defineManifest({ kind: "script", slug: "rich", name: "Rich" });
-export default defineScript({ manifest, input: Schema.String, output: Schema.String, run: (input) => Effect.succeed(normalizeMarkdown(input)) });
+export default defineOperation({ slug: "rich", name: "Rich", input: Schema.String, output: Schema.String, run: (input) => Effect.succeed({ output: normalizeMarkdown(input) }) });
 `,
 						"plain.sandbox.ts": `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { escapeMarkdownText } from "@ryot-app/plugin-backend-sdk/markdown-text";
-export const manifest = defineManifest({ kind: "script", slug: "plain", name: "Plain" });
-export default defineScript({ manifest, input: Schema.String, output: Schema.String, run: (input) => Effect.succeed(escapeMarkdownText(input)) });
+export default defineOperation({ slug: "plain", name: "Plain", input: Schema.String, output: Schema.String, run: (input) => Effect.succeed({ output: escapeMarkdownText(input) }) });
 `,
 					},
 					[
-						{ kind: "script", entry: "csv.sandbox.ts" },
-						{ kind: "script", entry: "plain.sandbox.ts" },
-						{ kind: "script", entry: "rich.sandbox.ts" },
+						{ kind: "operation", entry: "csv.sandbox.ts" },
+						{ kind: "operation", entry: "plain.sandbox.ts" },
+						{ kind: "operation", entry: "rich.sandbox.ts" },
 					],
 				);
 				expect(
@@ -89,12 +86,20 @@ export default defineScript({ manifest, input: Schema.String, output: Schema.Str
 				).toEqual([
 					[
 						"csv.sandbox.ts",
-						["@ryot-app/plugin-backend-sdk/effect", "@ryot-app/plugin-backend-sdk/papaparse"],
+						[
+							"@ryot-app/plugin-backend-sdk/effect",
+							"@ryot-app/plugin-backend-sdk/papaparse",
+							"effect",
+						],
 					],
-					["plain.sandbox.ts", ["@ryot-app/plugin-backend-sdk/effect"]],
+					["plain.sandbox.ts", ["@ryot-app/plugin-backend-sdk/effect", "effect"]],
 					[
 						"rich.sandbox.ts",
-						["@ryot-app/plugin-backend-sdk/effect", "@ryot-app/plugin-backend-sdk/markdown"],
+						[
+							"@ryot-app/plugin-backend-sdk/effect",
+							"@ryot-app/plugin-backend-sdk/markdown",
+							"effect",
+						],
 					],
 				]);
 				for (const { compiled: module } of compiled) {

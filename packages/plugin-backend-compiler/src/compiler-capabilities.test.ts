@@ -314,27 +314,26 @@ const parent = (host: Pick<ScriptHost, "httpCall" | "log">) =>
 export default (host: Pick<ScriptHost, "httpCall" | "log">) => parent(host);
 `,
 						"workflow.sandbox.ts": `
-import { defineManifest, defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
 
-const manifest = defineManifest({ kind: "workflow", slug: "parent", name: "Parent" });
 const child = defineScriptReference({ scriptSlug: "child", input: Schema.Unknown, output: Schema.Null });
 
 export default defineWorkflow({
-  manifest,
+  slug: "parent",
+  name: "Parent",
   input: Schema.Struct({}),
   output: Schema.Null,
   run: (_input, replay) => replay.activity("child", child, {}).pipe(Effect.as(null)),
 });
 `,
 						"child.sandbox.ts": `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readNamedArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 
-const manifest = defineManifest({ kind: "script", slug: "child", name: "Child" });
-
-export default defineScript({
-  manifest,
+export default defineOperation({
+  slug: "child",
+  name: "Child",
   input: Schema.Struct({}),
   output: Schema.Null,
   run: (_input, host) => {
@@ -555,13 +554,13 @@ export const methods = {
 				const results = yield* withProject(
 					{
 						"child-definition.ts": `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 
-const manifest = defineManifest({ kind: "script", slug: "child", name: "Child" });
-export const definition = defineScript({
-  manifest,
+export const definition = defineOperation({
+  slug: "child",
+  name: "Child",
   input: Schema.Struct({ value: Schema.String }),
   output: Schema.String,
   run: (input, host: Pick<ScriptHost, "httpCall">) =>
@@ -569,10 +568,9 @@ export const definition = defineScript({
 });
 `,
 						"child-schema-reference.sandbox.ts": `
-import { defineManifest, defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
 import { definition } from "./child-definition";
 
-const manifest = defineManifest({ kind: "workflow", slug: "parent", name: "Parent" });
 const child = defineScriptReference({
   scriptSlug: "child",
   input: definition.input,
@@ -580,22 +578,23 @@ const child = defineScriptReference({
 });
 
 export default defineWorkflow({
-  manifest,
+  slug: "parent",
+  name: "Parent",
   input: Schema.Struct({}),
   output: Schema.Null,
   run: (_input, replay) => replay.activity("child", child, { value: "input" }).pipe(Effect.as(null)),
 });
 `,
 						"inline-definition-run.sandbox.ts": `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 
-const manifest = defineManifest({ kind: "script", slug: "inline-parent", name: "Inline parent" });
 const run = (input: { value: string }, host: Pick<ScriptHost, "httpCall">) =>
   host.httpCall("GET", "https://inline.example.com").pipe(Effect.as(input.value));
-const definition = defineScript({
-  manifest,
+const definition = defineOperation({
+  slug: "inline-parent",
+  name: "Inline parent",
   input: Schema.Struct({ value: Schema.String }),
   output: Schema.String,
   run,
@@ -875,13 +874,13 @@ export default (host: Pick<ScriptHost, "getPluginConfig">) => {
 };
 `,
 						"executable-alias.sandbox.ts": `
-import { defineManifest, defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
 
-const manifest = defineManifest({ kind: "workflow", slug: "alias", name: "Alias" });
 const child = defineScriptReference({ scriptSlug: "child", input: Schema.Unknown, output: Schema.Null });
 
 export default defineWorkflow({
-  manifest,
+  slug: "alias",
+  name: "Alias",
   input: Schema.Struct({}),
   output: Schema.Null,
   run: (_input, replay) => {
@@ -1111,13 +1110,13 @@ export default Effect.runPromise(readArtifact);
 						"unused-definitions-module.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineManifest, defineScriptReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineScriptReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
 
-const manifest = defineManifest({ kind: "workflow", slug: "unused", name: "Unused" });
 const reference = defineScriptReference({ scriptSlug: "child", input: Schema.Unknown, output: Schema.Null });
 
 export const unusedWorkflow = defineWorkflow({
-  manifest,
+  slug: "unused",
+  name: "Unused",
   input: Schema.Struct({}),
   output: Schema.Null,
   run: (_input, replay) => replay.activity("child", reference, {}).pipe(Effect.as(null)),

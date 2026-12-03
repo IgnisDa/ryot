@@ -78,20 +78,17 @@ export const derivePluginSandboxScripts = Effect.fn("derivePluginSandboxScripts"
 		new Map(),
 		catalog,
 	);
-	const activities = new Map(
-		compiled.map(({ compiled: { manifest } }) => [
-			manifest.slug,
-			manifest.kind === "script" && manifest.activity === true,
-		]),
+	const kinds = new Map(
+		compiled.map(({ compiled: { manifest } }) => [manifest.slug, manifest.kind]),
 	);
-	const nonActivityTargets = compiled.flatMap(({ entry, compiled: { manifest } }) =>
+	const nonOperationTargets = compiled.flatMap(({ entry, compiled: { manifest } }) =>
 		manifest.executableDependencies.flatMap(({ kind, slug }) =>
-			kind === "script" && activities.get(slug) === false
+			kind === "script" && kinds.has(slug) && kinds.get(slug) !== "operation"
 				? [
 						{
 							...pluginBackendCompilerDiagnostic(
 								"RYOT_DEPENDENCY",
-								`step.activity target "${slug}" must be defined with defineActivity`,
+								`step.activity target "${slug}" must be defined with defineOperation`,
 							),
 							file: entry,
 						},
@@ -99,8 +96,8 @@ export const derivePluginSandboxScripts = Effect.fn("derivePluginSandboxScripts"
 				: [],
 		),
 	);
-	if (nonActivityTargets.length > 0) {
-		return yield* sandboxCompilationFailure(nonActivityTargets);
+	if (nonOperationTargets.length > 0) {
+		return yield* sandboxCompilationFailure(nonOperationTargets);
 	}
 	return yield* Effect.forEach(compiled, (output) =>
 		derivedPluginScript(output).pipe(

@@ -506,7 +506,7 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 						(sdkMethod &&
 							symbol?.name === "run" &&
 							symbol.declarations.some((handle) =>
-								["driver", "provider", "operation", "automation"].some((module) =>
+								["driver", "folds", "provider", "operation", "automation"].some((module) =>
 									handle.path.endsWith(`/plugin-backend-sdk/src/${module}.ts`),
 								),
 							)) ||
@@ -698,13 +698,13 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 		});
 		const initialized = new Set<ts.SourceFile>();
 		const deferredSdkInitializers = new Set([
-			"defineScript",
-			"defineActivity",
+			"defineFold",
 			"defineManifest",
 			"defineWorkflow",
 			"defineProvider",
 			"defineOperation",
 			"defineAutomation",
+			"defineAssistantProgram",
 			"defineAutomationPolicy",
 		]);
 		const visitInitialization = Effect.fnUntraced(function* (

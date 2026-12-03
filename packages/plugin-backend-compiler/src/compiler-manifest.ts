@@ -1,5 +1,4 @@
 import { sandboxManifestSchema } from "@ryot-app/plugin-backend-sdk/core";
-import { SANDBOX_SDK_ROOT_IMPORT } from "@ryot-app/plugin-backend-sdk/imports";
 import { Result, Schema } from "effect";
 import * as ts from "typescript/unstable/ast";
 
@@ -8,6 +7,7 @@ import {
 	sandboxDiagnosticAt as diagnosticAt,
 	sandboxPropertyName as propertyName,
 } from "./compiler-diagnostics";
+import type { definitionManifestKind } from "./compiler-source";
 
 type LiteralResult =
 	| { readonly ok: true; readonly value: unknown }
@@ -112,6 +112,72 @@ const readLiteral = (rawExpression: ts.Expression): LiteralResult => {
 	};
 };
 
+const decodeManifest = (node: ts.Node, value: unknown) => {
+	const parsed = Schema.decodeUnknownResult(sandboxManifestSchema)(value);
+	return Result.isFailure(parsed)
+		? { diagnostic: diagnosticAt(node, "RYOT_MANIFEST", String(parsed.failure)) }
+		: { manifest: parsed.success };
+};
+
+/** The properties of a definition's manifest that its object literal declares as literals. */
+const definitionManifestProperties = new Set(["slug", "name", "inputProjection"]);
+
+/** The initializer of the module-level `const` named `name`, if the module declares one. */
+const moduleConstant = (file: ts.SourceFile, name: string) => {
+	for (const statement of file.statements) {
+		if (ts.isVariableStatement(statement) && statement.declarationList.flags & ts.NodeFlags.Const) {
+			const declaration = statement.declarationList.declarations.find(
+				(candidate) => ts.isIdentifier(candidate.name) && candidate.name.text === name,
+			);
+			if (declaration?.initializer) {
+				return declaration.initializer;
+			}
+		}
+	}
+	return undefined;
+};
+
+/**
+ * The manifest of a definition that declares its identity in its own object literal: each manifest
+ * property is a literal, or names a module-level `const` whose initializer is one.
+ */
+export const extractDefinitionManifest = (
+	file: ts.SourceFile,
+	definition: ts.ObjectLiteralExpression,
+	kind: ReturnType<typeof definitionManifestKind>,
+) => {
+	const value: Record<string, unknown> = { ...kind };
+	for (const property of definition.properties) {
+		const key = ts.isSpreadAssignment(property) ? null : propertyName(property.name);
+		if (key === null || !definitionManifestProperties.has(key)) {
+			continue;
+		}
+		let initializer: undefined | ts.Expression;
+		if (ts.isShorthandPropertyAssignment(property)) {
+			initializer = moduleConstant(file, key);
+		} else if (ts.isPropertyAssignment(property)) {
+			initializer = ts.isIdentifier(property.initializer)
+				? moduleConstant(file, property.initializer.text)
+				: property.initializer;
+		}
+		if (initializer === undefined) {
+			return {
+				diagnostic: diagnosticAt(
+					property,
+					"RYOT_MANIFEST",
+					`The definition's ${key} must be a literal or a module-level constant`,
+				),
+			};
+		}
+		const literal = readLiteral(initializer);
+		if (!literal.ok) {
+			return { diagnostic: literal.diagnostic };
+		}
+		value[key] = literal.value;
+	}
+	return decodeManifest(definition, value);
+};
+
 export const extractSandboxManifest = (
 	file: ts.SourceFile,
 	manifestHelpers: ReadonlySet<string>,
@@ -173,7 +239,7 @@ export const extractSandboxManifest = (
 			diagnostic: diagnosticAt(
 				declaration,
 				"RYOT_MANIFEST",
-				`The exported manifest must be a direct defineManifest call from ${SANDBOX_SDK_ROOT_IMPORT} or @ryot-app/plugin-backend-sdk/driver`,
+				"The exported manifest must be a direct defineManifest call from @ryot-app/plugin-backend-sdk/driver",
 			),
 		};
 	}
@@ -196,9 +262,5 @@ export const extractSandboxManifest = (
 		return { diagnostic: literal.diagnostic };
 	}
 
-	const parsed = Schema.decodeUnknownResult(sandboxManifestSchema)(literal.value);
-	if (Result.isFailure(parsed)) {
-		return { diagnostic: diagnosticAt(argument, "RYOT_MANIFEST", String(parsed.failure)) };
-	}
-	return { manifest: parsed.success };
+	return decodeManifest(argument, literal.value);
 };

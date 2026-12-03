@@ -1,4 +1,5 @@
 import {
+	SANDBOX_ASSISTANT_PROGRAM_IMPORT,
 	SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS,
 	SANDBOX_SDK_IMPORTS,
 } from "@ryot-app/plugin-backend-sdk/imports";
@@ -21,7 +22,7 @@ import type { SandboxTypeScriptSources } from "./compiler-project";
 
 const outputFile = "sandbox.mjs";
 const externalDependencyImports = new Set<string>(SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS);
-const bundledSdkImports = SANDBOX_SDK_IMPORTS.filter(
+const bundledSdkImports = [...SANDBOX_SDK_IMPORTS, SANDBOX_ASSISTANT_PROGRAM_IMPORT].filter(
 	(specifier) => !externalDependencyImports.has(specifier),
 );
 

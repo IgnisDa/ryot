@@ -13,7 +13,7 @@ export const declaredScriptMetadata = (script: PluginScript): PluginScriptMetada
 		executableDependencies: script.executableDependencies,
 		optionalPluginConfigKeys: script.optionalPluginConfigKeys,
 	};
-	if (script.kind === "script") {
+	if (script.kind === "operation") {
 		return {
 			...execution,
 			slug: script.slug,
@@ -21,7 +21,6 @@ export const declaredScriptMetadata = (script: PluginScript): PluginScriptMetada
 			kind: script.kind,
 			capabilities: script.capabilities,
 			requiredPluginConfigKeys: script.requiredPluginConfigKeys,
-			...(script.activity ? { activity: script.activity } : {}),
 			...(script.providerSlug ? { providerSlug: script.providerSlug } : {}),
 		};
 	}
@@ -49,7 +48,7 @@ export const declaredScriptMetadata = (script: PluginScript): PluginScriptMetada
 			requiredPluginConfigKeys: script.requiredPluginConfigKeys,
 		};
 	}
-	if (script.kind === "operation") {
+	if (script.kind === "fold") {
 		return {
 			...execution,
 			slug: script.slug,

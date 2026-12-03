@@ -19,7 +19,7 @@ const runtimeImports = ["@ryot-app/plugin-backend-sdk/fflate"];
 
 const finalize = (name: string, imports: ReadonlyArray<string>) =>
 	finalizeCompiledManifest(
-		{ name, slug: "entry", kind: "script" },
+		{ name, slug: "entry", kind: "operation" },
 		{ ...sourceMetadata, runtimeImports: imports },
 	);
 

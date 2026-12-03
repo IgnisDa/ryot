@@ -53,9 +53,13 @@ configuration keys, OAuth connection fields, and executable dependencies. Child 
 add grants to their parent. Workflow replay has no local host capabilities; workflow metadata keeps
 its own analyzed configuration and executable-dependency facts.
 
-The authored `defineManifest` contains static identity and kind plus kind-specific fields such as an
-automation `inputProjection`, provider `searchOptionsSchema`, related-only `relatedInputs`, or translate-only `translationInputs`; capabilities and execution
-requirements are not authored there. Source-authored fields and compiler-derived execution metadata
+The default export is a direct call to one definition helper imported from its own module:
+`defineOperation`, `defineWorkflow`, `defineAutomation`, `defineAutomationPolicy`, `defineFold`, or
+`defineProvider`. The helper fixes the kind. Its `slug`, `name`, and an automation's
+`inputProjection` are read from the call as literals or module-level `const` literals. A provider
+still passes a `defineManifest` value with kind-specific fields such as `searchOptionsSchema`,
+related-only `relatedInputs`, or translate-only `translationInputs`. Capabilities and execution
+requirements are never authored. Source-authored fields and compiler-derived execution metadata
 remain separate when local plugin builds derive and validate script records. Runtime installation
 validates archive metadata and hashes without recompiling or proving that metadata came from source.
 
@@ -64,11 +68,9 @@ lists. `activity`, `child`, and `executeWorkflow` calls must use direct typed re
 alternatives for their executable targets. Configuration, OAuth, and executable-reference method
 aliases are unsupported. Non-finite host indexing, reflection or type-erasure of host objects, and
 host escape to unresolved or external functions are rejected rather than guessed. Finite dependency
-targets and OAuth fields are checked from their call arguments. A `kind: "script"` manifest that
-declares `activity: true` must be defined with `defineActivity`, and `defineActivity` requires that
-flag (`RYOT_DEFINITION`); the compiled script manifest carries it. Plugin script derivation rejects an
-`activity` target in the same plugin whose manifest is not an activity (`RYOT_DEPENDENCY`), because
-the kernel requires activities to return `{ output, changes? }`.
+targets and OAuth fields are checked from their call arguments. Plugin script derivation rejects an
+`activity` target in the same plugin that is not an operation (`RYOT_DEPENDENCY`), because the kernel
+requires activities to return `{ output, changes? }`.
 
 Analysis is project-bounded; exhausting its 100,000-step limit fails with `RYOT_ANALYSIS_LIMIT`,
 never partial metadata.
@@ -136,6 +138,7 @@ output. The native TypeScript server's `GOMEMLIMIT` is 256 MiB: lower budgets si
 heap and make the Go collector dominate warm compiles. This is a soft Go GC budget; the pool still
 kills the worker when the full process tree exceeds the hard memory limit.
 
-The agent SDK entry point is an allowed sandbox import and uses the same direct `defineScript` /
-`defineManifest` declaration analysis and compiler-derived host metadata. It does not create a separate
-compiler or capability policy; backend agent authority restricts the capabilities accepted for a run.
+The assistant's `@ryot-app/plugin-backend-sdk/agent` entry point is importable only by standalone
+sources, never by plugin packages. Its `defineAssistantProgram` uses the same direct-definition
+analysis and compiler-derived host metadata. It does not create a separate compiler or capability
+policy; backend agent authority restricts the capabilities accepted for a run.
