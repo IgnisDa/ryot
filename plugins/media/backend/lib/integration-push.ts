@@ -1,3 +1,4 @@
+import type { AutomationContext } from "@ryot-app/plugin-backend-sdk/automation";
 import {
 	executeRyotqlRecipe,
 	type IntegrationRecord,
@@ -5,11 +6,12 @@ import {
 	readAllPages,
 	type ScriptHost,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 import type { EntityReadResult } from "@ryot-app/plugin-kit/ryotql";
 
 import { providerSlugRecipe } from "../../shared/provider-recipes";
+import { fetchEntity } from "./host-reads";
 
 export type IntegrationPushHost = Pick<
 	ScriptHost,
@@ -82,4 +84,108 @@ export const collectionSyncMatches = (integration: IntegrationRecord, collection
 			? specifics["syncCollectionIds"]
 			: [];
 	return ids.includes(collectionId);
+};
+
+type ArrTarget = {
+	readonly label: "Radarr" | "Sonarr";
+	readonly resource: "movie" | "series";
+	readonly idField: "tmdbId" | "tvdbId";
+	readonly provider: "radarr" | "sonarr";
+	readonly entitySchemaSlug: "show" | "movie";
+	readonly providerSlug: "show.tvdb" | "movie.tmdb";
+	readonly addOptions: Readonly<Record<string, boolean>>;
+};
+
+const pushToArr = (
+	host: IntegrationPushHost,
+	target: ArrTarget,
+	integration: IntegrationRecord,
+	externalId: string,
+) => {
+	const specifics = asRecord(integration.providerSpecifics);
+	const baseUrl = normalizeBaseUrl(specifics?.["baseUrl"]);
+	const apiKey = specifics?.["apiKey"];
+	if (!specifics || !baseUrl || typeof apiKey !== "string") {
+		return Effect.void;
+	}
+
+	const requestBody = {
+		monitored: true,
+		addOptions: target.addOptions,
+		tags: asArray(specifics["tagIds"]),
+		[target.idField]: Number(externalId),
+		rootFolderPath: specifics["rootFolderPath"],
+		qualityProfileId: Number(specifics["profileId"]),
+	};
+
+	return host
+		.httpCall("POST", `${baseUrl}/api/v3/${target.resource}`, {
+			body: JSON.stringify(requestBody),
+			headers: { "X-Api-Key": apiKey, "Content-Type": "application/json" },
+		})
+		.pipe(
+			Effect.asVoid,
+			Effect.catch((error) => logPushFailure(host, target.label, error)),
+		);
+};
+
+/**
+ * Adds the entity a kernel collection event added to every active `target` integration that syncs
+ * that collection, when the entity comes from the integration's provider.
+ */
+export const pushCollectionEntityToArr = (
+	host: IntegrationPushHost,
+	automation: AutomationContext,
+	target: ArrTarget,
+) => {
+	const payload = automation.payload;
+	if (
+		payload.category !== "change" ||
+		payload.resource !== "event" ||
+		payload.operation !== "create"
+	) {
+		return Effect.succeed({});
+	}
+
+	return Effect.gen(function* () {
+		const event = payload.after;
+		if (
+			event.entitySchemaPluginId !== null ||
+			event.eventSchemaPluginId !== null ||
+			event.entitySchemaSlug !== "collection" ||
+			event.eventSchemaSlug !== "add-entity-to-collection"
+		) {
+			return {};
+		}
+		const entitySchemaSlug = event.properties["entitySchemaSlug"];
+		const entityId = event.properties["entityId"];
+		if (entitySchemaSlug !== target.entitySchemaSlug || typeof entityId !== "string") {
+			return {};
+		}
+		const [disabled, integrations] = yield* Effect.all(
+			[integrationsDisabledForUser(host), listActiveIntegrations(host, target.provider)],
+			{ concurrency: "unbounded" },
+		);
+		if (disabled) {
+			return {};
+		}
+		const matching = integrations.filter((integration) =>
+			collectionSyncMatches(integration, event.entityId),
+		);
+		if (matching.length === 0) {
+			return {};
+		}
+		const entity = yield* fetchEntity(host, entityId);
+		const providerSlug = yield* resolveEntityProviderSlug(host, entity);
+		const externalId = entity.externalId;
+		if (providerSlug !== target.providerSlug || !externalId) {
+			return {};
+		}
+		yield* Effect.forEach(
+			matching,
+			(integration) => pushToArr(host, target, integration, externalId),
+			{ discard: true, concurrency: 1 },
+		);
+		return {};
+	});
 };
