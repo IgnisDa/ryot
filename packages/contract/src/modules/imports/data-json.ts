@@ -3,7 +3,11 @@ import { Schema } from "effect";
 
 import type { AppSchema } from "../../schema/property-schema";
 import { strictStruct } from "../../schema/utils";
-import { DataEntityRecord, DataEventRecord, DataRelationshipRecord } from "../data-records/records";
+import {
+	DataDocumentEntityRecord,
+	DataDocumentEventRecord,
+	DataDocumentRelationshipRecord,
+} from "../data-records/records";
 import { type DeclarationReference, KernelDefinitionOwner } from "../plugins/references";
 
 export const dataJsonSource = "data-json";
@@ -13,9 +17,9 @@ export const dataJsonSourceReference: DeclarationReference = {
 };
 
 export const DataJsonDocument = strictStruct({
-	events: Schema.Array(DataEventRecord),
-	entities: Schema.Array(DataEntityRecord),
-	relationships: Schema.Array(DataRelationshipRecord),
+	events: Schema.Array(DataDocumentEventRecord),
+	entities: Schema.Array(DataDocumentEntityRecord),
+	relationships: Schema.Array(DataDocumentRelationshipRecord),
 });
 
 export type DataJsonDocument = typeof DataJsonDocument.Type;

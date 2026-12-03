@@ -11,7 +11,6 @@ import * as tables from "#schema/tables/backups";
 import { archiveFixtureMetadata } from "../archive/archive.test-support";
 import { archiveError } from "../archive/error";
 import type { ArchiveEvent, ArchiveRecords } from "../archive/schemas";
-import { ArchiveUserEntity } from "../archive/schemas";
 import type { ArchiveSectionReader, ArchiveSections } from "../archive/sections";
 import { BACKUP_STAGE_BATCH_SIZE, BackupStaging } from "../staging";
 import { BackupRestoreWriter } from "./writer";
@@ -57,8 +56,8 @@ type MemoryRun = {
 const createMemoryRun = (): MemoryRun => ({ records: new Map(), references: new Map() });
 const recordKey = (namespace: string, id: string) => JSON.stringify([namespace, id]);
 const StagedEntityIdentity = Schema.Struct({
-	entitySchemaSlug: ArchiveUserEntity.fields.entitySchemaSlug,
-	entitySchemaPluginKey: ArchiveUserEntity.fields.entitySchemaPluginKey,
+	entitySchemaSlug: Schema.String,
+	entitySchemaPluginKey: Schema.NullOr(Schema.String),
 });
 
 const makeMemoryStaging = (): BackupStaging["Service"] => {

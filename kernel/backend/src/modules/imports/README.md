@@ -17,7 +17,8 @@ carries the policy owner's stamped message, so the run report shows the policy's
 `data-json` is a kernel source: uploads and Data webhooks share its admission (`data-admission.ts`),
 and its run executes the source-zero kernel scripts `workflow.data-json` and
 `import.data-json-chunks` like any plugin source's workflow, under the importing user's principal.
-Admission decodes the document with the shared decoder in `modules/data-records`, validates it
+Admission decodes the document with the shared record decoders in `modules/data-records`, refusing
+records with the `restore` fields only backup restore accepts, validates it
 against the definitions available to the user (`validateRecords`), and stores it as entries in the
 order the run writes them: the records validation refuses, then the others, each after the records
 it references and, among those ready, entities before relationships before events, so consecutive

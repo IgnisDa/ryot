@@ -196,11 +196,17 @@ submission key is the run's idempotency key for every source, which is what Data
 What users see of each source and integration does not change (approved decision 2).
 
 **Records.** `packages/contract/src/modules/data-records` defines `DataEntityRecord`
-(`custom | provider | bootstrap | existing`), `DataRelationshipRecord` and `DataEventRecord`, with the
-property and timestamp codecs already shared. `kernel/backend/src/modules/data-records` owns the one
-decoder, `validateRecords` and `mapReferences`, replacing `backups/data-references.ts` and the
-`data-json` validators. Backup entity, relationship and event sections and the `data-json` document
-are arrays of these records; restore refuses `existing`. The archive stays version 1.
+(`custom | existing | provider | reference`), `DataRelationshipRecord` and `DataEventRecord`, with the
+property and timestamp codecs already shared. Fields only a backup restores (timestamps, provenance,
+translations, dependency identity, scope, order keys) sit in an optional `restore` field, and the
+`reference` kind always has one; the `data-json` document refuses both. `kernel/backend/src/modules/data-records`
+owns the per-record decoders, used by the `data-json` document and by each backup entity,
+relationship and event row, which restore maps to and from these records; `validateRecords` and
+`mapReferences` live there too. Graph validation differs by design: `validateRecords` is
+`data-json`'s only, because backups must restore cyclic references that incremental run-key writes
+refuse, restore refuses the whole archive on any invalid row while `data-json` fails single records,
+and restore streams archives up to 1,088 MiB through staging tables, checking references in the
+database, while `validateRecords` holds the graph in memory. The archive stays version 1.
 
 ## Phase 5: six definition helpers
 

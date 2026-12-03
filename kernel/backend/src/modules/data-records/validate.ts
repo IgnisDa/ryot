@@ -1,7 +1,7 @@
 import {
-	DataEntityRecord,
-	DataEventRecord,
-	DataRelationshipRecord,
+	DataDocumentEntityRecord,
+	DataDocumentEventRecord,
+	DataDocumentRelationshipRecord,
 } from "@ryot-app/contract/modules/data-records/records";
 import type { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
 import type { EntitySchemaReference } from "@ryot-app/contract/modules/plugins/references";
@@ -12,9 +12,9 @@ import { Schema } from "effect";
 import { collectEmbeddedReferenceIds } from "./references";
 
 export const DataGraphRecordSchema = Schema.Union([
-	Schema.Struct({ record: DataEntityRecord, kind: Schema.Literal("entity") }),
-	Schema.Struct({ record: DataRelationshipRecord, kind: Schema.Literal("relationship") }),
-	Schema.Struct({ record: DataEventRecord, kind: Schema.Literal("event") }),
+	Schema.Struct({ kind: Schema.Literal("entity"), record: DataDocumentEntityRecord }),
+	Schema.Struct({ kind: Schema.Literal("relationship"), record: DataDocumentRelationshipRecord }),
+	Schema.Struct({ kind: Schema.Literal("event"), record: DataDocumentEventRecord }),
 ]);
 
 export type DataGraphRecord = typeof DataGraphRecordSchema.Type;
