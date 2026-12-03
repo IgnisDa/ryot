@@ -1,23 +1,61 @@
-import { CommitConflictCode } from "@ryot-app/contract/modules/changes/change-set";
+import {
+	CommitConflictCode,
+	OutputWithChanges,
+} from "@ryot-app/contract/modules/changes/change-set";
+import type { PluginOperationPublic } from "@ryot-app/contract/modules/plugins/manifest";
 import { LocalMessage } from "@ryot-app/i18n/message";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 
-import type { OperationManifest } from "./core/script-manifest";
+import type { SandboxManifest } from "./core/script-manifest";
 import {
-	defineWithChanges,
-	type DefinitionWithChangesInput,
-	type RunWithChanges,
-} from "./with-changes";
+	type DefinitionIdentity,
+	type GenericScriptDefinition,
+	SANDBOX_SCRIPT_DEFINITION,
+} from "./driver";
 
-export const defineOperation = <
-	const Manifest extends OperationManifest,
+type OperationManifest = Extract<SandboxManifest, { readonly kind: "operation" }>;
+
+type ResultWithChanges<Output extends Schema.Codec<unknown, unknown>> = ReturnType<
+	typeof OutputWithChanges<Output>
+>;
+
+type OperationRun<
 	Input extends Schema.Codec<unknown, unknown>,
 	Output extends Schema.Codec<unknown, unknown>,
 	Failure,
-	Run extends RunWithChanges<Manifest, Input, Output, Failure>,
+> = GenericScriptDefinition<OperationManifest, Input, ResultWithChanges<Output>, Failure>["run"];
+
+/**
+ * An operation: its run returns `{ output, changes? }`, and the kernel commits `changes` once. With
+ * `public`, clients and the assistant can call it; without, only workflows call it, with
+ * `step.activity`.
+ */
+export const defineOperation = <
+	Input extends Schema.Codec<unknown, unknown>,
+	Output extends Schema.Codec<unknown, unknown>,
+	Failure,
+	Run extends OperationRun<Input, Output, Failure>,
 >(
-	definition: DefinitionWithChangesInput<Manifest, Input, Output, Failure, Run>,
-) => defineWithChanges(definition);
+	definition: DefinitionIdentity & {
+		readonly run: Run;
+		readonly input: Input;
+		readonly output: Output;
+		readonly public?: PluginOperationPublic;
+	},
+): DefinitionIdentity & { readonly run: Run; readonly public?: PluginOperationPublic } & Omit<
+		GenericScriptDefinition<
+			OperationManifest,
+			Input,
+			ResultWithChanges<Output>,
+			Effect.Error<ReturnType<Run>>
+		>,
+		"run"
+	> => ({
+	...definition,
+	definitionType: SANDBOX_SCRIPT_DEFINITION,
+	output: OutputWithChanges(definition.output),
+	manifest: { kind: "operation", slug: definition.slug, name: definition.name },
+});
 
 /**
  * A refusal the user sees. `reason` is a message from the plugin's own catalog; the kernel stamps

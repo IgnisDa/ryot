@@ -9,7 +9,11 @@ import { type ChangeSet, ChangesOutput } from "@ryot-app/contract/modules/change
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 
 import type { SandboxManifest } from "./core/script-manifest";
-import { type GenericScriptDefinition, SANDBOX_SCRIPT_DEFINITION } from "./driver";
+import {
+	type DefinitionIdentity,
+	type GenericScriptDefinition,
+	SANDBOX_SCRIPT_DEFINITION,
+} from "./driver";
 
 export {
 	automationInputSchema,
@@ -30,62 +34,76 @@ export type AutomationPolicyBatchInput = Schema.Schema.Type<
 export type AutomationPolicyBatchResult = Schema.Schema.Type<
 	typeof automationPolicyBatchResultSchema
 >;
-export type AutomationManifest = Extract<
+type AutomationManifest = Extract<
 	SandboxManifest,
 	{ readonly kind: "automation"; readonly automationType: "automation" }
 >;
-export type AutomationPolicyManifest = Extract<
+type AutomationPolicyManifest = Extract<
 	SandboxManifest,
 	{ readonly kind: "automation"; readonly automationType: "policy" }
 >;
 
-export type AutomationDefinition<
-	Manifest extends AutomationManifest,
-	Failure,
-> = GenericScriptDefinition<Manifest, typeof automationInputSchema, typeof ChangesOutput, Failure>;
-export type AutomationPolicyDefinition<
-	Manifest extends AutomationPolicyManifest,
-	Failure,
-> = GenericScriptDefinition<
-	Manifest,
+type AutomationDefinition<Failure> = GenericScriptDefinition<
+	AutomationManifest,
+	typeof automationInputSchema,
+	typeof ChangesOutput,
+	Failure
+>;
+type AutomationPolicyDefinition<Failure> = GenericScriptDefinition<
+	AutomationPolicyManifest,
 	typeof automationPolicyBatchInputSchema,
 	typeof automationPolicyBatchResultSchema,
 	Failure
 >;
 
+/** An after-hook: it reads the projected input its hooks deliver and returns the changes to commit. */
 export const defineAutomation = <
-	const Manifest extends AutomationManifest,
+	const InputProjection extends AutomationManifest["inputProjection"],
 	Failure,
-	Run extends AutomationDefinition<Manifest, Failure>["run"],
->(definition: {
-	readonly run: Run;
-	readonly manifest: Manifest;
-}): { readonly run: Run } & Omit<
-	AutomationDefinition<Manifest, Effect.Error<ReturnType<Run>>>,
-	"run"
-> => ({
+	Run extends AutomationDefinition<Failure>["run"],
+>(
+	definition: DefinitionIdentity & { readonly run: Run; readonly inputProjection: InputProjection },
+): { readonly run: Run } & Omit<
+	AutomationDefinition<Effect.Error<ReturnType<Run>>>,
+	"run" | "manifest"
+> & { readonly manifest: AutomationManifest & { readonly inputProjection: InputProjection } } => ({
 	run: definition.run,
 	output: ChangesOutput,
 	input: automationInputSchema,
-	manifest: definition.manifest,
 	definitionType: SANDBOX_SCRIPT_DEFINITION,
+	manifest: {
+		kind: "automation",
+		slug: definition.slug,
+		name: definition.name,
+		automationType: "automation",
+		inputProjection: definition.inputProjection,
+	},
 });
+
+/** A before-hook: it only decides each request, with the policy-safe host capabilities. */
 export const defineAutomationPolicy = <
-	const Manifest extends AutomationPolicyManifest,
+	const InputProjection extends AutomationPolicyManifest["inputProjection"],
 	Failure,
-	Run extends AutomationPolicyDefinition<Manifest, Failure>["run"],
->(definition: {
-	readonly run: Run;
-	readonly manifest: Manifest;
-}): { readonly run: Run } & Omit<
-	AutomationPolicyDefinition<Manifest, Effect.Error<ReturnType<Run>>>,
-	"run"
-> => ({
+	Run extends AutomationPolicyDefinition<Failure>["run"],
+>(
+	definition: DefinitionIdentity & { readonly run: Run; readonly inputProjection: InputProjection },
+): { readonly run: Run } & Omit<
+	AutomationPolicyDefinition<Effect.Error<ReturnType<Run>>>,
+	"run" | "manifest"
+> & {
+		readonly manifest: AutomationPolicyManifest & { readonly inputProjection: InputProjection };
+	} => ({
 	run: definition.run,
-	manifest: definition.manifest,
 	input: automationPolicyBatchInputSchema,
 	output: automationPolicyBatchResultSchema,
 	definitionType: SANDBOX_SCRIPT_DEFINITION,
+	manifest: {
+		kind: "automation",
+		slug: definition.slug,
+		name: definition.name,
+		automationType: "policy",
+		inputProjection: definition.inputProjection,
+	},
 });
 
 type Notification = NonNullable<ChangeSet["notifications"]>[number];

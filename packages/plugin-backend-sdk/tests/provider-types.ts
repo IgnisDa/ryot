@@ -1,4 +1,4 @@
-import type { ScriptHost, ScriptManifest } from "@ryot-app/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider, type ProviderResolveResult } from "@ryot-app/plugin-backend-sdk/provider";
 
@@ -31,8 +31,6 @@ const provider = defineProvider({
 	},
 });
 
-const manifestType: Expect<Equal<typeof manifest extends ScriptManifest ? true : false, false>> =
-	true;
 const resolveType: Expect<
 	Equal<Effect.Success<ReturnType<typeof provider.run>>, { externalId: string }>
 > = true;
@@ -43,7 +41,6 @@ const failureType: Expect<
 	>
 > = true;
 const externalIdType: Expect<Equal<ProviderResolveResult["externalId"], null | string>> = true;
-void manifestType;
 void resolveType;
 void failureType;
 void externalIdType;

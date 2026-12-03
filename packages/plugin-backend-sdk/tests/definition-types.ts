@@ -4,17 +4,12 @@ import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
 import type { WorkflowReplayEnvelope } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
 
-import { defineManifest, defineScript } from "../src/driver.js";
 import type { SandboxHostError } from "../src/wire.js";
 import type { Equal, Expect } from "./type-assertions.js";
 
-const scriptManifest = defineManifest({
-	kind: "script",
-	name: "Typed script",
+const script = defineOperation({
 	slug: "typed-script",
-});
-const script = defineScript({
-	manifest: scriptManifest,
+	name: "Typed script",
 	output: Schema.NullOr(Schema.Finite),
 	input: Schema.Struct({ key: Schema.String }),
 	run: (input, host) =>
@@ -23,23 +18,21 @@ const script = defineScript({
 				(value): value is number => typeof value === "number",
 				() => ({ _tag: "InvalidCachedValue" as const }),
 			),
+			Effect.map((output) => ({ output })),
 		),
 });
 
-const operationManifest = defineManifest({
-	kind: "operation",
-	name: "Typed operation",
-	slug: "typed-operation",
-});
 const operation = defineOperation({
 	output: Schema.String,
-	manifest: operationManifest,
+	slug: "typed-operation",
+	name: "Typed operation",
 	input: Schema.Struct({ value: Schema.Finite }),
 	run: (input) => Effect.succeed({ output: String(input.value) }),
 });
 const failingOperation = defineOperation({
 	output: Schema.String,
-	manifest: operationManifest,
+	slug: "typed-operation",
+	name: "Typed operation",
 	input: Schema.Struct({ value: Schema.Finite }),
 	run: (input) =>
 		input.value < 0
@@ -47,34 +40,23 @@ const failingOperation = defineOperation({
 			: Effect.succeed({ output: String(input.value) }),
 });
 
-const automationManifest = defineManifest({
-	kind: "automation",
-	name: "Typed automation",
+const automation = defineAutomation({
 	slug: "typed-automation",
-	automationType: "automation",
+	name: "Typed automation",
+	run: () => Effect.fail({ _tag: "AutomationFailure" as const }),
 	inputProjection: { event: { properties: [], compareProperties: [] } },
 });
-const automation = defineAutomation({
-	manifest: automationManifest,
-	run: () => Effect.fail({ _tag: "AutomationFailure" as const }),
-});
 const policy = defineAutomationPolicy({
+	slug: "typed-automation",
+	name: "Typed automation",
+	inputProjection: { event: { properties: [] } },
 	run: () => Effect.fail({ _tag: "PolicyFailure" as const }),
-	manifest: defineManifest({
-		...automationManifest,
-		automationType: "policy",
-		inputProjection: { event: { properties: [] } },
-	}),
 });
 
-const workflowManifest = defineManifest({
-	kind: "workflow",
-	name: "Typed workflow",
-	slug: "typed-workflow",
-});
+const workflowIdentity = { slug: "typed-workflow", name: "Typed workflow" };
 const workflow = defineWorkflow({
+	...workflowIdentity,
 	output: Schema.String,
-	manifest: workflowManifest,
 	input: Schema.Struct({ value: Schema.Finite }),
 	run: (input, replay) =>
 		replay
@@ -130,9 +112,9 @@ void workflowOutputType;
 void workflowFailureType;
 
 defineWorkflow({
+	...workflowIdentity,
 	output: Schema.String,
 	input: Schema.Struct({}),
-	manifest: workflowManifest,
 	run: (_input, replay) =>
 		replay
 			.activity(

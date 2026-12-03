@@ -1,8 +1,11 @@
 # Sandbox SDK
 
-Use `@ryot-app/plugin-backend-sdk/effect` for Effect and Schema in ordinary sandbox entrypoints. `defineScript`,
-`defineOperation`, `defineProvider`, `defineAutomation`, and `defineAutomationPolicy` retain the
-failure type returned by `run`. Declare expected plugin failures as typed values (for example,
+Use `@ryot-app/plugin-backend-sdk/effect` for Effect and Schema in ordinary sandbox entrypoints. Each
+sandbox entrypoint's default export is one definition: `defineOperation` (`/operation`),
+`defineWorkflow` (`/workflow`), `defineAutomation` or `defineAutomationPolicy` (`/automation`),
+`defineProvider` (`/provider`), or `defineFold` (`/folds`). Every definition but a provider declares
+its `slug` and `name` itself; a provider passes a `defineManifest` value from `/driver`. Definitions
+retain the failure type returned by `run`. Declare expected plugin failures as typed values (for example,
 tagged errors), and map external-library failures where they enter the script. The host methods
 continue to fail with `SandboxHostError`; composing them into `run` includes that error in its
 inferred failure union. No plugin-wide error schema is required.
@@ -23,9 +26,13 @@ Workflows use the restricted Effect and Schema exports from `@ryot-app/plugin-ba
 `defineWorkflow` accepts an optional checkpoint schema and calls `run(input, step, checkpoint, execution)`.
 The checkpoint is `null` initially. `step.save(state)` ends the current bounded step; the next step
 receives the saved state. Return a value to finish. Bounded workflows can omit the checkpoint schema.
-Use `step.activity` and `step.child` to invoke typed scripts and workflows. There is no workflow sleep API.
-An activity's manifest declares `activity: true`, and `defineActivity`, like `defineOperation`,
-takes a `run` that returns `{ output, changes? }`.
+Use `step.activity` to call an operation and `step.child` to call a workflow, both through typed
+references. There is no workflow sleep API.
+
+`defineOperation` takes a `run` that returns `{ output, changes? }`. With `public` (`title`,
+`description`, `hints`, `auth`, `demoAccess`, optional `entitlement`) clients and the assistant can
+call it, and `ryot plugin build` lists it in the manifest's `operations` with JSON schemas derived
+from `input` and `output`; without `public` only workflows call it.
 
 The runtime retains a private call journal only for the unfinished step, then atomically saves its
 checkpoint and discards completed step receipts. Calls within that step must remain deterministic.
@@ -103,9 +110,8 @@ Both helpers require no host capabilities.
 
 Ordinary scripts use `ScriptHost`; before-stage policies use `PolicyHost`, which exposes only the
 policy-safe methods. A helper type such as `Pick<ScriptHost, "httpCall">` narrows its TypeScript
-surface but does not grant host access. `defineManifest` describes static identity, kind, and
-kind-specific authored fields; capability metadata comes from the compiler, not the authored
-manifest.
+surface but does not grant host access. Definitions author only identity and kind-specific fields;
+capability metadata comes from the compiler.
 
 `src/core/host-contracts.ts` owns argument/result schemas; `src/intrinsics.ts` maps non-host SDK
 helpers to capabilities by canonical module/export, not import alias. Contract wire schemas own the
@@ -126,10 +132,14 @@ Runtime authorization is detailed in
 A retry of a whole operation is covered by the key its caller passes to `operations.invoke`, which replays
 the original result.
 
-Fold scripts use `FoldInput`, `FoldOutput`, `FoldSubjectInput`, `FoldResult`, `FoldEventChange`,
-`FoldEventImage` and `FOLD_LIMITS` from `@ryot-app/plugin-backend-sdk/folds`. A run lists several
-subjects; `foldSubjects({ value, load, replay, update })` builds the run's `run` from per-subject
-handlers, decoding stored and absorbed values strictly with `value`. `load` runs once per run with its
+Folds use `defineFold({ slug, name, subject, events, rollups?, value, load, replay, update })` from
+`@ryot-app/plugin-backend-sdk/folds`, which also exports `FoldInput`, `FoldOutput`,
+`FoldSubjectInput`, `FoldResult`, `FoldEventChange`, `FoldEventImage` and `FOLD_LIMITS`. `subject`
+maps each folded entity schema to the entity properties its subjects read, `events` names the event
+schemas routed to the fold, and `rollups` declares its rollup rows; `ryot plugin build` writes these
+onto each subject's entity schema as its `fold`, where RyotQL reads the rollups. A run lists several
+subjects; `defineFold` builds the run from per-subject handlers, decoding stored and absorbed values
+strictly with `value`. `load` runs once per run with its
 subject IDs and the decoded subjects that replay, and its result reaches every handler.
 `readFoldSubjects` reads the rows of several subjects given how many each has: subjects whose rows
 share a page together, and any other alone, so that no page scans another page's rows.
@@ -172,12 +182,12 @@ that its baseline is gone or no longer matches fails with `new StaleBaselineErro
 whose `changes-conflict` boundary reason reaches the caller as the same HTTP 409 with that
 `CommitConflictCode`, instead of returning changes bound to fail.
 
-## Agent scripts
+## Assistant programs
 
-`@ryot-app/plugin-backend-sdk/agent` exposes `defineManifest`, `defineScript` and the `AgentHost`
-type for kernel-generated agent executions. Agents do not author these definitions: the `execute`
-agent tool wraps model-written code in one. Agent definitions use an empty object input and a JSON
-output. Their host exposes `log`, `span` and `invokeCapability({ id, input })`; the kernel authorizes
-each capability call, including per-write approval, and narrowing TypeScript types never grants
-capabilities. Agent scripts cannot use HTTP, raw mutations, direct queries, filesystem or
-plugin-owned configuration.
+`@ryot-app/plugin-backend-sdk/agent` exposes `defineAssistantProgram` and the `AgentHost` type for
+kernel-generated assistant executions. Plugin packages cannot import it, and the assistant does not
+author these definitions: the `execute` agent tool wraps model-written code in one. Assistant
+programs use an empty object input and a JSON output. Their host exposes `log`, `span` and
+`invokeCapability({ id, input })`; the kernel authorizes each capability call, including per-write
+approval, and narrowing TypeScript types never grants capabilities. Assistant programs cannot use
+HTTP, raw mutations, direct queries, filesystem or plugin-owned configuration.

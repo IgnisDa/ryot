@@ -9,19 +9,25 @@ import {
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
 
 import type { LogEntry, PolicyHost, ScriptHost, SpanEntry } from "../src/core.js";
-import { defineManifest, defineScript } from "../src/driver.js";
+import { defineManifest } from "../src/driver.js";
+import { defineOperation } from "../src/operation.js";
 import { jsonValueSchema, type SandboxHostError } from "../src/wire.js";
 import type { Equal, Expect } from "./type-assertions.js";
 
-const scriptManifest = defineManifest({ kind: "script", name: "Script host", slug: "script-host" });
-const manifestWithCapabilities = { ...scriptManifest, capabilities: ["httpCall"] as const };
+const providerManifest = {
+	kind: "provider",
+	name: "Provider host",
+	slug: "provider-host",
+} as const;
+const manifestWithCapabilities = { ...providerManifest, capabilities: ["httpCall"] as const };
 // @ts-expect-error source manifests cannot declare generated capabilities.
 defineManifest(manifestWithCapabilities);
 
-defineScript({
+defineOperation({
+	slug: "script-host",
+	name: "Script host",
 	output: Schema.Boolean,
 	input: Schema.Struct({}),
-	manifest: scriptManifest,
 	run: (_input, host) =>
 		Effect.gen(function* () {
 			const scriptHostType: Expect<Equal<keyof typeof host, keyof ScriptHost>> = true;
@@ -86,39 +92,31 @@ defineScript({
 			yield* host.log(logs, logs);
 			// @ts-expect-error span entries reject excess fields.
 			yield* host.span([{ extra: true, name: "provider.run" }]);
-			return true;
+			return { output: true };
 		}),
 });
 
-const ordinaryScriptManifest = defineManifest({
-	kind: "script",
-	name: "Ordinary script",
+const ordinaryOperation = defineOperation({
 	slug: "ordinary-script",
-});
-defineScript({
+	name: "Ordinary script",
 	input: Schema.Struct({}),
-	manifest: ordinaryScriptManifest,
 	output: Schema.NullOr(jsonValueSchema),
 	run: (_input, host) => {
 		const hostType: Expect<Equal<keyof typeof host, keyof ScriptHost>> = true;
 		void hostType;
-		return host.getCachedValue("key");
+		return host.getCachedValue("key").pipe(Effect.map((output) => ({ output })));
 	},
 });
-defineSandboxTestHost(ordinaryScriptManifest, {
+defineSandboxTestHost(ordinaryOperation.manifest, {
 	// @ts-expect-error host methods must return Effect values, not wire Promises.
 	getCachedValue: () => Promise.resolve({ data: null, success: true }),
 });
 
-const domainScriptManifest = defineManifest({
-	kind: "script",
-	name: "Domain script",
+defineOperation({
 	slug: "domain-script",
-});
-defineScript({
+	name: "Domain script",
 	output: Schema.Boolean,
 	input: Schema.Struct({}),
-	manifest: domainScriptManifest,
 	run: (_input, host) =>
 		Effect.gen(function* () {
 			const integration = yield* host.getCurrentIntegration();
@@ -149,19 +147,14 @@ defineScript({
 			void nextCursor;
 			void queryResult;
 			void recipeResult;
-			return true;
+			return { output: true };
 		}),
 });
 
-const policyManifest = defineManifest({
-	kind: "automation",
-	name: "Policy host",
-	slug: "policy-host",
-	automationType: "policy",
-	inputProjection: { event: { properties: [] } },
-});
 defineAutomationPolicy({
-	manifest: policyManifest,
+	slug: "policy-host",
+	name: "Policy host",
+	inputProjection: { event: { properties: [] } },
 	run: (_input, host) => {
 		const hostType: Expect<Equal<keyof typeof host, keyof PolicyHost>> = true;
 		void hostType;
@@ -178,15 +171,11 @@ defineAutomationPolicy({
 	},
 });
 
-const promiseScriptManifest = defineManifest({
-	kind: "script",
-	name: "Promise driver rejection",
-	slug: "promise-driver-rejection",
-});
-defineScript({
+defineOperation({
 	output: Schema.Boolean,
 	input: Schema.Struct({}),
-	manifest: promiseScriptManifest,
-	// @ts-expect-error scripts must return Effect values.
-	run: () => Promise.resolve(true),
+	slug: "promise-driver-rejection",
+	name: "Promise driver rejection",
+	// @ts-expect-error operations must return Effect values.
+	run: () => Promise.resolve({ output: true }),
 });

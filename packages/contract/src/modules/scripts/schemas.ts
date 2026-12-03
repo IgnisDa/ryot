@@ -31,18 +31,18 @@ export const ProviderInformation = Schema.Struct({
 export type ProviderInformation = Schema.Schema.Type<typeof ProviderInformation>;
 
 export const SandboxScriptKind = Schema.Literals([
-	"script",
 	"operation",
 	"workflow",
 	"provider",
 	"automation",
+	"fold",
+	"assistant-program",
 ]);
 
 export const SandboxScriptMetadata = Schema.Struct({
 	name: Schema.optional(Schema.String),
 	slug: Schema.optional(Schema.String),
 	kind: Schema.optional(SandboxScriptKind),
-	activity: Schema.optional(Schema.Literal(true)),
 	assetInputs: Schema.optional(ProviderEntityInputs),
 	relatedInputs: Schema.optional(ProviderRelatedInputs),
 	translationInputs: Schema.optional(ProviderEntityInputs),
@@ -70,12 +70,9 @@ const SandboxScriptManifestFields = {
 };
 
 export const SandboxScriptManifest = Schema.Union([
-	Schema.Struct({
-		...SandboxScriptManifestFields,
-		kind: Schema.Literal("script"),
-		activity: Schema.optional(Schema.Literal(true)),
-	}),
 	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("operation") }),
+	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("fold") }),
+	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("assistant-program") }),
 	Schema.Struct({
 		...SandboxScriptManifestFields,
 		kind: Schema.Literal("automation"),

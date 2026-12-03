@@ -3,14 +3,9 @@ import { boundaryReasonOfError } from "@ryot-app/contract/modules/scripts/bounda
 import type { SANDBOX_FAILURE_KINDS } from "@ryot-app/contract/modules/scripts/wire";
 import { Effect as RuntimeEffect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 
-import type { ActivityManifest, ExecutionMetadata, WorkflowManifest } from "./core/script-manifest";
-import { SANDBOX_SCRIPT_DEFINITION } from "./driver";
+import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest";
+import { type DefinitionIdentity, SANDBOX_SCRIPT_DEFINITION } from "./driver";
 import { jsonValueSchema, type SandboxHostError } from "./wire";
-import {
-	defineWithChanges,
-	type DefinitionWithChangesInput,
-	type RunWithChanges,
-} from "./with-changes";
 import {
 	type WorkflowDurableCallRequest,
 	type WorkflowReplayEnvelope,
@@ -25,20 +20,18 @@ const pending = Symbol("workflow-durable-call-pending");
 export type WorkflowStepFailure =
 	typeof pending | SandboxHostError | Schema.SchemaError | WorkflowJournalMismatchError;
 
-export type WorkflowDefinition<
-	Manifest extends WorkflowManifest,
-	Input extends Schema.Codec<unknown, unknown>,
-> = {
-	readonly input: Input;
-	readonly manifest: Manifest;
-	readonly output: typeof workflowReplayEnvelopeSchema;
-	readonly definitionType: typeof SANDBOX_SCRIPT_DEFINITION;
-	readonly run: (
-		input: Input["Type"],
-		host: WorkflowReplayHost,
-		execution: ExecutionMetadata,
-	) => RuntimeEffect.Effect<WorkflowReplayEnvelope, SandboxHostError>;
-};
+export type WorkflowDefinition<Input extends Schema.Codec<unknown, unknown>> =
+	DefinitionIdentity & {
+		readonly input: Input;
+		readonly manifest: WorkflowManifest;
+		readonly output: typeof workflowReplayEnvelopeSchema;
+		readonly definitionType: typeof SANDBOX_SCRIPT_DEFINITION;
+		readonly run: (
+			input: Input["Type"],
+			host: WorkflowReplayHost,
+			execution: ExecutionMetadata,
+		) => RuntimeEffect.Effect<WorkflowReplayEnvelope, SandboxHostError>;
+	};
 
 export type WorkflowStep = {
 	readonly child: <
@@ -59,16 +52,16 @@ export type WorkflowStep = {
 	) => RuntimeEffect.Effect<Output["Type"], WorkflowStepFailure>;
 };
 
+type WorkflowManifest = Extract<SandboxManifest, { readonly kind: "workflow" }>;
+
 type WorkflowExecution<
-	Manifest extends WorkflowManifest,
 	Input extends Schema.Codec<unknown, unknown>,
 	Output extends Schema.ConstraintDecoder<unknown>,
 	Failure,
 	Checkpoint extends Schema.ConstraintDecoder<unknown>,
-> = {
+> = DefinitionIdentity & {
 	readonly input: Input;
 	readonly output: Output;
-	readonly manifest: Manifest;
 	readonly checkpoint?: Checkpoint;
 	readonly run: (
 		input: Input["Type"],
@@ -195,17 +188,17 @@ const makeWorkflowStep = (
 };
 
 export const defineWorkflow = <
-	const Manifest extends WorkflowManifest,
 	Input extends Schema.Codec<unknown, unknown>,
 	Output extends Schema.ConstraintDecoder<unknown>,
 	Failure,
 	Checkpoint extends Schema.ConstraintDecoder<unknown> = typeof Schema.Never,
 >(
-	definition: WorkflowExecution<Manifest, Input, Output, Failure, Checkpoint>,
-): WorkflowDefinition<Manifest, Input> => ({
+	definition: WorkflowExecution<Input, Output, Failure, Checkpoint>,
+): WorkflowDefinition<Input> => ({
 	...definition,
 	output: workflowReplayEnvelopeSchema,
 	definitionType: SANDBOX_SCRIPT_DEFINITION,
+	manifest: { kind: "workflow", slug: definition.slug, name: definition.name },
 	run: (input, host, execution) => {
 		const requests: WorkflowDurableCallRequest[] = [];
 		const saved = Symbol("checkpoint");
@@ -288,20 +281,6 @@ export const defineWorkflow = <
 	},
 });
 
-/**
- * A script that a workflow calls with `step.activity`. Its run returns `{ output, changes? }`: the
- * workflow receives `output`, and the kernel commits `changes` once.
- */
-export const defineActivity = <
-	const Manifest extends ActivityManifest,
-	Input extends Schema.Codec<unknown, unknown>,
-	Output extends Schema.Codec<unknown, unknown>,
-	Failure,
-	Run extends RunWithChanges<Manifest, Input, Output, Failure>,
->(
-	definition: DefinitionWithChangesInput<Manifest, Input, Output, Failure, Run>,
-) => defineWithChanges(definition);
-
 export const Effect = {
 	as: RuntimeEffect.as,
 	all: RuntimeEffect.all,
@@ -310,7 +289,6 @@ export const Effect = {
 	succeed: RuntimeEffect.succeed,
 };
 export { Schema };
-export { defineManifest } from "./driver";
 export type { WorkflowReference, WorkflowScriptReference } from "./workflow/references";
 export {
 	selectExecutable,

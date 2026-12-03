@@ -8,6 +8,7 @@ export { executionStartedAt, ExecutionMetadataError } from "./core/execution";
 export type { ChangeSet } from "@ryot-app/contract/modules/changes/change-set";
 export { verifyManagedAssets, ManagedAssetForbiddenError } from "./core/assets";
 export { readAllPages, PaginationError, continuationCursor } from "./core/pages";
+export type { SandboxManifest, ExecutionMetadata } from "./core/script-manifest";
 export type { IntegrationRecord, ListIntegrationsOptions } from "./core/integrations";
 export { sandboxManifestSchema, executionMetadataSchema } from "./core/script-manifest";
 export type { SignalChange, RelationshipUpsert, GlobalRelationship } from "./core/changes";
@@ -38,14 +39,6 @@ export {
 	CHANGE_SET_LIMITS,
 	ChangesOutput as changesOutputSchema,
 } from "@ryot-app/contract/modules/changes/change-set";
-export type {
-	ScriptManifest,
-	SandboxManifest,
-	ActivityManifest,
-	WorkflowManifest,
-	ExecutionMetadata,
-	OperationManifest,
-} from "./core/script-manifest";
 export {
 	httpCallArgsSchema,
 	httpFailureResponse,

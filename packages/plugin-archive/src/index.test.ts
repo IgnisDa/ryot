@@ -96,9 +96,9 @@ const scriptManifest: PluginArchivePackage["manifest"] = {
 	...fixture.manifest,
 	scripts: [
 		{
-			kind: "script",
 			slug: "fixture",
 			capabilities: [],
+			kind: "operation",
 			entry: scriptEntry,
 			runtimeImports: [],
 			name: "Fixture script",

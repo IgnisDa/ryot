@@ -18,11 +18,10 @@ const script = (
 	name: slug,
 	runtimeImports: [],
 	executableDependencies,
-	kind: "script" as const,
-	activity: true as const,
 	requiredPluginConfigKeys,
 	capabilities: [] as const,
 	oauthConnectionFields: [],
+	kind: "operation" as const,
 	optionalPluginConfigKeys: [],
 	entry: `backend/${slug}.sandbox.ts`,
 });
@@ -187,13 +186,17 @@ it("validates integration plans against finite settings and linked executable ch
 		...manifest,
 		importSources: [],
 		integrationProviders: [provider],
-		scripts: manifest.scripts.map((entry) => Object.assign({}, entry, { kind: "script" as const })),
+		scripts: manifest.scripts.map((entry) =>
+			Object.assign({}, entry, { kind: "operation" as const }),
+		),
 	};
 	expect(hasValidExecutableDependencies(executable)).toBe(true);
 	expect(
 		hasValidExecutableDependencies({
 			...executable,
-			scripts: executable.scripts.map(({ activity: _activity, ...entry }) => entry),
+			scripts: executable.scripts.map((entry) =>
+				Object.assign({}, entry, { kind: "workflow" as const }),
+			),
 		}),
 	).toBe(false);
 	const booleanPlan = {

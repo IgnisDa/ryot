@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import { driveWorkflowReplay, makeWorkflowReplayHost } from "@ryot-app/plugin-backend-sdk/testing";
 import {
-	defineManifest,
 	defineScriptReference,
 	defineWorkflow,
 	Effect,
@@ -11,7 +10,7 @@ import {
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect as RuntimeEffect } from "effect";
 
-const manifest = defineManifest({ kind: "workflow", name: "Batch import", slug: "batch-import" });
+const identity = { name: "Batch import", slug: "batch-import" };
 const batch = defineScriptReference({
 	input: Schema.Int,
 	scriptSlug: "batch",
@@ -21,7 +20,7 @@ const batch = defineScriptReference({
 it.effect("resumes from the saved batch without replaying completed batches", () =>
 	RuntimeEffect.gen(function* () {
 		const workflow = defineWorkflow({
-			manifest,
+			...identity,
 			input: Schema.Int,
 			output: Schema.Array(Schema.String),
 			checkpoint: Schema.Struct({ next: Schema.Int, values: Schema.Array(Schema.String) }),
@@ -61,7 +60,7 @@ it.effect("resumes from the saved batch without replaying completed batches", ()
 it.effect("keeps the unfinished step's calls tied to their original inputs", () =>
 	RuntimeEffect.gen(function* () {
 		const workflow = defineWorkflow({
-			manifest,
+			...identity,
 			input: Schema.Int,
 			output: Schema.String,
 			run: (input, step) =>
@@ -89,7 +88,7 @@ it.effect("keeps the unfinished step's calls tied to their original inputs", () 
 it.effect("preserves external ambiguity through a bounded step", () =>
 	RuntimeEffect.gen(function* () {
 		const workflow = defineWorkflow({
-			manifest,
+			...identity,
 			input: Schema.Null,
 			output: Schema.Null,
 			run: () =>
@@ -110,7 +109,7 @@ it.effect("preserves external ambiguity through a bounded step", () =>
 it.effect("registers bounded parallel work before yielding", () =>
 	RuntimeEffect.gen(function* () {
 		const workflow = defineWorkflow({
-			manifest,
+			...identity,
 			input: Schema.Null,
 			output: Schema.Array(Schema.String),
 			run: (_input, step) =>
@@ -140,7 +139,7 @@ const changes = (value: string) => ({
 it.effect("carries a step's changes on its checkpoint and its completion", () =>
 	RuntimeEffect.gen(function* () {
 		const workflow = defineWorkflow({
-			manifest,
+			...identity,
 			input: Schema.Int,
 			output: Schema.Int,
 			checkpoint: Schema.Int,

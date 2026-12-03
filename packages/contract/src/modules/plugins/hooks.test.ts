@@ -52,8 +52,8 @@ const registeredScript = (
 	capabilities,
 	runtimeImports: [],
 	executableDependencies,
-	kind: "script" as const,
 	oauthConnectionFields: [],
+	kind: "operation" as const,
 	requiredPluginConfigKeys: [],
 	optionalPluginConfigKeys: [],
 	entry: `backend/${slug}.sandbox.ts`,
@@ -69,7 +69,6 @@ const authored = {
 	workflows: [],
 	providers: [],
 	savedViews: [],
-	operations: [],
 	signalSchemas: [],
 	importSources: [],
 	userBootstrap: [],
@@ -104,7 +103,7 @@ const authored = {
 		},
 	],
 } as const;
-const manifest = { ...authored, scripts: [script] };
+const manifest = { ...authored, operations: [], scripts: [script] };
 
 describe("lifecycle hook declarations", () => {
 	it.effect(
@@ -564,16 +563,13 @@ describe("lifecycle hook declarations", () => {
 									},
 								],
 							},
-							{
-								...registeredScript("delegate", [], [{ slug: "nested", kind: "workflow" }]),
-								activity: true,
-							},
-							{ ...registeredScript("safe"), activity: true },
+							registeredScript("delegate", [], [{ slug: "nested", kind: "workflow" }]),
+							registeredScript("safe"),
 							{
 								...registeredScript("nested-workflow", [], [{ kind: "script", slug: "effect" }]),
 								kind: "workflow" as const,
 							},
-							{ ...registeredScript("effect", [capability]), activity: true },
+							registeredScript("effect", [capability]),
 						],
 					};
 					yield* Effect.flip(Schema.decodeUnknownEffect(PluginManifest)(candidate));

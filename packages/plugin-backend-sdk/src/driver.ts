@@ -1,7 +1,7 @@
 import type { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 
 import type { PolicyHost, ScriptHost } from "./core/script-host";
-import type { ExecutionMetadata, SandboxManifest, ScriptManifest } from "./core/script-manifest";
+import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest";
 
 type ScriptExecution<
 	Input extends Schema.Codec<unknown, unknown>,
@@ -20,9 +20,15 @@ type ScriptExecution<
 	) => Effect.Effect<Output["Type"], Failure>;
 };
 
-export const defineManifest = <const Manifest extends SandboxManifest>(
+/** A provider's static manifest; every other kind declares its slug and name in its definition. */
+export const defineManifest = <
+	const Manifest extends Extract<SandboxManifest, { readonly kind: "provider" }>,
+>(
 	manifest: Manifest & { readonly capabilities?: never; readonly runtimeImports?: never },
 ): Manifest => manifest;
+
+/** The identity a definition declares; the compiler reads both as string literals. */
+export type DefinitionIdentity = { readonly slug: string; readonly name: string };
 
 export const SANDBOX_SCRIPT_DEFINITION = "ryot:sandbox-script" as const;
 export type GenericScriptDefinition<
@@ -34,18 +40,3 @@ export type GenericScriptDefinition<
 	readonly manifest: Manifest;
 	readonly definitionType: typeof SANDBOX_SCRIPT_DEFINITION;
 };
-export const defineScript = <
-	const Manifest extends ScriptManifest,
-	Input extends Schema.Codec<unknown, unknown>,
-	Output extends Schema.Codec<unknown, unknown>,
-	Failure,
-	Run extends ScriptExecution<Input, Output, Manifest, Failure>["run"],
->(
-	definition: { readonly run: Run } & Omit<
-		GenericScriptDefinition<Manifest, Input, Output, Failure>,
-		"run" | "definitionType"
-	>,
-): { readonly run: Run } & Omit<
-	GenericScriptDefinition<Manifest, Input, Output, Effect.Error<ReturnType<Run>>>,
-	"run"
-> => ({ ...definition, definitionType: SANDBOX_SCRIPT_DEFINITION });

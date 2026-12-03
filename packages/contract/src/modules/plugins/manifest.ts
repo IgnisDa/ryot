@@ -493,12 +493,11 @@ export const PluginEntityFold = strictStruct({
 
 export type PluginEntityFold = Schema.Schema.Type<typeof PluginEntityFold>;
 
-export const PluginEntitySchema = strictStruct({
+const PluginEntitySchemaFields = {
 	name: ManifestText,
 	icon: Schema.String,
 	slug: pluginManifestSlug,
 	propertiesSchema: PluginAppSchema,
-	fold: Schema.optional(PluginEntityFold),
 	editor: Schema.optional(PluginEntityEditor),
 	eventSchemas: Schema.Array(PluginEventSchema),
 	browse: Schema.optional(AuthoredEntitySchemaBrowse),
@@ -506,6 +505,14 @@ export const PluginEntitySchema = strictStruct({
 	occursAtProperties: Schema.optional(Schema.Array(Schema.String)),
 	mergeIdentityProperties: Schema.optional(Schema.Array(Schema.String)),
 	refreshIntervalDays: Schema.optional(Schema.Int.check(Schema.isGreaterThan(0))),
+};
+
+/** An entity schema as authored; the build adds the `fold` a fold definition declares for it. */
+export const AuthoredPluginEntitySchema = strictStruct(PluginEntitySchemaFields);
+
+export const PluginEntitySchema = strictStruct({
+	...PluginEntitySchemaFields,
+	fold: Schema.optional(PluginEntityFold),
 });
 
 export type PluginEntitySchema = Schema.Schema.Type<typeof PluginEntitySchema>;
@@ -736,12 +743,10 @@ export type PluginProvider = Schema.Schema.Type<typeof PluginProvider>;
 export const PluginScript = Schema.Union([
 	strictStruct({
 		...PluginScriptFields,
-		kind: Schema.Literal("script"),
-		/** Defined with `defineActivity`, so a workflow may call it with `step.activity`. */
-		activity: Schema.optional(Schema.Literal(true)),
+		kind: Schema.Literal("operation"),
 		providerSlug: Schema.optional(sandboxManifestSlug),
 	}),
-	strictStruct({ ...PluginScriptFields, kind: Schema.Literal("operation") }),
+	strictStruct({ ...PluginScriptFields, kind: Schema.Literal("fold") }),
 	strictStruct({
 		...PluginScriptFields,
 		capabilities: Schema.Tuple([]),
@@ -880,24 +885,37 @@ export const PluginOperationHints = strictStruct({
 
 export type PluginOperationHints = Schema.Schema.Type<typeof PluginOperationHints>;
 
-const PluginOperationFields = {
-	slug: sandboxManifestSlug,
+const PluginOperationPublicFields = {
 	hints: PluginOperationHints,
 	title: sandboxManifestString,
-	scriptSlug: sandboxManifestSlug,
-	input: PluginOperationJsonSchema,
-	output: PluginOperationJsonSchema,
 	description: sandboxManifestString,
 	entitlement: Schema.optional(Entitlement),
 };
 
+const PluginOperationAccess = {
+	integration: { auth: Schema.Literal("integration") },
+	user: { auth: Schema.Literal("user"), demoAccess: Schema.Literals(["allowed", "protected"]) },
+};
+
+/** What an operation definition declares to be callable by clients and the assistant. */
+export const PluginOperationPublic = Schema.Union([
+	strictStruct({ ...PluginOperationPublicFields, ...PluginOperationAccess.user }),
+	strictStruct({ ...PluginOperationPublicFields, ...PluginOperationAccess.integration }),
+]);
+
+export type PluginOperationPublic = Schema.Schema.Type<typeof PluginOperationPublic>;
+
+const PluginOperationFields = {
+	...PluginOperationPublicFields,
+	slug: sandboxManifestSlug,
+	scriptSlug: sandboxManifestSlug,
+	input: PluginOperationJsonSchema,
+	output: PluginOperationJsonSchema,
+};
+
 export const PluginOperation = Schema.Union([
-	strictStruct({
-		...PluginOperationFields,
-		auth: Schema.Literal("user"),
-		demoAccess: Schema.Literals(["allowed", "protected"]),
-	}),
-	strictStruct({ ...PluginOperationFields, auth: Schema.Literal("integration") }),
+	strictStruct({ ...PluginOperationFields, ...PluginOperationAccess.user }),
+	strictStruct({ ...PluginOperationFields, ...PluginOperationAccess.integration }),
 ]);
 
 export type PluginOperation = Schema.Schema.Type<typeof PluginOperation>;
@@ -1161,13 +1179,12 @@ const PluginManifestAuthoredFields = {
 	workflows: Schema.Array(PluginWorkflow),
 	providers: Schema.Array(PluginProvider),
 	savedViews: Schema.Array(PluginSavedView),
-	operations: Schema.Array(PluginOperation),
 	client: Schema.optional(PluginClientEntry),
-	entitySchemas: Schema.Array(PluginEntitySchema),
 	signalSchemas: Schema.Array(PluginSignalSchema),
 	importSources: Schema.Array(PluginImportSource),
 	userBootstrap: Schema.Array(PluginUserBootstrap),
 	dependencies: Schema.optional(PluginDependencies),
+	entitySchemas: Schema.Array(AuthoredPluginEntitySchema),
 	relationshipSchemas: Schema.Array(PluginRelationshipSchema),
 	memberships: Schema.optional(Schema.Array(PluginMembership)),
 	userSettingsSchema: Schema.optional(PluginUserSettingsSchema),
@@ -1193,6 +1210,8 @@ const AuthoredPluginManifestFields = strictStruct(PluginManifestAuthoredFields);
 const PluginManifestFields = strictStruct({
 	...PluginManifestAuthoredFields,
 	scripts: Schema.Array(PluginScript),
+	operations: Schema.Array(PluginOperation),
+	entitySchemas: Schema.Array(PluginEntitySchema),
 });
 
 const hasValidHookTargets = (manifest: typeof AuthoredPluginManifestFields.Type) => {
@@ -1472,7 +1491,6 @@ const hasValidLocalDeclarations = (manifest: typeof AuthoredPluginManifestFields
 			manifest.savedViews,
 			calendarSources,
 			signalSchedules,
-			manifest.operations,
 			manifest.crons,
 		].every(uniqueSlugs) ||
 		!calendarSources.every(hasValidCalendarSource) ||
@@ -1482,7 +1500,7 @@ const hasValidLocalDeclarations = (manifest: typeof AuthoredPluginManifestFields
 	}
 	const entities = new Set(manifest.entitySchemas.map(({ slug }) => slug));
 	const relationships = new Set(manifest.relationshipSchemas.map(({ slug }) => slug));
-	const hasValidEditor = ({ slug, editor }: PluginEntitySchema) =>
+	const hasValidEditor = ({ slug, editor }: Pick<PluginEntitySchema, "slug" | "editor">) =>
 		editor === undefined ||
 		(new Set(editor.relationships.map((relationship) => relationship.slug)).size ===
 			editor.relationships.length &&
@@ -1575,6 +1593,9 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 	) {
 		return false;
 	}
+	if (!uniqueSlugs(manifest.operations)) {
+		return false;
+	}
 	const scriptSlugs = new Set(manifest.scripts.map(({ slug }) => slug));
 	const workflowSlugs = new Set(manifest.workflows.map(({ slug }) => slug));
 	const providerSlugs = new Set(manifest.providers.map(({ slug }) => slug));
@@ -1631,7 +1652,7 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 		manifest.userBootstrap.some(
 			(entry) =>
 				"scriptSlug" in entry &&
-				manifest.scripts.find(({ slug }) => slug === entry.scriptSlug)?.kind !== "script",
+				manifest.scripts.find(({ slug }) => slug === entry.scriptSlug)?.kind !== "operation",
 		)
 	) {
 		return false;

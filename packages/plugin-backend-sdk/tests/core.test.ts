@@ -13,22 +13,27 @@ import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-ba
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { defineManifest, defineScript, SANDBOX_SCRIPT_DEFINITION } from "../src/driver";
+import { SANDBOX_SCRIPT_DEFINITION } from "../src/driver";
+import { defineOperation } from "../src/operation";
 import { asRecord, jsonValueSchema } from "../src/wire";
 
-describe("generic script definitions", () => {
-	test("preserves the manifest, schemas, and inferred implementation", () => {
-		const manifest = defineManifest({ kind: "script", name: "Increment", slug: "increment" });
-		const definition = defineScript({
-			manifest,
+describe("operation definitions", () => {
+	test("declares the operation's identity", () => {
+		const definition = defineOperation({
+			slug: "increment",
+			name: "Increment",
 			output: Schema.Finite,
 			input: Schema.Struct({ value: Schema.Finite }),
-			run: (input) => Effect.succeed(input.value + 1),
+			run: (input) => Effect.succeed({ output: input.value + 1 }),
 		});
 
 		expect(definition.definitionType).toBe(SANDBOX_SCRIPT_DEFINITION);
-		expect(definition.manifest).toBe(manifest);
-		expect(Effect.runSync(definition.run({ value: 41 }))).toBe(42);
+		expect(definition.manifest).toEqual({
+			kind: "operation",
+			name: "Increment",
+			slug: "increment",
+		});
+		expect(Effect.runSync(definition.run({ value: 41 }))).toEqual({ output: 42 });
 	});
 });
 
@@ -136,44 +141,46 @@ describe("shared value contracts", () => {
 
 describe("sandbox test hosts", () => {
 	test("invokes a script with partial host stubs", () => {
-		const manifest = defineManifest({ kind: "script", name: "Cache reader", slug: "cache-reader" });
-		const definition = defineScript({
-			manifest,
+		const definition = defineOperation({
+			slug: "cache-reader",
+			name: "Cache reader",
 			output: Schema.NullOr(Schema.Finite),
 			input: Schema.Struct({ key: Schema.String }),
 			run: (input, host) =>
 				host
 					.getCachedValue(input.key)
-					.pipe(Effect.map((value) => (typeof value === "number" ? value : null))),
+					.pipe(Effect.map((value) => ({ output: typeof value === "number" ? value : null }))),
 		});
-		const host = defineSandboxTestHost(manifest, { getCachedValue: () => Effect.succeed(42) });
+		const host = defineSandboxTestHost(definition.manifest, {
+			getCachedValue: () => Effect.succeed(42),
+		});
 
 		return Effect.runPromise(
 			runSandboxTestScript(definition, { key: "answer" }, host, {
 				metadata: {},
 				sandboxScriptId: "script-1",
-			}).pipe(Effect.map((value) => expect(value).toBe(42))),
+			}).pipe(Effect.map((value) => expect(value).toEqual({ output: 42 }))),
 		);
 	});
 });
 
 describe("domain host contracts", () => {
 	test("invokes domain host stubs and keeps RyotQL output unparsed", () => {
-		const manifest = defineManifest({
-			kind: "script",
-			name: "Domain reader",
+		const definition = defineOperation({
 			slug: "domain-reader",
-		});
-		const definition = defineScript({
-			manifest,
+			name: "Domain reader",
 			input: Schema.Struct({}),
 			output: Schema.Struct({ rows: Schema.Finite }),
 			run: (_input, host) =>
 				host
 					.executeRyotql({ source: { kind: "inline", document: { queries: {} } } })
-					.pipe(Effect.map((result) => ({ rows: Array.isArray(result) ? result.length : 0 }))),
+					.pipe(
+						Effect.map((result) => ({
+							output: { rows: Array.isArray(result) ? result.length : 0 },
+						})),
+					),
 		});
-		const host = defineSandboxTestHost(manifest, {
+		const host = defineSandboxTestHost(definition.manifest, {
 			executeRyotql: () => Effect.succeed([{ id: "a" }, { id: "b" }]),
 		});
 
@@ -181,7 +188,7 @@ describe("domain host contracts", () => {
 			runSandboxTestScript(definition, {}, host, {
 				metadata: {},
 				sandboxScriptId: "script-1",
-			}).pipe(Effect.map((value) => expect(value).toEqual({ rows: 2 }))),
+			}).pipe(Effect.map((value) => expect(value).toEqual({ output: { rows: 2 } }))),
 		);
 	});
 });

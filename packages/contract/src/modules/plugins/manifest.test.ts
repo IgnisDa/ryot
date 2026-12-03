@@ -112,19 +112,6 @@ const authoredManifest = definePlugin({
 			},
 		},
 	},
-	operations: [
-		{
-			auth: "user",
-			slug: "resolve.test",
-			demoAccess: "allowed",
-			input: { type: "object" },
-			output: { type: "object" },
-			title: "Fixture operation",
-			scriptSlug: "operation.test",
-			description: "Resolve test references",
-			hints: { readOnly: true, idempotent: true, destructive: false },
-		},
-	],
 	savedViews: [
 		{
 			sortOrder: 0,
@@ -251,7 +238,7 @@ const scripts = [
 		},
 	},
 	{
-		kind: "script",
+		kind: "operation",
 		...emptySandboxExecutionMetadata,
 		name: "Test provider preload",
 		slug: "provider.test.preload",
@@ -267,7 +254,21 @@ const scripts = [
 	},
 ] as const;
 
-const manifest = { ...authoredManifest, scripts };
+const operations = [
+	{
+		auth: "user",
+		slug: "resolve.test",
+		demoAccess: "allowed",
+		input: { type: "object" },
+		output: { type: "object" },
+		title: "Fixture operation",
+		scriptSlug: "operation.test",
+		description: "Resolve test references",
+		hints: { readOnly: true, idempotent: true, destructive: false },
+	},
+] as const;
+
+const manifest = { ...authoredManifest, scripts, operations };
 
 type DeclaredEditorRelationship = {
 	readonly slug: string;
@@ -1250,7 +1251,7 @@ describe("definePlugin", () => {
 				const customScript = (yield* Schema.decodeEffect(PluginManifest)(manifest)).scripts[4];
 				assert(customScript);
 				expect(customScript).toMatchObject({
-					kind: "script",
+					kind: "operation",
 					providerSlug: "provider.test",
 					slug: "provider.test.preload",
 				});
@@ -1728,10 +1729,10 @@ describe("definePlugin", () => {
 					}),
 				);
 				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
+					Schema.decodeUnknownEffect(PluginManifest)({
 						...manifest,
 						scripts: manifest.scripts.map((script) =>
-							script.slug === detailsScript.slug ? { ...script, kind: "script" as const } : script,
+							script.slug === detailsScript.slug ? { ...script, kind: "operation" } : script,
 						),
 					}),
 				);

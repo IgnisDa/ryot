@@ -16,9 +16,9 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { changesOutputSchema, sandboxManifestSchema } from "../src/core";
-import { defineManifest, SANDBOX_SCRIPT_DEFINITION } from "../src/driver";
+import { SANDBOX_SCRIPT_DEFINITION } from "../src/driver";
 
-const manifest = defineManifest({
+const manifest = {
 	kind: "automation",
 	name: "Test automation",
 	slug: "test-automation",
@@ -29,7 +29,7 @@ const manifest = defineManifest({
 			compareProperties: [{ equality: "json", property: "progress" }],
 		},
 	},
-});
+} as const;
 const run = () => Effect.succeed({});
 const policyRun = () => Effect.succeed({ items: [] });
 
@@ -125,13 +125,23 @@ describe("automation definitions", () => {
 	);
 
 	test("compiles automations and policies to direct entrypoints", () => {
-		const automation = defineAutomation({ run, manifest });
-		const policyManifest = defineManifest({
+		const automation = defineAutomation({
+			run,
+			slug: manifest.slug,
+			name: manifest.name,
+			inputProjection: manifest.inputProjection,
+		});
+		const policyManifest = {
 			...manifest,
 			automationType: "policy",
 			inputProjection: { event: { properties: ["progress"] } },
+		} as const;
+		const policy = defineAutomationPolicy({
+			run: policyRun,
+			slug: policyManifest.slug,
+			name: policyManifest.name,
+			inputProjection: policyManifest.inputProjection,
 		});
-		const policy = defineAutomationPolicy({ run: policyRun, manifest: policyManifest });
 
 		expect(automation).toMatchObject({
 			run,
@@ -207,18 +217,14 @@ const signal = (properties: Readonly<Record<string, unknown>>) =>
 
 describe("signal notifications", () => {
 	const notification = defineAutomation({
+		slug: "test-notification",
+		name: "Test notification",
+		inputProjection: { signal: { properties: ["count"] } },
 		run: notifySignals({
 			"count.changed": {
 				properties: Schema.Struct({ count: Schema.Finite }),
 				notify: ({ count }) => ({ params: { count }, key: "notification.count" }),
 			},
-		}),
-		manifest: defineManifest({
-			kind: "automation",
-			slug: "test-notification",
-			name: "Test notification",
-			automationType: "automation",
-			inputProjection: { signal: { properties: ["count"] } },
 		}),
 	});
 	it.effect(
