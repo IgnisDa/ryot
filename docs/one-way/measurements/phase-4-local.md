@@ -45,15 +45,17 @@ stayed between 1.5 and 3.
 ### Import probe
 
 `e2e/src/api/perf/imports.test.ts` with `RUN_IMPORT_PERF=1`, 3 samples with a fresh user each and the
-default 3,201 rows. Base and head ran back to back.
+default 3,201 rows. Base and head ran back to back; the final head's `data-json` families were measured
+again later in the session (`-t "data JSON"`), after the chunk cap below.
 
 | Source family                                                      |   Base p50 |   Base max | Base records/s |   Head p50 |   Head max | Head records/s | Head vs base | Gate |
 | ------------------------------------------------------------------ | ---------: | ---------: | -------------: | ---------: | ---------: | -------------: | -----------: | ---- |
 | Plugin source: Fitness OpenScale CSV                               | 154,912 ms | 159,988 ms |           20.7 | 152,885 ms | 158,776 ms |           20.9 |        −1.3% | pass |
-| `data-json`: 1 entity, 3,201 events                                |   6,802 ms |   7,370 ms |          470.7 |   6,746 ms |   6,823 ms |          474.6 |        −0.8% | pass |
-| `data-json`: 1,067 entities, each with a relationship and an event |  43,317 ms |  44,333 ms |           73.9 |  25,892 ms |  26,338 ms |          123.7 |       −40.2% | pass |
+| `data-json`: 1 entity, 3,201 events                                |   6,802 ms |   7,370 ms |          470.7 |   6,801 ms |   6,980 ms |          470.8 |         0.0% | pass |
+| `data-json`: 1,067 entities, each with a relationship and an event |  43,317 ms |  44,333 ms |           73.9 |  37,536 ms |  37,984 ms |           85.3 |       −13.3% | pass |
 
-The head column is the final head, `ae3f204847`. Earlier head measurements, kept for the record:
+The OpenScale head is `ae3f204847`; the `data-json` heads are `7e01e2dc23`. Earlier head measurements,
+kept for the record:
 
 | Head state                                                               | Events p50 | Graph p50 | Samples |
 | ------------------------------------------------------------------------ | ---------: | --------: | ------: |
@@ -61,6 +63,7 @@ The head column is the final head, `ae3f204847`. Earlier head measurements, kept
 | Diagnostic build with temporary timing logs                              |   8,589 ms | 50,719 ms |       1 |
 | Ready entities before relationships before events, 1,000-item chunks     |   7,067 ms | 25,370 ms |       1 |
 | Plus concurrent captures per page, confirmations only for plugin sources |   6,470 ms | 25,506 ms |       1 |
+| `ae3f204847`: all of the above, before the chunk cap                     |   6,746 ms | 25,892 ms |       3 |
 
 - **First generic run: events +15.5%, graph +37%.** The graph document became 33 chunks of mixed
   entities, relationships and events, and each durable call replays the kernel workflow (80–240 ms
@@ -73,6 +76,12 @@ The head column is the final head, `ae3f204847`. Earlier head measurements, kept
   - The `data-json` workflow captures a page's chunks together and applies them in order.
   - Apply results carry event confirmations only for plugin sources.
   - Batch reconciliation reads a chunk's recorded outcomes in one query.
+- **Chunk cap: graph 25,892 → 37,536 ms.** A run's progress, and so where cancellation stops it, moves
+  a chunk at a time. With 1,000-item chunks the 120 entities of the import durability e2e landed in
+  one chunk, the run completed before the test could cancel it, and progress no longer advanced in
+  the Data import's 50-record steps. A chunk now holds at most 50 entities and relationships, which
+  commit one by one anyway; batched event items keep the 1,000-item cap, so the events family is
+  unchanged.
 - **OpenScale: unchanged.** Its items are not event-only, so batching does not apply to them.
 
 ### Backup workload
