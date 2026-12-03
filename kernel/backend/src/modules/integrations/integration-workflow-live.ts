@@ -118,9 +118,21 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 				if (started) {
 					break;
 				}
-				const waiting = yield* ingestion.runControl(scope);
-				if (waiting?.status !== "pending") {
-					yield* lifecycle.settleIfCancelling(waiting?.status);
+				const waiting = yield* makeActivity({
+					error: IntegrationRunError,
+					success: Schema.NullOr(ImportRunStatus),
+					name: `integration-start-status:${attempt}`,
+					execute: ingestion
+						.runControl(scope)
+						.pipe(
+							Effect.mapBoth({
+								onFailure: toIntegrationWorkflowError,
+								onSuccess: (run) => run?.status ?? null,
+							}),
+						),
+				});
+				if (waiting !== "pending") {
+					yield* lifecycle.settleIfCancelling(waiting ?? undefined);
 					return yield* Effect.void;
 				}
 				yield* DurableClock.sleep({

@@ -13,7 +13,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { Workflow } from "effect/workflow";
-import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
+import { makeUnsafe, WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { fakeCommit } from "#modules/changes/change-sets.test-support";
 import { emptyCommitResult } from "#modules/changes/receipts";
@@ -54,6 +54,7 @@ const rootCase = (
 		runId?: ImportRunId;
 		settle?: () => void;
 		execute?: Effect.Effect<void>;
+		engine?: WorkflowEngine["Service"];
 		issues?: readonly IngestionIssue[];
 		start?: (runId: ImportRunId) => Effect.Effect<boolean>;
 		beforeSettle?: () => Effect.Effect<void, IntegrationConfirmationError>;
@@ -85,10 +86,11 @@ const rootCase = (
 			Layer.succeed(WorkflowInstance, instance),
 			Layer.succeed(
 				WorkflowEngine,
-				makeWorkflowEngine({
-					activityExecute: (activity) =>
-						Effect.map(Effect.exit(activity.execute), (exit) => new Workflow.Complete({ exit })),
-				}),
+				options.engine ??
+					makeWorkflowEngine({
+						activityExecute: (activity) =>
+							Effect.map(Effect.exit(activity.execute), (exit) => new Workflow.Complete({ exit })),
+					}),
 			),
 			Layer.mock(ImportsRepository)({}),
 			Layer.mock(IngestionExecution)({
@@ -408,6 +410,55 @@ it.effect(
 			expect(completed.settlements).toEqual(["completed"]);
 			expect(completed.finished).toHaveLength(1);
 			expect(executions).toBe(2);
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"replays a delivery that waited for a competing one from its recorded wait instead of abandoning its run",
+	() =>
+		Effect.gen(function* () {
+			const journal = new Map<string, Workflow.Result<unknown, unknown>>();
+			const engine = makeUnsafe({
+				poll: () => Effect.die("unused"),
+				resume: () => Effect.die("unused"),
+				execute: () => Effect.die("unused"),
+				register: () => Effect.die("unused"),
+				interrupt: () => Effect.die("unused"),
+				deferredDone: () => Effect.die("unused"),
+				scheduleClock: () => Effect.die("unused"),
+				deferredResult: () => Effect.die("unused"),
+				interruptUnsafe: () => Effect.die("unused"),
+				activityExecute: (activity) => {
+					const recorded = journal.get(activity.name);
+					return recorded
+						? Effect.succeed(recorded)
+						: Workflow.intoResult(activity.executeEncoded).pipe(
+								Effect.tap((result) => Effect.sync(() => journal.set(activity.name, result))),
+							);
+				},
+			});
+			const competing = yield* Deferred.make<void>();
+			let starts = 0;
+			const waited = yield* rootCase("pending", "suspend", {
+				engine,
+				start: () =>
+					Effect.gen(function* () {
+						starts++;
+						if (starts === 1) {
+							yield* Deferred.succeed(competing, undefined);
+							return false;
+						}
+						return true;
+					}),
+			}).pipe(Effect.forkChild);
+			yield* Deferred.await(competing);
+			yield* TestClock.adjust("1 second");
+			expect((yield* Fiber.join(waited)).executions).toHaveLength(1);
+			const replayed = yield* rootCase("running", "none", { engine });
+			expect(replayed.executions).toHaveLength(1);
+			expect(replayed.settlements).toEqual(["completed"]);
+			expect(replayed.finished).toHaveLength(1);
 		}),
 	testTimeout,
 );
