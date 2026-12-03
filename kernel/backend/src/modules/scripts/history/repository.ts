@@ -260,21 +260,26 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 			const clearExpiredScriptPins = Effect.fn("ScriptRunRepository.clearExpiredScriptPins")(
 				function* (input: { now: Date; limit: number }) {
 					return yield* session.run((db) => {
-						const expiredTerminal = and(
-							isNotNull(table.sandboxScriptId),
-							lte(table.artifactsExpireAt, input.now),
-							inArray(table.status, terminal),
-						);
+						// Locking rechecks the candidates where they are read. The update then only looks them
+						// up by key: a predicate on it lets the planner scan every pinned run, even with
+						// nothing to clear.
 						const candidates = db
 							.select({ id: table.id })
 							.from(table)
-							.where(expiredTerminal)
+							.where(
+								and(
+									isNotNull(table.sandboxScriptId),
+									lte(table.artifactsExpireAt, input.now),
+									inArray(table.status, terminal),
+								),
+							)
 							.orderBy(asc(table.artifactsExpireAt), asc(table.id))
-							.limit(input.limit);
+							.limit(input.limit)
+							.for("update");
 						return db
 							.update(table)
 							.set({ sandboxScriptId: null })
-							.where(and(inArray(table.id, candidates), expiredTerminal))
+							.where(sql`${table.id} = any(array(${candidates}))`)
 							.returning({ id: table.id });
 					});
 				},
