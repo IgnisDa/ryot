@@ -58,7 +58,8 @@ port. `awaitJob(kind, payload, options)` builds on it: it queues the job with th
 `completes`, and awaits the deferred. The job settles it for good on success or after its last attempt, and the workflow fails
 with `JobFailed` in the second case. The job's ID must be unique to the wait. `awaitCompletionWithin`
 races the deferred against a durable clock armed at the first wait and fails with `CompletionExpired`
-when the clock fires first; the race's recorded outcome makes a later completion a no-op.
+when the clock fires first; the race's recorded outcome makes a later completion a no-op. Completing an
+execution deletes the clocks it left unfired, so a lost race does not keep its tree from expiring.
 
 Long executions run each chunk of work under `inWorkflowStepScope`, then call `forgetWorkflowSteps` once
 something durable lets a replay skip that chunk. The chunk's activities leave storage and memory, so

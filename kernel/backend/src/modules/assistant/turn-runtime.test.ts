@@ -671,6 +671,46 @@ layer(services, { excludeTestServices: true })((test) => {
 			}),
 	);
 
+	test.effect("declines an expired write for its user and keeps a decision the user made", () =>
+		Effect.gen(function* () {
+			const repository = yield* AssistantRepository;
+			const session = yield* DatabaseSession;
+			const setup = yield* harness({ gatedWrite: true });
+			const payload = yield* admit();
+			yield* setup.runtime.recordRound(payload, 1, yield* setup.runtime.generate(payload, 1));
+			const parent = (yield* repository.loadTurn(owner, payload.turnId))?.calls[0];
+			assert(parent?.call.kind === "tool");
+			const writer = { userId: owner, callId: parent.id, turnId: payload.turnId };
+			const write = { input: { pageId: "page" }, capability: writeCapability };
+			expect(yield* setup.runtime.requestWrite(writer, { ...write, index: 0 })).toBeNull();
+			expect(yield* setup.runtime.expireWrite(writer, 0)).toBe("decline");
+			expect(yield* setup.runtime.expireWrite(writer, 0)).toBe("decline");
+			yield* setup.runtime.settleWrite(writer, 0, { declined: true });
+			const expired = yield* repository.loadTurn(owner, payload.turnId);
+			assert(expired);
+			expect(expired.calls[1]).toMatchObject({
+				decision: "decline",
+				result: { truncated: false, value: { declined: true } },
+			});
+			expect(expired.turn.status).toBe("running");
+
+			expect(yield* setup.runtime.requestWrite(writer, { ...write, index: 1 })).toBeNull();
+			const waiting = yield* repository.loadTurn(owner, payload.turnId);
+			const child = waiting?.calls[2];
+			assert(waiting && child?.call.kind === "capability");
+			yield* session.transaction(
+				repository.decide(owner, {
+					decision: "approve",
+					toolCallId: child.id,
+					turnId: payload.turnId,
+					expectedRevision: child.revision,
+					conversationId: waiting.turn.conversationId,
+				}),
+			);
+			expect(yield* setup.runtime.expireWrite(writer, 1)).toBe("approve");
+		}),
+	);
+
 	test.effect(
 		"decline never dispatches and a changed approval requirement cannot use a prior approval",
 		() =>

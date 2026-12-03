@@ -160,7 +160,8 @@ durable deferred for the decision. Deciding a capability call completes the chil
 any other call completes the turn's. An approved write dispatches only if the pinned capability still
 matches the current catalog; declined or changed writes throw inside the code. Each write's outcome is
 stored on its capability call. A write requested once the turn has ended is declined, and one left
-undecided for 24 hours is declined for the user, recorded on its capability call as their decline is.
+undecided for 24 hours is declined for the user, recorded on its capability call as their decline is;
+a decision the user records first stands.
 
 A decision commits before its durable deferred is completed. Workflow replay reads the persisted
 decision, covering a process exit between those operations. Duplicate decisions replay; competing

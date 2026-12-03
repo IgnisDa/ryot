@@ -232,18 +232,18 @@ layer(
 	);
 
 	test.effect(
-		"keeps a terminal tree with an unfired durable clock",
+		"collects a tree whose execution completed with a durable clock still armed",
 		() =>
 			Effect.gen(function* () {
 				yield* TestClock.setTime(Date.parse("2027-01-01T00:00:00Z"));
 				const identity = { executionId: "pending-clock", workflowName: "PendingWorkflow" };
 				yield* admit(identity);
+				yield* write(identity, "activity", "work");
 				yield* write(identity, "clock", "sleep");
 				yield* finish(identity, true);
-				yield* TestClock.adjust("8 days");
+				expect(yield* stepCount(identity)).toBe(1);
+				yield* TestClock.adjust("24 hours");
 				const collector = yield* WorkflowGarbageCollector;
-				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
-				yield* (yield* WorkflowEngineStore).fireDueClocks(identity, { _tag: "Success" });
 				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 1, clearedExecutions: 1 });
 				expect(yield* stepCount(identity)).toBe(0);
 			}),

@@ -582,23 +582,32 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		);
 		return null;
 	});
-	/** Declines an undecided write of a turn still waiting on it, as the user's decline does. */
+	/** Declines an expired write the user has not decided, as their decline does, and answers the decision that stands. */
 	const expireWrite = Effect.fn("AssistantTurnRuntime.expireWrite")(function* (
 		owner: { readonly userId: UserId; readonly turnId: string; readonly callId: string },
 		index: number,
 	) {
 		const payload = { userId: owner.userId, turnId: owner.turnId };
+		const id = writeId(owner.callId, index);
+		const standing = load(payload).pipe(
+			Effect.map(
+				(state) => state.calls.find((candidate) => candidate.id === id)?.decision ?? "decline",
+			),
+		);
 		const state = yield* load(payload);
-		const child = state.calls.find((candidate) => candidate.id === writeId(owner.callId, index));
-		if (terminalStatuses.has(state.turn.status) || child === undefined || child.decision !== null) {
-			return;
+		const child = state.calls.find((candidate) => candidate.id === id);
+		if (terminalStatuses.has(state.turn.status) || child === undefined) {
+			return "decline" as const;
 		}
-		yield* write(
+		if (child.decision !== null) {
+			return child.decision;
+		}
+		return yield* write(
 			owner.userId,
 			repository
 				.decide(owner.userId, {
+					toolCallId: id,
 					decision: "decline",
-					toolCallId: child.id,
 					turnId: owner.turnId,
 					expectedRevision: child.revision,
 					conversationId: state.turn.conversationId,
@@ -607,6 +616,15 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 					Effect.andThen(load(payload)),
 					Effect.map(({ turn }) => turn),
 				),
+		).pipe(
+			Effect.as("decline" as const),
+			// The user decided, or the turn stopped waiting, after it was read.
+			Effect.catchIf(
+				(error) =>
+					error instanceof AssistantError &&
+					["revision-stale", "turn-not-active", "decision-conflict"].includes(error.reason.code),
+				() => standing,
+			),
 		);
 	});
 	/** Stores a decided write's outcome on its capability call, once. */

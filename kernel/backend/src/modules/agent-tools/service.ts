@@ -51,9 +51,9 @@ import {
 	agentWriteDecision,
 	type AgentWrites,
 	declinedWrite,
-	pendingWriteKey,
 	prepareAgentExecution,
 	readPendingWrite,
+	removePendingWrite,
 } from "./execution";
 import { applyPageEdits, readPageDraft } from "./page-files";
 import { searchCapabilities } from "./search";
@@ -254,7 +254,9 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					yield* session.transaction(
 						Effect.andThen(
 							completions.complete(agentWriteDecision(executionId, write.index), refusal),
-							transient.remove(pendingWriteKey(executionId)),
+							removePendingWrite(executionId, write.index).pipe(
+								Effect.provideService(TransientValues, transient),
+							),
 						),
 					);
 					answered = write.index;

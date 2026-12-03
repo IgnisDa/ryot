@@ -307,7 +307,12 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 							and status = 'active'
 						returning 1`,
 				);
-				return rows.length > 0;
+				if (rows.length === 0) {
+					return false;
+				}
+				// A completed execution never fires a clock a race left armed, and it would keep the tree from expiring.
+				yield* clearClocks(identity);
+				return true;
 			});
 
 			return {

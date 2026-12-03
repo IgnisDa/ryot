@@ -89,18 +89,21 @@ activity. A write follows the caller's policy, stored in the payload: `approve` 
 credentials) runs it, `decline` refuses it as read-only (`none`) or as unconfirmable (`confirm`
 without a confirmation gate), and the others wait on the execution's durable deferred
 `write-<host call index>`, which `awaitCompletionWithin` races against a 24-hour durable clock. A
-write still undecided when the clock fires is declined as its caller's decline would decline it:
+write still undecided when the clock fires is declined as its caller's decline would decline it, in
+an activity that journals the decision:
 
 - `caller` (MCP): the execution keeps the pending write for the caller in `TransientValues` and
   notifies it. The caller, waiting on the execution, reads the write, asks its `WriteGate` and, in one
-  transaction, completes the deferred through `DeferredCompletions` and removes the pending write; a
-  gate failing with `AgentRunSuspended` ends the call while the execution waits. An expired write's
-  pending entry is removed with its decline. A gate failing otherwise, such as MCP's for a credential revoked while the write waited, refuses the
-  write with that failure's model text. A workflow finalizer removes a write left pending when the
-  execution ends.
+  transaction, completes the deferred through `DeferredCompletions` and removes the pending write if
+  it is still that write; a gate failing with `AgentRunSuspended` ends the call while the execution
+  waits. An expired write is declined and its pending entry removed; a decision arriving after that
+  changes nothing. A gate failing otherwise, such as MCP's for a credential revoked while the write
+  waited, refuses the write with that failure's model text. A workflow finalizer removes a write left
+  pending when the execution ends.
 - `assistant`: the `AgentWriteApprovals` port records the write on the turn for the user's decision,
-  or answers with the decision already made, records the decline of an expired write on the turn,
-  and stores each decided write's outcome.
+  or answers with the decision already made, and stores each decided write's outcome. An expired
+  write is recorded on the turn as the user's decline, unless the user decided it first, in which case
+  their decision stands.
 
 An approved write dispatches only if its capability still matches the current catalog, and a
 declined or changed write throws inside the code. Approved plugin operations dispatch with

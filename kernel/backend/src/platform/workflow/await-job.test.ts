@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 
 import { randomUuid } from "@ryot-app/testing/random";
 import { layer } from "@voila.dev/effect-bun-test";
+import { and, eq, isNull } from "drizzle-orm";
 import { Deferred, Duration, Effect, Fiber, Layer, Schema } from "effect";
 import { Workflow } from "effect/workflow";
 
@@ -9,6 +10,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { type DeferredCompletion, DeferredCompletions } from "#platform/jobs/completion";
 import { makeJobKind } from "#platform/jobs/queue";
 import { registerJobHandler } from "#platform/jobs/worker";
+import { workflowStep } from "#schema/tables/workflow-executions";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 import { runningPostgresWorkflowEngine } from "#testing/workflow-engine";
 
@@ -92,17 +94,29 @@ layer(engine, { excludeTestServices: true })((test) => {
 		}).pipe(Effect.timeout("10 seconds")),
 	);
 
-	test.effect("resumes a wait completed before its durable clock fires", () =>
+	test.effect("resumes a wait completed before its durable clock fires and disarms the clock", () =>
 		Effect.gen(function* () {
 			const id = yield* randomUuid;
+			const session = yield* DatabaseSession;
 			const execution = yield* Expiring.execute({ id, expiresAfterMs: 3_600_000 }).pipe(
 				Effect.forkScoped,
 			);
 			const target = yield* Deferred.await(targetOf(id));
-			yield* (yield* DatabaseSession).transaction(
-				(yield* DeferredCompletions).complete(target, "declined"),
-			);
+			yield* session.transaction((yield* DeferredCompletions).complete(target, "declined"));
 			expect(yield* Fiber.join(execution)).toBe("refused:declined");
+			const armed = yield* session.run((db) =>
+				db
+					.select()
+					.from(workflowStep)
+					.where(
+						and(
+							eq(workflowStep.executionId, target.executionId),
+							eq(workflowStep.kind, "clock"),
+							isNull(workflowStep.exit),
+						),
+					),
+			);
+			expect(armed).toEqual([]);
 		}).pipe(Effect.scoped, Effect.timeout("10 seconds")),
 	);
 });

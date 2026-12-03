@@ -77,7 +77,6 @@ export const pendingWriteKey = (executionId: string) => `agent-write/${execution
 /** The error a declined write's deferred completes with; any other error refuses the write with it. */
 export const declinedWrite = "declined";
 
-/** How long a write waits for its caller's decision before it is declined. */
 const WRITE_CONFIRMATION_EXPIRY = "24 hours";
 
 /** The deferred an execution awaits for the decision on its write at `index`. */
@@ -94,11 +93,11 @@ export const agentWriteDecision = (executionId: string, index: number): Deferred
 export class AgentWriteApprovals extends Context.Service<
 	AgentWriteApprovals,
 	{
-		/** Declines the write at `index` for its user, as the user's own decline would, unless it is decided. */
+		/** Declines an expired write for its user as their decline would, unless they decided it; answers the decision. */
 		readonly expire: (
 			owner: { readonly userId: UserId; readonly turnId: string; readonly callId: string },
 			index: number,
-		) => Effect.Effect<void>;
+		) => Effect.Effect<"approve" | "decline">;
 		readonly settle: (
 			owner: { readonly userId: UserId; readonly turnId: string; readonly callId: string },
 			index: number,
@@ -215,16 +214,13 @@ export const AgentCapabilityCallsLive = Layer.effect(
 							),
 						),
 					});
-					const refuse = (
-						result: Effect.Effect<WorkflowDurableResult>,
-						before: Effect.Effect<void> = Effect.void,
-					) =>
+					const refuse = (result: Effect.Effect<WorkflowDurableResult>) =>
 						makeActivity({
 							name: `agent-capability-${index}`,
 							success: workflowDurableResultSchema,
-							execute: before.pipe(
-								Effect.andThen(owner === null ? Effect.void : settle({ declined: true })),
-								Effect.andThen(result),
+							execute: Effect.andThen(
+								owner === null ? Effect.void : settle({ declined: true }),
+								result,
 							),
 						});
 					const decline = (reason: Message) => refuse(failure(badRequest(reason)));
@@ -281,14 +277,20 @@ export const AgentCapabilityCallsLive = Layer.effect(
 					if (refusal === null) {
 						return yield* invoke;
 					}
-					// An unanswered write is declined as its caller's decline would decline it.
 					if (refusal instanceof CompletionExpired) {
-						return yield* refuse(
-							failure(badRequest(changeDeclined)),
-							owner === null
-								? transient.remove(pendingWriteKey(executionId)).pipe(Effect.orDie)
-								: approvals.expire(owner, index),
-						);
+						const decision = yield* makeActivity({
+							name: `agent-capability-${index}-expire`,
+							success: Schema.Literals(["approve", "decline"]),
+							execute:
+								owner === null
+									? removePendingWrite(executionId, index).pipe(
+											Effect.provideService(TransientValues, transient),
+											Effect.orDie,
+											Effect.as("decline" as const),
+										)
+									: approvals.expire(owner, index),
+						});
+						return yield* decision === "approve" ? invoke : decline(changeDeclined);
 					}
 					return yield* refusal === declinedWrite
 						? decline(changeDeclined)
@@ -474,6 +476,22 @@ export const prepareAgentExecution = Effect.fn("prepareAgentExecution")(function
 			},
 		},
 	} satisfies PreparedAgentExecution;
+});
+
+/** Removes the write an execution waits for its caller to confirm, if it is still the write at `index`. */
+export const removePendingWrite = Effect.fn("removePendingWrite")(function* (
+	executionId: string,
+	index: number,
+) {
+	const values = yield* TransientValues;
+	const key = pendingWriteKey(executionId);
+	const stored = yield* values.get(key);
+	if (
+		stored !== null &&
+		Option.getOrNull(Schema.decodeOption(PendingWriteJson)(stored))?.index === index
+	) {
+		yield* values.removeIfEquals(key, stored);
+	}
 });
 
 /** The write an execution waits for its caller to confirm, if it waits for one. */

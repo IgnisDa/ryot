@@ -238,6 +238,8 @@ const servicesLayer = Layer.unwrap(
 const executionInstance = WorkflowInstance.initial(ScriptExecutionWorkflow, "execution");
 /** How the next awaited write decision of an execution settles: approved, or refused with this error. */
 let refusal: null | string | CompletionExpired = null;
+/** The decision that stands for an assistant write once its confirmation expires. */
+let expiredDecision: "approve" | "decline" = "decline";
 
 const executionLayer = Layer.mergeAll(
 	AgentCapabilityCallsLive,
@@ -259,10 +261,12 @@ const executionLayer = Layer.mergeAll(
 				Effect.map(Recorded, (recorded) =>
 					AgentWriteApprovals.of({
 						request: () => Effect.die("unused"),
-						expire: (_owner, index) =>
-							Ref.update(recorded, (all) => [...all, { index, expired: true }]),
 						settle: (_owner, index, outcome) =>
 							Ref.update(recorded, (all) => [...all, { index, settled: outcome }]),
+						expire: (_owner, index) =>
+							Ref.update(recorded, (all) => [...all, { index, expired: true }]).pipe(
+								Effect.as(expiredDecision),
+							),
 					}),
 				),
 			),
@@ -695,6 +699,13 @@ layer(registryLayer)("agent tools", (test) => {
 				const recordedExpiry = yield* Ref.get(yield* Recorded);
 				expect(recordedExpiry).toContainEqual({ index: 2, expired: true });
 				expect(recordedExpiry).toContainEqual({ index: 2, settled: { declined: true } });
+
+				expiredDecision = "approve";
+				const decidedBeforeExpiry = yield* execute(calls, writes);
+				expect(decidedBeforeExpiry[2]).toEqual({
+					value: { committed, result: { accepted: { value: "write" } } },
+				});
+				expiredDecision = "decline";
 			}),
 		testTimeout,
 	);
