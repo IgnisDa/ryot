@@ -133,6 +133,9 @@ const nondeterministicGlobal = (expression: ts.Expression) => {
 		["crypto", "randomUUID"],
 		["performance", "now"],
 		["Temporal", "Now"],
+		["DateTime", "now"],
+		["DateTime", "nowUnsafe"],
+		["DateTime", "nowInCurrentZone"],
 	].find((blocked) => blocked.every((segment, index) => path[index] === segment));
 	if (blockedPath) {
 		return blockedPath.join(".");

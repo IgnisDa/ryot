@@ -459,16 +459,13 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 						return result;
 					}
 					const slug = kernelSignal.notificationHookSlug;
-					const targets = kernelAutomationTargets.get(slug) ?? [];
-					if (
-						payload === null ||
-						!targets.some((target) => matchesTarget(definitionOwner(null), target, payload))
-					) {
-						return result;
-					}
+					const targets = kernelAutomationTargets.get(slug);
 					const script = yield* repository.findKernelScript(slug);
-					if (script?.metadata.kind !== "automation") {
+					if (script?.metadata.kind !== "automation" || targets === undefined) {
 						return yield* new DbError({ message: "Kernel notification script is unavailable" });
+					}
+					if (!targets.some((target) => matchesTarget(definitionOwner(null), target, signal))) {
+						return result;
 					}
 					result.push({
 						script,

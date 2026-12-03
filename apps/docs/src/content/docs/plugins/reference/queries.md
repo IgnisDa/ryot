@@ -95,7 +95,7 @@ builders and helpers, not application recipes.
 - `defineOperationRecipe` pins the package ID, operation slug, and input/output Effect Schemas.
 - `invokeOperationRecipe` encodes the input, calls the supplied transport, and decodes the output.
 
-```ts title="shared/note-operations.ts"
+```ts title="backend/contracts/operation-recipes.ts"
 import { defineOperationRecipe } from "@ryot-app/plugin-kit/operations";
 
 export const deleteNoteRecipe = defineOperationRecipe({

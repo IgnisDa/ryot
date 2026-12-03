@@ -38,10 +38,12 @@ const fixtures = {
 		"@ryot-app/plugin-backend-sdk/core",
 	],
 	"plugins/media/backend/allowed.test.ts": ["@ryot-app/contract/schema/brands"],
+	"plugins/media/backend/allowed.test-support.ts": ["@ryot-app/contract/schema/brands"],
 	"plugins/media/backend/restricted.ts": [
 		"@ryot-app/contract/schema/brands",
 		"@ryot-app/ryotql-recipes/saved-views",
 		"effect",
+		"effect/Schema",
 	],
 	"plugins/media/client/restricted.ts": ["@ryot-app/contract", "@ryot-app/ryotql/authoring"],
 	"plugins/media/manifest/allowed.test.ts": [

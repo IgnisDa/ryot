@@ -29,7 +29,8 @@ answers the run's start instant and fails with `ExecutionMetadataError` when the
 script's failure channel rather than erasing it in tests.
 
 Workflows use the deterministic `Effect` from `@ryot-app/plugin-backend-sdk/workflow` and may not
-import `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-app/plugin-kit/effect`.
+import `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-app/plugin-kit/effect` or read the
+clock through `DateTime.now`.
 `defineWorkflow` accepts an optional checkpoint schema and calls `run(input, step, checkpoint, execution)`.
 The checkpoint is `null` initially. `step.save(state)` ends the current bounded step; the next step
 receives the saved state. Return a value to finish. Bounded workflows can omit the checkpoint schema.

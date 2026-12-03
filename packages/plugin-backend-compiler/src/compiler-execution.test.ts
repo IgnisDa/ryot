@@ -29,6 +29,7 @@ it.layer(compilerPlatformLayer)("execution dependency analysis", (test) => {
 	test.effect.each([
 		{ unrestricted: false, message: "Date.now", statement: "void Date.now();" },
 		{ unrestricted: false, message: "Math.random", statement: "void Math.random();" },
+		{ unrestricted: false, message: "DateTime.now", statement: "void DateTime.now;" },
 		{ statement: "", unrestricted: true, message: "@ryot-app/plugin-backend-sdk/workflow" },
 	])(
 		"rejects workflow policy violations through source and package paths: $message",
@@ -36,7 +37,7 @@ it.layer(compilerPlatformLayer)("execution dependency analysis", (test) => {
 			Effect.gen(function* () {
 				const entry = `
 import { defineWorkflow${unrestricted ? "" : ", Effect"} } from "@ryot-app/plugin-backend-sdk/workflow";
-import { ${unrestricted ? "Effect, " : ""}Schema } from "@ryot-app/plugin-kit/effect";
+import { ${unrestricted ? "Effect, " : ""}${statement.includes("DateTime") ? "DateTime, " : ""}Schema } from "@ryot-app/plugin-kit/effect";
 export default defineWorkflow({
   slug: "parity",
   name: "Parity", input: Schema.Struct({}), output: Schema.Null,

@@ -382,7 +382,7 @@ Activities and workflows are covered in
 - Import Effect modules from `@ryot-app/plugin-kit/effect`. Workflows take the deterministic
   `Effect` from `@ryot-app/plugin-backend-sdk/workflow` instead: workflow code cannot import
   `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-app/plugin-kit/effect`, nor the module
-  as a namespace or wildcard re-export.
+  as a namespace or wildcard re-export, and cannot read the clock through `DateTime.now`.
 
 ## Import paths
 
