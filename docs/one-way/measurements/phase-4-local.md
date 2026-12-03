@@ -111,3 +111,23 @@ Restore is unchanged (6.29 s against 6.30 s) and the whole run is 0.4% slower; b
 RSS is reached during archive validation on both sides and varies by ±20% between runs of the same
 commit; the medians match. The first three pairs alone put the head median at 392 MiB against 341 MiB,
 which is why three more pairs ran.
+
+### Backup workload after shared record decoding
+
+Restore now decodes entity, relationship and event rows with `data-json`'s per-record decoders
+(`ef4fab0d19`). Same workload and wrapper, 3 runs per side alternating with `e2bcf3520a`, measured
+later on 3 Dec; the 1-minute load average stayed between 1.4 and 2.9.
+
+| Run         | Seeded | Snapshot | Archive | Validated | Staged | Restored | Whole | Peak RSS |
+| ----------- | -----: | -------: | ------: | --------: | -----: | -------: | ----: | -------: |
+| Base 1      |   1.23 |     6.18 |    0.88 |      0.82 |   3.50 |     6.39 | 19.06 |  422 MiB |
+| Base 2      |   1.22 |     6.14 |    0.88 |      0.81 |   3.35 |     6.33 | 18.79 |  333 MiB |
+| Base 3      |   1.21 |     6.21 |    0.90 |      0.81 |   3.34 |     6.48 | 19.00 |  310 MiB |
+| Head 1      |   1.22 |     6.21 |    0.89 |      0.81 |   3.44 |     6.41 | 19.03 |  345 MiB |
+| Head 2      |   1.21 |     6.28 |    0.88 |      0.81 |   3.44 |     6.40 | 19.07 |  343 MiB |
+| Head 3      |   1.21 |     6.26 |    0.90 |      0.81 |   3.42 |     6.48 | 19.15 |  333 MiB |
+| Base median |   1.22 |     6.18 |    0.88 |      0.81 |   3.35 |     6.39 | 19.00 |  333 MiB |
+| Head median |   1.21 |     6.26 |    0.89 |      0.81 |   3.44 |     6.41 | 19.07 |  343 MiB |
+
+Restore is 0.3% slower and the whole run 0.4%; peak RSS is 3% higher, inside the ±20% spread between
+runs of one commit seen above. All pass the gate.
