@@ -16,18 +16,13 @@ import { requireArray, requireObjectRecord, requirePresent } from "~/support/ass
 import { describe, expect, it } from "~/support/effect-test";
 
 const scriptSource = (input: { readonly name: string; readonly slug: string }) => `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { entityReadRecipe, executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: ${JSON.stringify(input.name)},
   slug: ${JSON.stringify(input.slug)},
-});
-
-export default defineScript({
-  manifest,
   output: Schema.Unknown,
   input: Schema.Struct({
     entityId: Schema.String,
@@ -72,21 +67,16 @@ export default defineScript({
       preferences,
       startedAt: execution.startedAt,
     };
-  }),
+  }).pipe(Effect.map((output) => ({ output }))),
 });
 `;
 
 const childSource = (input: { readonly name: string; readonly slug: string }) => `
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "workflow",
-  name: ${JSON.stringify(input.name)},
-  slug: ${JSON.stringify(input.slug)},
-});
+import { defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
 
 export default defineWorkflow({
-  manifest,
+  name: ${JSON.stringify(input.name)},
+  slug: ${JSON.stringify(input.slug)},
   output: Schema.String,
   input: Schema.Struct({ value: Schema.String }),
   checkpoint: Schema.Boolean,
@@ -119,8 +109,8 @@ describe("universal durable sandbox tracer", () => {
 					},
 					scripts: [
 						{
-							kind: "script",
 							slug: scriptSlug,
+							kind: "operation",
 							entry: scriptEntry,
 							name: "Durable tracer",
 							requiredPluginConfigKeys: [],

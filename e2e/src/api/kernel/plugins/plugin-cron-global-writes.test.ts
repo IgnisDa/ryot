@@ -127,9 +127,8 @@ describe("plugin cron global writes", () => {
 							name: "E2E Test Trending Provider details",
 						},
 						{
-							activity: true,
-							kind: "script",
 							capabilities: [],
+							kind: "operation",
 							slug: SCRIPT_SLUG,
 							entry: trendingEntry,
 							name: "E2E Test Trending",

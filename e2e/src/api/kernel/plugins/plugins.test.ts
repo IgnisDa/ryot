@@ -161,7 +161,6 @@ describe("plugins", () => {
 			const automationSource = `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
@@ -169,16 +168,10 @@ import { EntityId } from "@ryot-app/plugin-kit/schema";
 const isJsonObject = (value: JsonValue): value is Readonly<Record<string, JsonValue>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-export const manifest = defineManifest({
-  kind: "automation",
-  automationType: "automation",
+export default defineAutomation({
   name: "E2E Lifecycle Event Automation",
   slug: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(automationSlug)},
   inputProjection: { event: { properties: ["note"], compareProperties: [] } },
-});
-
-export default defineAutomation({
-  manifest,
   run: ({ automation }) => Effect.sync(() => {
     const payload = automation.payload;
     if (

@@ -34,8 +34,8 @@ describe("sandbox capability authorization", () => {
 					],
 					scripts: [
 						{
-							kind: "script",
 							slug: scriptSlug,
+							kind: "operation",
 							requiredPluginConfigKeys: [],
 							name: "System denied capability",
 							capabilities: ["getUserPreferences"],

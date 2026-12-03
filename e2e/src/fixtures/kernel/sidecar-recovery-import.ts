@@ -137,9 +137,8 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 					name: "Sidecar recovery import",
 				},
 				{
-					kind: "script",
-					activity: true,
 					slug: chunkSlug,
+					kind: "operation",
 					entry: chunkEntry,
 					capabilities: ["scratch"],
 					requiredPluginConfigKeys: [],
@@ -176,9 +175,8 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 				[chunkEntry]: `
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
-export const manifest = defineManifest({ kind: "script", activity: true, name: "Sidecar recovery chunks", slug: ${literals.chunkSlug} });
-export default defineActivity({ manifest, input: Schema.Struct({}), output: sandboxScratchManifestSchema,
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+export default defineOperation({ name: "Sidecar recovery chunks", slug: ${literals.chunkSlug}, input: Schema.Struct({}), output: sandboxScratchManifestSchema,
   run: () => Effect.map(writeScratchChunks(${literals.chunks}), (output) => ({ output })),
 });`,
 				[detailsEntry]: `
@@ -200,10 +198,9 @@ import {
   genericImportApplyReference, genericImportCaptureReference, genericImportSealReference,
   genericImportWorkflowInputSchema, genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineManifest, defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-export const manifest = defineManifest({ kind: "workflow", name: "Sidecar recovery import", slug: ${literals.workflowScriptSlug} });
+import { defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
 const chunks = defineScriptReference({ scriptSlug: ${literals.chunkSlug}, input: Schema.Struct({}), output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }) });
-export default defineWorkflow({ manifest, input: genericImportWorkflowInputSchema, output: genericImportWorkflowResultSchema,
+export default defineWorkflow({ name: "Sidecar recovery import", slug: ${literals.workflowScriptSlug}, input: genericImportWorkflowInputSchema, output: genericImportWorkflowResultSchema,
   run: (input, replay) => Effect.gen(function* () {
     const written = yield* replay.activity("chunks", chunks, {});
     const attribution = { runId: input.runId, command: input.command };

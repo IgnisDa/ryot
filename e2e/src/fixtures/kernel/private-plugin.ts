@@ -194,8 +194,8 @@ export const privateBootstrapPluginPackage = (): PrivateBootstrapPluginPackage =
 		scripts: [
 			{
 				name,
-				kind: "script",
 				capabilities: [],
+				kind: "operation",
 				entry: bootstrapEntry,
 				slug: bootstrapScriptSlug,
 				requiredPluginConfigKeys: [],
@@ -290,16 +290,11 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, defineManifest, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "workflow",
-  name: "E2E private import",
-  slug: ${JSON.stringify(scriptSlug)},
-});
+import { Effect, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
 
 export default defineWorkflow({
-  manifest,
+  name: "E2E private import",
+  slug: ${JSON.stringify(scriptSlug)},
   input: genericImportWorkflowInputSchema,
   output: genericImportWorkflowResultSchema,
   run: (input, replay) =>
@@ -315,18 +310,12 @@ export default defineWorkflow({
 `;
 
 const privateIntegrationOperationSource = (scriptSlug: string) => `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 
-export const manifest = defineManifest({
-  kind: "operation",
+export default defineOperation({
   name: "E2E private integration operation",
   slug: ${JSON.stringify(scriptSlug)},
-});
-
-export default defineOperation({
-  manifest,
   input: Schema.Struct({ integrationId: Schema.String }),
   output: Schema.Struct({ integrationId: Schema.String }),
   run: (input) => Effect.succeed({ output: { integrationId: input.integrationId } }),

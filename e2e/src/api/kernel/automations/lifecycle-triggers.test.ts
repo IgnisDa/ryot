@@ -104,16 +104,7 @@ import {
   type AutomationPolicyInput,
   type AutomationPolicyResult,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-
-export const manifest = defineManifest({
-  kind: "automation",
-  automationType: "policy",
-  slug: ${JSON.stringify(slugs.policyScript)},
-  name: "E2E lifecycle policy",
-  inputProjection: { event: { properties: ["marker"] } },
-});
 
 const decide = Effect.fn(function* (automation: AutomationPolicyInput["automation"]): Effect.fn.Return<AutomationPolicyResult, Error> {
   const payload = automation.payload;
@@ -140,7 +131,9 @@ const decide = Effect.fn(function* (automation: AutomationPolicyInput["automatio
 });
 
 export default defineAutomationPolicy({
-  manifest,
+  slug: ${JSON.stringify(slugs.policyScript)},
+  name: "E2E lifecycle policy",
+  inputProjection: { event: { properties: ["marker"] } },
   run: ({ automation, items }) => Effect.forEach(items, ({ itemIdentity, payload }) => Effect.gen(function* () {
     return { itemIdentity, decision: yield* decide({ ...automation, payload }) };
   })).pipe(Effect.map((items) => ({ items }))),
@@ -153,12 +146,9 @@ const afterSource = (input: {
 	readonly body: string;
 }) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 
-export const manifest = defineManifest({
-  kind: "automation",
-  automationType: "automation",
+export default defineAutomation({
   slug: ${JSON.stringify(input.slug)},
   name: ${JSON.stringify(input.name)},
   inputProjection: {
@@ -166,10 +156,6 @@ export const manifest = defineManifest({
     event: { properties: [], compareProperties: [] },
     relationship: { properties: [], compareProperties: [], parentEntityProperties: [] },
   },
-});
-
-export default defineAutomation({
-  manifest,
   run: () => ${input.body},
 });
 `;

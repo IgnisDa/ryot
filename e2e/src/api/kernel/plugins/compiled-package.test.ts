@@ -65,9 +65,9 @@ it.live(
 				scripts: [
 					{
 						entry,
-						kind: "script",
 						capabilities: [],
 						slug: scriptSlug,
+						kind: "operation",
 						requiredPluginConfigKeys: [],
 						name: "Compiled package fixture",
 					},

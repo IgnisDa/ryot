@@ -143,9 +143,9 @@ describe("backup lifecycle", () => {
 					scripts: [
 						{
 							entry,
-							kind: "script",
 							slug: scriptSlug,
 							capabilities: [],
+							kind: "operation",
 							name: "Backup asset fixture",
 							requiredPluginConfigKeys: [],
 						},

@@ -84,14 +84,7 @@ const authorizationProbeSource = (
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
 import type { PluginRyotQLDocument } from "@ryot-app/plugin-backend-sdk/ryotql";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "script",
-	activity: true,
-  name: ${JSON.stringify(input.name)},
-  slug: ${JSON.stringify(input.slug)},
-});
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 const query: PluginRyotQLDocument = ${JSON.stringify(input.query)};
 
@@ -102,8 +95,9 @@ const errorReasonCode = (error: unknown) => {
   return typeof reason.code === "string" ? reason.code : null;
 };
 
-export default defineActivity({
-  manifest,
+export default defineOperation({
+  name: ${JSON.stringify(input.name)},
+  slug: ${JSON.stringify(input.slug)},
   input: Schema.Struct({}),
   output: Schema.Struct({ ok: Schema.Boolean }),
   run: (_input, host) => Effect.gen(function* () {
@@ -255,8 +249,8 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 					},
 					scripts: [
 						{
-							kind: "script",
 							capabilities: [],
+							kind: "operation",
 							slug: foreignScriptSlug,
 							oauthConnectionFields: [],
 							executableDependencies: [],
@@ -585,10 +579,9 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 							(probe) =>
 								({
 									providerSlug,
-									kind: "script",
-									activity: true,
 									slug: probe.slug,
 									name: probe.name,
+									kind: "operation",
 									oauthConnectionFields: [],
 									executableDependencies: [],
 									requiredPluginConfigKeys: [],

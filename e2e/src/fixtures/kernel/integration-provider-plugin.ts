@@ -21,17 +21,11 @@ export const installTestIntegrationProvider = (
 	const name = "E2E integration sink";
 	const source = `
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "script",
-	activity: true,
+export default defineOperation({
   name: ${JSON.stringify(name)},
   slug: ${JSON.stringify(scriptSlug)},
-});
-
-export default defineActivity({
-  manifest,
   input: Schema.Unknown,
   output: Schema.Unknown,
   run: () => ${options.delayMs === undefined ? "Effect.succeed({ output: null })" : `Effect.sleep(${JSON.stringify(`${options.delayMs} millis`)}).pipe(Effect.as({ output: null }))`},
@@ -43,13 +37,7 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineExecutableAlternatives, defineManifest, defineScriptReference, defineWorkflow, Effect, Schema, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "workflow",
-  name: "E2E integration ingestion",
-  slug: ${JSON.stringify(workflowScriptSlug)},
-});
+import { defineExecutableAlternatives, defineScriptReference, defineWorkflow, Effect, Schema, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
 
 const adapters = defineExecutableAlternatives({
   id: "integration-adapter",
@@ -60,7 +48,8 @@ const adapters = defineExecutableAlternatives({
 });
 
 export default defineWorkflow({
-  manifest,
+  name: "E2E integration ingestion",
+  slug: ${JSON.stringify(workflowScriptSlug)},
   input: genericImportWorkflowInputSchema,
   output: genericImportWorkflowResultSchema,
   run: (input, replay) =>
@@ -92,10 +81,9 @@ export default defineWorkflow({
 			{
 				name,
 				entry,
-				kind: "script",
-				activity: true,
 				slug: scriptSlug,
 				capabilities: [],
+				kind: "operation",
 				requiredPluginConfigKeys: [],
 			},
 			{

@@ -219,9 +219,8 @@ describe("sandbox RyotQL reads", () => {
 						{
 							entry,
 							providerSlug,
-							activity: true,
-							kind: "script",
 							slug: scriptSlug,
+							kind: "operation",
 							name: "RyotQL system probe",
 							requiredPluginConfigKeys: [],
 							capabilities: ["executeRyotql"],

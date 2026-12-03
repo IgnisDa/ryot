@@ -57,19 +57,12 @@ const automationScript = (
 
 const claimedRetryableSource = (slug: string) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 
-export const manifest = defineManifest({
-  kind: "automation",
-  automationType: "automation",
+export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
   slug: ${JSON.stringify(slug)},
   inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
-});
-
-export default defineAutomation({
-  manifest,
   run: ({ automation }, host) => Effect.gen(function* () {
     const claim = yield* host.claimPersistentValue(
       "e2e-retry:" + automation.runId,
@@ -90,19 +83,12 @@ export default defineAutomation({
 
 const alwaysRetryableFailureSource = (slug: string) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 
-export const manifest = defineManifest({
-  kind: "automation",
-  automationType: "automation",
+export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
   slug: ${JSON.stringify(slug)},
   inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
-});
-
-export default defineAutomation({
-  manifest,
   run: (_input, host) =>
     host.httpCall("GET", ${JSON.stringify(UNREACHABLE_URL)}).pipe(Effect.as({})),
 });
@@ -110,19 +96,12 @@ export default defineAutomation({
 
 const terminalFailureSource = (slug: string) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 
-export const manifest = defineManifest({
-  kind: "automation",
-  automationType: "automation",
+export default defineAutomation({
   name: ${JSON.stringify(`E2E retry automation ${slug}`)},
   slug: ${JSON.stringify(slug)},
   inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
-});
-
-export default defineAutomation({
-  manifest,
   run: () => Effect.fail(new Error("E2E terminal business failure")),
 });
 `;

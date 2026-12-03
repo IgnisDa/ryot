@@ -67,11 +67,10 @@ describe("sandbox sidecar recovery", () => {
 				client,
 				name: "Sidecar fatal builtin",
 				source: `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-export const manifest = defineManifest({ kind: "script", name: "Sidecar fatal builtin", slug: ${yield* encodeJson(slug)} });
-export default defineScript({ manifest, input: Schema.Unknown, output: Schema.Unknown,
-  run: () => Effect.sync(() => new Array(2 ** 28).fill(0)),
+export default defineOperation({ name: "Sidecar fatal builtin", slug: ${yield* encodeJson(slug)}, input: Schema.Unknown, output: Schema.Unknown,
+  run: () => Effect.sync(() => ({ output: new Array(2 ** 28).fill(0) })),
 });`,
 			});
 			const fs = yield* FileSystem.FileSystem;

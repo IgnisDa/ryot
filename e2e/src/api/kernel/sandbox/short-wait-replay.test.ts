@@ -18,9 +18,8 @@ import { runFileOnIsolatedServer } from "~/support/isolated-harness";
 runFileOnIsolatedServer("Sandbox Short Wait Replay");
 
 const workflowSource = (input: { name: string; slug: string; steps: number }) => `
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-export const manifest = defineManifest({ kind: "workflow", name: ${JSON.stringify(input.name)}, slug: ${JSON.stringify(input.slug)} });
-export default defineWorkflow({ manifest, input: Schema.Struct({}), output: Schema.Struct({ completed: Schema.Int }),
+import { defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+export default defineWorkflow({ name: ${JSON.stringify(input.name)}, slug: ${JSON.stringify(input.slug)}, input: Schema.Struct({}), output: Schema.Struct({ completed: Schema.Int }),
   checkpoint: Schema.Int,
   run: (_input, step, checkpoint) => {
     const completed = checkpoint ?? 0;
@@ -35,17 +34,12 @@ const httpScriptSource = (input: {
 	slug: string;
 	requestCount: number;
 }) => `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: ${JSON.stringify(input.name)},
   slug: ${JSON.stringify(input.slug)},
-});
-
-export default defineScript({
-  manifest,
   input: Schema.Struct({}),
   output: Schema.Struct({ completed: Schema.Number }),
   run: (_input, host) => Effect.gen(function* () {
@@ -53,7 +47,7 @@ export default defineScript({
       yield* host.httpCall("GET", ${JSON.stringify(input.url)}, { allowInsecureConnections: true });
     }
     return { completed: ${input.requestCount} };
-  }),
+  }).pipe(Effect.map((output) => ({ output }))),
 });
 `;
 
@@ -164,8 +158,8 @@ describe("sandbox short waits and replay", () => {
 				scripts: [
 					{
 						entry,
-						kind: "script",
 						slug: scriptSlug,
+						kind: "operation",
 						capabilities: ["httpCall"],
 						requiredPluginConfigKeys: [],
 						name: "Matched short HTTP slots",

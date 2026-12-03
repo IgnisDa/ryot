@@ -127,9 +127,9 @@ describe("plugin catalog events", () => {
 					{
 						name,
 						entry,
-						kind: "script",
 						capabilities: [],
 						slug: scriptSlug,
+						kind: "operation",
 						requiredPluginConfigKeys: [],
 					},
 				],

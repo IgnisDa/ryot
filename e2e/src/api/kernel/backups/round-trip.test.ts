@@ -608,9 +608,9 @@ describe("backup export and restore round trip", () => {
 					scripts: [
 						{
 							entry,
-							kind: "script",
 							slug: scriptSlug,
 							capabilities: [],
+							kind: "operation",
 							requiredPluginConfigKeys: [],
 							name: "Backup round trip fixture",
 						},

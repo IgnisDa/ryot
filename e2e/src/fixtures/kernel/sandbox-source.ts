@@ -9,6 +9,7 @@ type ScriptModuleSourceInput = SandboxSourceIdentity & {
 	readonly inputSchema: string;
 	readonly outputSchema: string;
 	readonly declarations?: string;
+	readonly definitionSpread?: string;
 	readonly filesystemImport?: boolean;
 	readonly sdkImports?: readonly string[];
 	readonly ryotqlImports?: readonly string[];
@@ -34,22 +35,26 @@ const scriptModuleSource = (input: ScriptModuleSourceInput) => {
 		: "";
 
 	return `
- import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";${wireImportLine}${coreImportLine}${ryotqlImportLine}${filesystemImportLine}
+import type { ExecutionMetadata, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";${wireImportLine}${coreImportLine}${ryotqlImportLine}${filesystemImportLine}
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-
-export const manifest = defineManifest({
-  kind: "script",
-  name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},
-});
 
 ${input.declarations ?? ""}
 
-export default defineScript({
-  manifest,
-  input: ${input.inputSchema},
-  output: ${input.outputSchema},
-  run: ${input.run},
+const scriptInput = ${input.inputSchema};
+const scriptOutput = ${input.outputSchema};
+const scriptRun: (
+  input: typeof scriptInput.Type,
+  host: ScriptHost,
+  execution: ExecutionMetadata,
+) => Effect.Effect<typeof scriptOutput.Type, unknown> = ${input.run};
+
+export default defineOperation({
+  name: ${sourceLiteral(input.name)},
+  slug: ${sourceLiteral(input.slug)},${input.definitionSpread === undefined ? "" : `\n  ...${input.definitionSpread},`}
+  input: scriptInput,
+  output: scriptOutput,
+  run: (input, host, execution) => Effect.map(scriptRun(input, host, execution), (output) => ({ output })),
 });
 `;
 };
@@ -101,16 +106,6 @@ export function throwingSandboxSource(input: SandboxSourceIdentity & { readonly 
 	});
 }
 
-export function runtimeManifestMismatchSandboxSource(input: SandboxSourceIdentity) {
-	return scriptModuleSource({
-		...input,
-		inputSchema: "Schema.Struct({})",
-		outputSchema: "Schema.Literal(true)",
-		run: "() => Effect.succeed(true as const)",
-		declarations: 'Object.assign(manifest, { name: "Runtime-tampered name" });',
-	});
-}
-
 export function literalSandboxSource(
 	input: SandboxSourceIdentity & { readonly value: Exclude<JsonPrimitive, null> },
 ) {
@@ -119,6 +114,17 @@ export function literalSandboxSource(
 		inputSchema: "Schema.Struct({})",
 		outputSchema: `Schema.Literal(${sourceLiteral(input.value)})`,
 		run: `() => Effect.succeed(${sourceLiteral(input.value)} as const)`,
+	});
+}
+
+export function runtimeManifestMismatchSandboxSource(input: SandboxSourceIdentity) {
+	return scriptModuleSource({
+		...input,
+		definitionSpread: "tampered",
+		inputSchema: "Schema.Struct({})",
+		outputSchema: "Schema.Literal(true)",
+		run: "() => Effect.succeed(true as const)",
+		declarations: 'const tampered: { name?: string } = { name: "Runtime-tampered name" };',
 	});
 }
 
@@ -178,6 +184,21 @@ export function pluginConfigSandboxSource(
 	});
 }
 
+export function operationSandboxSource(input: SandboxSourceIdentity) {
+	return `
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+
+export default defineOperation({
+  name: ${sourceLiteral(input.name)},
+  slug: ${sourceLiteral(input.slug)},
+  input: Schema.Struct({ titles: Schema.Array(Schema.String) }),
+  output: Schema.Struct({ results: Schema.Array(Schema.String) }),
+  run: (input) => Effect.succeed({ output: { results: input.titles.map((title) => title.toUpperCase()) } }),
+});
+`;
+}
+
 export function eventRowsSandboxSource(input: SandboxSourceIdentity) {
 	return scriptModuleSource({
 		...input,
@@ -235,38 +256,11 @@ export function httpCallFailureSandboxSource(
 	});
 }
 
-export function operationSandboxSource(input: SandboxSourceIdentity) {
-	return `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-
-export const manifest = defineManifest({
-  kind: "operation",
-  name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},
-});
-
-export default defineOperation({
-  manifest,
-  input: Schema.Struct({ titles: Schema.Array(Schema.String) }),
-  output: Schema.Struct({ results: Schema.Array(Schema.String) }),
-  run: (input) => Effect.succeed({ output: { results: input.titles.map((title) => title.toUpperCase()) } }),
-});
-`;
-}
-
 export function cronActivityWorkflowSandboxSource(
 	input: SandboxSourceIdentity & { readonly activitySlug: string },
 ) {
 	return `
-import { defineManifest, defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "workflow",
-  name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},
-});
+import { defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
 
 const activity = defineScriptReference({
   input: Schema.Struct({}),
@@ -275,11 +269,34 @@ const activity = defineScriptReference({
 });
 
 export default defineWorkflow({
-  manifest,
+  name: ${sourceLiteral(input.name)},
+  slug: ${sourceLiteral(input.slug)},
   input: Schema.Struct({}),
   output: Schema.Unknown,
   run: (_input, step) => Effect.gen(function* () {
     return { output: yield* step.activity("run", activity, {}) };
+  }),
+});
+`;
+}
+
+export function pluginConfigOperationSandboxSource(
+	input: SandboxSourceIdentity & { readonly configKey: string; readonly transform?: string },
+) {
+	const configKey = sourceLiteral(input.configKey);
+	return `
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+
+export default defineOperation({
+  name: ${sourceLiteral(input.name)},
+  slug: ${sourceLiteral(input.slug)},
+  input: Schema.Struct({ prefix: Schema.String }),
+  output: Schema.Struct({ label: Schema.String }),
+  run: (input, host) => Effect.gen(function* () {
+    const config = yield* host.getPluginConfig({ required: [${configKey}] });
+    const value = String(config[${configKey}]);
+    return { output: { label: input.prefix + ":" + (${input.transform ?? "value"}) } };
   }),
 });
 `;
@@ -345,6 +362,31 @@ export function observabilitySandboxSource(input: SandboxSourceIdentity) {
 	});
 }
 
+export function integrationReadOperationSandboxSource(
+	input: SandboxSourceIdentity & { readonly providerSlug: string },
+) {
+	return `
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { integrationRecordSchema } from "@ryot-app/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+
+export default defineOperation({
+  name: ${sourceLiteral(input.name)},
+  slug: ${sourceLiteral(input.slug)},
+  input: Schema.Struct({ integrationId: Schema.String }),
+  output: Schema.Struct({
+    current: integrationRecordSchema,
+    enabled: Schema.Array(integrationRecordSchema),
+  }),
+  run: (_input, host) => Effect.gen(function* () {
+    const current = yield* host.getCurrentIntegration();
+    const enabled = yield* host.listIntegrations({ provider: ${sourceLiteral(input.providerSlug)}, isDisabled: false });
+    return { output: { current, enabled: enabled.items } };
+  }),
+});
+`;
+}
+
 export function ryotqlSandboxSource(
 	input: SandboxSourceIdentity & { readonly query: JsonValue; readonly queryName: string },
 ) {
@@ -366,65 +408,6 @@ const query: PluginRyotQLDocument = ${JSON.stringify(input.query)};`,
 	});
 }
 
-export function pluginConfigOperationSandboxSource(
-	input: SandboxSourceIdentity & { readonly configKey: string; readonly transform?: string },
-) {
-	const configKey = sourceLiteral(input.configKey);
-	return `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-
-export const manifest = defineManifest({
-  kind: "operation",
-  name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},
-});
-
-export default defineOperation({
-  manifest,
-  input: Schema.Struct({ prefix: Schema.String }),
-  output: Schema.Struct({ label: Schema.String }),
-  run: (input, host) => Effect.gen(function* () {
-    const config = yield* host.getPluginConfig({ required: [${configKey}] });
-    const value = String(config[${configKey}]);
-    return { output: { label: input.prefix + ":" + (${input.transform ?? "value"}) } };
-  }),
-});
-`;
-}
-
-export function integrationReadOperationSandboxSource(
-	input: SandboxSourceIdentity & { readonly providerSlug: string },
-) {
-	return `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { integrationRecordSchema } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-
-export const manifest = defineManifest({
-  kind: "operation",
-  name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},
-});
-
-export default defineOperation({
-  manifest,
-  input: Schema.Struct({ integrationId: Schema.String }),
-  output: Schema.Struct({
-    current: integrationRecordSchema,
-    enabled: Schema.Array(integrationRecordSchema),
-  }),
-  run: (_input, host) => Effect.gen(function* () {
-    const current = yield* host.getCurrentIntegration();
-    const enabled = yield* host.listIntegrations({ provider: ${sourceLiteral(input.providerSlug)}, isDisabled: false });
-    return { output: { current, enabled: enabled.items } };
-  }),
-});
-`;
-}
-
 export function systemRyotqlProbeSandboxSource(
 	input: SandboxSourceIdentity & {
 		readonly query: JsonValue;
@@ -435,20 +418,14 @@ export function systemRyotqlProbeSandboxSource(
 	return `
 import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import type { PluginRyotQLDocument } from "@ryot-app/plugin-backend-sdk/ryotql";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "script",
-	activity: true,
-  name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},
-});
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 const queryName = ${sourceLiteral(input.queryName)};
 const query: PluginRyotQLDocument = ${JSON.stringify(input.query)};
 
-export default defineActivity({
-  manifest,
+export default defineOperation({
+  name: ${sourceLiteral(input.name)},
+  slug: ${sourceLiteral(input.slug)},
   input: Schema.Struct({}),
   output: Schema.Struct({ count: Schema.Number }),
   run: (_input, host) => Effect.gen(function* () {
@@ -482,14 +459,7 @@ export function trendingSandboxSource(
 	return `
 import { upsertedGlobalEntity } from "@ryot-app/plugin-backend-sdk/core";
 import { DateTime, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "script",
-	activity: true,
-  name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},
-});
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 const trendingResultSchema = Schema.Struct({
   items: Schema.Array(Schema.Struct({ externalId: Schema.String, name: Schema.String })),
@@ -498,8 +468,9 @@ const trendingResult = Schema.decodeSync(trendingResultSchema)(JSON.parse(${sour
 		JSON.stringify({ items: input.items }),
 	)}));
 
-export default defineActivity({
-  manifest,
+export default defineOperation({
+  name: ${sourceLiteral(input.name)},
+  slug: ${sourceLiteral(input.slug)},
   input: Schema.Struct({}),
   output: Schema.Struct({ count: Schema.Number }),
   run: () => Effect.gen(function* () {
