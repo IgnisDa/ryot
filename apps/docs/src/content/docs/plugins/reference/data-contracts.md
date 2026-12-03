@@ -11,7 +11,9 @@ covers the schemas you declare in the manifest and the change sets your scripts 
 
 ## Configuration schema
 
-`configSchema` is strict top-level `AppSchema` data.
+`configSchema` is strict top-level `AppSchema` data. `definePluginConfig(packageId, fields)` from
+`@ryot-app/plugin-kit/config` builds it from `stringField` and `integerField` entries; its `schema`
+is the manifest's `configSchema`.
 
 | Supported                                                  | Not supported                   |
 | ---------------------------------------------------------- | ------------------------------- |

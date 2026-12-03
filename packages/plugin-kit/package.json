@@ -2,6 +2,10 @@
 	"name": "@ryot-app/plugin-kit",
 	"private": true,
 	"exports": {
+		"./config": {
+			"types": "./src/config.ts",
+			"default": "./src/config.ts"
+		},
 		"./compression": {
 			"types": "./src/compression.ts",
 			"default": "./src/compression.ts"
@@ -52,6 +56,7 @@
 		"check": "bun --check && bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
+		"@ryot-app/config": "workspace:*",
 		"@ryot-app/contract": "workspace:*",
 		"@ryot-app/i18n": "workspace:*",
 		"@ryot-app/ryotql": "workspace:*",

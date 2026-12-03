@@ -8,6 +8,7 @@ SDK; plugin sources never import `@ryot-app/contract`, `@ryot-app/ryotql`,
 | Entry                                  | Provides                                                                       |
 | -------------------------------------- | ------------------------------------------------------------------------------ |
 | `@ryot-app/plugin-kit/compression`     | `deflateSync` and `inflateSync`                                                |
+| `@ryot-app/plugin-kit/config`          | `definePluginConfig` and its `stringField` and `integerField` builders         |
 | `@ryot-app/plugin-kit/effect`          | Effect modules (`Effect`, `Schema`, `Option`, `Result`, `DateTime` and others) |
 | `@ryot-app/plugin-kit/import-inputs`   | Import-source upload input schemas                                             |
 | `@ryot-app/plugin-kit/languages`       | The shared language catalog helpers                                            |

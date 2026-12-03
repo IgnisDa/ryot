@@ -389,7 +389,8 @@ Activities and workflows are covered in
 Each plugin-facing symbol has exactly one import path:
 
 - `@ryot-app/plugin-kit/*` holds environment-neutral code: Effect, RyotQL builders and recipes,
-  schemas and brands, messages, and the manifest helpers.
+  schemas and brands, messages, the manifest helpers and the configuration builders
+  (`@ryot-app/plugin-kit/config`).
 - `@ryot-app/plugin-backend-sdk/*` holds backend-only code, `@ryot-app/plugin-client-sdk/*`
   client-only code, and `@ryot-app/plugin-ui-sdk/*` components.
 - Plugin sources never import `@ryot-app/contract`, `@ryot-app/ryotql`, `@ryot-app/ryotql-recipes`

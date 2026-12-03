@@ -58,7 +58,9 @@ const fixtures = {
 		"../backend/scripts/search",
 		"@ryot-app/contract/modules/plugins/manifest",
 		"@ryot-app/ryotql-recipes/entity-browser-sources",
+		"@ryot-app/config",
 	],
+	"plugins/media/manifest/allowed.ts": ["@ryot-app/plugin-kit/config"],
 	"kernel/backend/src/modules/integrations/allowed.ts": [
 		"#modules/imports/integration-ingestion",
 		"../imports/ingestion-lifecycle",

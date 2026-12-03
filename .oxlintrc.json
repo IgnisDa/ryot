@@ -400,6 +400,8 @@
 							{
 								"message": "Plugin sources import environment-neutral code only from @ryot-app/plugin-kit and environment code only from the plugin SDKs.",
 								"group": [
+									"@ryot-app/config",
+									"@ryot-app/config/**",
 									"@ryot-app/contract",
 									"@ryot-app/contract/**",
 									"@ryot-app/ryotql",
@@ -449,6 +451,8 @@
 							{
 								"message": "Plugin sources import environment-neutral code only from @ryot-app/plugin-kit and environment code only from the plugin SDKs.",
 								"group": [
+									"@ryot-app/config",
+									"@ryot-app/config/**",
 									"@ryot-app/contract",
 									"@ryot-app/contract/**",
 									"@ryot-app/ryotql",
@@ -480,6 +484,8 @@
 							{
 								"message": "Plugin sources import environment-neutral code only from @ryot-app/plugin-kit and environment code only from the plugin SDKs.",
 								"group": [
+									"@ryot-app/config",
+									"@ryot-app/config/**",
 									"@ryot-app/contract",
 									"@ryot-app/contract/**",
 									"@ryot-app/ryotql",
