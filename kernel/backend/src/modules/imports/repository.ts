@@ -1087,6 +1087,23 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					if (active) {
 						return active.id === input.scope.runId;
 					}
+					const [earlier] = yield* database.run((db) =>
+						db
+							.select({ id: schema.importRun.id })
+							.from(schema.importRun)
+							.where(
+								and(
+									eq(schema.importRun.integrationId, input.integrationId),
+									eq(schema.importRun.userId, input.scope.userId),
+									eq(schema.importRun.status, "pending"),
+									sql`(${schema.importRun.createdAt}, ${schema.importRun.id}) < (select accepted.created_at, accepted.id from ${schema.importRun} accepted where accepted.id = ${input.scope.runId})`,
+								),
+							)
+							.limit(1),
+					);
+					if (earlier) {
+						return false;
+					}
 					return yield* startIngestion(input);
 				},
 			);

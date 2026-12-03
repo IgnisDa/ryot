@@ -296,7 +296,7 @@ finalization, when the setting is enabled and the five most recent runs are all 
 
 `import_run.integration_lot` records whether an integration run came from yank or sink admission.
 The partial unique index on active yank runs makes concurrent admission choose one winner without a
-pre-read. Sink deliveries remain independent runs.
+pre-read. Sink deliveries remain independent runs; one runs at a time per integration, and a released delivery starts only after every earlier-accepted released delivery has started, so deliveries apply in acceptance order.
 
 ## Why status transitions, not flags or a registry
 

@@ -16,7 +16,7 @@ import { makeRecordingTracer, recordedStatements } from "@ryot-app/testing/recor
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
-import { eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { DateTime, Effect, Layer, type Tracer } from "effect";
 
 import { IntegrationsRepository } from "#modules/integrations/repository";
@@ -352,6 +352,46 @@ layer(
 						finishedAt: acceptedAt,
 					}),
 				).toBe(true);
+			}),
+		testTimeout,
+	);
+	test.effect(
+		"starts competing deliveries in acceptance order",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* ImportsRepository;
+				const database = yield* DatabaseSession;
+				const runs = [yield* blockedRun(), yield* blockedRun()];
+				const [earlier, later] = (yield* database.run((db) =>
+					db
+						.select({ runId: tables.importRun.id })
+						.from(tables.importRun)
+						.where(
+							inArray(
+								tables.importRun.id,
+								runs.map(({ runId }) => runId),
+							),
+						)
+						.orderBy(asc(tables.importRun.createdAt), asc(tables.importRun.id)),
+				)).map(({ runId }) => runs.find((run) => run.runId === runId));
+				assert(earlier && later);
+				for (const scope of [earlier, later]) {
+					expect(yield* repository.releaseBlocked({ plan, pins, scope, now: acceptedAt })).toBe(
+						true,
+					);
+				}
+				const start = (scope: IngestionScope) =>
+					repository.startIntegrationIngestion({ scope, integrationId, startedAt: acceptedAt });
+				expect(yield* start(later)).toBe(false);
+				expect(yield* start(earlier)).toBe(true);
+				expect(
+					yield* repository.settleIngestion({
+						scope: earlier,
+						status: "completed",
+						finishedAt: acceptedAt,
+					}),
+				).toBe(true);
+				expect(yield* start(later)).toBe(true);
 			}),
 		testTimeout,
 	);
