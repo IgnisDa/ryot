@@ -312,8 +312,8 @@ or epoch publication timestamps from its existing providers.
 TMDB and TVDB retain every returned credit rather than a fixed cast preview. TMDB keeps all crew
 jobs and billing order, including multiple roles for the same person. Show aggregate credits cover
 all episodes; guest and uncredited flags are recorded only when supported by source evidence.
-TMDB episode credits are `person-to-show-episode` relationships populated by `show.tmdb.related`,
-which declares `show-episode` in `relatedInputs` and reads `/tv/{show}/season/{n}/episode/{e}/credits`
+TMDB episode credits are `person-to-show-episode` relationships populated by the `related` operation of
+`show.tmdb`, which declares `show-episode` in `relatedInputs` and reads `/tv/{show}/season/{n}/episode/{e}/credits`
 through the same child path as translation. Regular cast are not guests; guest stars are guests
 ordered after the cast. Episode credits do not feed association signals or person credit rails.
 

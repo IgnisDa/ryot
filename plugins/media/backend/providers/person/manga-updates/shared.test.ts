@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/testing";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type MangaUpdatesPersonHost = Pick<ScriptHost, "httpCall">;
 
@@ -71,7 +72,7 @@ describe("person.manga-updates sandbox script", () => {
 		});
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "4" },
 			host,
 			execution,
@@ -123,7 +124,7 @@ describe("person.manga-updates sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "4" },
 			host,
 			execution,

@@ -51,6 +51,7 @@ import {
 } from "./bootstrap";
 import {
 	isArray,
+	isBoolean,
 	isNumber,
 	isObject,
 	regExpExec,
@@ -96,6 +97,7 @@ const base64Encode = globalThis.btoa.bind(globalThis);
 const performanceNow = globalThis.performance.now.bind(globalThis.performance);
 const arrayIsArray = nativeArray.isArray;
 const sortArray = uncurry(nativeArray.prototype, "sort", isArray);
+const arrayIncludes = uncurry(nativeArray.prototype, "includes", isBoolean);
 const transferBuffer = uncurry(ArrayBuffer.prototype, "transfer", isObject);
 const releaseBytes = (bytes: Uint8Array<ArrayBuffer>) => {
 	if (bytes.byteLength > 0) {
@@ -403,7 +405,7 @@ const selectProviderOperation = (
 		),
 		Effect.flatMap(({ input, operation }) => {
 			const run = hasOwn(operations, operation) ? operations[operation] : undefined;
-			return isSandboxRun(run) && declared.some((candidate) => candidate === operation)
+			return isSandboxRun(run) && arrayIncludes(declared, operation)
 				? Effect.succeed({ input, execution: { ...providerOperationContracts[operation], run } })
 				: Effect.fail({
 						phase: "input",

@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/testing";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
 
@@ -51,7 +52,7 @@ describe("person.tmdb sandbox script", () => {
 		});
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "1" },
 			host,
 			execution,

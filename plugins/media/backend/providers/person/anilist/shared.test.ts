@@ -10,6 +10,7 @@ import {
 import { objectContaining } from "@ryot-app/testing/matchers";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type AnilistPersonHost = Pick<ScriptHost, "httpCall">;
 
@@ -167,7 +168,7 @@ describe("person.anilist sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "1" },
 			host,
 			execution,
@@ -261,7 +262,7 @@ describe("person.anilist sandbox script", () => {
 		});
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "1" },
 			host,
 			execution,
@@ -338,7 +339,7 @@ describe("person.anilist sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "9" },
 			host,
 			execution,

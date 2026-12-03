@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/testing";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type HardcoverBookGroupHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -92,7 +93,7 @@ describe("book-group.hardcover sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "100" },
 				host,
 				execution,

@@ -11,6 +11,7 @@ import { assert } from "@ryot-app/testing/assert";
 import { mediaFailureMessage } from "../../../lib/error-message";
 import type { SpotifyHost } from "../../../lib/vendors/spotify";
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
@@ -125,7 +126,7 @@ describe("person.spotify sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const root = yield* runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
+					providerTestOperation("details", details),
 					{ externalId: "a1" },
 					host,
 					execution,
@@ -216,7 +217,7 @@ describe("person.spotify sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const root = yield* runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
+					providerTestOperation("details", details),
 					{ externalId: "a1" },
 					host,
 					execution,
@@ -324,7 +325,7 @@ describe("person.spotify sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const root = yield* runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
+					providerTestOperation("details", details),
 					{ externalId: "a1" },
 					host,
 					execution,
@@ -380,7 +381,7 @@ describe("person.spotify sandbox script", () => {
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "a1" },
 				host,
 				execution,

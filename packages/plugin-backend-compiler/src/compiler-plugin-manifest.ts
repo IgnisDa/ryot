@@ -1,7 +1,7 @@
 import { type PluginManifest, PluginScript } from "@ryot-app/contract/modules/plugins/manifest";
 import type { CompiledCatalog } from "@ryot-app/i18n/catalog";
 import { stableStringify } from "@ryot-app/ts-utils/json";
-import { Effect, Match, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { pluginBackendCompilerDiagnostic, sandboxCompilationFailure } from "./compiler-diagnostics";
 import {
@@ -17,13 +17,6 @@ export class PluginScriptCompileMismatch extends Schema.TaggedError<
 	entry: Schema.String,
 	reason: Schema.Literals(["missing-output", "metadata-mismatch"]),
 }) {}
-
-export const pluginScriptCompileMismatchIssue = (error: PluginScriptCompileMismatch) =>
-	Match.value(error.reason).pipe(
-		Match.when("missing-output", () => `Compiler returned no output for ${error.entry}`),
-		Match.when("metadata-mismatch", () => `Declared script metadata does not match ${error.entry}`),
-		Match.exhaustive,
-	);
 
 const PLUGIN_SANDBOX_ENTRY_SUFFIX = ".sandbox.ts";
 

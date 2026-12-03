@@ -2,9 +2,11 @@
 
 ## Operation bindings
 
-Generated provider scripts supply each `providerSlug`/`providerOperation` tuple. Ingestion persists
-these in `definition_provider_operation` for the exact revision. Provider declarations contain only
-descriptive metadata. Active dispatch selects the active revision's tuple; admitted population and
+Each provider is one script, whose slug is the provider slug and whose `providerOperations` lists the
+operations it supports. Ingestion persists each provider/operation pair in
+`definition_provider_operation` for the exact revision, and dispatch calls the provider script with
+`{ operation, input }`. Provider declarations contain only descriptive metadata. Active dispatch
+selects the active revision's pair; admitted population and
 resolve work select the retained principal's revision and owner. Neither path falls back to another
 revision or another provider when an operation is absent.
 
@@ -37,7 +39,7 @@ lower priority: a bulk import is not waiting on a screen.
 ## Population
 
 Provider details are fetched and validated before database work. Population writes are provider data,
-not mutation requests: they plan no before-policies, so the provider's `details` script shapes them.
+not mutation requests: they plan no before-policies, so the provider's `details` operation shapes them.
 Every population write is one `ChangeSets` commit of global entity upserts, global relationship
 groups and `population` bookkeeping, with verbatim item identities and queued folds. Its precondition
 requires the request attempt to still own its population (`EnrichmentRequests.ownsPopulation`), so a
@@ -50,7 +52,7 @@ each commit.
 
 ### Population levels
 
-A population payload carries a required `level`, passed to the `details` script as `level`.
+A population payload carries a required `level`, passed to the `details` operation as `level`.
 A `full` run awaits all related groups, pages, and required sweeps before stamping
 `entity.related_populated_at` in a final transaction. A `base` run persists the root entity and child-entity sets
 only: it ignores any returned `relatedEntityGroups` (no relationship writes, no generation claims,
@@ -61,14 +63,14 @@ valid. Child-set writes never stamp a child's related level.
 ### Child related groups
 
 A provider's root population owns its children's canonical data. A child entity has a related level
-only when the provider's `related` script declares the child's schema in `relatedInputs`, with the
+only when the provider declares the child's schema in its `relatedInputs`, with the
 canonical properties that address the child and its related groups. Other children report related
 availability `none`. Population admission, enrichment refresh and retry, and the kernel population
 reference all accept the provider root or a declared child schema through
 `PluginRuntimeResolver.populatesEntitySchema`; imports stay root-only.
 
-A child population requires the stored child and runs no `details` script. A `base` request does
-nothing. A `full` request reads the pinned `related` script's declaration, selects the declared
+A child population requires the stored child and runs no `details` operation. A `base` request does
+nothing. A `full` request reads the pinned provider's `relatedInputs`, selects the declared
 properties (missing ones fail before any write), claims the related generation, and fetches each
 declared group from a `null` continuation. Pages, sweeps, supersession, and the final related stamp
 follow the root rules below. Refreshing a root does not refresh its children's related groups.
@@ -124,7 +126,7 @@ the same plugin pin and user scope. Base imports do not start related work and r
 boundary. Every group shares the entity's generation, so a newer population supersedes older
 paged work for the whole entity.
 
-The job runs the provider's `related` script once per page, each in its own sandbox execution,
+The job calls the provider's `related` operation once per page, each in its own sandbox execution,
 and writes each page in one commit:
 
 - A page upserts only its own entries and deletes nothing. Authoritative groups replace the
@@ -147,7 +149,7 @@ and writes each page in one commit:
   from a population that later fails. The final related stamp checks the generation again under the
   entity row lock before it publishes the related-level update.
 
-A `details` result that declares more coverage for a provider with no `related` script fails the
+A `details` result that declares more coverage for a provider with no `related` operation fails the
 population before anything is written.
 
 ### Requests and attempts

@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/testing";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type VndbHost = Pick<ScriptHost, "httpCall">;
 
@@ -60,7 +61,7 @@ describe("person.vndb sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "p1" },
 			host,
 			execution,
@@ -85,7 +86,7 @@ describe("person.vndb sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const error = yield* runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
+					providerTestOperation("details", details),
 					{ externalId: "v17" },
 					host,
 					execution,

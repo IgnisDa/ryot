@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/testing";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type HardcoverCompanyHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -55,7 +56,7 @@ describe("company.hardcover sandbox script", () => {
 		return expect(
 			Effect.runPromise(
 				runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
+					providerTestOperation("details", details),
 					{ externalId: "200" },
 					host,
 					execution,
@@ -79,7 +80,7 @@ describe("company.hardcover sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "200" },
 			host,
 			execution,

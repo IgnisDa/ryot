@@ -10,6 +10,7 @@ import {
 
 import { mediaFailureMessage } from "../../../lib/error-message";
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type MetronGroupHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -90,7 +91,7 @@ describe("comic-book-group.metron sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "10" },
 				host,
 				execution,
@@ -145,7 +146,7 @@ describe("comic-book-group.metron sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "10" },
 				host,
 				execution,
@@ -167,7 +168,7 @@ describe("comic-book-group.metron sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "10" },
 				host,
 				execution,
@@ -265,7 +266,7 @@ describe("comic-book-group.metron sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const first = yield* runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
+					providerTestOperation("details", details),
 					{ externalId: "10" },
 					host,
 					execution,
@@ -333,7 +334,7 @@ describe("comic-book-group.metron sandbox script", () => {
 		);
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "10" },
 				host,
 				execution,
@@ -362,7 +363,7 @@ describe("comic-book-group.metron sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const first = yield* runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
+					providerTestOperation("details", details),
 					{ externalId: "10" },
 					host,
 					execution,
@@ -405,7 +406,7 @@ describe("comic-book-group.metron sandbox script", () => {
 		);
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "10" },
 				host,
 				execution,

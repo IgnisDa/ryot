@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/testing";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type TvdbHost = Pick<
 	ScriptHost,
@@ -72,7 +73,7 @@ describe("movie-group.tvdb sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "42" },
 				host,
 				execution,
@@ -145,13 +146,13 @@ describe("movie-group.tvdb sandbox script", () => {
 			Effect.all(
 				[
 					runSandboxTestScript(
-						providerTestOperation("details", provider.operations.details),
+						providerTestOperation("details", details),
 						{ externalId: "7" },
 						missingHost,
 						execution,
 					),
 					runSandboxTestScript(
-						providerTestOperation("details", provider.operations.details),
+						providerTestOperation("details", details),
 						{ externalId: "8" },
 						translatedHost,
 						execution,

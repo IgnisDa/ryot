@@ -12,6 +12,7 @@ import { objectContaining } from "@ryot-app/testing/matchers";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -41,7 +42,7 @@ describe("company.tmdb sandbox script", () => {
 		});
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "1" },
 			host,
 			execution,
@@ -108,7 +109,7 @@ describe("company.tmdb sandbox script", () => {
 		});
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "1" },
 			host,
 			execution,

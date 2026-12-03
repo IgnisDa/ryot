@@ -939,13 +939,13 @@ it("observes only explicit kernel collection targets in user-scoped after hooks"
 		eventSchemaSlug: "add-entity-to-collection",
 	};
 	expect(observers).toEqual<unknown>([
+		{ stage: "after", executionScope: "user", target: membershipTarget, slug: "media.radarr-push" },
 		{
 			stage: "after",
 			executionScope: "user",
 			slug: "media.review-created",
 			target: { ...membershipTarget, eventSchemaSlug: "review" },
 		},
-		{ stage: "after", executionScope: "user", target: membershipTarget, slug: "media.radarr-push" },
 		{ stage: "after", executionScope: "user", target: membershipTarget, slug: "media.sonarr-push" },
 	]);
 });

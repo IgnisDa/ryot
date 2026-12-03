@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/testing";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type MetronPersonHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -72,7 +73,7 @@ describe("person.metron sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "3" },
 			host,
 			execution,

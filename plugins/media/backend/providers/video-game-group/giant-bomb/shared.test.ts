@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/testing";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type GiantBombHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -71,7 +72,7 @@ describe("video-game-group.giant-bomb sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "3025-1" },
 				host,
 				execution,

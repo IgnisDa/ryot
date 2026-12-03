@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/testing";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type OpenLibraryPersonHost = Pick<ScriptHost, "httpCall">;
 
@@ -35,7 +36,7 @@ describe("person.openlibrary sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
+			providerTestOperation("details", details),
 			{ externalId: "OL1A" },
 			host,
 			execution,
@@ -63,7 +64,7 @@ describe("person.openlibrary sandbox script", () => {
 		return expect(
 			Effect.runPromise(
 				runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
+					providerTestOperation("details", details),
 					{ externalId: "OL1A" },
 					host,
 					execution,

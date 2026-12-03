@@ -11,6 +11,7 @@ import { assert } from "@ryot-app/testing/assert";
 
 import { mediaFailureMessage } from "../../../lib/error-message";
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type SpotifyGroupHost = Pick<
 	ScriptHost,
@@ -137,7 +138,7 @@ describe("music-group.spotify sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "al1" },
 				host,
 				execution,
@@ -200,7 +201,7 @@ describe("music-group.spotify sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "al0" },
 				host,
 				execution,
@@ -246,7 +247,7 @@ describe("music-group.spotify sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const root = yield* runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
+					providerTestOperation("details", details),
 					{ externalId: "al1" },
 					host,
 					execution,

@@ -8,8 +8,10 @@ sandbox entrypoint's default export is one definition: `defineOperation` (`/oper
 targets, options and `inputProjection`, from which `ryot plugin build` derives the hook. A provider's
 `operations` map each supported operation to a `run` typed by that operation's contract in
 `providerOperationContracts`; `defineProviderOperation(operation, run)` types a `run` written in
-another module. The kernel calls a provider with `{ operation, input }`. Definitions retain the failure type returned by `run`. Declare expected plugin failures as typed values (for example,
-tagged errors), and map external-library failures where they enter the script. The host methods
+another module. The kernel calls a provider with `{ operation, input }`.
+
+Definitions retain the failure type returned by `run`. Declare expected plugin failures as typed
+values (for example, tagged errors), and map external-library failures where they enter the script. The host methods
 continue to fail with `SandboxHostError`; composing them into `run` includes that error in its
 inferred failure union. No plugin-wide error schema is required.
 

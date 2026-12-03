@@ -9,6 +9,7 @@ import {
 import { assert } from "@ryot-app/testing/assert";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
@@ -64,7 +65,7 @@ describe("music-group.music-brainz sandbox script", () => {
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "g1" },
 				host,
 				execution,

@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/testing";
 
 import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type AudibleGroupHost = Pick<ScriptHost, "httpCall">;
 
@@ -37,7 +38,7 @@ describe("audiobook-group.audible sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+				providerTestOperation("details", details),
 				{ externalId: "series-1" },
 				host,
 				execution,
