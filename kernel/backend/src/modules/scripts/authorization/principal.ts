@@ -52,15 +52,16 @@ type PluginRevisionPin = Pick<ScriptPluginRevision, "revisionId" | "configRevisi
 export const sameRevisionPin = (left: PluginRevisionPin, right: PluginRevisionPin) =>
 	left.revisionId === right.revisionId && left.configRevisionId === right.configRevisionId;
 
+/** Whether pins name the revision, or no revision for a kernel script. */
 export const samePluginPin = (
-	revision: PluginRevisionPin,
+	revision: null | PluginRevisionPin,
 	pins: {
 		readonly pluginRevisionId: null | string;
 		readonly pluginConfigRevisionId: null | string;
 	},
 ) =>
-	revision.revisionId === pins.pluginRevisionId &&
-	revision.configRevisionId === pins.pluginConfigRevisionId;
+	(revision?.revisionId ?? null) === pins.pluginRevisionId &&
+	(revision?.configRevisionId ?? null) === pins.pluginConfigRevisionId;
 
 export const ScriptInstallationInitialization = Schema.Struct({
 	activationId: Schema.String,

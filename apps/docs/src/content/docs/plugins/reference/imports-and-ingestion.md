@@ -90,10 +90,12 @@ Alternatives are declared with `defineExecutableAlternatives`; see
 
 ### Import writes
 
-A chunk's items name their entities by `alias`, local to the item. An entity intent may also declare
-a `runKey`, and every entity reference (`entityAlias`, `sessionEntityAlias`, `sourceAlias`,
-`targetAlias`, `subjectEntityAlias`) accepts `{ runKey }` instead of an alias, which names the entity
-an earlier item of the same run committed under that key, in this chunk or an earlier one.
+A chunk's items name their entities by `alias`, local to the item. An entity or relationship intent
+may also declare a `runKey`. Every entity reference (`entityAlias`, `sessionEntityAlias`,
+`sourceAlias`, `targetAlias`, `subjectEntityAlias`) accepts `{ runKey }` instead of an alias, which
+names the entity an earlier item of the same run committed under that key, in this chunk or an
+earlier one. A property's entity or relationship reference field may hold `{ runKey }` too; it is
+replaced by the ID of the entity or relationship that key names before the item commits.
 
 ```ts title="An event-only item"
 {
@@ -110,8 +112,12 @@ an earlier item of the same run committed under that key, in this chunk or an ea
   group, which then fails whole.
 - An event group needs a subject alias within the item; a `{ runKey }` subject only identifies the
   record.
-- An item declaring a run key another item of the run already committed fails with
-  `input-transformation-failed`.
+- An item declaring a run key another item of the run already committed, or an entity whose
+  properties name a key no earlier item committed, fails with `input-transformation-failed`.
+- An `existingOnly` entity intent with a `providerResolution` fails its item with
+  `provider-resolution-failed` when the provider finds no entity.
+- An item may name `owner`, the owner of the definitions it writes; a plugin's items may only name
+  the plugin itself. A failure may name the `recordId` its issue is attributed to.
 - Consecutive items that only create events, none coalesced, about entities earlier items committed
   commit together as one change set. Each event keeps its own outcome and issues, as it would in its
   own item, except that a failure of the whole change set, such as a policy execution error, fails

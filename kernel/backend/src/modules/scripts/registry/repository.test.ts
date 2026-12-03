@@ -566,12 +566,15 @@ layer(SandboxRepository.layer.pipe(Layer.provideMerge(pinDatabaseLayer(workflowR
 					).toEqual(["original-entity"]);
 
 					expect(
-						yield* repository.resolveWorkflowCallScript(pin?.pluginRevision ?? null, {
-							index: 0,
-							name: "child",
-							kind: "child",
-							args: { input: {}, workflowSlug: "child" },
-						}),
+						yield* repository.resolveWorkflowCallScript(
+							{ pluginRevision: pin?.pluginRevision ?? null },
+							{
+								index: 0,
+								name: "child",
+								kind: "child",
+								args: { input: {}, workflowSlug: "child" },
+							},
+						),
 					).toEqual<unknown>({
 						kind: "workflow",
 						contentHash: "child-v1",

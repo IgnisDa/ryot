@@ -118,8 +118,8 @@ export const genericIngestionFailureOperation = (
 	itemIdentity: ingestionItemIdentity(runId, failure.operationId),
 	attribution: {
 		sourceLabel: failure.sourceLabel,
-		recordId: String(failure.itemIndex),
 		sourceIdentifier: failure.sourceIdentifier,
+		recordId: failure.recordId ?? String(failure.itemIndex),
 	},
 });
 

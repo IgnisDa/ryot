@@ -14,6 +14,7 @@ import type { ImportRunFailureStage } from "@ryot-app/contract/modules/imports/t
 import {
 	type DefinitionOwner,
 	definitionOwner,
+	definitionOwnerPluginId,
 } from "@ryot-app/contract/modules/plugins/references";
 import {
 	EntityId,
@@ -22,9 +23,12 @@ import {
 	ImportRunId,
 	IntegrationId,
 	PluginId,
+	RelationshipSchemaSlug,
 	SandboxProviderId,
 	UserId,
 } from "@ryot-app/contract/schema/brands";
+import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { definitionLookup, DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
 import {
 	genericImportChunkOperationIds,
@@ -35,6 +39,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { providerResolveResultSchema } from "@ryot-app/plugin-backend-sdk/provider";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { Context, Effect, Layer, Option, Ref, Schema, type Scope } from "effect";
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -42,6 +47,7 @@ import { type Changes, type EntityReference, eventCreateChange } from "#modules/
 import { ImportItemCommitted } from "#modules/changes/receipts";
 import { ChangeSets, type ImportItemCommit } from "#modules/changes/service";
 import { CollectionsService } from "#modules/collections/service";
+import { mapReferences } from "#modules/data-records/references";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { definitionText } from "#modules/definitions/text";
 import { awaitEntityImport } from "#modules/entities/providers/entity-import-job";
@@ -51,6 +57,7 @@ import { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import {
+	samePluginPin,
 	sameRevisionPin,
 	type ScriptPluginRevision,
 } from "#modules/scripts/authorization/principal";
@@ -110,11 +117,16 @@ export const failureReasonByStage = {
 	input_transformation: { code: "input-transformation-failed" },
 } as const satisfies Record<ImportRunFailureStage, ImportRunFailureReason>;
 
+/** A run key an intent declares: an entity's, with its schema, or a relationship's. */
+type DeclaredRunKey =
+	| { readonly runKey: string; readonly relationship: true; readonly itemIdentity: string }
+	| { readonly runKey: string; readonly itemIdentity: string; readonly entitySchemaSlug: string };
+
 type ImportEventOutcomes = {
 	readonly scope: IngestionScope;
 	readonly inputFingerprint: string;
+	readonly runKeys?: ReadonlyArray<DeclaredRunKey>;
 	readonly events: ReadonlyArray<undefined | IngestionOperation>;
-	readonly runKeys?: ReadonlyArray<Omit<typeof RunKeyEntry.Type, "entityId">>;
 };
 
 const eventFailureReason = (reason: EventCreateFailureReason): IngestionReason => ({
@@ -180,10 +192,24 @@ export const importItemCommit = Effect.fn("imports.importItemCommit")(function* 
 				const entityIds = new Map(
 					committed.entities.map(({ entityId, itemIdentity }) => [itemIdentity, entityId]),
 				);
-				const runKeys = (outcomes.runKeys ?? []).flatMap((key) => {
-					const entityId = entityIds.get(key.itemIdentity);
-					return entityId === undefined ? [] : [{ ...key, entityId }];
-				});
+				const relationshipIds = new Map(
+					committed.relationships.map(({ itemIdentity, relationshipId }) => [
+						itemIdentity,
+						relationshipId,
+					]),
+				);
+				const runKeys = (outcomes.runKeys ?? []).flatMap(
+					(key): ReadonlyArray<typeof RunKeyEntry.Type> => {
+						if ("relationship" in key) {
+							const relationshipId = relationshipIds.get(key.itemIdentity);
+							return relationshipId === undefined || relationshipId === null
+								? []
+								: [{ relationshipId, runKey: key.runKey, itemIdentity: key.itemIdentity }];
+						}
+						const entityId = entityIds.get(key.itemIdentity);
+						return entityId === undefined ? [] : [{ ...key, entityId }];
+					},
+				);
 				if (runKeys.length > 0) {
 					yield* repository.recordRunKeys(outcomes.scope, runKeys);
 				}
@@ -313,7 +339,7 @@ export const resolveProviderEntity = Effect.fn("imports.resolveProviderEntity")(
 		return undefined;
 	}
 	const importCommand =
-		command.writeContext === null
+		(command.writeContext?.pluginRevision ?? null) === null
 			? {
 					...command,
 					writeContext: yield* operations
@@ -354,13 +380,53 @@ export const resolveProviderEntity = Effect.fn("imports.resolveProviderEntity")(
 	return providerEntity.id;
 });
 
-/** The entities earlier items of the run committed, by run key. */
+/** The entities and relationships earlier items of the run committed, by run key. */
 type RunKeys = ReadonlyMap<string, RunKeyEntity>;
 
 type GenericImportDefinitions = ReturnType<typeof definitionLookup>;
 
+/**
+ * The source a chunk came from: a plugin, pinned to its own definitions and providers, or the
+ * kernel, whose items name the owner of the definitions they write, among those the user has.
+ */
+type GenericImportSource = {
+	readonly owner: DefinitionOwner;
+	readonly revision: null | ScriptPluginRevision;
+};
+
+const sameOwner = (left: DefinitionOwner, right: DefinitionOwner) =>
+	definitionOwnerPluginId(left) === definitionOwnerPluginId(right);
+
+/** The owner of the definitions the item names. */
+const itemOwner = (item: GenericImportWriteItem, source: GenericImportSource) =>
+	source.revision === null ? (item.owner ?? source.owner) : source.owner;
+
+const runKeyEntity = (runKeys: RunKeys, runKey: string) => {
+	const committed = runKeys.get(runKey);
+	return committed !== undefined && "entityId" in committed ? committed : undefined;
+};
+
 const runKeyOf = (reference: undefined | GenericImportEntityReference) =>
 	reference === undefined || typeof reference === "string" ? undefined : reference.runKey;
+
+const isRunKeyReference = (value: unknown): value is { readonly runKey: string } =>
+	isObjectRecord(value) && typeof value["runKey"] === "string" && Object.keys(value).length === 1;
+
+/** The run keys a value names as `{ runKey }`, at any depth. */
+const propertyRunKeys = (value: unknown, keys: Array<string> = []): Array<string> => {
+	if (isRunKeyReference(value)) {
+		keys.push(value.runKey);
+	} else if (Array.isArray(value)) {
+		for (const item of value) {
+			propertyRunKeys(item, keys);
+		}
+	} else if (isObjectRecord(value)) {
+		for (const item of Object.values(value)) {
+			propertyRunKeys(item, keys);
+		}
+	}
+	return keys;
+};
 
 /** The item's intents other than its entities, each with the entities it names. */
 const referencingIntents = (item: GenericImportWriteItem) => [
@@ -384,23 +450,38 @@ const referencingIntents = (item: GenericImportWriteItem) => [
 const itemRunKeys = (item: GenericImportWriteItem) =>
 	[
 		...item.entities.map(({ runKey }) => runKey),
+		...item.relationships.map(({ runKey }) => runKey),
 		...[
 			item.subjectEntityAlias,
 			...referencingIntents(item).flatMap(({ references }) => references),
 		].map(runKeyOf),
+		...genericImportItemIntents(item).flatMap((intent) =>
+			"properties" in intent ? propertyRunKeys(intent.properties) : [],
+		),
 	].flatMap((runKey) => (runKey === undefined ? [] : [runKey]));
 
 /**
- * The item without the intents that name a run key no earlier item of the run committed, whose
- * operation IDs are `unresolved`, or the run key it declares that another item already committed.
+ * The item without the intents that name a run key no earlier item of the run committed, in an entity
+ * reference or a property, whose operation IDs are `unresolved`; or `refused`, with the item whole,
+ * when it declares a run key another item already committed, an entity of it names an uncommitted
+ * key, or a plugin source's item names another owner.
  */
 const resolveItemRunKeys = (
 	item: GenericImportWriteItem,
 	runKeys: RunKeys,
 	runId: DomainLifecycleCommand["causation"]["importRunId"],
+	source: GenericImportSource,
 ) => {
+	const refused = { _tag: "refused" as const };
+	if (
+		source.revision !== null &&
+		item.owner !== undefined &&
+		!sameOwner(item.owner, source.owner)
+	) {
+		return refused;
+	}
 	const declared = new Set<string>();
-	for (const { runKey, operationId } of item.entities) {
+	for (const { runKey, operationId } of [...item.entities, ...item.relationships]) {
 		if (runKey === undefined) {
 			continue;
 		}
@@ -410,16 +491,22 @@ const resolveItemRunKeys = (
 			(committed !== undefined &&
 				committed !== genericImportOperationIdentity(runId, item, operationId))
 		) {
-			return { duplicate: runKey, _tag: "duplicate" as const };
+			return refused;
 		}
 		declared.add(runKey);
+	}
+	const uncommitted = (properties: unknown) =>
+		propertyRunKeys(properties).some((runKey) => !runKeys.has(runKey));
+	if (item.entities.some(({ properties }) => uncommitted(properties))) {
+		return refused;
 	}
 	const unresolved = new Set(
 		referencingIntents(item).flatMap(({ intent, references }) =>
 			references.some((reference) => {
 				const runKey = runKeyOf(reference);
-				return runKey !== undefined && !runKeys.has(runKey);
-			})
+				return runKey !== undefined && runKeyEntity(runKeys, runKey) === undefined;
+			}) ||
+			("properties" in intent && uncommitted(intent.properties))
 				? [intent.operationId]
 				: [],
 		),
@@ -467,7 +554,7 @@ const groupedEvent = (
 	item: GenericImportWriteItem,
 	event: GenericImportWriteItem["events"][number],
 	definitions: GenericImportDefinitions,
-	pluginId: PluginId,
+	owner: DefinitionOwner,
 	runKeys: RunKeys,
 	subjects?: ReadonlyMap<
 		EntityId,
@@ -480,19 +567,18 @@ const groupedEvent = (
 		entitySchemaSlug =
 			typeof entityAlias === "string"
 				? item.entities.find(({ alias }) => alias === entityAlias)?.entitySchemaSlug
-				: runKeys.get(entityAlias.runKey)?.entitySchemaSlug;
+				: runKeyEntity(runKeys, entityAlias.runKey)?.entitySchemaSlug;
 	} else {
 		const subject = subjects?.get(EntityId.make(event.subjectEntityId));
 		entitySchemaSlug =
-			subject?.entitySchemaPluginId === pluginId ? subject.entitySchemaSlug : undefined;
+			subject !== undefined && sameOwner(definitionOwner(subject.entitySchemaPluginId), owner)
+				? subject.entitySchemaSlug
+				: undefined;
 	}
 	const entitySchema =
 		entitySchemaSlug === undefined
 			? undefined
-			: definitions.getEntitySchema({
-					owner: definitionOwner(pluginId),
-					slug: EntitySchemaSlug.make(entitySchemaSlug),
-				});
+			: definitions.getEntitySchema({ owner, slug: EntitySchemaSlug.make(entitySchemaSlug) });
 	return Object.values(entitySchema?.eventSchemas ?? {}).some(
 		(schema) =>
 			schema.eventGroup !== undefined &&
@@ -512,7 +598,7 @@ const genericItemEvents = Effect.fn("imports.genericItemEvents")(function* (
 	item: GenericImportWriteItem,
 	userId: UserId,
 	definitions: GenericImportDefinitions,
-	pluginId: PluginId,
+	owner: DefinitionOwner,
 	runKeys: RunKeys,
 ) {
 	const subjectIds = item.events.flatMap(({ subjectEntityId }) =>
@@ -523,7 +609,7 @@ const genericItemEvents = Effect.fn("imports.genericItemEvents")(function* (
 			? undefined
 			: yield* (yield* EntitiesRepository).getEntityScopesForUser(subjectIds, userId);
 	const grouped = item.events.some((event) =>
-		groupedEvent(item, event, definitions, pluginId, runKeys, subjects),
+		groupedEvent(item, event, definitions, owner, runKeys, subjects),
 	);
 	if (!grouped) {
 		return { independentEvents: true } as const;
@@ -550,7 +636,8 @@ const unknownRunKey = (runKey: string) =>
  * The item as one change set: its entities by alias, relationships, events other than coalesced ones,
  * and collection memberships. An entity resolved through its provider is referenced, or preferred by
  * its match; any other is created unless its entity ID or match finds one. A run key names the entity
- * an earlier item committed.
+ * an earlier item committed, and a `{ runKey }` in a property's entity or relationship reference field
+ * the entity or relationship.
  */
 const genericItemChanges = Effect.fnUntraced(function* (
 	item: GenericImportWriteItem,
@@ -558,9 +645,52 @@ const genericItemChanges = Effect.fnUntraced(function* (
 	resolved: ReadonlyMap<string, EntityId>,
 	membershipFields: Readonly<Record<string, unknown>>,
 	runKeys: RunKeys,
+	definitions: GenericImportDefinitions,
+	owner: DefinitionOwner,
 ) {
 	const identity = (operationId: string) =>
 		genericImportOperationIdentity(command.causation.importRunId, item, operationId);
+	const withRunKeys = (properties: Record<string, JsonValue>, schema: AppSchema | undefined) =>
+		schema === undefined || propertyRunKeys(properties).length === 0
+			? Effect.succeed(properties)
+			: mapReferences(properties, schema, ({ kind, value }) => {
+					if (!isRunKeyReference(value)) {
+						return Effect.succeed(value);
+					}
+					const committed = runKeys.get(value.runKey);
+					let id: string | undefined;
+					if (kind === "entity-id" && committed !== undefined && "entityId" in committed) {
+						id = committed.entityId;
+					} else if (
+						kind === "relationship-id" &&
+						committed !== undefined &&
+						"relationshipId" in committed
+					) {
+						id = committed.relationshipId;
+					}
+					return id === undefined ? Effect.fail(unknownRunKey(value.runKey)) : Effect.succeed(id);
+				});
+	const entitySchema = (slug: string | undefined) =>
+		slug === undefined
+			? undefined
+			: definitions.getEntitySchema({ owner, slug: EntitySchemaSlug.make(slug) });
+	const subjectSchemaSlug = (event: GenericImportWriteItem["events"][number]) => {
+		if (event.subjectEntityId !== undefined) {
+			return undefined;
+		}
+		const { entityAlias } = event;
+		return typeof entityAlias === "string"
+			? item.entities.find(({ alias }) => alias === entityAlias)?.entitySchemaSlug
+			: runKeyEntity(runKeys, entityAlias.runKey)?.entitySchemaSlug;
+	};
+	const entityProperties = new Map(
+		yield* Effect.forEach(item.entities, (intent) =>
+			Effect.map(
+				withRunKeys(intent.properties, entitySchema(intent.entitySchemaSlug)?.propertiesSchema),
+				(properties) => [intent.alias, properties] as const,
+			),
+		),
+	);
 	const member = (
 		reference: GenericImportEntityReference,
 	): Effect.Effect<
@@ -568,7 +698,7 @@ const genericItemChanges = Effect.fnUntraced(function* (
 		ImportRunError
 	> => {
 		if (typeof reference !== "string") {
-			const committed = runKeys.get(reference.runKey);
+			const committed = runKeyEntity(runKeys, reference.runKey);
 			return committed === undefined
 				? Effect.fail(unknownRunKey(reference.runKey))
 				: Effect.succeed({
@@ -609,7 +739,6 @@ const genericItemChanges = Effect.fnUntraced(function* (
 					Effect.gen(function* () {
 						return eventCreateChange<EntityReference>(identity(event.operationId), {
 							occurredAt: event.occurredAt,
-							properties: event.properties,
 							eventSchemaSlug: event.eventSchemaSlug,
 							session: event.sessionEntityAlias
 								? yield* entity(event.sessionEntityAlias)
@@ -618,6 +747,11 @@ const genericItemChanges = Effect.fnUntraced(function* (
 								event.subjectEntityId === undefined
 									? yield* entity(event.entityAlias)
 									: { kind: "existing", entityId: EntityId.make(event.subjectEntityId) },
+							properties: yield* withRunKeys(
+								event.properties,
+								entitySchema(subjectSchemaSlug(event))?.eventSchemas[event.eventSchemaSlug]
+									?.propertiesSchema,
+							),
 						});
 					}),
 			),
@@ -628,11 +762,17 @@ const genericItemChanges = Effect.fnUntraced(function* (
 				...(yield* Effect.forEach(item.relationships, (relationship) =>
 					Effect.gen(function* () {
 						return {
-							properties: relationship.properties,
 							source: yield* entity(relationship.sourceAlias),
 							target: yield* entity(relationship.targetAlias),
 							itemIdentity: identity(relationship.operationId),
 							propertiesMode: relationship.propertiesMode ?? "replace",
+							properties: yield* withRunKeys(
+								relationship.properties,
+								definitions.getRelationshipSchema({
+									owner,
+									slug: RelationshipSchemaSlug.make(relationship.relationshipSchemaSlug),
+								})?.propertiesSchema,
+							),
 							...(relationship.key === undefined ? {} : { key: relationship.key }),
 							relationshipSchemaSlug: relationship.relationshipSchemaSlug,
 						} as const;
@@ -680,9 +820,9 @@ const genericItemChanges = Effect.fnUntraced(function* (
 						{
 							name: intent.name,
 							key: intent.alias,
-							properties: intent.properties,
 							entitySchemaSlug: intent.entitySchemaSlug,
 							itemIdentity: identity(intent.operationId),
+							properties: entityProperties.get(intent.alias) ?? intent.properties,
 							...(match ? { match } : {}),
 						},
 					];
@@ -704,12 +844,12 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 	index: number,
 	definitions: GenericImportDefinitions,
 	command: DomainLifecycleCommand,
-	pluginRevision: ScriptPluginRevision,
+	source: GenericImportSource,
 	membershipFields: Readonly<Record<string, unknown>>,
 	outcomes: ImportEventOutcomes,
 	runKeys: RunKeys,
 ) {
-	const owner = definitionOwner(pluginRevision.id);
+	const owner = itemOwner(item, source);
 	const writeItem = Effect.fnUntraced(function* () {
 		if (
 			command.causation.integrationId === undefined &&
@@ -727,12 +867,12 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 				});
 			}
 			aliases.add(intent.alias);
-			if (intent.existingOnly && !intent.entityId && !intent.match) {
+			if (intent.existingOnly && !intent.entityId && !intent.match && !intent.providerResolution) {
 				return yield* new ImportRunError({
 					message: `Required import entity '${intent.alias}' was not found`,
 				});
 			}
-			if (pluginRevision.scope === "user" && intent.scope === "global") {
+			if ((source.revision?.scope ?? "user") === "user" && intent.scope === "global") {
 				return yield* new ImportRunError({
 					message: "Import entity exceeds the invoking plugin's write authority",
 				});
@@ -758,6 +898,11 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 			);
 			if (entityId) {
 				resolved.set(intent.alias, entityId);
+			} else if (intent.existingOnly && !intent.entityId && !intent.match) {
+				return yield* new GenericImportProviderError({
+					stage: "provider_resolution",
+					message: `Provider could not resolve import entity '${intent.alias}'`,
+				});
 			}
 		}
 		const committed = yield* makeActivity({
@@ -765,30 +910,43 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 			success: ImportItemCommitted,
 			name: `commit-generic-import-item-${index}`,
 			execute: Effect.gen(function* () {
+				const declared = (operationId: string) =>
+					genericImportOperationIdentity(command.causation.importRunId, item, operationId);
 				return yield* (yield* ChangeSets).commit(
-					yield* genericItemChanges(item, command, resolved, membershipFields, runKeys),
+					yield* genericItemChanges(
+						item,
+						command,
+						resolved,
+						membershipFields,
+						runKeys,
+						definitions,
+						owner,
+					),
 					genericImportRecordCommand(command, item),
 					{
-						...(yield* genericItemEvents(item, userId, definitions, pluginRevision.id, runKeys)),
+						...(yield* genericItemEvents(item, userId, definitions, owner, runKeys)),
 						writer: { owner, userId, kind: "kernel" },
 						verbatimIdentities: { events: true, entities: true, relationships: true },
 						importItem: yield* importItemCommit({
 							...outcomes,
-							runKeys: item.entities.flatMap(({ runKey, operationId, entitySchemaSlug }) =>
-								runKey === undefined
-									? []
-									: [
-											{
-												runKey,
-												entitySchemaSlug,
-												itemIdentity: genericImportOperationIdentity(
-													command.causation.importRunId,
-													item,
-													operationId,
-												),
-											},
-										],
-							),
+							runKeys: [
+								...item.entities.flatMap(({ runKey, operationId, entitySchemaSlug }) =>
+									runKey === undefined
+										? []
+										: [{ runKey, entitySchemaSlug, itemIdentity: declared(operationId) }],
+								),
+								...item.relationships.flatMap(({ runKey, operationId }) =>
+									runKey === undefined
+										? []
+										: [
+												{
+													runKey,
+													relationship: true as const,
+													itemIdentity: declared(operationId),
+												},
+											],
+								),
+							],
 						}),
 					},
 				);
@@ -835,7 +993,7 @@ const writeGenericEvents = (
 	index: number,
 	definitions: GenericImportDefinitions,
 	command: DomainLifecycleCommand,
-	pluginRevision: ScriptPluginRevision,
+	source: GenericImportSource,
 	outcomesOf: (events: GenericImportWriteItem["events"]) => ImportEventOutcomes,
 	runKeys: RunKeys,
 ) =>
@@ -854,7 +1012,7 @@ const writeGenericEvents = (
 					item,
 					userId,
 					definitions,
-					pluginRevision.id,
+					itemOwner(item, source),
 					runKeys,
 				).pipe(Effect.result);
 				if (mode._tag === "Failure") {
@@ -868,7 +1026,15 @@ const writeGenericEvents = (
 				return { rejected, events: null };
 			}
 			const changes = yield* Effect.forEach(accepted, (item) =>
-				genericItemChanges(item, command, new Map(), {}, runKeys),
+				genericItemChanges(
+					item,
+					command,
+					new Map(),
+					{},
+					runKeys,
+					definitions,
+					itemOwner(item, source),
+				),
 			);
 			const record = genericImportRecordCommand(command, first);
 			const committed = yield* (yield* ChangeSets).commit(
@@ -877,7 +1043,7 @@ const writeGenericEvents = (
 				{
 					independentEvents: true,
 					verbatimIdentities: { events: true },
-					writer: { userId, kind: "kernel", owner: definitionOwner(pluginRevision.id) },
+					writer: { userId, kind: "kernel", owner: source.owner },
 					importItem: yield* importItemCommit(outcomesOf(accepted.flatMap(({ events }) => events))),
 				},
 			);
@@ -885,16 +1051,19 @@ const writeGenericEvents = (
 		}).pipe(Effect.mapError(toWorkflowError)),
 	});
 
-const resolveGenericImportDefinitions = (userId: UserId, pluginRevision: ScriptPluginRevision) =>
+/** The definitions a source writes: a plugin's from its pinned revision, the kernel's all the user has. */
+const resolveGenericImportDefinitions = (userId: UserId, revision: null | ScriptPluginRevision) =>
 	makeActivity({
 		error: ImportRunError,
 		success: DefinitionSnapshot,
 		name: "resolve-generic-import-definitions",
 		execute: Effect.flatMap(DefinitionRepository, (definitions) =>
-			definitions.getSnapshotForContext(
-				{ pluginId: pluginRevision.id, pluginRevisionId: pluginRevision.revisionId },
-				userId,
-			),
+			revision === null
+				? definitions.getUserSnapshot(userId, { listed: false })
+				: definitions.getSnapshotForContext(
+						{ pluginId: revision.id, pluginRevisionId: revision.revisionId },
+						userId,
+					),
 		).pipe(Effect.mapError(toWorkflowError)),
 	});
 
@@ -978,9 +1147,12 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 			.load(scope)
 			.pipe(Effect.mapError(toWorkflowError));
 		const admitted = yield* repository.getIngestionRunControl(scope);
+		const caller = payload.command.writeContext?.pluginRevision ?? null;
+		const revision = sourceState.pluginRevision;
 		if (
-			payload.command.writeContext?.pluginRevision?.id !== sourceState.pluginId ||
-			!sameRevisionPin(payload.command.writeContext.pluginRevision, sourceState.pluginRevision)
+			revision === null
+				? caller !== null
+				: caller?.id !== sourceState.pluginId || !sameRevisionPin(caller, revision)
 		) {
 			return yield* new ImportRunError({
 				message: "Generic import requires the original trusted caller authority",
@@ -990,23 +1162,22 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 			!admitted?.pins ||
 			admitted.pluginInstallationId !== sourceState.pluginInstallationId ||
 			admitted.pins.executionId !== payload.artifactOwnerExecutionId ||
-			admitted.pins.pluginRevisionId !== sourceState.pluginRevision.revisionId ||
-			admitted.pins.pluginConfigRevisionId !== sourceState.pluginRevision.configRevisionId ||
-			sourceState.pluginId !== sourceState.pluginRevision.id
+			!samePluginPin(revision, admitted.pins) ||
+			sourceState.pluginId !== (revision?.id ?? null)
 		) {
 			return yield* new ImportRunError({
 				message: "Generic import caller does not match the admitted plugin pin",
 			});
 		}
-		const runtime = yield* PluginRuntimeResolver;
-		const active = yield* runtime.findPluginAvailableToUser(payload.userId, sourceState.pluginId);
-		if (active?.installationId !== sourceState.pluginInstallationId) {
-			return yield* new ImportRunError({ message: "Generic import installation is unavailable" });
+		if (sourceState.pluginId !== null) {
+			const runtime = yield* PluginRuntimeResolver;
+			const active = yield* runtime.findPluginAvailableToUser(payload.userId, sourceState.pluginId);
+			if (active?.installationId !== sourceState.pluginInstallationId) {
+				return yield* new ImportRunError({ message: "Generic import installation is unavailable" });
+			}
 		}
-		const snapshot = yield* resolveGenericImportDefinitions(
-			payload.userId,
-			sourceState.pluginRevision,
-		);
+		const source: GenericImportSource = { revision, owner: definitionOwner(sourceState.pluginId) };
+		const snapshot = yield* resolveGenericImportDefinitions(payload.userId, revision);
 		const definitions = definitionLookup(snapshot);
 		const collectionNames = chunk.items.flatMap((item) =>
 			(item.collectionMemberships ?? []).map(({ collectionName }) => collectionName),
@@ -1123,8 +1294,8 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 			const events: Array<GenericImportWriteItem> = [];
 			const failures: Array<ReturnType<typeof unsuccessful>> = [];
 			for (let next = chunk.items[position]; next !== undefined; next = chunk.items[position]) {
-				const resolved = resolveItemRunKeys(next, runKeys, scope.runId);
-				if (resolved._tag === "duplicate" || !eventOnly(resolved.item)) {
+				const resolved = resolveItemRunKeys(next, runKeys, scope.runId, source);
+				if (resolved._tag === "refused" || !eventOnly(resolved.item)) {
 					break;
 				}
 				events.push(resolved.item);
@@ -1139,7 +1310,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 							index,
 							definitions,
 							payload.command,
-							sourceState.pluginRevision,
+							source,
 							outcomesOf,
 							runKeys,
 						).pipe(Effect.result)
@@ -1172,12 +1343,12 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 			if (item === undefined) {
 				break;
 			}
-			const resolved = resolveItemRunKeys(item, runKeys, scope.runId);
+			const resolved = resolveItemRunKeys(item, runKeys, scope.runId, source);
 			const partialGroup =
 				resolved._tag === "resolved" &&
 				item.events.some(({ operationId }) => resolved.unresolved.has(operationId)) &&
 				item.events.some((event) =>
-					groupedEvent(item, event, definitions, sourceState.pluginRevision.id, runKeys),
+					groupedEvent(item, event, definitions, itemOwner(item, source), runKeys),
 				);
 			const written = resolved._tag === "resolved" && !partialGroup ? resolved.item : item;
 			if (resolved._tag === "resolved" && !partialGroup) {
@@ -1187,7 +1358,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 				| null
 				| Effect.Success<ReturnType<typeof writeGenericItem>>
 				| { readonly _tag: "failed"; readonly stage: ImportRunFailureStage } = null;
-			if (resolved._tag === "duplicate" || partialGroup) {
+			if (resolved._tag === "refused" || partialGroup) {
 				outcome = { _tag: "failed", stage: "input_transformation" };
 			} else if (
 				genericImportItemIntents(written).length > 0 ||
@@ -1199,7 +1370,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 					index,
 					definitions,
 					payload.command,
-					sourceState.pluginRevision,
+					source,
 					membershipFields,
 					outcomesOf(written.events.filter((event) => event.coalescing === undefined)),
 					runKeys,
@@ -1219,10 +1390,19 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 						});
 					}
 				}
+				for (const { runKey, operationId } of written.relationships) {
+					const itemIdentity = genericImportOperationIdentity(scope.runId, written, operationId);
+					const relationshipId = committed.relationships.find(
+						(relationship) => relationship.itemIdentity === itemIdentity,
+					)?.relationshipId;
+					if (runKey !== undefined && relationshipId !== undefined && relationshipId !== null) {
+						runKeys.set(runKey, { itemIdentity, relationshipId });
+					}
+				}
 				const entityOf = (reference: GenericImportEntityReference) =>
 					typeof reference === "string"
 						? aliases.get(reference)
-						: runKeys.get(reference.runKey)?.entityId;
+						: runKeyEntity(runKeys, reference.runKey)?.entityId;
 				const failure = committed.events.failure;
 				failureCode ??= failure ? eventFailureReason(failure.reason).code : null;
 				const relationships = new Set(

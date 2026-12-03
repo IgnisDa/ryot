@@ -29,6 +29,7 @@ import {
 	ImportRunId,
 	IntegrationId,
 	PluginId,
+	RelationshipId,
 	type UserId,
 } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
@@ -140,14 +141,22 @@ const itemOf = (kind: ImportItemRow["kind"], runId: string, id: string) =>
 const publishedOf = (runId: string) =>
 	and(itemsOf("payload", runId), eq(schema.importItem.published, true));
 
-/** The entity an item of the run committed under a run key, with the identity that committed it. */
-export const RunKeyEntity = Schema.Struct({
+const runKeyEntity = {
 	entityId: EntityId,
 	itemIdentity: Schema.String,
 	entitySchemaSlug: Schema.String,
-});
+};
+const runKeyRelationship = { itemIdentity: Schema.String, relationshipId: RelationshipId };
+/** The entity or relationship an item of the run committed under a run key, with the identity that committed it. */
+export const RunKeyEntity = Schema.Union([
+	Schema.Struct(runKeyEntity),
+	Schema.Struct(runKeyRelationship),
+]);
 export type RunKeyEntity = typeof RunKeyEntity.Type;
-export const RunKeyEntry = Schema.Struct({ ...RunKeyEntity.fields, runKey: Schema.String });
+export const RunKeyEntry = Schema.Union([
+	Schema.Struct({ ...runKeyEntity, runKey: Schema.String }),
+	Schema.Struct({ ...runKeyRelationship, runKey: Schema.String }),
+]);
 
 const Submission = Schema.Struct({
 	runId: Schema.String,
@@ -487,7 +496,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					}
 					const scope = { runId, userId: input.userId };
 					yield* reservePayload(scope, {
-						ordinal: 0,
+						ordinal: 1,
 						checkpoint: null,
 						id: "admitted-data",
 						recoveryBytes: null,

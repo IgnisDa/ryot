@@ -533,8 +533,9 @@ layer(
 						"commit-generic-import-events-5",
 					]).flat(),
 				);
-				const entityId = fixture.runKeys.get("created")?.entityId;
-				assert(entityId);
+				const committed = fixture.runKeys.get("created");
+				assert(committed !== undefined && "entityId" in committed);
+				const { entityId } = committed;
 				const database = yield* DatabaseSession;
 				const texts = (entity: string) =>
 					database

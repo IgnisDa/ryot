@@ -500,7 +500,7 @@ const observeWorkflowReplay = Effect.fnUntraced(function* (
 	replayValue: unknown,
 	journal: ReadonlyArray<WorkflowReplayJournalEntry>,
 	inline: ReadonlyArray<WorkflowReplayJournalEntry>,
-	pluginRevision: ScriptExecutionPrincipal["pluginRevision"],
+	caller: Pick<ScriptExecutionPrincipal, "kernelScript" | "pluginRevision">,
 	metadata: ScriptExecutionPrincipal["metadata"],
 	step: number,
 	recordObservation: (state: ObservedWorkflowReplay["state"]) => Effect.Effect<void>,
@@ -537,7 +537,7 @@ const observeWorkflowReplay = Effect.fnUntraced(function* (
 			const repository = yield* SandboxRepository;
 			const requests = yield* Effect.forEach(validated.requests, ({ request }) =>
 				Effect.gen(function* () {
-					const target = yield* repository.resolveWorkflowCallScript(pluginRevision, request);
+					const target = yield* repository.resolveWorkflowCallScript(caller, request);
 					if (
 						request.kind !== "host" &&
 						!(
@@ -1089,7 +1089,7 @@ export const runScriptExecutionWorkflowBody = Effect.fn("ScriptExecutionWorkflow
 				replay.value,
 				journal.entries,
 				replay.inline,
-				pin.principal.pluginRevision,
+				pin.principal,
 				pin.principal.metadata,
 				step,
 				(state) => recordObservedReplay(replay, step, state === "checkpoint" ? "completed" : state),

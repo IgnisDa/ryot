@@ -68,8 +68,11 @@ operation.
 
 `genericImportChunkSchema` is the write chunk the kernel applies. An item's entity references are
 `genericImportEntityReferenceSchema`: an alias within the item, or `{ runKey }` naming the entity an
-earlier item of the run committed under that entity intent's `runKey`. The kernel's issues, batching
-of event-only items and replay rules are in the plugin reference's import writes section.
+earlier item of the run committed under that entity intent's `runKey`. Relationship intents may
+declare a `runKey` too, and a property's reference field may hold `{ runKey }`. An item's optional
+`owner` names the owner of the definitions it writes, which for a plugin is the plugin itself. The
+kernel's issues, batching of event-only items and replay rules are in the plugin reference's import
+writes section.
 
 ## Provider Paging
 

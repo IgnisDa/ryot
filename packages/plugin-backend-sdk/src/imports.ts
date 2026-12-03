@@ -10,6 +10,7 @@ import {
 	IngestionSummary,
 } from "@ryot-app/contract/modules/imports/ingestion";
 import { KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW } from "@ryot-app/contract/modules/plugins/execution";
+import { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import { SANDBOX_SCRATCH_MAX_BYTES } from "@ryot-app/contract/modules/scripts/wire";
 import { RelationshipKey } from "@ryot-app/contract/schema/brands";
 import { LocalMessage } from "@ryot-app/i18n/message";
@@ -114,6 +115,7 @@ export const genericImportFailureSchema = strictStruct({
 	recordKind: Schema.NonEmptyString,
 	operationId: Schema.NonEmptyString,
 	detail: Schema.optionalKey(LocalMessage),
+	recordId: Schema.optional(Schema.NonEmptyString),
 	entitySchemaSlug: Schema.optional(Schema.String),
 	stage: Schema.optional(
 		Schema.Literals([
@@ -193,6 +195,7 @@ export const genericImportRelationshipIntentSchema = strictStruct({
 	...ingestionIntentFields,
 	properties: importRecordSchema,
 	relationshipSchemaSlug: Schema.String,
+	runKey: Schema.optional(Schema.NonEmptyString),
 	sourceAlias: genericImportEntityReferenceSchema,
 	targetAlias: genericImportEntityReferenceSchema,
 	propertiesMode: Schema.optional(Schema.Literals(["merge", "replace"])),
@@ -203,6 +206,7 @@ export const genericImportWriteItemSchema = strictStruct({
 	sourceLabel: Schema.String,
 	recordId: Schema.NonEmptyString,
 	sourceIdentifier: Schema.String,
+	owner: Schema.optional(DefinitionOwner),
 	events: Schema.Array(genericImportEventIntentSchema),
 	subjectEntityAlias: genericImportEntityReferenceSchema,
 	entities: Schema.Array(genericImportEntityIntentSchema),
