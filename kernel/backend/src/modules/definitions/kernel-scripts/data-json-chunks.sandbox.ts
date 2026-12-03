@@ -32,6 +32,9 @@ const chunkItems = 1000;
 const chunkRecordItems = 50;
 const chunkOperations = 1000;
 const eventsPerItem = 10;
+/** An item repeats its record's key up to this many times beyond the entry line's own copy. */
+const itemKeyCopies = 5;
+const utf8 = new TextEncoder();
 const units = { event: "events", entity: "entities", relationship: "relationships" } as const;
 const encodeChunk = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -182,7 +185,8 @@ export default defineActivity({
 					last.events.length > 0 &&
 					last.events.length < eventsPerItem &&
 					ownerKey(last.owner) === ownerKey(entry.owner);
-				const size = next.next - offset + 512;
+				const key = entry.kind === "failure" ? entry.key : entry.record.key;
+				const size = next.next - offset + 512 + itemKeyCopies * utf8.encode(key).byteLength;
 				const full =
 					chunk.bytes + size > chunkBytes ||
 					chunk.operations === chunkOperations ||
@@ -200,7 +204,7 @@ export default defineActivity({
 				chunk.operations++;
 				offset = next.next;
 				if (entry.kind === "failure") {
-					const { key, recordKind } = entry;
+					const { recordKind } = entry;
 					chunk.failures.push({
 						recordKind,
 						sourceLabel,

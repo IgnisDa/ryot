@@ -81,6 +81,11 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 					);
 					const lines = yield* Effect.forEach(entries, (entry) => encodeEntry(entry));
 					const bytes = new TextEncoder().encode(lines.map((line) => `${line}\n`).join(""));
+					if (bytes.byteLength > UPLOAD_MAX_FILE_BYTES) {
+						return yield* new ImportRequestError({
+							reason: { field: null, code: "invalid-input" },
+						});
+					}
 					const payload = yield* payloads.describe({ scope, bytes, id: "admitted-data" });
 					const admitted = yield* database.transaction(
 						Effect.gen(function* () {

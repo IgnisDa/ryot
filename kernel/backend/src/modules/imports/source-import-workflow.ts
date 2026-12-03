@@ -36,13 +36,6 @@ export const runSourceImportWorkflow = Effect.fn("runSourceImportWorkflow")(func
 	const artifacts = yield* ExecutionFileStore;
 	const owner = `${executionId}-import`;
 	const reference = `${executionId}-import-orchestrator`;
-	const lifecycle = makeIngestionLifecycle({
-		scope,
-		failureMessage: "source ingestion failed",
-		release: artifacts.release(owner, reference),
-		reconcile: (batch) => reconcileGenericIngestionBatch(scope, batch),
-		failureReason: { operation: "plugin-import", code: "unexpected-failure" },
-	});
 	const initial = yield* repository
 		.getIngestionRunControl(scope)
 		.pipe(Effect.mapError(toWorkflowError));
@@ -50,6 +43,16 @@ export const runSourceImportWorkflow = Effect.fn("runSourceImportWorkflow")(func
 		yield* execution.cleanup(scope).pipe(Effect.mapError(toWorkflowError));
 		return yield* Effect.void;
 	}
+	const kernelSource = initial.pins?.pluginRevisionId === null;
+	const lifecycle = makeIngestionLifecycle({
+		scope,
+		failureMessage: "source ingestion failed",
+		release: artifacts.release(owner, reference),
+		reconcile: (batch) => reconcileGenericIngestionBatch(scope, batch),
+		failureReason: kernelSource
+			? { code: "input-transformation-failed" }
+			: { operation: "plugin-import", code: "unexpected-failure" },
+	});
 	yield* lifecycle.settleOnInterrupt;
 	const process = Effect.gen(function* () {
 		const run = yield* repository.getIngestionRunControl(scope);

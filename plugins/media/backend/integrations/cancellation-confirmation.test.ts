@@ -220,8 +220,8 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 						),
 				}),
 				Layer.mock(ImportsRepository)({
-					getOutcome: () => Effect.succeed(null),
 					getBatchIssues: () => Effect.succeed([]),
+					getOutcomes: () => Effect.succeed(new Map()),
 					hasStartedBatch: () => Effect.succeed(false),
 					finishActivities: () => Effect.succeed("cancelled"),
 					getIngestionRunControl: () => Effect.sync(() => run),
