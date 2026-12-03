@@ -35,8 +35,8 @@ export default definePlugin({
 
 - Required array sections use explicit empty arrays.
 - Unknown fields are rejected.
-- `scripts` is not authored; the build derives it (see
-  [Script discovery](/plugins/reference/package-layout#script-discovery)).
+- `scripts`, `operations` and entity schemas' `fold` are not authored; the build derives them from
+  the plugin's definitions (see [Script discovery](/plugins/reference/package-layout#script-discovery)).
 - Manifest slugs use lowercase letters and numbers separated by `.`, `_` or `-`. `/` is reserved for
   path mapping.
 
@@ -51,7 +51,7 @@ export default definePlugin({
 | `scripts`              | Derived  | Build-derived sandbox entries and requirements                              | [Script discovery](/plugins/reference/package-layout#script-discovery)         |
 | `providers`            | Yes      | Logical provider names, information and root entity schemas                 | [Logical providers](/plugins/reference/package-layout#logical-providers)       |
 | `workflows`            | Yes      | Public workflow slugs                                                       | [Checkpoint workflows](/plugins/reference/execution#checkpoint-workflows)      |
-| `operations`           | Yes      | Public user- or integration-authenticated operations                        | [Operations](/plugins/reference/data-contracts#operations)                     |
+| `operations`           | Derived  | Operations whose definitions declare `public`                               | [Operations](/plugins/reference/data-contracts#operations)                     |
 | `hooks`                | Yes      | Before and after lifecycle hooks                                            | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)                          |
 | `userBootstrap`        | Yes      | Per-user bootstrap entities or scripts for system and private plugins       | [User bootstrap](/plugins/reference/execution#user-bootstrap)                  |
 | `memberships`          | No       | Relationships the kernel keeps from member entities to a bootstrap entity   | [Memberships](/plugins/reference/execution#memberships)                        |

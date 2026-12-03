@@ -266,12 +266,11 @@ See the [archive format](https://github.com/IgnisDa/ryot/blob/main/packages/plug
 
 ### Script entries
 
-Each entry default-exports exactly one direct definition with a static manifest, input schema,
-output schema and Effect-returning `run`.
+Each entry default-exports exactly one direct definition call: its `slug` and `name` as literals or
+module-level constants, its input and output schemas and an Effect-returning `run`.
 
 ```ts title="backend/operations/exercise-note-delete.sandbox.ts"
 import { deleteEventChange } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { EventId } from "@ryot-app/plugin-kit/schema";
@@ -279,14 +278,9 @@ import { EventId } from "@ryot-app/plugin-kit/schema";
 import { ExerciseNoteDeleteInput, ExerciseNoteOutput } from "../../shared/exercise-note-operations";
 import { requireExerciseNote } from "./exercise-notes";
 
-export const manifest = defineManifest({
-  kind: "operation",
-  name: "Delete exercise note",
-  slug: "operation.exercise-note-delete",
-});
-
 export default defineOperation({
-  manifest,
+  name: "Delete exercise note",
+  slug: "exercise-note-delete",
   output: ExerciseNoteOutput,
   input: ExerciseNoteDeleteInput,
   run: (input, host) =>
@@ -300,31 +294,32 @@ export default defineOperation({
 });
 ```
 
-`defineManifest` contains the script identity and kind plus its kind-specific authored fields, such
-as an automation `inputProjection` or a provider `searchOptionsSchema`, `relatedInputs`,
-`assetInputs` or `translationInputs`. It does not contain capabilities, configuration requirements,
-OAuth fields or executable dependencies. The compiler derives those from the entry's used code and
-writes them to the build-derived script metadata. There are no driver maps or runtime kind
-selection.
+A definition authors only its identity and kind-specific fields: an operation's `public`, an
+automation's `inputProjection`, a fold's `subject`, `events` and `rollups`. A provider passes a
+`defineManifest` value from `@ryot-app/plugin-backend-sdk/driver` with its `searchOptionsSchema`,
+`relatedInputs`, `assetInputs` or `translationInputs`. No definition contains capabilities,
+configuration requirements, OAuth fields or executable dependencies. The compiler derives those
+from the entry's used code and writes them to the build-derived script metadata. There are no driver
+maps or runtime kind selection.
 
 Script slugs (and other sandbox slugs) use lowercase letters and numbers separated by `.`, `_` or
 `-`; `/` is reserved for path mapping.
 
 ### Script kinds
 
-| Kind         | Helper                   | Use                                                                               |
-| ------------ | ------------------------ | --------------------------------------------------------------------------------- |
-| `script`     | `defineScript`           | Cron, bootstrap or internal execution                                             |
-| `script`     | `defineActivity`         | A script with `activity: true` that a workflow calls with `step.activity`         |
-| `operation`  | `defineOperation`        | Public `plugins.invoke` entrypoint                                                |
-| `workflow`   | `defineWorkflow`         | Bounded orchestration with explicit saved checkpoints; no local host capabilities |
-| `automation` | `defineAutomation`       | After hook (`automationType: "automation"`)                                       |
-| `automation` | `defineAutomationPolicy` | Before hook (`automationType: "policy"`)                                          |
-| `provider`   | `defineProvider`         | One logical provider operation                                                    |
+| Kind         | Helper                   | Use                                                                                                |
+| ------------ | ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `operation`  | `defineOperation`        | Public `plugins.invoke` entrypoint with `public`; otherwise a workflow activity, cron or bootstrap |
+| `workflow`   | `defineWorkflow`         | Bounded orchestration with explicit saved checkpoints; no local host capabilities                  |
+| `automation` | `defineAutomation`       | After hook (`automationType: "automation"`)                                                        |
+| `automation` | `defineAutomationPolicy` | Before hook (`automationType: "policy"`)                                                           |
+| `provider`   | `defineProvider`         | One logical provider operation                                                                     |
+| `fold`       | `defineFold`             | Values derived from its subjects' events                                                           |
 
 Activities and workflows are covered in
 [Checkpoint workflows](/plugins/reference/execution#checkpoint-workflows); hook scripts in
-[Lifecycle hooks](/plugins/reference/lifecycle-hooks).
+[Lifecycle hooks](/plugins/reference/lifecycle-hooks); folds in
+[Folds](/plugins/reference/execution#folds).
 
 ### Logical providers
 

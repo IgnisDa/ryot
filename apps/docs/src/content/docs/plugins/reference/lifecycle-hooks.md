@@ -101,7 +101,7 @@ An after hook may also observe the kernel's collection events with an explicit t
 Hooks receive a deterministic projection of the complete immutable trigger retained by the kernel.
 Projection changes only the sandbox input; it never removes evidence from the retained trigger.
 
-Each automation script must declare `inputProjection` in its `defineManifest`. At least one resource
+Each automation definition must declare `inputProjection`. At least one resource
 is required, names are trimmed and unique, and undeclared resources fail closed rather than receiving
 a complete payload. Every resource a hook targets must be declared in its script's projection.
 

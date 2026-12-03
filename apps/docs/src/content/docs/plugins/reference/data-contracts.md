@@ -177,43 +177,42 @@ Crons target one script or workflow script by `scriptSlug` and use either `{ cro
 
 ## Operations
 
-Operations map a public slug and `user` or `integration` auth to an `operation`-kind script.
+An operation definition with `public` is callable by clients and the assistant; one without is
+internal and only workflows, crons and user bootstrap run it. `ryot plugin build` lists each public
+operation in the archive manifest's `operations`, under the definition's `slug`, with JSON Schema
+documents derived from its `input` and `output`. `operations` is never authored.
 
-| Field         | Required         | Meaning                                                                                             |
-| ------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
-| `slug`        | Yes              | Public operation slug                                                                               |
-| `auth`        | Yes              | `user` or `integration`                                                                             |
-| `scriptSlug`  | Yes              | An `operation`-kind script                                                                          |
-| `title`       | Yes              | A short imperative phrase, such as "Log entry", that Ryo shows when a person approves the operation |
-| `description` | Yes              | Behavior, including writes, deletes, conflicts and per-item misses                                  |
-| `input`       | Yes              | JSON Schema document                                                                                |
-| `output`      | Yes              | JSON Schema document                                                                                |
-| `hints`       | Yes              | `{ readOnly, destructive, idempotent }`                                                             |
-| `demoAccess`  | `user` auth only | `allowed` or `protected`                                                                            |
-| `entitlement` | No               | Entitlement required to invoke it                                                                   |
+| `public` field | Required         | Meaning                                                                                             |
+| -------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
+| `auth`         | Yes              | `user` or `integration`                                                                             |
+| `title`        | Yes              | A short imperative phrase, such as "Log entry", that Ryo shows when a person approves the operation |
+| `description`  | Yes              | Behavior, including writes, deletes, conflicts and per-item misses                                  |
+| `hints`        | Yes              | `{ readOnly, destructive, idempotent }`                                                             |
+| `demoAccess`   | `user` auth only | `allowed` or `protected`                                                                            |
+| `entitlement`  | No               | Entitlement required to invoke it                                                                   |
 
-```ts title="manifest/plugin.ts"
-import { operationJsonSchema } from "@ryot-app/plugin-kit/operations";
-
-operations: [
-  {
+```ts title="backend/operations/exercise-note-delete.sandbox.ts"
+export default defineOperation({
+  name: "Delete exercise note",
+  slug: "exercise-note-delete",
+  public: {
     auth: "user",
     demoAccess: "protected",
     title: "Delete exercise note",
-    slug: exerciseNoteOperationSlugs.delete,
-    scriptSlug: "operation.exercise-note-delete",
-    output: operationJsonSchema(ExerciseNoteOutput),
-    input: operationJsonSchema(ExerciseNoteDeleteInput),
     hints: { readOnly: false, destructive: true, idempotent: false },
-    description: "Permanently delete an existing private exercise note and return the deleted count.",
+    description:
+      "Permanently delete an existing private exercise note and return the deleted count.",
   },
-],
+  output: ExerciseNoteOutput,
+  input: ExerciseNoteDeleteInput,
+  run: (input, host) => deleteNote(input, host),
+});
 ```
 
 ### Input and output schemas
 
-Generate each document with `operationJsonSchema(sharedEffectSchema)` from
-`@ryot-app/plugin-kit/operations`, importing the same shared schemas that the script uses.
+The build generates each document with `operationJsonSchema` from `@ryot-app/plugin-kit/operations`,
+from the definition's own schemas.
 
 - The helper rejects opaque declarations and non-JSON types, retains referenced definitions, and
   describes the encoded wire values as draft 2020-12 JSON Schema.

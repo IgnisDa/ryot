@@ -106,9 +106,6 @@ export const deleteNoteRecipe = defineOperationRecipe({
 });
 ```
 
-The same module provides `operationJsonSchema` for operation declarations; see
-[Operations](/plugins/reference/data-contracts#input-and-output-schemas).
-
 ## Entity presentation sources
 
 Each `client.entities[slug]` registration with a grid or list presentation declares
