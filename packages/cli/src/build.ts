@@ -3,6 +3,7 @@ import {
 	PluginManifest as PluginManifestSchema,
 } from "@ryot-app/contract/modules/plugins/manifest";
 import { manifestTextIssues } from "@ryot-app/contract/modules/plugins/manifest-text-issues";
+import { duplicateStoredScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { PluginPackageReference } from "@ryot-app/contract/modules/plugins/references";
 import {
 	type DefinitionSetPlugin,
@@ -389,6 +390,10 @@ const buildPlugin = Effect.fn("buildPlugin")(function* ({ cwd, output }: BuildOp
 			(error) => new BuildError({ message: `Invalid plugin manifest: ${String(error)}` }),
 		),
 	);
+	const duplicateScript = duplicateStoredScriptSlug(manifest.scripts);
+	if (duplicateScript !== undefined) {
+		return yield* new BuildError({ message: `Duplicate script slug: ${duplicateScript}` });
+	}
 	yield* validateDefinitions(manifest, yield* loadDependencyManifests(cwd, authored));
 	return yield* writeOutput(
 		path.resolve(cwd, output ?? `dist/${manifest.metadata.packageId}.zip`),

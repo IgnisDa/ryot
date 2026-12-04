@@ -19,6 +19,28 @@ export const providerOperationScriptSlug = (
 	operation: PluginProviderOperation,
 ) => `${providerSlug}.${operation}`;
 
+/** The first script slug that two installed scripts share, counting each provider operation's script. */
+export const duplicateStoredScriptSlug = (
+	scripts: ReadonlyArray<{
+		readonly slug: string;
+		readonly providerOperations?: ReadonlyArray<PluginProviderOperation>;
+	}>,
+) => {
+	const seen = new Set<string>();
+	for (const { slug, providerOperations = [] } of scripts) {
+		for (const stored of [
+			slug,
+			...providerOperations.map((operation) => providerOperationScriptSlug(slug, operation)),
+		]) {
+			if (seen.has(stored)) {
+				return stored;
+			}
+			seen.add(stored);
+		}
+	}
+	return undefined;
+};
+
 /** What the kernel sends a provider script: the operation to run and that operation's input. */
 export const ProviderOperationInvocation = Schema.Struct({
 	input: JsonValue,

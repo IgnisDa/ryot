@@ -221,6 +221,39 @@ it.layer(BunServices.layer)("ryot plugin build", (test) => {
 		testTimeout,
 	);
 	test.effect(
+		"rejects a script whose slug a provider operation's script uses",
+		() =>
+			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				const path = yield* Path.Path;
+				const plugin = yield* createPlugin();
+				const manifestPath = path.join(plugin, "manifest.ts");
+				yield* fs.writeFileString(
+					manifestPath,
+					(yield* fs.readFileString(manifestPath)).replace("entitySchemas: []", recordSchema),
+				);
+				yield* writeMessages(plugin, {
+					"provider.remote.name": "Remote",
+					"entity-schema.record.name": "Record",
+				});
+				yield* writeProvider(plugin, "");
+				const mainPath = path.join(plugin, "backend", "main.sandbox.ts");
+				yield* fs.writeFileString(
+					mainPath,
+					(yield* fs.readFileString(mainPath)).replace(
+						'slug: "main"',
+						'slug: "catalog.remote.search"',
+					),
+				);
+				const result = yield* run(plugin, ["plugin", "build"]);
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain(
+					"Duplicate script slug: catalog.remote.search",
+				);
+			}),
+		testTimeout,
+	);
+	test.effect(
 		"declares public operations and fold subjects from their definitions",
 		() =>
 			Effect.gen(function* () {
