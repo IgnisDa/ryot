@@ -62,7 +62,7 @@ export const loadMetronJson = (host: MetronHost, url: string, failureMessage: st
 	);
 
 export const metronSeriesTypeIds = {
-	omnibus: 14,
+	omnibus: 15,
 	hardcover: 8,
 	"one-shot": 5,
 	"annual-series": 6,
