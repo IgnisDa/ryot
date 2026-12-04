@@ -507,29 +507,32 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(services))))((test) => 
 		}).pipe(Effect.ensuring(Effect.flatMap(HeldEntitlements, (held) => Ref.set(held, [])))),
 	);
 
-	test.effect("evaluates again once a write that was running during its evaluation commits", () =>
-		Effect.gen(function* () {
-			yield* reset;
-			const session = yield* DatabaseSession;
-			const written = yield* Deferred.make<void>();
-			const commit = yield* Deferred.make<void>();
-			const writer = yield* session
-				.transaction(
-					Effect.gen(function* () {
-						yield* insertEntity("late", start - hours(1));
-						yield* Deferred.succeed(written, undefined);
-						yield* Deferred.await(commit);
-					}),
-				)
-				.pipe(Effect.forkChild);
-			yield* Deferred.await(written);
-			expect(yield* runAt(start)).toEqual({ queries: 1, delivered: [] });
-			expect(yield* runAt(start + 60_000)).toEqual({ queries: 0, delivered: [] });
-			yield* Deferred.succeed(commit, undefined);
-			yield* Fiber.join(writer);
-			expect(yield* runAt(start + 120_000)).toEqual({ queries: 1, delivered: ["late"] });
-			expect(yield* runAt(start + 180_000)).toEqual({ queries: 0, delivered: ["late"] });
-		}),
+	test.effect(
+		"evaluates again once a write that was running during its evaluation commits, after a later write did",
+		() =>
+			Effect.gen(function* () {
+				yield* reset;
+				const session = yield* DatabaseSession;
+				const written = yield* Deferred.make<void>();
+				const commit = yield* Deferred.make<void>();
+				const writer = yield* session
+					.transaction(
+						Effect.gen(function* () {
+							yield* insertEntity("late", start - hours(1));
+							yield* Deferred.succeed(written, undefined);
+							yield* Deferred.await(commit);
+						}),
+					)
+					.pipe(Effect.forkChild);
+				yield* Deferred.await(written);
+				yield* insertEntity("later", start + hours(48));
+				expect(yield* runAt(start)).toEqual({ queries: 1, delivered: [] });
+				expect(yield* runAt(start + 60_000)).toEqual({ queries: 0, delivered: [] });
+				yield* Deferred.succeed(commit, undefined);
+				yield* Fiber.join(writer);
+				expect(yield* runAt(start + 120_000)).toEqual({ queries: 1, delivered: ["late"] });
+				expect(yield* runAt(start + 180_000)).toEqual({ queries: 0, delivered: ["late"] });
+			}),
 	);
 
 	test.effect("prunes data changes but evaluates nothing while dispatchers are disabled", () =>
