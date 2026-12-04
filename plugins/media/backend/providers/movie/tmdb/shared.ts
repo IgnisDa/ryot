@@ -1,8 +1,7 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { MediaTrendingProviderOutput } from "../../../contracts/workflows";
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { stringValue } from "../../../lib/records";
@@ -13,11 +12,9 @@ import {
 	orderedTranslationCandidates,
 	parseTranslationLanguage,
 	resolveTmdbImdbId,
-	runTmdbTrending,
 	searchTmdbTitles,
 	tmdbGet,
 	tmdbLocalizedImages,
-	type TmdbTrendingHost,
 } from "../../../lib/vendors/tmdb";
 import { getTmdbMovieDetails } from "./details";
 
@@ -58,16 +55,3 @@ export const translate = defineProviderOperation("translate", (input, host) =>
 		return mediaTranslationResult(name, description, image);
 	}),
 );
-
-export const trending = {
-	input: Schema.Struct({}),
-	output: MediaTrendingProviderOutput,
-	run: (_input: unknown, host: TmdbTrendingHost) =>
-		runTmdbTrending(host, {
-			entitySchemaSlug: "movie",
-			providerSlug: "movie.tmdb",
-			path: "/trending/movie/day",
-			language: canonicalLanguage,
-			nameKeys: ["title", "original_title"],
-		}),
-};

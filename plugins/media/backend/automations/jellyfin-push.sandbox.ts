@@ -3,7 +3,8 @@ import type { IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { jellyfinPushIntegrationProvider } from "../integrations/push-providers";
+import { catalogMessage } from "../../shared/messages.generated";
+import { providerSettings, stringSetting } from "../integrations/provider-settings";
 import { fetchEntity } from "../lib/host-reads";
 import {
 	type IntegrationPushHost,
@@ -137,12 +138,29 @@ export default defineAutomation({
 	retry: singleAttempt,
 	name: "jellyfin push",
 	slug: "media.jellyfin-push",
-	integrationProviders: [jellyfinPushIntegrationProvider],
 	trigger: {
 		executionScope: "user",
 		targets: completableEntitySchemaSlugs.map((slug) => eventTarget(`${slug}:complete`)),
 		inputProjection: { event: { compareProperties: [], properties: ["completionSilent"] } },
 	},
+	integrationProviders: [
+		{
+			entitlement: "pro",
+			slug: "jellyfin_push",
+			name: catalogMessage("integration-provider.jellyfin-push.name"),
+			description: catalogMessage("integration-provider.jellyfin-push.description"),
+			settingsSchema: providerSettings("jellyfin_push", {
+				username: stringSetting(catalogMessage("property.username"), "Jellyfin username"),
+				baseUrl: stringSetting(catalogMessage("property.base-url"), "Jellyfin instance URL"),
+				password: stringSetting(
+					catalogMessage("property.password"),
+					"Jellyfin password",
+					false,
+					true,
+				),
+			}),
+		},
+	],
 	run: ({ automation }, host) => {
 		const payload = automation.payload;
 		if (

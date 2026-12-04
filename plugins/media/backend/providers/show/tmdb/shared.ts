@@ -1,14 +1,7 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { MediaTrendingProviderOutput } from "../../../contracts/workflows";
-import {
-	getTmdbAccessToken,
-	resolveTmdbImdbId,
-	runTmdbTrending,
-	searchTmdbTitles,
-	type TmdbTrendingHost,
-} from "../../../lib/vendors/tmdb";
+import { getTmdbAccessToken, resolveTmdbImdbId, searchTmdbTitles } from "../../../lib/vendors/tmdb";
 import { getTmdbShowDetails } from "./details";
 import { getTmdbEpisodeCredits } from "./episode-credits";
 import { translateTmdbShow } from "./translation";
@@ -38,16 +31,3 @@ export const resolve = defineProviderOperation("resolve", (input, host) =>
 export const translate = defineProviderOperation("translate", (input, host) =>
 	Effect.flatMap(getTmdbAccessToken(host), (token) => translateTmdbShow(input, host, token)),
 );
-
-export const trending = {
-	input: Schema.Struct({}),
-	output: MediaTrendingProviderOutput,
-	run: (_input: unknown, host: TmdbTrendingHost) =>
-		runTmdbTrending(host, {
-			path: "/trending/tv/day",
-			entitySchemaSlug: "show",
-			providerSlug: "show.tmdb",
-			language: canonicalLanguage,
-			nameKeys: ["name", "original_name"],
-		}),
-};
