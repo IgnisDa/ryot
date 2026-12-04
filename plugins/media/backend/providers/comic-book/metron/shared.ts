@@ -165,7 +165,7 @@ export const details = defineProvider({
 			const payload = asRecord(payloadValue) ?? {};
 			const seriesRecord = asRecord(payload["series"]);
 			const title = formatIssueTitle(seriesRecord?.["name"], payload["number"]);
-			const pageCount = numberValue(payload["page_count"]);
+			const pageCount = numberValue(payload["page"]);
 			const image = stringValue(payload["image"]);
 			const people = buildPeople(payload["credits"]);
 

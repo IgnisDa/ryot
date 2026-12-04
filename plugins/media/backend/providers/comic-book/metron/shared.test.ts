@@ -141,6 +141,20 @@ describe("comic-book.metron sandbox script", () => {
 		);
 	});
 
+	it("maps the issue page count", () => {
+		const host = makeHost(() =>
+			httpSuccess({ id: 1, page: 152, number: "3", series: { id: 10, name: "Saga" } }),
+		);
+		return Effect.runPromise(
+			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+				Effect.map((result) => {
+					expect(result.properties).toMatchObject({ pages: 152 });
+					return undefined;
+				}),
+			),
+		);
+	});
+
 	it("marks the first three arcs and their first 20 issues as the complete curated set", () => {
 		const requestedArcIds: string[] = [];
 		const host = makeHost((_method, url) => {
