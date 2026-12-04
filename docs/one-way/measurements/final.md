@@ -643,3 +643,130 @@ started again at 12:11 UTC, both healthy.
   guard's 6 GB line, starting 540 MB lower than the base rerun because of other tenants' growth. The guard's
   line was lowered to 5 GB and the side restarted from the restore at 08:50 UTC; the lowest free disk was
   5,938 MB.
+
+## Confirming head run after the provider-call and cron fixes
+
+Measured on 4 Dec, 13:33–16:46 UTC: head `b8fdc57115`, with the fixes below and the Metron comic-book
+commits merged from `one-way` (`2b2550763d`), against the base rerun (`8f95f1b979`). Same procedure as
+above.
+
+### Fixes in this round
+
+- **Per-operation runtime imports: not changed.** No operation module of the 150 in the media and fitness
+  archives imports less than its provider's union, so per-operation imports would change no stored row and no
+  snapshot tier. The base `assets` scripts already ran on the `data` tier through
+  `@ryot-app/plugin-kit/languages`. The local A/B against `8f95f1b979` (60 samples) puts TMDB movie and show
+  `assets`, AniList and Open Library within 5%, cold and warm (Sandbox-time sweep, phase-5-local.md).
+- **Side-effect imports.** No plugin module has a top-level expression statement, uses `globalThis`, or
+  imports a module without bindings, so nothing relies on a side effect of an import an operation drops. An
+  import with no value bindings stays in every operation's module; a compiler test covers it.
+- **Slug collisions.** `ryot plugin build` and ingestion reject a script whose slug equals a provider operation's
+  stored slug through one check in the contract; script references resolve declared scripts only.
+- **Cron signal-target read.** Every target checked global data changes with a sequential scan of
+  `data_change`: an `or` over the schedule's read schemas kept the planner off the
+  `(user_id, schema_slug, transaction_id)` index. The cost grew with targets × table size; head's evaluations
+  kept snapshots taken during the drain, so pruning kept more rows. Each key is now checked with index
+  probes, its latest change at or after the snapshot's `xmax` and its changes by transactions in progress at
+  the snapshot, which is equivalent to the visibility test. Local DB, 41 targets, 52,600 changes:
+
+  | Shape                                       | Before                  | After                |
+  | ------------------------------------------- | ----------------------- | -------------------- |
+  | Snapshot held back by a running transaction | 58.7 ms, 16,548 buffers | 0.62 ms, 620 buffers |
+  | Fresh snapshot                              | 59.3 ms, 13,656 buffers | 0.70 ms, 620 buffers |
+
+### Verdict
+
+**Blocked on the drain (+11.7%); its remaining cause is found and fixed in `e059bf09e1`, which was not
+on the host.** Warm writes are slower in every window, but this run's own CPU work matched the base rerun and
+the windows ran under heavier host load (below); they are confounded, not regressed by code.
+
+| Gate metric                              | Base rerun |    Head |          Change | Verdict                                  |
+| ---------------------------------------- | ---------: | ------: | --------------: | ---------------------------------------- |
+| Warm-write p50, owner (geomean, 5)       |          – |       – |           +8.4% | Confounded by host load (below)          |
+| Warm-write p50, median user (geomean, 5) |          – |       – |           +8.9% | Confounded by host load (below)          |
+| Warm-write p50, four users (geomean, 23) |          – |       – |          +20.2% | Confounded by host load (below)          |
+| Fold drain (last successful fold)        |    4,206 s | 4,700 s |          +11.7% | **Blocked**; backfill plan, `e059bf09e1` |
+| Migration until listening                |    1,365 s | 1,289 s |           −5.6% | Pass                                     |
+| New failures, timeouts, refusals         |          2 |     102 | asset-sync jobs | Open (Failures)                          |
+
+### Warm writes: same work, heavier host
+
+| Window      | App CPU-s (base rerun / `61a06bfdc9` / head) | Host load, mean    | Other tenants, cores | Guest time per attempt, p50 |
+| ----------- | -------------------------------------------- | ------------------ | -------------------- | --------------------------- |
+| Owner       | 453 / 466 / 470                              | 3.10 / 3.19 / 4.61 | 0.37 / 0.40 / 0.45   | 126 / 123 / 132 ms          |
+| Median user | 366 / 372 / 380                              | 2.78 / 3.23 / 3.35 | 0.39 / 0.40 / 0.42   | 123 / 122 / 129 ms          |
+| Four users  | 1,714 / 1,735 / 1,839                        | 3.83 / 3.92 / 4.52 | 0.36 / 0.34 / 0.49   | 140 / 139 / 159 ms          |
+
+The fold, review and workout modules are byte-identical to `61a06bfdc9`'s, whose warm writes passed
+(−1.8%, +1.7%, +5.1%), and no change since then is on the write path. Guest time per attempt on identical
+code rose 4–15%, and the same CPU work took longer wall-clock. Library-check reads, measured under normal
+conditions (0.39 cores of tenants, load 2.5), are −3.8% at p50.
+
+### Drain: the asset-sync backfill plan
+
+| Metric                                 |     Base rerun |   `61a06bfdc9` |           Head |
+| -------------------------------------- | -------------: | -------------: | -------------: |
+| Last successful fold after listening   |        4,206 s |        5,172 s |        4,700 s |
+| Fold attempts, slot time               | 2,323, 3,355 s | 2,477, 4,194 s | 2,377, 3,729 s |
+| Fold guest time per attempt, p50       |         312 ms |         332 ms |         313 ms |
+| Asset-sync attempts, slot time         |   3,376, 587 s |   2,928, 619 s |   3,574, 681 s |
+| Asset-sync guest time per attempt, p50 |         120 ms |         150 ms |         128 ms |
+| Backfill query calls, total time       |      14, 308 s |    18, 1,813 s |      16, 862 s |
+| Database CPU                           |     0.27 cores |     0.39 cores |     0.31 cores |
+| Other tenants                          |     0.39 cores |     0.35 cores |     0.36 cores |
+
+Fold guest time equals base; the extra fold slot time is in host calls beside the backfill's 54 s calls. With
+statistics that see many pending rows, the backfill still starts from all 153 provider operation scripts
+through `sandbox_script.provider_id` and visits each entity once per script of its provider, because its
+`assetInputs` filter references the entity. On the head's drained data, in rolled-back transactions:
+
+| Backfill call, all 280,892 sync rows pending | `b8fdc57115` | `e059bf09e1` |
+| -------------------------------------------- | -----------: | -----------: |
+| Statistics as left by the run                |      17.7 ms |       7.2 ms |
+| Analyzed, as during the drain                |       40.4 s |      12.7 ms |
+| Analyzed, half the rows already requested    |       37.8 s |        4.0 s |
+
+`e059bf09e1` reads the declared provider and schema pairs once and matches entities against them, so no join
+order multiplies. One script row per provider, the base shape, took 8.8 s in the analyzed case.
+
+### Cron window (15 min steady)
+
+| Metric                                | Base rerun         | Head               |
+| ------------------------------------- | ------------------ | ------------------ |
+| All statements                        | 252, 1,206 ms      | 252, 3,184 ms      |
+| Signal target read (3 calls)          | 126.0 ms           | 175.0 ms           |
+| Evaluation snapshot advance (3 calls) | 132.2 ms (72 rows) | 88.3 ms (112 rows) |
+| `sandbox_script` content-hash read    | 32.2 ms            | 2,405.1 ms         |
+| `script_run` pin clearing (3 calls)   | 127.6 ms           | 101.0 ms           |
+
+The content-hash read is unchanged code; it took 800 ms per call only in this window after the drain,
+11.8 ms in the four-user window and 6.6 ms on the stopped database. The target read in the busy windows
+(owner 482 against 379 ms, median user 1,152 against 690 ms) returns the same targets per cron tick as base;
+on the stopped database it takes 16.5 ms with index probes only.
+
+### Fairness, memory and other measurements
+
+| Metric                                     | Base rerun              | Head                    |
+| ------------------------------------------ | ----------------------- | ----------------------- |
+| Longest background sandbox admission wait  | 548.4 s (fold)          | 63.1 s (fold)           |
+| Background fold claim wait p95 / max       | 354 / 548 s             | 170 / 228 s             |
+| `script-run` claim wait p50 / p95 / max    | 950 / 990 / 1,009 s     | 1,025 / 1,166 / 1,209 s |
+| After-hook runs queued at probe end / stop | 262 / 226               | 287 / 255               |
+| Interactive `reserveRun` p50 / p95 / max   | 636 / 2,671 / 10,306 ms | 708 / 3,294 / 12,355 ms |
+| App container peak (cgroup, at stop)       | 869 MiB                 | 810 MiB                 |
+| Sandbox RSS max, drain / four users        | 148 / 123 MiB           | 152 / 120 MiB           |
+
+Library-check (118 reads) p50 −3.8%, p95 −0.4%; page load 2,902 against 3,079 ms. Sanity, library-check,
+owner, median-user and four-user probes passed. Other tenants, base rerun / head, in cores: migration
+0.45 / 0.37, drain 0.39 / 0.36, steady 0.38 / 0.41, owner 0.37 / 0.45, median user 0.39 / 0.42, four users
+0.36 / 0.49.
+
+### Failures
+
+- **102 `provider-asset-sync` jobs failed for good, against 2.** All are TMDB asset syncs (the only providers
+  with an `assets` operation) failing with `SandboxRunError` on the blocked egress. Every asset-sync attempt
+  fails in every run (3,574 attempts and 3,574 warnings here, 3,376 and 3,376 at base); base ended with 2 jobs
+  past their last attempt, this run with 102. The TMDB `assets` code is byte-identical to `61a06bfdc9`'s,
+  which ended with 2. The app logs that would name the final attempts' errors were removed at stop; this is not
+  yet explained.
+- **Guard:** the run needed the 5 GB disk line: free disk reached 5,712 MB. The guard stays at 5 GB.
