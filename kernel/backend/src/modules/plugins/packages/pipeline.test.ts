@@ -2,7 +2,11 @@ import { expect } from "bun:test";
 
 import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import { PluginRequestError } from "@ryot-app/contract/modules/plugins/schemas";
-import { fixtureManifest, manifestCatalogs } from "@ryot-app/contract/testing";
+import {
+	emptySandboxExecutionMetadata,
+	fixtureManifest,
+	manifestCatalogs,
+} from "@ryot-app/contract/testing";
 import {
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
@@ -18,7 +22,12 @@ import { Effect } from "effect";
 import { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-writes";
 import { withCatalogs } from "#modules/plugins/source.test-support";
 
-import { normalizePluginSource, pluginContentHash, structurePluginFailure } from "./pipeline";
+import {
+	normalizePluginSource,
+	pluginContentHash,
+	storedPluginScripts,
+	structurePluginFailure,
+} from "./pipeline";
 import type { PluginSource } from "./types";
 
 const encoder = new TextEncoder();
@@ -41,6 +50,26 @@ it.effect(
 		}),
 	testTimeout,
 );
+
+it("stores asset inputs only on a provider's assets operation script", () => {
+	expect(
+		storedPluginScripts({
+			...emptySandboxExecutionMetadata,
+			slug: "record",
+			name: "Record",
+			kind: "provider",
+			assetInputs: { record: ["externalId"] },
+			providerOperations: ["details", "assets"],
+			entry: "backend/providers/record/provider.sandbox.ts",
+		}).map(({ slug, metadata }) => ({
+			slug,
+			assetInputs: "assetInputs" in metadata ? metadata.assetInputs : undefined,
+		})),
+	).toEqual([
+		{ slug: "record.details", assetInputs: undefined },
+		{ slug: "record.assets", assetInputs: { record: ["externalId"] } },
+	]);
+});
 
 it("hashes compiled scripts in canonical entry order", () => {
 	const manifest = fixtureManifest();

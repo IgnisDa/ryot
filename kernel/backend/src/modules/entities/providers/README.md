@@ -4,13 +4,14 @@
 
 Each provider is one manifest script, whose slug is the provider slug and whose `providerOperations`
 lists the operations it supports. Its archive holds one compiled module per operation, and ingestion
-stores each as its own script, slugged `<provider slug>.<operation>`, whose metadata declares only that
-operation. Only the `assets` script keeps `assetInputs`, so asset-sync queries that filter scripts by
-them match one script per provider. Ingestion persists each provider/operation pair in `definition_provider_operation` for the
-exact revision, naming that operation's script, and dispatch calls it with `{ operation, input }`.
-Provider declarations contain only descriptive metadata. Active dispatch selects the active
-revision's pair; admitted population and resolve work select the retained principal's revision and owner. Neither path falls back to another
-revision or another provider when an operation is absent.
+stores each as its own script, slugged `<provider slug>.<operation>`, whose metadata declares only
+that operation. Only the `assets` script keeps `assetInputs`, so asset-sync queries that filter
+scripts by them match one script per provider. Ingestion persists each provider/operation pair in
+`definition_provider_operation` for the exact revision, naming that operation's script, and dispatch
+calls it with `{ operation, input }`. Provider declarations contain only descriptive metadata.
+Active dispatch selects the active revision's pair; admitted population and resolve work select the
+retained principal's revision and owner. Neither path falls back to another revision or another
+provider when an operation is absent.
 
 ## Import admission
 

@@ -83,15 +83,16 @@ that identity, forwarding, per-entry metadata, and analysis limits.
 
 A build acquires a scoped workspace through `@ryot-app/vite-compiler` and stages the package under
 `source/`. A workspace may use the supervisor's `parentPath` and `jobId`, and its scope removes the
-workspace. A standalone user script builds its single entry with `buildSandboxEsm`; built-ins and plugin
-manifests build every validated entry of one package with `buildSandboxEsmPackage`, which stages the
-package once and reuses that workspace for each entry. A provider entry builds once per declared
-operation: each build reads the entry with only that operation left in `operations` and with the
-imports only the other operations used blanked out, line breaks kept so source maps stay authored.
-An import without bindings (`import "./setup"`) is kept in every operation's module, so a module
-needed for its side effects is imported that way. Each module therefore evaluates only what its operation reaches, and its manifest declares that
-operation and its own runtime imports. The entry's manifest script declares every operation and the
-union of their runtime imports, and the archive stores one module per operation.
+workspace. A standalone user script builds its single entry with `buildSandboxEsm`; built-ins and
+plugin manifests build every validated entry of one package with `buildSandboxEsmPackage`, which
+stages the package once and reuses that workspace for each entry. A provider entry builds once per
+declared operation: each build reads the entry with only that operation left in `operations` and
+with the imports only the other operations used blanked out, line breaks kept so source maps stay
+authored. Each module therefore evaluates only what its operation reaches, and its manifest declares
+that operation and its own runtime imports. An import with no value bindings, such as
+`import "./setup"`, is kept in every operation's module, so a module needed for its side effects is
+imported that way. The entry's manifest script declares every operation and the union of their runtime
+imports, and the archive stores one module per operation.
 
 The [Sandbox ESM profile](../vite-compiler/README.md) owns single-module ES2022 emission and output
 auditing. Plugin source maps retain relative authored paths/line mappings without `sourcesContent`;
