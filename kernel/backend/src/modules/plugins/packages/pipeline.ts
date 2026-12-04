@@ -347,13 +347,19 @@ export const normalizePluginSource = Effect.fn("PluginPipeline.normalizePluginSo
 
 export const storedPluginScripts = (declared: PluginManifest["scripts"][number]) => {
 	const metadata = declaredScriptMetadata(declared);
-	return metadata.kind === "provider"
-		? metadata.providerOperations.map((operation) => ({
-				operation,
-				metadata: { ...metadata, providerOperations: [operation] },
-				slug: providerOperationScriptSlug(declared.slug, operation),
-			}))
-		: [{ metadata, slug: declared.slug, operation: undefined }];
+	if (metadata.kind !== "provider") {
+		return [{ metadata, slug: declared.slug, operation: undefined }];
+	}
+	const { assetInputs, ...shared } = metadata;
+	return metadata.providerOperations.map((operation) => ({
+		operation,
+		slug: providerOperationScriptSlug(declared.slug, operation),
+		metadata: {
+			...shared,
+			...(operation === "assets" && assetInputs ? { assetInputs } : {}),
+			providerOperations: [operation],
+		},
+	}));
 };
 
 const normalizedPluginScripts = (
