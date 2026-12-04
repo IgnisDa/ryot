@@ -511,3 +511,135 @@ host run.
   removed (copies kept on the laptop), and the base side restarted from the restore at 02:52 UTC.
 - **Laptop Colima stopped on its own** at about 22:28 UTC (03:58 IST) before the builds; it was started
   again with `colima start` only.
+
+## Head rerun with per-operation provider modules
+
+Measured on 4 Dec, 08:50–12:04 UTC, on the measurement host: head `61a06bfdc9`, which compiles and installs each
+provider operation as its own module (with `80715ac833`), against the base rerun (`8f95f1b979`, 02:52–05:47
+UTC). Same procedure as above. The first attempt was stopped by the guard during the migration (see
+Failures) and restarted from the restore.
+
+### Verdict
+
+**Blocked on the drain; the cause is found and fixed in `49f13e0c00`, not yet re-measured on the host.**
+Warm writes pass for the owner and median user, and the median user's `review-delete:show-long`, blocked on
+`8d91c621f2`, is +2.5%. The drain is +23%: after the per-operation change every operation script of a
+provider kept `assetInputs`, so the asset-sync backfill query visited each entity once per operation.
+
+| Gate metric                              | Base rerun |    Head |         Change | Verdict                                            |
+| ---------------------------------------- | ---------: | ------: | -------------: | -------------------------------------------------- |
+| Warm-write p50, owner (geomean, 5)       |          – |       – |          −1.8% | Pass; no scenario over +5%                         |
+| Warm-write p50, median user (geomean, 5) |          – |       – |          +1.7% | Pass                                               |
+| Median user, per scenario                |          – |       – |  1 of 5 > +10% | `progress-log:show-long` +10.6%, within spread     |
+| Warm-write p50, four users (geomean, 23) |          – |       – |          +5.1% | Explained: sandbox admission queueing (below)      |
+| Four users, per scenario                 |          – |       – | 9 of 23 > +10% | Same (below)                                       |
+| Fold drain (last successful fold)        |    4,206 s | 5,172 s |         +23.0% | **Blocked**; backfill query, fixed in `49f13e0c00` |
+| Migration until listening                |    1,365 s | 1,495 s |          +9.5% | Explained: other tenants (below)                   |
+| New failures, timeouts, refusals         |       none |    none |              – | Pass                                               |
+
+- **Median user `progress-log:show-long`:** 1,656 ms base rerun, 1,782 ms 3 Dec base, 1,693 ms
+  `8d91c621f2`, 1,832 ms head. Between the two base runs this probe's scenarios moved from −24.5% to
+  +14.9%, and guest time per attempt in the window is equal (below).
+- **Four users:** all POSTs together took +2.4% (4,300 → 4,402 s) with identical request and sandbox-call
+  counts; sandbox admission waits are 58% of that time on both sides (2,484 → 2,542 s). The worst
+  scenario, `progress-log:movie-short` (+30% to +42% at ranks 0, 2 and 3), runs in the same minutes for those
+  users, so its ranks are not independent samples; SQL per write is +44 ms of its +1,150 ms.
+
+### Drain: the asset-sync backfill query
+
+| Metric                                 |     Base rerun |   `8d91c621f2` |           Head |
+| -------------------------------------- | -------------: | -------------: | -------------: |
+| Last successful fold after listening   |        4,206 s |        4,844 s |        5,172 s |
+| Whole queue drained after listening    |        4,219 s |        4,859 s |        5,176 s |
+| Fold attempts, slot time               | 2,323, 3,355 s | 2,323, 3,686 s | 2,477, 4,194 s |
+| Fold guest time per attempt, p50       |         312 ms |         338 ms |         332 ms |
+| Asset-sync attempts, slot time         |   3,376, 587 s |   3,167, 873 s |   2,928, 619 s |
+| Asset-sync guest time per attempt, p50 |         120 ms |         185 ms |         150 ms |
+| Backfill query calls, total time       |      14, 308 s |      16, 241 s |    18, 1,813 s |
+| Database CPU                           |     0.27 cores |     0.24 cores |     0.39 cores |
+| Other tenants                          |     0.39 cores |     0.54 cores |     0.35 cores |
+
+- **Cause:** the backfill selects entities whose provider's `assets` script declares `assetInputs` for the
+  entity's schema. The plan starts from the provider scripts and reaches entities by provider, and since
+  `61a06bfdc9` every operation row of a provider carried the provider's `assetInputs` (`show.tmdb` has 7
+  rows, 6 with them), so each entity was visited once per such row. The 18 calls averaged 101 s (max 177 s)
+  against 22 s, and the extra database work slowed folds' host calls: fold slot time is +839 s while fold
+  guest time is +110 s.
+- **Fix, measured on the head's drained data:** with every sync row pending again, inside a rolled-back
+  transaction, one backfill call took 76.1 s as installed (4.35M entity rows visited). With `assetInputs`
+  only on the `assets` operation row it took 8.2 s and 8.1 s (728k rows), the same as one script row per
+  provider, the base shape (8.2 s). `49f13e0c00` stores `assetInputs` only on that row; the asset sync reads
+  them from it.
+- **Asset syncs themselves recovered:** slot time is back near base (619 against 587 s). Guest time per
+  attempt is still +30 ms; the `assets` module is 47.7–52.0 KB against 45.1–49.0 KB at base, and each
+  operation row runs with the provider's union of runtime imports. Not separated on the host.
+
+### Guest time per sandbox attempt
+
+| Window, p50 | Base rerun | `8d91c621f2` |   Head |
+| ----------- | ---------: | -----------: | -----: |
+| Owner       |     126 ms |       122 ms | 123 ms |
+| Median user |     123 ms |       128 ms | 122 ms |
+| Four users  |     140 ms |       141 ms | 139 ms |
+
+Compiled modules in the per-operation build: `media-fold` 321.5 KB, fitness `exercise-records` 172.5 KB,
+TMDB `assets` 47.7 KB (movie) and 52.0 KB (show), TMDB show `details` 109.3 KB; media archive 6,867,939
+bytes.
+
+### Migration
+
+1,495 s until listening against 1,365 s; legacy phases 855 against 747 s. Every database-bound legacy phase
+is slower (episodic sub-entities 295 → 336 s, metadata → entity 49 → 72 s), none of which runs provider
+code; other tenants used 0.61 cores against 0.45 and the host's mean 1-minute load was 6.2 against 4.7.
+
+### Cron window (15 min steady)
+
+| Metric                                        | Base rerun           | Head                 |
+| --------------------------------------------- | -------------------- | -------------------- |
+| All statements                                | 252, 1,206 ms        | 252, 1,449 ms        |
+| `workflow_execution` root query (3 calls)     | 221.1 ms             | 0.3 ms               |
+| `script_run` pin clearing (3 calls, 300 rows) | 127.6 ms (42.5 each) | 109.2 ms (36.4 each) |
+| `sandbox_script` content-hash read (3 calls)  | 32.2 ms              | 27.7 ms              |
+| Signal target read (3 calls)                  | 126.0 ms             | 832.4 ms             |
+
+The difference is the signal target read, which this change does not touch.
+
+### Fairness (four-user probe)
+
+| Metric                                        | Base rerun              | Head                    |
+| --------------------------------------------- | ----------------------- | ----------------------- |
+| Longest background sandbox admission wait     | 548.4 s (fold)          | 64.6 s (fold)           |
+| Background admission wait p50 / p95           | 0.06 / 4.8 s            | 0.10 / 49.2 s           |
+| `script-run` claim wait p50 / p95 / max       | 950 / 990 / 1,009 s     | 936 / 1,006 / 1,014 s   |
+| `script-run` jobs claimed in the probe        | 426                     | 410                     |
+| Background fold claim wait p95 / max          | 354 / 548 s             | 216 / 289 s             |
+| After-hook runs queued at probe end / at stop | 262 / 226               | 285 / 241               |
+| Interactive `reserveRun` p50 / p95 / max      | 636 / 2,671 / 10,306 ms | 586 / 2,702 / 14,589 ms |
+
+### Memory
+
+| Metric                                 |    Base rerun |          Head |
+| -------------------------------------- | ------------: | ------------: |
+| App container peak (cgroup, at stop)   |       869 MiB |       859 MiB |
+| App peak since start, during the drain |       988 MiB |       997 MiB |
+| Sandbox RSS max, drain / four users    | 148 / 123 MiB | 144 / 122 MiB |
+| Database peak during migration         |     1,536 MiB |     1,536 MiB |
+
+### Other measurements and conditions
+
+Library-check (118 reads): head p50 −2.9%, p95 +3.9%. Page load, 11 reads in parallel (one sample): 2,902 ms
+base rerun, 2,449 ms head. Sanity, library-check, owner, median-user (rank 20 of 40) and four-user probes
+passed; the four comic-book reads answer `source-unavailable` on both sides, as before. Other tenants' CPU,
+base rerun / head, in cores: migration 0.45 / 0.61, drain 0.39 / 0.35, steady 0.38 / 0.38, library 0.40 /
+0.39, owner 0.37 / 0.40, median user 0.39 / 0.40, four users 0.36 / 0.34. The demo app and its database were
+started again at 12:11 UTC, both healthy.
+
+### Failures
+
+- **No new failures.** No failed interactive folds, refusals, statement timeouts or failed job warnings;
+  the 2 known blocked-egress `provider-asset-sync` failures at stop, as before. The run did not cross
+  midnight.
+- **First attempt stopped by the guard:** free disk reached 6,119 MB during the migration, under the
+  guard's 6 GB line, starting 540 MB lower than the base rerun because of other tenants' growth. The guard's
+  line was lowered to 5 GB and the side restarted from the restore at 08:50 UTC; the lowest free disk was
+  5,938 MB.
