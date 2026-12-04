@@ -88,7 +88,8 @@ manifests build every validated entry of one package with `buildSandboxEsmPackag
 package once and reuses that workspace for each entry. A provider entry builds once per declared
 operation: each build reads the entry with only that operation left in `operations` and with the
 imports only the other operations used blanked out, line breaks kept so source maps stay authored.
-Each module therefore evaluates only what its operation reaches, and its manifest declares that
+An import without bindings (`import "./setup"`) is kept in every operation's module, so a module
+needed for its side effects is imported that way. Each module therefore evaluates only what its operation reaches, and its manifest declares that
 operation and its own runtime imports. The entry's manifest script declares every operation and the
 union of their runtime imports, and the archive stores one module per operation.
 

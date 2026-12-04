@@ -569,15 +569,17 @@ export default defineOperation({
 	);
 
 	test.effect(
-		"compiles each provider operation into a module without the other operations' code",
+		"compiles each provider operation into a module without the other operations' code but with side-effect imports",
 		() =>
 			Effect.gen(function* () {
 				const [derived] = yield* derivePluginSandboxScripts(
 					{
+						"backend/providers/record/catalog/setup.ts": 'console.info("setupMarker");\n',
 						"backend/providers/record/catalog/search.ts": providerOperationModule("search"),
 						"backend/providers/record/catalog/details.ts": providerOperationModule("details"),
 						"backend/providers/record/catalog/provider.sandbox.ts": `import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 
+import "./setup";
 import { details } from "./details";
 import { search } from "./search";
 
@@ -599,12 +601,13 @@ export default defineProvider({
 				expect(
 					derived.modules.map(({ operation, compiled: { javascript } }) => ({
 						operation,
+						setup: javascript.includes("setupMarker"),
 						search: javascript.includes("searchOnlyField"),
 						details: javascript.includes("detailsOnlyField"),
 					})),
 				).toEqual([
-					{ details: true, search: false, operation: "details" },
-					{ search: true, details: false, operation: "search" },
+					{ setup: true, details: true, search: false, operation: "details" },
+					{ setup: true, search: true, details: false, operation: "search" },
 				]);
 			}),
 		testTimeout,
