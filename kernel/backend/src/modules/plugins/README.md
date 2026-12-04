@@ -143,9 +143,10 @@ hash. Archives contain no authoring source files or compiled `script.source`. In
 archive structure and artifact hashes without compiler workers or source-provenance proof; hashes
 establish internal consistency only.
 
-Plugin revisions have no source file table. Their `contentHash` fingerprints the manifest, exact compiled
-backend entry/format/JavaScript, and exact compiled client content. It identifies package content, not
-proof that the metadata was derived from authoring source.
+Plugin revisions have no source file table. Their `contentHash` fingerprints the manifest, catalogs,
+every stored script's slug, entry, format, JavaScript, and stored metadata, and exact compiled client
+content, so ingestion that would store different script rows always creates a new revision. It
+identifies package content, not proof that the metadata was derived from authoring source.
 
 `metadata.packageId` is the immutable authored `publisher/name` ID. Persisted local plugin IDs identify scope and
 owner; installation IDs identify per-user lifecycle and settings. Display names are metadata and
