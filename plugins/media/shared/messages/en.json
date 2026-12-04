@@ -528,11 +528,20 @@
 		"description": "Name of a calendar source listing air dates of show episodes."
 	},
 	"choice.anilist": "AniList",
+	"choice.annual-series": "Annual series",
 	"choice.automatic-browser-region": "Automatic (browser region)",
 	"choice.completionist": "Completionist",
+	"choice.digital-chapters": "Digital chapters",
+	"choice.graphic-novel": "Graphic novel",
+	"choice.hardcover": "Hardcover",
+	"choice.limited-series": "Limited series",
 	"choice.list": "List",
 	"choice.main-and-extras": "Main + extras",
 	"choice.main-story": "Main story",
+	"choice.omnibus": "Omnibus",
+	"choice.one-shot": "One-shot",
+	"choice.single-issue": "Single issue",
+	"choice.trade-paperback": "Trade paperback",
 	"collection-page.recommendations.label": {
 		"message": "Recommendations",
 		"description": "Label of a collection page listing recommended media; plural noun."
@@ -902,6 +911,10 @@
 	"fact.compilation": {
 		"message": "Compilation",
 		"description": "Label of whether a book collects several works."
+	},
+	"fact.format": {
+		"message": "Format",
+		"description": "Label of the published format of a comic book, such as a single issue or a trade paperback."
 	},
 	"fact.length": { "message": "Length", "description": "Label of how long a title is." },
 	"fact.next-episode": {
@@ -1844,6 +1857,8 @@
 	"property.next-airing": "Next airing",
 	"property.aired-episodes": "Aired episodes",
 	"property.completed-episodes": "Completed episodes",
+	"property.format": "Format",
+	"property.format-hint": "Only show series published in this format",
 	"property.platform": "Platform",
 	"property.platform-hint": "A platform you play on.",
 	"property.upcoming-episodes": "Upcoming episodes",

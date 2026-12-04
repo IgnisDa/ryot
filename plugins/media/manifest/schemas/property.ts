@@ -10,6 +10,7 @@ import {
 import type { AppPropertyDefinition, AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
 import { staticChoices } from "@ryot-app/plugin-kit/schema";
 
+import { comicBookFormatMessage, comicBookFormats } from "../../shared/comic-book-format";
 import { creditRoleCodes } from "../../shared/credit-roles";
 import { mediaImagePurposes } from "../../shared/media-image";
 import { catalogMessage } from "../../shared/messages.generated";
@@ -381,6 +382,12 @@ export const comicBookPropertiesSchema: AuthoredAppSchema = {
 			catalogMessage("property.pages"),
 			"Total number of pages in this issue or volume",
 		),
+		format: {
+			type: "enum",
+			label: catalogMessage("property.format"),
+			choices: staticChoices(comicBookFormats, comicBookFormatMessage),
+			description: "Published format of the series this comic book belongs to",
+		},
 	},
 };
 

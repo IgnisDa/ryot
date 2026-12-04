@@ -1,3 +1,4 @@
+import { comicBookFormatMessage } from "../../shared/comic-book-format";
 import { comicBookRecipes } from "../../shared/comic-book-recipes";
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
@@ -14,12 +15,26 @@ type ComicBookPresentation = MediaPresentationDataOf<typeof comicBookRecipes>;
 
 export const comicBookSummaryFacts = (
 	comicBook: ComicBookSummary,
-	{ text }: MediaCopy,
+	{ text, local }: MediaCopy,
 ): readonly MediaSummaryFact[] =>
-	[mediaCountFact(text, comicBook.pages, "page", "book-open")].filter((fact) => fact !== undefined);
+	[
+		comicBook.format === null
+			? undefined
+			: {
+					icon: "layers",
+					label: text("fact.format"),
+					value: local(comicBookFormatMessage(comicBook.format)),
+				},
+		mediaCountFact(text, comicBook.pages, "page", "book-open"),
+	].filter((fact) => fact !== undefined);
 
-export const comicBookPresentationFacts = (comicBook: ComicBookPresentation, { text }: MediaCopy) =>
-	mediaCountLabels(text, comicBook.pages, "page");
+export const comicBookPresentationFacts = (
+	comicBook: ComicBookPresentation,
+	{ text, local }: MediaCopy,
+) => [
+	...(comicBook.format === null ? [] : [local(comicBookFormatMessage(comicBook.format))]),
+	...mediaCountLabels(text, comicBook.pages, "page"),
+];
 
 export const comicBookSchema = defineFlatMediaSchema({
 	recipes: comicBookRecipes,

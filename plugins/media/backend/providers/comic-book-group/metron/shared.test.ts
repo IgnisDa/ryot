@@ -8,6 +8,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
+import { comicBookFormatMessage, comicBookFormats } from "../../../../shared/comic-book-format";
 import { mediaFailureMessage } from "../../../lib/error-message";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
@@ -35,8 +36,8 @@ describe("comic-book-group.metron sandbox script", () => {
 				count: 1,
 				next: null,
 				results: [
-					{ id: 10, name: "Saga", issue_count: 60 },
-					{ id: 11, name: "" },
+					{ id: 10, name: "Saga", issue_count: 60, series: "Saga (2012)" },
+					{ id: 11, series: "" },
 				],
 			}),
 		);
@@ -49,7 +50,9 @@ describe("comic-book-group.metron sandbox script", () => {
 				execution,
 			).pipe(
 				Effect.map((result) => {
-					expect(result.items).toEqual([{ title: "Saga", metadata: [60], externalId: "10" }]);
+					expect(result.items).toEqual([
+						{ metadata: [60], externalId: "10", title: "Saga (2012)" },
+					]);
 					expect(result.details).toEqual({ totalItems: 1, nextPage: null });
 				}),
 			),
@@ -61,7 +64,7 @@ describe("comic-book-group.metron sandbox script", () => {
 			httpSuccess({
 				count: 100,
 				next: "https://metron.cloud/api/series/?page=2",
-				results: [{ id: 10, name: "Saga", issue_count: 60 }],
+				results: [{ id: 10, issue_count: 60, series: "Saga (2012)" }],
 			}),
 		);
 
@@ -79,14 +82,56 @@ describe("comic-book-group.metron sandbox script", () => {
 		);
 	});
 
+	it("offers every comic book format as a series search filter", () => {
+		expect(provider.manifest.searchOptionsSchema?.fields["format"]).toMatchObject({
+			type: "enum",
+			choices: {
+				kind: "static",
+				values: comicBookFormats.map((value) => ({
+					value,
+					label: { key: comicBookFormatMessage(value).key },
+				})),
+			},
+		});
+	});
+
+	it.each([
+		["no format", {}, null],
+		["a format", { format: "trade-paperback" }, "10"],
+	])("searches series with %s", (_label, options, seriesTypeId) => {
+		const requestedSeriesTypeIds: Array<null | string> = [];
+		const host = makeHost((_method, url) => {
+			requestedSeriesTypeIds.push(new URL(url).searchParams.get("series_type_id"));
+			return httpSuccess({ count: 0, next: null, results: [] });
+		});
+
+		return Effect.runPromise(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ options, page: 1, pageSize: 20, query: "hulk" },
+				host,
+				execution,
+			).pipe(Effect.map(() => expect(requestedSeriesTypeIds).toEqual([seriesTypeId]))),
+		);
+	});
+
 	it("maps series details and orders member issues", () => {
 		const host = makeHost((_method, url) => {
 			if (url.includes("/issue_list/")) {
 				return httpSuccess({
-					results: [{ id: 1, issue: "Saga #1" }, { id: 2, issue_name: "Saga #2" }, { id: 3 }],
+					results: [
+						{ id: 1, issue: "Saga TPB (2012) #1" },
+						{ id: 2, issue: "Saga TPB (2012) #2" },
+					],
 				});
 			}
-			return httpSuccess({ name: "Saga", issue_count: 3, desc: "A comic." });
+			return httpSuccess({
+				name: "Saga",
+				issue_count: 2,
+				year_began: 2012,
+				desc: "A comic.",
+				series_type: { id: 10, name: "Trade Paperback" },
+			});
 		});
 
 		return Effect.runPromise(
@@ -97,7 +142,7 @@ describe("comic-book-group.metron sandbox script", () => {
 				execution,
 			).pipe(
 				Effect.map((result) => {
-					expect(result.name).toBe("Saga");
+					expect(result.name).toBe("Saga TPB (2012)");
 					expect(result.relatedEntityGroups).toEqual([
 						{
 							direction: "outgoing",
@@ -106,28 +151,22 @@ describe("comic-book-group.metron sandbox script", () => {
 							relationshipSchemaSlug: "comic-book-group-to-comic-book",
 							entities: [
 								{
-									name: "Saga #1",
 									externalId: "1",
+									name: "Saga TPB (2012) #1",
 									providerSlug: "comic-book.metron",
 									relationshipProperties: { order: 1 },
 								},
 								{
-									name: "Saga #2",
 									externalId: "2",
+									name: "Saga TPB (2012) #2",
 									providerSlug: "comic-book.metron",
 									relationshipProperties: { order: 2 },
-								},
-								{
-									externalId: "3",
-									name: "Loading...",
-									providerSlug: "comic-book.metron",
-									relationshipProperties: { order: 3 },
 								},
 							],
 						},
 					]);
 					expect(result.properties).toEqual({
-						parts: 3,
+						parts: 2,
 						images: [],
 						description: "A comic.",
 						sourceUrl: "https://metron.cloud/series/10",
@@ -183,10 +222,13 @@ describe("comic-book-group.metron sandbox script", () => {
 		);
 	});
 
-	it("rejects an invalid issue identity on the terminal issue-list page", () => {
+	it.each([
+		["identity", { issue: "Saga #101" }],
+		["name", { id: 101 }],
+	])("rejects an invalid issue %s on the terminal issue-list page", (_label, issue) => {
 		const host = makeHost((_method, url) =>
 			url.includes("/issue_list/")
-				? httpSuccess({ count: 101, next: null, results: [{}] })
+				? httpSuccess({ count: 101, next: null, results: [issue] })
 				: httpSuccess({ name: "Saga", issue_count: 101 }),
 		);
 
