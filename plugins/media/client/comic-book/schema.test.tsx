@@ -28,28 +28,38 @@ const comicBookSummary = (overrides: Record<string, unknown> = {}) =>
 		bindRecipe(comicBookRecipes.summaryRecipe({ reference: FLAT_SUMMARY_INPUT.reference }), {
 			entityId: FLAT_SUMMARY_INPUT.entityId,
 		}),
-		{ pages: 32, ...overrides },
+		{ pages: 32, format: "trade-paperback", ...overrides },
 	);
 afterEach(() => {
 	document.body.innerHTML = "";
 });
 
 describe("comic book schema", () => {
-	it("lists the pages and drops them when unrecorded", () => {
+	it("lists the format and pages and drops them when unrecorded", () => {
 		expect(comicBookSummaryFacts(comicBookSummary(), testMediaCopy)).toEqual([
+			{ icon: "layers", label: "Format", value: "Trade paperback" },
 			{ inline: true, label: "Pages", value: "32 pages", icon: "book-open" },
 		]);
-		expect(comicBookSummaryFacts(comicBookSummary({ pages: null }), testMediaCopy)).toEqual([]);
+		expect(
+			comicBookSummaryFacts(comicBookSummary({ pages: null, format: null }), testMediaCopy),
+		).toEqual([]);
 	});
 
-	it("reads the page count on rows, hints how much was read and draws poster art", () => {
-		const data = decodeFlatPresentation(comicBookRecipes, { pages: 32, schemaSlug: "comic-book" });
+	it("reads the format and page count on rows, hints how much was read and draws poster art", () => {
+		const data = decodeFlatPresentation(comicBookRecipes, {
+			pages: 32,
+			schemaSlug: "comic-book",
+			format: "trade-paperback",
+		});
 
-		expect(comicBookPresentationFacts({ ...data, pages: null }, testMediaCopy)).toEqual([]);
+		expect(
+			comicBookPresentationFacts({ ...data, pages: null, format: null }, testMediaCopy),
+		).toEqual([]);
 		const { unmount, container } = mountRyotClient(
 			noopAdapter,
 			<comicBookSchema.RowContent compact data={data} entityId="media-1" />,
 		);
+		expect(container.textContent).toContain("Trade paperback");
 		expect(container.textContent).toContain("32 pages");
 		expect(container.textContent).toContain("42% read");
 		expect(container.querySelector("article > a > *")?.className).toContain("h-16 w-11");

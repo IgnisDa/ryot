@@ -1,12 +1,19 @@
 import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, strictStruct } from "@ryot-app/plugin-backend-sdk/wire";
 
+import { ComicBookFormat } from "../../../../shared/comic-book-format";
 import { MediaSandboxError } from "../../../lib/failures";
 import { numberValue, stringValue } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
-import { loadMetronJson, type MetronHost } from "../../../lib/vendors/metron";
+import {
+	loadMetronJson,
+	type MetronHost,
+	metronListedIssueName,
+	metronSeriesName,
+	metronSeriesTypeIds,
+} from "../../../lib/vendors/metron";
 
 export const manifest = defineManifest({
 	name: "Metron",
@@ -17,6 +24,7 @@ export const manifest = defineManifest({
 const METRON_BASE_URL = "https://metron.cloud/api";
 const METRON_ORIGIN = "https://metron.cloud";
 const ISSUE_LIST_PAGE_SIZE = 100;
+const metronSeriesSearchOptionsSchema = strictStruct({ format: Schema.optional(ComicBookFormat) });
 
 type OrderedRelatedEntity = {
 	name: string;
@@ -93,18 +101,19 @@ const readIssueListPage = (host: MetronHost, seriesId: string, page: number, off
 					new MediaSandboxError({ message: "Metron issue-list results are malformed" }),
 				);
 			}
-			const results: Array<{ readonly id: number; readonly record: Record<string, unknown> }> = [];
+			const results: Array<{ readonly id: number; readonly name: string }> = [];
 			for (const issue of resultsValue) {
 				const record = asRecord(issue);
 				const id = numberValue(record?.["id"]);
-				if (!record || id === null || !Number.isSafeInteger(id) || id <= 0) {
+				const name = metronListedIssueName(record);
+				if (!name || id === null || !Number.isSafeInteger(id) || id <= 0) {
 					return Effect.fail(
 						new MediaSandboxError({
 							message: "Metron issue-list results contain an invalid issue",
 						}),
 					);
 				}
-				results.push({ id, record });
+				results.push({ id, name });
 			}
 			return resolveNextPage(payload, seriesId, page, offset, results.length).pipe(
 				Effect.flatMap((nextPage) => {
@@ -121,12 +130,8 @@ const readIssueListPage = (host: MetronHost, seriesId: string, page: number, off
 						if (entitiesById.has(memberId)) {
 							continue;
 						}
-						const memberName =
-							stringValue(issue.record["issue"]) ??
-							stringValue(issue.record["issue_name"]) ??
-							"Loading...";
 						entitiesById.set(memberId, {
-							name: memberName,
+							name: issue.name,
 							externalId: memberId,
 							providerSlug: "comic-book.metron",
 							relationshipProperties: { order: offset + index + 1 },
@@ -173,41 +178,48 @@ const issueListCoverage = (issueList: {
 export const search = defineProvider({
 	manifest,
 	operation: "search",
-	run: (input, host) => {
-		const params = new URLSearchParams({
-			name: input.query,
-			page: String(input.page),
-			page_size: String(input.pageSize),
-		});
-		return metronGet(host, `/series/?${params.toString()}`).pipe(
-			Effect.map((dataValue) => {
-				const data = asRecord(dataValue);
-				const resultsValue = data?.["results"];
-				const results = asArray(resultsValue);
-				const countValue = data?.["count"];
-				const totalItems = typeof countValue === "number" ? countValue : results.length;
-				const items = results.flatMap((series) => {
-					const record = asRecord(series);
-					const id = numericIdString(record?.["id"]);
-					const name = stringValue(record?.["name"]);
-					if (!record || !id || !name) {
-						return [];
-					}
-					const issueCount = record["issue_count"];
-					const parts = typeof issueCount === "number" ? issueCount : null;
-					return [
-						{
-							title: name,
-							externalId: id,
-							...(parts === null ? {} : { metadata: [parts] as const }),
-						},
-					];
-				});
-				const nextPage = data?.["next"] != null ? input.page + 1 : null;
-				return { items, details: { nextPage, totalItems } };
-			}),
-		);
-	},
+	run: (input, host) =>
+		Effect.gen(function* () {
+			const options = yield* Schema.decodeEffect(metronSeriesSearchOptionsSchema)(
+				input.options ?? {},
+			);
+			const params = new URLSearchParams({
+				name: input.query,
+				page: String(input.page),
+				page_size: String(input.pageSize),
+			});
+			if (options.format !== undefined) {
+				params.set("series_type_id", String(metronSeriesTypeIds[options.format]));
+			}
+			return yield* metronGet(host, `/series/?${params.toString()}`).pipe(
+				Effect.map((dataValue) => {
+					const data = asRecord(dataValue);
+					const resultsValue = data?.["results"];
+					const results = asArray(resultsValue);
+					const countValue = data?.["count"];
+					const totalItems = typeof countValue === "number" ? countValue : results.length;
+					const items = results.flatMap((series) => {
+						const record = asRecord(series);
+						const id = numericIdString(record?.["id"]);
+						const name = stringValue(record?.["series"]);
+						if (!record || !id || !name) {
+							return [];
+						}
+						const issueCount = record["issue_count"];
+						const parts = typeof issueCount === "number" ? issueCount : null;
+						return [
+							{
+								title: name,
+								externalId: id,
+								...(parts === null ? {} : { metadata: [parts] as const }),
+							},
+						];
+					});
+					const nextPage = data?.["next"] != null ? input.page + 1 : null;
+					return { items, details: { nextPage, totalItems } };
+				}),
+			);
+		}),
 });
 
 export const details = defineProvider({
@@ -222,7 +234,7 @@ export const details = defineProvider({
 			}
 			const seriesValue = yield* metronGet(host, `/series/${input.externalId}/`);
 			const series = asRecord(seriesValue);
-			const title = stringValue(series?.["name"]);
+			const title = series ? metronSeriesName(series) : null;
 			if (!title) {
 				return yield* new MediaSandboxError({ message: "Metron series is missing name" });
 			}

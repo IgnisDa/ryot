@@ -334,7 +334,10 @@ schema's `media-trending` rows and other schemas' batches stay. A failed fetch r
 previous ranks stay.
 
 Metron series issues follow validated source next-page links through durable continuations and keep
-global issue order across pages. IGDB reverse game lookups also use durable pages, without a fixed
+global issue order across pages. Metron issue and series names match Metron's own labels, which add
+the series format and start year (`Saga TPB (2012) #1`): listings use Metron's label as is, and
+details rebuild it in `backend/lib/vendors/metron.ts`. The series format is stored as the comic
+book's `format` property, and series search can filter by it. IGDB reverse game lookups also use durable pages, without a fixed
 total child-game cap. Company and collection game lists use complete embedded source arrays; the
 top-level IGDB result limit does not bound those arrays.
 
