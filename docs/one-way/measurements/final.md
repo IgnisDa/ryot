@@ -318,3 +318,196 @@ four users. The four comic-book reads answer `source-unavailable` on both sides,
 - **Host disk margin:** with four images loaded, free disk fell to 6,489–6,573 MB on the base side, near the
   guard's 6 GB stop line. During the head restore, which is not a gate window, the base traces were gzipped and
   the base images removed. The head side then ran at 7,002–7,064 MB. The guard never stopped anything.
+
+## Head rerun after the bundle fix
+
+Measured on 3–4 Dec on the measurement host, one head side and, because conditions differed, one base side
+again in the same session:
+
+- **Head:** `8d91c621f2`, the `one-way` head with the bundle fix `7b41758db4` and the pin-clearing note
+  `8ba79ae25e`, 23:01–02:27 UTC.
+- **Base rerun:** `8f95f1b979` again, 02:52–05:47 UTC, so the comparison does not lean on the 3 Dec base
+  alone. Other tenants were busier during the head's migration and drain than on the 3 Dec base side.
+
+Same procedure as above: `file2.sql`, migration, drain, steady window, then sanity, library-check, owner,
+median-user and four-user probes, demo stopped. Gates compare the head with the base rerun unless noted.
+
+### Verdict
+
+**Blocked.** Warm writes pass overall and are faster than the base rerun for the owner and four users,
+but the median user's `review-delete:show-long` is +37% and the drain is +15%. Migration is confounded by
+other tenants.
+
+| Gate metric                              | Base rerun |    Head |         Change | Verdict                                |
+| ---------------------------------------- | ---------: | ------: | -------------: | -------------------------------------- |
+| Warm-write p50, owner (geomean, 5)       |          – |       – |          −3.6% | Pass; no scenario over +5%             |
+| Warm-write p50, median user (geomean, 5) |          – |       – |          +6.9% | Explained (below)                      |
+| Median user, per scenario                |          – |       – |  1 of 5 > +10% | **Blocked:** `review-delete:show-long` |
+| Warm-write p50, four users (geomean, 23) |          – |       – |          −4.8% | Pass                                   |
+| Four users, per scenario                 |          – |       – | 4 of 23 > +10% | Within base-to-base noise (below)      |
+| Fold drain (last successful fold)        |    4,206 s | 4,844 s |         +15.2% | **Blocked**, partly confounded         |
+| Migration until listening                |    1,365 s | 2,094 s |         +53.4% | Confounded by other tenants (below)    |
+| New failures, timeouts, refusals         |       none |  1 (\*) |              – | Not caused by the code (below)         |
+
+(\*) One `ScriptExecutionWorkflow` failure in the head's drain; see Failures.
+
+Against the 3 Dec base (`8f95f1b979`, 15:24–18:22 UTC), the head is −9.4% (owner), +3.5% (median user) and
+−6.3% (four users) on warm-write p50. The previous head `c6db2865fb` was +5.6%, +3.4% and +13.3%.
+
+### Bundle fix: guest time per sandbox attempt is back to base
+
+| Guest-only time per attempt, p50 | 3 Dec base | Base rerun | `c6db2865fb` |   Head |
+| -------------------------------- | ---------: | ---------: | -----------: | -----: |
+| Owner window                     |     128 ms |     126 ms |       159 ms | 122 ms |
+| Median-user window               |     124 ms |     123 ms |       155 ms | 128 ms |
+| Four-user window                 |     149 ms |     140 ms |       179 ms | 141 ms |
+| Drain, fold attempts             |     312 ms |     312 ms |       349 ms | 338 ms |
+| Drain, asset-sync attempts       |     119 ms |     120 ms |       158 ms | 185 ms |
+
+Compiled scripts as loaded, from the archives in the app images (code plus inline source map):
+
+| Module                                  | Base               | `c6db2865fb`        | Head                |
+| --------------------------------------- | ------------------ | ------------------- | ------------------- |
+| media `media-fold.sandbox.ts`           | 328.6 KB           | 435.7 KB            | 321.5 KB            |
+| fitness `exercise-records`              | 179.6 KB           | 286.7 KB            | 172.5 KB            |
+| TMDB movie, module an assets call loads | 45.1 KB (`assets`) | 173.1 KB (provider) | 146.3 KB (provider) |
+| TMDB show, module an assets call loads  | 49.0 KB (`assets`) | 201.7 KB (provider) | 174.8 KB (provider) |
+| media archive (`zip`)                   | 7,996,105          | 7,174,477           | 5,710,328           |
+
+- **Warm-write windows:** guest time per attempt matches the base rerun within ±5 ms; the 30 ms of
+  `c6db2865fb` is gone.
+- **Asset syncs are still slower:** since phase 5b a provider is one module, so an asset sync evaluates
+  the whole TMDB provider (146–175 KB) where it loaded a 45–49 KB `assets` script at base. The TMDB
+  provider also bundles the automation lifecycle contract (about 20 KB of code) through the trending
+  output schema in `providers/*/tmdb/shared.ts`. A local sweep (below) confirms this is the remaining
+  sandbox-time regression.
+- **Folds in the drain (+8%)** ran with other tenants at 0.54 cores against 0.39 and alongside the
+  midnight sweep (Failures); in the warm-write windows, where tenants matched, guest time per attempt
+  equals the base rerun's.
+
+### Median user `review-delete:show-long`
+
+| Run          | Probe p50 | Sandbox attempts p50 | Fold p50 |
+| ------------ | --------: | -------------------: | -------: |
+| 3 Dec base   |  1,058 ms |               916 ms |   749 ms |
+| Base rerun   |  1,209 ms |             1,040 ms |   986 ms |
+| `c6db2865fb` |  1,288 ms |             1,063 ms |   931 ms |
+| Head         |  1,659 ms |             1,425 ms | 1,189 ms |
+
+- **Consistently slower on head, in the fold.** Both head runs fold this show 15–25% slower than both base
+  runs; SQL per write is unchanged. `progress-log:show-long` folds the same subject at the same speed on
+  both sides (1,046–1,192 ms), and the owner's `review-delete:show-long` is +0.8%.
+- **Not reproduced locally:** replaying `media-fold` in the sandbox runner with recorded fixtures, one
+  and 25 subjects, update and replay, is within ±3.4% of base. It depends on this user's stored fold
+  value; a guest profile of this fold on the host data is the next step.
+
+### Four users per scenario
+
+Four scenarios are over +10% and nine are faster by more than 10%. Between the two runs of the base
+`8f95f1b979` alone, per-scenario p50 moved from −24% to +51% (`progress-log:show-long` rank 1), with 6 of
+23 over +10%. The geomean (−4.8%) is the signal; no scenario's change exceeds the base-to-base spread.
+
+### Fold drain
+
+| Metric                               |     3 Dec base |     Base rerun |           Head |
+| ------------------------------------ | -------------: | -------------: | -------------: |
+| Last successful fold after listening |        4,276 s |        4,206 s |        4,844 s |
+| Whole queue drained after listening  |        4,344 s |        4,219 s |        4,859 s |
+| Fold jobs claimed / time per fold    | 2,879 / 1.49 s | 2,893 / 1.44 s | 2,895 / 1.65 s |
+| Fold attempts, slot time             |        3,403 s |        3,355 s |        3,686 s |
+| Asset-sync attempts, slot time       |          563 s |          587 s |          873 s |
+| Other tenants                        |     0.33 cores |     0.39 cores |     0.54 cores |
+
+- **Asset syncs:** +286 s of slot time, the provider-module cost above.
+- **Folds:** +331 s of slot time with guest time per fold attempt +8%, under heavier tenant load.
+- **The midnight sweep:** the head's drain crossed 00:00 UTC, when the infrequent cron tier runs. The
+  `media-monitoring` sweep fired at listening +1,200 s and made 100 entity-population attempts until
+  +1,685 s (see Failures); fold throughput dropped to 176 folds in that 10-minute bucket against 360–420
+  around it. No base run crossed midnight.
+
+### Migration
+
+| Metric              | 3 Dec base | Base rerun |       Head |
+| ------------------- | ---------: | ---------: | ---------: |
+| Until listening     |    1,285 s |    1,365 s |    2,094 s |
+| Legacy phases sum   |      659 s |      747 s |    1,210 s |
+| Other tenants, mean | 0.37 cores | 0.45 cores | 1.17 cores |
+
+One other tenant used about 1.2 of the host's 2 cores through the head's whole migration (22:53–23:33
+UTC). No migration code changed between `c6db2865fb` (1,327 s, 0.37 cores) and the head; every legacy
+phase is slower by about the same factor (episodic sub-entities 251 → 443 s). This is not a code
+regression; it was not re-measured.
+
+### Cron window (15 min steady)
+
+| Metric                                        | Base rerun           | Head                 |
+| --------------------------------------------- | -------------------- | -------------------- |
+| All statements                                | 252, 1,206 ms        | 252, 1,561 ms        |
+| `workflow_execution` root query (3 calls)     | 221.1 ms (max 96.8)  | 0.2 ms               |
+| `script_run` pin clearing (3 calls, 300 rows) | 127.6 ms (42.5 each) | 113.0 ms (37.7 each) |
+| `sandbox_script` content-hash read (3 calls)  | 32.2 ms              | 19.8 ms              |
+
+The root query stays fixed. Pin clearing cleared 100 rows per call on both sides and costs the same.
+
+### Fairness (four-user probe)
+
+| Metric                                        | Base rerun              | Head                   |
+| --------------------------------------------- | ----------------------- | ---------------------- |
+| Longest background sandbox admission wait     | 548.4 s (fold)          | 64.6 s (after-hook)    |
+| Background admission wait p50 / p95           | 0.06 / 4.8 s            | 0.07 / 47.0 s          |
+| `script-run` claim wait p50 / p95 / max       | 950 / 990 / 1,009 s     | 960 / 1,012 / 1,038 s  |
+| `script-run` jobs claimed in the probe        | 426                     | 442                    |
+| Background fold claim wait p95 / max          | 354 / 548 s             | 149 / 204 s            |
+| After-hook runs queued at probe end / at stop | 262 / 226               | 245 / 209              |
+| Interactive `reserveRun` p50 / p95 / max      | 636 / 2,671 / 10,306 ms | 627 / 2,830 / 9,409 ms |
+
+The fairness floor bounds background waits at about 65 s on head; after-hook claim waits are the same on
+both sides, and head ends with a smaller backlog. Interactive admission p95 is +6%.
+
+### Memory
+
+| Metric                                 |    Base rerun |          Head |
+| -------------------------------------- | ------------: | ------------: |
+| App container peak (cgroup, at stop)   |       869 MiB |       804 MiB |
+| App peak since start, during the drain |       987 MiB |       970 MiB |
+| Sandbox RSS max, drain / four users    | 148 / 123 MiB | 153 / 126 MiB |
+| Database peak during migration         |     1,536 MiB |     1,536 MiB |
+
+### Other measurements
+
+Library-check (118 reads): head p50 −4.4%, p95 −0.8% against the base rerun. Page load, 11 reads in
+parallel (one sample): 2,902 ms base rerun, 3,077 ms head. Sanity, library-check, owner, median-user (rank
+20 of 40) and four-user probes passed on both sides; the four comic-book reads answer
+`source-unavailable` on both, as before.
+
+### Conditions
+
+| Window      | Base rerun | Head |
+| ----------- | ---------: | ---: |
+| Migration   |       0.45 | 1.17 |
+| Drain       |       0.39 | 0.54 |
+| Steady      |       0.38 | 0.38 |
+| Library     |       0.40 | 0.38 |
+| Owner       |       0.37 | 0.38 |
+| Median user |       0.39 | 0.49 |
+| Four users  |       0.36 | 0.34 |
+
+Other tenants' CPU in cores on the 2-core host. Images were built locally for linux/amd64 from
+`git archive` of each commit with the builder cache pruned after each step; the base images were the
+3 Dec builds. The demo app and its database were stopped at 23:01 UTC and stay stopped until the final
+host run.
+
+### Failures
+
+- **One `ScriptExecutionWorkflow` failed in the head's drain, from the midnight cron.** The infrequent
+  cron tier defaults to `0 0 * * *`; at 00:00 UTC the `media-monitoring` sweep refreshed monitored media.
+  Each entity population failed on the blocked egress, the population job retried 100 times, and the sweep
+  workflow failed. It added 100 `entity-population` claims, 5,050 failed `awaitEntityPopulation` polls and
+  10 `ERROR` log lines. The population code is unchanged since `c6db2865fb`; no base run crossed midnight.
+- **No other failures.** No failed interactive folds, refusals, statement timeouts or failed job warnings
+  on either side; the 2 known blocked-egress `provider-asset-sync` failures at stop, as before.
+- **Base rerun, first attempt stopped by the guard:** free disk fell to 6,095 MB during its migration, under
+  the guard's 6 GB line, with the head images and uncompressed head traces still on the host. They were
+  removed (copies kept on the laptop), and the base side restarted from the restore at 02:52 UTC.
+- **Laptop Colima stopped on its own** at about 22:28 UTC (03:58 IST) before the builds; it was started
+  again with `colima start` only.
