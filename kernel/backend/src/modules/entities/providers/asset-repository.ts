@@ -9,16 +9,21 @@ import {
 	entityProviderAssetSync as sync,
 } from "#schema/tables/provider-assets";
 
-const declarations = sql`
-	join sandbox_provider provider on provider.id = entity.provider_id
-	join plugin owner on owner.id = provider.plugin_id
-		and owner.id = entity.entity_schema_plugin_id and owner.status = 'active'
+/**
+ * Whether the entity's provider declares asset inputs for its schema in the active revision of the
+ * plugin that owns both. The declared provider and schema pairs are read once, apart from the
+ * entities, so no join order visits an entity once per script of its provider.
+ */
+const declared = sql`(entity.provider_id, entity.entity_schema_plugin_id, entity.entity_schema_slug) in (
+	select provider.id, owner.id, inputs.slug
+	from sandbox_provider provider
+	join plugin owner on owner.id = provider.plugin_id and owner.status = 'active'
 	join definition_provider_operation operation on operation.plugin_revision_id = owner.active_revision_id
 		and operation.provider_slug = provider.slug and operation.operation = 'assets'
 	join sandbox_script script on script.plugin_revision_id = operation.plugin_revision_id
 		and script.slug = operation.script_slug and script.provider_id = provider.id
-		and (script.metadata -> 'assetInputs') ? entity.entity_schema_slug
-`;
+	cross join jsonb_object_keys(script.metadata -> 'assetInputs') as inputs(slug)
+)`;
 
 export class ProviderAssetRepository extends Context.Service<ProviderAssetRepository>()(
 	"@ryot-app/kernel-backend/modules/entities/providers/asset-repository/ProviderAssetRepository",
@@ -29,8 +34,8 @@ export class ProviderAssetRepository extends Context.Service<ProviderAssetReposi
 				session.run((db) =>
 					db.execute<{ id: string }>(
 						sql`
-						select entity.id from entity ${declarations}
-						where entity.id = any(${sql.param(entityIds)}::text[])
+						select entity.id from entity
+						where ${declared} and entity.id = any(${sql.param(entityIds)}::text[])
 					`,
 						"objects",
 					),
@@ -42,8 +47,8 @@ export class ProviderAssetRepository extends Context.Service<ProviderAssetReposi
 						.execute(
 							sql`
 					insert into entity_provider_asset_sync (entity_id)
-					select entity.id from entity ${declarations}
-					where entity.populated_at is not null and entity.external_id is not null
+					select entity.id from entity
+					where ${declared} and entity.populated_at is not null and entity.external_id is not null
 						and entity.id = any(${sql.param(entityIds)}::text[])
 					on conflict do nothing
 				`,
@@ -57,8 +62,8 @@ export class ProviderAssetRepository extends Context.Service<ProviderAssetReposi
 						sql`
 						select entity.id, entity.user_id as "userId"
 						from entity_provider_asset_sync sync
-						join entity on entity.id = sync.entity_id ${declarations}
-						where sync.request_id is null
+						join entity on entity.id = sync.entity_id
+						where sync.request_id is null and ${declared}
 						order by sync.entity_id limit ${limit} for update of entity skip locked
 					`,
 						"objects",
