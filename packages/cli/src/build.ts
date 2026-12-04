@@ -20,7 +20,10 @@ import {
 	writePluginArchive,
 } from "@ryot-app/plugin-archive";
 import type { PluginBackendCompilerDiagnostic } from "@ryot-app/plugin-backend-compiler/diagnostics";
-import { derivePluginSandboxScripts } from "@ryot-app/plugin-backend-compiler/plugin-manifest";
+import {
+	compiledPluginModules,
+	derivePluginSandboxScripts,
+} from "@ryot-app/plugin-backend-compiler/plugin-manifest";
 import { compileClientPluginModule } from "@ryot-app/plugin-client-compiler";
 import {
 	clientDeclarationHash,
@@ -280,11 +283,7 @@ const deriveManifestScripts = Effect.fn("deriveManifestScripts")(function* (
 	);
 	return {
 		scripts: derived.map(({ script }) => script),
-		compiledScripts: derived.map(({ script, compiled }) => ({
-			entry: script.entry,
-			format: compiled.format,
-			javascript: compiled.javascript,
-		})),
+		compiledScripts: compiledPluginModules(derived),
 	};
 });
 

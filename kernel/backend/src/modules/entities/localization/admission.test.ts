@@ -18,6 +18,7 @@ import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
+	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxWorkflowPinning } from "#modules/scripts/executions/workflow";
@@ -54,19 +55,16 @@ const harness = Effect.fnUntraced(function* (
 		translationInputs: { record: [] },
 		providerOperations: ["details", "search", "translate"] as const,
 	};
+	const manifest = {
+		...original.manifest,
+		scripts: original.manifest.scripts.map((script) =>
+			script.kind === "provider" ? Object.assign({}, script, translated) : script,
+		),
+	};
 	const installed = yield* installRevisionPackage({
 		...original,
-		scripts: original.scripts.map((script) =>
-			script.metadata.kind === "provider"
-				? { ...script, metadata: { ...script.metadata, ...translated } }
-				: script,
-		),
-		manifest: {
-			...original.manifest,
-			scripts: original.manifest.scripts.map((script) =>
-				script.kind === "provider" ? Object.assign({}, script, translated) : script,
-			),
-		},
+		manifest,
+		scripts: revisionScripts(manifest, "one"),
 	});
 	const userId = UserId.make("owner");
 	const account = yield* requests.account(userId);

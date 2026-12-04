@@ -631,7 +631,7 @@ describe("plugin repository revisions", () => {
 							contentHash: first.contentHash,
 							packageId: first.manifest.metadata.packageId,
 						}))?.scripts.map(({ contentHash }) => contentHash),
-					).toContain("fixture-provider-v1");
+					).toContain("fixture-provider.search-v1");
 					yield* installRevisionPackage(
 						revisionPackage("fixture", "v2", "fixture-entity", first.manifest.metadata.packageId),
 					);
@@ -690,7 +690,7 @@ describe("plugin repository revisions", () => {
 								.from(tables.sandboxScript)
 								.where(eq(tables.sandboxScript.pluginRevisionId, first.revisionId)),
 						)).length,
-					).toBe(4);
+					).toBe(5);
 				}),
 			testTimeout,
 		);
@@ -771,7 +771,7 @@ describe("plugin repository revisions", () => {
 					yield* repository.deactivate(installed.pluginId);
 					expect(yield* repository.listActiveSystemPlugins()).toEqual([]);
 					expect(yield* session.run((db) => db.select().from(tables.sandboxScript))).toHaveLength(
-						4,
+						5,
 					);
 				}),
 			testTimeout,
@@ -824,7 +824,7 @@ describe("plugin repository revisions", () => {
 								.from(tables.sandboxScript)
 								.where(eq(tables.sandboxScript.pluginRevisionId, first.revisionId)),
 						)).length,
-					).toBe(4);
+					).toBe(5);
 					expect(yield* repository.listPersistedLivenessContentHashes(cleanupNow)).toContain(
 						"fixture.task-v1",
 					);

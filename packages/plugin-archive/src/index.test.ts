@@ -586,6 +586,81 @@ describe("plugin archive", () => {
 		testTimeout,
 	);
 
+	it.live(
+		"stores one module per provider operation and rejects any other provider module set",
+		() =>
+			Effect.gen(function* () {
+				const providerEntry = "backend/providers/fixture/provider.sandbox.ts";
+				const providerPackage: PluginArchivePackage = {
+					...scriptFixture,
+					compiledScripts: [
+						compiledScriptFixture,
+						{
+							...compiledScriptFixture,
+							operation: "search",
+							entry: providerEntry,
+							javascript: "search();\n",
+						},
+						{
+							...compiledScriptFixture,
+							entry: providerEntry,
+							operation: "details",
+							javascript: "details();\n",
+						},
+					],
+					manifest: {
+						...scriptManifest,
+						entitySchemas: [
+							{
+								icon: "box",
+								slug: "fixture",
+								eventSchemas: [],
+								name: { key: "test.fixture" },
+								propertiesSchema: { fields: {} },
+							},
+						],
+						providers: [
+							{
+								slug: "fixture.provider",
+								name: { key: "test.fixture" },
+								rootEntitySchemaSlug: "fixture",
+								information: { source: "fixture" },
+							},
+						],
+						scripts: [
+							...scriptManifest.scripts,
+							...scriptManifest.scripts.map((script) =>
+								Object.assign({}, script, {
+									kind: "provider",
+									entry: providerEntry,
+									slug: "fixture.provider",
+									name: "fixture.provider",
+									providerOperations: ["details", "search"],
+								}),
+							),
+						],
+					},
+				};
+				const read = yield* readPluginArchive(writePluginArchive(providerPackage));
+				expect(read.compiledScripts.map(({ entry, operation }) => [entry, operation])).toEqual([
+					[scriptEntry, undefined],
+					[providerEntry, "details"],
+					[providerEntry, "search"],
+				]);
+				for (const compiledScripts of [
+					providerPackage.compiledScripts.slice(0, 2),
+					[compiledScriptFixture, { ...compiledScriptFixture, entry: providerEntry }],
+					[
+						...providerPackage.compiledScripts,
+						{ ...compiledScriptFixture, entry: providerEntry, operation: "assets" as const },
+					],
+				]) {
+					expectWriteReason({ ...providerPackage, compiledScripts }, "compiled-script-invalid");
+				}
+			}),
+		testTimeout,
+	);
+
 	it("rejects non-canonical entries, invalid UTF-8 JavaScript, and invalid formats", () => {
 		expectWriteReason(
 			{

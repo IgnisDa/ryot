@@ -16,6 +16,7 @@ export type {
 	SandboxEsmAlias,
 	SandboxEsmBuildResult,
 	SandboxEsmBuildOptions,
+	SandboxEsmPackageEntry,
 	SandboxEsmPackageModule,
 	SandboxEsmStagedBuildOptions,
 	SandboxEsmPackageBuildOptions,

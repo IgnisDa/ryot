@@ -18,7 +18,9 @@ fn read_archive_entry(archive: &mut zip::ZipArchive<std::fs::File>, path: &str) 
     source
 }
 
-fn compiled_fixture_script(slug: &str) -> (String, Value) {
+/// The compiled module of a fixture script, or of one operation of a fixture provider, with the
+/// metadata the kernel persists for it.
+fn compiled_fixture_script(slug: &str, operation: Option<&str>) -> (String, Value) {
     let archive_path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../plugins/fixture/dist/example/fixture.zip");
     let file = std::fs::File::open(&archive_path)
@@ -41,7 +43,9 @@ fn compiled_fixture_script(slug: &str) -> (String, Value) {
         .and_then(|scripts| {
             scripts
                 .iter()
-                .find(|script| script["entry"] == entry)
+                .find(|script| {
+                    script["entry"] == entry && script["operation"].as_str() == operation
+                })
                 .and_then(|script| script["hash"].as_str())
         })
         .unwrap_or_else(|| panic!("plugin archive has no compiled entry {entry}"));
@@ -66,6 +70,9 @@ fn compiled_fixture_script(slug: &str) -> (String, Value) {
         if let Some(value) = script.get(field) {
             metadata.insert(field.to_owned(), value.clone());
         }
+    }
+    if let Some(operation) = operation {
+        metadata.insert("providerOperations".to_owned(), json!([operation]));
     }
     (source, Value::Object(metadata))
 }
@@ -124,7 +131,7 @@ fn large_limits() -> Limits {
 
 #[test]
 fn definitions_preserve_validation_manifests_and_failure_phases() {
-    let (source, metadata) = compiled_fixture_script("move.pokeapi");
+    let (source, metadata) = compiled_fixture_script("move.pokeapi", Some("details"));
     let mut sidecar = support::spawn(Tier::Core, &[]);
     sidecar.send(&support::run_frame(
         "definition-success",
@@ -242,7 +249,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
 fn definition_envelopes_use_done_limit_while_values_keep_the_four_mib_limit() {
     const RESULT_VALUE_BYTES: usize = 4 * 1024 * 1024;
 
-    let (source, metadata) = compiled_fixture_script("move.pokeapi");
+    let (source, metadata) = compiled_fixture_script("move.pokeapi", Some("details"));
     let mut expected_value = json!({
         "name": "Oversize",
         "properties": {
@@ -314,7 +321,7 @@ fn definition_envelopes_use_done_limit_while_values_keep_the_four_mib_limit() {
 
 #[test]
 fn workflow_guard_and_dependency_wrapper_preserve_determinism() {
-    let (compiled, metadata) = compiled_fixture_script("workflow.greet");
+    let (compiled, metadata) = compiled_fixture_script("workflow.greet", None);
     let mut source = String::from(
         r#"
 import { configureApprovedDependencyRuntime as runnerConfigureDependencyRuntime, withApprovedDependencyRuntime as runnerDependencyRuntime } from "@ryot-app/plugin-backend-sdk/dependency-runtime";

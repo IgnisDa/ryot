@@ -1,4 +1,5 @@
 import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { SandboxScriptKind } from "@ryot-app/contract/modules/scripts/schemas";
 import { Schema } from "effect";
 
@@ -18,12 +19,22 @@ export type PluginSandboxAuthority = Schema.Schema.Type<typeof PluginSandboxAuth
 export const pluginSandboxAuthority = (manifest: PluginManifest): PluginSandboxAuthority => ({
 	configSchema: manifest.configSchema,
 	packageId: manifest.metadata.packageId,
-	scriptKinds: Object.fromEntries(manifest.scripts.map(({ kind, slug }) => [slug, kind])),
 	workflowScripts: Object.fromEntries(
 		manifest.workflows.map(({ slug, scriptSlug }) => [slug, scriptSlug]),
 	),
 	userBootstrapScriptSlugs: manifest.userBootstrap.flatMap((entry) =>
 		"scriptSlug" in entry ? [entry.scriptSlug] : [],
+	),
+	scriptKinds: Object.fromEntries(
+		manifest.scripts.flatMap(
+			(script): ReadonlyArray<readonly [string, typeof SandboxScriptKind.Type]> =>
+				script.kind === "provider"
+					? script.providerOperations.map((operation) => [
+							providerOperationScriptSlug(script.slug, operation),
+							script.kind,
+						])
+					: [[script.slug, script.kind]],
+		),
 	),
 	schemaScope: {
 		signalSchemaSlugs: manifest.signalSchemas.map(({ slug }) => slug),

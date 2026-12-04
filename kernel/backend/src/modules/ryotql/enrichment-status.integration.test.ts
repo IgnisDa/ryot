@@ -25,6 +25,7 @@ import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
+	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { entityEnrichmentRequest } from "#schema/tables/enrichment";
@@ -106,40 +107,37 @@ const catalogLayer = Layer.unwrap(
 		const [providerDefinition] = base.manifest.providers;
 		const [recordSchema] = base.manifest.entitySchemas;
 		assert(providerDefinition && recordSchema);
+		const manifest = {
+			...base.manifest,
+			scripts: base.manifest.scripts.map((script) =>
+				script.kind === "provider" ? { ...script, ...enriched } : script,
+			),
+			providers: [
+				{
+					...providerDefinition,
+					information: { ...providerDefinition.information, canonicalLanguage: "en" },
+				},
+			],
+			entitySchemas: [
+				recordSchema,
+				{ ...recordSchema, slug: "part", name: { key: "test.part" } },
+				{ ...recordSchema, slug: "note", name: { key: "test.note" } },
+			],
+			relationshipSchemas: [
+				...base.manifest.relationshipSchemas,
+				{
+					slug: "record-to-part",
+					name: { key: "test.parts" },
+					targetEntitySchemaSlug: "part",
+					propertiesSchema: { fields: {} },
+					sourceEntitySchemaSlug: "record",
+				},
+			],
+		};
 		const installed = yield* installRevisionPackage({
 			...base,
-			scripts: base.scripts.map((script) =>
-				script.metadata.kind === "provider"
-					? { ...script, metadata: { ...script.metadata, ...enriched } }
-					: script,
-			),
-			manifest: {
-				...base.manifest,
-				scripts: base.manifest.scripts.map((script) =>
-					script.kind === "provider" ? { ...script, ...enriched } : script,
-				),
-				providers: [
-					{
-						...providerDefinition,
-						information: { ...providerDefinition.information, canonicalLanguage: "en" },
-					},
-				],
-				entitySchemas: [
-					recordSchema,
-					{ ...recordSchema, slug: "part", name: { key: "test.part" } },
-					{ ...recordSchema, slug: "note", name: { key: "test.note" } },
-				],
-				relationshipSchemas: [
-					...base.manifest.relationshipSchemas,
-					{
-						slug: "record-to-part",
-						name: { key: "test.parts" },
-						targetEntitySchemaSlug: "part",
-						propertiesSchema: { fields: {} },
-						sourceEntitySchemaSlug: "record",
-					},
-				],
-			},
+			manifest,
+			scripts: revisionScripts(manifest, "one"),
 		});
 		const provider = yield* (yield* PluginRuntimeResolver).findProviderAvailableToUserByReference(
 			owner,

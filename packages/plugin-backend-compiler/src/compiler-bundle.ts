@@ -7,6 +7,7 @@ import { buildSandboxEsm, buildSandboxEsmPackage } from "@ryot-app/vite-compiler
 import type {
 	CompilerWorkspaceOptions,
 	SandboxEsmBuildResult,
+	SandboxEsmPackageEntry,
 	ViteCompilerError,
 	ViteDiagnostic,
 } from "@ryot-app/vite-compiler";
@@ -110,7 +111,7 @@ export const bundleUserScript = (
 
 export const bundleSandboxPackage = (
 	files: SandboxTypeScriptSources["files"],
-	entries: ReadonlyArray<string>,
+	entries: ReadonlyArray<SandboxEsmPackageEntry>,
 	sdkEntries: Readonly<Record<string, string>>,
 	concurrency: number,
 	workspaceOptions: CompilerWorkspaceOptions = {},

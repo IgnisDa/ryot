@@ -44,7 +44,7 @@ import * as schema from "#schema/tables/combined";
 import { redactPluginConfig } from "../configuration/redaction";
 import { PluginConfigRevisions } from "../configuration/revisions";
 import { pluginPointerFields, storedScriptFields } from "./persisted-projections";
-import { normalizePluginSource, verifyPluginClientArtifact } from "./pipeline";
+import { normalizePluginSource, storedPluginScripts, verifyPluginClientArtifact } from "./pipeline";
 import type {
 	NormalizedPlugin,
 	NormalizedPluginScript,
@@ -136,15 +136,16 @@ const toLoadedRevision = Effect.fn(function* (
 	const compiledHashes: Record<string, string> = {};
 	const descriptors: Array<PluginScriptDescriptor> = [];
 	for (const script of manifest.scripts) {
-		const contentHash = storedHashes.get(script.slug);
-		if (!contentHash) {
-			return yield* new DbError({
-				message: `Plugin ${row.packageId} is missing compiled script ${script.slug}`,
-			});
+		for (const { slug, metadata } of storedPluginScripts(script)) {
+			const contentHash = storedHashes.get(slug);
+			if (!contentHash) {
+				return yield* new DbError({
+					message: `Plugin ${row.packageId} is missing compiled script ${slug}`,
+				});
+			}
+			compiledHashes[slug] = contentHash;
+			descriptors.push({ slug, metadata, contentHash, name: script.name, entry: script.entry });
 		}
-		const { entry, ...metadata } = script;
-		compiledHashes[script.slug] = contentHash;
-		descriptors.push({ entry, metadata, contentHash, slug: script.slug, name: script.name });
 	}
 	return {
 		manifest,
@@ -850,29 +851,38 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						.where(eq(schema.sandboxScript.pluginRevisionId, revision.id)),
 				);
 				const scriptsBySlug = new Map(scriptRows.map((script) => [script.slug, script]));
+				const storedScripts = manifest.scripts.flatMap((script) =>
+					storedPluginScripts(script).map(({ slug, operation }) => ({
+						slug,
+						operation,
+						entry: script.entry,
+					})),
+				);
 				if (
 					scriptsBySlug.size !== scriptRows.length ||
-					scriptRows.length !== manifest.scripts.length
+					scriptRows.length !== storedScripts.length
 				) {
 					return yield* new DbError({
 						message: `Plugin ${pluginId} has incomplete retained compiled scripts`,
 					});
 				}
-				const compiledScripts = yield* Effect.forEach(manifest.scripts, (script) => {
-					const retained = scriptsBySlug.get(script.slug);
-					if (!retained) {
-						return Effect.fail(
-							new DbError({
-								message: `Plugin ${pluginId} is missing compiled script ${script.slug}`,
-							}),
-						);
-					}
-					return Effect.succeed({
-						entry: script.entry,
-						format: retained.format,
-						javascript: retained.javascript,
-					});
-				});
+				const compiledScripts = yield* Effect.forEach(
+					storedScripts,
+					({ slug, entry, operation }) => {
+						const retained = scriptsBySlug.get(slug);
+						if (!retained) {
+							return Effect.fail(
+								new DbError({ message: `Plugin ${pluginId} is missing compiled script ${slug}` }),
+							);
+						}
+						return Effect.succeed({
+							entry,
+							format: retained.format,
+							javascript: retained.javascript,
+							...(operation ? { operation } : {}),
+						});
+					},
+				);
 
 				const catalogs = yield* listRevisionCatalogs(revision.id);
 				const normalizeRetainedArtifacts = (compiledClient?: PluginClientArtifact) =>

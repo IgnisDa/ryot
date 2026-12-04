@@ -17,6 +17,7 @@ import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
+	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -34,20 +35,13 @@ const fixturePackage = () => {
 		assetInputs: { "artwork-entity": [] },
 		providerOperations: ["details", "search", "assets"] as const,
 	};
-	return {
-		...source,
-		scripts: source.scripts.map((script) =>
-			script.metadata.kind === "provider"
-				? { ...script, metadata: { ...script.metadata, ...assets } }
-				: script,
+	const manifest = {
+		...source.manifest,
+		scripts: source.manifest.scripts.map((script) =>
+			script.kind === "provider" ? Object.assign({}, script, assets) : script,
 		),
-		manifest: {
-			...source.manifest,
-			scripts: source.manifest.scripts.map((script) =>
-				script.kind === "provider" ? Object.assign({}, script, assets) : script,
-			),
-		},
 	};
+	return { ...source, manifest, scripts: revisionScripts(manifest, "v1") };
 };
 
 const fixtureArtwork = (sourceId: string, language: string): ProviderAsset => ({

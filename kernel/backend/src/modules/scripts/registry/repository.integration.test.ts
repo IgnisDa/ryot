@@ -145,7 +145,7 @@ const createWorld = Effect.fn(function* (scope: Scope) {
 		revisionId,
 		installationId,
 		activationId: plugin.activationId,
-		scripts: { task: scriptId(`${slug}.task`), details: scriptId(`${slug}-provider`) },
+		scripts: { task: scriptId(`${slug}.task`), details: scriptId(`${slug}-provider.details`) },
 	} satisfies World;
 });
 
@@ -329,12 +329,12 @@ const mutations = {
 	incompatible: (world: World) => setInstallation(world, { health: "incompatible" }),
 	initialized: (world: World) => setInstallation(world, { ...initializing, isInitialized: true }),
 	needsConfiguration: (world: World) => setInstallation(world, { health: "needs-configuration" }),
-	scriptDeleted: (world: World) =>
-		Effect.andThen(supersede(world), deleteScripts(world, ["-provider"])),
 	userDeleted: (world: World) =>
 		run((db) => db.delete(schema.user).where(eq(schema.user.id, world.userId))),
 	inactive: (world: World) =>
 		Effect.flatMap(PluginRepository, (plugins) => plugins.deactivate(world.pluginId)),
+	scriptDeleted: (world: World) =>
+		Effect.andThen(supersede(world), deleteScripts(world, ["-provider.details"])),
 	pluginDeleted: (world: World) =>
 		run((db) => db.delete(schema.plugin).where(eq(schema.plugin.id, world.pluginId))),
 	siblingsDeleted: (world: World) =>
@@ -812,7 +812,7 @@ describe("single-statement script pin resolution", () => {
 					const subject = userSubject(world.userId);
 					const pin = yield* repository.getScriptPin(world.scripts.task, undefined, subject);
 					assert(pin?.pluginRevision);
-					expect(Object.keys(yield* revisionHashes(world.revisionId))).toHaveLength(4);
+					expect(Object.keys(yield* revisionHashes(world.revisionId))).toHaveLength(5);
 					expect(pin.pluginRevision.scriptsDigest).toBe(
 						scriptsDigestOf(yield* revisionHashes(world.revisionId)),
 					);
@@ -828,10 +828,11 @@ describe("single-statement script pin resolution", () => {
 					expect(shrunk?.pluginRevision?.scriptsDigest).toBe(
 						scriptsDigestOf({
 							[`${world.slug}.task`]: `${world.slug}.task-v1`,
-							[`${world.slug}-provider`]: `${world.slug}-provider-v1`,
+							[`${world.slug}-provider.search`]: `${world.slug}-provider.search-v1`,
+							[`${world.slug}-provider.details`]: `${world.slug}-provider.details-v1`,
 						}),
 					);
-					yield* deleteScripts(world, ["-provider"]);
+					yield* deleteScripts(world, ["-provider.details"]);
 					expect(
 						yield* repository.getScriptPin(world.scripts.details, pin.pluginRevision, subject),
 					).toBeNull();

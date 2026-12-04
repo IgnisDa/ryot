@@ -1,6 +1,9 @@
 import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
+import {
+	PluginProviderOperation,
+	providerOperationScriptSlug,
+} from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import {
 	EntitySchemaSlug,
@@ -197,7 +200,7 @@ const resolveTestProviders = <Key extends string>(
 		Effect.map((storedScripts) =>
 			Record.map(declarations, ({ provider: { slug: providerSlug } }) => {
 				const providerScriptId = requirePresent(
-					installed.scriptIds[providerSlug],
+					installed.scriptIds[providerOperationScriptSlug(providerSlug, "details")],
 					`Provider '${providerSlug}' script was not installed`,
 				);
 				const providerId = requirePresent(

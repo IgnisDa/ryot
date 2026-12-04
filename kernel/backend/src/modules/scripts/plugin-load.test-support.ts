@@ -20,7 +20,9 @@ import { makeAppConfigLayer } from "#testing/effect";
 
 type SnapshotTier = typeof SidecarTier.Type;
 type SidecarHostCall = Extract<SidecarOutboundFrame, { readonly type: "hostCall" }>;
-type PluginScriptOutput = Effect.Success<ReturnType<typeof loadPluginSandboxScripts>>[number];
+type PluginScriptOutput = Effect.Success<
+	ReturnType<typeof loadPluginSandboxScripts>
+>[number]["modules"][number];
 
 class PluginLoadVerificationSlots extends Context.Service<
 	PluginLoadVerificationSlots,
@@ -257,7 +259,9 @@ const verifyTier = (tier: SnapshotTier, outputs: ReadonlyArray<PluginScriptOutpu
 export const verifyPluginSandboxScriptsLoad = (packageRoot: string) =>
 	Effect.scoped(
 		Effect.gen(function* () {
-			const outputs = yield* loadPluginSandboxScripts(packageRoot);
+			const outputs = (yield* loadPluginSandboxScripts(packageRoot)).flatMap(
+				({ modules }) => modules,
+			);
 			const grouped = new Map<SnapshotTier, Array<(typeof outputs)[number]>>();
 			for (const output of outputs) {
 				const selectedTier = selectSnapshotTier(output.compiled.manifest.runtimeImports);

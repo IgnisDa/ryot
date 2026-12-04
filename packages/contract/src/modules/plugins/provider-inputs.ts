@@ -14,6 +14,11 @@ export const PluginProviderOperation = Schema.Literals([
 
 export type PluginProviderOperation = Schema.Schema.Type<typeof PluginProviderOperation>;
 
+export const providerOperationScriptSlug = (
+	providerSlug: string,
+	operation: PluginProviderOperation,
+) => `${providerSlug}.${operation}`;
+
 /** What the kernel sends a provider script: the operation to run and that operation's input. */
 export const ProviderOperationInvocation = Schema.Struct({
 	input: JsonValue,

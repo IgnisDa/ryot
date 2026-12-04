@@ -1,3 +1,4 @@
+import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import {
 	type DefinitionSetChange,
 	DefinitionSetPlugin,
@@ -68,7 +69,12 @@ const CheckPluginSourceRequest = Schema.TaggedStruct("CheckPluginSource", {
 	compiledClient: Schema.optional(PluginClientArtifactFromBase64),
 	compiledScripts: Schema.optional(
 		Schema.Array(
-			Schema.Struct({ entry: Schema.String, format: Schema.Finite, javascript: Schema.String }),
+			Schema.Struct({
+				entry: Schema.String,
+				format: Schema.Finite,
+				javascript: Schema.String,
+				operation: Schema.optionalKey(PluginProviderOperation),
+			}),
 		),
 	),
 });

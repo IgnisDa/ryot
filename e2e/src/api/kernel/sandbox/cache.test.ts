@@ -1,3 +1,4 @@
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { SandboxScriptId } from "@ryot-app/contract/schema/brands";
 import { randomUuid } from "@ryot-app/testing/random";
 import { Effect } from "effect";
@@ -209,10 +210,15 @@ describe("sandbox cache functions", () => {
 			const cachedValue = `private-${yield* randomUuid}`;
 			const providerA = yield* installCacheProviderScoped(clientA, key, cachedValue);
 			const providerB = yield* installCacheProviderScoped(clientB, key, "other-provider-value");
-			const scriptId = providerA.scriptIds[providerA.manifest.providers[0]?.slug ?? ""];
-			const otherProviderScriptId =
-				providerB.scriptIds[providerB.manifest.providers[0]?.slug ?? ""];
+			const operationScriptId = (provider: typeof providerA, operation: "search" | "details") =>
+				provider.scriptIds[
+					providerOperationScriptSlug(provider.manifest.providers[0]?.slug ?? "", operation)
+				];
+			const scriptId = operationScriptId(providerA, "details");
+			const searchScriptId = operationScriptId(providerA, "search");
+			const otherProviderScriptId = operationScriptId(providerB, "search");
 			assertPresent(scriptId, "Expected provider cache script ID");
+			assertPresent(searchScriptId, "Expected provider cache search script ID");
 			assertPresent(otherProviderScriptId, "Expected other provider cache script ID");
 			const { jobId: writeJobId } = yield* enqueueSandboxScript(userIdA, {
 				scriptId,
@@ -221,13 +227,13 @@ describe("sandbox cache functions", () => {
 			});
 			requireCompletedSandboxValue(yield* pollSandboxResult(userIdA, writeJobId));
 
-			const sharedItems = yield* readProviderCache(userIdA, scriptId);
+			const sharedItems = yield* readProviderCache(userIdA, searchScriptId);
 			const sharedItem = requireObjectRecord(sharedItems[0], "Expected provider cache item");
 			expect(sharedItem.title).toBe(cachedValue);
 			expect(yield* readProviderCache(userIdB, otherProviderScriptId)).toEqual([]);
 
 			for (const [userId, foreignScriptId] of [
-				[userIdB, scriptId],
+				[userIdB, searchScriptId],
 				[userIdA, otherProviderScriptId],
 			] as const) {
 				const failure = yield* Effect.flip(

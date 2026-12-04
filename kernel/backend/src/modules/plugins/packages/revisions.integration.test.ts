@@ -30,6 +30,7 @@ import { makeAppConfigLayer } from "#testing/effect";
 import { PluginConfigRevisions } from "../configuration/revisions";
 import { PluginInstallationRepository } from "../installations/repository";
 import { PluginRepository } from "./repository";
+import { revisionScripts } from "./revision.test-support";
 import type { NormalizedPlugin } from "./types";
 
 const timestamp = new Date("2026-09-15T00:00:00Z");
@@ -137,16 +138,8 @@ describe("immutable revisions in PostgreSQL (isolated schema)", () => {
 								const packageAt = (version: string): NormalizedPlugin =>
 									withCatalogs({
 										contentHash: version,
+										scripts: revisionScripts(manifest, version, () => version),
 										manifest: { ...manifest, metadata: { ...manifest.metadata, version } },
-										scripts: manifest.scripts.map(({ entry, ...metadata }) => ({
-											entry,
-											metadata,
-											compiledFormat: 1,
-											slug: metadata.slug,
-											name: metadata.name,
-											contentHash: version,
-											compiledCode: version,
-										})),
 									});
 								const pluginId = yield* session.transaction(
 									plugins.persist(packageAt("v1"), { scope: "user", ownerId: "owner" }),

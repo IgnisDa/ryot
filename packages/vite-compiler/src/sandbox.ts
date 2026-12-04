@@ -2,7 +2,7 @@ import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { decodeExecutableText } from "@ryot-app/ts-utils/executable-text";
 import type { TypeScriptProjectConfiguration } from "@ryot-app/typescript-compiler";
 import { Effect, FileSystem, Path } from "effect";
-import type { InlineConfig } from "vite";
+import type { InlineConfig, Plugin } from "vite";
 
 import type { ViteDiagnostic } from "./error";
 import { auditSandboxEsmOutput, invalidSandboxOutput } from "./sandbox-audit";
@@ -37,10 +37,16 @@ export interface SandboxEsmBuildResult {
 	readonly diagnostics: readonly ViteDiagnostic[];
 }
 
+export interface SandboxEsmPackageEntry {
+	readonly path: string;
+	/** Source this entry's build reads at `path` in place of the staged file. */
+	readonly contents?: string;
+}
+
 export interface SandboxEsmPackageBuildOptions extends SandboxEsmBuildCommonOptions {
 	readonly concurrency?: number;
-	readonly entries: readonly string[];
 	readonly sources: readonly WorkspaceFile[];
+	readonly entries: readonly SandboxEsmPackageEntry[];
 }
 
 interface SandboxEsmBuildCommonOptions {
@@ -96,21 +102,30 @@ const sourceMapPath = (
 	};
 };
 
+const entryContentsPlugin = (entryIds: ReadonlySet<string>, contents: string): Plugin => ({
+	enforce: "pre",
+	name: "ryot:entry-contents",
+	load: (id) => (entryIds.has(id) ? contents : null),
+});
+
 const sandboxConfig = ({
 	entry,
 	aliases,
+	plugins,
 	sourceMap,
 	outputFile,
 	transformSourceMap,
 	approvedExternalSpecifiers,
 }: {
 	entry: string;
+	plugins: Plugin[];
 	outputFile: string;
 	sourceMap: boolean;
 	aliases: readonly SandboxEsmAlias[];
 	approvedExternalSpecifiers: ReadonlySet<string>;
 	transformSourceMap: ReturnType<typeof sourceMapPath>;
 }): InlineConfig => ({
+	plugins,
 	define: { "globalThis.Bun": "undefined" },
 	resolve: {
 		alias: aliases,
@@ -143,6 +158,7 @@ const buildStagedEntry = Effect.fn("buildSandboxEsmEntry")(function* (
 	workspace: CompilerWorkspace,
 	entry: string,
 	options: SandboxEsmBuildCommonOptions,
+	entryContents?: string,
 ) {
 	const path = yield* Path.Path;
 	const fs = yield* FileSystem.FileSystem;
@@ -155,11 +171,30 @@ const buildStagedEntry = Effect.fn("buildSandboxEsmEntry")(function* (
 			invalidSandboxOutput(`Could not resolve compiler workspace: ${String(cause)}`),
 		),
 	);
+	const entryPlugins =
+		entryContents === undefined
+			? []
+			: [
+					entryContentsPlugin(
+						new Set([
+							entry,
+							yield* fs
+								.realPath(entry)
+								.pipe(
+									Effect.mapError((cause) =>
+										invalidSandboxOutput(`Could not resolve sandbox entry: ${String(cause)}`),
+									),
+								),
+						]),
+						entryContents,
+					),
+				];
 	const result = yield* buildWithVite({
 		workspace,
 		typeScriptProject,
 		config: sandboxConfig({
 			entry,
+			plugins: entryPlugins,
 			outputFile: options.outputFile,
 			aliases: options.aliases ?? [],
 			sourceMap: options.sourceMap ?? true,
@@ -234,14 +269,22 @@ export const buildSandboxEsmPackage = Effect.fn("buildSandboxEsmPackage")(functi
 				sources: options.sources,
 			});
 			const stagedEntries = yield* Effect.forEach(options.entries, (entry) =>
-				Effect.fromResult(validateRelativePath(entry)),
+				Effect.fromResult(validateRelativePath(entry.path)).pipe(
+					Effect.map((staged) => ({ path: staged, contents: entry.contents })),
+				),
 			);
 			return yield* Effect.forEach(
 				stagedEntries,
 				(entry) =>
-					buildStagedEntry(workspace, path.resolve(workspace.sourcePath, entry), options).pipe(
+					buildStagedEntry(
+						workspace,
+						path.resolve(workspace.sourcePath, entry.path),
+						options,
+						entry.contents,
+					).pipe(
 						Effect.map(
-							(result) => Object.assign({ entry }, result) satisfies SandboxEsmPackageModule,
+							(result) =>
+								Object.assign({ entry: entry.path }, result) satisfies SandboxEsmPackageModule,
 						),
 					),
 				{ concurrency: options.concurrency ?? 1 },

@@ -1,3 +1,4 @@
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
 import { randomUuid } from "@ryot-app/testing/random";
 import { Effect } from "effect";
@@ -30,7 +31,7 @@ import {
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import type { InstalledTestProvider } from "~/fixtures/kernel/sandbox-provider";
 import { testPluginEntitySchema } from "~/fixtures/kernel/test-plugin";
-import { requireObjectRecord } from "~/support/assertions";
+import { requireObjectRecord, requirePresent } from "~/support/assertions";
 import { afterAll, beforeAll, describe, expect, it, runPromise } from "~/support/effect-test";
 
 const CANONICAL_LANGUAGE = "en";
@@ -91,8 +92,11 @@ describe("entity translation via client-declared interest", () => {
 		Effect.gen(function* () {
 			const { jobId } = yield* enqueueSandboxScript(providerUserId, {
 				lane: "interactive",
-				scriptId: provider.providerScriptId,
 				context: { operation: "resolve", input: { value: "tt-e2e", identifierType: "imdb" } },
+				scriptId: requirePresent(
+					provider.scriptIds[providerOperationScriptSlug(provider.providerSlug, "resolve")],
+					"provider resolve script",
+				),
 			});
 			const value = requireObjectRecord(
 				requireCompletedSandboxValue(

@@ -1,5 +1,6 @@
 import { commonMessageKeyIssues } from "@ryot-app/contract/modules/plugins/common-messages";
 import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { strictStruct } from "@ryot-app/contract/schema/utils";
 import { CompiledCatalog, decodeCompiledCatalog } from "@ryot-app/i18n/catalog";
 import { LocaleTag, SOURCE_LOCALE } from "@ryot-app/i18n/locale";
@@ -76,6 +77,7 @@ export type PluginArchiveCompiledScript = {
 	readonly entry: string;
 	readonly format: number;
 	readonly javascript: string;
+	readonly operation?: PluginProviderOperation;
 };
 
 export type PluginArchivePackage = {
@@ -105,6 +107,7 @@ const PluginArchiveCompiledScriptMetadataEntry = strictStruct({
 	hash: Schema.String,
 	entry: Schema.String,
 	format: Schema.Finite,
+	operation: Schema.optionalKey(PluginProviderOperation),
 });
 
 const PluginArchiveCompiledScriptsMetadata = strictStruct({
@@ -267,38 +270,60 @@ const encodeCompiledScriptText = (text: string) => {
 	}
 };
 
+export const compiledScriptKey = (entry: string, operation: undefined | PluginProviderOperation) =>
+	operation === undefined ? entry : `${entry}#${operation}`;
+
+const expectedCompiledScriptKeys = (manifest: PluginArchivePackage["manifest"]) => {
+	const entries = new Set<string>();
+	const keys = new Set<string>();
+	for (const script of manifest.scripts) {
+		validateCompiledScriptEntry(script.entry);
+		if (entries.has(script.entry)) {
+			throw failure("compiled-script-invalid");
+		}
+		entries.add(script.entry);
+		for (const operation of script.kind === "provider" ? script.providerOperations : [undefined]) {
+			keys.add(compiledScriptKey(script.entry, operation));
+		}
+	}
+	return keys;
+};
+
 const validateCompiledScripts = (
 	manifest: PluginArchivePackage["manifest"],
 	compiledScripts: ReadonlyArray<PluginArchiveCompiledScript>,
 ) => {
-	const expectedEntries = new Set<string>();
-	for (const script of manifest.scripts) {
-		validateCompiledScriptEntry(script.entry);
-		if (expectedEntries.has(script.entry)) {
-			throw failure("compiled-script-invalid");
-		}
-		expectedEntries.add(script.entry);
-	}
-
-	const compiledEntries = new Set<string>();
+	const expectedKeys = expectedCompiledScriptKeys(manifest);
+	const compiledKeys = new Set<string>();
 	const compiledFiles = new Map<string, Uint8Array>();
 	const scripts: Array<typeof PluginArchiveCompiledScriptMetadataEntry.Type> = [];
 	const sortedScripts = compiledScripts
 		.slice()
-		.sort((left, right) => compareCodeUnits(left.entry, right.entry));
-	for (const { entry, format, javascript } of sortedScripts) {
+		.sort((left, right) =>
+			compareCodeUnits(
+				compiledScriptKey(left.entry, left.operation),
+				compiledScriptKey(right.entry, right.operation),
+			),
+		);
+	for (const { entry, format, operation, javascript } of sortedScripts) {
 		validateCompiledScriptEntry(entry);
 		validateCompiledScriptFormat(format);
-		if (!expectedEntries.has(entry) || compiledEntries.has(entry)) {
+		const key = compiledScriptKey(entry, operation);
+		if (!expectedKeys.has(key) || compiledKeys.has(key)) {
 			throw failure("compiled-script-invalid");
 		}
-		compiledEntries.add(entry);
+		compiledKeys.add(key);
 
 		const javascriptBytes = encodeCompiledScriptText(javascript);
 		if (javascriptBytes.byteLength > PLUGIN_ARCHIVE_LIMITS.maxCompiledBackendJavascriptBytes) {
 			throw failure("compiled-script-bytes-exceeded");
 		}
-		const metadata = { entry, format, hash: sha256Hex(javascriptBytes) };
+		const metadata = {
+			entry,
+			format,
+			hash: sha256Hex(javascriptBytes),
+			...(operation === undefined ? {} : { operation }),
+		};
 		const priorBytes = compiledFiles.get(metadata.hash);
 		if (priorBytes !== undefined && !bytesEqual(priorBytes, javascriptBytes)) {
 			throw failure("compiled-script-invalid");
@@ -306,7 +331,7 @@ const validateCompiledScripts = (
 		compiledFiles.set(metadata.hash, javascriptBytes);
 		scripts.push(metadata);
 	}
-	if (compiledEntries.size !== expectedEntries.size) {
+	if (compiledKeys.size !== expectedKeys.size) {
 		throw failure("compiled-script-invalid");
 	}
 	let totalCompiledBytes = 0;
@@ -855,16 +880,9 @@ class PluginArchiveReader {
 		manifest: PluginArchivePackage["manifest"],
 	): ReadonlyArray<PluginArchiveCompiledScript> {
 		const metadataEntry = this.#entries.get(compiledBackendMetadataPath);
-		const expectedEntries = new Set<string>();
-		for (const script of manifest.scripts) {
-			validateCompiledScriptEntry(script.entry);
-			if (expectedEntries.has(script.entry)) {
-				throw failure("compiled-script-invalid");
-			}
-			expectedEntries.add(script.entry);
-		}
+		const expectedKeys = expectedCompiledScriptKeys(manifest);
 
-		if (expectedEntries.size === 0) {
+		if (expectedKeys.size === 0) {
 			if (metadataEntry !== undefined || compiledBackendFiles.size > 0) {
 				throw failure("compiled-script-invalid");
 			}
@@ -884,26 +902,27 @@ class PluginArchiveReader {
 		} catch {
 			throw failure("compiled-script-invalid");
 		}
-		if (metadata.scripts.length !== expectedEntries.size) {
+		if (metadata.scripts.length !== expectedKeys.size) {
 			throw failure("compiled-script-invalid");
 		}
 
-		const compiledEntries = new Set<string>();
+		const compiledKeys = new Set<string>();
 		const expectedFiles = new Set<string>();
-		let previousEntry: string | undefined;
-		const compiledScripts = metadata.scripts.map(({ hash, entry, format }) => {
+		let previousKey: string | undefined;
+		const compiledScripts = metadata.scripts.map(({ hash, entry, format, operation }) => {
 			validateCompiledScriptEntry(entry);
 			validateCompiledScriptFormat(format);
+			const key = compiledScriptKey(entry, operation);
 			if (
-				(previousEntry !== undefined && compareCodeUnits(previousEntry, entry) >= 0) ||
-				!expectedEntries.has(entry) ||
-				compiledEntries.has(entry) ||
+				(previousKey !== undefined && compareCodeUnits(previousKey, key) >= 0) ||
+				!expectedKeys.has(key) ||
+				compiledKeys.has(key) ||
 				!/^[a-f0-9]{64}$/.test(hash)
 			) {
 				throw failure("compiled-script-invalid");
 			}
-			previousEntry = entry;
-			compiledEntries.add(entry);
+			previousKey = key;
+			compiledKeys.add(key);
 
 			const javascriptPath = `${compiledBackendFilePrefix}${hash}.js`;
 			const javascriptBytes = compiledBackendFiles.get(javascriptPath);
@@ -918,10 +937,11 @@ class PluginArchiveReader {
 			} catch {
 				throw failure("compiled-script-invalid");
 			}
-			return { entry, format, javascript };
+			const compiled: PluginArchiveCompiledScript = { entry, format, javascript };
+			return operation === undefined ? compiled : Object.assign(compiled, { operation });
 		});
 		if (
-			compiledEntries.size !== expectedEntries.size ||
+			compiledKeys.size !== expectedKeys.size ||
 			expectedFiles.size !== compiledBackendFiles.size
 		) {
 			throw failure("compiled-script-invalid");

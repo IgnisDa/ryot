@@ -40,6 +40,7 @@ import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
+	revisionScripts,
 } from "../packages/revision.test-support";
 import type { NormalizedPlugin } from "../packages/types";
 import { PluginRuntimeResolver } from "./runtime-resolver";
@@ -131,15 +132,7 @@ const multiProviderPackage = (
 		manifest,
 		contentHash: `multi-${version}`,
 		catalogs: manifestCatalogs(manifest),
-		scripts: manifest.scripts.map(({ entry, ...metadata }) => ({
-			entry,
-			metadata,
-			compiledFormat: 1,
-			slug: metadata.slug,
-			name: metadata.name,
-			compiledCode: version,
-			contentHash: `${metadata.slug}-${version}`,
-		})),
+		scripts: revisionScripts(manifest, version),
 	};
 };
 
@@ -336,10 +329,10 @@ describe("revision-backed runtime resolution", () => {
 					expect(fixtureProvider.entitySchemaSlug).toBe<unknown>("fixture-entity");
 					expect(fixtureProvider.provider.pluginId).toBe(installed.pluginId);
 					expect((yield* runtime.resolveDetailsScript(fixtureProvider.provider.id)).slug).toBe(
-						"fixture-provider",
+						"fixture-provider.details",
 					);
 					expect((yield* runtime.resolveSearchScript(fixtureProvider.provider.id)).slug).toBe(
-						"fixture-provider",
+						"fixture-provider.search",
 					);
 					expect(
 						(yield* runtime.resolveUserDetailsScript(owner, fixtureProvider.provider.id))
@@ -438,7 +431,11 @@ describe("revision-backed runtime resolution", () => {
 					});
 					expect(yield* runtime.listPluginsAvailableToUser(owner)).toEqual([]);
 					expect(
-						yield* runtime.findScriptAvailableToUser(owner, installed.pluginId, "fixture-provider"),
+						yield* runtime.findScriptAvailableToUser(
+							owner,
+							installed.pluginId,
+							"fixture-provider.details",
+						),
 					).toBeNull();
 					expect((yield* runtime.listPluginsAvailableToUser(owner, true)).length).toBe(1);
 					yield* installations.updateState({
@@ -476,19 +473,23 @@ describe("revision-backed runtime resolution", () => {
 					const ownScript = yield* runtime.findScriptAvailableToUser(
 						owner,
 						first.pluginId,
-						"notes-provider",
+						"notes-provider.details",
 					);
 					const otherScript = yield* runtime.findScriptAvailableToUser(
 						other,
 						second.pluginId,
-						"notes-provider",
+						"notes-provider.details",
 					);
 					assert(ownScript && otherScript);
 					expect(ownScript.id).not.toBe(otherScript.id);
 					expect(ownScript.pluginRevisionId).toBe(first.revisionId);
 					expect(otherScript.pluginRevisionId).toBe(second.revisionId);
 					expect(
-						yield* runtime.findScriptAvailableToUser(other, first.pluginId, "notes-provider"),
+						yield* runtime.findScriptAvailableToUser(
+							other,
+							first.pluginId,
+							"notes-provider.details",
+						),
 					).toBeNull();
 					expect((yield* runtime.listPluginsAvailableToUser(owner)).map(({ id }) => id)).toEqual([
 						first.pluginId,
@@ -1099,7 +1100,7 @@ describe("catalog reads across revision boundaries", () => {
 					);
 					const secondScript = yield* runtime.resolveDetailsScript(provider.provider.id);
 					expect(secondScript.id).not.toBe(firstScript.id);
-					expect(secondScript.contentHash).toBe("fixture-provider-v2");
+					expect(secondScript.contentHash).toBe("fixture-provider.details-v2");
 				}),
 			testTimeout,
 		);
@@ -1235,9 +1236,9 @@ describe("provider eligibility", () => {
 					expect(yield* eligibility(providerId)).toEqual({
 						listed: true,
 						active: true,
-						details: "fixture-provider",
-						userSearch: "fixture-provider",
 						operations: ["details", "search"],
+						details: "fixture-provider.details",
+						userSearch: "fixture-provider.search",
 					});
 				}),
 			testTimeout,
@@ -1349,7 +1350,7 @@ describe("provider eligibility", () => {
 							.where(
 								and(
 									eq(tables.sandboxScript.pluginRevisionId, revisionId),
-									eq(tables.sandboxScript.slug, "fixture-provider"),
+									eq(tables.sandboxScript.slug, "fixture-provider.details"),
 								),
 							),
 					);
@@ -1362,7 +1363,7 @@ describe("provider eligibility", () => {
 							.where(
 								and(
 									eq(tables.sandboxScript.pluginRevisionId, revisionId),
-									eq(tables.sandboxScript.slug, "fixture-provider"),
+									eq(tables.sandboxScript.slug, "fixture-provider.search"),
 								),
 							),
 					);

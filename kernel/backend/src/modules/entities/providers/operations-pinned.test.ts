@@ -24,6 +24,7 @@ import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
+	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
 import { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
@@ -51,20 +52,13 @@ const providerPackage = (version: string, packageId?: Parameters<typeof revision
 				? (["details", "search", "related", "resolve"] as const)
 				: (["details", "search", "resolve"] as const),
 	};
-	return {
-		...source,
-		scripts: source.scripts.map((script) =>
-			script.metadata.kind === "provider"
-				? { ...script, metadata: { ...script.metadata, ...operations } }
-				: script,
+	const manifest = {
+		...source.manifest,
+		scripts: source.manifest.scripts.map((script) =>
+			script.kind === "provider" ? Object.assign({}, script, operations) : script,
 		),
-		manifest: {
-			...source.manifest,
-			scripts: source.manifest.scripts.map((script) =>
-				script.kind === "provider" ? Object.assign({}, script, operations) : script,
-			),
-		},
 	};
+	return { ...source, manifest, scripts: revisionScripts(manifest, version) };
 };
 
 for (const scope of ["system", "user"] as const) {
@@ -156,7 +150,7 @@ for (const scope of ["system", "user"] as const) {
 						subject,
 					});
 					expect(yield* runtime.resolveUserResolveScript(userId, provider.id)).toMatchObject({
-						slug: "retained-provider",
+						slug: "retained-provider.resolve",
 						pluginRevisionId: upgraded.revisionId,
 					});
 					const reads = makeProviderExecutionReads(session);
@@ -211,12 +205,12 @@ for (const scope of ["system", "user"] as const) {
 							operation: "details",
 							input: { level: "base", externalId: "remote-record" },
 						});
-						const script = yield* reads.findRevisionScript(
-							installed.revisionId,
-							"retained-provider",
-						);
-						assert(script);
-						for (const index of [0, 1, 2]) {
+						for (const [index, operation] of ["details", "related", "resolve"].entries()) {
+							const script = yield* reads.findRevisionScript(
+								installed.revisionId,
+								`retained-provider.${operation}`,
+							);
+							assert(script);
 							expect(recorded[index]?.scriptId).toBe(script.id);
 							expect(recorded[index]?.pluginRevision?.revisionId).toBe<unknown>(
 								installed.revisionId,

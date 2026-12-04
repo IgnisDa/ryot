@@ -29,6 +29,14 @@ export default defineOperation({
 });
 `;
 
+const providerOperationModule = (operation: string) => `
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+
+const Response = Schema.Struct({ ${operation}OnlyField: Schema.String });
+
+export const ${operation} = () => Effect.die(Response);
+`;
+
 const providerSource = (fields: string, operations = `details: () => Effect.die("unused")`) => `
 import { Effect } from "@ryot-app/plugin-kit/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
@@ -561,6 +569,48 @@ export default defineOperation({
 	);
 
 	test.effect(
+		"compiles each provider operation into a module without the other operations' code",
+		() =>
+			Effect.gen(function* () {
+				const [derived] = yield* derivePluginSandboxScripts(
+					{
+						"backend/providers/record/catalog/search.ts": providerOperationModule("search"),
+						"backend/providers/record/catalog/details.ts": providerOperationModule("details"),
+						"backend/providers/record/catalog/provider.sandbox.ts": `import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+
+import { details } from "./details";
+import { search } from "./search";
+
+export default defineProvider({
+	slug: "record.catalog",
+	entitySchema: "record",
+	name: { key: "test.provider" },
+	information: { source: "Test source" },
+	operations: { search, details },
+});
+`,
+					},
+					{},
+				);
+				if (!derived) {
+					throw new Error("Expected a compiled provider");
+				}
+				expect(derived.script).toMatchObject({ providerOperations: ["details", "search"] });
+				expect(
+					derived.modules.map(({ operation, compiled: { javascript } }) => ({
+						operation,
+						search: javascript.includes("searchOnlyField"),
+						details: javascript.includes("detailsOnlyField"),
+					})),
+				).toEqual([
+					{ details: true, search: false, operation: "details" },
+					{ search: true, details: false, operation: "search" },
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"preserves selected translation schemas and fields in generated metadata",
 		() =>
 			Effect.gen(function* () {
@@ -577,7 +627,21 @@ export default defineOperation({
 				if (!compiled) {
 					throw new Error("Expected a compiled provider");
 				}
-				expect(compiled.compiled.manifest).toMatchObject({ translationInputs });
+				expect(
+					compiled.modules.map(({ operation, compiled: { manifest } }) => ({
+						manifest,
+						operation,
+					})),
+				).toMatchObject([
+					{
+						operation: "details",
+						manifest: { translationInputs, providerOperations: ["details"] },
+					},
+					{
+						operation: "translate",
+						manifest: { translationInputs, providerOperations: ["translate"] },
+					},
+				]);
 				expect(declaredScriptMetadata(compiled.script)).toMatchObject({
 					translationInputs,
 					providerOperations: ["details", "translate"],

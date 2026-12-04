@@ -23,7 +23,7 @@ import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import { PluginConfigEncryptionKey } from "../configuration/encryption-key";
 import { PluginConfigRevisions } from "../configuration/revisions";
 import { PluginInstallationRepository } from "../installations/repository";
-import { pluginContentHash } from "./pipeline";
+import { pluginContentHash, storedPluginScripts } from "./pipeline";
 import { PluginRepository } from "./repository";
 import type { NormalizedPlugin } from "./types";
 
@@ -200,17 +200,36 @@ export const revisionPackage = (
 		manifest,
 		contentHash: `${slug}-${version}`,
 		catalogs: manifestCatalogs(manifest),
-		scripts: manifest.scripts.map(({ entry, ...metadata }) => ({
-			entry,
-			metadata,
-			compiledFormat: 1,
-			slug: metadata.slug,
-			name: metadata.name,
-			compiledCode: version,
-			contentHash: `${metadata.slug}-${version}`,
-		})),
+		scripts: revisionScripts(manifest, version),
 	};
 };
+
+export const revisionScripts = (
+	manifest: PluginManifest,
+	version: string,
+	contentHash = (slug: string) => `${slug}-${version}`,
+) =>
+	manifest.scripts.flatMap((declared) =>
+		storedPluginScripts(declared).map((stored) => ({
+			compiledFormat: 1,
+			slug: stored.slug,
+			name: declared.name,
+			entry: declared.entry,
+			compiledCode: version,
+			metadata: stored.metadata,
+			contentHash: contentHash(stored.slug),
+		})),
+	);
+
+export const revisionCompiledScripts = (manifest: PluginManifest, version: string) =>
+	manifest.scripts.flatMap((declared) =>
+		storedPluginScripts(declared).map(({ operation }) =>
+			Object.assign(
+				{ format: 1, javascript: version, entry: declared.entry },
+				operation ? { operation } : {},
+			),
+		),
+	);
 
 export const installRevisionPackage = Effect.fn(function* (
 	packageValue: NormalizedPlugin,

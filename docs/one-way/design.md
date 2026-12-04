@@ -230,7 +230,8 @@ defineFold({ slug, subject, events, rollups?, value, load, replay, update })
 
 - `defineProvider`'s `operations` values are the existing per-operation `run` functions with the
   contracts from `providerOperationContracts`, so one module replaces each provider's per-operation
-  files and keeps one copy of its vendor helpers.
+  files and keeps one copy of its vendor helpers. The build still compiles one module per operation,
+  stored as its own script, so a call evaluates only the code its operation reaches.
 - `defineFold` replaces `defineScript` plus `foldSubjects`; its `subject`, `events` routing and
   `rollups` are what the entity schema's fold declaration holds today.
 - The manifest `PluginScript` union becomes these six kinds; `kind: "script"` and the `activity` flag

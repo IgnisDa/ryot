@@ -602,11 +602,13 @@ layer(makeLayer({}))((test) => {
 				};
 				const source = yield* loadPluginSource(fixturePackageRoot(), manifest);
 				const plugin = yield* ingestion.ingestSystemPlugin(source);
-				const providerScript = plugin.scripts.find(({ slug }) => slug === "fixture.provider");
+				const providerScript = plugin.scripts.find(
+					({ slug }) => slug === "fixture.provider.search",
+				);
 
 				expect(providerScript?.metadata).toMatchObject({ searchOptionsSchema });
 				expect(
-					(yield* fake.persisted)[0]?.scripts.find(({ slug }) => slug === "fixture.provider")
+					(yield* fake.persisted)[0]?.scripts.find(({ slug }) => slug === "fixture.provider.search")
 						?.metadata,
 				).toMatchObject({ searchOptionsSchema });
 			}),

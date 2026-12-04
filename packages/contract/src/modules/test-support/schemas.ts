@@ -23,6 +23,7 @@ import {
 	ExecutionLane,
 } from "../automations/lifecycle";
 import { PluginManifest } from "../plugins/manifest";
+import { PluginProviderOperation } from "../plugins/provider-inputs";
 import { PluginMessageCatalogs } from "../plugins/schemas";
 import { EnqueueSandboxBody } from "../scripts/schemas";
 
@@ -53,6 +54,7 @@ export class TestSupportOperationFailure extends Schema.TaggedError<
 export const TestSupportPluginCompiledScript = strictStruct({
 	entry: Schema.String,
 	javascript: Schema.String,
+	operation: Schema.optionalKey(PluginProviderOperation),
 	format: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(1))),
 });
 

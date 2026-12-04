@@ -304,7 +304,7 @@ describe("Sandbox ESM package build", () => {
 						sources: packageSources,
 						outputFile: "module.mjs",
 						approvedExternalSpecifiers: new Set(),
-						entries: ["first/entry.ts", "second/entry.ts"],
+						entries: [{ path: "first/entry.ts" }, { path: "second/entry.ts" }],
 					});
 					expect(modules.map(({ entry }) => entry)).toEqual(["first/entry.ts", "second/entry.ts"]);
 					const builds = yield* (yield* FakeViteBuild).builds;
@@ -317,17 +317,30 @@ describe("Sandbox ESM package build", () => {
 
 	layer(liveLayer)((test) => {
 		test.effect(
-			"emits one audited module per entry and rejects unsafe entries",
+			"emits one audited module per entry, reads replaced entry contents, and rejects unsafe entries",
 			() =>
 				Effect.gen(function* () {
 					const modules = yield* buildSandboxEsmPackage({
 						sources: packageSources,
 						outputFile: "module.mjs",
 						approvedExternalSpecifiers: new Set(),
-						entries: ["first/entry.ts", "second/entry.ts"],
+						entries: [
+							{ path: "first/entry.ts" },
+							{ path: "second/entry.ts" },
+							{
+								path: "first/entry.ts",
+								contents: 'export { value as replaced } from "../shared/value";',
+							},
+						],
 					});
+					expect(modules.map(({ entry }) => entry)).toEqual([
+						"first/entry.ts",
+						"second/entry.ts",
+						"first/entry.ts",
+					]);
 					expect(modules[0]?.javascript).toContain("export { value as first }");
 					expect(modules[1]?.javascript).toContain("export { value as second }");
+					expect(modules[2]?.javascript).toContain("export { value as replaced }");
 					for (const module of modules) {
 						expect(module.diagnostics).toEqual([]);
 						expect(module.runtimeImports).toEqual([]);
@@ -339,8 +352,8 @@ describe("Sandbox ESM package build", () => {
 						buildSandboxEsmPackage({
 							sources: packageSources,
 							outputFile: "module.mjs",
-							entries: ["../first/entry.ts"],
 							approvedExternalSpecifiers: new Set(),
+							entries: [{ path: "../first/entry.ts" }],
 						}),
 					);
 					expect(unsafe.reason).toBe("invalid-input");

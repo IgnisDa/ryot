@@ -1,3 +1,4 @@
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
 import { randomUuid } from "@ryot-app/testing/random";
 import { Effect, FileSystem, Schema } from "effect";
@@ -52,11 +53,14 @@ describe("sandbox sidecar recovery", () => {
 			expect(fixture.plugin.scope).toBe("user");
 			const resolvedJob = yield* enqueueSandboxScript(userId, {
 				lane: "interactive",
-				scriptId: requirePresent(fixture.plugin.scriptIds[fixture.providerSlug], "provider script"),
 				context: {
 					operation: "resolve",
 					input: { value: fixture.suffix, identifierType: "source-id" },
 				},
+				scriptId: requirePresent(
+					fixture.plugin.scriptIds[providerOperationScriptSlug(fixture.providerSlug, "resolve")],
+					"provider resolve script",
+				),
 			});
 			expect(
 				requireCompletedSandboxValue(

@@ -13,7 +13,7 @@ uses `@ryot-app/vite-compiler` for the complete Sandbox ESM build profile and sc
 | `./warm-up`                               | `SANDBOX_COMPILER_WARM_UP_SOURCE`, the script each worker compiles before accepting jobs   | The worker and the packaged-worker smoke test                   |
 | `./builtins`                              | `compileBuiltInSandboxEntry` and `compileSandboxPackageEntries`                            | Built-in compiler tests and backend tooling                     |
 | `./plugins`                               | `compilePluginSandboxEntries`, `compilePluginSandboxSourceEntries`, and entry-path helpers | Kernel source-zero generation and sandbox runner tests          |
-| `./plugin-manifest`                       | `derivePluginSandboxScripts` and `compilePluginManifestScripts`                            | Local `ryot plugin build` and compiler tests                    |
+| `./plugin-manifest`                       | `derivePluginSandboxScripts`, `compilePluginManifestScripts`, and `compiledPluginModules`  | Local `ryot plugin build` and compiler tests                    |
 | `./script-metadata`                       | `declaredScriptMetadata`, the compile-free metadata view of a declared plugin script       | Kernel plugin ingestion                                         |
 | `./protocol`, `./diagnostics`, `./limits` | Worker wire types, diagnostics, and shared limits                                          | Kernel supervisors, runtime services, and CLI code              |
 | `./runtime-build/*`                       | Trusted dependency registry, payload, source walking, and process capture                  | Kernel build and server runtime-image verification              |
@@ -85,7 +85,12 @@ A build acquires a scoped workspace through `@ryot-app/vite-compiler` and stages
 `source/`. A workspace may use the supervisor's `parentPath` and `jobId`, and its scope removes the
 workspace. A standalone user script builds its single entry with `buildSandboxEsm`; built-ins and plugin
 manifests build every validated entry of one package with `buildSandboxEsmPackage`, which stages the
-package once and reuses that workspace for each entry.
+package once and reuses that workspace for each entry. A provider entry builds once per declared
+operation: each build reads the entry with only that operation left in `operations` and with the
+imports only the other operations used blanked out, line breaks kept so source maps stay authored.
+Each module therefore evaluates only what its operation reaches, and its manifest declares that
+operation and its own runtime imports. The entry's manifest script declares every operation and the
+union of their runtime imports, and the archive stores one module per operation.
 
 The [Sandbox ESM profile](../vite-compiler/README.md) owns single-module ES2022 emission and output
 auditing. Plugin source maps retain relative authored paths/line mappings without `sourcesContent`;

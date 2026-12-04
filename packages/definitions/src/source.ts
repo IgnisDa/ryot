@@ -9,6 +9,7 @@ import {
 	type ManifestText,
 	stampAppSchema,
 } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import {
 	type AuthoredEntitySchemaReference,
 	definitionOwner,
@@ -233,8 +234,8 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 		script.kind === "provider"
 			? script.providerOperations.map((operation) => ({
 					operation,
-					scriptSlug: script.slug,
 					providerSlug: script.slug,
+					scriptSlug: providerOperationScriptSlug(script.slug, operation),
 					optionsSchema:
 						operation === "search" && script.searchOptionsSchema
 							? stampAppSchema(pluginId, script.searchOptionsSchema)

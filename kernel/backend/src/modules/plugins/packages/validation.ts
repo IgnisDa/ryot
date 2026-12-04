@@ -10,6 +10,7 @@ import {
 	type PluginProjection,
 	type PluginScript,
 } from "@ryot-app/contract/modules/plugins/manifest";
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
 import { validateAppSchemaDefinition } from "@ryot-app/contract/schema/app-schema-definition";
@@ -225,6 +226,15 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 				return yield* fail(`Duplicate script slug: ${script.slug}`);
 			}
 			scriptSlugs.add(script.slug);
+		}
+		for (const script of manifest.scripts) {
+			for (const operation of script.kind === "provider" ? script.providerOperations : []) {
+				const slug = providerOperationScriptSlug(script.slug, operation);
+				if (scriptSlugs.has(slug)) {
+					return yield* fail(`Duplicate script slug: ${slug}`);
+				}
+				scriptSlugs.add(slug);
+			}
 		}
 		for (const entry of manifest.userBootstrap) {
 			yield* assertSlug("user bootstrap", entry.slug);

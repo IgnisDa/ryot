@@ -249,9 +249,9 @@ describe("sandbox execution authority", () => {
 						configSchema: pluginPackage.manifest.configSchema,
 						packageId: pluginPackage.manifest.metadata.packageId,
 						scriptKinds: Object.fromEntries(
-							pluginPackage.manifest.scripts.map(({ kind, slug: scriptSlug }) => [
+							pluginPackage.scripts.map(({ metadata, slug: scriptSlug }) => [
 								scriptSlug,
-								kind,
+								metadata.kind,
 							]),
 						),
 						workflowScripts: Object.fromEntries(
@@ -288,13 +288,10 @@ describe("sandbox execution authority", () => {
 						db
 							.select()
 							.from(tables.sandboxScript)
-							.where(eq(tables.sandboxScript.slug, `${slug}-provider`)),
+							.where(eq(tables.sandboxScript.slug, `${slug}-provider.details`)),
 					);
 					assert(row);
-					expect(row.metadata).toMatchObject({
-						kind: "provider",
-						providerOperations: ["details", "search"],
-					});
+					expect(row.metadata).toMatchObject({ kind: "provider", providerOperations: ["details"] });
 					const pin = yield* sandbox.getScriptPin(SandboxScriptId.make(row.id));
 					assert(pin?.pluginRevision);
 					expect(pin.pluginRevision.revisionId).toBe<unknown>(installed.revisionId);
@@ -584,7 +581,7 @@ describe("sandbox execution authority", () => {
 
 						const userSlug = `runtime-authority-user-${yield* randomUuid}`;
 						yield* installRevisionPackage(revisionPackage(userSlug), owner);
-						const userPin = yield* scriptPin(`${userSlug}-provider`);
+						const userPin = yield* scriptPin(`${userSlug}-provider.details`);
 						assert(userPin.pluginRevision);
 						const userRevision = { ...userPin, subject: ownerSubject };
 						yield* locatesTo(userRevision, "user/core");
@@ -635,7 +632,7 @@ describe("sandbox execution authority", () => {
 								],
 							},
 						});
-						const firstPartyPin = yield* scriptPin(`${firstPartySlug}-provider`);
+						const firstPartyPin = yield* scriptPin(`${firstPartySlug}-provider.details`);
 						expect(firstPartyPin.pluginRevision?.userBootstrapScriptSlugs).toEqual([
 							bootstrapScriptSlug,
 						]);
@@ -674,7 +671,7 @@ describe("sandbox execution authority", () => {
 							db
 								.select({ id: tables.sandboxScript.id })
 								.from(tables.sandboxScript)
-								.where(eq(tables.sandboxScript.slug, `${slug}-provider`))
+								.where(eq(tables.sandboxScript.slug, `${slug}-provider.details`))
 								.limit(1),
 						);
 						assert(row);
@@ -688,7 +685,7 @@ describe("sandbox execution authority", () => {
 							scriptId: SandboxScriptId.make(row.id),
 						});
 						const { principal } = yield* pinning.establish(payload, executionId);
-						expect(principal.metadata).toHaveProperty("providerOperations", ["details", "search"]);
+						expect(principal.metadata).toHaveProperty("providerOperations", ["details"]);
 						expect(yield* supervisor.locate(principal)).toMatchObject({ instance: "user/core" });
 					}),
 				),

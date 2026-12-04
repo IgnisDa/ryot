@@ -1,4 +1,5 @@
 import type { ContractPayload, ContractSuccess } from "@ryot-app/contract/client";
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { EntitySchemaReference } from "@ryot-app/contract/modules/plugins/references";
 import type { SandboxScriptId } from "@ryot-app/contract/schema/brands";
 import {
@@ -287,8 +288,17 @@ export const testPluginSavedViews = (input: {
 	],
 });
 
-const operationScriptIds = (result: PluginOperationResult) =>
-	Object.fromEntries(result.scripts.map(({ id, slug }) => [slug, id]));
+/** Stored script IDs by slug; a provider's own slug names its `details` operation's script. */
+const operationScriptIds = (result: PluginOperationResult, manifest: TestPluginManifest) => {
+	const ids = Object.fromEntries(result.scripts.map(({ id, slug }) => [slug, id]));
+	for (const script of manifest.scripts) {
+		const details = ids[providerOperationScriptSlug(script.slug, "details")];
+		if (script.kind === "provider" && details) {
+			ids[script.slug] = details;
+		}
+	}
+	return ids;
+};
 
 const installedSourceHash = (
 	scope: "user" | "system",
@@ -439,7 +449,7 @@ export const installTestPlugin = (
 				),
 			);
 		}
-		const scriptIds = operationScriptIds(operationResult);
+		const scriptIds = operationScriptIds(operationResult, manifest);
 		const scriptId = requirePresent(
 			scriptIds[input.script.slug],
 			`Installed test plugin script '${input.script.slug}' was not returned`,
@@ -545,7 +555,7 @@ export const installTestPluginBundle = (
 				),
 			);
 		}
-		const scriptIds = operationScriptIds(operationResult);
+		const scriptIds = operationScriptIds(operationResult, manifest);
 		const scriptId =
 			scriptIds[input.providers?.[0]?.slug ?? ""] ?? scriptIds[input.scripts[0]?.slug ?? ""];
 		if (!scriptId) {
@@ -715,7 +725,7 @@ export const reinstallTestPluginScript = (
 			);
 			operationResult = yield* privatePluginOperationResult(updated.id, installed.target);
 		}
-		const nextScriptIds = operationScriptIds(operationResult);
+		const nextScriptIds = operationScriptIds(operationResult, manifest);
 		const scriptId = requirePresent(
 			nextScriptIds[script.slug],
 			`Updated test plugin script '${script.slug}' was not returned`,

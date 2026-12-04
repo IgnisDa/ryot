@@ -32,6 +32,7 @@ import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
+	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
 import { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
@@ -159,45 +160,43 @@ const populationLayer = () =>
 					.values({ id: userId, name: "Population", email: "population@example.test" }),
 			);
 			const source = revisionPackage("population", "v1", rootSchemaSlug);
-			const providerScript = source.scripts.find(({ metadata }) => metadata.kind === "provider");
-			assert(providerScript?.metadata.kind === "provider");
-			const relatedScript = {
-				...providerScript,
-				slug: "person.provider",
-				name: "person.provider",
-				contentHash: "person-provider",
-				entry: "backend/person-provider.sandbox.ts",
-				metadata: { ...providerScript.metadata, slug: "person.provider", name: "person.provider" },
+			const providerScript = source.manifest.scripts.find(({ kind }) => kind === "provider");
+			assert(providerScript);
+			const manifest = {
+				...source.manifest,
+				relationshipSchemas: Object.values(definitions.relationshipSchemas).map(
+					({ pluginId: _owner, ...definition }) => definition,
+				),
+				scripts: [
+					...source.manifest.scripts,
+					{
+						...providerScript,
+						slug: "person.provider",
+						name: "person.provider",
+						entry: "backend/person-provider.sandbox.ts",
+					},
+				],
+				entitySchemas: Object.values(definitions.entitySchemas).map(({ slug }) => ({
+					slug,
+					icon: "box",
+					eventSchemas: [],
+					name: { key: `test.${slug}` },
+					propertiesSchema: { fields: {} },
+				})),
+				providers: [
+					...source.manifest.providers,
+					{
+						slug: "person.provider",
+						name: { key: "test.person" },
+						information: { source: "fixture" },
+						rootEntitySchemaSlug: relatedSchemaSlug,
+					},
+				],
 			};
 			const installed = yield* installRevisionPackage({
 				...source,
-				scripts: [...source.scripts, relatedScript],
-				manifest: {
-					...source.manifest,
-					scripts: [
-						...source.manifest.scripts,
-						{ ...relatedScript.metadata, entry: relatedScript.entry },
-					],
-					relationshipSchemas: Object.values(definitions.relationshipSchemas).map(
-						({ pluginId: _owner, ...definition }) => definition,
-					),
-					entitySchemas: Object.values(definitions.entitySchemas).map(({ slug }) => ({
-						slug,
-						icon: "box",
-						eventSchemas: [],
-						name: { key: `test.${slug}` },
-						propertiesSchema: { fields: {} },
-					})),
-					providers: [
-						...source.manifest.providers,
-						{
-							slug: "person.provider",
-							name: { key: "test.person" },
-							information: { source: "fixture" },
-							rootEntitySchemaSlug: relatedSchemaSlug,
-						},
-					],
-				},
+				manifest,
+				scripts: revisionScripts(manifest, "v1"),
 			});
 			yield* (yield* PluginInstallationRepository).upsertState({
 				userId,

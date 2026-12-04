@@ -211,3 +211,93 @@ of the table, then ran three calls.
 - **Dropping the lock does not pay.** Updating by key with a recheck on the expiry or the pin lets the
   planner scan the pinned runs again; the plan-shape test caught this. Without any recheck it
   measured the same as the current statement (cold first call 6.4–7.2 ms). The statement is unchanged.
+
+## Sandbox-time sweep and provider calls
+
+Measured on 4 Dec on the laptop (macOS, native `ryot-sandboxd` built by each checkout), against the
+phase 3 head `8f95f1b979` in a temporary worktree. A scratch harness sent each compiled module to its
+checkout's sidecar as a definition run and answered host calls from a fixed reply table, so both
+sides got identical replies. Guest time is run frame to `done` minus host-reply time, for cold runs
+(fresh sidecar per sample) and warm runs (one sidecar, two discarded warm-ups); the guest's own
+`executionMs` agreed in direction everywhere.
+
+### Sweep at `8d91c621f2`
+
+- **Load sweep:** every compiled script of both plugins, 123 cases, with an input that fails
+  decoding after the module is evaluated, so the run measures loading. 20 samples, then 60 for the
+  16 cases flagged over +5%.
+- **Run fixtures:** 29 cases with inputs and host replies recorded from the plugin tests: folds
+  (media history, 1 and 25 subjects, replay and update; exercise records), operations (activity log,
+  review delete and update, workout set, exercise and editor save), the consumption policy, the
+  review-created and Radarr/Sonarr push automations, TMDB trending, and provider details, search,
+  related, resolve, translate and assets for TMDB, AniList and Open Library. 30 samples.
+- Snapshot tiers were the same on both sides for every script.
+
+| Kind                                                  | Head vs base, cold / warm |
+| ----------------------------------------------------- | ------------------------: |
+| TMDB movie and show `assets`                          |         +22% to +35% both |
+| AniList `search` / `translate`                        |               +4% to +11% |
+| Open Library `resolve` / `search`                     |                +6% to +8% |
+| Radarr push                                           |                 +5% / +8% |
+| TMDB details, search, related, translate              |              −11% to −19% |
+| Folds, operations, consumption policy, review-created |                within ±5% |
+
+Two runs failed identically on both sides and were dropped: TMDB show `details` hits the HTTP call
+limit with the recorded replies, and the 25-subject media history replay hits the 64 MiB heap.
+
+### Causes and fixes
+
+- **TMDB trending in the shared provider file.** `movie/tmdb/shared.ts` and `show/tmdb/shared.ts`
+  exported the trending runner, whose output schema imports `contracts/workflows`, and through it
+  the automation lifecycle contract (about 20 KB of code). Every TMDB call bundled it. The trending
+  operations now define themselves in `trending.sandbox.ts`.
+- **Push providers.** Each push automation imported `integrations/push-providers.ts`, which declares
+  all three push providers. Each automation now declares its own.
+- **Merged provider modules.** A provider compiled to one module carrying every operation, so asset
+  sync evaluated details, search and translate code it never runs. A TMDB show build with only
+  `assets` brought cold time back to base. The provider is still one `defineProvider`; the compiler
+  now builds one module per declared operation (see the
+  [compiler](../../../packages/plugin-backend-compiler/README.md#execution-metadata) and the
+  [provider bindings](../../../kernel/backend/src/modules/entities/providers/README.md#operation-bindings)).
+
+### Interleaved A/B on the flagged cases
+
+13 cases, 6 rounds of 10 samples per side (60 each), base and head alternating every round with the
+order reversed on odd rounds. The 1-minute load average stayed between 2.4 and 3.5. "Fix" is the two
+module fixes on the merged provider modules; "per-op" adds per-operation provider modules. Sizes
+include inline source maps.
+
+| Case                               | Base KB | Fix KB | Per-op KB | Fix cold | Fix warm | Per-op cold | Per-op warm |
+| ---------------------------------- | ------: | -----: | --------: | -------: | -------: | ----------: | ----------: |
+| AniList `search`                   |      70 |     79 |        52 |    +5.4% |   +10.8% |       −4.9% |       −5.1% |
+| AniList `translate`                |      70 |     79 |        50 |    +3.3% |    −0.1% |       −6.8% |       −1.8% |
+| Open Library `resolve`             |      57 |     66 |        39 |    +7.0% |    −2.5% |       −1.3% |       −0.3% |
+| TMDB movie `assets`                |      45 |     97 |        48 |    +3.2% |    +1.2% |       −1.1% |       −0.1% |
+| TMDB show `assets`                 |      49 |    126 |        52 |   +13.1% |   +14.9% |       −3.9% |       −0.8% |
+| fitness `workout-set`              |     119 |     98 |        98 |    +5.6% |    −5.5% |       −7.9% |      −10.8% |
+| media history, 25 subjects, update |     329 |    322 |       322 |    −3.6% |    −0.3% |       −1.1% |       −3.0% |
+| Radarr push                        |     104 |    109 |       109 |    +0.5% |    −8.8% |       −7.3% |       +4.2% |
+| review-created                     |      90 |     94 |        94 |    −6.2% |    +5.1% |       −3.9% |       +3.7% |
+| Sonarr push                        |     104 |    109 |       109 |    −3.2% |    +1.0% |       +0.3% |       +3.1% |
+| TMDB movie trending                |     182 |    111 |       111 |    −5.4% |   −12.3% |      −14.4% |       −9.9% |
+| TMDB show trending                 |     209 |    111 |       111 |    −9.0% |   −16.7% |      −21.2% |      −11.3% |
+| fitness `workout-editor-save`      |     197 |    182 |       182 |   −12.1% |    −8.0% |      −12.2% |       +1.0% |
+
+- **Every case is within 5% of base, cold and warm.** The worst is Radarr push warm at +4.2%; its
+  guest `executionMs` medians are equal (46 ms).
+- **Every per-operation provider module is at or below its base size** except TMDB `assets` (+3 KB),
+  whose time matches base.
+
+### Archive sizes
+
+| Plugin  | Build        | Modules | Compiled JavaScript | `providers/` modules |       Zip |
+| ------- | ------------ | ------: | ------------------: | -------------------: | --------: |
+| Media   | Base         |     224 |          30,091,025 |           11,256,247 | 7,996,105 |
+| Media   | `8d91c621f2` |     135 |          21,271,348 |            3,809,084 | 5,710,328 |
+| Media   | Per-op       |     224 |          25,145,545 |            7,699,326 | 6,867,939 |
+| Fitness | Base         |      36 |           4,335,656 |              343,225 | 1,441,922 |
+| Fitness | `8d91c621f2` |      30 |           3,737,102 |              132,826 | 1,314,794 |
+| Fitness | Per-op       |      36 |           3,975,483 |              371,207 | 1,382,270 |
+
+Per-operation modules repeat each provider's vendor helpers, so the media archive's compiled
+JavaScript grows 18% over `8d91c621f2` but stays 16% under base and under the 32 MiB archive limit.

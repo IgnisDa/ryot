@@ -73,6 +73,7 @@ import {
 } from "#modules/plugins/packages/pipeline";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
+	revisionCompiledScripts,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
@@ -1849,11 +1850,7 @@ describe("account backup restore in PostgreSQL", () => {
 						yield* normalizePluginSource(
 							withCatalogs({
 								manifest: base.manifest,
-								compiledScripts: base.scripts.map(({ entry, compiledCode, compiledFormat }) => ({
-									entry,
-									format: compiledFormat,
-									javascript: compiledCode,
-								})),
+								compiledScripts: revisionCompiledScripts(base.manifest, "v1"),
 							}),
 						),
 					);
@@ -2066,11 +2063,7 @@ describe("account backup restore in PostgreSQL", () => {
 							const source = yield* normalizePluginSource(
 								withCatalogs({
 									manifest,
-									compiledScripts: base.scripts.map(({ entry, compiledCode, compiledFormat }) => ({
-										entry,
-										format: compiledFormat,
-										javascript: compiledCode,
-									})),
+									compiledScripts: revisionCompiledScripts(manifest, "v1"),
 								}),
 							);
 							const packageValue = normalizePluginPackage(source);

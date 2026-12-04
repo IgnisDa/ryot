@@ -1,3 +1,4 @@
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { EntityId, EventSchemaSlug, PluginId } from "@ryot-app/contract/schema/brands";
 import { manifestCatalogs } from "@ryot-app/contract/testing";
 import { entityDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
@@ -353,8 +354,8 @@ export default defineAutomation({
 			expect(reingestedScriptId).not.toBe(originalScriptId);
 			expect(reingestedScript).toMatchObject({
 				providerId,
-				slug: providerSlug,
 				pluginRevisionId: reingested.activePluginRevisionId,
+				slug: providerOperationScriptSlug(providerSlug, "details"),
 			});
 			expect(reingestedScript.contentHash).not.toBe(storedScript.contentHash);
 

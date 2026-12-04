@@ -3,6 +3,7 @@ import type {
 	PluginManifest,
 } from "@ryot-app/contract/modules/plugins/manifest";
 import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
 import { PluginPackageId } from "@ryot-app/contract/schema/brands";
 import type { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
@@ -354,22 +355,29 @@ export const buildLegacyPackageResolution = Effect.fn("buildLegacyPackageResolut
 				"integration provider",
 			);
 		}
-		for (const script of plugin.manifest.scripts) {
+		const storedSlugs = plugin.manifest.scripts.flatMap((script) =>
+			script.kind === "provider"
+				? script.providerOperations.map((operation) =>
+						providerOperationScriptSlug(script.slug, operation),
+					)
+				: [script.slug],
+		);
+		for (const slug of storedSlugs) {
 			const matches = persistedScripts.filter(
-				(row) => row.pluginRevisionId === plugin.revisionId && row.slug === script.slug,
+				(row) => row.pluginRevisionId === plugin.revisionId && row.slug === slug,
 			);
 			if (matches.length !== 1) {
 				throw new Error(
-					`Legacy bootstrap: expected one stored script matching active revision "${plugin.id}/${plugin.revisionId}/${script.slug}" but found ${matches.length}. Persistent integration claims are keyed by script identity and would be written under the wrong key. Let system plugin ingestion finish, or use the build that activated this revision, then start the server again.`,
+					`Legacy bootstrap: expected one stored script matching active revision "${plugin.id}/${plugin.revisionId}/${slug}" but found ${matches.length}. Persistent integration claims are keyed by script identity and would be written under the wrong key. Let system plugin ingestion finish, or use the build that activated this revision, then start the server again.`,
 				);
 			}
 			const match = matches[0];
 			if (!match) {
 				throw new Error(
-					`Legacy bootstrap: no stored script matches active revision "${plugin.id}/${plugin.revisionId}/${script.slug}", so persistent integration claims would be written under the wrong key. Let system plugin ingestion finish, or use the build that activated this revision, then start the server again.`,
+					`Legacy bootstrap: no stored script matches active revision "${plugin.id}/${plugin.revisionId}/${slug}", so persistent integration claims would be written under the wrong key. Let system plugin ingestion finish, or use the build that activated this revision, then start the server again.`,
 				);
 			}
-			addUnique(scripts, qualifiedKey(plugin.id, script.slug), { slug: script.slug }, "script");
+			addUnique(scripts, qualifiedKey(plugin.id, slug), { slug }, "script");
 		}
 	}
 

@@ -1,3 +1,4 @@
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
 import { randomUuid } from "@ryot-app/testing/random";
 import { Effect } from "effect";
@@ -11,6 +12,7 @@ import {
 	uninstallTestPlugin,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
+import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
 const text = (value: string) => ({ runs: [{ text: value }] });
@@ -189,8 +191,11 @@ describe("YouTube Music on the full sidecar", () => {
 			const { userId } = yield* createAuthenticatedClient();
 			const { jobId } = yield* enqueueSandboxScript(userId, {
 				lane: "interactive",
-				scriptId: plugin.scriptIds[providerSlug] ?? plugin.scriptId,
 				context: { operation: "search", input: { page: 1, pageSize: 20, query: "track" } },
+				scriptId: requirePresent(
+					plugin.scriptIds[providerOperationScriptSlug(providerSlug, "search")],
+					"provider search script",
+				),
 			});
 
 			const value = requireCompletedSandboxValue(

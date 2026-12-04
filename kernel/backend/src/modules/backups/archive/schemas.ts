@@ -13,6 +13,7 @@ import {
 	PageOrigin,
 } from "@ryot-app/contract/modules/pages/schemas";
 import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import {
 	CreatePublicationBody,
@@ -231,6 +232,7 @@ export const ArchivePluginCompiledScript = strictStruct({
 	entry: Schema.String,
 	format: positiveInteger,
 	javascript: Schema.String,
+	operation: Schema.optionalKey(PluginProviderOperation),
 });
 export type ArchivePluginCompiledScript = typeof ArchivePluginCompiledScript.Type;
 

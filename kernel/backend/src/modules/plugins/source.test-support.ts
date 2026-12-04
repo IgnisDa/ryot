@@ -4,7 +4,10 @@ import type {
 } from "@ryot-app/contract/modules/plugins/manifest";
 import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
 import { manifestCatalogs } from "@ryot-app/contract/testing";
-import { derivePluginSandboxScripts } from "@ryot-app/plugin-backend-compiler/plugin-manifest";
+import {
+	compiledPluginModules,
+	derivePluginSandboxScripts,
+} from "@ryot-app/plugin-backend-compiler/plugin-manifest";
 import {
 	clientArtifactMetadata,
 	clientDeclarationHash,
@@ -95,12 +98,9 @@ export const loadPluginSource = (packageRoot: string, manifest: PluginManifest) 
 	Effect.gen(function* () {
 		const outputs = yield* loadPluginSandboxScripts(packageRoot);
 		const byEntry = new Map(outputs.map((output) => [output.script.entry, output]));
-		const compiledScripts = manifest.scripts.flatMap(({ entry }) => {
-			const output = byEntry.get(entry);
-			return output
-				? [{ entry, format: output.compiled.format, javascript: output.compiled.javascript }]
-				: [];
-		});
+		const compiledScripts = compiledPluginModules(
+			manifest.scripts.flatMap(({ entry }) => byEntry.get(entry) ?? []),
+		);
 		const scripts = manifest.scripts.map((script) => {
 			const output = byEntry.get(script.entry);
 			return output ? { ...script, runtimeImports: output.script.runtimeImports } : script;
