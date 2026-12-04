@@ -245,7 +245,11 @@ describe("rich provider descriptions", () => {
 		[
 			"metronDetails",
 			metronDetails,
-			{ number: "1", series: { name: "Comic" }, desc: "<p><strong>Story</strong></p>\n\n*More*" },
+			{
+				number: "1",
+				series: { id: 1, name: "Comic" },
+				desc: "<p><strong>Story</strong></p>\n\n*More*",
+			},
 		],
 		[
 			"spotifyGroupDetails",

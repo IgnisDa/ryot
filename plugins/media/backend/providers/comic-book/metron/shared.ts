@@ -2,6 +2,7 @@ import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-bac
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
+import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { numberValue, stringValue } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
@@ -10,16 +11,14 @@ import {
 	getIdentifier,
 	loadMetronJson,
 	type MetronHost,
+	metronIssueName,
+	metronListedIssueName,
+	metronSeriesFormat,
+	metronSeriesName,
 	parseMetronYear,
 } from "../../../lib/vendors/metron";
 
 type SuggestionEntity = { name: string; externalId: string; providerSlug: string };
-
-const formatIssueTitle = (seriesName: unknown, number: unknown) => {
-	const resolvedSeriesName = stringValue(seriesName) ?? "Unknown Series";
-	const resolvedNumber = stringValue(number);
-	return resolvedNumber ? `${resolvedSeriesName} #${resolvedNumber}` : resolvedSeriesName;
-};
 
 const parsePublishDate = (value: unknown) => {
 	const date = stringValue(value);
@@ -82,13 +81,14 @@ const collectSuggestions = (host: MetronHost, sourceExternalId: string, arcs: un
 				for (const issue of asArray(results)) {
 					const record = asRecord(issue);
 					const externalId = getIdentifier(record?.["id"]);
-					if (!externalId || externalId === sourceExternalId) {
+					const name = metronListedIssueName(record);
+					if (!externalId || !name || externalId === sourceExternalId) {
 						continue;
 					}
 					suggestionByKey.set(`comic-book.metron:${externalId}`, {
+						name,
 						externalId,
 						providerSlug: "comic-book.metron",
-						name: formatIssueTitle(asRecord(record?.["series"])?.["name"], record?.["number"]),
 					});
 				}
 			}
@@ -117,14 +117,11 @@ export const search = defineProviderOperation("search", (input, host) => {
 				.flatMap((issue) => {
 					const record = asRecord(issue);
 					const externalId = getIdentifier(record?.["id"]);
-					if (!externalId) {
+					const title = metronListedIssueName(record);
+					if (!externalId || !title) {
 						return [];
 					}
 					const image = stringValue(record?.["image"]);
-					const title = formatIssueTitle(
-						asRecord(record?.["series"])?.["name"],
-						record?.["number"],
-					);
 					const publishYear = parseMetronYear(record?.["cover_date"]);
 					return [
 						{
@@ -150,28 +147,21 @@ export const details = defineProviderOperation("details", (input, host) =>
 		);
 		const payload = asRecord(payloadValue) ?? {};
 		const seriesRecord = asRecord(payload["series"]);
-		const title = formatIssueTitle(seriesRecord?.["name"], payload["number"]);
-		const pageCount = numberValue(payload["page_count"]);
+		const seriesId = getIdentifier(seriesRecord?.["id"]);
+		const seriesName = seriesRecord ? metronSeriesName(seriesRecord) : null;
+		if (!seriesRecord || !seriesId || !seriesName) {
+			return yield* new MediaSandboxError({ message: "Metron issue is missing its series" });
+		}
+		const format = metronSeriesFormat(seriesRecord["series_type"]);
+		const pageCount = numberValue(payload["page"]);
 		const image = stringValue(payload["image"]);
 		const people = buildPeople(payload["credits"]);
 
-		const groupRelatedEntities: RoleRelatedEntity[] = [];
-		if (seriesRecord) {
-			const seriesId = getIdentifier(seriesRecord["id"]);
-			if (seriesId) {
-				groupRelatedEntities.push({
-					externalId: seriesId,
-					providerSlug: "comic-book-group.metron",
-					relationshipProperties: { roles: ["Member"] },
-					name: stringValue(seriesRecord["name"]) ?? "Loading...",
-				});
-			}
-		}
-
 		const suggestions = yield* collectSuggestions(host, input.externalId, payload["arcs"]);
 		return {
-			name: title,
+			name: metronIssueName(seriesName, format, payload["number"]),
 			properties: {
+				format,
 				publishYear: parseMetronYear(payload["cover_date"]),
 				publishDate: parsePublishDate(payload["cover_date"]),
 				pages: pageCount === null ? null : Math.trunc(pageCount),
@@ -189,10 +179,17 @@ export const details = defineProviderOperation("details", (input, host) =>
 				},
 				{
 					direction: "incoming" as const,
-					entities: groupRelatedEntities,
 					synchronization: "additive" as const,
 					coverage: { status: "complete" as const },
 					relationshipSchemaSlug: "comic-book-group-to-comic-book",
+					entities: [
+						{
+							name: seriesName,
+							externalId: seriesId,
+							providerSlug: "comic-book-group.metron",
+							relationshipProperties: { roles: ["Member"] },
+						},
+					],
 				},
 				{
 					entities: suggestions,

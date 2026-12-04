@@ -49,7 +49,7 @@ const keys = (
 	name: string,
 ) => rowFields(recipe, name).map((field) => ("key" in field ? field.key : null));
 describe("media comic book query recipes", () => {
-	it("selects the pages the comic book schema declares", () => {
+	it("selects the pages and format the comic book schema declares", () => {
 		const summary = keys(
 			bindRecipe(comicBookRecipes.summaryRecipe({ reference: { kind: "self" } }), {
 				entityId: "comic-book-1",
@@ -57,8 +57,12 @@ describe("media comic book query recipes", () => {
 			"summary",
 		);
 
-		expect(summary.slice(-2)).toEqual(["progressPercent", "pages"]);
-		expect(comicBookRecipes.presentationSource.fields.map(({ key }) => key)).toContain("pages");
+		expect(summary.slice(-3)).toEqual(["progressPercent", "pages", "format"]);
+		expect(
+			comicBookRecipes.presentationSource.fields.flatMap(({ key }) =>
+				key === "pages" || key === "format" ? [key] : [],
+			),
+		).toEqual(["pages", "format"]);
 	});
 
 	it("reads ready canonical pages, missing coverage and completions without live page metadata", () => {
