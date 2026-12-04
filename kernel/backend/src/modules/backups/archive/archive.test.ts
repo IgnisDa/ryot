@@ -18,7 +18,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Schema, Stream } from "effect";
 import { unzipSync, Zip, ZipPassThrough, zipSync } from "fflate";
 
-import { pluginContentHash } from "#modules/plugins/packages/pipeline";
+import { checkPluginSource, pluginContentHash } from "#modules/plugins/packages/pipeline";
 import { fixtureClientArtifact, withCatalogs } from "#modules/plugins/source.test-support";
 
 import { publicationFields } from "../publications.test-support";
@@ -436,12 +436,11 @@ layer(BunFileSystem.layer)((test) => {
 					format: 1,
 					javascript: "export {};",
 				}));
-				const contentHash = pluginContentHash(
-					manifest,
-					manifestCatalogs(manifest),
-					compiledScripts,
+				const contentHash = yield* checkPluginSource(manifest, {
 					compiledClient,
-				);
+					compiledScripts,
+					catalogs: manifestCatalogs(manifest),
+				});
 				const privatePlugin = {
 					manifest,
 					contentHash,
@@ -620,6 +619,10 @@ layer(BunFileSystem.layer)((test) => {
 					format: 1,
 					javascript: "export {};",
 				}));
+				const contentHash = yield* checkPluginSource(manifest, {
+					compiledScripts,
+					catalogs: manifestCatalogs(manifest),
+				});
 				const key = pluginPackageKey({ scope: "user", packageId: manifest.metadata.packageId });
 				const installation = records.installations[0];
 				assert(installation);
@@ -639,14 +642,10 @@ layer(BunFileSystem.layer)((test) => {
 							withCatalogs({
 								key,
 								manifest,
+								contentHash,
 								compiledScripts,
 								version: manifest.metadata.version,
 								packageId: manifest.metadata.packageId,
-								contentHash: pluginContentHash(
-									manifest,
-									manifestCatalogs(manifest),
-									compiledScripts,
-								),
 							}),
 						],
 					},

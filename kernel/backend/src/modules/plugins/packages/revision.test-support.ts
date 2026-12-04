@@ -346,11 +346,7 @@ export const oauthRevisionPackage = (
 		contentHash: pluginContentHash(
 			manifest,
 			manifestCatalogs(manifest),
-			plugin.scripts.map(({ entry, compiledCode, compiledFormat }) => ({
-				entry,
-				format: compiledFormat,
-				javascript: compiledCode,
-			})),
+			plugin.scripts,
 			plugin.compiledClient,
 		),
 	};

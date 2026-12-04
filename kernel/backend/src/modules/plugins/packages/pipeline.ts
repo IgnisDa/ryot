@@ -72,10 +72,16 @@ export const toPluginScriptDescriptor = (
 	contentHash: script.contentHash,
 });
 
+/**
+ * A package's identity: its manifest, catalogs, client artifact, and every script it stores, with the
+ * metadata it stores for each, so a package whose stored scripts would differ never shares a revision.
+ */
 export const pluginContentHash = (
 	manifest: PluginManifest,
 	catalogs: Readonly<Record<string, unknown>>,
-	compiledScripts: ReadonlyArray<PluginArchiveCompiledScript> = [],
+	scripts: ReadonlyArray<
+		Pick<NormalizedPluginScript, "slug" | "entry" | "metadata" | "compiledCode" | "compiledFormat">
+	> = [],
 	compiledClient?: PluginClientArtifact,
 ) =>
 	digest(
@@ -87,20 +93,16 @@ export const pluginContentHash = (
 					digest(stableStringify(catalog)),
 				]),
 			),
-			compiledScripts: compiledScripts
+			scripts: scripts
 				.slice()
-				.sort((left, right) =>
-					compareCodeUnits(
-						compiledScriptKey(left.entry, left.operation),
-						compiledScriptKey(right.entry, right.operation),
-					),
-				)
-				.map(({ entry, format, operation, javascript }) =>
-					Object.assign(
-						{ entry, format, javascriptHash: digest(javascript) },
-						operation === undefined ? {} : { operation },
-					),
-				),
+				.sort((left, right) => compareCodeUnits(left.slug, right.slug))
+				.map(({ slug, entry, metadata, compiledCode, compiledFormat }) => ({
+					slug,
+					entry,
+					metadata,
+					format: compiledFormat,
+					javascriptHash: digest(compiledCode),
+				})),
 			compiledClient: compiledClient
 				? {
 						hash: compiledClient.hash,
@@ -322,7 +324,12 @@ export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(f
 			});
 		}
 	}
-	return pluginContentHash(manifest, source.catalogs, source.compiledScripts, compiledClient);
+	return pluginContentHash(
+		manifest,
+		source.catalogs,
+		scripts.flatMap(({ declared, compiled }) => normalizedPluginScripts(declared, compiled)),
+		compiledClient,
+	);
 });
 
 export const checkedPluginSource = (

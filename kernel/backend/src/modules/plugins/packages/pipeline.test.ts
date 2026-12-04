@@ -71,45 +71,44 @@ it("stores asset inputs only on a provider's assets operation script", () => {
 	]);
 });
 
-it("hashes compiled scripts in canonical entry order", () => {
+const storedScript = (slug: string, compiledCode = "export {};") => ({
+	slug,
+	compiledCode,
+	compiledFormat: 1,
+	entry: `backend/${slug}.sandbox.ts`,
+	metadata: { ...emptySandboxExecutionMetadata, slug, name: slug, kind: "operation" as const },
+});
+
+it("hashes stored scripts in canonical slug order", () => {
 	const manifest = fixtureManifest();
-	const first = [
-		{ format: 1, entry: "backend/z.ts", javascript: "export const z = 1;" },
-		{ format: 1, entry: "backend/a.ts", javascript: "export const a = 1;" },
-	];
-	const reordered = first.toReversed();
+	const first = [storedScript("z"), storedScript("a")];
 
 	expect(pluginContentHash(manifest, manifestCatalogs(manifest), first)).toBe(
-		pluginContentHash(manifest, manifestCatalogs(manifest), reordered),
+		pluginContentHash(manifest, manifestCatalogs(manifest), first.toReversed()),
 	);
 });
 
-it("hashes manifest metadata, compiled JavaScript, entries, and format into package identity", () => {
+it("hashes the manifest and each stored script's slug, entry, format, JavaScript, and metadata into package identity", () => {
 	const manifest = fixtureManifest();
-	const entry = manifest.scripts[0]?.entry;
-	assert(entry);
-	const script = { entry, format: 1, javascript: "export {};" };
-	const scripts = [script];
-	const contentHash = pluginContentHash(manifest, manifestCatalogs(manifest), scripts);
+	const script = storedScript("main");
+	const contentHash = pluginContentHash(manifest, manifestCatalogs(manifest), [script]);
 
-	expect(
-		pluginContentHash(manifest, manifestCatalogs(manifest), [
-			{ ...script, javascript: "export const value = 1;" },
-		]),
-	).not.toBe(contentHash);
-	expect(
-		pluginContentHash(manifest, manifestCatalogs(manifest), [
-			{ ...script, entry: "backend/other.sandbox.ts" },
-		]),
-	).not.toBe(contentHash);
-	expect(
-		pluginContentHash(manifest, manifestCatalogs(manifest), [{ ...script, format: 2 }]),
-	).not.toBe(contentHash);
+	for (const changed of [
+		{ ...script, slug: "other" },
+		{ ...script, compiledFormat: 2 },
+		{ ...script, entry: "backend/other.sandbox.ts" },
+		{ ...script, compiledCode: "export const value = 1;" },
+		{ ...script, metadata: { ...script.metadata, requiredPluginConfigKeys: ["token"] } },
+	]) {
+		expect(pluginContentHash(manifest, manifestCatalogs(manifest), [changed])).not.toBe(
+			contentHash,
+		);
+	}
 	expect(
 		pluginContentHash(
 			{ ...manifest, metadata: { ...manifest.metadata, version: "changed" } },
 			manifestCatalogs(manifest),
-			scripts,
+			[script],
 		),
 	).not.toBe(contentHash);
 });

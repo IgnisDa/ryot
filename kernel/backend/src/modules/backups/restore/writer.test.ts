@@ -1648,11 +1648,7 @@ describe("account backup restore in PostgreSQL", () => {
 						contentHash: pluginContentHash(
 							manifest,
 							manifestCatalogs(manifest),
-							basePackage.scripts.map(({ entry, compiledCode, compiledFormat }) => ({
-								entry,
-								format: compiledFormat,
-								javascript: compiledCode,
-							})),
+							basePackage.scripts,
 							basePackage.compiledClient,
 						),
 					};
