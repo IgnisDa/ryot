@@ -770,3 +770,45 @@ owner, median-user and four-user probes passed. Other tenants, base rerun / head
   which ended with 2. The app logs that would name the final attempts' errors were removed at stop; this is not
   yet explained.
 - **Guard:** the run needed the 5 GB disk line: free disk reached 5,712 MB. The guard stays at 5 GB.
+
+## Paired run with the archive hash fix (incomplete)
+
+Measured on 4–5 Dec, 19:05–00:36 UTC: base `8f95f1b979`, then head `b6c9fce21c`, which adds the
+`e059bf09e1` backfill fix and a package content hash that covers each stored script's metadata. Both
+sides restored `file2`. The base side completed; the disk guard stopped head during its drain.
+
+### What stopped the run
+
+The host has 38 GB of disk, shared with other tenants whose volumes grew about 0.8 GB during the run. The
+guard stops the measurement under 5 GB free.
+
+| Attempt                         | Free disk before restore | Lowest free disk            | Outcome  |
+| ------------------------------- | -----------------------: | --------------------------- | -------- |
+| Base, both sides' images loaded |                10,117 MB | 5,065 MB, migration         | Stopped  |
+| Base, head images removed       |                10,754 MB | 5,675 MB                    | Complete |
+| Head, base images removed       |                10,396 MB | 5,119 MB, drain at +4,743 s | Stopped  |
+
+A head rerun would start at about 10.1 GB free and use 4.9–5.2 GB at its lowest point, so it needs either
+more free disk on the host or a lower guard line.
+
+### Base side
+
+Sanity, library-check, owner, median-user and four-user probes passed. Migration until listening took
+1,370 s, the drain 5,007 s, the steady window 252 statements in 1,231 ms, and 2 jobs had failed at stop.
+
+### Head side, up to the stop
+
+- **Migration until listening: 1,802 s, confounded by host load.** The legacy phases were faster than
+  base (648 against 720 s). The extra time was all Postgres work after the legacy tables were dropped:
+  6.6 min before the deferred index restore (base 4.1 min) and 11.1 min restoring indexes (base 4.8
+  min). Other tenants used 1.18 of the host's 2 cores in that window, against 0.39 at base and 0.37 on
+  the `b8fdc57115` run, whose same code took 8.6 min there. No migration or platform code changed since
+  `b8fdc57115`.
+- **The 102 failed asset-sync jobs are explained, and they don't recur.** Every asset-sync attempt fails because the
+  measurement copy has no `tmdbAccessToken` (`SandboxRunError: Plugin config key "tmdbAccessToken" is
+not configured`), so the campaign parks the backfill at listening + about 3,530 s by deleting queued and
+  failed asset-sync jobs. On `b8fdc57115`, 98 jobs were queued 33 s after the park beside the 2 that were
+  running: a backfill transaction (100 entities, one call about 54 s on that code) had read its targets
+  before the park and inserted their jobs after it. All 100 then failed their 3 attempts. With
+  `e059bf09e1` no call spans the park: head ended the drain with 2 failed jobs, the 2 running at park
+  time, the same as base (2 here and in the base rerun).
