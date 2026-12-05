@@ -1,7 +1,7 @@
 import { executionStartedAt, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { catalogMessage } from "../../../shared/messages.generated";
 import { resolvedMediaRef } from "../../imports/source-helpers";
@@ -20,12 +20,7 @@ import {
 } from "../shared";
 import { searchTmdbShow, type TmdbEpisode } from "./tmdb-episode";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "Plex sink",
-	slug: "integration.plex-sink",
-});
+const definitionSlug = "integration.plex-sink";
 
 const multipartPayload = (rawBody: string, contentType: string) => {
 	if (contentType.split(";")[0]?.trim().toLowerCase() !== "multipart/form-data") {
@@ -72,9 +67,10 @@ const findTmdbShow = Effect.fnUntraced(function* (
 	return showId;
 });
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: SinkInput,
+	name: "Plex sink",
+	slug: definitionSlug,
 	output: IntegrationArtifactOutput,
 	run: (input, host, execution) =>
 		Effect.gen(function* () {
@@ -216,7 +212,7 @@ export default defineActivity({
 				),
 			);
 		}).pipe(
-			Effect.flatMap((result) => captureIntegrationRecords(manifest.slug, result)),
+			Effect.flatMap((result) => captureIntegrationRecords(definitionSlug, result)),
 			Effect.map((output) => ({ output })),
 		),
 });

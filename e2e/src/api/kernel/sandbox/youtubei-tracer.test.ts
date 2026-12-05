@@ -4,13 +4,11 @@ import { Deferred, Effect } from "effect";
 
 import {
 	createAuthenticatedClient,
-	deleteSandboxReplayProjection,
 	enqueueSandboxScript,
 	installTestPluginBundle,
 	pollSandboxResult,
 	pollUntil,
 	requireCompletedSandboxValue,
-	sampleOperationalPressure,
 	uninstallTestPlugin,
 } from "~/fixtures/kernel";
 import { requireArray, requireNumber } from "~/support/assertions";
@@ -18,18 +16,13 @@ import { describe, expect, it } from "~/support/effect-test";
 
 const youtubeiSource = (input: { readonly name: string; readonly slug: string }) => `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { createYoutubeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: ${JSON.stringify(input.name)},
   slug: ${JSON.stringify(input.slug)},
-});
-
-export default defineScript({
-  manifest,
   output: Schema.Array(Schema.Number),
   input: Schema.Struct({ firstUrl: Schema.String, secondUrl: Schema.String }),
   run: (input, host) => Effect.gen(function* () {
@@ -52,7 +45,7 @@ export default defineScript({
     yield* host.httpCall("GET", new URL("/checkpoint", input.firstUrl).href);
     const second = yield* Effect.tryPromise(() => client.actions.execute("/second", { value: 2 }));
     return [first.status_code, second.status_code];
-  }),
+  }).pipe(Effect.map((output) => ({ output }))),
 });
 `;
 
@@ -84,8 +77,8 @@ describe("Youtubei durable tracer", () => {
 					scripts: [
 						{
 							entry,
-							kind: "script",
 							slug: scriptSlug,
+							kind: "operation",
 							name: "Youtubei tracer",
 							capabilities: ["httpCall"],
 							requiredPluginConfigKeys: [],
@@ -95,19 +88,16 @@ describe("Youtubei durable tracer", () => {
 				uninstallTestPlugin,
 			);
 			const { userId } = yield* createAuthenticatedClient();
-			const { jobId, executionId } = yield* enqueueSandboxScript(userId, {
+			const { jobId } = yield* enqueueSandboxScript(userId, {
 				lane: "interactive",
 				scriptId: plugin.scriptIds[scriptSlug] ?? plugin.scriptId,
 				context: { firstUrl: `${http.url}/first`, secondUrl: `${http.url}/second` },
 			});
 
 			yield* pollUntil(
-				"Youtubei tracer first durable request",
-				sampleOperationalPressure([executionId]).pipe(
-					Effect.map((pressure) => (pressure.journal.maxJournalEntries >= 1 ? true : null)),
-				),
+				"Youtubei tracer checkpoint request",
+				Effect.sync(() => (http.requests.some(({ path }) => path === "/checkpoint") ? true : null)),
 			);
-			expect((yield* deleteSandboxReplayProjection(executionId)).deleted).toBe(true);
 			yield* Deferred.succeed(secondRequestReleased, undefined);
 
 			const value = requireArray(

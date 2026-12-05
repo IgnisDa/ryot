@@ -205,6 +205,7 @@ const fakeAuthRepositoryLayer = Layer.effectContext(
 				updateUserDisabled: () => Effect.die("unused"),
 				getUserPreferences: () => Effect.die("unused"),
 				getPortableProfile: () => Effect.die("unused"),
+				setPortableProfile: () => Effect.die("unused"),
 				lockBootstrapState: () => Effect.die("unused"),
 				patchUserPreferences: () => Effect.die("unused"),
 				markBootstrapComplete: () => Effect.die("unused"),

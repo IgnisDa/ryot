@@ -109,14 +109,16 @@ const validateScript = (
 		}
 		const allowed = isSharedSource(path)
 			? isNeutralPluginModule(specifier)
-			: isTrustedClientModule(specifier) || (kernel && isKernelClientModule(specifier));
+			: isTrustedClientModule(specifier) ||
+				isNeutralPluginModule(specifier) ||
+				(kernel && isKernelClientModule(specifier));
 		if (!allowed) {
 			diagnostics.push(
 				importFailure(
 					path,
 					isSharedSource(path)
 						? `Import "${specifier}" is not allowed; plugin shared sources may only import Ryot plugin kit entry points`
-						: `Import "${specifier}" is not allowed; client plugins may only import React and Ryot client SDK entry points`,
+						: `Import "${specifier}" is not allowed; client plugins may only import React, Ryot client SDK and plugin kit entry points`,
 				),
 			);
 		}

@@ -18,37 +18,50 @@ import type { UserId } from "@ryot-app/contract/schema/brands";
 import { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Context, Effect, Layer, Schema } from "effect";
+import { generateId } from "better-auth";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import type { Headers as PlatformHeaders } from "effect/http";
+import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { AuthService } from "#modules/accounts/auth/service";
+import { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { PageAuthoringService } from "#modules/pages/authoring/service";
-import { AgentRunSuspended, AgentScriptService } from "#modules/scripts/agent/service";
+import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
+import { SandboxCompiler } from "#modules/scripts/registry/compiler";
+import { DatabaseSession } from "#platform/db/session";
+import { DeferredCompletions } from "#platform/jobs/completion";
 import { MessageRegistry } from "#platform/messages";
 import {
 	defaultResultByteBudget,
 	minimumResultByteBudget,
 	truncateJsonResult,
 } from "#platform/tool-result";
+import { TransientValues } from "#platform/transient-values";
+import {
+	awaitWorkflowSettled,
+	WorkflowExecutionNotifications,
+} from "#platform/workflow/execution-notifications";
 
 import { type AgentAccount, CapabilityCatalog, capabilityNamespaces } from "./catalog";
 import { AgentDocs, listAgentDocs, readAgentDocs } from "./docs";
+import { AgentRunSuspended, type WriteGate } from "./execute";
 import {
-	credentialWriteGate,
-	executeSource,
-	referencedCapabilities,
-	type WriteGate,
-} from "./execute";
+	agentExecutionResult,
+	agentWriteDecision,
+	type AgentWrites,
+	declinedWrite,
+	prepareAgentExecution,
+	readPendingWrite,
+	removePendingWrite,
+} from "./execution";
 import { applyPageEdits, readPageDraft } from "./page-files";
 import { searchCapabilities } from "./search";
 
-export type AgentToolOutcome =
-	| { readonly state: "suspended" }
-	| {
-			readonly state: "completed";
-			readonly result: AgentToolResult;
-			readonly preview?: PageDraftBuildIdentity;
-	  };
+export type AgentToolOutcome = {
+	readonly result: AgentToolResult;
+	readonly preview?: PageDraftBuildIdentity;
+};
 type AgentToolCall = {
 	readonly name: string;
 	readonly byteBudget?: number;
@@ -120,6 +133,16 @@ export const availableAgentTools = (authority: ToolAuthority): readonly AgentToo
 export const requiresCallConfirmation = (tool: AgentToolDescriptor, writeAccess: WriteAccess) =>
 	tool.approval === "call" && writeAccess === "confirm";
 
+const callerWrites = (writeAccess: WriteAccess, confirm: null | WriteGate): AgentWrites => {
+	if (writeAccess === "unattended") {
+		return { _tag: "approve" };
+	}
+	if (writeAccess === "none") {
+		return { _tag: "decline", reason: "read-only" };
+	}
+	return confirm === null ? { _tag: "decline", reason: "unavailable" } : { _tag: "caller" };
+};
+
 export const agentToolHints = (tool: AgentToolDescriptor, writeAccess: WriteAccess) => ({
 	idempotent: tool.hints.idempotent,
 	readOnly: tool.hints.readOnly || writeAccess === "none",
@@ -132,10 +155,16 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;
 			const catalog = yield* CapabilityCatalog;
-			const scripts = yield* AgentScriptService;
 			const pages = yield* PageAuthoringService;
 			const docs = yield* AgentDocs;
+			const compiler = yield* SandboxCompiler;
+			const engine = yield* WorkflowEngine;
+			const session = yield* DatabaseSession;
+			const transient = yield* TransientValues;
+			const completions = yield* DeferredCompletions;
 			const messages = yield* MessageRegistry;
+			const keys = yield* IdempotencyKeys;
+			const notifications = yield* WorkflowExecutionNotifications;
 			const validateForAccount = Effect.fn("AgentToolsService.validate")(function* (
 				account: AgentAccount,
 				call: AgentToolCall,
@@ -160,60 +189,84 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					requiresApproval: requiresCallConfirmation(tool, account.authorization.writeAccess),
 				};
 			});
+			const prepare = (account: AgentAccount, code: string, key: string, writes: AgentWrites) =>
+				prepareAgentExecution(account, { key, code, writes }).pipe(
+					Effect.provideService(CapabilityCatalog, catalog),
+					Effect.provideService(SandboxCompiler, compiler),
+					Effect.provideService(IdempotencyKeys, keys),
+					Effect.provideService(DatabaseSession, session),
+				);
+			// Runs the code's workflow and waits for its result, confirming each write it waits on with the gate.
 			const execute = Effect.fn("AgentToolsService.execute")(function* (
 				account: AgentAccount,
 				code: string,
 				invocation: AgentToolInvocation,
 			) {
-				const capabilities = yield* catalog.list(account);
-				const gate = credentialWriteGate(account.authorization.writeAccess, invocation.confirm);
-				const run = yield* scripts.run({
-					userId: account.user.id,
-					accessClass: account.authorization.accessClass,
-					source: executeSource(code, referencedCapabilities(code, capabilities)),
-					...(invocation.idempotencyKey === undefined
-						? {}
-						: { idempotencyKey: invocation.idempotencyKey }),
-					invokeCapability: (request, hostCall) =>
-						Effect.gen(function* () {
-							const entry = yield* catalog.resolve(account, request.id);
-							const options = {
-								idempotencyKey: hostCall.key,
-								...(invocation.headers === undefined ? {} : { headers: invocation.headers }),
-								...(invocation.resource === undefined ? {} : { resource: invocation.resource }),
-							};
-							if (entry.capability.hints.readOnly) {
-								return yield* catalog.invoke(account, entry, request.input, options);
-							}
-							const write = {
-								input: request.input,
-								index: hostCall.index,
-								capability: entry.capability,
-							};
-							const decision = yield* gate.authorize(write);
-							if (!decision.approved) {
-								return yield* badRequest(decision.reason);
-							}
-							return yield* catalog.invoke(account, entry, request.input, options).pipe(
-								Effect.tapError((error) =>
-									Effect.flatMap(messages.errorForModel(error), (message) =>
-										gate.settle(write, { message, state: "failure" }),
-									),
-								),
-								Effect.tap((value) => gate.settle(write, { value, state: "success" })),
-							);
-						}).pipe(
-							Effect.catchIf(
-								(error) => !(error instanceof AgentRunSuspended),
-								(error) =>
-									Effect.flatMap(messages.errorForModel(error), (message) =>
-										Effect.fail({ message }),
-									),
+				const prepared = yield* prepare(
+					account,
+					code,
+					invocation.idempotencyKey ?? generateId(),
+					callerWrites(account.authorization.writeAccess, invocation.confirm),
+				);
+				if (prepared._tag === "completed") {
+					return prepared.result;
+				}
+				const { payload, executionId } = prepared;
+				yield* dispatchAdmittedWorkflow(engine, ScriptExecutionWorkflow, account.user.id, {
+					payload,
+					executionId,
+					discard: true,
+				});
+				const read = Effect.gen(function* () {
+					const result = yield* engine.poll(ScriptExecutionWorkflow, executionId);
+					if (Option.isSome(result) && result.value._tag === "Complete") {
+						return { exit: result.value.exit, _tag: "completed" as const };
+					}
+					const write = yield* readPendingWrite(executionId).pipe(
+						Effect.provideService(TransientValues, transient),
+					);
+					return { write, _tag: "waiting" as const };
+				});
+				let answered = -1;
+				for (;;) {
+					const state = yield* awaitWorkflowSettled({
+						read,
+						backstop: "5 seconds",
+						identities: [{ executionId, workflowName: ScriptExecutionWorkflow._tag }],
+						isSettled: (current) =>
+							current._tag === "completed" ||
+							(current.write !== null && current.write.index > answered),
+					}).pipe(Effect.provideService(WorkflowExecutionNotifications, notifications));
+					if (state._tag === "completed") {
+						return yield* agentExecutionResult(executionId, state.exit);
+					}
+					const { write } = state;
+					if (write === null || invocation.confirm === null) {
+						return yield* Effect.die("A write waits for a caller that cannot confirm it");
+					}
+					const refusal = yield* invocation.confirm.authorize(write).pipe(
+						Effect.map((approved) => (approved ? null : declinedWrite)),
+						Effect.catchIf(
+							(error) => !(error instanceof AgentRunSuspended),
+							(error) => messages.errorForModel(error).pipe(Effect.orDie),
+						),
+					);
+					yield* session.transaction(
+						Effect.andThen(
+							completions.complete(agentWriteDecision(executionId, write.index), refusal),
+							removePendingWrite(executionId, write.index).pipe(
+								Effect.provideService(TransientValues, transient),
 							),
 						),
-				});
-				return run;
+					);
+					answered = write.index;
+				}
 			});
+			/** Prepares the workflow an assistant turn runs, as a child, for its `execute` call. */
+			const prepareTrusted = (userId: UserId, code: string, key: string, writes: AgentWrites) =>
+				auth
+					.resolveTrustedAccount(userId)
+					.pipe(Effect.flatMap((account) => prepare(account, code, key, writes)));
 			const pageWrite = Effect.fn("AgentToolsService.pageWrite")(function* (
 				account: AgentAccount,
 				input: PageWriteInput,
@@ -300,7 +353,6 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					Schema.decodeUnknownEffect(JsonValue)(value).pipe(
 						Effect.orDie,
 						Effect.map((json): AgentToolOutcome => ({
-							state: "completed",
 							result: truncateJsonResult(json, byteBudget),
 							...(preview === undefined ? {} : { preview }),
 						})),
@@ -312,11 +364,8 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					);
 				}
 				if (decoded.name === "execute") {
-					const run = yield* execute(account, decoded.input.code, invocation);
-					if (run.state === "suspended") {
-						return run;
-					}
-					return yield* completed(run.result.truncated ? run.result : run.result.value);
+					const result = yield* execute(account, decoded.input.code, invocation);
+					return yield* completed(result.truncated ? result : result.value);
 				}
 				if (decoded.name === "read_docs") {
 					const { page, topic } = decoded.input;
@@ -370,7 +419,7 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				auth
 					.resolveTrustedAccount(userId)
 					.pipe(Effect.flatMap((account) => callForAccount(account, input)));
-			return { list, call, listTrusted, callTrusted, validateTrusted };
+			return { list, call, listTrusted, callTrusted, prepareTrusted, validateTrusted };
 		}),
 	},
 ) {

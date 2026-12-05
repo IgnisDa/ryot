@@ -25,9 +25,11 @@ import type {
 import type { ImportRunSource } from "@ryot-app/contract/modules/imports/types";
 import type { IntegrationLot } from "@ryot-app/contract/modules/integrations/types";
 import {
+	EntityId,
 	ImportRunId,
 	IntegrationId,
 	PluginId,
+	RelationshipId,
 	type UserId,
 } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
@@ -139,13 +141,30 @@ const itemOf = (kind: ImportItemRow["kind"], runId: string, id: string) =>
 const publishedOf = (runId: string) =>
 	and(itemsOf("payload", runId), eq(schema.importItem.published, true));
 
-const DataSubmission = Schema.Struct({
+const runKeyEntity = {
+	entityId: EntityId,
+	itemIdentity: Schema.String,
+	entitySchemaSlug: Schema.String,
+};
+const runKeyRelationship = { itemIdentity: Schema.String, relationshipId: RelationshipId };
+/** The entity or relationship an item of the run committed under a run key, with the identity that committed it. */
+export const RunKeyEntity = Schema.Union([
+	Schema.Struct(runKeyEntity),
+	Schema.Struct(runKeyRelationship),
+]);
+export type RunKeyEntity = typeof RunKeyEntity.Type;
+export const RunKeyEntry = Schema.Union([
+	Schema.Struct({ ...runKeyEntity, runKey: Schema.String }),
+	Schema.Struct({ ...runKeyRelationship, runKey: Schema.String }),
+]);
+
+const Submission = Schema.Struct({
 	runId: Schema.String,
 	uploadTokenHashes: Schema.Array(Schema.String),
 });
 
-const dataSubmissionKey = (integrationId: null | IntegrationId, key: string) =>
-	`data-import:${stableStringify([integrationId, key])}`;
+const submissionKey = (integrationId: null | IntegrationId, key: string) =>
+	`import-submission:${stableStringify([integrationId, key])}`;
 
 const owned = (scope: IngestionScope) =>
 	and(eq(schema.importRun.id, scope.runId), eq(schema.importRun.userId, scope.userId));
@@ -354,6 +373,82 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				},
 			);
 
+			/**
+			 * Claims a submission key for `runId`, or answers the run and request digest that already
+			 * claimed it. A retried upload of the same request adds its upload token to the claim.
+			 */
+			const claimSubmission = Effect.fn("ImportsRepository.claimSubmission")(function* (input: {
+				key: string;
+				userId: UserId;
+				digest: string;
+				runId: ImportRunId;
+				uploadTokenHash: null | string;
+				integrationId: null | IntegrationId;
+			}) {
+				const key = submissionKey(input.integrationId, input.key);
+				const [claim] = yield* database.run((db) =>
+					db
+						.insert(schema.idempotencyKey)
+						.values({
+							key,
+							userId: input.userId,
+							fingerprint: input.digest,
+							response: {
+								runId: input.runId,
+								uploadTokenHashes: input.uploadTokenHash === null ? [] : [input.uploadTokenHash],
+							},
+						})
+						.onConflictDoNothing()
+						.returning({ key: schema.idempotencyKey.key }),
+				);
+				if (claim) {
+					return null;
+				}
+				const [existing] = yield* database.run((db) =>
+					db
+						.select({
+							response: schema.idempotencyKey.response,
+							fingerprint: schema.idempotencyKey.fingerprint,
+						})
+						.from(schema.idempotencyKey)
+						.where(
+							and(
+								eq(schema.idempotencyKey.userId, input.userId),
+								eq(schema.idempotencyKey.key, key),
+							),
+						)
+						.limit(1),
+				);
+				if (!existing) {
+					return yield* new DbError({ message: "Submission claim is unavailable" });
+				}
+				const submission = yield* decodeItem(Submission)(existing.response);
+				const { uploadTokenHash } = input;
+				if (
+					existing.fingerprint === input.digest &&
+					uploadTokenHash !== null &&
+					!submission.uploadTokenHashes.includes(uploadTokenHash)
+				) {
+					yield* database.run((db) =>
+						db
+							.update(schema.idempotencyKey)
+							.set({
+								response: {
+									...submission,
+									uploadTokenHashes: [...submission.uploadTokenHashes, uploadTokenHash],
+								},
+							})
+							.where(
+								and(
+									eq(schema.idempotencyKey.userId, input.userId),
+									eq(schema.idempotencyKey.key, key),
+								),
+							),
+					);
+				}
+				return { digest: existing.fingerprint, runId: ImportRunId.make(submission.runId) };
+			});
+
 			const admitDataSubmission = Effect.fn("ImportsRepository.admitDataSubmission")(
 				function* (input: {
 					userId: UserId;
@@ -372,71 +467,16 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					});
 					const runId = input.runId;
 					if (input.submissionKey !== null) {
-						const key = dataSubmissionKey(input.integrationId, input.submissionKey);
-						const [claim] = yield* database.run((db) =>
-							db
-								.insert(schema.idempotencyKey)
-								.values({
-									key,
-									userId: input.userId,
-									fingerprint: input.digest,
-									response: {
-										runId,
-										uploadTokenHashes:
-											input.uploadTokenHash === null ? [] : [input.uploadTokenHash],
-									},
-								})
-								.onConflictDoNothing()
-								.returning({ key: schema.idempotencyKey.key }),
-						);
-						if (!claim) {
-							const [existing] = yield* database.run((db) =>
-								db
-									.select({
-										response: schema.idempotencyKey.response,
-										fingerprint: schema.idempotencyKey.fingerprint,
-									})
-									.from(schema.idempotencyKey)
-									.where(
-										and(
-											eq(schema.idempotencyKey.userId, input.userId),
-											eq(schema.idempotencyKey.key, key),
-										),
-									)
-									.limit(1),
-							);
-							if (!existing) {
-								return yield* new DbError({ message: "Submission claim is unavailable" });
-							}
-							const submission = yield* decodeItem(DataSubmission)(existing.response);
-							const { uploadTokenHash } = input;
-							if (
-								existing.fingerprint === input.digest &&
-								uploadTokenHash !== null &&
-								!submission.uploadTokenHashes.includes(uploadTokenHash)
-							) {
-								yield* database.run((db) =>
-									db
-										.update(schema.idempotencyKey)
-										.set({
-											response: {
-												...submission,
-												uploadTokenHashes: [...submission.uploadTokenHashes, uploadTokenHash],
-											},
-										})
-										.where(
-											and(
-												eq(schema.idempotencyKey.userId, input.userId),
-												eq(schema.idempotencyKey.key, key),
-											),
-										),
-								);
-							}
-							return {
-								created: false,
-								digest: existing.fingerprint,
-								runId: ImportRunId.make(submission.runId),
-							};
+						const claimed = yield* claimSubmission({
+							runId,
+							digest: input.digest,
+							userId: input.userId,
+							key: input.submissionKey,
+							integrationId: input.integrationId,
+							uploadTokenHash: input.uploadTokenHash,
+						});
+						if (claimed !== null) {
+							return { ...claimed, created: false };
 						}
 					}
 					yield* database.run((db) =>
@@ -456,7 +496,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					}
 					const scope = { runId, userId: input.userId };
 					yield* reservePayload(scope, {
-						ordinal: 0,
+						ordinal: 1,
 						checkpoint: null,
 						id: "admitted-data",
 						recoveryBytes: null,
@@ -477,7 +517,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 							.where(
 								and(
 									eq(schema.idempotencyKey.userId, input.userId),
-									eq(schema.idempotencyKey.key, dataSubmissionKey(null, input.key)),
+									eq(schema.idempotencyKey.key, submissionKey(null, input.key)),
 								),
 							)
 							.limit(1),
@@ -485,7 +525,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					if (!row) {
 						return null;
 					}
-					const submission = yield* decodeItem(DataSubmission)(row.response);
+					const submission = yield* decodeItem(Submission)(row.response);
 					return submission.uploadTokenHashes.includes(input.uploadTokenHash)
 						? ImportRunId.make(submission.runId)
 						: null;
@@ -1046,6 +1086,23 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					);
 					if (active) {
 						return active.id === input.scope.runId;
+					}
+					const [earlier] = yield* database.run((db) =>
+						db
+							.select({ id: schema.importRun.id })
+							.from(schema.importRun)
+							.where(
+								and(
+									eq(schema.importRun.integrationId, input.integrationId),
+									eq(schema.importRun.userId, input.scope.userId),
+									eq(schema.importRun.status, "pending"),
+									sql`(${schema.importRun.createdAt}, ${schema.importRun.id}) < (select accepted.created_at, accepted.id from ${schema.importRun} accepted where accepted.id = ${input.scope.runId})`,
+								),
+							)
+							.limit(1),
+					);
+					if (earlier) {
+						return false;
 					}
 					return yield* startIngestion(input);
 				},
@@ -2033,7 +2090,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 						.where(
 							and(
 								eq(schema.idempotencyKey.userId, scope.userId),
-								sql`${schema.idempotencyKey.key} like 'data-import:%'`,
+								sql`${schema.idempotencyKey.key} like 'import-submission:%'`,
 								sql`${schema.idempotencyKey.response}->>'runId' = ${scope.runId}`,
 							),
 						),
@@ -2041,19 +2098,35 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				yield* database.run((db) => db.delete(schema.importRun).where(owned(scope)));
 				return true;
 			});
-			const getOutcome = Effect.fn("ImportsRepository.getOutcome")(function* (
+			/** The recorded outcomes of the operations, by operation ID. */
+			const getOutcomes = Effect.fn("ImportsRepository.getOutcomes")(function* (
 				scope: IngestionScope,
-				operationId: string,
+				operationIds: ReadonlyArray<string>,
 			) {
-				const [row] = yield* database.run((db) =>
+				if (operationIds.length === 0) {
+					return new Map<string, IngestionOutcome>();
+				}
+				const rows = yield* database.run((db) =>
 					db
-						.select({ data: schema.importItem.data })
+						.select({ id: schema.importItem.id, data: schema.importItem.data })
 						.from(schema.importItem)
 						.innerJoin(schema.importRun, eq(schema.importRun.id, schema.importItem.runId))
-						.where(and(owned(scope), itemOf("outcome", scope.runId, operationId)))
-						.limit(1),
+						.where(
+							and(
+								owned(scope),
+								itemsOf("outcome", scope.runId),
+								inArray(schema.importItem.id, [...operationIds]),
+							),
+						),
 				);
-				return row ? yield* decodeItem(IngestionOutcome)(row.data) : null;
+				return new Map(
+					yield* Effect.forEach(rows, (row) =>
+						Effect.map(
+							decodeItem(IngestionOutcome)(row.data),
+							(outcome) => [row.id, outcome] as const,
+						),
+					),
+				);
 			});
 			const recordedOutcomeIds = Effect.fn("ImportsRepository.recordedOutcomeIds")(function* (
 				scope: IngestionScope,
@@ -2076,6 +2149,51 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 						),
 				);
 				return new Set(rows.map(({ id }) => id));
+			});
+			const runKeyEntities = Effect.fn("ImportsRepository.runKeyEntities")(function* (
+				scope: IngestionScope,
+				runKeys: ReadonlyArray<string>,
+			) {
+				if (runKeys.length === 0) {
+					return [];
+				}
+				const rows = yield* database.run((db) =>
+					db
+						.select({ id: schema.importItem.id, data: schema.importItem.data })
+						.from(schema.importItem)
+						.innerJoin(schema.importRun, eq(schema.importRun.id, schema.importItem.runId))
+						.where(
+							and(
+								owned(scope),
+								itemsOf("key", scope.runId),
+								inArray(schema.importItem.id, [...runKeys]),
+							),
+						),
+				);
+				return yield* Effect.forEach(rows, (row) =>
+					Effect.map(decodeItem(RunKeyEntity)(row.data), (entity) => ({
+						...entity,
+						runKey: row.id,
+					})),
+				);
+			});
+			/** Records run keys in the transaction that committed their entities; a key is recorded once. */
+			const recordRunKeys = Effect.fn("ImportsRepository.recordRunKeys")(function* (
+				scope: IngestionScope,
+				entities: ReadonlyArray<typeof RunKeyEntry.Type>,
+			) {
+				yield* database.run((db) =>
+					db
+						.insert(schema.importItem)
+						.values(
+							entities.map(({ runKey, ...data }) => ({
+								data,
+								id: runKey,
+								runId: scope.runId,
+								kind: "key" as const,
+							})),
+						),
+				);
 			});
 			const releaseCapture = Effect.fn("ImportsRepository.releaseCapture")(function* (
 				scope: IngestionScope,
@@ -2127,11 +2245,11 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 			return {
 				getBatch,
 				retireRuns,
-				getOutcome,
 				listIssues,
 				getRunById,
 				getCapture,
 				startBatch,
+				getOutcomes,
 				listBatches,
 				putActivity,
 				recordIssue,
@@ -2145,6 +2263,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				expireBlocked,
 				rejectBlocked,
 				deleteRunById,
+				recordRunKeys,
 				abortAdmission,
 				getBatchIssues,
 				reservePayload,
@@ -2153,6 +2272,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				sealCollection,
 				startIngestion,
 				releaseBlocked,
+				runKeyEntities,
 				listCleanupPins,
 				cancelIngestion,
 				settleIngestion,
@@ -2160,6 +2280,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				createManualRun,
 				getStagingOwner,
 				hasStartedBatch,
+				claimSubmission,
 				finishActivities,
 				listRecoveryRuns,
 				createBlockedRun,

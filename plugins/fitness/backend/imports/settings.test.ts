@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { installSandboxTestFilesystem } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import settingsScript from "./settings.sandbox";
 

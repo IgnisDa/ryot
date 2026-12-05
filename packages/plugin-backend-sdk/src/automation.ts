@@ -4,12 +4,22 @@ import {
 	AutomationPolicyBatchOutput as automationPolicyBatchResultSchema,
 	AutomationPolicyInput as automationPolicyInputSchema,
 	AutomationPolicyOutput as automationPolicyResultSchema,
+	type AutomationRetryPolicy,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import { type ChangeSet, ChangesOutput } from "@ryot-app/contract/modules/changes/change-set";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import type {
+	PluginHook,
+	PluginIntegrationProvider,
+} from "@ryot-app/contract/modules/plugins/manifest";
+import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { SandboxManifest } from "./core/script-manifest";
-import { type GenericScriptDefinition, SANDBOX_SCRIPT_DEFINITION } from "./driver";
+import {
+	type DefinitionIdentity,
+	type GenericScriptDefinition,
+	SANDBOX_SCRIPT_DEFINITION,
+} from "./driver";
 
 export {
 	automationInputSchema,
@@ -30,63 +40,146 @@ export type AutomationPolicyBatchInput = Schema.Schema.Type<
 export type AutomationPolicyBatchResult = Schema.Schema.Type<
 	typeof automationPolicyBatchResultSchema
 >;
-export type AutomationManifest = Extract<
+/** A push integration provider whose integrations this automation pushes to. */
+export type AutomationIntegrationProvider = Omit<
+	Extract<PluginIntegrationProvider, { readonly lot: "push" }>,
+	"lot"
+>;
+/** What starts a before-hook: the targets, order and filters of its hook, and the input it projects. */
+export type AutomationPolicyTrigger = {
+	readonly inputProjection: AutomationPolicyManifest["inputProjection"];
+} & Pick<BeforeHook, "targets" | "metadata" | "position" | "batchFrequency" | "causationSources">;
+
+/** What starts an after-hook: the targets and filters of its hook, and the input it projects. */
+export type AutomationTrigger = {
+	readonly inputProjection: AutomationManifest["inputProjection"];
+} & Pick<
+	AfterHook,
+	"targets" | "metadata" | "frequency" | "batchMaxItems" | "executionScope" | "causationSources"
+>;
+type AfterHook = Extract<PluginHook, { readonly stage: "after" }>;
+
+type BeforeHook = Extract<PluginHook, { readonly stage: "before" }>;
+type AutomationManifest = Extract<
 	SandboxManifest,
 	{ readonly kind: "automation"; readonly automationType: "automation" }
 >;
-export type AutomationPolicyManifest = Extract<
+
+type AutomationPolicyManifest = Extract<
 	SandboxManifest,
 	{ readonly kind: "automation"; readonly automationType: "policy" }
 >;
 
-export type AutomationDefinition<
-	Manifest extends AutomationManifest,
-	Failure,
-> = GenericScriptDefinition<Manifest, typeof automationInputSchema, typeof ChangesOutput, Failure>;
-export type AutomationPolicyDefinition<
-	Manifest extends AutomationPolicyManifest,
-	Failure,
-> = GenericScriptDefinition<
-	Manifest,
+type AutomationDefinition<Failure> = GenericScriptDefinition<
+	AutomationManifest,
+	typeof automationInputSchema,
+	typeof ChangesOutput,
+	Failure
+>;
+
+type AutomationDeclarations = {
+	readonly retry?: AutomationRetryPolicy;
+	readonly integrationProviders?: ReadonlyArray<AutomationIntegrationProvider>;
+};
+
+type AutomationPolicyDefinition<Failure> = GenericScriptDefinition<
+	AutomationPolicyManifest,
 	typeof automationPolicyBatchInputSchema,
 	typeof automationPolicyBatchResultSchema,
 	Failure
 >;
 
+/** An after-hook: it reads the projected input its trigger delivers and returns the changes to commit. */
 export const defineAutomation = <
-	const Manifest extends AutomationManifest,
+	const Trigger extends AutomationTrigger,
 	Failure,
-	Run extends AutomationDefinition<Manifest, Failure>["run"],
->(definition: {
-	readonly run: Run;
-	readonly manifest: Manifest;
-}): { readonly run: Run } & Omit<
-	AutomationDefinition<Manifest, Effect.Error<ReturnType<Run>>>,
-	"run"
-> => ({
+	Run extends AutomationDefinition<Failure>["run"],
+>(
+	definition: DefinitionIdentity &
+		AutomationDeclarations & { readonly run: Run; readonly trigger: Trigger },
+): { readonly run: Run } & AutomationDeclarations &
+	Omit<AutomationDefinition<Effect.Error<ReturnType<Run>>>, "run" | "manifest"> & {
+		readonly trigger: Trigger;
+		readonly manifest: AutomationManifest & {
+			readonly inputProjection: Trigger["inputProjection"];
+		};
+	} => ({
 	run: definition.run,
 	output: ChangesOutput,
+	trigger: definition.trigger,
 	input: automationInputSchema,
-	manifest: definition.manifest,
 	definitionType: SANDBOX_SCRIPT_DEFINITION,
+	...(definition.retry === undefined ? {} : { retry: definition.retry }),
+	...(definition.integrationProviders === undefined
+		? {}
+		: { integrationProviders: definition.integrationProviders }),
+	manifest: {
+		kind: "automation",
+		slug: definition.slug,
+		name: definition.name,
+		automationType: "automation",
+		inputProjection: definition.trigger.inputProjection,
+	},
 });
+
+/** A before-hook: it only decides each request, with the policy-safe host capabilities. */
 export const defineAutomationPolicy = <
-	const Manifest extends AutomationPolicyManifest,
+	const Trigger extends AutomationPolicyTrigger,
 	Failure,
-	Run extends AutomationPolicyDefinition<Manifest, Failure>["run"],
->(definition: {
-	readonly run: Run;
-	readonly manifest: Manifest;
-}): { readonly run: Run } & Omit<
-	AutomationPolicyDefinition<Manifest, Effect.Error<ReturnType<Run>>>,
-	"run"
-> => ({
+	Run extends AutomationPolicyDefinition<Failure>["run"],
+>(
+	definition: DefinitionIdentity & { readonly run: Run; readonly trigger: Trigger },
+): { readonly run: Run } & Omit<
+	AutomationPolicyDefinition<Effect.Error<ReturnType<Run>>>,
+	"run" | "manifest"
+> & {
+		readonly trigger: Trigger;
+		readonly manifest: AutomationPolicyManifest & {
+			readonly inputProjection: Trigger["inputProjection"];
+		};
+	} => ({
 	run: definition.run,
-	manifest: definition.manifest,
+	trigger: definition.trigger,
 	input: automationPolicyBatchInputSchema,
 	output: automationPolicyBatchResultSchema,
 	definitionType: SANDBOX_SCRIPT_DEFINITION,
+	manifest: {
+		kind: "automation",
+		slug: definition.slug,
+		name: definition.name,
+		automationType: "policy",
+		inputProjection: definition.trigger.inputProjection,
+	},
 });
+
+/**
+ * Decides each item of a policy batch on its own: `decide` receives the batch's context with the
+ * item's payload, and the items are decided in order.
+ */
+export const decideEachPolicyItem = <Failure, Requirements>(
+	{ items, automation }: AutomationPolicyBatchInput,
+	decide: (
+		input: AutomationPolicyInput,
+	) => Effect.Effect<AutomationPolicyResult, Failure, Requirements>,
+) =>
+	Effect.forEach(items, ({ payload, itemIdentity }) =>
+		decide({ automation: { ...automation, payload } }).pipe(
+			Effect.map((decision) => ({ decision, itemIdentity })),
+		),
+	).pipe(Effect.map((decisions) => ({ items: decisions })));
+
+/** A policy decision that sets `set` on the properties of the request's `resource` draft. */
+export const setDraftProperties = <
+	const Resource extends "event" | "entity",
+	const Set extends Readonly<Record<string, JsonValue>>,
+>(
+	resource: Resource,
+	set: Set,
+) =>
+	({
+		action: "transform",
+		patch: { resource, draft: { properties: { set, remove: [] } } },
+	}) as const;
 
 type Notification = NonNullable<ChangeSet["notifications"]>[number];
 

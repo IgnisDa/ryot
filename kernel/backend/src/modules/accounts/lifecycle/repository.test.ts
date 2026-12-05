@@ -1,7 +1,6 @@
 import { describe, expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { DEFAULT_AUTOMATION_RETRY_POLICY } from "@ryot-app/contract/modules/automations/lifecycle";
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { assert } from "@ryot-app/testing/assert";
 import { objectContaining } from "@ryot-app/testing/matchers";
@@ -172,16 +171,16 @@ describe("user lifecycle persistence cleanup", () => {
 									id,
 									triggerId,
 									executionUserId,
+									kind: "after-hook",
 									hookName: "Notify",
 									status: "succeeded",
 									artifactsExpireAt: now,
 									hookSlug: `${id}.notify`,
 									scriptSlug: `${id}.script`,
 									scriptContentHash: `${id}-hash`,
-									retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
-								}) satisfies typeof tables.automationRun.$inferInsert;
+								}) satisfies typeof tables.scriptRun.$inferInsert;
 							yield* db
-								.insert(tables.automationRun)
+								.insert(tables.scriptRun)
 								.values([
 									{
 										...run("private-run", "private-trigger", owner),
@@ -195,28 +194,6 @@ describe("user lifecycle persistence cleanup", () => {
 									run("owner-shared-run", "shared-trigger", owner),
 									run("recipient-shared-run", "shared-trigger", "recipient"),
 								]);
-							yield* db.insert(tables.automationRunAttempt).values([
-								{
-									startedAt: now,
-									finishedAt: now,
-									retryable: false,
-									attemptNumber: 1,
-									status: "succeeded",
-									id: "owner-attempt",
-									runId: "owner-shared-run",
-									executionId: "owner-attempt-workflow",
-								},
-								{
-									startedAt: now,
-									finishedAt: now,
-									retryable: false,
-									attemptNumber: 1,
-									status: "succeeded",
-									id: "recipient-attempt",
-									runId: "recipient-shared-run",
-									executionId: "recipient-attempt-workflow",
-								},
-							]);
 							const encryptionKeys = yield* db.select().from(tables.pluginConfigEncryptionKey);
 
 							const reminderEntity = {
@@ -291,11 +268,8 @@ describe("user lifecycle persistence cleanup", () => {
 							expect(yield* db.select().from(tables.user)).toEqual<unknown>([
 								objectContaining({ id: "recipient" }),
 							]);
-							expect(yield* db.select().from(tables.automationRun)).toEqual<unknown>([
+							expect(yield* db.select().from(tables.scriptRun)).toEqual<unknown>([
 								objectContaining({ id: "recipient-shared-run", executionUserId: "recipient" }),
-							]);
-							expect(yield* db.select().from(tables.automationRunAttempt)).toEqual<unknown>([
-								objectContaining({ id: "recipient-attempt", runId: "recipient-shared-run" }),
 							]);
 							expect(yield* db.select().from(tables.automationTriggerRecipient)).toEqual([
 								{ userId: "recipient", triggerId: "shared-trigger" },

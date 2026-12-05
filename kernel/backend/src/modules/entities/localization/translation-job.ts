@@ -34,11 +34,14 @@ const translate = Effect.fn("translateEntity")(function* (
 			scriptId: execution.principal.scriptId,
 			executionId: `${requestId}-sandbox-translate`,
 			input: {
-				name: execution.name,
-				language: payload.language,
-				externalId: payload.externalId,
-				properties: execution.properties,
-				entitySchemaSlug: payload.entitySchemaSlug,
+				operation: "translate",
+				input: {
+					name: execution.name,
+					language: payload.language,
+					externalId: payload.externalId,
+					properties: execution.properties,
+					entitySchemaSlug: payload.entitySchemaSlug,
+				},
 			},
 		})
 		.pipe(Effect.mapError((error) => toSandboxRunError(error, "infrastructure")));

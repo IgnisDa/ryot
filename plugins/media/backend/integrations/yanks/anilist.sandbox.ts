@@ -1,14 +1,14 @@
 import {
+	executeRyotqlRecipe,
 	type ExecutionMetadata,
 	executionStartedAt,
 	httpFailureResponse,
 	type ScriptHost,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { type ListStateProperties, ListStatePropertiesSchema } from "../../../shared/list-state";
 import { listStateSnapshotsRecipe } from "../../../shared/list-state-recipes";
@@ -31,12 +31,7 @@ import {
 	sameAniListState,
 } from "./anilist";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "AniList yank",
-	slug: "integration.anilist",
-});
+const definitionSlug = "integration.anilist";
 
 const ANILIST_GRAPHQL_URL = "https://graphql.anilist.co";
 const ANILIST_PAGE_SIZE = 100;
@@ -221,7 +216,7 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 		const mediaType = mediaTypes[0];
 		if (!mediaType) {
 			return yield* captureIntegrationWindow(
-				manifest.slug,
+				definitionSlug,
 				{ failures: [], entityGroups: [] },
 				null,
 			);
@@ -345,6 +340,11 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 				{
 					eventSchemaSlug: "list-state",
 					occurredAt: cursor.observationAt,
+					properties: yield* Schema.decodeUnknownEffect(Schema.Record(Schema.String, JsonValue))(
+						yield* Schema.encodeEffect(Schema.toCodecJson(ListStatePropertiesSchema))(
+							entry.properties,
+						),
+					),
 					operationId: yield* integrationRecordId([
 						"integration-source-event",
 						"anilist",
@@ -353,13 +353,6 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 						entry.properties.sourceUpdatedAt,
 						stateIdentity,
 					]),
-					properties: yield* Schema.decodeUnknownEffect(
-						Schema.Record(Schema.String, jsonValueSchema),
-					)(
-						yield* Schema.encodeEffect(Schema.toCodecJson(ListStatePropertiesSchema))(
-							entry.properties,
-						),
-					),
 					attribution: {
 						sourceLabel: entry.sourceLabel,
 						sourceIdentifier: entry.sourceEntryId,
@@ -386,16 +379,17 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 		};
 	}
 	return yield* captureIntegrationWindow(
-		manifest.slug,
+		definitionSlug,
 		{ failures, entityGroups },
 		next ? yield* Schema.encodeEffect(Schema.fromJsonString(AniListCarry))(next) : null,
 		cursor.sourceIndex,
 	);
 });
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: YankInput,
+	name: "AniList yank",
+	slug: definitionSlug,
 	output: IntegrationWindowOutput,
 	run: (input, host, execution) =>
 		runAniListYank(input, host, execution).pipe(Effect.map((output) => ({ output }))),

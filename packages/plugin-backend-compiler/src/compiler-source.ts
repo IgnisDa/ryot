@@ -1,6 +1,9 @@
+import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { SandboxManifest } from "@ryot-app/plugin-backend-sdk/core";
 import {
+	PLUGIN_KIT_EFFECT_IMPORT,
 	PLUGIN_KIT_IMPORTS,
+	SANDBOX_ASSISTANT_PROGRAM_IMPORT,
 	SANDBOX_SDK_AUTOMATION_IMPORT,
 	SANDBOX_SDK_IMPORTS,
 	SANDBOX_SDK_PROVIDER_IMPORT,
@@ -12,6 +15,7 @@ import {
 	inspectTypeScriptReferences,
 	type TypeScriptReference,
 } from "@ryot-app/typescript-compiler/typescript-references";
+import { Schema } from "effect";
 import * as ts from "typescript/unstable/ast";
 
 import {
@@ -21,8 +25,30 @@ import {
 } from "./compiler-diagnostics";
 
 const SHARED_SOURCE_ROOT = "shared/";
-const allowedImports = new Set<string>(SANDBOX_SDK_IMPORTS);
+const pluginAllowedImports = new Set<string>(SANDBOX_SDK_IMPORTS);
+const sourceAllowedImports = new Set<string>([
+	...SANDBOX_SDK_IMPORTS,
+	SANDBOX_ASSISTANT_PROGRAM_IMPORT,
+]);
 const sharedAllowedImports = new Set<string>(PLUGIN_KIT_IMPORTS);
+
+const definitionHelpers = {
+	defineProvider: { kind: "provider", module: SANDBOX_SDK_PROVIDER_IMPORT },
+	defineWorkflow: { kind: "workflow", module: SANDBOX_SDK_WORKFLOW_IMPORT },
+	defineFold: { kind: "fold", module: "@ryot-app/plugin-backend-sdk/folds" },
+	defineAutomation: { kind: "automation", module: SANDBOX_SDK_AUTOMATION_IMPORT },
+	defineAutomationPolicy: { kind: "automation", module: SANDBOX_SDK_AUTOMATION_IMPORT },
+	defineOperation: { kind: "operation", module: "@ryot-app/plugin-backend-sdk/operation" },
+	defineAssistantProgram: { kind: "assistant-program", module: SANDBOX_ASSISTANT_PROGRAM_IMPORT },
+} as const satisfies Record<
+	string,
+	{ readonly module: string; readonly kind: SandboxManifest["kind"] }
+>;
+
+type DefinitionHelper = keyof typeof definitionHelpers;
+
+const isDefinitionHelper = (name: string): name is DefinitionHelper =>
+	Object.hasOwn(definitionHelpers, name);
 
 export const resolveRelativeModulePath = (importer: string, specifier: string) =>
 	posixPath.join(posixPath.dirname(importer), specifier).replace(/\/+$/, "");
@@ -107,6 +133,9 @@ const nondeterministicGlobal = (expression: ts.Expression) => {
 		["crypto", "randomUUID"],
 		["performance", "now"],
 		["Temporal", "Now"],
+		["DateTime", "now"],
+		["DateTime", "nowUnsafe"],
+		["DateTime", "nowInCurrentZone"],
 	].find((blocked) => blocked.every((segment, index) => path[index] === segment));
 	if (blockedPath) {
 		return blockedPath.join(".");
@@ -176,18 +205,59 @@ export const inspectWorkflowDeterminism = (file: ts.SourceFile) => {
 	return diagnostics;
 };
 
+const nondeterministicEffectExports = new Set(["Clock", "Effect", "Semaphore", "SecureRandom"]);
+
+const importsNondeterministicEffect = (
+	statement: ts.ImportDeclaration | ts.ExportDeclaration,
+	specifier: string,
+) => {
+	if (specifier !== PLUGIN_KIT_EFFECT_IMPORT) {
+		return specifier === "effect" || specifier.startsWith("effect/");
+	}
+	if (ts.isImportDeclaration(statement)) {
+		const clause = statement.importClause;
+		if (!clause || clause.phaseModifier === ts.SyntaxKind.TypeKeyword) {
+			return false;
+		}
+		const bindings = clause.namedBindings;
+		return (
+			bindings !== undefined &&
+			(ts.isNamespaceImport(bindings) ||
+				bindings.elements.some(
+					(element) =>
+						!element.isTypeOnly &&
+						nondeterministicEffectExports.has((element.propertyName ?? element.name).text),
+				))
+		);
+	}
+	if (statement.isTypeOnly) {
+		return false;
+	}
+	const clause = statement.exportClause;
+	return (
+		clause === undefined ||
+		ts.isNamespaceExport(clause) ||
+		clause.elements.some(
+			(element) =>
+				!element.isTypeOnly &&
+				nondeterministicEffectExports.has((element.propertyName ?? element.name).text),
+		)
+	);
+};
+
 export const inspectWorkflowImports = (file: ts.SourceFile) => {
 	const diagnostics: PluginBackendCompilerDiagnostic[] = [];
 	for (const statement of file.statements) {
-		if (
-			(ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) &&
-			getModuleSpecifier(statement) === "@ryot-app/plugin-backend-sdk/effect"
-		) {
+		if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) {
+			continue;
+		}
+		const specifier = getModuleSpecifier(statement);
+		if (specifier !== null && importsNondeterministicEffect(statement, specifier)) {
 			diagnostics.push(
 				diagnosticAt(
 					statement.moduleSpecifier ?? statement,
 					"RYOT_WORKFLOW_DETERMINISM",
-					`Workflow code must import deterministic Effect and Schema exports from ${SANDBOX_SDK_WORKFLOW_IMPORT}`,
+					`Workflow code must use the deterministic Effect from ${SANDBOX_SDK_WORKFLOW_IMPORT}, not Effect, Clock, Semaphore or SecureRandom from ${PLUGIN_KIT_EFFECT_IMPORT}`,
 				),
 			);
 		}
@@ -201,13 +271,8 @@ const inspectImports = (
 	sourcePath?: string,
 ) => {
 	const shared = sourcePath?.startsWith(SHARED_SOURCE_ROOT) === true;
-	const scriptHelpers = new Set<string>();
-	const providerHelpers = new Set<string>();
-	const manifestHelpers = new Set<string>();
-	const operationHelpers = new Set<string>();
-	const workflowHelpers = new Set<string>();
-	const activityHelpers = new Set<string>();
-	const automationHelpers = new Set<string>();
+	const allowedImports = allowRelativeImports ? pluginAllowedImports : sourceAllowedImports;
+	const helpers = new Map<string, DefinitionHelper>();
 	const diagnostics: PluginBackendCompilerDiagnostic[] = [];
 
 	for (const reference of [
@@ -253,49 +318,16 @@ const inspectImports = (
 				);
 			}
 
-			if (
-				reference.kind === "import-declaration" &&
-				(specifier === SANDBOX_SDK_ROOT_IMPORT ||
-					specifier === SANDBOX_SDK_AUTOMATION_IMPORT ||
-					specifier === SANDBOX_SDK_PROVIDER_IMPORT ||
-					specifier === SANDBOX_SDK_WORKFLOW_IMPORT ||
-					specifier === "@ryot-app/plugin-backend-sdk/agent" ||
-					specifier === "@ryot-app/plugin-backend-sdk/driver" ||
-					specifier === "@ryot-app/plugin-backend-sdk/operation")
-			) {
+			if (reference.kind === "import-declaration" && allowedImports.has(specifier ?? "")) {
 				const bindings = reference.node.importClause?.namedBindings;
 				if (bindings && ts.isNamedImports(bindings)) {
 					for (const element of bindings.elements) {
 						const importedName = (element.propertyName ?? element.name).text;
-						if (importedName === "defineDriver" || importedName === "defineProviderDriver") {
-							diagnostics.push(
-								diagnosticAt(
-									element,
-									"RYOT_DEFINITION",
-									`${importedName} is obsolete; export one direct definition helper call instead`,
-								),
-							);
-						}
-						if (importedName === "defineManifest") {
-							manifestHelpers.add(element.name.text);
-						}
-						if (importedName === "defineScript") {
-							scriptHelpers.add(element.name.text);
-						}
-						if (importedName === "defineAutomation" || importedName === "defineAutomationPolicy") {
-							automationHelpers.add(element.name.text);
-						}
-						if (importedName === "defineProvider") {
-							providerHelpers.add(element.name.text);
-						}
-						if (importedName === "defineOperation") {
-							operationHelpers.add(element.name.text);
-						}
-						if (importedName === "defineWorkflow") {
-							workflowHelpers.add(element.name.text);
-						}
-						if (importedName === "defineActivity") {
-							activityHelpers.add(element.name.text);
+						if (
+							isDefinitionHelper(importedName) &&
+							definitionHelpers[importedName].module === specifier
+						) {
+							helpers.set(element.name.text, importedName);
 						}
 					}
 				}
@@ -342,242 +374,145 @@ const inspectImports = (
 	};
 	visit(file);
 
-	return {
-		diagnostics,
-		scriptHelpers,
-		manifestHelpers,
-		providerHelpers,
-		activityHelpers,
-		workflowHelpers,
-		operationHelpers,
-		automationHelpers,
-	};
+	return { helpers, diagnostics };
+};
+
+const requiredDefinitionProperties: Record<SandboxManifest["kind"], ReadonlyArray<string>> = {
+	automation: ["slug", "name", "trigger", "run"],
+	workflow: ["slug", "name", "input", "output", "run"],
+	operation: ["slug", "name", "input", "output", "run"],
+	"assistant-program": ["slug", "name", "input", "output", "run"],
+	provider: ["slug", "name", "entitySchema", "information", "operations"],
+	fold: ["slug", "name", "subject", "events", "value", "load", "replay", "update"],
+};
+
+type DefinitionInspection = {
+	readonly helper: null | DefinitionHelper;
+	readonly definition: null | ts.ObjectLiteralExpression;
+	readonly providerOperations: ReadonlyArray<PluginProviderOperation>;
+	readonly diagnostics: ReadonlyArray<PluginBackendCompilerDiagnostic>;
+};
+
+const failedInspection = (node: ts.Node, message: string): DefinitionInspection => ({
+	helper: null,
+	definition: null,
+	providerOperations: [],
+	diagnostics: [diagnosticAt(node, "RYOT_DEFINITION", message)],
+});
+
+const isProviderOperation = Schema.is(PluginProviderOperation);
+
+/** The operations a provider definition's `operations` object literal declares by static key. */
+const providerOperationsOf = (definition: ts.ObjectLiteralExpression) => {
+	const property = definition.properties.find(
+		(candidate) =>
+			ts.isPropertyAssignment(candidate) && propertyName(candidate.name) === "operations",
+	);
+	if (
+		property === undefined ||
+		!ts.isPropertyAssignment(property) ||
+		!ts.isObjectLiteralExpression(property.initializer)
+	) {
+		return null;
+	}
+	const declared = new Set<string>();
+	for (const operation of property.initializer.properties) {
+		const name =
+			ts.isPropertyAssignment(operation) || ts.isShorthandPropertyAssignment(operation)
+				? propertyName(operation.name)
+				: null;
+		if (name === null || !isProviderOperation(name) || declared.has(name)) {
+			return null;
+		}
+		declared.add(name);
+	}
+	return declared.has("details")
+		? PluginProviderOperation.literals.filter((operation) => declared.has(operation))
+		: null;
 };
 
 const inspectScriptDefinition = (
 	file: ts.SourceFile,
-	scriptHelpers: ReadonlySet<string>,
-	automationHelpers: ReadonlySet<string>,
-	providerHelpers: ReadonlySet<string>,
-	operationHelpers: ReadonlySet<string>,
-	workflowHelpers: ReadonlySet<string>,
-	activityHelpers: ReadonlySet<string>,
-) => {
+	helpers: ReadonlyMap<string, DefinitionHelper>,
+): DefinitionInspection => {
 	const defaults = file.statements.filter(
 		(statement): statement is ts.ExportAssignment =>
 			ts.isExportAssignment(statement) && !statement.isExportEquals,
 	);
-	if (defaults.length !== 1) {
-		return {
-			activity: false,
-			definitionKind: null,
-			providerOperation: null,
-			diagnostics: [
-				diagnosticAt(
-					file,
-					"RYOT_DEFINITION",
-					"Source must have exactly one default definition export",
-				),
-			],
-		};
-	}
-
 	const assignment = defaults[0];
-	const call = assignment?.expression;
-	let definitionKind: null | SandboxManifest["kind"] = null;
-	const activity =
-		call !== undefined &&
-		ts.isCallExpression(call) &&
-		ts.isIdentifier(call.expression) &&
-		activityHelpers.has(call.expression.text);
-	if (call && ts.isCallExpression(call) && ts.isIdentifier(call.expression)) {
-		if (activity || scriptHelpers.has(call.expression.text)) {
-			definitionKind = "script";
-		} else if (automationHelpers.has(call.expression.text)) {
-			definitionKind = "automation";
-		} else if (providerHelpers.has(call.expression.text)) {
-			definitionKind = "provider";
-		} else if (operationHelpers.has(call.expression.text)) {
-			definitionKind = "operation";
-		} else if (workflowHelpers.has(call.expression.text)) {
-			definitionKind = "workflow";
-		}
+	if (defaults.length !== 1 || assignment === undefined) {
+		return failedInspection(file, "Source must have exactly one default definition export");
 	}
+	const call = assignment.expression;
+	const helper =
+		ts.isCallExpression(call) && ts.isIdentifier(call.expression)
+			? helpers.get(call.expression.text)
+			: undefined;
 	if (
-		!call ||
 		!ts.isCallExpression(call) ||
-		!ts.isIdentifier(call.expression) ||
-		definitionKind === null ||
+		helper === undefined ||
 		call.typeArguments?.length ||
 		call.arguments.length !== 1
 	) {
-		return {
-			activity: false,
-			definitionKind: null,
-			providerOperation: null,
-			diagnostics: [
-				diagnosticAt(
-					assignment ?? file,
-					"RYOT_DEFINITION",
-					"The default export must be a direct automation, operation, script, provider, or workflow definition call",
-				),
-			],
-		};
+		return failedInspection(
+			assignment,
+			"The default export must be a direct operation, workflow, automation, automation policy, provider, or fold definition call",
+		);
 	}
-
 	const definition = call.arguments[0];
 	if (!definition || !ts.isObjectLiteralExpression(definition)) {
-		return {
-			activity,
-			definitionKind,
-			providerOperation: null,
-			diagnostics: [
-				diagnosticAt(
-					definition ?? call,
-					"RYOT_DEFINITION",
-					"The definition helper must receive a direct object literal",
-				),
-			],
-		};
+		return failedInspection(
+			definition ?? call,
+			"The definition helper must receive a direct object literal",
+		);
 	}
-	let hasManifest = false;
-	let hasRun = false;
-	let hasInput = false;
-	let hasOutput = false;
-	let hasDrivers = false;
-	let providerOperation: null | string = null;
+	const declared = new Set<string>();
 	for (const property of definition.properties) {
+		const name = ts.isSpreadAssignment(property) ? null : propertyName(property.name);
 		if (
-			ts.isShorthandPropertyAssignment(property) &&
-			ts.isIdentifier(property.name) &&
-			property.name.text === "manifest"
+			name !== null &&
+			(ts.isShorthandPropertyAssignment(property) ||
+				ts.isPropertyAssignment(property) ||
+				ts.isMethodDeclaration(property))
 		) {
-			hasManifest = true;
-		} else if (ts.isPropertyAssignment(property) && propertyName(property.name) === "manifest") {
-			hasManifest =
-				ts.isIdentifier(property.initializer) && property.initializer.text === "manifest";
-		}
-		const name = "name" in property ? propertyName(property.name) : null;
-		if (name === "drivers") {
-			hasDrivers = true;
-		} else if (
-			name === "run" &&
-			(ts.isPropertyAssignment(property) || ts.isMethodDeclaration(property))
-		) {
-			hasRun = true;
-		} else if (name === "input" && ts.isPropertyAssignment(property)) {
-			hasInput = true;
-		} else if (name === "output" && ts.isPropertyAssignment(property)) {
-			hasOutput = true;
-		} else if (
-			name === "operation" &&
-			ts.isPropertyAssignment(property) &&
-			ts.isStringLiteralLikeNode(property.initializer)
-		) {
-			providerOperation = property.initializer.text;
+			declared.add(name);
 		}
 	}
-	if (hasDrivers) {
-		return {
-			activity,
-			definitionKind,
-			providerOperation,
-			diagnostics: [
-				diagnosticAt(
-					definition,
-					"RYOT_DEFINITION",
-					'The "drivers" object is obsolete; export one direct definition with a run function',
-				),
-			],
-		};
+	const { kind } = definitionHelpers[helper];
+	const missing = requiredDefinitionProperties[kind].filter((name) => !declared.has(name));
+	if (missing.length > 0) {
+		return failedInspection(
+			definition,
+			`The ${kind} definition must declare ${requiredDefinitionProperties[kind].join(", ")}`,
+		);
 	}
-	const requiresSchemas =
-		definitionKind === "script" || definitionKind === "operation" || definitionKind === "workflow";
-	const validProviderOperation =
-		definitionKind !== "provider" ||
-		providerOperation === "details" ||
-		providerOperation === "search" ||
-		providerOperation === "search-options" ||
-		providerOperation === "related" ||
-		providerOperation === "assets" ||
-		providerOperation === "resolve" ||
-		providerOperation === "translate";
-	return {
-		activity,
-		definitionKind,
-		providerOperation,
-		diagnostics:
-			hasManifest &&
-			hasRun &&
-			(!requiresSchemas || (hasInput && hasOutput)) &&
-			validProviderOperation
-				? []
-				: [
-						diagnosticAt(
-							definition,
-							"RYOT_DEFINITION",
-							definitionKind === "provider"
-								? 'The provider definition must contain the exported "manifest", a static standard operation, and a run function'
-								: `The ${definitionKind} definition must contain the exported "manifest"${requiresSchemas ? ", input and output schemas," : ""} and a run function`,
-						),
-					],
-	};
+	if (kind !== "provider") {
+		return { helper, definition, diagnostics: [], providerOperations: [] };
+	}
+	const providerOperations = providerOperationsOf(definition);
+	return providerOperations === null
+		? failedInspection(
+				definition,
+				'The provider definition\'s operations must be an object literal of standard operations, including "details"',
+			)
+		: { helper, definition, diagnostics: [], providerOperations };
 };
+
+export const definitionManifestKind = (helper: DefinitionHelper) => ({
+	kind: definitionHelpers[helper].kind,
+	...(helper === "defineAutomation" ? { automationType: "automation" as const } : {}),
+	...(helper === "defineAutomationPolicy" ? { automationType: "policy" as const } : {}),
+});
 
 export const inspectSandboxModuleImports = (file: ts.SourceFile, sourcePath: string) =>
 	inspectImports(file, true, sourcePath).diagnostics;
-
-export const sandboxDefinitionMismatch = (
-	inspection: {
-		readonly activity: boolean;
-		readonly definitionKind: null | SandboxManifest["kind"];
-	},
-	manifest: SandboxManifest,
-) => {
-	if (manifest.kind === "script" && (manifest.activity === true) !== inspection.activity) {
-		return manifest.activity === true
-			? "An activity manifest must use defineActivity"
-			: 'defineActivity requires a manifest with "activity: true"';
-	}
-	let helper = "defineScript";
-	if (manifest.kind === "provider") {
-		helper = "defineProvider";
-	} else if (manifest.kind === "automation") {
-		helper = "defineAutomation";
-	} else if (manifest.kind === "operation") {
-		helper = "defineOperation";
-	} else if (manifest.kind === "workflow") {
-		helper = "defineWorkflow";
-	}
-	if (inspection.definitionKind !== manifest.kind) {
-		return `Manifest kind "${manifest.kind}" must use ${helper}`;
-	}
-	return null;
-};
 
 export const inspectSandboxSource = (
 	file: ts.SourceFile,
 	options: { readonly allowRelativeImports?: boolean } = {},
 ) => {
 	const imports = inspectImports(file, options.allowRelativeImports ?? false);
-	if (imports.diagnostics.length > 0) {
-		return {
-			activity: false,
-			definitionKind: null,
-			providerOperation: null,
-			diagnostics: imports.diagnostics,
-			manifestHelpers: imports.manifestHelpers,
-		};
-	}
-
-	const definition = inspectScriptDefinition(
-		file,
-		imports.scriptHelpers,
-		imports.automationHelpers,
-		imports.providerHelpers,
-		imports.operationHelpers,
-		imports.workflowHelpers,
-		imports.activityHelpers,
-	);
-	return { ...definition, manifestHelpers: imports.manifestHelpers };
+	return imports.diagnostics.length > 0
+		? { helper: null, definition: null, providerOperations: [], diagnostics: imports.diagnostics }
+		: inspectScriptDefinition(file, imports.helpers);
 };

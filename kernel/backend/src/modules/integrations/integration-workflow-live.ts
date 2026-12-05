@@ -18,16 +18,11 @@ import { DurableClock } from "effect/workflow";
 
 import { KernelSignals } from "#modules/automations/kernel-signals";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { runDataImportWorkflow } from "#modules/imports/data-workflow";
 import { makeIngestionLifecycle } from "#modules/imports/ingestion-lifecycle";
 import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
-import {
-	DataImportServicesLive,
-	IngestionExecutionLive,
-	IntegrationIngestionLive,
-} from "#modules/imports/layer";
+import { IngestionExecutionLive, IntegrationIngestionLive } from "#modules/imports/layer";
 import { admitWorkflow } from "#modules/mutations/workflow-dispatch";
-import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
+import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { implementWorkflow, makeActivity } from "#platform/workflow/scope";
 
@@ -123,9 +118,21 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 				if (started) {
 					break;
 				}
-				const waiting = yield* ingestion.runControl(scope);
-				if (waiting?.status !== "pending") {
-					yield* lifecycle.settleIfCancelling(waiting?.status);
+				const waiting = yield* makeActivity({
+					error: IntegrationRunError,
+					success: Schema.NullOr(ImportRunStatus),
+					name: `integration-start-status:${attempt}`,
+					execute: ingestion
+						.runControl(scope)
+						.pipe(
+							Effect.mapBoth({
+								onFailure: toIntegrationWorkflowError,
+								onSuccess: (run) => run?.status ?? null,
+							}),
+						),
+				});
+				if (waiting !== "pending") {
+					yield* lifecycle.settleIfCancelling(waiting ?? undefined);
 					return yield* Effect.void;
 				}
 				yield* DurableClock.sleep({
@@ -138,60 +145,60 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 				yield* lifecycle.settleIfCancelling(run?.status);
 				return yield* Effect.void;
 			}
-			if (integration.pluginInstallationId === null) {
-				yield* runDataImportWorkflow({ command, runId: payload.runId, userId: payload.userId });
-			} else {
-				const sandbox = yield* ScriptExecutionService;
-				const state = yield* ingestion.recoverInput(scope);
-				yield* artifacts.retain(owner, reference);
-				const [sourcePayloadHandle] = yield* artifacts.materializeOutputs(owner, [
-					new TextEncoder().encode(stableStringify(state.sourcePayload)),
-				]);
-				if (!sourcePayloadHandle) {
-					return yield* new IntegrationRunError({
-						message: "Integration admitted input is unavailable",
-					});
-				}
-				const input = yield* Schema.encodeUnknownEffect(genericImportWorkflowInputSchema)({
-					command,
-					plan: run.plan,
-					source: run.source,
-					sourcePayloadHandle,
-					runId: payload.runId,
-				}).pipe(Effect.flatMap(Schema.decodeUnknownEffect(JsonValue)));
-				const result = yield* sandbox
-					.executeWorkflow({
-						input,
-						lane: "background",
-						executionId: owner,
-						scriptId: state.workflowScriptId,
-						pluginRevision: state.pluginRevision,
-						subject: {
-							type: "user",
-							userId: payload.userId,
-							integrationId: integration.id,
-							integrationRunId: payload.runId,
-						},
-					})
-					.pipe(Effect.flatMap(Schema.decodeUnknownEffect(genericImportWorkflowResultSchema)));
-				const sourceIssue = result.issues.find(
-					(issue) => issue.severity === "error" && issue.attribution === null,
-				);
-				if (sourceIssue) {
-					const reason = yield* Schema.decodeUnknownEffect(ImportRunFailureReason)({
-						code: sourceIssue.reason.code,
-					});
-					yield* makeActivity({
-						success: Schema.Boolean,
-						error: IntegrationRunError,
-						name: "record-source-issue",
-						execute: ingestion
-							.recordSourceIssue(scope, sourceIssue)
-							.pipe(Effect.mapError(toIntegrationWorkflowError)),
-					});
-					yield* lifecycle.finish("failed", reason);
-					return yield* Effect.void;
-				}
+			const sandbox = yield* ScriptExecutionService;
+			const state = yield* ingestion.recoverInput(scope);
+			yield* artifacts.retain(owner, reference);
+			const [sourcePayloadHandle] = yield* artifacts.materializeOutputs(owner, [
+				new TextEncoder().encode(stableStringify(state.sourcePayload)),
+			]);
+			const grants = yield* artifacts.materializeInputs(owner, reference, {
+				namedArtifactPaths: state.namedArtifactPaths,
+			});
+			if (!sourcePayloadHandle) {
+				return yield* new IntegrationRunError({
+					message: "Integration admitted input is unavailable",
+				});
+			}
+			const input = yield* Schema.encodeUnknownEffect(genericImportWorkflowInputSchema)({
+				command,
+				plan: run.plan,
+				source: run.source,
+				sourcePayloadHandle,
+				runId: payload.runId,
+			}).pipe(Effect.flatMap(Schema.decodeUnknownEffect(JsonValue)));
+			const result = yield* sandbox
+				.executeWorkflow({
+					input,
+					grants,
+					lane: "background",
+					executionId: owner,
+					scriptId: state.workflowScriptId,
+					...(state.pluginRevision ? { pluginRevision: state.pluginRevision } : {}),
+					subject: {
+						type: "user",
+						userId: payload.userId,
+						integrationId: integration.id,
+						integrationRunId: payload.runId,
+					},
+				})
+				.pipe(Effect.flatMap(Schema.decodeUnknownEffect(genericImportWorkflowResultSchema)));
+			const sourceIssue = result.issues.find(
+				(issue) => issue.severity === "error" && issue.attribution === null,
+			);
+			if (sourceIssue) {
+				const reason = yield* Schema.decodeUnknownEffect(ImportRunFailureReason)({
+					code: sourceIssue.reason.code,
+				});
+				yield* makeActivity({
+					success: Schema.Boolean,
+					error: IntegrationRunError,
+					name: "record-source-issue",
+					execute: ingestion
+						.recordSourceIssue(scope, sourceIssue)
+						.pipe(Effect.mapError(toIntegrationWorkflowError)),
+				});
+				yield* lifecycle.finish("failed", reason);
+				return yield* Effect.void;
 			}
 			yield* lifecycle.finish("completed");
 			return yield* Effect.void;
@@ -228,8 +235,12 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 				success: Message,
 				error: IntegrationRunError,
 				name: "integration-provider-name",
-				execute: Effect.flatMap(IntegrationProviderCatalog, (catalog) =>
-					catalog.findName(payload.userId, integration.provider, integration.pluginInstallationId),
+				execute: Effect.flatMap(SourceCatalog, (catalog) =>
+					catalog.findIntegrationName(
+						payload.userId,
+						integration.provider,
+						integration.pluginInstallationId,
+					),
 				).pipe(
 					Effect.mapBoth({
 						onFailure: toIntegrationWorkflowError,
@@ -266,11 +277,6 @@ export const IntegrationWorkflowDefinitionsLive = implementWorkflow(
 	runIntegrationRunWorkflow,
 ).pipe(
 	Layer.provide(
-		Layer.mergeAll(
-			IntegrationIngestionLive,
-			IngestionExecutionLive,
-			DataImportServicesLive,
-			IntegrationProviderCatalog.layer,
-		),
+		Layer.mergeAll(IntegrationIngestionLive, IngestionExecutionLive, SourceCatalog.layer),
 	),
 );

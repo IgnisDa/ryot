@@ -1,18 +1,20 @@
 import { SandboxRunError, toSandboxRunError } from "@ryot-app/contract/errors";
 import { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
 import { EntityId } from "@ryot-app/contract/schema/brands";
-import { Effect, Schema } from "effect";
-import { DurableClock } from "effect/workflow";
+import { Effect } from "effect";
 
-import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
+import {
+	enrichmentRequestIdentity,
+	EnrichmentRequests,
+} from "#modules/entities/enrichment/requests";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { DatabaseSession } from "#platform/db/session";
+import { awaitCompletion } from "#platform/workflow/await-job";
+import { awaitWorkflowSettled } from "#platform/workflow/execution-notifications";
 import { makeActivity } from "#platform/workflow/scope";
 
 import { admitPopulation } from "./population-admission";
 import type { ProviderEntityPopulationPayload } from "./population-job";
-
-const MAX_WAIT_MS = 15_000;
 
 export const readEntityPopulation = Effect.fn("readEntityPopulation")(function* (
 	requestId: string,
@@ -40,35 +42,52 @@ export const readEntityPopulation = Effect.fn("readEntityPopulation")(function* 
 	return found;
 });
 
-/** A workflow's durable wait for a population job: it asks once, then reads the request's outcome. */
+/** Asks for a population once from a job, then waits for its request to settle. */
+export const awaitPopulationRequest = Effect.fnUntraced(function* (
+	payload: ProviderEntityPopulationPayload,
+) {
+	const session = yield* DatabaseSession;
+	yield* session
+		.transaction(admitPopulation(payload))
+		.pipe(Effect.mapError((error) => toSandboxRunError(error, "infrastructure")));
+	return yield* awaitWorkflowSettled({
+		backstop: "1 minute",
+		isSettled: (entity) => entity !== null,
+		read: readEntityPopulation(payload.executionId),
+		identities: [enrichmentRequestIdentity(payload.executionId)],
+	}).pipe(
+		Effect.filterOrElse(
+			(entity) => entity !== null,
+			() => Effect.die("Provider population wait ended unsettled"),
+		),
+	);
+});
+
+/**
+ * A workflow's durable wait for a population: the request completes the workflow's deferred when it
+ * settles, whatever its outcome, and the workflow then reads that outcome.
+ */
 export const awaitEntityPopulation = Effect.fn("awaitEntityPopulation")(function* (
 	payload: ProviderEntityPopulationPayload,
 ) {
 	const session = yield* DatabaseSession;
-	yield* makeActivity({
+	yield* awaitCompletion(`population/${payload.executionId}`, (completes) =>
+		session.transaction(admitPopulation(payload, { completes })),
+	).pipe(Effect.mapError((error) => toSandboxRunError(error, "infrastructure")));
+	return yield* makeActivity({
+		success: ListedEntity,
 		error: SandboxRunError,
-		name: `ensure-population-request-${payload.executionId}`,
-		execute: session.transaction(admitPopulation(payload)).pipe(
-			Effect.asVoid,
+		name: `population-result-${payload.executionId}`,
+		execute: readEntityPopulation(payload.executionId).pipe(
+			Effect.filterOrFail(
+				(entity) => entity !== null,
+				() =>
+					new SandboxRunError({
+						kind: "infrastructure",
+						message: "Provider population settled without an entity",
+					}),
+			),
 			Effect.mapError((error) => toSandboxRunError(error, "infrastructure")),
 		),
 	});
-	for (let observation = 0; ; observation += 1) {
-		const entity = yield* makeActivity({
-			error: SandboxRunError,
-			success: Schema.NullOr(ListedEntity),
-			name: `population-result-${payload.executionId}:${observation}`,
-			execute: readEntityPopulation(payload.executionId).pipe(
-				Effect.mapError((error) => toSandboxRunError(error, "infrastructure")),
-			),
-		});
-		if (entity !== null) {
-			return entity;
-		}
-		yield* DurableClock.sleep({
-			inMemoryThreshold: 0,
-			duration: Math.min(1000 * 2 ** observation, MAX_WAIT_MS),
-			name: `population-wait-${payload.executionId}:${observation}`,
-		});
-	}
 });

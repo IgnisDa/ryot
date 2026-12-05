@@ -1,9 +1,8 @@
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { type SQL, sql } from "drizzle-orm";
-import * as PgDrizzle from "drizzle-orm/effect-postgres";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { mapDatabaseErrors } from "#platform/db/errors";
+import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
 import {
 	workflowExecution as execution,
@@ -14,8 +13,6 @@ import type { WorkflowIdentity } from "./identity";
 
 const encodeJson = (value: unknown) =>
 	Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(value).pipe(Effect.orDie);
-const run = <A, E, R>(statement: Effect.Effect<A, E, R>) =>
-	mapDatabaseErrors(statement).pipe(Effect.orDie);
 
 export type Suspension = "failed" | "waiting";
 
@@ -55,6 +52,8 @@ const StepWrite = Schema.Struct({
 	rootExpired: Schema.Boolean,
 });
 
+const NextClock = Schema.Struct({ fireAt: Schema.NullOr(Schema.Date) });
+
 const Admission = Schema.Struct({ inserted: Schema.Boolean, rejected: Schema.Boolean });
 
 // Retirement stamps the user row under its exclusive lock, so a `for share` wait re-reads the stamp.
@@ -75,22 +74,20 @@ const executionColumns = sql`e.result, e.payload, e.checkpoint, e.status, e.susp
 		and r.execution_id = e.root_execution_id and r.expired_at is not null) as "rootExpired"`;
 
 /**
- * Persistence of the kernel workflow engine. Every statement runs on its own pooled connection,
- * never inside a caller's transaction, and enforces the tree-expiry fence where it writes.
+ * Persistence of the kernel workflow engine. Statements join the session's transaction, so the engine
+ * chooses which writes commit together; every write enforces the tree-expiry fence.
  */
 export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 	"@ryot-app/kernel-backend/platform/workflow/engine-store/WorkflowEngineStore",
 	{
 		make: Effect.gen(function* () {
-			const db = yield* PgDrizzle.makeWithDefaults();
+			const session = yield* DatabaseSession;
+			const execute = (statement: SQL) => session.run((db) => db.execute(statement, "objects"));
 
 			const find = Effect.fnUntraced(function* (identity: WorkflowIdentity) {
-				const rows = yield* run(
-					db.execute(
-						sql`select ${executionColumns} from ${execution} e
+				const rows = yield* execute(
+					sql`select ${executionColumns} from ${execution} e
 						where e.workflow_name = ${identity.workflowName} and e.execution_id = ${identity.executionId}`,
-						"objects",
-					),
 				);
 				return (yield* decode(ExecutionRow)(rows))[0];
 			});
@@ -108,9 +105,8 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 				const parentName = parent?.workflowName ?? null;
 				const parentId = parent?.executionId ?? null;
 				const inherit = account === undefined;
-				const rows = yield* run(
-					db.execute(
-						sql`with parent as (
+				const rows = yield* execute(
+					sql`with parent as (
 							select p.root_workflow_name, p.root_execution_id, p.account_user_id,
 								r.expired_at is not null as root_expired
 							from ${execution} p
@@ -142,8 +138,6 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 							returning 1
 						)
 						select exists (select 1 from inserted) as inserted, (select rejected from fenced) as rejected`,
-						"objects",
-					),
 				);
 				const [admission] = yield* decode(Admission)(rows);
 				return {
@@ -155,36 +149,27 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 
 			// Binds an execution without an account to one, under the same fence as admission.
 			const adopt = Effect.fnUntraced(function* (identity: WorkflowIdentity, account: UserId) {
-				const rows = yield* run(
-					db.execute(
-						sql`update ${execution} set account_user_id = ${account}
+				const rows = yield* execute(
+					sql`update ${execution} set account_user_id = ${account}
 						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}
 							and account_user_id is null and ${admitsAccount(sql`${account}`)}
 						returning 1`,
-						"objects",
-					),
 				);
 				return rows.length > 0;
 			});
 
 			const listAccountExecutions = Effect.fnUntraced(function* (userId: UserId) {
-				const rows = yield* run(
-					db.execute(
-						sql`select workflow_name as "workflowName", execution_id as "executionId" from ${execution}
+				const rows = yield* execute(
+					sql`select workflow_name as "workflowName", execution_id as "executionId" from ${execution}
 						where account_user_id = ${userId} and status = 'active'`,
-						"objects",
-					),
 				);
 				return yield* decode(Identity)(rows);
 			});
 
 			const steps = Effect.fnUntraced(function* (identity: WorkflowIdentity) {
-				const rows = yield* run(
-					db.execute(
-						sql`select kind, name, attempt, exit, fire_at as "fireAt" from ${step}
+				const rows = yield* execute(
+					sql`select kind, name, attempt, exit, fire_at as "fireAt" from ${step}
 						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}`,
-						"objects",
-					),
 				);
 				return yield* decode(StepRow)(rows);
 			});
@@ -193,12 +178,10 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 				identity: WorkflowIdentity,
 				prefix: string,
 			) {
-				yield* run(
-					db.execute(
-						sql`delete from ${step}
+				yield* execute(
+					sql`delete from ${step}
 						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}
 						and kind = 'activity' and starts_with(name, ${prefix})`,
-					),
 				);
 			});
 
@@ -207,9 +190,8 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 				value: unknown,
 				prefix: string,
 			) {
-				const rows = yield* run(
-					db.execute(
-						sql`with target as (
+				const rows = yield* execute(
+					sql`with target as (
 						select e.workflow_name, e.execution_id from ${execution} e
 						join ${execution} r on r.workflow_name = e.root_workflow_name and r.execution_id = e.root_execution_id
 						where e.workflow_name = ${identity.workflowName} and e.execution_id = ${identity.executionId}
@@ -225,8 +207,6 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 							and starts_with(s.name, ${prefix})
 					)
 					select 1 from saved`,
-						"objects",
-					),
 				);
 				return rows.length > 0;
 			});
@@ -240,9 +220,8 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 				readonly identity: WorkflowIdentity;
 			}) {
 				const { identity } = input;
-				const rows = yield* run(
-					db.execute(
-						sql`with target as (
+				const rows = yield* execute(
+					sql`with target as (
 							select e.workflow_name, e.execution_id, r.expired_at is not null as root_expired
 							from ${execution} e
 							join ${execution} r on r.workflow_name = e.root_workflow_name and r.execution_id = e.root_execution_id
@@ -258,32 +237,39 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 						)
 						select exists (select 1 from written) as written, exists (select 1 from target) as admitted,
 							coalesce((select root_expired from target), false) as "rootExpired"`,
-						"objects",
-					),
 				);
 				const [result] = yield* decode(StepWrite)(rows);
 				return result ?? { written: false, admitted: false, rootExpired: false };
 			});
 
-			const fireClock = Effect.fnUntraced(function* (identity: WorkflowIdentity, name: string) {
-				yield* run(
-					db.execute(
-						sql`update ${step} set exit = 'null'::json
+			// Clocks are due by the database's time, which also decides when their activation runs. A fired
+			// clock stores the exit of the deferred its sleep awaits.
+			const fireDueClocks = Effect.fnUntraced(function* (
+				identity: WorkflowIdentity,
+				exit: unknown,
+			) {
+				yield* execute(
+					sql`update ${step} set exit = ${yield* encodeJson(exit)}::json
 						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}
-							and kind = 'clock' and name = ${name} and exit is null`,
-						"objects",
-					),
+							and kind = 'clock' and exit is null and fire_at <= now()`,
 				);
 			});
 
-			const clearClocks = Effect.fnUntraced(function* (identity: WorkflowIdentity) {
-				yield* run(
-					db.execute(
-						sql`delete from ${step}
+			const nextClock = Effect.fnUntraced(function* (identity: WorkflowIdentity) {
+				const rows = yield* execute(
+					sql`select min(fire_at) as "fireAt" from ${step}
 						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}
 							and kind = 'clock' and exit is null`,
-						"objects",
-					),
+				);
+				const [next] = yield* decode(NextClock)(rows);
+				return next?.fireAt ?? null;
+			});
+
+			const clearClocks = Effect.fnUntraced(function* (identity: WorkflowIdentity) {
+				yield* execute(
+					sql`delete from ${step}
+						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}
+							and kind = 'clock' and exit is null`,
 				);
 			});
 
@@ -291,13 +277,19 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 				identity: WorkflowIdentity,
 				suspension: null | Suspension,
 			) {
-				yield* run(
-					db.execute(
-						sql`update ${execution} set suspension = ${suspension}
+				yield* execute(
+					sql`update ${execution} set suspension = ${suspension}
 						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}
 							and status = 'active' and suspension is distinct from ${suspension}`,
-						"objects",
-					),
+				);
+			});
+
+			// Locks the row even when it has no failure, so a run settling into one at the same time waits.
+			const clearFailure = Effect.fnUntraced(function* (identity: WorkflowIdentity) {
+				yield* execute(
+					sql`update ${execution} set suspension = nullif(suspension, 'failed')
+						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}
+							and status = 'active'`,
 				);
 			});
 
@@ -308,33 +300,19 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 				readonly identity: WorkflowIdentity;
 			}) {
 				const { identity } = input;
-				const rows = yield* run(
-					db.execute(
-						sql`update ${execution} set status = ${input.succeeded ? "succeeded" : "failed"},
+				const rows = yield* execute(
+					sql`update ${execution} set status = ${input.succeeded ? "succeeded" : "failed"},
 							completed_at = ${input.completedAt}, result = ${yield* encodeJson(input.result)}::json, suspension = null
 						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}
 							and status = 'active'
 						returning 1`,
-						"objects",
-					),
 				);
-				return rows.length > 0;
-			});
-
-			const active = Effect.fnUntraced(function* (
-				workflowName: string,
-				after: null | string,
-				limit: number,
-			) {
-				const rows = yield* run(
-					db.execute(
-						sql`select workflow_name as "workflowName", execution_id as "executionId"
- from ${execution} where workflow_name = ${workflowName} and status = 'active'
- and (${after}::text is null or execution_id > ${after}) order by execution_id limit ${limit}`,
-						"objects",
-					),
-				);
-				return yield* decode(Identity)(rows);
+				if (rows.length === 0) {
+					return false;
+				}
+				// A completed execution never fires a clock a race left armed, and it would keep the tree from expiring.
+				yield* clearClocks(identity);
+				return true;
 			});
 
 			return {
@@ -342,12 +320,13 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 				admit,
 				adopt,
 				steps,
-				active,
 				suspend,
 				complete,
-				fireClock,
+				nextClock,
 				writeStep,
 				clearClocks,
+				clearFailure,
+				fireDueClocks,
 				saveCheckpoint,
 				forgetActivities,
 				listAccountExecutions,

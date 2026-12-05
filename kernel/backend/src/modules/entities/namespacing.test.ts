@@ -2,7 +2,11 @@ import { expect } from "bun:test";
 
 import { EntityBadRequest } from "@ryot-app/contract/modules/entities/schemas";
 import type { CreateEventItem } from "@ryot-app/contract/modules/events/schemas";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import {
+	type DefinitionOwner,
+	definitionOwner,
+	type EntitySchemaReference,
+} from "@ryot-app/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntityId,
@@ -33,6 +37,7 @@ import {
 	eventChangeSets,
 	eventDelete,
 	eventUpdate,
+	kernelWriter,
 	userDataChangeSets,
 } from "#modules/changes/change-sets.test-support";
 import type { Changes, EventChange } from "#modules/changes/changes";
@@ -195,10 +200,7 @@ const nextCommand = (
 ): DomainLifecycleCommand => ({ ...command, itemIdentity });
 
 type EntityCreate = NonNullable<NonNullable<Changes["entities"]>["creates"]>[number];
-const userCreate = (create: EntityCreate, userId: UserId = firstUser) => ({
-	userId,
-	entities: { creates: [create] },
-});
+const userCreate = (create: EntityCreate) => ({ entities: { creates: [create] } });
 
 const withEventChangeSets = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 	Effect.gen(function* () {
@@ -236,21 +238,18 @@ const mergeUserData = (
 		);
 		const committed = yield* sets.commit(
 			{
-				userId,
 				entities: {
 					merges: [
 						{
 							mergeFrom: merge.mergeFrom,
 							mergeInto: merge.mergeInto,
-							entitySchema: {
-								slug: EntitySchemaSlug.make(merge.slug),
-								owner: principalOwner(command.writeContext),
-							},
+							entitySchemaSlug: EntitySchemaSlug.make(merge.slug),
 						},
 					],
 				},
 			},
 			command,
+			{ writer: kernelWriter(userId, principalOwner(command.writeContext)) },
 		);
 		return committed.merged[0];
 	});
@@ -279,20 +278,27 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				const foreignSchema = { slug: bottle, owner: definitionOwner(b.pluginId) };
 				const own = yield* changeSets
 					.commit(
-						userCreate({ name: "A", entitySchema: ownSchema, properties: { title: "A" } }),
+						userCreate({ name: "A", properties: { title: "A" }, entitySchemaSlug: ownSchema.slug }),
 						admitted.command,
+						{ writer: kernelWriter(firstUser, ownSchema.owner) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				const foreign = yield* changeSets
 					.commit(
-						userCreate({ name: "B", properties: { title: "B" }, entitySchema: foreignSchema }),
+						userCreate({
+							name: "B",
+							properties: { title: "B" },
+							entitySchemaSlug: foreignSchema.slug,
+						}),
 						{ ...nextCommand(admitted.command, "seed-foreign"), writeContext: null },
+						{ writer: kernelWriter(firstUser, foreignSchema.owner) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				const create = yield* Effect.flip(
 					changeSets.commit(
-						userCreate({ name: "Wrong", properties: {}, entitySchema: foreignSchema }),
+						userCreate({ name: "Wrong", properties: {}, entitySchemaSlug: foreignSchema.slug }),
 						nextCommand(admitted.command, "foreign-create"),
+						{ writer: kernelWriter(firstUser, foreignSchema.owner) },
 					),
 				);
 				assert(create instanceof EntityBadRequest);
@@ -305,12 +311,12 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					yield* Effect.flip(
 						changeSets.commit(
 							{
-								userId: firstUser,
 								entities: {
 									updates: [{ ...entityUpdate(foreign, "Wrong", {}), populatedAt: null }],
 								},
 							},
 							nextCommand(admitted.command, "foreign-update"),
+							{ writer: kernelWriter(firstUser, definitionOwner(foreign.entitySchemaPluginId)) },
 						),
 					),
 				).toMatchObject({ reason: { code: "owner-mismatch" } });
@@ -318,10 +324,12 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					yield* Effect.flip(
 						changeSets.commit(
 							{
-								userId: firstUser,
-								entities: { deletes: [{ entityId: foreign.id, entitySchema: foreignSchema }] },
+								entities: {
+									deletes: [{ entityId: foreign.id, entitySchemaSlug: foreignSchema.slug }],
+								},
 							},
 							nextCommand(admitted.command, "foreign-delete"),
+							{ writer: kernelWriter(firstUser, foreignSchema.owner) },
 						),
 					),
 				).toMatchObject({ reason: { code: "owner-mismatch" } });
@@ -329,12 +337,14 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					yield* Effect.flip(
 						changeSets.commit(
 							{
-								userId: firstUser,
 								entities: {
-									ensures: [{ name: "Wrong", properties: {}, entitySchema: foreignSchema }],
+									ensures: [
+										{ name: "Wrong", properties: {}, entitySchemaSlug: foreignSchema.slug },
+									],
 								},
 							},
 							nextCommand(admitted.command, "foreign-ensure"),
+							{ writer: kernelWriter(firstUser, foreignSchema.owner) },
 						),
 					),
 				).toMatchObject({ reason: { code: "owner-mismatch" } });
@@ -379,12 +389,18 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					yield* Effect.flip(
 						changeSets.commit(
 							{
-								userId: null,
 								entities: {
-									creates: [{ entitySchema, name: "Global", properties: { title: "Global" } }],
+									creates: [
+										{
+											name: "Global",
+											properties: { title: "Global" },
+											entitySchemaSlug: entitySchema.slug,
+										},
+									],
 								},
 							},
 							command,
+							{ writer: kernelWriter(null, entitySchema.owner) },
 						),
 					),
 				).toMatchObject({ reason: { code: "global-scope-forbidden" } });
@@ -392,26 +408,31 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					yield* Effect.flip(
 						changeSets.commit(
 							{
-								userId: null,
 								globalEntities: [
 									{
-										entitySchema,
 										name: "Global",
 										populatedAt: null,
 										externalId: "global",
 										properties: { title: "Global" },
+										entitySchemaSlug: entitySchema.slug,
 										provider: { providerId, updateExisting: false },
 									},
 								],
 							},
 							nextCommand(command, "global-batch"),
+							{ writer: kernelWriter(null, entitySchema.owner) },
 						),
 					),
 				).toMatchObject({ reason: { code: "global-scope-forbidden" } });
 				const own = yield* changeSets
 					.commit(
-						userCreate({ name: "Own", entitySchema, properties: { title: "Own" } }),
+						userCreate({
+							name: "Own",
+							properties: { title: "Own" },
+							entitySchemaSlug: entitySchema.slug,
+						}),
 						nextCommand(command, "own"),
+						{ writer: kernelWriter(firstUser, entitySchema.owner) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				expect(
@@ -446,22 +467,16 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				const second = yield* admittedCommand(b, firstUser, "event-b");
 				const own = yield* changeSets
 					.commit(
-						userCreate({
-							name: "A",
-							properties: { title: "A" },
-							entitySchema: { slug: bottle, owner: definitionOwner(a.pluginId) },
-						}),
+						userCreate({ name: "A", entitySchemaSlug: bottle, properties: { title: "A" } }),
 						first.command,
+						{ writer: kernelWriter(firstUser, definitionOwner(a.pluginId)) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				const foreign = yield* changeSets
 					.commit(
-						userCreate({
-							name: "B",
-							properties: { title: "B" },
-							entitySchema: { slug: bottle, owner: definitionOwner(b.pluginId) },
-						}),
+						userCreate({ name: "B", entitySchemaSlug: bottle, properties: { title: "B" } }),
 						second.command,
+						{ writer: kernelWriter(firstUser, definitionOwner(b.pluginId)) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 
@@ -543,25 +558,32 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				expect(
 					yield* Effect.flip(
 						changeSets.commit(
-							userCreate({ properties: {}, name: "Unmarked", entitySchema: collectionSchema }),
+							userCreate({
+								properties: {},
+								name: "Unmarked",
+								entitySchemaSlug: collectionSchema.slug,
+							}),
 							command,
+							{ writer: kernelWriter(firstUser, collectionSchema.owner) },
 						),
 					),
 				).toMatchObject({ reason: { code: "owner-mismatch" } });
 				const item = yield* changeSets
 					.commit(
-						userCreate({
-							name: "Item",
-							properties: { title: "Item" },
-							entitySchema: { slug: bottle, owner: definitionOwner(installed.pluginId) },
-						}),
+						userCreate({ name: "Item", entitySchemaSlug: bottle, properties: { title: "Item" } }),
 						nextCommand(command, "item"),
+						{ writer: kernelWriter(firstUser, definitionOwner(installed.pluginId)) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				const container = yield* changeSets
 					.commit(
-						userCreate({ properties: {}, name: "Collection", entitySchema: collectionSchema }),
+						userCreate({
+							properties: {},
+							name: "Collection",
+							entitySchemaSlug: collectionSchema.slug,
+						}),
 						kernelCollectionLifecycleCommand(nextCommand(command, "collection")),
+						{ writer: kernelWriter(firstUser, collectionSchema.owner) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				const link = yield* writeRelationship(
@@ -599,18 +621,9 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				);
 				expect(
 					(yield* changeSets.commit(
-						{
-							userId: firstUser,
-							entities: {
-								deletes: [
-									{
-										entityId: item.id,
-										entitySchema: { slug: bottle, owner: definitionOwner(installed.pluginId) },
-									},
-								],
-							},
-						},
+						{ entities: { deletes: [{ entityId: item.id, entitySchemaSlug: bottle }] } },
 						nextCommand(command, "delete-item"),
+						{ writer: kernelWriter(firstUser, definitionOwner(installed.pluginId)) },
 					)).deleted,
 				).toEqual([item.id]);
 				const session = yield* DatabaseSession;
@@ -651,8 +664,9 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				const createBottle = (name: string) =>
 					changeSets
 						.commit(
-							userCreate({ name, entitySchema: schema, properties: { title: name } }),
+							userCreate({ name, properties: { title: name }, entitySchemaSlug: schema.slug }),
 							nextCommand(command, `create-${name}`),
+							{ writer: kernelWriter(firstUser, schema.owner) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 				const from = yield* createBottle("From");
@@ -662,9 +676,10 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 						userCreate({
 							properties: {},
 							name: "Merge collection",
-							entitySchema: collectionSchema,
+							entitySchemaSlug: collectionSchema.slug,
 						}),
 						kernelCollectionLifecycleCommand(nextCommand(command, "collection")),
+						{ writer: kernelWriter(firstUser, collectionSchema.owner) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				const link = yield* writeRelationship(
@@ -761,12 +776,9 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				const createBottle = (name: string, installed: typeof a, base: DomainLifecycleCommand) =>
 					changeSets
 						.commit(
-							userCreate({
-								name,
-								properties: { title: name },
-								entitySchema: { slug: bottle, owner: definitionOwner(installed.pluginId) },
-							}),
+							userCreate({ name, entitySchemaSlug: bottle, properties: { title: name } }),
 							nextCommand(base, `create-${name}`),
+							{ writer: kernelWriter(firstUser, definitionOwner(installed.pluginId)) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 				const createCollection = (name: string) =>
@@ -775,12 +787,10 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 							userCreate({
 								name,
 								properties: {},
-								entitySchema: {
-									owner: { kind: "kernel" as const },
-									slug: EntitySchemaSlug.make("collection"),
-								},
+								entitySchemaSlug: EntitySchemaSlug.make("collection"),
 							}),
 							kernelCollectionLifecycleCommand(nextCommand(first.command, name)),
+							{ writer: kernelWriter(firstUser, { kind: "kernel" as const }) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 				const merge = (
@@ -910,8 +920,13 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				const entitySchema = { slug: bottle, owner: definitionOwner(installed.pluginId) };
 				const continued = yield* changeSets
 					.commit(
-						userCreate({ entitySchema, name: "Continued", properties: { title: "Old payload" } }),
+						userCreate({
+							name: "Continued",
+							entitySchemaSlug: entitySchema.slug,
+							properties: { title: "Old payload" },
+						}),
 						command,
+						{ writer: kernelWriter(firstUser, entitySchema.owner) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				expect(continued.properties).toEqual({ title: "Old payload" });
@@ -920,17 +935,17 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					.commit(
 						userCreate({
 							name: "New",
-							entitySchema,
+							entitySchemaSlug: entitySchema.slug,
 							properties: { newer: "present", title: "New payload" },
 						}),
 						fresh.command,
+						{ writer: kernelWriter(firstUser, entitySchema.owner) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				expect(
 					yield* Effect.flip(
 						changeSets.commit(
 							{
-								userId: firstUser,
 								entities: {
 									updates: [
 										{ ...entityUpdate(newValue, "Old", { title: "Overwrite" }), populatedAt: null },
@@ -938,6 +953,7 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 								},
 							},
 							nextCommand(command, "old-update"),
+							{ writer: kernelWriter(firstUser, definitionOwner(newValue.entitySchemaPluginId)) },
 						),
 					),
 				).toMatchObject({ reason: { code: "mutation-conflict" } });
@@ -945,10 +961,12 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					yield* Effect.flip(
 						changeSets.commit(
 							{
-								userId: firstUser,
-								entities: { deletes: [{ entitySchema, entityId: newValue.id }] },
+								entities: {
+									deletes: [{ entityId: newValue.id, entitySchemaSlug: entitySchema.slug }],
+								},
 							},
 							nextCommand(command, "old-delete"),
+							{ writer: kernelWriter(firstUser, entitySchema.owner) },
 						),
 					),
 				).toMatchObject({ reason: { code: "mutation-conflict" } });
@@ -956,11 +974,12 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					yield* Effect.flip(
 						changeSets.commit(
 							userCreate({
-								entitySchema,
 								name: "Unknown",
+								entitySchemaSlug: entitySchema.slug,
 								properties: { title: "Old", newer: "unrecognized" },
 							}),
 							nextCommand(command, "unknown-payload"),
+							{ writer: kernelWriter(firstUser, entitySchema.owner) },
 						),
 					),
 				).toMatchObject({ reason: { paths: [["newer"]], code: "invalid-properties" } });
@@ -981,7 +1000,15 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				const { command } = yield* admittedCommand(installed, firstUser, "policy-race");
 				const entitySchema = { slug: bottle, owner: definitionOwner(installed.pluginId) };
 				const created = yield* (yield* ChangeSets)
-					.commit(userCreate({ name: "Old", entitySchema, properties: { title: "Old" } }), command)
+					.commit(
+						userCreate({
+							name: "Old",
+							properties: { title: "Old" },
+							entitySchemaSlug: entitySchema.slug,
+						}),
+						command,
+						{ writer: kernelWriter(firstUser, entitySchema.owner) },
+					)
 					.pipe(Effect.flatMap(savedEntity));
 				const newer = namespacePackage(original.manifest.metadata.packageId, "policy");
 				const script = newer.scripts.find(({ metadata }) => metadata.kind === "automation");
@@ -1052,7 +1079,6 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					yield* Effect.flip(
 						oldWriter.commit(
 							{
-								userId: firstUser,
 								entities: {
 									updates: [
 										{
@@ -1063,6 +1089,7 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 								},
 							},
 							nextCommand(command, "race-update"),
+							{ writer: kernelWriter(firstUser, definitionOwner(created.entitySchemaPluginId)) },
 						),
 					),
 				).toMatchObject({ reason: { code: "mutation-conflict" } });
@@ -1118,13 +1145,16 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				const entitySchema = { slug: bottle, owner: definitionOwner(installed.pluginId) };
 				const properties = { title: "Old", newer: "Allowed", opaque: { value: 1 } };
 				const created = yield* changeSets
-					.commit(userCreate({ properties, entitySchema, name: "Opaque" }), command)
+					.commit(
+						userCreate({ properties, name: "Opaque", entitySchemaSlug: entitySchema.slug }),
+						command,
+						{ writer: kernelWriter(firstUser, entitySchema.owner) },
+					)
 					.pipe(Effect.flatMap(savedEntity));
 				expect(created.properties).toEqual(properties);
 				const updated = yield* changeSets
 					.commit(
 						{
-							userId: firstUser,
 							entities: {
 								updates: [
 									{
@@ -1135,6 +1165,7 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 							},
 						},
 						nextCommand(command, "passthrough-update"),
+						{ writer: kernelWriter(firstUser, definitionOwner(created.entitySchemaPluginId)) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				expect(updated.properties).toEqual({ ...properties, title: "Updated" });
@@ -1209,8 +1240,9 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					lifecycle: DomainLifecycleCommand,
 				) =>
 					changeSets.commit(
-						{ userId: firstUser, entities: { ensures: [{ name, properties, entitySchema }] } },
+						{ entities: { ensures: [{ name, properties, entitySchemaSlug: entitySchema.slug }] } },
 						lifecycle,
+						{ writer: kernelWriter(firstUser, entitySchema.owner) },
 					);
 				yield* ensure("Seed", { title: "Seed" }, command);
 				expect(
@@ -1267,8 +1299,13 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					);
 					const result = yield* changeSets
 						.commit(
-							userCreate({ entitySchema, name: health, properties: { title: health } }),
+							userCreate({
+								name: health,
+								properties: { title: health },
+								entitySchemaSlug: entitySchema.slug,
+							}),
 							nextCommand(command, health),
+							{ writer: kernelWriter(firstUser, entitySchema.owner) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					expect(result.entitySchemaPluginId).toBe<unknown>(installed.pluginId);
@@ -1282,8 +1319,9 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				expect(
 					yield* Effect.flip(
 						changeSets.commit(
-							userCreate({ entitySchema, name: "Hidden", properties: {} }),
+							userCreate({ name: "Hidden", properties: {}, entitySchemaSlug: entitySchema.slug }),
 							nextCommand(command, "hidden"),
+							{ writer: kernelWriter(firstUser, entitySchema.owner) },
 						),
 					),
 				).toMatchObject({ reason: { code: "mutation-conflict" } });
@@ -1300,8 +1338,13 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				expect(
 					yield* Effect.flip(
 						changeSets.commit(
-							userCreate({ entitySchema, properties: {}, name: "Quarantined" }),
+							userCreate({
+								properties: {},
+								name: "Quarantined",
+								entitySchemaSlug: entitySchema.slug,
+							}),
 							nextCommand(command, "quarantined"),
+							{ writer: kernelWriter(firstUser, entitySchema.owner) },
 						),
 					),
 				).toMatchObject({ reason: { code: "mutation-conflict" } });
@@ -1370,9 +1413,10 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 							userCreate({
 								name: slug,
 								properties: { title: slug },
-								entitySchema: { owner, slug: EntitySchemaSlug.make(slug) },
+								entitySchemaSlug: EntitySchemaSlug.make(slug),
 							}),
 							nextCommand(command, itemIdentity),
+							{ writer: kernelWriter(firstUser, owner) },
 						),
 					);
 				expect(yield* create("retired", "retired-entity")).toMatchObject({
@@ -1383,12 +1427,9 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				});
 				const own = yield* changeSets
 					.commit(
-						userCreate({
-							name: "Own",
-							properties: { title: "Own" },
-							entitySchema: { owner, slug: bottle },
-						}),
+						userCreate({ name: "Own", entitySchemaSlug: bottle, properties: { title: "Own" } }),
 						nextCommand(command, "own-entity"),
+						{ writer: kernelWriter(firstUser, owner) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				const eventSchemaSlug = EventSchemaSlug.make("opened");
@@ -1437,11 +1478,12 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 								properties,
 								name: "Bottle",
 								populatedAt: null,
+								entitySchemaSlug: bottle,
 								externalId: "immutable-bottle",
 								provider: { providerId, updateExisting: true },
-								entitySchema: { slug: bottle, owner: definitionOwner(installed.pluginId) },
 							}),
 							nextCommand(command, itemIdentity),
+							{ writer: kernelWriter(firstUser, definitionOwner(installed.pluginId)) },
 						)
 						.pipe(Effect.flatMap(savedEntity));
 				yield* upsert({ code: "a", title: "Bottle" }, "immutable-create");
@@ -1464,22 +1506,20 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				const changeSets = yield* ChangeSets;
 				const own = yield* changeSets
 					.commit(
-						userCreate({
-							name: "Own",
-							properties: { title: "Own" },
-							entitySchema: { slug: bottle, owner: definitionOwner(installed.pluginId) },
-						}),
+						userCreate({ name: "Own", entitySchemaSlug: bottle, properties: { title: "Own" } }),
 						nextCommand(command, "own-entity"),
+						{ writer: kernelWriter(firstUser, definitionOwner(installed.pluginId)) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				const foreign = yield* changeSets
 					.commit(
 						userCreate({
 							name: "Foreign",
+							entitySchemaSlug: bottle,
 							properties: { title: "Foreign" },
-							entitySchema: { slug: bottle, owner: definitionOwner(foreignPlugin.pluginId) },
 						}),
 						foreignCommand,
+						{ writer: kernelWriter(firstUser, definitionOwner(foreignPlugin.pluginId)) },
 					)
 					.pipe(Effect.flatMap(savedEntity));
 				const denied = yield* createUserEvents(
@@ -1506,10 +1546,11 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 								changeSets.commit(
 									userCreate({
 										name: itemIdentity,
+										entitySchemaSlug: bottle,
 										properties: { title: itemIdentity },
-										entitySchema: { slug: bottle, owner: definitionOwner(installed.pluginId) },
 									}),
 									nextCommand(command, itemIdentity),
+									{ writer: kernelWriter(firstUser, definitionOwner(installed.pluginId)) },
 								),
 							),
 						).toMatchObject({ reason: { code: "mutation-conflict" } });
@@ -1537,10 +1578,11 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 						changeSets.commit(
 							userCreate({
 								name: "retiring-account",
+								entitySchemaSlug: bottle,
 								properties: { title: "retiring-account" },
-								entitySchema: { slug: bottle, owner: definitionOwner(installed.pluginId) },
 							}),
 							nextCommand(command, "retiring-account"),
+							{ writer: kernelWriter(firstUser, definitionOwner(installed.pluginId)) },
 						),
 					),
 				).toMatchObject({ message: "Mutation command account is being retired" });
@@ -1771,7 +1813,7 @@ layer(relationshipChangeSetsLayer())((test) => {
 					externalId,
 					name: externalId,
 					populatedAt: null,
-					entitySchema: ownSchema,
+					entitySchemaSlug: bottle,
 					properties: { title: externalId },
 					provider: { providerId, updateExisting: false },
 				});
@@ -1779,24 +1821,24 @@ layer(relationshipChangeSetsLayer())((test) => {
 					items: ReadonlyArray<GlobalUpsert>,
 					userId: null | UserId = firstUser,
 					lifecycle = command,
-				) => changeSets.commit({ userId, globalEntities: items }, lifecycle);
-				const kernelSchema = { slug: bottle, owner: { kind: "kernel" as const } };
-				const foreignSchema = { slug: bottle, owner: definitionOwner(foreign.pluginId) };
+					owner: DefinitionOwner = ownSchema.owner,
+				) =>
+					changeSets.commit({ globalEntities: items }, lifecycle, {
+						writer: kernelWriter(userId, owner),
+					});
 				for (const [failed, reason] of [
 					[
-						write([item("own"), { ...item("foreign"), entitySchema: foreignSchema }]),
+						write([item("foreign")], firstUser, command, definitionOwner(foreign.pluginId)),
 						"owner-mismatch",
 					],
 					[write([item("global")], null), "global-scope-forbidden"],
 					[write([item("other-user")], otherUser), "mutation-conflict"],
 					[
 						write(
-							[
-								{ ...item("collection"), entitySchema: kernelSchema },
-								{ ...item("kernel"), entitySchema: kernelSchema },
-							],
+							[item("collection"), item("kernel")],
 							firstUser,
 							kernelCollectionLifecycleCommand(nextCommand(command, "collection")),
+							{ kind: "kernel" },
 						),
 						"owner-mismatch",
 					],
@@ -1892,26 +1934,29 @@ layer(relationshipChangeSetsLayer())((test) => {
 				const recordEvent = Effect.fnUntraced(function* (
 					command: DomainLifecycleCommand,
 					userId: UserId,
-					entity: "collection" | { readonly entitySchema: GlobalUpsert["entitySchema"] },
+					entity: "collection" | { readonly entitySchema: EntitySchemaReference },
 					eventSchemaSlug: EventSchemaSlug,
 					identity: string,
 				) {
 					const created = yield* changeSets
 						.commit(
-							userCreate(
-								{
-									name: identity,
-									properties: entity === "collection" ? {} : { title: identity },
-									entitySchema:
-										entity === "collection"
-											? { owner: { kind: "kernel" }, slug: EntitySchemaSlug.make("collection") }
-											: entity.entitySchema,
-								},
-								userId,
-							),
+							userCreate({
+								name: identity,
+								properties: entity === "collection" ? {} : { title: identity },
+								entitySchemaSlug:
+									entity === "collection"
+										? EntitySchemaSlug.make("collection")
+										: entity.entitySchema.slug,
+							}),
 							entity === "collection"
 								? kernelCollectionLifecycleCommand(nextCommand(command, `${identity}-entity`))
 								: nextCommand(command, `${identity}-entity`),
+							{
+								writer: kernelWriter(
+									userId,
+									entity === "collection" ? { kind: "kernel" } : entity.entitySchema.owner,
+								),
+							},
 						)
 						.pipe(Effect.flatMap(savedEntity));
 					const eventCommand = nextCommand(command, `${identity}-event`);

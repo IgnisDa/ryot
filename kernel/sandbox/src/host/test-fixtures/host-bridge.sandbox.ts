@@ -1,14 +1,9 @@
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({
-	kind: "script",
+export default defineOperation({
 	name: "Host bridge fixture",
 	slug: "host-bridge-fixture",
-});
-
-export default defineScript({
-	manifest,
 	output: Schema.Unknown,
 	input: Schema.Struct({}),
 	run: (_input, host) =>
@@ -17,6 +12,6 @@ export default defineScript({
 			const cached = yield* host.getCachedValue("fixture-key");
 			yield* host.setCachedValue("fixture-key", { ready: true }, 60);
 			const response = yield* host.httpCall("GET", "https://example.com/fixture");
-			return { cached, config, response };
+			return { output: { cached, config, response } };
 		}),
 });

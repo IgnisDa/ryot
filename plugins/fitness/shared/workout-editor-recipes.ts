@@ -8,7 +8,6 @@ import {
 	eq,
 	inArray,
 	isNotNull,
-	JsonValue,
 	literal,
 	parameters,
 	propertyJson,
@@ -20,7 +19,12 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import { EntityId, EventId, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import {
+	EntityId,
+	EventId,
+	JsonValue,
+	type PluginIdentityReference,
+} from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "./messages.generated";
 import { decodeWorkoutEditorJson, encodeWorkoutEditorJson } from "./workout-editor-codec";

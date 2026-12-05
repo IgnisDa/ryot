@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { getByRole, waitFor } from "@testing-library/dom";
 import { createRef } from "react";
 

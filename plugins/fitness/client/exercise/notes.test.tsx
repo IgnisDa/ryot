@@ -1,8 +1,6 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import { testText } from "@ryot-app/kernel-messages/testing";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
-import { PluginId } from "@ryot-app/plugin-client-sdk/plugin";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
 import {
 	disposePluginBridges,
@@ -10,6 +8,8 @@ import {
 	pluginContributor,
 	routeLocation,
 } from "@ryot-app/plugin-client-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import { PluginId } from "@ryot-app/plugin-kit/schema";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";

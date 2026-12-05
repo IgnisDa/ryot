@@ -18,11 +18,10 @@ const script = (
 	name: slug,
 	runtimeImports: [],
 	executableDependencies,
-	kind: "script" as const,
-	activity: true as const,
 	requiredPluginConfigKeys,
 	capabilities: [] as const,
 	oauthConnectionFields: [],
+	kind: "operation" as const,
 	optionalPluginConfigKeys: [],
 	entry: `backend/${slug}.sandbox.ts`,
 });
@@ -37,22 +36,22 @@ const manifest = {
 				[
 					{
 						slug: "api",
-						kind: "script",
+						kind: "operation",
 						selection: { key: "api", id: "collector", stage: "settings" },
 					},
 					{
 						slug: "list",
-						kind: "script",
+						kind: "operation",
 						selection: { key: "list", id: "collector", stage: "settings" },
 					},
 					{
 						slug: "file",
-						kind: "script",
+						kind: "operation",
 						selection: { key: "file", id: "collector", stage: "settings" },
 					},
 					{
-						kind: "script",
 						slug: "record",
+						kind: "operation",
 						selection: { key: "record", id: "provider", stage: "record" },
 					},
 				],
@@ -76,13 +75,13 @@ it("finds effects through nested scripts, workflows, and every declared alternat
 				[],
 				[
 					{
-						kind: "script",
 						slug: "delegate",
+						kind: "operation",
 						selection: { id: "path", key: "delegated", stage: "settings" },
 					},
 					{
 						slug: "safe",
-						kind: "script",
+						kind: "operation",
 						selection: { id: "path", key: "local", stage: "settings" },
 					},
 				],
@@ -90,7 +89,7 @@ it("finds effects through nested scripts, workflows, and every declared alternat
 			script("delegate", [], [{ slug: "nested", kind: "workflow" }]),
 			script("safe", []),
 			{
-				...script("nested-workflow", [], [{ slug: "effect", kind: "script" }]),
+				...script("nested-workflow", [], [{ slug: "effect", kind: "operation" }]),
 				kind: "workflow" as const,
 			},
 			{ ...script("effect", []), capabilities: ["httpCall"] as const },
@@ -102,8 +101,8 @@ it("finds effects through nested scripts, workflows, and every declared alternat
 });
 
 it("terminates executable cycles and reports effects found within them", () => {
-	const root = script("root", [], [{ slug: "child", kind: "script" }]);
-	const child = script("child", [], [{ slug: "root", kind: "script" }]);
+	const root = script("root", [], [{ slug: "child", kind: "operation" }]);
+	const child = script("child", [], [{ slug: "root", kind: "operation" }]);
 	const cycle = [root, child];
 	expect(hasReachableExternalEffects({ workflows: [], scripts: cycle }, "root")).toBe(false);
 	expect(
@@ -116,7 +115,7 @@ it("terminates executable cycles and reports effects found within them", () => {
 
 it("treats unresolved dependency targets as invalid and skips only known kernel workflows", () => {
 	for (const dependency of [
-		{ kind: "script", slug: "missing-script" },
+		{ kind: "operation", slug: "missing-script" },
 		{ kind: "workflow", slug: "missing-workflow" },
 	] as const) {
 		expect(
@@ -187,13 +186,17 @@ it("validates integration plans against finite settings and linked executable ch
 		...manifest,
 		importSources: [],
 		integrationProviders: [provider],
-		scripts: manifest.scripts.map((entry) => Object.assign({}, entry, { kind: "script" as const })),
+		scripts: manifest.scripts.map((entry) =>
+			Object.assign({}, entry, { kind: "operation" as const }),
+		),
 	};
 	expect(hasValidExecutableDependencies(executable)).toBe(true);
 	expect(
 		hasValidExecutableDependencies({
 			...executable,
-			scripts: executable.scripts.map(({ activity: _activity, ...entry }) => entry),
+			scripts: executable.scripts.map((entry) =>
+				Object.assign({}, entry, { kind: "workflow" as const }),
+			),
 		}),
 	).toBe(false);
 	const booleanPlan = {

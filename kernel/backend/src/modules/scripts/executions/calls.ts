@@ -6,6 +6,9 @@ import { Context, Effect, Layer, Schema } from "effect";
 
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { sandboxStartedAt } from "#modules/scripts/host/execution-context";
+import { AppConfig } from "#platform/config/service";
+import type { JobKind, JobPayloadSchema } from "#platform/jobs/queue";
+import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
 
 import { ExecutableArtifacts } from "../registry/executable-artifacts";
 import {
@@ -125,3 +128,14 @@ export class ScriptCalls extends Context.Service<ScriptCalls, { readonly run: Ru
 		}),
 	);
 }
+
+/** Sandbox admission orders the runs, so a kind whose jobs run sandbox scripts takes one job per slot. */
+export const registerSandboxJobHandler = <Payload extends JobPayloadSchema, E, R>(
+	kind: JobKind<Payload>,
+	run: (payload: Payload["Type"], context: JobContext) => Effect.Effect<void, E, R>,
+) =>
+	Layer.unwrap(
+		Effect.map(AppConfig, (config) =>
+			registerJobHandler({ ...kind, concurrency: config.sandbox.plan.slots }, run),
+		),
+	);

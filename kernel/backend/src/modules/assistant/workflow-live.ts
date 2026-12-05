@@ -2,15 +2,24 @@ import {
 	type AssistantToolCall,
 	AssistantTurnFailure,
 } from "@ryot-app/contract/modules/assistant/schemas";
-import { Cause, Effect, Layer, Option, Schema } from "effect";
+import { Cause, Effect, Exit, Layer, Option, Schema } from "effect";
 import { DurableDeferred } from "effect/workflow";
+import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
+import { agentExecutionResult } from "#modules/agent-tools/execution";
+import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
+import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
+import { ScriptExecutionWorkflowPayload } from "#modules/scripts/executions/workflow-payload";
 import { implementWorkflow, makeActivity } from "#platform/workflow/scope";
 
 import { concurrentBatches } from "./local-tools";
 import { AssistantRound, type AssistantTurnPayload, AssistantTurnRuntime } from "./turn-runtime";
 import { assistantApproval, AssistantTurnWorkflow } from "./workflow";
 
+const PreparedExecution = Schema.Struct({
+	executionId: Schema.String,
+	payload: ScriptExecutionWorkflowPayload,
+});
 const executionFailure = (): AssistantTurnFailure => ({ code: "execution-failed" });
 const activity = <E, R>(name: string, execute: Effect.Effect<void, E, R>) =>
 	makeActivity({
@@ -37,7 +46,7 @@ export const AssistantWorkflowLive = Layer.unwrap(
 					makeActivity({
 						name,
 						error: AssistantTurnFailure,
-						success: Schema.NullOr(Schema.String),
+						success: Schema.NullOr(Schema.Union([Schema.String, PreparedExecution])),
 						execute: runtime.dispatch(payload, callId).pipe(Effect.mapError(executionFailure)),
 					});
 				if (!(yield* runtime.isActive(payload).pipe(Effect.mapError(executionFailure)))) {
@@ -48,9 +57,28 @@ export const AssistantWorkflowLive = Layer.unwrap(
 						yield* awaitDecision(call.id);
 					}
 					let pending = yield* dispatch(`call:${call.id}`, call.id);
-					while (pending !== null) {
+					while (typeof pending === "string") {
 						yield* awaitDecision(pending);
 						pending = yield* dispatch(`call:${call.id}:after:${pending}`, call.id);
+					}
+					if (pending !== null) {
+						// The code runs as a child, whose writes wait for their own decisions.
+						const { executionId } = pending;
+						const exit = yield* dispatchAdmittedWorkflow(
+							yield* WorkflowEngine,
+							ScriptExecutionWorkflow,
+							payload.userId,
+							{ executionId, payload: pending.payload },
+						).pipe(
+							Effect.map(Exit.succeed),
+							Effect.catch((error) => Effect.succeed(Exit.fail(error))),
+						);
+						yield* activity(
+							`call:${call.id}:execution`,
+							Effect.flatMap(agentExecutionResult(executionId, exit), (result) =>
+								runtime.recordExecution(payload, call.id, result),
+							),
+						);
 					}
 				});
 				for (let round = 1; ; round += 1) {

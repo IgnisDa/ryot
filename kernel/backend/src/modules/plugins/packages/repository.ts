@@ -44,7 +44,7 @@ import * as schema from "#schema/tables/combined";
 import { redactPluginConfig } from "../configuration/redaction";
 import { PluginConfigRevisions } from "../configuration/revisions";
 import { pluginPointerFields, storedScriptFields } from "./persisted-projections";
-import { normalizePluginSource, verifyPluginClientArtifact } from "./pipeline";
+import { normalizePluginSource, storedPluginScripts, verifyPluginClientArtifact } from "./pipeline";
 import type {
 	NormalizedPlugin,
 	NormalizedPluginScript,
@@ -60,10 +60,10 @@ type PluginPointerRow = typeof schema.plugin.$inferSelect;
 type PersistedScript = { readonly source: string } & Omit<NormalizedPluginScript, "entry">;
 
 const retainedScriptExecution = (now: Date) => sql<boolean>`(exists (
-	select 1 from ${schema.automationRun} r
+	select 1 from ${schema.scriptRun} r
 	where r.sandbox_script_id = ${schema.sandboxScript.id}
 ) or exists (
-	select 1 from ${schema.automationRun} r
+	select 1 from ${schema.scriptRun} r
 	where r.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
 	and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${now})
 ) or exists (
@@ -136,15 +136,16 @@ const toLoadedRevision = Effect.fn(function* (
 	const compiledHashes: Record<string, string> = {};
 	const descriptors: Array<PluginScriptDescriptor> = [];
 	for (const script of manifest.scripts) {
-		const contentHash = storedHashes.get(script.slug);
-		if (!contentHash) {
-			return yield* new DbError({
-				message: `Plugin ${row.packageId} is missing compiled script ${script.slug}`,
-			});
+		for (const { slug, metadata } of storedPluginScripts(script)) {
+			const contentHash = storedHashes.get(slug);
+			if (!contentHash) {
+				return yield* new DbError({
+					message: `Plugin ${row.packageId} is missing compiled script ${slug}`,
+				});
+			}
+			compiledHashes[slug] = contentHash;
+			descriptors.push({ slug, metadata, contentHash, name: script.name, entry: script.entry });
 		}
-		const { entry, ...metadata } = script;
-		compiledHashes[script.slug] = contentHash;
-		descriptors.push({ entry, metadata, contentHash, slug: script.slug, name: script.name });
 	}
 	return {
 		manifest,
@@ -850,29 +851,38 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						.where(eq(schema.sandboxScript.pluginRevisionId, revision.id)),
 				);
 				const scriptsBySlug = new Map(scriptRows.map((script) => [script.slug, script]));
+				const storedScripts = manifest.scripts.flatMap((script) =>
+					storedPluginScripts(script).map(({ slug, operation }) => ({
+						slug,
+						operation,
+						entry: script.entry,
+					})),
+				);
 				if (
 					scriptsBySlug.size !== scriptRows.length ||
-					scriptRows.length !== manifest.scripts.length
+					scriptRows.length !== storedScripts.length
 				) {
 					return yield* new DbError({
 						message: `Plugin ${pluginId} has incomplete retained compiled scripts`,
 					});
 				}
-				const compiledScripts = yield* Effect.forEach(manifest.scripts, (script) => {
-					const retained = scriptsBySlug.get(script.slug);
-					if (!retained) {
-						return Effect.fail(
-							new DbError({
-								message: `Plugin ${pluginId} is missing compiled script ${script.slug}`,
-							}),
-						);
-					}
-					return Effect.succeed({
-						entry: script.entry,
-						format: retained.format,
-						javascript: retained.javascript,
-					});
-				});
+				const compiledScripts = yield* Effect.forEach(
+					storedScripts,
+					({ slug, entry, operation }) => {
+						const retained = scriptsBySlug.get(slug);
+						if (!retained) {
+							return Effect.fail(
+								new DbError({ message: `Plugin ${pluginId} is missing compiled script ${slug}` }),
+							);
+						}
+						return Effect.succeed({
+							entry,
+							format: retained.format,
+							javascript: retained.javascript,
+							...(operation ? { operation } : {}),
+						});
+					},
+				);
 
 				const catalogs = yield* listRevisionCatalogs(revision.id);
 				const normalizeRetainedArtifacts = (compiledClient?: PluginClientArtifact) =>
@@ -1229,7 +1239,9 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						(script) =>
 							Effect.gen(function* () {
 								const providerSlug =
-									"providerSlug" in script.metadata ? script.metadata.providerSlug : undefined;
+									script.metadata.kind === "provider"
+										? script.metadata.slug
+										: script.metadata.kind === "operation" && script.metadata.providerSlug;
 								const providerId = providerSlug ? providerIdBySlug.get(providerSlug) : undefined;
 								if (providerSlug && !providerId) {
 									return yield* new DbError({
@@ -1412,9 +1424,14 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 								),
 								notExists(
 									db
-										.select({ id: schema.automationRun.id })
-										.from(schema.automationRun)
-										.where(eq(schema.automationRun.pluginId, schema.plugin.id)),
+										.select({ id: schema.scriptRun.id })
+										.from(schema.scriptRun)
+										.where(
+											and(
+												eq(schema.scriptRun.pluginId, schema.plugin.id),
+												eq(schema.scriptRun.kind, "after-hook"),
+											),
+										),
 								),
 								notExists(
 									db
@@ -1447,6 +1464,26 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 											eq(schema.entity.providerId, schema.sandboxProvider.id),
 										)
 										.where(eq(schema.sandboxProvider.pluginId, schema.plugin.id)),
+								),
+								// Deleting the plugin deletes its requests, so it waits for their waiters to hear they settled.
+								notExists(
+									db
+										.select({ id: schema.entityEnrichmentRequest.id })
+										.from(schema.entityEnrichmentRequest)
+										.innerJoin(
+											schema.sandboxProvider,
+											eq(schema.entityEnrichmentRequest.providerId, schema.sandboxProvider.id),
+										)
+										.where(
+											and(
+												eq(schema.sandboxProvider.pluginId, schema.plugin.id),
+												inArray(schema.entityEnrichmentRequest.state, [
+													"queued",
+													"running",
+													"retrying",
+												]),
+											),
+										),
 								),
 							),
 						)
@@ -1589,7 +1626,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 							db.execute(sql`with candidates as (
 					select i.id from plugin_installation i where i.uninstalled_at <= ${input.now} - ${input.retryWindowDays} * interval '24 hours'
 					and not exists (select 1 from sandbox_workflow_reference w where w.plugin_installation_id = i.id)
-					and not exists (select 1 from automation_run r join plugin_config_revision c on c.id = r.plugin_config_revision_id where c.plugin_installation_id = i.id and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${input.now}))
+					and not exists (select 1 from script_run r join plugin_config_revision c on c.id = r.plugin_config_revision_id where c.plugin_installation_id = i.id and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${input.now}))
 					limit ${input.limit}
 				) delete from plugin_installation where id in (select id from candidates)`),
 						);
@@ -1599,7 +1636,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					where c.encrypted_payload is not null
 					and not exists (select 1 from plugin_installation i where i.active_config_revision_id = c.id and i.uninstalled_at is null)
 					and c.owner_user_id is not null
-					and not exists (select 1 from automation_run r where r.plugin_config_revision_id = c.id and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${input.now}))
+					and not exists (select 1 from script_run r where r.plugin_config_revision_id = c.id and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${input.now}))
 					and not exists (select 1 from sandbox_workflow_reference w join sandbox_script s on s.id = w.script_id join plugin_revision r on r.id = s.plugin_revision_id where w.plugin_installation_id = c.plugin_installation_id or r.plugin_id = (select plugin_id from plugin_revision where id = c.plugin_revision_id))
 					limit ${input.limit}
 				) update plugin_config_revision set encrypted_payload = null, payload_pruned_at = ${input.now} where id in (select id from candidates)`),

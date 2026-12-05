@@ -17,13 +17,12 @@ import { ScriptChanges } from "./script-changes";
 import { executeScriptExecutionWorkflow } from "./workflow";
 
 const activitySource = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { defineActivity, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({ kind: "script", activity: true, name: "Cached step", slug: "cached.step" });
-
-export default defineActivity({
-  manifest,
+export default defineOperation({
+  name: "Cached step",
+  slug: "cached.step",
   input: Schema.Struct({}),
   output: Schema.Unknown,
   run: (_input, host) =>
@@ -35,16 +34,15 @@ export default defineActivity({
 `;
 
 const foldSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({ kind: "script", name: "Fold", slug: "commit.fold" });
-
-export default defineScript({
-  manifest,
+export default defineOperation({
+  name: "Fold",
+  slug: "commit.fold",
   input: Schema.Struct({ executionId: Schema.String }),
   output: Schema.String,
-  run: ({ executionId }) => Effect.succeed("folded " + executionId),
+  run: ({ executionId }) => Effect.succeed({ output: "folded " + executionId }),
 });
 `;
 
@@ -90,16 +88,13 @@ const foldingChanges = (results: Ref.Ref<ReadonlyArray<unknown>>) =>
 		}),
 	);
 
-const admissionLayer = (admission: {
-	readonly memoryBudgetMiB: number;
-	readonly workerConcurrency: number;
-}) =>
+const admissionLayer = (memoryBudgetMiB: number) =>
 	Layer.unwrap(
 		Effect.map(Ref.make<ReadonlyArray<unknown>>([]), (results) =>
 			Layer.merge(
 				Layer.succeed(FoldResults, results),
 				realSandboxLayer({
-					...admission,
+					memoryBudgetMiB,
 					scriptChanges: foldingChanges(results),
 					hostResult: { value: "cached", state: "success" },
 				}),
@@ -124,18 +119,18 @@ const runStep = Effect.gen(function* () {
 	return { result, executionId, folds: yield* Ref.get(yield* FoldResults) };
 });
 
-for (const [name, admission] of [
-	["one shared permit", { workerConcurrency: 1, memoryBudgetMiB: 1094 }],
-	["separate lanes", { workerConcurrency: 2, memoryBudgetMiB: 1904 }],
+for (const [name, memoryBudgetMiB] of [
+	["one slot", 1094],
+	["two slots", 1904],
 ] as const) {
-	layer(admissionLayer(admission))((test) => {
+	layer(admissionLayer(memoryBudgetMiB))((test) => {
 		test.effect(
 			`commits a workflow step whose changes run a fold under ${name}`,
 			() =>
 				Effect.gen(function* () {
 					const { folds, result, executionId } = yield* runStep;
 					expect(result).toMatchObject({ error: null, value: "cached" });
-					expect(folds).toEqual([`folded ${executionId}`]);
+					expect(folds).toEqual([{ output: `folded ${executionId}` }]);
 				}),
 			testTimeout,
 		);

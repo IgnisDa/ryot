@@ -1,14 +1,17 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { comicBookFormatMessage, comicBookFormats } from "../../../../shared/comic-book-format";
 import { mediaFailureMessage } from "../../../lib/error-message";
-import relatedScript, { manifest as relatedManifest } from "./related.sandbox";
-import { manifest as searchManifest } from "./search.sandbox";
-import { details, manifest, related, search } from "./shared";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type MetronGroupHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -16,7 +19,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: MetronGroupHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getPluginConfig: ({ required: keys = [] }) =>
 			Effect.succeed(
@@ -40,7 +43,12 @@ describe("comic-book-group.metron sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "saga" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "saga" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
 						{ metadata: [60], externalId: "10", title: "Saga (2012)" },
@@ -61,7 +69,12 @@ describe("comic-book-group.metron sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "saga" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "saga" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.details).toEqual({ nextPage: 2, totalItems: 100 });
 				}),
@@ -70,7 +83,7 @@ describe("comic-book-group.metron sandbox script", () => {
 	});
 
 	it("offers every comic book format as a series search filter", () => {
-		expect(searchManifest.searchOptionsSchema.fields.format).toMatchObject({
+		expect(provider.manifest.searchOptionsSchema?.fields["format"]).toMatchObject({
 			type: "enum",
 			choices: {
 				kind: "static",
@@ -94,7 +107,7 @@ describe("comic-book-group.metron sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				search,
+				providerTestOperation("search", provider.operations.search),
 				{ options, page: 1, pageSize: 20, query: "hulk" },
 				host,
 				execution,
@@ -122,7 +135,12 @@ describe("comic-book-group.metron sandbox script", () => {
 		});
 
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "10" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", details),
+				{ externalId: "10" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Saga TPB (2012)");
 					expect(result.relatedEntityGroups).toEqual([
@@ -166,7 +184,12 @@ describe("comic-book-group.metron sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "10" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", details),
+				{ externalId: "10" },
+				host,
+				execution,
+			).pipe(
 				Effect.flip,
 				Effect.map((error) =>
 					expect(mediaFailureMessage(error)).toContain("issue-list results are malformed"),
@@ -183,7 +206,12 @@ describe("comic-book-group.metron sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "10" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", details),
+				{ externalId: "10" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups?.[0]).toMatchObject({
 						entities: [],
@@ -206,7 +234,7 @@ describe("comic-book-group.metron sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				related,
+				providerTestOperation("related", provider.operations.related),
 				{
 					properties: {},
 					externalId: "10",
@@ -233,7 +261,7 @@ describe("comic-book-group.metron sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				related,
+				providerTestOperation("related", provider.operations.related),
 				{
 					properties: {},
 					externalId: "10",
@@ -251,14 +279,6 @@ describe("comic-book-group.metron sandbox script", () => {
 				),
 			),
 		);
-	});
-
-	it("declares the durable related operation with its canonical provider slug", () => {
-		expect([relatedManifest.slug, related.operation, relatedScript.operation]).toEqual([
-			"comic-book-group.metron.related",
-			"related",
-			"related",
-		]);
 	});
 
 	it("follows issue pages beyond 100 results and preserves order across continuations", () => {
@@ -287,7 +307,12 @@ describe("comic-book-group.metron sandbox script", () => {
 
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const first = yield* runSandboxTestScript(details, { externalId: "10" }, host, execution);
+				const first = yield* runSandboxTestScript(
+					providerTestOperation("details", details),
+					{ externalId: "10" },
+					host,
+					execution,
+				);
 				const firstGroup = first.relatedEntityGroups?.[0];
 				expect(firstGroup?.coverage).toEqual({
 					status: "more",
@@ -299,7 +324,7 @@ describe("comic-book-group.metron sandbox script", () => {
 				const relatedEntities: Array<{ externalId: string; relationshipProperties?: unknown }> = [];
 				while (continuation !== null) {
 					const result = yield* runSandboxTestScript(
-						related,
+						providerTestOperation("related", provider.operations.related),
 						{
 							continuation,
 							properties: {},
@@ -350,7 +375,12 @@ describe("comic-book-group.metron sandbox script", () => {
 				: httpSuccess({ name: "Saga", issue_count: 3 }),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "10" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", details),
+				{ externalId: "10" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups?.[0]?.entities).toMatchObject([
 						{ name: "First", externalId: "1", relationshipProperties: { order: 1 } },
@@ -374,14 +404,19 @@ describe("comic-book-group.metron sandbox script", () => {
 
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const first = yield* runSandboxTestScript(details, { externalId: "10" }, host, execution);
+				const first = yield* runSandboxTestScript(
+					providerTestOperation("details", details),
+					{ externalId: "10" },
+					host,
+					execution,
+				);
 				const firstGroup = first.relatedEntityGroups?.[0];
 				if (firstGroup?.coverage.status !== "more") {
 					throw new Error("Expected count-based issue-list continuation");
 				}
 				expect(firstGroup.coverage.continuation).toEqual({ page: 2, offset: 1 });
 				const result = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{
 						properties: {},
 						externalId: "10",
@@ -412,7 +447,12 @@ describe("comic-book-group.metron sandbox script", () => {
 				: httpSuccess({ name: "Saga", issue_count: 101 }),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "10" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", details),
+				{ externalId: "10" },
+				host,
+				execution,
+			).pipe(
 				Effect.flip,
 				Effect.map((error) =>
 					expect(mediaFailureMessage(error)).toContain("outside the canonical API path"),
@@ -429,7 +469,7 @@ describe("comic-book-group.metron sandbox script", () => {
 		);
 		return Effect.runPromise(
 			runSandboxTestScript(
-				related,
+				providerTestOperation("related", provider.operations.related),
 				{
 					properties: {},
 					externalId: "10",

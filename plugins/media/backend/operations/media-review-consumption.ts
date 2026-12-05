@@ -1,13 +1,16 @@
-import { readAllPages, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import {
+	executeRyotqlRecipe,
+	readAllPages,
+	type ScriptHost,
+} from "@ryot-app/plugin-backend-sdk/core";
 import { reject } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
 import {
 	and,
 	ascending,
 	column,
 	defineRecipe,
 	eq,
-	executeRyotqlRecipe,
 	literal,
 	parameters,
 	propertyText,
@@ -16,7 +19,7 @@ import {
 	selectedOptionalRow,
 	selectedRows,
 	table,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
+} from "@ryot-app/plugin-kit/ryotql";
 
 import { mediaReviewConsumptionSlugs } from "../../shared/media-review-operations";
 import { catalogMessage } from "../../shared/messages.generated";

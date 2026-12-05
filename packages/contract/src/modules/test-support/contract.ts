@@ -3,19 +3,13 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { EntityId, ImportRunId, PluginId, SandboxProviderId, UserId } from "../../schema/brands";
-import {
-	AutomationRun,
-	AutomationRunAttempt,
-	AutomationTrigger,
-	AutomationTriggerRecipient,
-} from "../automations/lifecycle";
+import { AutomationTrigger, AutomationTriggerRecipient, ScriptRun } from "../automations/lifecycle";
 import { ListedEntity } from "../entities/schemas";
 import { EntitySchemaReference, RelationshipSchemaReference } from "../plugins/references";
 import { PluginConflictError, PluginNotFoundError, PluginRequestError } from "../plugins/schemas";
 import { RelationshipScope } from "../relationships/schemas";
 import { SandboxRunResult } from "../scripts/schemas";
 import {
-	TestSupportAutomationAttemptFilter,
 	TestSupportAutomationRecipientFilter,
 	TestSupportAutomationRunFilter,
 	TestSupportAutomationTriggerFilter,
@@ -29,7 +23,6 @@ import {
 	TestSupportOperationFailure,
 	TestSupportPluginCronResult,
 	TestSupportPluginWriteResult,
-	TestSupportSandboxReplayProjectionBody,
 	TestSupportStartWorkflowLoadGateBody,
 	TestSupportTriggerPluginCronBody,
 	TestSupportUpdateSystemPluginBodyBase64,
@@ -64,9 +57,6 @@ const WorkflowLoadGateResultBody = Schema.Struct({
 		Schema.check(Schema.isGreaterThan(0)),
 		Schema.check(Schema.isLessThanOrEqualTo(1_001)),
 	),
-});
-const OperationalPressureBody = Schema.Struct({
-	executionIds: Schema.Array(Schema.String).pipe(Schema.check(Schema.isMinLength(1))),
 });
 
 export const TestSupportGroup = HttpApiGroup.make("testSupport")
@@ -105,17 +95,6 @@ export const TestSupportGroup = HttpApiGroup.make("testSupport")
 		}).annotate(OpenApi.Description, "Returns an installed sandbox script execution result"),
 	)
 	.add(
-		HttpApiEndpoint.post(
-			"deleteSandboxReplayProjection",
-			"/test-support/sandbox/replay-projection/delete",
-			{
-				error: testSupportErrors,
-				payload: TestSupportSandboxReplayProjectionBody,
-				success: Schema.Struct({ deleted: Schema.Boolean }),
-			},
-		).annotate(OpenApi.Description, "Deletes a sandbox workflow replay projection"),
-	)
-	.add(
 		HttpApiEndpoint.post("startWorkflowLoadGate", "/test-support/operational-gate/workflow-load", {
 			error: testSupportErrors,
 			success: TestSupportWorkflowLoadGateRun,
@@ -136,7 +115,6 @@ export const TestSupportGroup = HttpApiGroup.make("testSupport")
 	.add(
 		HttpApiEndpoint.post("sampleOperationalPressure", "/test-support/operational-gate/pressure", {
 			error: testSupportErrors,
-			payload: OperationalPressureBody,
 			success: TestSupportOperationalPressure,
 		}).annotate(OpenApi.Description, "Samples generic workflow infrastructure pressure"),
 	)
@@ -213,13 +191,6 @@ export const TestSupportGroup = HttpApiGroup.make("testSupport")
 		}).annotate(OpenApi.Description, "Triggers one active plugin cron"),
 	)
 	.add(
-		HttpApiEndpoint.post("reconcileAutomations", "/test-support/automations/reconcile", {
-			success: Schema.Void,
-			error: testSupportErrors,
-			payload: Schema.Struct({}),
-		}).annotate(OpenApi.Description, "Reconciles queued automation runs"),
-	)
-	.add(
 		HttpApiEndpoint.post("listAutomationTriggers", "/test-support/automations/triggers", {
 			error: testSupportErrors,
 			success: Schema.Array(AutomationTrigger),
@@ -229,16 +200,9 @@ export const TestSupportGroup = HttpApiGroup.make("testSupport")
 	.add(
 		HttpApiEndpoint.post("listAutomationRuns", "/test-support/automations/runs", {
 			error: testSupportErrors,
-			success: Schema.Array(AutomationRun),
+			success: Schema.Array(ScriptRun),
 			payload: TestSupportAutomationRunFilter,
-		}).annotate(OpenApi.Description, "Inspects retained automation run pins for execution tests"),
-	)
-	.add(
-		HttpApiEndpoint.post("listAutomationAttempts", "/test-support/automations/attempts", {
-			error: testSupportErrors,
-			payload: TestSupportAutomationAttemptFilter,
-			success: Schema.Array(AutomationRunAttempt),
-		}).annotate(OpenApi.Description, "Inspects retained automation attempts for execution tests"),
+		}).annotate(OpenApi.Description, "Inspects after-hook script runs for execution tests"),
 	)
 	.add(
 		HttpApiEndpoint.post("listAutomationRecipients", "/test-support/automations/recipients", {

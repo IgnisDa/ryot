@@ -4,6 +4,7 @@ export const SANDBOX_SDK_PROVIDER_IMPORT = "@ryot-app/plugin-backend-sdk/provide
 export const SANDBOX_SDK_WORKFLOW_IMPORT = "@ryot-app/plugin-backend-sdk/workflow";
 export const SANDBOX_SDK_FILESYSTEM_IMPORT = "@ryot-app/plugin-backend-sdk/filesystem";
 export const SANDBOX_SDK_IMPORT_WIRE_IMPORT = "@ryot-app/plugin-backend-sdk/imports";
+export const SANDBOX_SDK_RYOTQL_EXECUTION_IMPORT = "@ryot-app/plugin-backend-sdk/ryotql-execution";
 
 export const PLUGIN_KIT_EFFECT_IMPORT = "@ryot-app/plugin-kit/effect";
 export const PLUGIN_KIT_RYOTQL_IMPORT = "@ryot-app/plugin-kit/ryotql";
@@ -11,26 +12,27 @@ export const PLUGIN_KIT_LANGUAGES_IMPORT = "@ryot-app/plugin-kit/languages";
 export const PLUGIN_KIT_SCHEMA_IMPORT = "@ryot-app/plugin-kit/schema";
 export const PLUGIN_KIT_MESSAGES_IMPORT = "@ryot-app/plugin-kit/messages";
 export const PLUGIN_KIT_COMPRESSION_IMPORT = "@ryot-app/plugin-kit/compression";
+export const PLUGIN_KIT_IMPORT_INPUTS_IMPORT = "@ryot-app/plugin-kit/import-inputs";
 
 const sharedRuntimeExternals = ["effect", "dependency-runtime", "filesystem"] as const;
 
 export const SANDBOX_RUNTIME_REGISTRY = [
 	{
+		aliases: [],
 		runner: false,
 		name: "languages",
 		packageName: "@ryot-app/languages",
-		aliases: [PLUGIN_KIT_LANGUAGES_IMPORT],
+		sdkImport: PLUGIN_KIT_LANGUAGES_IMPORT,
 		runtimeExternals: sharedRuntimeExternals,
-		sdkImport: "@ryot-app/plugin-backend-sdk/languages",
 	},
 	{
 		runner: true,
 		name: "effect",
+		aliases: ["effect"],
 		subpathAliases: true,
 		runtimeExternals: [],
 		packageName: "effect",
-		aliases: ["effect", PLUGIN_KIT_EFFECT_IMPORT],
-		sdkImport: "@ryot-app/plugin-backend-sdk/effect",
+		sdkImport: PLUGIN_KIT_EFFECT_IMPORT,
 	},
 	{
 		aliases: [],
@@ -100,20 +102,29 @@ export const SANDBOX_RUNTIME_REGISTRY = [
 		sdkImport: "@ryot-app/plugin-backend-sdk/fast-xml-parser",
 	},
 	{
+		aliases: [],
 		runner: true,
 		name: "ryotql",
 		packageName: "@ryot-app/ryotql",
-		aliases: [PLUGIN_KIT_RYOTQL_IMPORT],
+		sdkImport: PLUGIN_KIT_RYOTQL_IMPORT,
 		runtimeExternals: sharedRuntimeExternals,
-		sdkImport: "@ryot-app/plugin-backend-sdk/ryotql",
 	},
 	{
+		aliases: [],
+		runner: true,
+		sdkInternal: true,
+		name: "ryotql-execution",
+		runtimeExternals: ["effect"],
+		packageName: "@ryot-app/plugin-backend-sdk",
+		sdkImport: SANDBOX_SDK_RYOTQL_EXECUTION_IMPORT,
+	},
+	{
+		aliases: [],
 		runner: false,
 		name: "compression",
 		packageName: "fflate",
-		aliases: [PLUGIN_KIT_COMPRESSION_IMPORT],
+		sdkImport: PLUGIN_KIT_COMPRESSION_IMPORT,
 		runtimeExternals: sharedRuntimeExternals,
-		sdkImport: "@ryot-app/plugin-backend-sdk/compression",
 	},
 ] as const;
 
@@ -121,6 +132,10 @@ export const SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS = [
 	...SANDBOX_RUNTIME_REGISTRY.map(({ sdkImport }) => sdkImport),
 	...SANDBOX_RUNTIME_REGISTRY.flatMap(({ aliases }) => aliases),
 ] as const;
+
+export const SANDBOX_RUNTIME_PLUGIN_SPECIFIERS = SANDBOX_RUNTIME_REGISTRY.filter(
+	(entry) => !("sdkInternal" in entry),
+).flatMap(({ aliases, sdkImport }) => Array.of<string>(sdkImport).concat(aliases));
 
 export const PLUGIN_KIT_IMPORTS = [
 	PLUGIN_KIT_LANGUAGES_IMPORT,

@@ -6,29 +6,21 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
-import { BackupRestorePersistence } from "#modules/backups/restore/persistence";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 
 import { AutomationsRepository } from "./repository";
 
 describe("Notification configuration PostgreSQL", () => {
-	layer(
-		Layer.merge(
-			AutomationsRepository.layer,
-			BackupRestorePersistence.layer.pipe(Layer.provide(SavedViewsRepository.layer)),
-		).pipe(Layer.provideMerge(revisionDatabaseLayer)),
-	)((test) => {
+	layer(AutomationsRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)))((test) => {
 		test.effect(
 			"preserves inactive configuration and falsy backup metadata, with exact user and plugin scope",
 			() =>
 				Effect.gen(function* () {
 					const repository = yield* AutomationsRepository;
-					const persistence = yield* BackupRestorePersistence;
 					const installed = yield* installRevisionPackage(revisionPackage());
 					const userId = UserId.make("owner");
 					const other = UserId.make("recipient");
@@ -71,14 +63,14 @@ describe("Notification configuration PostgreSQL", () => {
 						yield* repository.deleteNotificationSubscription({ userId: other, ruleId: state.id }),
 					).toBeNull();
 					expect(
-						yield* persistence.restoreNotificationSubscription({
+						yield* repository.replaceNotificationSubscription({
 							...preference,
 							isActive: true,
 							signalSchemaPluginId: null,
 						}),
 					).toBe(false);
 					expect(
-						yield* persistence.restoreNotificationSubscription({ ...preference, isActive: true }),
+						yield* repository.replaceNotificationSubscription({ ...preference, isActive: true }),
 					).toBe(true);
 					expect(
 						yield* repository.listActiveNotificationSubscriptions({

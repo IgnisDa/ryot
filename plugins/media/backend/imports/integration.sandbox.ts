@@ -9,20 +9,20 @@ import {
 	integrationConfirmationWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineManifest,
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflow,
 	defineWorkflowReference,
 	Effect,
-	Schema,
 	selectExecutable,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	authoritativeMediaInventoryAdapters,
 	inventoryReconcileInput,
 	inventoryReconcileOutput,
 } from "../integrations/inventory/reconciliation";
+import { mediaSourceIntegrationProviders } from "../integrations/providers";
 import {
 	MediaApplicationInput,
 	MediaApplicationOutput,
@@ -33,11 +33,8 @@ import { mediaControl, mediaIntegrations } from "./references";
 import { appendMediaIssues } from "./reports";
 import { mediaSortedRuns } from "./sorted-runs";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	slug: "workflow.media-integration",
-	name: "Media integration ingestion",
-});
+const definitionSlug = "integration";
+
 const application = defineWorkflowReference({
 	input: MediaApplicationInput,
 	output: MediaApplicationOutput,
@@ -46,12 +43,12 @@ const application = defineWorkflowReference({
 const collection = defineWorkflowReference({
 	input: MediaIntegrationCollectionInput,
 	output: MediaIntegrationCollectionOutput,
-	workflowSlug: "media-integration-collection",
+	workflowSlug: "media-integration-segment",
 });
-const reconcile = defineScriptReference({
+const reconcile = defineOperationReference({
 	input: inventoryReconcileInput,
 	output: inventoryReconcileOutput,
-	scriptSlug: "integration.reconcile-inventory",
+	operationSlug: "integration.reconcile-inventory",
 });
 
 const checkpointSchema = Schema.Struct({
@@ -68,8 +65,10 @@ const checkpointSchema = Schema.Struct({
 	phase: Schema.Literals(["collection", "application", "seal"]),
 });
 export default defineWorkflow({
-	manifest,
+	slug: definitionSlug,
 	checkpoint: checkpointSchema,
+	name: "Media integration ingestion",
+	integrationProviders: mediaSourceIntegrationProviders,
 	input: Schema.Union([
 		genericImportWorkflowInputSchema,
 		integrationConfirmationWorkflowInputSchema,
@@ -82,7 +81,7 @@ export default defineWorkflow({
 		Effect.gen(function* () {
 			if ("ingestionConfirmation" in input) {
 				const slug = input.plan.selection["integration-adapter"];
-				if (input.plan.operation !== manifest.slug || typeof slug !== "string") {
+				if (input.plan.operation !== definitionSlug || typeof slug !== "string") {
 					throw new Error("Media confirmation plan does not select its admitted adapter");
 				}
 				const context = yield* Schema.decodeUnknownEffect(
@@ -104,7 +103,7 @@ export default defineWorkflow({
 					});
 					const integrationScriptSlug = admitted.settings["integrationScriptSlug"];
 					if (
-						input.plan.operation !== "workflow.media-integration" ||
+						input.plan.operation !== "integration" ||
 						typeof integrationScriptSlug !== "string" ||
 						input.plan.selection["integration-adapter"] !== integrationScriptSlug
 					) {

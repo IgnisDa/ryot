@@ -1,4 +1,4 @@
-import type { EventReadResult } from "@ryot-app/plugin-backend-sdk/ryotql";
+import type { EventReadResult } from "@ryot-app/plugin-kit/ryotql";
 
 export type MediaProgressEvent = Pick<
 	EventReadResult["items"][number],

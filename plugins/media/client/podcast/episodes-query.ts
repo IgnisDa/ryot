@@ -1,5 +1,5 @@
 import { createRyotQuery } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { podcastEpisodesRecipe } from "../../shared/podcast-recipes";

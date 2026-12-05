@@ -187,10 +187,11 @@ layer(providerWritesLayer)((it) => {
 					"b",
 					"A",
 				]);
+				expect(commit?.options.writer).toEqual({ owner, userId: null, kind: "kernel" });
 				expect(commit?.changes.globalRelationships).toMatchObject([
 					{
+						relationshipSchemaSlug,
 						preserveExisting: true,
-						relationshipSchema: { owner, slug: relationshipSchemaSlug },
 						selector: { direction: "outgoing", anchor: { entityId: rootEntityId } },
 						relationships: [{ target: { externalId: "b" } }, { target: { externalId: "A" } }],
 					},
@@ -328,10 +329,10 @@ const rootPopulationLayer = Layer.unwrap(
 			populationCommitsLayer(
 				({ changes, command: committed }) =>
 					changes.globalEntities ? Ref.update(commands, (all) => [...all, committed]) : Effect.void,
-				(item, { command: committed }) => {
-					const scopeEntity = committed.population?.scopeEntity;
+				(item, commit) => {
+					const scopeEntity = commit.command.population?.scopeEntity;
 					assert(scopeEntity);
-					return upsertedFixture(item, committed.occurredAt, scopeEntity.id);
+					return upsertedFixture(item, commit, scopeEntity.id);
 				},
 			),
 			Layer.succeed(FakeRootPopulation, { payload, commands: Ref.get(commands) }),

@@ -1,9 +1,10 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import type { IntegrationRecord } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
+import { providerSettings, stringSetting } from "../integrations/provider-settings";
 import { fetchEntity } from "../lib/host-reads";
 import {
 	type IntegrationPushHost,
@@ -14,17 +15,10 @@ import {
 	parseJsonBody,
 	resolveEntityProviderSlug,
 } from "../lib/integration-push";
+import { completableEntitySchemaSlugs, eventTarget, singleAttempt } from "./triggers";
 
 const JELLYFIN_AUTH_HEADER =
 	'MediaBrowser Client="Ryot", Device="Ryot", DeviceId="ryot-integration", Version="2.0.0"';
-
-export const manifest = defineManifest({
-	kind: "automation",
-	name: "Jellyfin Push",
-	automationType: "automation",
-	slug: "trigger.jellyfin-push",
-	inputProjection: { event: { compareProperties: [], properties: ["completionSilent"] } },
-});
 
 type JellyfinSession = { readonly userId: string; readonly accessToken: string };
 type JellyfinItem = { readonly title: null | string; readonly tmdbId: null | string };
@@ -141,7 +135,32 @@ const markPlayedInJellyfin = (
 };
 
 export default defineAutomation({
-	manifest,
+	retry: singleAttempt,
+	name: "jellyfin push",
+	slug: "media.jellyfin-push",
+	trigger: {
+		executionScope: "user",
+		targets: completableEntitySchemaSlugs.map((slug) => eventTarget(`${slug}:complete`)),
+		inputProjection: { event: { compareProperties: [], properties: ["completionSilent"] } },
+	},
+	integrationProviders: [
+		{
+			entitlement: "pro",
+			slug: "jellyfin_push",
+			name: catalogMessage("integration-provider.jellyfin-push.name"),
+			description: catalogMessage("integration-provider.jellyfin-push.description"),
+			settingsSchema: providerSettings("jellyfin_push", {
+				username: stringSetting(catalogMessage("property.username"), "Jellyfin username"),
+				baseUrl: stringSetting(catalogMessage("property.base-url"), "Jellyfin instance URL"),
+				password: stringSetting(
+					catalogMessage("property.password"),
+					"Jellyfin password",
+					false,
+					true,
+				),
+			}),
+		},
+	],
 	run: ({ automation }, host) => {
 		const payload = automation.payload;
 		if (

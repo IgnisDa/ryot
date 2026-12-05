@@ -1,20 +1,12 @@
 import {
-	type AutomationPolicyBatchInput,
 	type AutomationPolicyInput,
+	decideEachPolicyItem,
 	defineAutomationPolicy,
+	setDraftProperties,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "policy",
-	name: "Custom Media Publish Year Policy",
-	slug: "policy.media-custom-publish-year",
-	inputProjection: { entity: { properties: ["publishDate", "publishYear"] } },
-});
 
 const decide = (payload: AutomationPolicyInput["automation"]["payload"]) => {
 	if (
@@ -37,22 +29,23 @@ const decide = (payload: AutomationPolicyInput["automation"]["payload"]) => {
 	if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== publishDate) {
 		return { action: "allow" } as const;
 	}
-	return {
-		action: "transform",
-		patch: {
-			resource: "entity",
-			draft: { properties: { remove: [], set: { publishYear: date.getUTCFullYear() } } },
-		},
-	} as const;
+	return setDraftProperties("entity", { publishYear: date.getUTCFullYear() });
 };
 
 export default defineAutomationPolicy({
-	manifest,
-	run: ({ items }: AutomationPolicyBatchInput) =>
-		Effect.succeed({
-			items: items.map(({ payload, itemIdentity }) => ({
-				itemIdentity,
-				decision: decide(payload),
+	slug: "media.custom-publish-year",
+	name: "Derive custom media publish year",
+	run: (input) =>
+		decideEachPolicyItem(input, ({ automation }) => Effect.succeed(decide(automation.payload))),
+	trigger: {
+		causationSources: ["api"],
+		inputProjection: { entity: { properties: ["publishDate", "publishYear"] } },
+		targets: builtinMediaEntitySchemaSlugs.flatMap((entitySchemaSlug) =>
+			(["create", "update"] as const).map((operation) => ({
+				operation,
+				entitySchemaSlug,
+				resource: "entity" as const,
 			})),
-		}),
+		),
+	},
 });

@@ -140,9 +140,9 @@ describe("POST /collections/memberships", () => {
 				scripts: [
 					{
 						entry,
-						kind: "script",
 						slug: scriptSlug,
 						capabilities: [],
+						kind: "operation",
 						requiredPluginConfigKeys: [],
 						name: "Global fixture schema",
 					},

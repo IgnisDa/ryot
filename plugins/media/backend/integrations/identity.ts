@@ -1,4 +1,4 @@
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 const encodeRecordId = Schema.encodeEffect(
 	Schema.fromJsonString(Schema.Array(Schema.Union([Schema.String, Schema.Finite]))),

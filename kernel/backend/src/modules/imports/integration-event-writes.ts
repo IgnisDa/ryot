@@ -1,5 +1,6 @@
 import { DbError } from "@ryot-app/contract/errors";
 import { CreateEventItem } from "@ryot-app/contract/modules/events/schemas";
+import type { UserId } from "@ryot-app/contract/schema/brands";
 import { IsoUtcString } from "@ryot-app/contract/schema/utils";
 import type { genericImportEventIntentSchema } from "@ryot-app/plugin-backend-sdk/imports";
 import { stableStringify } from "@ryot-app/ts-utils/json";
@@ -34,12 +35,20 @@ const FlushJob = makeJobKind("integration-event-flush", {
 	payload: Schema.Struct({ ...IntegrationEventStreamKey.fields, dueAt: IsoUtcString }),
 });
 
+const FLUSH_RECHECK_SECONDS = 1;
+
 type Coalescing = Exclude<typeof genericImportEventIntentSchema.Type.coalescing, undefined>;
 
-const events = { independent: true, verbatimIdentities: true } as const;
+/** An integration sample's commit, independent creates under the sample's own identity. */
+const sampleCommit = (userId: UserId) =>
+	({
+		independentEvents: true,
+		writer: { userId, kind: "kernel" },
+		verbatimIdentities: { events: true },
+	}) as const;
 
-const nextEligibility = (seconds: number) =>
-	DateTime.now.pipe(Effect.map((now) => DateTime.toDateUtc(DateTime.add(now, { seconds }))));
+const after = (instant: Date, seconds: number) =>
+	DateTime.toDateUtc(DateTime.add(DateTime.fromDateUnsafe(instant), { seconds }));
 
 export class IntegrationEventWrites extends Context.Service<IntegrationEventWrites>()(
 	"@ryot-app/kernel-backend/modules/imports/integration-event-writes/IntegrationEventWrites",
@@ -97,8 +106,7 @@ export class IntegrationEventWrites extends Context.Service<IntegrationEventWrit
 						yield* streams.write(key, { ...state, observedAt, pending: null });
 						return yield* unchanged.pipe(Effect.as(false));
 					}
-					const now = yield* DateTime.nowAsDate;
-					if (!state?.eligibleAt || now >= state.eligibleAt) {
+					if (!state?.eligibleAt || observedAt >= state.eligibleAt) {
 						return true;
 					}
 					yield* streams.write(key, {
@@ -134,16 +142,15 @@ export class IntegrationEventWrites extends Context.Service<IntegrationEventWrit
 						fingerprint: coalescing.kind === "sample" ? coalescing.fingerprint : null,
 						eligibleAt:
 							coalescing.kind === "sample"
-								? yield* nextEligibility(coalescing.intervalSeconds)
+								? after(observedAt, coalescing.intervalSeconds)
 								: (state?.eligibleAt ?? null),
 					});
 				});
-				return yield* changeSets.commitEventsKeyed(
-					eventCreateChanges(key.userId, [event], [identity]),
-					command,
-					identity,
-					{ events, precondition: { check: select, written: () => written } },
-				);
+				return yield* changeSets.commit(eventCreateChanges([event], [identity]), command, {
+					...sampleCommit(key.userId),
+					idempotency: { key: identity, kind: "event-creates" },
+					precondition: { check: select, written: () => written },
+				});
 			});
 
 			const flush = Effect.fn("IntegrationEventWrites.flush")(function* (
@@ -151,6 +158,22 @@ export class IntegrationEventWrites extends Context.Service<IntegrationEventWrit
 			) {
 				const state = yield* streams.read(key);
 				if (!state?.pending || state.eligibleAt?.toISOString() !== key.dueAt) {
+					return;
+				}
+				const dueAt = DateTime.toDateUtc(DateTime.makeUnsafe(key.dueAt));
+				// A delivery accepted before the deadline may still replace or clear the pending sample.
+				if (yield* streams.hasUnsettledDelivery(key, dueAt)) {
+					yield* queue
+						.enqueue(FlushJob, key, {
+							userId: key.userId,
+							key: stableStringify(key),
+							runAt: after(yield* DateTime.nowAsDate, FLUSH_RECHECK_SECONDS),
+						})
+						.pipe(
+							Effect.mapError(
+								() => new DbError({ message: "Could not schedule an integration event" }),
+							),
+						);
 					return;
 				}
 				const pending = yield* Schema.decodeUnknownEffect(PendingEvent)(state.pending);
@@ -172,19 +195,20 @@ export class IntegrationEventWrites extends Context.Service<IntegrationEventWrit
 					);
 					return candidate.identity === pending.identity;
 				});
-				const written = Effect.gen(function* () {
-					yield* streams.write(key, {
-						pending: null,
-						observedAt: state.observedAt,
-						fingerprint: pending.fingerprint,
-						eligibleAt: yield* nextEligibility(pending.intervalSeconds),
-					});
+				const written = streams.write(key, {
+					pending: null,
+					observedAt: state.observedAt,
+					fingerprint: pending.fingerprint,
+					eligibleAt: after(dueAt, pending.intervalSeconds),
 				});
 				const result = toCreateEventsResponse(
 					(yield* changeSets.commit(
-						eventCreateChanges(key.userId, [pending.event], [pending.identity]),
+						eventCreateChanges([pending.event], [pending.identity]),
 						command,
-						{ events, precondition: { check: select, written: () => written } },
+						{
+							...sampleCommit(key.userId),
+							precondition: { check: select, written: () => written },
+						},
 					)).outcomes,
 				);
 				if (

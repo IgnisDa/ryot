@@ -1,7 +1,5 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-client-sdk/effect";
-import { PluginId } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
@@ -11,7 +9,8 @@ import {
 	savedViewPageContext,
 	waitForMessagePortMacrotask,
 } from "@ryot-app/plugin-client-sdk/testing";
-import { TimeZone } from "@ryot-app/plugin-kit/schema";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { PluginId, TimeZone } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest, requireInlineDocument } from "@ryot-app/ryotql-recipes/test-utils";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";

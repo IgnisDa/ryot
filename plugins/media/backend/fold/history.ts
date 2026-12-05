@@ -5,8 +5,8 @@ import {
 	existingEntity,
 	updateEventChange,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { EntityId, EventId, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
 
 import { mediaActivityDetailKeys, mediaActivityDetails } from "../../shared/activity-details";

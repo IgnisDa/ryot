@@ -1,11 +1,10 @@
 import {
-	defineManifest,
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflow,
 	defineWorkflowReference,
 	Effect,
-	Schema,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	MediaMonitoringSweepWorkflowInput,
@@ -14,16 +13,10 @@ import {
 	MediaMonitoringTargetsActivityOutput,
 } from "../contracts/workflows";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Media monitoring sweep",
-	slug: "workflow.media-monitoring-sweep",
-});
-
 const BATCH_SIZE = 100;
 
-const listTargets = defineScriptReference({
-	scriptSlug: "media-monitoring-targets",
+const listTargets = defineOperationReference({
+	operationSlug: "media-monitoring-targets",
 	input: MediaMonitoringTargetsActivityInput,
 	output: MediaMonitoringTargetsActivityOutput,
 });
@@ -44,7 +37,8 @@ const providerEntityPopulation = defineWorkflowReference({
 });
 
 export default defineWorkflow({
-	manifest,
+	name: "Media monitoring sweep",
+	slug: "media-monitoring-sweep",
 	input: MediaMonitoringSweepWorkflowInput,
 	output: MediaMonitoringSweepWorkflowOutput,
 	checkpoint: Schema.Struct({

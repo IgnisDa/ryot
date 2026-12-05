@@ -3,31 +3,62 @@ import { expect } from "bun:test";
 import { assert } from "@ryot-app/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
-import { Duration, Effect, Layer, Queue, Schema } from "effect";
+import { Context, DateTime, Deferred, Duration, Effect, Layer, Queue, Schema } from "effect";
 
 import { Broadcast } from "#platform/broadcast";
 import { DatabaseSession } from "#platform/db/session";
 import { job } from "#schema/tables/jobs";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
+import { type DeferredCompletion, DeferredCompletions } from "./completion";
 import { type JobKind, JobQueue, makeJobKind } from "./queue";
 import { type JobContext, JobHandlers, JobWorkerLive, registerJobHandler } from "./worker";
 
 const Payload = Schema.Struct({ value: Schema.String });
 
-const testLayer = Layer.mergeAll(JobQueue.layer, Layer.effect(Broadcast, Broadcast.make)).pipe(
-	Layer.provideMerge(isolatedDatabaseLayer("jobs")),
-);
+type Completed = { readonly error: null | string; readonly target: DeferredCompletion };
+
+class CompletionRecords extends Context.Service<CompletionRecords, Queue.Queue<Completed>>()(
+	"@ryot-app/kernel-backend/platform/jobs/worker.test/CompletionRecords",
+) {}
+
+const completionsLayer = Layer.effect(
+	DeferredCompletions,
+	Effect.gen(function* () {
+		const records = yield* CompletionRecords;
+		return DeferredCompletions.of({
+			complete: (target, error) => Queue.offer(records, { error, target }).pipe(Effect.asVoid),
+		});
+	}),
+).pipe(Layer.provideMerge(Layer.effect(CompletionRecords, Queue.unbounded<Completed>())));
+
+const testLayer = Layer.mergeAll(
+	JobQueue.layer,
+	completionsLayer,
+	Layer.effect(Broadcast, Broadcast.make),
+).pipe(Layer.provideMerge(isolatedDatabaseLayer("jobs")));
+
+const target = (deferredName: string): DeferredCompletion => ({
+	deferredName,
+	executionId: "execution",
+	workflowName: "workflow",
+});
+
+const nextCompletion = Effect.gen(function* () {
+	const records = yield* CompletionRecords;
+	return yield* Queue.take(records).pipe(Effect.timeout(Duration.seconds(10)));
+});
 
 type Run = JobContext & { readonly value: string };
 
 const startWorker = <E>(
 	kind: JobKind<typeof Payload>,
 	run: (payload: typeof Payload.Type, context: JobContext) => Effect.Effect<void, E>,
+	failed?: (payload: typeof Payload.Type, error: string) => Effect.Effect<void>,
 ) =>
 	Layer.build(
 		JobWorkerLive.pipe(
-			Layer.provide(registerJobHandler(kind, run)),
+			Layer.provide(registerJobHandler(kind, run, failed)),
 			Layer.provide(JobHandlers.layer),
 		),
 	);
@@ -162,7 +193,7 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 		}),
 	);
 
-	test.effect("recovers an interrupted job at startup", () =>
+	test.effect("reruns a crashed attempt at startup without spending it", () =>
 		Effect.gen(function* () {
 			const kind = makeJobKind("abandoned", { payload: Payload });
 			const session = yield* DatabaseSession;
@@ -172,62 +203,88 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 					.values({
 						attempts: 1,
 						priority: 0,
-						maxAttempts: 5,
+						maxAttempts: 1,
 						id: "abandoned",
 						kind: kind.name,
+						backoffMs: 10_000,
 						status: "running",
+						maxBackoffMs: 3_600_000,
 						payload: { value: "y" },
 					}),
 			);
 			const { runs, record } = yield* recorder;
 			yield* startWorker(kind, record);
 
-			expect(yield* nextRun(runs)).toEqual({ value: "y", attempt: 2, id: "abandoned" });
+			expect(yield* nextRun(runs)).toEqual({
+				value: "y",
+				attempt: 1,
+				final: true,
+				id: "abandoned",
+			});
 		}),
 	);
 
-	test.effect("startup keeps the newer keyed job and fails an exhausted attempt", () =>
-		Effect.gen(function* () {
-			const kind = makeJobKind("startup-settlement", { payload: Payload });
-			const session = yield* DatabaseSession;
-			const queue = yield* JobQueue;
-			yield* session.run((db) =>
-				db.insert(job).values([
-					{
-						priority: 0,
-						key: "same",
-						attempts: 1,
-						maxAttempts: 5,
-						kind: kind.name,
-						status: "running",
-						payload: { value: "old" },
-						id: "superseded-at-startup",
-					},
-					{
-						priority: 0,
-						attempts: 5,
-						maxAttempts: 5,
-						kind: kind.name,
-						status: "running",
-						id: "exhausted-at-startup",
-						payload: { value: "exhausted" },
-					},
-				]),
-			);
-			yield* queue.enqueue(kind, { value: "new" }, { key: "same" });
-			const { runs, record } = yield* recorder;
-			yield* startWorker(kind, (payload, context) =>
-				record(payload, context).pipe(Effect.andThen(Effect.never)),
-			);
-			expect((yield* nextRun(runs)).value).toBe("new");
-			const rows = yield* rowsOf(kind);
-			expect(rows).toHaveLength(2);
-			expect(rows.find((row) => row.id === "exhausted-at-startup")).toMatchObject({
-				attempts: 5,
-				status: "failed",
-			});
-			expect(yield* Queue.size(runs)).toBe(0);
-		}),
+	test.effect(
+		"startup keeps the newer keyed job and fails a job that crashed the backend repeatedly",
+		() =>
+			Effect.gen(function* () {
+				const kind = makeJobKind("startup-settlement", { payload: Payload });
+				const session = yield* DatabaseSession;
+				const queue = yield* JobQueue;
+				yield* session.run((db) =>
+					db.insert(job).values([
+						{
+							priority: 0,
+							key: "same",
+							attempts: 1,
+							maxAttempts: 5,
+							kind: kind.name,
+							backoffMs: 10_000,
+							status: "running",
+							maxBackoffMs: 3_600_000,
+							payload: { value: "old" },
+							id: "superseded-at-startup",
+						},
+						{
+							crashes: 2,
+							priority: 0,
+							attempts: 1,
+							maxAttempts: 1,
+							kind: kind.name,
+							backoffMs: 10_000,
+							status: "running",
+							maxBackoffMs: 3_600_000,
+							id: "exhausted-at-startup",
+							completes: target("exhausted"),
+							payload: { value: "exhausted" },
+						},
+					]),
+				);
+				yield* queue.enqueue(kind, { value: "new" }, { key: "same" });
+				const { runs, record } = yield* recorder;
+				const failures: Array<{ readonly value: string; readonly error: string }> = [];
+				yield* startWorker(
+					kind,
+					(payload, context) => record(payload, context).pipe(Effect.andThen(Effect.never)),
+					(payload, error) => Effect.sync(() => failures.push({ error, value: payload.value })),
+				);
+				expect((yield* nextRun(runs)).value).toBe("new");
+				expect(failures).toEqual([
+					{ value: "exhausted", error: "Interrupted by backend shutdown 3 times" },
+				]);
+				const rows = yield* rowsOf(kind);
+				expect(rows).toHaveLength(2);
+				expect(rows.find((row) => row.id === "exhausted-at-startup")).toMatchObject({
+					crashes: 3,
+					attempts: 0,
+					status: "failed",
+				});
+				expect(yield* nextCompletion).toEqual({
+					target: target("exhausted"),
+					error: "Interrupted by backend shutdown 3 times",
+				});
+				expect(yield* Queue.size(runs)).toBe(0);
+			}),
 	);
 
 	test.effect("graceful shutdown requeues unfinished work without spending an attempt", () =>
@@ -275,6 +332,121 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 			yield* nextRun(runs);
 			yield* nextRun(runs);
 			expect(peak).toBe(1);
+		}),
+	);
+	test.effect("runs one job per key at a time", () =>
+		Effect.gen(function* () {
+			const kind = makeJobKind("one-per-key", { concurrency: 2, payload: Payload });
+			const queue = yield* JobQueue;
+			const release = yield* Deferred.make<void>();
+			const { runs, record } = yield* recorder;
+			yield* startWorker(kind, (payload, context) =>
+				record(payload, context).pipe(
+					Effect.andThen(payload.value === "first" ? Deferred.await(release) : Effect.void),
+				),
+			);
+
+			yield* queue.enqueue(kind, { value: "first" }, { key: "k" });
+			expect((yield* nextRun(runs)).value).toBe("first");
+			yield* queue.enqueue(kind, { value: "second" }, { key: "k" });
+			yield* Effect.sleep(Duration.millis(300));
+			expect(yield* Queue.size(runs)).toBe(0);
+
+			yield* Deferred.succeed(release, undefined);
+			expect((yield* nextRun(runs)).value).toBe("second");
+		}),
+	);
+
+	test.effect("brings a queued keyed job forward to an earlier enqueue's time", () =>
+		Effect.gen(function* () {
+			const kind = makeJobKind("forward", { payload: Payload });
+			const queue = yield* JobQueue;
+			const { runs, record } = yield* recorder;
+			yield* startWorker(kind, record);
+
+			const later = DateTime.toDate(DateTime.add(yield* DateTime.now, { hours: 1 }));
+			expect(yield* queue.enqueue(kind, { value: "later" }, { key: "k", runAt: later })).toBe(true);
+			expect(yield* queue.enqueue(kind, { value: "now" }, { key: "k" })).toBe(false);
+
+			expect((yield* nextRun(runs)).value).toBe("later");
+		}),
+	);
+
+	test.effect("uses a job's own attempts and backoff over its kind's", () =>
+		Effect.gen(function* () {
+			const kind = makeJobKind("per-job-retry", { payload: Payload, backoff: Duration.hours(1) });
+			const queue = yield* JobQueue;
+			const { runs, record } = yield* recorder;
+			yield* startWorker(kind, (payload, context) =>
+				record(payload, context).pipe(Effect.andThen(Effect.fail("boom"))),
+			);
+
+			yield* queue.enqueue(kind, { value: "x" }, { maxAttempts: 2, backoff: Duration.millis(20) });
+
+			expect(yield* nextRun(runs)).toMatchObject({ attempt: 1, final: false });
+			expect(yield* nextRun(runs)).toMatchObject({ attempt: 2, final: true });
+			yield* Effect.sleep(Duration.millis(200));
+			expect(yield* rowsOf(kind)).toMatchObject([{ attempts: 2, status: "failed" }]);
+		}),
+	);
+
+	test.effect("caps a job's doubling backoff at its own maximum", () =>
+		Effect.gen(function* () {
+			const kind = makeJobKind("max-backoff", { payload: Payload });
+			const queue = yield* JobQueue;
+			const { runs, record } = yield* recorder;
+			yield* startWorker(kind, (payload, context) =>
+				record(payload, context).pipe(Effect.andThen(Effect.fail("boom"))),
+			);
+
+			yield* queue.enqueue(
+				kind,
+				{ value: "x" },
+				{ maxAttempts: 2, backoff: Duration.hours(1), maxBackoff: Duration.millis(20) },
+			);
+
+			expect((yield* nextRun(runs)).attempt).toBe(1);
+			expect((yield* nextRun(runs)).attempt).toBe(2);
+		}),
+	);
+
+	test.effect(
+		"stops retrying once the next attempt would fall after the job's retry deadline",
+		() =>
+			Effect.gen(function* () {
+				const kind = makeJobKind("retry-until", { payload: Payload, backoff: Duration.seconds(1) });
+				const queue = yield* JobQueue;
+				const { runs, record } = yield* recorder;
+				yield* startWorker(kind, (payload, context) =>
+					record(payload, context).pipe(Effect.andThen(Effect.fail("boom"))),
+				);
+
+				yield* queue.enqueue(
+					kind,
+					{ value: "x" },
+					{ retryUntil: DateTime.toDate(DateTime.add(yield* DateTime.now, { milliseconds: 500 })) },
+				);
+
+				expect(yield* nextRun(runs)).toMatchObject({ attempt: 1, final: true });
+				yield* Effect.sleep(Duration.millis(200));
+				expect(yield* rowsOf(kind)).toMatchObject([{ attempts: 1, status: "failed" }]);
+			}),
+	);
+
+	test.effect("completes its target when it succeeds or fails its last attempt", () =>
+		Effect.gen(function* () {
+			const kind = makeJobKind("completing", { maxAttempts: 1, payload: Payload });
+			const queue = yield* JobQueue;
+			yield* startWorker(kind, (payload) =>
+				payload.value === "fails" ? Effect.fail("boom") : Effect.void,
+			);
+
+			yield* queue.enqueue(kind, { value: "succeeds" }, { completes: target("succeeded") });
+			expect(yield* nextCompletion).toEqual({ error: null, target: target("succeeded") });
+			yield* queue.enqueue(kind, { value: "fails" }, { completes: target("failed") });
+			const failed = yield* nextCompletion;
+			expect(failed.target).toEqual(target("failed"));
+			expect(failed.error).toContain("boom");
 		}),
 	);
 });

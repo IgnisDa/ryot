@@ -10,7 +10,7 @@ import { Effect } from "effect";
 
 import type { ScriptExecutionPrincipal } from "./principal";
 
-type SandboxCapabilitySystemKind = "script" | "automation";
+type SandboxCapabilitySystemKind = "operation" | "automation";
 type SandboxCapabilitySubject = "user" | "agent" | "system" | "projection" | "automation-run";
 type SandboxCapabilityRequirement = {
 	readonly bridge: boolean;
@@ -57,7 +57,7 @@ const SANDBOX_CAPABILITY_REQUIREMENTS = {
 	executeRyotql: {
 		bridge: true,
 		requiresSystemPlugin: true,
-		systemKinds: ["script", "automation"] as const,
+		systemKinds: ["operation", "automation"] as const,
 		subjects: ["user", "automation-run", "system", "projection"],
 	},
 } satisfies Record<SandboxHostCapability, SandboxCapabilityRequirement>;

@@ -1,5 +1,5 @@
-import type { PluginEntitySchema } from "@ryot-app/contract/modules/plugins/manifest";
-import { managedAssetItemSchema } from "@ryot-app/contract/schema/core";
+import type { PluginEntitySchema } from "@ryot-app/plugin-kit/manifest";
+import { managedAssetItemSchema } from "@ryot-app/plugin-kit/manifest";
 
 import { catalogMessage } from "../shared/messages.generated";
 

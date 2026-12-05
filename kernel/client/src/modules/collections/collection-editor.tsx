@@ -45,7 +45,7 @@ import {
 	hasDefaultValue,
 	newFieldDraft,
 } from "#/modules/collections/field-drafts";
-import { selectIcons } from "#/modules/ui/schema-form-icons";
+import { selectIcons } from "#/modules/ui/select-icons";
 
 type SaveRequest =
 	| { readonly action: "create"; readonly request: ContractRequest<"collections", "create"> }

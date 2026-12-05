@@ -8,7 +8,7 @@ it("restricts activities and child workflows to generated targets", () => {
 	const metadata = {
 		runtimeImports: [],
 		executableDependencies: [
-			{ slug: "collect", kind: "script" as const },
+			{ slug: "collect", kind: "operation" as const },
 			{ slug: "apply", kind: "workflow" as const },
 		],
 	};

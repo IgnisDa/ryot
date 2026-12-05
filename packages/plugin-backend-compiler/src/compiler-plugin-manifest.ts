@@ -1,7 +1,7 @@
 import { type PluginManifest, PluginScript } from "@ryot-app/contract/modules/plugins/manifest";
 import type { CompiledCatalog } from "@ryot-app/i18n/catalog";
 import { stableStringify } from "@ryot-app/ts-utils/json";
-import { Effect, Match, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { pluginBackendCompilerDiagnostic, sandboxCompilationFailure } from "./compiler-diagnostics";
 import {
@@ -9,29 +9,17 @@ import {
 	compilePluginSandboxEntryPaths,
 } from "./compiler-plugins";
 import type { SandboxTypeScriptSources } from "./compiler-project";
+import type { CompiledSandboxModule } from "./compiler-protocol";
 
 export class PluginScriptCompileMismatch extends Schema.TaggedError<
 	PluginScriptCompileMismatch,
 	{ readonly brand: unique symbol }
 >()("PluginScriptCompileMismatch", {
 	entry: Schema.String,
-	reason: Schema.Literals(["missing-output", "metadata-mismatch", "provider-path"]),
+	reason: Schema.Literals(["missing-output", "metadata-mismatch"]),
 }) {}
 
-export const pluginScriptCompileMismatchIssue = (error: PluginScriptCompileMismatch) =>
-	Match.value(error.reason).pipe(
-		Match.when("missing-output", () => `Compiler returned no output for ${error.entry}`),
-		Match.when("metadata-mismatch", () => `Declared script metadata does not match ${error.entry}`),
-		Match.when(
-			"provider-path",
-			() =>
-				`Provider script must live at backend/providers/<entity-schema>/<vendor>/<operation>.sandbox.ts: ${error.entry}`,
-		),
-		Match.exhaustive,
-	);
-
 const PLUGIN_SANDBOX_ENTRY_SUFFIX = ".sandbox.ts";
-
 const PLUGIN_PROVIDER_ROOT = "backend/providers/";
 
 export const pluginSandboxEntryPaths = (files: SandboxTypeScriptSources["files"]) =>
@@ -39,32 +27,61 @@ export const pluginSandboxEntryPaths = (files: SandboxTypeScriptSources["files"]
 		.filter((path) => path.endsWith(PLUGIN_SANDBOX_ENTRY_SUFFIX))
 		.sort();
 
-const providerSlugForEntry = (entry: string) => {
-	if (!entry.startsWith(PLUGIN_PROVIDER_ROOT)) {
-		return undefined;
-	}
+/** An operation in a provider's directory runs as that provider, whose slug its path spells. */
+const providerSlugForOperation = (entry: string, manifest: CompiledSandboxModule["manifest"]) => {
 	const segments = entry.slice(PLUGIN_PROVIDER_ROOT.length).split("/");
-	return segments.length >= 2 ? segments.slice(0, -1).join(".") : undefined;
+	return manifest.kind === "operation" &&
+		entry.startsWith(PLUGIN_PROVIDER_ROOT) &&
+		segments.length >= 2
+		? { providerSlug: segments.slice(0, -1).join(".") }
+		: {};
 };
 
-const derivedPluginScript = (
-	output: CompiledPluginSandboxEntry,
-): Effect.Effect<PluginScript, PluginScriptCompileMismatch> => {
-	const manifest = output.compiled.manifest;
-	const providerSlug = providerSlugForEntry(output.entry);
-	const providerFields = Match.value(manifest.kind).pipe(
-		Match.when("provider", () => ({ providerSlug, providerOperation: output.providerOperation })),
-		Match.orElse(() => (providerSlug ? { providerSlug } : {})),
-	);
+const entryManifest = ({ first, modules }: EntryModules) => {
+	const { manifest } = first.compiled;
+	return manifest.kind === "provider"
+		? {
+				...manifest,
+				providerOperations: modules.flatMap(({ operation }) => (operation ? [operation] : [])),
+				runtimeImports: [
+					...new Set(modules.flatMap(({ compiled }) => compiled.manifest.runtimeImports)),
+				].sort(),
+			}
+		: manifest;
+};
+
+const derivedPluginScript = (entry: string, modules: EntryModules) => {
+	const manifest = entryManifest(modules);
 	return Schema.decodeUnknownEffect(PluginScript)({
 		...manifest,
-		...providerFields,
-		entry: output.entry,
+		...providerSlugForOperation(entry, manifest),
+		entry,
 	}).pipe(
-		Effect.mapError(
-			() => new PluginScriptCompileMismatch({ entry: output.entry, reason: "provider-path" }),
+		Effect.catch((error) =>
+			sandboxCompilationFailure([
+				{ ...pluginBackendCompilerDiagnostic("RYOT_MANIFEST", String(error)), file: entry },
+			]),
 		),
 	);
+};
+
+type EntryModules = {
+	readonly first: CompiledPluginSandboxEntry;
+	readonly modules: ReadonlyArray<CompiledPluginSandboxEntry>;
+};
+
+const modulesByEntry = (compiled: ReadonlyArray<CompiledPluginSandboxEntry>) => {
+	const byEntry = new Map<string, EntryModules>();
+	for (const output of compiled) {
+		const grouped = byEntry.get(output.entry);
+		byEntry.set(
+			output.entry,
+			grouped
+				? { ...grouped, modules: [...grouped.modules, output] }
+				: { first: output, modules: [output] },
+		);
+	}
+	return [...byEntry.entries()];
 };
 
 /** `catalog` is the source-locale catalog the compiler generates the `catalogMessage` builder from. */
@@ -72,42 +89,64 @@ export const derivePluginSandboxScripts = Effect.fn("derivePluginSandboxScripts"
 	files: SandboxTypeScriptSources["files"],
 	catalog: CompiledCatalog,
 ) {
-	const compiled = yield* compilePluginSandboxEntryPaths(
-		files,
-		pluginSandboxEntryPaths(files),
-		new Map(),
-		catalog,
-	);
-	const activities = new Map(
-		compiled.map(({ compiled: { manifest } }) => [
-			manifest.slug,
-			manifest.kind === "script" && manifest.activity === true,
-		]),
-	);
-	const nonActivityTargets = compiled.flatMap(({ entry, compiled: { manifest } }) =>
-		manifest.executableDependencies.flatMap(({ kind, slug }) =>
-			kind === "script" && activities.get(slug) === false
-				? [
-						{
-							...pluginBackendCompilerDiagnostic(
-								"RYOT_DEPENDENCY",
-								`step.activity target "${slug}" must be defined with defineActivity`,
-							),
-							file: entry,
-						},
-					]
-				: [],
+	const entries = modulesByEntry(
+		yield* compilePluginSandboxEntryPaths(
+			files,
+			pluginSandboxEntryPaths(files),
+			new Map(),
+			catalog,
 		),
 	);
-	if (nonActivityTargets.length > 0) {
-		return yield* sandboxCompilationFailure(nonActivityTargets);
+	const kinds = new Map(
+		entries.map(([, { first }]) => [first.compiled.manifest.slug, first.compiled.manifest.kind]),
+	);
+	const nonOperationTargets = entries.flatMap(
+		([
+			entry,
+			{
+				first: {
+					compiled: { manifest },
+				},
+			},
+		]) =>
+			manifest.executableDependencies.flatMap(({ kind, slug }) =>
+				kind === "operation" && kinds.has(slug) && kinds.get(slug) !== "operation"
+					? [
+							{
+								...pluginBackendCompilerDiagnostic(
+									"RYOT_DEPENDENCY",
+									`step.activity target "${slug}" must be defined with defineOperation`,
+								),
+								file: entry,
+							},
+						]
+					: [],
+			),
+	);
+	if (nonOperationTargets.length > 0) {
+		return yield* sandboxCompilationFailure(nonOperationTargets);
 	}
-	return yield* Effect.forEach(compiled, (output) =>
-		derivedPluginScript(output).pipe(
-			Effect.map((script) => ({ script, source: output.source, compiled: output.compiled })),
+	return yield* Effect.forEach(entries, ([entry, grouped]) =>
+		derivedPluginScript(entry, grouped).pipe(
+			Effect.map((script) => ({ script, modules: grouped.modules, source: grouped.first.source })),
 		),
 	);
 });
+
+export const compiledPluginModules = (
+	scripts: ReadonlyArray<{
+		readonly script: PluginScript;
+		readonly modules: ReadonlyArray<CompiledPluginSandboxEntry>;
+	}>,
+) =>
+	scripts.flatMap(({ script, modules }) =>
+		modules.map(({ compiled, operation }) => ({
+			entry: script.entry,
+			format: compiled.format,
+			javascript: compiled.javascript,
+			...(operation ? { operation } : {}),
+		})),
+	);
 
 export const compilePluginManifestScripts = Effect.fn("compilePluginManifestScripts")(function* (
 	manifest: PluginManifest,
@@ -128,6 +167,6 @@ export const compilePluginManifestScripts = Effect.fn("compilePluginManifestScri
 				new PluginScriptCompileMismatch({ entry: script.entry, reason: "metadata-mismatch" }),
 			);
 		}
-		return Effect.succeed({ script, source: output.source, compiled: output.compiled });
+		return Effect.succeed({ script, source: output.source, modules: output.modules });
 	});
 });

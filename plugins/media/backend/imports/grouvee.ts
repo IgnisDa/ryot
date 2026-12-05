@@ -1,5 +1,5 @@
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
-import { Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Option, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { consumptionDatePrecision, nowIso, parseDateTime, parseDateWithFormat } from "./dates";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";

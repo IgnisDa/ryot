@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
@@ -16,7 +16,9 @@ import {
 } from "../../../tests/backend/automations/automation-test-utils";
 import { mediaFilesystem } from "../../imports/ingestion.test-support";
 import { runIntegrationTestScript } from "../artifacts.test-support";
-import definition, { mangaRef, manifest } from "./komga.sandbox";
+import definition, { mangaRef } from "./komga.sandbox";
+
+const { manifest } = definition;
 
 const mangaLink = { label: "AniList", url: "https://anilist.co/manga/30002" };
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));

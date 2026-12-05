@@ -1,5 +1,5 @@
 import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
-import { AutomationExecutionId, EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
+import { AutomationExecutionId } from "@ryot-app/contract/schema/brands";
 import { DateTime, Effect, Layer } from "effect";
 
 import { unexpected } from "#lib/domain/logged-rejection";
@@ -19,18 +19,7 @@ export const PluginBootstrapEntitiesLive = Layer.effect(
 			function* (input: PluginBootstrapEntitiesInput) {
 				const { initiator } = lifecycleActor({ userId: input.userId });
 				yield* changes.commit(
-					{
-						userId: input.userId,
-						entities: {
-							ensures: input.entities.map(({ entitySchemaSlug, ...entity }) => ({
-								...entity,
-								entitySchema: {
-									owner: definitionOwner(input.pluginId),
-									slug: EntitySchemaSlug.make(entitySchemaSlug),
-								},
-							})),
-						},
-					},
+					{ entities: { ensures: input.entities } },
 					{
 						writeContext: null,
 						...rootLifecycleCommand({
@@ -42,6 +31,13 @@ export const PluginBootstrapEntitiesLive = Layer.effect(
 							itemIdentity: `bootstrap:${input.installationId}:${input.entrySlug}`,
 							occurredAt: DateTime.formatIso(DateTime.makeUnsafe(input.installedAt)),
 						}),
+					},
+					{
+						writer: {
+							kind: "kernel",
+							userId: input.userId,
+							owner: definitionOwner(input.pluginId),
+						},
 					},
 				);
 			},

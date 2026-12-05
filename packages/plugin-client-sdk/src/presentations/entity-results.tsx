@@ -217,16 +217,20 @@ const BasicEntityLink = ({ reference }: { readonly reference: EntityReference })
 	);
 };
 
-const GenericEntityCard = ({
+export const EntityCard = ({
+	title,
 	layout,
+	detail,
+	eyebrow,
 	reference,
 }: {
+	readonly title: string;
+	readonly detail?: ReactNode;
+	readonly eyebrow: ReactNode;
 	readonly reference: EntityReference;
 	readonly layout: EntityResultsLayout;
 }) => {
 	const t = useT();
-	const schemaName = useEntitySchemaName();
-	const title = reference.name ?? t(untitled);
 	return (
 		<article
 			data-layout={layout}
@@ -248,7 +252,7 @@ const GenericEntityCard = ({
 				/>
 			</PluginLink>
 			<div className="grid min-w-0 flex-1 gap-1">
-				<Eyebrow>{schemaName(reference)}</Eyebrow>
+				<Eyebrow>{eyebrow}</Eyebrow>
 				<span className="flex min-w-0 items-baseline gap-1.5">
 					<PluginLink className="min-w-0" to={{ kind: "entity", entityId: reference.entityId }}>
 						<span className="line-clamp-2 min-w-0 text-[15px] font-semibold text-text">
@@ -257,8 +261,28 @@ const GenericEntityCard = ({
 					</PluginLink>
 					{isTitleProvisional(reference) && <SyncPip reason="translating" />}
 				</span>
+				{detail}
 			</div>
 		</article>
+	);
+};
+
+const GenericEntityCard = ({
+	layout,
+	reference,
+}: {
+	readonly reference: EntityReference;
+	readonly layout: EntityResultsLayout;
+}) => {
+	const t = useT();
+	const schemaName = useEntitySchemaName();
+	return (
+		<EntityCard
+			layout={layout}
+			reference={reference}
+			eyebrow={schemaName(reference)}
+			title={reference.name ?? t(untitled)}
+		/>
 	);
 };
 

@@ -1,21 +1,23 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaReviewDeleteInput, MediaReviewOutput } from "../../shared/media-review-operations";
 import { catalogMessage } from "../../shared/messages.generated";
 import { deleteTargetChanges, loadEditTargets, reviewCombinations } from "./media-activity-edits";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Delete media review",
-	slug: "operation.media-review-delete",
-});
-
 export default defineOperation({
-	manifest,
 	output: MediaReviewOutput,
+	name: "Delete media review",
+	slug: "media-review-delete",
 	input: MediaReviewDeleteInput,
+	public: {
+		auth: "user",
+		title: "Delete review",
+		demoAccess: "protected",
+		hints: { readOnly: false, destructive: true, idempotent: false },
+		description:
+			"Permanently delete an existing private media review and return the affected count.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const targets = yield* loadEditTargets(

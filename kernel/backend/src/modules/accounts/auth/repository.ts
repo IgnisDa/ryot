@@ -183,6 +183,24 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 						}
 					: null;
 			});
+			const setPortableProfile = Effect.fn("AuthRepository.setPortableProfile")(function* (
+				userId: UserId,
+				profile: PortableUserProfile,
+			) {
+				const preferences = yield* Schema.decodeEffect(UserPreferences)(profile.preferences).pipe(
+					Effect.mapError(
+						(error) => new DbError({ message: `Invalid backup preferences: ${error.message}` }),
+					),
+				);
+				const [row] = yield* database.run((db) =>
+					db
+						.update(schema.user)
+						.set({ ...profile, preferences })
+						.where(eq(schema.user.id, userId))
+						.returning({ id: schema.user.id }),
+				);
+				return row !== undefined;
+			});
 			const writeUserPreferences = (userId: UserId, patch: UserPreferencesPatch, condition?: SQL) =>
 				database.run((db) =>
 					db
@@ -450,6 +468,7 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				updateUserDisabled,
 				getUserPreferences,
 				getPortableProfile,
+				setPortableProfile,
 				lockBootstrapState,
 				patchUserPreferences,
 				markBootstrapComplete,

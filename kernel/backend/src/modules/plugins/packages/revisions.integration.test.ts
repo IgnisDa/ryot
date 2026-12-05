@@ -30,6 +30,7 @@ import { makeAppConfigLayer } from "#testing/effect";
 import { PluginConfigRevisions } from "../configuration/revisions";
 import { PluginInstallationRepository } from "../installations/repository";
 import { PluginRepository } from "./repository";
+import { revisionScripts } from "./revision.test-support";
 import type { NormalizedPlugin } from "./types";
 
 const timestamp = new Date("2026-09-15T00:00:00Z");
@@ -137,16 +138,8 @@ describe("immutable revisions in PostgreSQL (isolated schema)", () => {
 								const packageAt = (version: string): NormalizedPlugin =>
 									withCatalogs({
 										contentHash: version,
+										scripts: revisionScripts(manifest, version, () => version),
 										manifest: { ...manifest, metadata: { ...manifest.metadata, version } },
-										scripts: manifest.scripts.map(({ entry, ...metadata }) => ({
-											entry,
-											metadata,
-											compiledFormat: 1,
-											slug: metadata.slug,
-											name: metadata.name,
-											contentHash: version,
-											compiledCode: version,
-										})),
 									});
 								const pluginId = yield* session.transaction(
 									plugins.persist(packageAt("v1"), { scope: "user", ownerId: "owner" }),
@@ -266,10 +259,11 @@ describe("immutable revisions in PostgreSQL (isolated schema)", () => {
 									{ userId: "recipient", triggerId: "shared-trigger" },
 								]);
 								yield* transaction
-									.insert(tables.automationRun)
+									.insert(tables.scriptRun)
 									.values({
 										pluginId,
 										id: "retained-run",
+										kind: "after-hook",
 										hookName: "Fixture",
 										scriptSlug: script.slug,
 										executionUserId: "owner",
@@ -280,38 +274,7 @@ describe("immutable revisions in PostgreSQL (isolated schema)", () => {
 										scriptContentHash: script.contentHash,
 										pluginRevisionId: retainedPin.revisionId,
 										pluginConfigRevisionId: retainedPin.configRevisionId,
-										retryPolicy: {
-											maxAttempts: 1,
-											maxDelayMs: 60000,
-											initialDelayMs: 1000,
-											externalIdempotency: "none",
-										},
 									});
-								yield* transaction
-									.insert(tables.automationRunAttempt)
-									.values({
-										id: "attempt-1",
-										attemptNumber: 1,
-										retryable: false,
-										status: "running",
-										startedAt: timestamp,
-										runId: "retained-run",
-										executionId: "workflow-1",
-									});
-								const duplicate = yield* failedAttempt(
-									transaction
-										.insert(tables.automationRunAttempt)
-										.values({
-											id: "attempt-2",
-											retryable: false,
-											attemptNumber: 2,
-											status: "running",
-											startedAt: timestamp,
-											runId: "retained-run",
-											executionId: "workflow-2",
-										}),
-								);
-								expect(Result.isFailure(duplicate)).toBe(true);
 								yield* installations.remove(installation.id);
 								yield* plugins.deactivate(pluginId);
 								expect(yield* installations.findById(installation.id)).toBeNull();
@@ -383,39 +346,25 @@ describe("immutable revisions in PostgreSQL (isolated schema)", () => {
 									id: "kernel-run",
 									hookName: "Kernel",
 									hookSlug: "kernel.notify",
+									kind: "after-hook" as const,
 									triggerId: "shared-trigger",
 									scriptSlug: "kernel.notify",
 									scriptContentHash: "kernel",
 									executionUserId: "recipient",
 									artifactsExpireAt: expiresAt,
 									sandboxScriptId: "kernel-script",
-									retryPolicy: {
-										maxAttempts: 1,
-										maxDelayMs: 60000,
-										initialDelayMs: 1000,
-										externalIdempotency: "none" as const,
-									},
 								};
-								yield* transaction.insert(tables.automationRun).values(kernelRun);
+								yield* transaction.insert(tables.scriptRun).values(kernelRun);
 								const mixedOwnership = yield* failedAttempt(
 									transaction
-										.insert(tables.automationRun)
+										.insert(tables.scriptRun)
 										.values({ ...kernelRun, pluginId, id: "mixed", hookSlug: "mixed" }),
 								);
 								expect(Result.isFailure(mixedOwnership)).toBe(true);
-								const duplicateKernel = yield* failedAttempt(
-									transaction
-										.insert(tables.automationRun)
-										.values({ ...kernelRun, id: "duplicate-kernel" }),
-								);
-								expect(Result.isFailure(duplicateKernel)).toBe(true);
 								yield* transaction
-									.update(tables.automationRunAttempt)
-									.set({ status: "succeeded", finishedAt: timestamp });
-								yield* transaction
-									.update(tables.automationRun)
+									.update(tables.scriptRun)
 									.set({ status: "succeeded", artifactsExpireAt: expiredAt })
-									.where(eq(tables.automationRun.id, "retained-run"));
+									.where(eq(tables.scriptRun.id, "retained-run"));
 								yield* plugins.pruneRevisionArtifacts({
 									limit: 500,
 									now: expiresAt,
@@ -447,11 +396,8 @@ describe("immutable revisions in PostgreSQL (isolated schema)", () => {
 								).toEqual([]);
 								yield* transaction.delete(tables.user).where(eq(tables.user.id, "owner"));
 								expect(
-									yield* transaction
-										.select({ id: tables.automationRun.id })
-										.from(tables.automationRun),
+									yield* transaction.select({ id: tables.scriptRun.id }).from(tables.scriptRun),
 								).toEqual([{ id: "kernel-run" }]);
-								expect(yield* transaction.select().from(tables.automationRunAttempt)).toEqual([]);
 								expect(yield* transaction.select().from(tables.pluginConfigRevision)).toEqual([]);
 								expect(yield* transaction.select().from(tables.automationTriggerRecipient)).toEqual(
 									[{ userId: "recipient", triggerId: "shared-trigger" }],

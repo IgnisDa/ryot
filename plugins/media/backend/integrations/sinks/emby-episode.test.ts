@@ -2,16 +2,18 @@ import { describe, expect } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { hostSuccess, httpSuccess } from "../../../tests/backend/automations/automation-test-utils";
 import { findEmbyShow } from "./emby-episode";
-import { manifest } from "./emby.sandbox";
+import definition from "./emby.sandbox";
 import { findJellyfinShow } from "./jellyfin-episode";
 import { parseMediaServer } from "./shared";
+
+const { manifest } = definition;
 
 type LookupHost = Pick<
 	ScriptHost,

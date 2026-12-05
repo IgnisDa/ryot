@@ -7,13 +7,12 @@ import {
 	importSortedRunSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineManifest,
 	defineWorkflow,
 	defineWorkflowReference,
 	Effect,
-	Schema,
 	selectExecutable,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	MediaApplicationInput,
@@ -23,13 +22,9 @@ import {
 } from "./process";
 import { mediaControl, MediaControlOutput, mediaSources } from "./references";
 import { mediaSortedRuns } from "./sorted-runs";
+import { mediaImportSources } from "./sources";
 import { classifyTraktExportName } from "./trakt-files";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Media import",
-	slug: "workflow.media-import",
-});
 const application = defineWorkflowReference({
 	input: MediaApplicationInput,
 	output: MediaApplicationOutput,
@@ -65,8 +60,10 @@ const checkpointSchema = Schema.Struct({
 	phase: Schema.Literals(["collection", "normalization", "application"]),
 });
 export default defineWorkflow({
-	manifest,
+	slug: "import",
+	name: "Media import",
 	checkpoint: checkpointSchema,
+	importSources: mediaImportSources,
 	input: genericImportWorkflowInputSchema,
 	output: genericImportWorkflowResultSchema,
 	run: (input, step, checkpoint) =>

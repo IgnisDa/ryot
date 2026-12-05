@@ -4,12 +4,14 @@ import {
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
 import {
+	PluginProviderOperation,
 	ProviderEntityInputs,
 	ProviderRelatedInputs,
 } from "@ryot-app/contract/modules/plugins/provider-inputs";
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { JsonValue } from "@ryot-app/contract/schema/json";
+import { strictStruct } from "@ryot-app/contract/schema/utils";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-import { jsonValueSchema, strictStruct } from "../wire";
 import { nonEmptyString } from "./primitives";
 
 const appSchema = Schema.declare<AuthoredAppSchema>((_value): _value is AuthoredAppSchema => true);
@@ -21,20 +23,8 @@ const manifestSlugSchema = Schema.String.pipe(
 );
 const sandboxManifestBaseFields = { slug: manifestSlugSchema, name: manifestStringSchema };
 export const sandboxManifestSchema = Schema.Union([
-	strictStruct({
-		...sandboxManifestBaseFields,
-		kind: Schema.Literal("script"),
-		activity: Schema.optional(Schema.Literal(true)),
-	}),
-	strictStruct({
-		...sandboxManifestBaseFields,
-		kind: Schema.Literal("provider"),
-		searchOptionsSchema: Schema.optional(appSchema),
-		assetInputs: Schema.optional(ProviderEntityInputs),
-		relatedInputs: Schema.optional(ProviderRelatedInputs),
-		translationInputs: Schema.optional(ProviderEntityInputs),
-	}),
 	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("operation") }),
+	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("workflow") }),
 	strictStruct({
 		...sandboxManifestBaseFields,
 		kind: Schema.Literal("automation"),
@@ -47,16 +37,21 @@ export const sandboxManifestSchema = Schema.Union([
 		automationType: Schema.Literal("policy"),
 		inputProjection: AutomationPolicyInputProjection,
 	}),
-	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("workflow") }),
+	strictStruct({
+		...sandboxManifestBaseFields,
+		kind: Schema.Literal("provider"),
+		searchOptionsSchema: Schema.optional(appSchema),
+		assetInputs: Schema.optional(ProviderEntityInputs),
+		relatedInputs: Schema.optional(ProviderRelatedInputs),
+		translationInputs: Schema.optional(ProviderEntityInputs),
+		providerOperations: Schema.Array(PluginProviderOperation),
+	}),
+	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("fold") }),
+	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("assistant-program") }),
 ]);
-/** A script a workflow calls with `step.activity`, defined with `defineActivity`. */
-export type ActivityManifest = ScriptManifest & { readonly activity: true };
 export type SandboxManifest = Schema.Schema.Type<typeof sandboxManifestSchema>;
-export type ScriptManifest = Extract<SandboxManifest, { readonly kind: "script" }>;
-export type WorkflowManifest = Extract<SandboxManifest, { readonly kind: "workflow" }>;
-export type OperationManifest = Extract<SandboxManifest, { readonly kind: "operation" }>;
 export const executionMetadataSchema = strictStruct({
-	metadata: jsonValueSchema,
+	metadata: JsonValue,
 	sandboxScriptId: nonEmptyString,
 	startedAt: Schema.optional(nonEmptyString),
 });

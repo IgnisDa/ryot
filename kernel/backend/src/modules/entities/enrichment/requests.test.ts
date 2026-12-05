@@ -18,6 +18,7 @@ import {
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
 import { DatabaseSession } from "#platform/db/session";
+import { DeferredCompletions } from "#platform/jobs/completion";
 import { user } from "#schema/tables/auth";
 import { entity } from "#schema/tables/entities";
 import { job } from "#schema/tables/jobs";
@@ -28,6 +29,12 @@ import { EnrichmentRequests } from "./requests";
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
 const scheduledRetry = new Date("2030-01-01T00:00:00.000Z");
+const completed: string[] = [];
+const waiter = (deferredName: string) => ({
+	deferredName,
+	executionId: "waiting-workflow",
+	workflowName: "WaitingWorkflow",
+});
 
 class RequestFixture extends Context.Service<
 	RequestFixture,
@@ -61,6 +68,14 @@ const requestLayer = Layer.unwrap(
 		assert(row);
 		const entityId = EntityId.make(row.id);
 		return EnrichmentRequests.layer.pipe(
+			Layer.provide(
+				Layer.succeed(
+					DeferredCompletions,
+					DeferredCompletions.of({
+						complete: (target) => Effect.sync(() => completed.push(target.deferredName)),
+					}),
+				),
+			),
 			Layer.merge(
 				Layer.succeed(RequestFixture, {
 					entityId,
@@ -271,6 +286,8 @@ layer(requestLayer)((test) => {
 								priority: 1,
 								maxAttempts: 3,
 								key: request.id,
+								backoffMs: 10_000,
+								maxBackoffMs: 3_600_000,
 								id: `job-${request.id}`,
 								kind: "entity-population",
 							}),
@@ -314,6 +331,42 @@ layer(requestLayer)((test) => {
 				expect(new Set(jobs.map(({ key }) => key))).toEqual(
 					new Set([shared.id, claimed.id, foreign.id]),
 				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"completes each waiter when its request or the request it joined settles",
+		() =>
+			Effect.gen(function* () {
+				const requests = yield* EnrichmentRequests;
+				const fixture = yield* RequestFixture;
+				const input = fixture.input("waited-owner", {
+					cooldown: true,
+					populationMode: "refresh",
+					completes: waiter("owner"),
+					populationPin: "waited-pin",
+					externalId: "waited-record",
+				});
+				yield* requests.ensure(input);
+				yield* requests.ensure({
+					...input,
+					requester: recipient,
+					id: "waited-follower",
+					completes: waiter("follower"),
+				});
+				expect(completed).toEqual([]);
+				yield* requests.update(input.id, { state: "running" });
+				expect(completed).toEqual([]);
+				yield* requests.update(input.id, { state: "succeeded" });
+				expect(completed).toEqual(["owner", "follower"]);
+				const late = yield* requests.ensure({
+					...input,
+					id: "waited-late",
+					completes: waiter("late"),
+				});
+				expect(late.joinedTo).toBe(input.id);
+				expect(completed).toEqual(["owner", "follower", "late"]);
 			}),
 		testTimeout,
 	);
@@ -650,6 +703,40 @@ layer(requestLayer)((test) => {
 
 layer(requestLayer)((test) => {
 	test.effect(
+		"cancels an account's active requests and the requests joined to them for their waiters",
+		() =>
+			Effect.gen(function* () {
+				const requests = yield* EnrichmentRequests;
+				const fixture = yield* RequestFixture;
+				const session = yield* DatabaseSession;
+				const shared = {
+					populationMode: "refresh",
+					populationPin: "retired-pin",
+					externalId: "retired-record",
+				} as const;
+				const retired = yield* requests.ensure(
+					fixture.input("retired", {
+						...shared,
+						requester: recipient,
+						completes: waiter("retired"),
+					}),
+				);
+				const joined = yield* requests.ensure(
+					fixture.input("retired-follower", { ...shared, completes: waiter("retired-follower") }),
+				);
+				expect(joined.joinedTo).toBe(retired.id);
+				const kept = yield* requests.ensure(fixture.input("kept", { externalId: "kept" }));
+				yield* session.transaction(requests.cancelForAccount(recipient));
+				expect(completed).toContain("retired");
+				expect(completed).toContain("retired-follower");
+				expect(yield* requests.get(retired.id)).toMatchObject({ state: "cancelled" });
+				expect(yield* requests.get(joined.id)).toMatchObject({ state: "cancelled" });
+				expect(yield* requests.get(kept.id)).toMatchObject({ state: "queued" });
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"fails active requests whose job is gone, with their followers, and leaves queued ones",
 		() =>
 			Effect.gen(function* () {
@@ -669,6 +756,7 @@ layer(requestLayer)((test) => {
 						populationPin: "lost-pin",
 						externalId: "lost-record",
 						populationMode: "refresh",
+						completes: waiter("lost-follower"),
 					}),
 				);
 				expect(follower.joinedTo).toBe(lost.id);
@@ -683,14 +771,51 @@ layer(requestLayer)((test) => {
 							key: queued.id,
 							maxAttempts: 3,
 							status: "queued",
+							backoffMs: 10_000,
 							id: `job-${queued.id}`,
+							maxBackoffMs: 3_600_000,
 							kind: "entity-population",
 						}),
 				);
 				yield* requests.failOrphaned(100);
+				expect(completed).toContain("lost-follower");
 				expect(yield* requests.get(lost.id)).toMatchObject({ state: "failed" });
 				expect(yield* requests.get(follower.id)).toMatchObject({ state: "failed" });
 				expect(yield* requests.get(queued.id)).toMatchObject({ state: "queued" });
+			}),
+		testTimeout,
+	);
+});
+
+layer(requestLayer)((test) => {
+	test.effect(
+		"cancels the active requests of deleted entities and the requests joined to them",
+		() =>
+			Effect.gen(function* () {
+				const requests = yield* EnrichmentRequests;
+				const fixture = yield* RequestFixture;
+				const session = yield* DatabaseSession;
+				const shared = { populationMode: "refresh", populationPin: "deleted-pin" } as const;
+				const refreshing = yield* requests.ensure(
+					fixture.input("deleted-refresh", { ...shared, completes: waiter("deleted-refresh") }),
+				);
+				const joined = yield* requests.ensure(
+					fixture.input("deleted-follower", {
+						...shared,
+						requester: recipient,
+						completes: waiter("deleted-follower"),
+					}),
+				);
+				expect(joined.joinedTo).toBe(refreshing.id);
+				const kept = yield* requests.ensure(
+					fixture.input("unrelated", { entityId: null, externalId: "unrelated" }),
+				);
+				yield* session.transaction(requests.cancelForEntities([fixture.entityId]));
+				expect(completed).toContain("deleted-refresh");
+				expect(completed).toContain("deleted-follower");
+				expect(yield* requests.get(refreshing.id)).toMatchObject({ state: "cancelled" });
+				expect(yield* requests.get(joined.id)).toMatchObject({ state: "cancelled" });
+				expect(yield* requests.get(kept.id)).toMatchObject({ state: "queued" });
 			}),
 		testTimeout,
 	);

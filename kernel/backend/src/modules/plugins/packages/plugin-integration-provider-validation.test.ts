@@ -92,7 +92,7 @@ it.effect(
 				signalSchemas: [],
 				scripts: [
 					...manifest.scripts,
-					{ ...common, name: "Sink", kind: "script" as const, slug: "integration.sink" },
+					{ ...common, name: "Sink", slug: "integration.sink", kind: "operation" as const },
 					{
 						...common,
 						name: "Workflow",
@@ -135,7 +135,7 @@ it.effect(
 			});
 			for (const scripts of [
 				[],
-				[{ slug: "integration.workflow", metadata: { kind: "script" as const } }],
+				[{ slug: "integration.workflow", metadata: { kind: "operation" as const } }],
 			]) {
 				const error = yield* Effect.flip(
 					validatePluginExecutableScripts({ scripts, manifest: valid }),

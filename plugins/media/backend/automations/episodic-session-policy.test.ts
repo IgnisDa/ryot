@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
 import type { AutomationPolicyInput } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
@@ -13,7 +13,9 @@ import {
 	ryotqlRows,
 	updatePolicyAutomationContext,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./episodic-session-policy.sandbox";
+import definition from "./episodic-session-policy.sandbox";
+
+const { manifest } = definition;
 
 type BatchItem = { readonly itemIdentity: string; readonly context: AutomationPolicyInput };
 const batch = (first: BatchItem, ...rest: BatchItem[]) => {

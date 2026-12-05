@@ -3,7 +3,6 @@ import { describe, expect } from "bun:test";
 import {
 	AutomationRun,
 	AutomationTriggerPayload,
-	DEFAULT_AUTOMATION_RETRY_POLICY,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import {
@@ -22,13 +21,14 @@ import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 
 import { insertPluginRevision } from "#modules/plugins/test-support";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { DatabaseSession } from "#platform/db/session";
-import { automationRun, automationTrigger } from "#schema/tables/automations";
+import { automationTrigger } from "#schema/tables/automations";
 import { plugin, pluginConfigRevision, sandboxScript } from "#schema/tables/core";
+import { scriptRun } from "#schema/tables/script-runs";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { AUTOMATION_HISTORY_LIMITS } from "./history-limits";
-import { AutomationRunRepository } from "./run-repository";
+import { AUTOMATION_HISTORY_PAYLOAD_BYTES, recordQueuedRuns } from "./queued-runs";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 const now = new Date(0);
@@ -83,7 +83,7 @@ const seedHistory = Layer.effectDiscard(
 );
 
 const historyDatabaseLayer = Layer.mergeAll(
-	AutomationRunRepository.layer,
+	ScriptRunRepository.layer,
 	AutomationTriggerRepository.layer,
 ).pipe(
 	Layer.provideMerge(seedHistory),
@@ -109,19 +109,16 @@ const seedRun = (
 			AutomationTriggerId.make("trigger"),
 		);
 		assert(trigger?.payload);
-		yield* (yield* AutomationRunRepository).insertQueued({
-			triggerPayload: trigger.payload,
-			runs: [
+		yield* recordQueuedRuns(
+			[
 				yield* Schema.decodeUnknownEffect(AutomationRun)({
 					id,
 					hookName: id,
 					hookSlug: id,
 					startedAt: null,
-					attemptCount: 0,
 					finishedAt: null,
 					skipReason: null,
 					status: "queued",
-					nextAttemptAt: null,
 					triggerId: "trigger",
 					executionUserId: null,
 					sandboxScriptId: "script",
@@ -129,13 +126,13 @@ const seedRun = (
 					scriptSlug: "kernel.notify",
 					queuedAt: now.toISOString(),
 					pluginId: pin?.pluginId ?? null,
-					retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 					artifactsExpireAt: "2026-09-16T00:00:00.000Z",
 					pluginRevisionId: pin?.pluginRevisionId ?? null,
 					pluginConfigRevisionId: pin?.pluginConfigRevisionId ?? null,
 				}),
 			],
-		});
+			trigger.payload,
+		);
 	});
 
 const seedPinnedRevisions = (pinnedManifest: (base: PluginManifest) => PluginManifest) =>
@@ -237,9 +234,9 @@ describe("retained automation payloads", () => {
 								.where(eq(automationTrigger.id, "trigger"));
 							yield* seedRun("pinned", pinnedRevision);
 							const [stored] = yield* db
-								.select({ historyPayload: automationRun.historyPayload })
-								.from(automationRun)
-								.where(eq(automationRun.id, "pinned"));
+								.select({ historyPayload: scriptRun.historyPayload })
+								.from(scriptRun)
+								.where(eq(scriptRun.id, "pinned"));
 							expect(stored?.historyPayload).toMatchObject({
 								after: { properties: { count: 2 } },
 								before: { properties: { count: 2 } },
@@ -268,7 +265,7 @@ describe("retained automation payloads", () => {
 										resource: "signal",
 										signalSchemaPluginId: null,
 										signalSchemaSlug: SignalSchemaSlug.make("fixture.signal"),
-										actorUserId: UserId.make("x".repeat(AUTOMATION_HISTORY_LIMITS.payloadBytes)),
+										actorUserId: UserId.make("x".repeat(AUTOMATION_HISTORY_PAYLOAD_BYTES)),
 									},
 								})
 								.where(eq(automationTrigger.id, "trigger"));
@@ -276,24 +273,24 @@ describe("retained automation payloads", () => {
 							const runId = AutomationRunId.make("large");
 							const [retained] = yield* db
 								.select({
-									historyPayload: automationRun.historyPayload,
-									historyPayloadTruncated: automationRun.historyPayloadTruncated,
+									historyPayload: scriptRun.historyPayload,
+									historyPayloadTruncated: scriptRun.historyPayloadTruncated,
 								})
-								.from(automationRun)
-								.where(eq(automationRun.id, runId));
+								.from(scriptRun)
+								.where(eq(scriptRun.id, runId));
 							expect(retained).toEqual({ historyPayload: null, historyPayloadTruncated: true });
 							yield* db
 								.update(automationTrigger)
 								.set({ payload: null, payloadPrunedAt: now })
 								.where(eq(automationTrigger.id, "trigger"));
-							yield* (yield* AutomationRunRepository).clearHistoryPayloads(["trigger"]);
+							yield* (yield* ScriptRunRepository).clearHistoryPayloads(["trigger"]);
 							const [pruned] = yield* db
 								.select({
-									historyPayload: automationRun.historyPayload,
-									historyPayloadTruncated: automationRun.historyPayloadTruncated,
+									historyPayload: scriptRun.historyPayload,
+									historyPayloadTruncated: scriptRun.historyPayloadTruncated,
 								})
-								.from(automationRun)
-								.where(eq(automationRun.id, runId));
+								.from(scriptRun)
+								.where(eq(scriptRun.id, runId));
 							expect(pruned).toEqual({ historyPayload: null, historyPayloadTruncated: false });
 						}),
 					);

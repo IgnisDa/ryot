@@ -21,10 +21,7 @@ import { EntityId, type UserId } from "@ryot-app/contract/schema/brands";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
-import {
-	type LifecycleDispatchPlan,
-	LifecyclePlanner,
-} from "#modules/automations/lifecycle/planning";
+import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { type DomainLifecycleCommand, DomainWriteConflict } from "#modules/entities/write-context";
@@ -302,7 +299,7 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 				operation: "clear" | "merge",
 			) =>
 				input.prepared.length === 0
-					? Effect.succeed([])
+					? Effect.void
 					: Effect.forEach(input.prepared, input.accept).pipe(
 							Effect.flatMap((accepted) =>
 								relationships
@@ -314,7 +311,7 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 										}),
 									),
 							),
-							Effect.map(({ dispatch }) => dispatch),
+							Effect.asVoid,
 						);
 			/**
 			 * A clear or merge planned against captured user state: its event changes commit with the change
@@ -336,11 +333,7 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 						readonly command: DomainLifecycleCommand;
 					},
 					accept: Accept,
-				) => Effect.Effect<
-					{ readonly result: Result; readonly dispatch: ReadonlyArray<LifecycleDispatchPlan> },
-					WE,
-					WR
-				>;
+				) => Effect.Effect<Result, WE, WR>;
 			}) => {
 				const entityIds = input.states.flatMap((value) => [
 					...value.graph.entityIds,
@@ -368,11 +361,9 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 					}),
 					write: Effect.fnUntraced(function* (transaction: WriteTransaction, accept: Accept) {
 						yield* planner.prepareBatch(transaction, { ...batch, scopes: [input.userId] });
-						const written = yield* input.write(transaction, batch, accept);
-						return {
-							result: written.result,
-							dispatch: [...written.dispatch, ...(yield* planner.planBatch(transaction, batch))],
-						};
+						const result = yield* input.write(transaction, batch, accept);
+						yield* planner.planBatch(transaction, batch);
+						return result;
 					}),
 				});
 			};
@@ -463,17 +454,16 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 					write: (transaction, batch, accept) =>
 						Effect.gen(function* () {
 							yield* attachments.clear({ userId, ids: captured.attachments.map(({ id }) => id) });
-							const dispatch = yield* persistRelationshipChanges(
+							yield* persistRelationshipChanges(
 								transaction,
 								{ batch, accept, prepared: preparedRelationships },
 								"clear",
 							);
-							const result: ClearEntityUserDataResponse = {
+							return {
 								entityId,
 								deletedEventsCount: events.length,
 								deletedRelationshipsCount: preparedRelationships.length,
-							};
-							return { result, dispatch };
+							} satisfies ClearEntityUserDataResponse;
 						}),
 				});
 			});
@@ -746,18 +736,17 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 								references: referenceMap,
 								ids: sourceState.attachments.map(({ id }) => id),
 							});
-							const dispatch = yield* persistRelationshipChanges(
+							yield* persistRelationshipChanges(
 								transaction,
 								{ batch, accept, prepared: preparedRelationships },
 								"merge",
 							);
-							const result: MergeEntityUserDataResponse = {
+							return {
 								mergeFrom,
 								mergeInto,
 								movedRelationshipsCount,
 								movedEventsCount: moves.length,
-							};
-							return { result, dispatch };
+							} satisfies MergeEntityUserDataResponse;
 						}),
 				});
 			});

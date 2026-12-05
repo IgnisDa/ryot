@@ -1,9 +1,8 @@
 import type { ContractPayload } from "@ryot-app/contract/client";
 import {
-	AutomationRun,
-	AutomationRunAttempt,
 	AutomationTrigger,
 	AutomationTriggerRecipient,
+	ScriptRun,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
@@ -11,11 +10,10 @@ import { Context, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import {
-	automationRun as run,
-	automationRunAttempt as attempt,
 	automationTrigger as trigger,
 	automationTriggerRecipient as recipient,
 } from "#schema/tables/automations";
+import { scriptRun as run } from "#schema/tables/script-runs";
 
 const triggerFilters = (input: ContractPayload<"testSupport", "listAutomationTriggers">) => [
 	...(input.triggerId === undefined ? [] : [eq(trigger.id, input.triggerId)]),
@@ -138,47 +136,9 @@ export class AutomationInspectionRepository extends Context.Service<AutomationIn
 								startedAt: row.startedAt?.toISOString() ?? null,
 								finishedAt: row.finishedAt?.toISOString() ?? null,
 								artifactsExpireAt: row.artifactsExpireAt.toISOString(),
-								nextAttemptAt: row.nextAttemptAt?.toISOString() ?? null,
 							},
-							AutomationRun,
-							`Invalid automation run ${row.id}`,
-						),
-				);
-			});
-			const listAttempts = Effect.fn(function* (
-				input: ContractPayload<"testSupport", "listAutomationAttempts">,
-			) {
-				const rows = yield* session.run((db) =>
-					db
-						.select()
-						.from(attempt)
-						.where(
-							and(
-								eq(attempt.runId, input.runId),
-								...(input.status === undefined ? [] : [eq(attempt.status, input.status)]),
-							),
-						)
-						.orderBy(asc(attempt.attemptNumber), asc(attempt.id))
-						.limit(100)
-						.offset(input.offset ?? 0),
-				);
-				return yield* Effect.forEach(
-					rows,
-					({
-						historyLogs: _historyLogs,
-						historyError: _historyError,
-						historyArtifactsTruncated: _historyArtifactsTruncated,
-						...row
-					}) =>
-						decodeStoredSchema(
-							{
-								...row,
-								startedAt: row.startedAt.toISOString(),
-								finishedAt: row.finishedAt?.toISOString() ?? null,
-								artifactsPrunedAt: row.artifactsPrunedAt?.toISOString() ?? null,
-							},
-							AutomationRunAttempt,
-							`Invalid automation attempt ${row.id}`,
+							ScriptRun,
+							`Invalid script run ${row.id}`,
 						),
 				);
 			});
@@ -203,7 +163,7 @@ export class AutomationInspectionRepository extends Context.Service<AutomationIn
 					decodeStoredSchema(row, AutomationTriggerRecipient, "Invalid automation recipient"),
 				);
 			});
-			return { listRuns, listTriggers, listAttempts, listRecipients };
+			return { listRuns, listTriggers, listRecipients };
 		}),
 	},
 ) {

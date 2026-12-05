@@ -2,6 +2,7 @@ import { Effect } from "effect";
 
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { populationRequestPin } from "#modules/entities/population-trigger";
+import type { DeferredCompletion } from "#platform/jobs/completion";
 import { JobQueue } from "#platform/jobs/queue";
 
 import { EntityPopulationJob, type ProviderEntityPopulationPayload } from "./population-job";
@@ -15,6 +16,7 @@ export const admitPopulation = Effect.fn("admitPopulation")(function* (
 	options: {
 		readonly retryOf?: string;
 		readonly inputHash?: string;
+		readonly completes?: DeferredCompletion;
 		readonly entityId?: null | Parameters<EnrichmentRequests["Service"]["ensure"]>[0]["entityId"];
 	} = {},
 ) {
@@ -39,6 +41,7 @@ export const admitPopulation = Effect.fn("admitPopulation")(function* (
 		scopeUserId: payload.entityScope.type === "user" ? payload.entityScope.userId : null,
 		...(options.inputHash === undefined ? {} : { inputHash: options.inputHash }),
 		...(options.retryOf === undefined ? {} : { retryOf: options.retryOf }),
+		...(options.completes === undefined ? {} : { completes: options.completes }),
 	});
 	if (row.joinedTo === null && row.state === "queued" && row.id === payload.executionId) {
 		yield* jobs.enqueue(

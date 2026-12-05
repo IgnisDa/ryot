@@ -7,7 +7,6 @@ import {
 } from "@ryot-app/contract/oauth";
 import { approvalSubject, type ApprovalTarget } from "@ryot-app/contract/schema/approval";
 import { JsonValue } from "@ryot-app/contract/schema/json";
-import type { Message } from "@ryot-app/i18n/message";
 import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { generateId } from "better-auth";
@@ -18,14 +17,17 @@ import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effe
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
 import { oauthPolicy, oauthResourcePolicies } from "#modules/accounts/auth/oauth-policy";
 import { AuthService } from "#modules/accounts/auth/service";
-import { changeDeclined, confirmationUnavailable } from "#modules/agent-tools/execute";
+import {
+	AgentRunSuspended,
+	changeDeclined,
+	confirmationUnavailable,
+} from "#modules/agent-tools/execute";
 import {
 	agentToolHints,
 	AgentToolsService,
 	availableAgentTools,
 	requiresCallConfirmation,
 } from "#modules/agent-tools/service";
-import { AgentRunSuspended } from "#modules/scripts/agent/service";
 import { RYOT_VERSION } from "#platform/build-info";
 import { AppConfig } from "#platform/config/service";
 import { EntitlementService } from "#platform/entitlements";
@@ -55,11 +57,6 @@ const confirmationMessage = (target: ApprovalTarget, input: JsonValue) => {
 	const subject = approvalSubject(target, (packageId) => packageId);
 	return `Allow ${subject.title} (${subject.source})?\n\n${subject.description}\n\nInput:\n${stableStringify(input)}`;
 };
-
-const writeDecision = (
-	approved: boolean,
-): { readonly approved: true } | { readonly reason: Message; readonly approved: false } =>
-	approved ? { approved: true } : { approved: false, reason: changeDeclined };
 
 const mcpConfirmation = Effect.gen(function* () {
 	const context = yield* McpSchema.McpRequestContext;
@@ -198,16 +195,26 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 											confirm === null
 												? null
 												: {
-														settle: () => Effect.void,
+														// An approved write runs only while the confirming request's credential is still valid.
 														authorize: (write) =>
 															confirm(
 																`write-${write.index}`,
 																{ kind: "capability", capability: write.capability },
 																write.input,
-															).pipe(Effect.map(writeDecision)),
+															).pipe(
+																Effect.tap((approved) =>
+																	approved
+																		? auth.resolveRequestCredential(
+																				new globalThis.Headers(headers),
+																				{ resource },
+																			)
+																		: Effect.void,
+																),
+															),
 													},
 									});
 								}).pipe(
+									Effect.map((completed) => ({ ...completed, state: "completed" as const })),
 									Effect.catchTag("AgentRunSuspended", () =>
 										Effect.succeed({ state: "suspended" as const }),
 									),

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect } from "bun:test";
 
 import { testFormatters } from "@ryot-app/kernel-messages/testing";
 import type { ClientPageContext, PluginUserPreferences } from "@ryot-app/plugin-client-contract";
-import { deviceTimeZone, TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
+import { deviceTimeZone } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
@@ -11,6 +11,7 @@ import {
 	testBridgeLocale,
 	waitForMessagePortMacrotask,
 } from "@ryot-app/plugin-client-sdk/testing";
+import { TimeZone } from "@ryot-app/plugin-kit/schema";
 import { castDate, castJson, column, field, jsonPath, literal, table } from "@ryot-app/ryotql";
 import { requireInlineDocument } from "@ryot-app/ryotql-recipes/test-utils";
 import { stringContaining } from "@ryot-app/testing/matchers";

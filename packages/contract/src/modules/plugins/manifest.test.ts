@@ -41,7 +41,6 @@ const queryDocument = {
 const authoredManifest = definePlugin({
 	httpRateLimits: [],
 	relationshipSchemas: [],
-	workflows: [{ slug: "refresh.workflow", scriptSlug: "workflow.test" }],
 	userBootstrap: [
 		{
 			slug: "bootstrap.test",
@@ -73,23 +72,6 @@ const authoredManifest = definePlugin({
 			propertiesSchema: { fields: {} },
 		},
 	],
-	providers: [
-		{
-			slug: "provider.test",
-			name: { key: "test.test-provider" },
-			rootEntitySchemaSlug: "entity.test",
-			information: { source: "Test source", canonicalLanguage: "en" },
-		},
-	],
-	hooks: [
-		{
-			stage: "after",
-			slug: "test.notify",
-			name: "Test notification",
-			scriptSlug: "automation.test",
-			targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "test.signal" }],
-		},
-	],
 	signalSchemas: [
 		{
 			slug: "test.signal",
@@ -112,19 +94,6 @@ const authoredManifest = definePlugin({
 			},
 		},
 	},
-	operations: [
-		{
-			auth: "user",
-			slug: "resolve.test",
-			demoAccess: "allowed",
-			input: { type: "object" },
-			output: { type: "object" },
-			title: "Fixture operation",
-			scriptSlug: "operation.test",
-			description: "Resolve test references",
-			hints: { readOnly: true, idempotent: true, destructive: false },
-		},
-	],
 	savedViews: [
 		{
 			sortOrder: 0,
@@ -140,6 +109,27 @@ const authoredManifest = definePlugin({
 				entityLink: { entityIdField: "entityId" },
 				columns: [{ field: "title", displayKind: "text", label: { key: "test.title" } }],
 			},
+		},
+	],
+});
+
+const derived = {
+	workflows: [{ slug: "refresh.workflow", scriptSlug: "workflow.test" }],
+	providers: [
+		{
+			slug: "provider.test",
+			name: { key: "test.test-provider" },
+			rootEntitySchemaSlug: "entity.test",
+			information: { source: "Test source", canonicalLanguage: "en" },
+		},
+	],
+	hooks: [
+		{
+			stage: "after",
+			slug: "test.notify",
+			name: "Test notification",
+			scriptSlug: "automation.test",
+			targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "test.signal" }],
 		},
 	],
 	integrationProviders: [
@@ -192,7 +182,7 @@ const authoredManifest = definePlugin({
 			},
 		},
 	],
-});
+} as const;
 
 const scripts = [
 	{
@@ -225,20 +215,10 @@ const scripts = [
 	{
 		kind: "provider",
 		...emptySandboxExecutionMetadata,
-		providerOperation: "details",
-		name: "Test provider details",
-		slug: "provider.test.details",
-		providerSlug: "provider.test",
-		entry: "scripts/provider-details.sandbox.ts",
-	},
-	{
-		kind: "provider",
-		...emptySandboxExecutionMetadata,
-		providerOperation: "search",
-		name: "Test provider search",
-		slug: "provider.test.search",
-		providerSlug: "provider.test",
-		entry: "scripts/provider-search.sandbox.ts",
+		name: "provider.test",
+		slug: "provider.test",
+		entry: "scripts/provider.sandbox.ts",
+		providerOperations: ["details", "search"],
 		searchOptionsSchema: {
 			unknownKeys: "strict",
 			fields: {
@@ -251,11 +231,10 @@ const scripts = [
 		},
 	},
 	{
-		kind: "script",
+		kind: "operation",
 		...emptySandboxExecutionMetadata,
 		name: "Test provider preload",
 		slug: "provider.test.preload",
-		providerSlug: "provider.test",
 		entry: "scripts/provider-preload.sandbox.ts",
 	},
 	{
@@ -267,7 +246,30 @@ const scripts = [
 	},
 ] as const;
 
-const manifest = { ...authoredManifest, scripts };
+const operations = [
+	{
+		auth: "user",
+		slug: "resolve.test",
+		demoAccess: "allowed",
+		input: { type: "object" },
+		output: { type: "object" },
+		title: "Fixture operation",
+		scriptSlug: "operation.test",
+		description: "Resolve test references",
+		hints: { readOnly: true, idempotent: true, destructive: false },
+	},
+] as const;
+
+const manifest = { ...authoredManifest, ...derived, scripts, operations };
+
+const providerScript = scripts[2];
+
+const withProviderScript = (fields: Record<string, unknown>) => ({
+	...manifest,
+	scripts: manifest.scripts.map((script) =>
+		script.slug === providerScript.slug ? { ...script, ...fields } : script,
+	),
+});
 
 type DeclaredEditorRelationship = {
 	readonly slug: string;
@@ -296,28 +298,37 @@ const childEntitySchema = {
 	},
 };
 
+const translationCandidate = (fields: Record<string, unknown>) => ({
+	...withProviderScript(fields),
+	entitySchemas: [...manifest.entitySchemas, childEntitySchema],
+});
+
+const relatedCandidate = (fields: Record<string, unknown>) => ({
+	...translationCandidate(fields),
+	relationshipSchemas: [
+		...manifest.relationshipSchemas,
+		{
+			slug: "child.parts",
+			name: { key: "test.parts" },
+			propertiesSchema: { fields: {} },
+			sourceEntitySchemaSlug: "entity.test",
+			targetEntitySchemaSlug: "entity.child",
+		},
+	],
+});
+
 describe("definePlugin", () => {
 	it.effect(
 		"accepts explicit root and child translation selections from the same plugin",
 		() =>
 			Effect.gen(function* () {
 				const translated = {
-					...emptySandboxExecutionMetadata,
-					kind: "provider",
-					name: "Translate",
-					providerSlug: "provider.test",
-					providerOperation: "translate",
-					slug: "provider.test.translate",
-					entry: "scripts/translate.sandbox.ts",
+					providerOperations: ["details", "search", "translate"],
 					translationInputs: { "entity.test": [], "entity.child": ["parentExternalId"] },
 				};
-				const candidate = {
-					...manifest,
-					scripts: [...manifest.scripts, translated],
-					entitySchemas: [...manifest.entitySchemas, childEntitySchema],
-				};
 				expect(
-					(yield* Schema.decodeUnknownEffect(PluginManifest)(candidate)).scripts.at(-1),
+					(yield* Schema.decodeUnknownEffect(PluginManifest)(translationCandidate(translated)))
+						.scripts[2],
 				).toMatchObject({ translationInputs: translated.translationInputs });
 				for (const translationInputs of [
 					{ "foreign.entity": [] },
@@ -326,17 +337,25 @@ describe("definePlugin", () => {
 					{},
 				]) {
 					expect(
-						Schema.decodeUnknownResult(PluginManifest)({
-							...candidate,
-							scripts: [...manifest.scripts, { ...translated, translationInputs }],
-						}),
+						Schema.decodeUnknownResult(PluginManifest)(
+							translationCandidate({ ...translated, translationInputs }),
+						),
+					).toSatisfy(Result.isFailure);
+				}
+				for (const providerOperations of [
+					["details", "search"],
+					["details", "search", "resolve"],
+				]) {
+					expect(
+						Schema.decodeUnknownResult(PluginManifest)(
+							translationCandidate({ ...translated, providerOperations }),
+						),
 					).toSatisfy(Result.isFailure);
 				}
 				expect(
-					Schema.decodeUnknownResult(PluginManifest)({
-						...candidate,
-						scripts: [...manifest.scripts, { ...translated, providerOperation: "resolve" }],
-					}),
+					Schema.decodeUnknownResult(PluginManifest)(
+						translationCandidate({ providerOperations: translated.providerOperations }),
+					),
 				).toSatisfy(Result.isFailure);
 			}),
 		testTimeout,
@@ -352,33 +371,17 @@ describe("definePlugin", () => {
 					relationshipSchemaSlug: "child.parts",
 				};
 				const related = {
-					...emptySandboxExecutionMetadata,
-					name: "Related",
-					kind: "provider",
-					providerOperation: "related",
-					providerSlug: "provider.test",
-					slug: "provider.test.related",
-					entry: "scripts/related.sandbox.ts",
+					providerOperations: ["details", "search", "related"],
 					relatedInputs: { "entity.child": { groups: [group], properties: ["parentExternalId"] } },
 				};
-				const candidate = {
-					...manifest,
-					scripts: [...manifest.scripts, related],
-					entitySchemas: [...manifest.entitySchemas, childEntitySchema],
-					relationshipSchemas: [
-						...manifest.relationshipSchemas,
-						{
-							slug: "child.parts",
-							name: { key: "test.parts" },
-							propertiesSchema: { fields: {} },
-							sourceEntitySchemaSlug: "entity.test",
-							targetEntitySchemaSlug: "entity.child",
-						},
-					],
-				};
 				expect(
-					(yield* Schema.decodeUnknownEffect(PluginManifest)(candidate)).scripts.at(-1),
+					(yield* Schema.decodeUnknownEffect(PluginManifest)(relatedCandidate(related))).scripts[2],
 				).toMatchObject({ relatedInputs: related.relatedInputs });
+				expect(
+					yield* Schema.decodeUnknownEffect(PluginManifest)(
+						relatedCandidate({ providerOperations: related.providerOperations }),
+					),
+				).toBeTruthy();
 				for (const relatedInputs of [
 					{ "entity.test": { properties: [], groups: [group] } },
 					{ "entity.child": { groups: [group], properties: ["undeclared"] } },
@@ -388,17 +391,15 @@ describe("definePlugin", () => {
 					{},
 				]) {
 					expect(
-						Schema.decodeUnknownResult(PluginManifest)({
-							...candidate,
-							scripts: [...manifest.scripts, { ...related, relatedInputs }],
-						}),
+						Schema.decodeUnknownResult(PluginManifest)(
+							relatedCandidate({ ...related, relatedInputs }),
+						),
 					).toSatisfy(Result.isFailure);
 				}
 				expect(
-					Schema.decodeUnknownResult(PluginManifest)({
-						...candidate,
-						scripts: [...manifest.scripts, { ...related, providerOperation: "details" }],
-					}),
+					Schema.decodeUnknownResult(PluginManifest)(
+						relatedCandidate({ ...related, providerOperations: ["details", "search"] }),
+					),
 				).toSatisfy(Result.isFailure);
 			}),
 		testTimeout,
@@ -516,7 +517,7 @@ describe("definePlugin", () => {
 		() =>
 			Effect.gen(function* () {
 				expect(yield* Schema.decodeEffect(PluginManifest)(manifest)).toEqual(manifest);
-				expect((yield* Schema.decodeEffect(PluginManifest)(manifest)).scripts[3]).toMatchObject({
+				expect((yield* Schema.decodeEffect(PluginManifest)(manifest)).scripts[2]).toMatchObject({
 					searchOptionsSchema: { unknownKeys: "strict" },
 				});
 			}),
@@ -1247,13 +1248,9 @@ describe("definePlugin", () => {
 		"accepts direct scripts and rejects kinds outside the v1 contract",
 		() =>
 			Effect.gen(function* () {
-				const customScript = (yield* Schema.decodeEffect(PluginManifest)(manifest)).scripts[4];
+				const customScript = (yield* Schema.decodeEffect(PluginManifest)(manifest)).scripts[3];
 				assert(customScript);
-				expect(customScript).toMatchObject({
-					kind: "script",
-					providerSlug: "provider.test",
-					slug: "provider.test.preload",
-				});
+				expect(customScript).toMatchObject({ kind: "operation", slug: "provider.test.preload" });
 				yield* Effect.flip(
 					Schema.decodeUnknownEffect(PluginManifest)({ ...manifest, capabilities: [] }),
 				);
@@ -1358,7 +1355,7 @@ describe("definePlugin", () => {
 		() =>
 			Effect.gen(function* () {
 				const workflow = manifest.workflows[0];
-				const workflowScript = manifest.scripts[5];
+				const workflowScript = manifest.scripts[4];
 				expect(workflowScript.kind).toBe("workflow");
 				yield* Effect.flip(
 					Schema.decodeEffect(PluginManifest)({
@@ -1370,7 +1367,7 @@ describe("definePlugin", () => {
 					Schema.decodeUnknownEffect(PluginManifest)({
 						...manifest,
 						scripts: [
-							...manifest.scripts.slice(0, 5),
+							...manifest.scripts.slice(0, 4),
 							{ ...workflowScript, capabilities: ["httpCall"] },
 						],
 					}),
@@ -1554,132 +1551,65 @@ describe("definePlugin", () => {
 	);
 
 	it.effect(
-		"accepts dynamic search choices only with a search-options binding",
+		"accepts dynamic search choices only with a search-options operation",
 		() =>
 			Effect.gen(function* () {
-				const provider = manifest.providers[0];
-				const search = manifest.scripts[3];
-				assert(provider);
-				const searchOptions = {
-					...manifest.scripts[2],
-					kind: "provider" as const,
-					providerSlug: provider.slug,
-					name: "Test provider search options",
-					slug: "provider.test.search-options",
-					providerOperation: "search-options" as const,
-				};
-				const dynamicSearch = {
-					...search,
-					searchOptionsSchema: {
-						...search.searchOptionsSchema,
-						fields: {
-							...search.searchOptionsSchema.fields,
-							status: {
-								type: "enum" as const,
-								description: "Status",
-								label: { key: "test.status" },
-								choices: { source: "statuses", kind: "dynamic" as const },
-							},
+				const dynamicSearchOptions = {
+					...providerScript.searchOptionsSchema,
+					fields: {
+						...providerScript.searchOptionsSchema.fields,
+						status: {
+							type: "enum" as const,
+							description: "Status",
+							label: { key: "test.status" },
+							choices: { source: "statuses", kind: "dynamic" as const },
 						},
 					},
 				};
-				const dynamicManifest = {
-					...manifest,
-					scripts: [
-						...manifest.scripts.filter(({ slug }) => slug !== search.slug),
-						dynamicSearch,
-						searchOptions,
-					],
-				};
+				const withSearchOptions = ["details", "search", "search-options"];
 
-				expect(yield* Schema.decodeEffect(PluginManifest)(dynamicManifest)).toBeTruthy();
+				expect(
+					yield* Schema.decodeEffect(PluginManifest)(
+						withProviderScript({
+							providerOperations: withSearchOptions,
+							searchOptionsSchema: dynamicSearchOptions,
+						}),
+					),
+				).toBeTruthy();
 				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...dynamicManifest,
-						scripts: dynamicManifest.scripts.filter(({ slug }) => slug !== searchOptions.slug),
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...dynamicManifest,
-						providers: [...manifest.providers, { ...provider, slug: "other.provider" }],
-						scripts: [
-							...dynamicManifest.scripts.filter(({ slug }) => slug !== searchOptions.slug),
-							{ ...manifest.scripts[2], slug: "other.details", providerSlug: "other.provider" },
-							{ ...searchOptions, providerSlug: "other.provider" },
-						],
-					}),
+					Schema.decodeEffect(PluginManifest)(
+						withProviderScript({ searchOptionsSchema: dynamicSearchOptions }),
+					),
 				);
 				expect(
-					yield* Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						scripts: [...manifest.scripts, searchOptions],
-					}),
+					yield* Schema.decodeEffect(PluginManifest)(
+						withProviderScript({ providerOperations: withSearchOptions }),
+					),
 				).toBeTruthy();
 			}),
 		testTimeout,
 	);
 
 	it.effect(
-		"binds related operations from generated script metadata alone",
+		"strictly validates providers and their one script each",
 		() =>
 			Effect.gen(function* () {
 				const provider = manifest.providers[0];
-				assert(provider);
-				const related = {
-					...manifest.scripts[2],
-					kind: "provider" as const,
-					providerSlug: provider.slug,
-					name: "Test provider related",
-					slug: "provider.test.related",
-					providerOperation: "related" as const,
-				};
-				const relatedManifest = { ...manifest, scripts: [...manifest.scripts, related] };
-
-				expect(yield* Schema.decodeEffect(PluginManifest)(relatedManifest)).toBeTruthy();
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						scripts: [...manifest.scripts, related, { ...related, slug: "another.related" }],
-					}),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"strictly validates providers and their standard operation assignments",
-		() =>
-			Effect.gen(function* () {
-				const provider = manifest.providers[0];
-				const detailsScript = manifest.scripts[2];
-				const preloadScript = manifest.scripts[4];
 				yield* Effect.flip(
 					Schema.decodeUnknownEffect(PluginManifest)({
 						...manifest,
 						providers: [{ ...provider, rootEntitySchemaSlug: undefined }],
 					}),
 				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						scripts: [
-							...manifest.scripts.slice(0, 2),
-							{ ...detailsScript, providerOperation: undefined },
-							...manifest.scripts.slice(3),
-						],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						scripts: [
-							...manifest.scripts.slice(0, 2),
-							{ ...detailsScript, searchOptionsSchema: { fields: {} } },
-							...manifest.scripts.slice(3),
-						],
-					}),
-				);
+				for (const fields of [
+					{ providerOperations: ["search"], searchOptionsSchema: undefined },
+					{ searchOptionsSchema: undefined, providerOperations: ["details", "details"] },
+					{ providerOperations: ["details"] },
+					{ slug: "missing.provider" },
+					{ kind: "operation" },
+				]) {
+					yield* Effect.flip(Schema.decodeEffect(PluginManifest)(withProviderScript(fields)));
+				}
 				yield* Effect.flip(
 					Schema.decodeEffect(PluginManifest)({
 						...manifest,
@@ -1689,56 +1619,25 @@ describe("definePlugin", () => {
 				yield* Effect.flip(
 					Schema.decodeEffect(PluginManifest)({
 						...manifest,
-						scripts: manifest.scripts.filter(({ slug }) => slug !== detailsScript.slug),
+						scripts: manifest.scripts.filter(({ slug }) => slug !== providerScript.slug),
 					}),
 				);
 				yield* Effect.flip(
 					Schema.decodeEffect(PluginManifest)({
 						...manifest,
-						scripts: [...manifest.scripts, { ...detailsScript, slug: "another.details" }],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						scripts: [
-							...manifest.scripts.slice(0, 2),
-							{ ...detailsScript, providerSlug: "missing.provider" },
-							...manifest.scripts.slice(3),
-						],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						scripts: [
-							...manifest.scripts.slice(0, 2),
-							{ ...detailsScript, providerOperation: "search" },
-							...manifest.scripts.slice(3),
-						],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						scripts: [
-							...manifest.scripts.slice(0, 4),
-							{ ...preloadScript, providerSlug: "missing.provider" },
-						],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						scripts: manifest.scripts.map((script) =>
-							script.slug === detailsScript.slug ? { ...script, kind: "script" as const } : script,
-						),
+						scripts: [...manifest.scripts, providerScript],
 					}),
 				);
 				yield* Effect.flip(
 					Schema.decodeUnknownEffect(PluginManifest)({
 						...manifest,
-						scripts: [{ ...manifest.scripts[0], providerSlug: provider.slug }],
+						scripts: [{ ...manifest.scripts[0], providerOperations: ["details"] }],
+					}),
+				);
+				yield* Effect.flip(
+					Schema.decodeEffect(PluginManifest)({
+						...manifest,
+						providers: [...manifest.providers, { ...provider, slug: "provider.other" }],
 					}),
 				);
 				expect(
@@ -1747,7 +1646,7 @@ describe("definePlugin", () => {
 						providers: [...manifest.providers, { ...provider, slug: "provider.other" }],
 						scripts: [
 							...manifest.scripts,
-							{ ...detailsScript, slug: "provider.other.details", providerSlug: "provider.other" },
+							{ ...providerScript, slug: "provider.other", name: "provider.other" },
 						],
 					}),
 				).toBeTruthy();
@@ -1759,7 +1658,6 @@ describe("definePlugin", () => {
 		"rejects removed provider links and aliases",
 		() =>
 			Effect.gen(function* () {
-				const providerScript = manifest.scripts[2];
 				yield* Effect.flip(
 					Schema.decodeUnknownEffect(PluginManifest)({
 						...manifest,
@@ -1779,14 +1677,9 @@ describe("definePlugin", () => {
 					}),
 				);
 				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						scripts: [
-							...manifest.scripts.slice(0, 2),
-							{ ...providerScript, providerInformation: { source: "Old source" } },
-							...manifest.scripts.slice(3),
-						],
-					}),
+					Schema.decodeEffect(PluginManifest)(
+						withProviderScript({ providerInformation: { source: "Old source" } }),
+					),
 				);
 			}),
 		testTimeout,
@@ -2206,7 +2099,6 @@ describe("definePlugin", () => {
 					name: { key: "test.relationship" },
 				};
 				const integrationProvider = manifest.integrationProviders[0];
-				const searchScript = manifest.scripts[3];
 
 				for (const candidate of [
 					{
@@ -2242,14 +2134,7 @@ describe("definePlugin", () => {
 							manifest.integrationProviders[1],
 						],
 					},
-					{
-						...manifest,
-						scripts: [
-							...manifest.scripts.slice(0, 3),
-							{ ...searchScript, searchOptionsSchema: uploadSchema },
-							...manifest.scripts.slice(4),
-						],
-					},
+					withProviderScript({ searchOptionsSchema: uploadSchema }),
 				]) {
 					yield* Effect.flip(Schema.decodeUnknownEffect(PluginManifest)(candidate));
 				}
@@ -2266,7 +2151,7 @@ describe("manifest texts", () => {
 	it("lists browse labels and table column labels", () => {
 		const [entitySchema] = authoredManifest.entitySchemas;
 		const paths = manifestTexts({
-			...authoredManifest,
+			...manifest,
 			entitySchemas: [
 				{
 					...entitySchema,
@@ -2306,7 +2191,7 @@ describe("manifest texts", () => {
 	it("lists property labels, hints and choice labels but not kernel messages", () => {
 		const [entitySchema] = authoredManifest.entitySchemas;
 		const paths = manifestTexts({
-			...authoredManifest,
+			...manifest,
 			entitySchemas: [
 				{
 					...entitySchema,
@@ -2341,7 +2226,7 @@ describe("manifest texts", () => {
 	});
 
 	it("lists every display text with its path and rejects plain strings", () => {
-		const texts = manifestTexts(authoredManifest);
+		const texts = manifestTexts(manifest);
 		expect(texts.map(({ path }) => path)).toContain("metadata.name");
 		expect(texts.map(({ path }) => path)).toContain("metadata.description");
 		expect(texts.find(({ path }) => path === "metadata.name")?.text).toEqual(
@@ -2431,7 +2316,7 @@ describe("calendar sources", () => {
 
 	it("lists the caption text with the arguments its message must declare", () => {
 		expect(
-			manifestTexts({ ...authoredManifest, calendarSources: [calendarSource] }).find(
+			manifestTexts({ ...manifest, calendarSources: [calendarSource] }).find(
 				({ path }) => path === "calendarSources.entity-dates.caption.text",
 			),
 		).toEqual({

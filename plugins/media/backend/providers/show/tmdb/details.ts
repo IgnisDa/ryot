@@ -1,10 +1,10 @@
-import { Array, Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import type {
 	ProviderDetailsChildEntity,
 	ProviderDetailsInput,
 	ProviderDetailsResult,
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Array, Effect } from "@ryot-app/plugin-kit/effect";
 
 import type { ShowEpisodeOrder } from "../../../../shared/show-episode-order";
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";

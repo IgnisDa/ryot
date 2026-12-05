@@ -58,9 +58,11 @@ type SmokeTrust = (typeof trusts)[number];
 type SmokeTier = (typeof smokeTiers)[number];
 
 const SmokeOutput = Schema.Struct({
-	ambient: Schema.Tuple([]),
-	aliasIdentity: Schema.Literal(true),
-	hostValue: Schema.Literal(smokeHostCallValue),
+	output: Schema.Struct({
+		ambient: Schema.Tuple([]),
+		aliasIdentity: Schema.Literal(true),
+		hostValue: Schema.Literal(smokeHostCallValue),
+	}),
 });
 
 class SandboxSmokeConfigError extends Schema.TaggedError<

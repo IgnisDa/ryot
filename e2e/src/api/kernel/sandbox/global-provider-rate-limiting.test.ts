@@ -54,9 +54,9 @@ const installHttpScriptScoped = (input: {
 			pluginSlug: input.pluginSlug,
 			httpRateLimits: input.httpRateLimits,
 			script: {
-				kind: "script",
 				name: input.name,
 				slug: input.slug,
+				kind: "operation",
 				capabilities: ["httpCall"],
 				requiredPluginConfigKeys: [],
 			},
@@ -139,7 +139,7 @@ describe("deployment-global sandbox HTTP rate limiting", () => {
 					pluginSlug: conflictingPluginName,
 					httpRateLimits: [{ ...declaration, intervalMs: 1_600 }],
 					script: {
-						kind: "script",
+						kind: "operation",
 						slug: conflictingSlug,
 						capabilities: ["httpCall"],
 						requiredPluginConfigKeys: [],
@@ -387,7 +387,7 @@ describe("isolated deployment-global sandbox HTTP rate limiting", () => {
 					{
 						slug,
 						entry,
-						kind: "script",
+						kind: "operation",
 						capabilities: ["httpCall"],
 						requiredPluginConfigKeys: [],
 						name: "Isolated global rate limit",
@@ -436,11 +436,7 @@ describe("isolated deployment-global sandbox HTTP rate limiting", () => {
 				"pending",
 			);
 			expect(requestTimestamps).toHaveLength(1);
-			const pressure = yield* clientB.adminCall((c) =>
-				c.testSupport.sampleOperationalPressure({
-					payload: { executionIds: [secondJob.executionId] },
-				}),
-			);
+			const pressure = yield* clientB.adminCall((c) => c.testSupport.sampleOperationalPressure());
 			expect(pressure.sandbox.activeExecutions).toBe(0);
 
 			yield* stopTestProcess(apiProcessB);

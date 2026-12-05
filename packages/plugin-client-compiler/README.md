@@ -34,8 +34,10 @@ and `.js` specifiers that resolve to TypeScript sources.
 
 Author imports are checked before Vite runs, including type-only imports. The data-only dependency
 registry in `src/dependencies.ts` is the authority for trusted, neutral and kernel module membership
-and TypeScript entry resolution. Kernel entries, currently `@ryot-app/kernel-messages/message`,
-are importable only by `kind: "kernel"` renderer sources, so plugins cannot reference kernel keys. Shared sources can use only neutral registry entries and relative
+and TypeScript entry resolution. Kernel entries, `@ryot-app/kernel-messages/message` and the
+`@ryot-app/ryotql-recipes` entrypoints kernel renderers read, are importable only by `kind: "kernel"`
+renderer sources, so plugins cannot reference kernel keys or recipes. Client sources can use trusted
+and neutral (Plugin Kit) entries; shared sources can use only neutral registry entries and relative
 shared files. Plugin dependencies map importer-local aliases to `{ packageId, scope }`. Authored
 `@ryot-app/plugins/<alias>/<export>` imports resolve at Vite's import boundary to
 `@ryot-app/plugins/<scope>/<packageId>/<export>`, stay external, and resolve through the page import map. Dynamic
@@ -178,7 +180,7 @@ those references while retaining its compiled artifact bytes and hash; no compil
 ## Authoring Reference
 
 `./sdk-reference` exports `generateClientSdkReference()`, an Effect requiring `FileSystem`. It
-resolves only client/UI SDK entrypoints admitted by the compiler dependency registry and uses the
+resolves only Plugin Kit and client/UI SDK entrypoints admitted by the compiler dependency registry and uses the
 same TypeScript project settings and public export resolution as authored compilation. The output
 contains sorted exports, signatures, component props, supported imports and SDK-owned
 `assistant-reference.md` guidance/examples. It contains no timestamps or machine paths.

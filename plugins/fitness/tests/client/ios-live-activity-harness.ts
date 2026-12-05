@@ -1,9 +1,9 @@
 import { createRyotClient, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import type {
 	PluginIosLiveActivityListResult,
 	PluginIosLiveActivityRequest,
 } from "@ryot-app/plugin-client-sdk/plugin";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 type Activity = Extract<
 	PluginIosLiveActivityListResult,

@@ -3,26 +3,16 @@ import {
 	mergeSortedImportRunPages,
 	sortedRunMergeOutputSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import {
-	defineManifest,
-	defineWorkflow,
-	Effect,
-	selectExecutable,
-} from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { fitnessParsers } from "../imports/references";
 import { FitnessMergeInput } from "../imports/schemas";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	slug: "workflow.import-merge",
-	name: "Merge Fitness import captures",
-});
-
 export default defineWorkflow({
-	manifest,
+	slug: "import-merge",
 	input: FitnessMergeInput,
 	output: sortedRunMergeOutputSchema,
+	name: "Merge Fitness import captures",
 	checkpoint: sortedRunMergeOutputSchema,
 	run: (initial, step, checkpoint) =>
 		Effect.gen(function* () {

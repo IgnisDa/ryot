@@ -1,16 +1,14 @@
 import { ProviderAsset } from "@ryot-app/contract/modules/assets/schemas";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
+import { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppChoice } from "@ryot-app/contract/schema/property-schema";
-import {
-	Effect,
-	Schema,
-	SchemaGetter,
-	SchemaTransformation,
-} from "@ryot-app/plugin-backend-sdk/effect";
+import { strictStruct } from "@ryot-app/contract/schema/utils";
+import { Effect, Schema, SchemaGetter, SchemaTransformation } from "@ryot-app/plugin-kit/effect";
 
-import type { SandboxManifest } from "./core/script-manifest";
-import { type GenericScriptDefinition, SANDBOX_SCRIPT_DEFINITION } from "./driver";
-import { jsonValueSchema, strictStruct } from "./wire";
+import type { ScriptHost } from "./core/script-host";
+import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest";
+import { SANDBOX_SCRIPT_DEFINITION } from "./driver";
 
 const trimmedNonEmptyString = Schema.Trim.pipe(Schema.check(Schema.isMinLength(1)));
 const querySchema = Schema.Unknown.pipe(
@@ -41,9 +39,8 @@ const integerWithFallback = (fallback: number, maximum?: number) =>
 		),
 	);
 
-export type ProviderManifest = Extract<SandboxManifest, { readonly kind: "provider" }>;
 export const providerSearchInputSchema = strictStruct({
-	options: Schema.optional(Schema.Record(Schema.String, jsonValueSchema)),
+	options: Schema.optional(Schema.Record(Schema.String, JsonValue)),
 	query: querySchema.pipe(
 		(schema) =>
 			Schema.optional(schema).pipe(
@@ -117,11 +114,11 @@ export const providerDetailsRelatedEntitySchema = strictStruct({
 	name: Schema.String,
 	externalId: Schema.String,
 	providerSlug: Schema.String,
-	properties: Schema.optional(jsonValueSchema),
-	relationshipProperties: Schema.optional(jsonValueSchema),
+	properties: Schema.optional(JsonValue),
+	relationshipProperties: Schema.optional(JsonValue),
 });
 export const PROVIDER_CONTINUATION_MAX_BYTES = 4 * 1024;
-const providerContinuationSchema = jsonValueSchema.pipe(
+const providerContinuationSchema = JsonValue.pipe(
 	Schema.check(
 		Schema.makeFilter(
 			(value) =>
@@ -169,8 +166,8 @@ export const providerRelatedInputSchema = strictStruct({
 	relationshipSchemaSlug: Schema.String,
 	entitySchemaSlug: trimmedNonEmptyString,
 	continuation: providerContinuationSchema,
+	properties: Schema.Record(Schema.String, JsonValue),
 	direction: Schema.Literals(["incoming", "outgoing"]),
-	properties: Schema.Record(Schema.String, jsonValueSchema),
 });
 export const providerRelatedResultSchema = strictStruct({
 	coverage: providerInventoryCoverageSchema,
@@ -181,7 +178,7 @@ const providerAssetsInputSchema = strictStruct({
 	externalId: trimmedNonEmptyString,
 	entitySchemaSlug: trimmedNonEmptyString,
 	continuation: providerContinuationSchema,
-	properties: Schema.Record(Schema.String, jsonValueSchema),
+	properties: Schema.Record(Schema.String, JsonValue),
 });
 export const providerAssetsResultSchema = strictStruct({
 	assets: Schema.Array(ProviderAsset),
@@ -202,8 +199,8 @@ export const providerDetailsChildEntitySchema: Schema.Codec<
 > = Schema.suspend(() =>
 	strictStruct({
 		name: Schema.String,
+		properties: JsonValue,
 		externalId: Schema.String,
-		properties: jsonValueSchema,
 		entitySchemaSlug: Schema.String,
 		assets: Schema.optional(Schema.Array(ProviderAsset)),
 		expectedChildEntitySchemaSlug: Schema.optional(Schema.String),
@@ -212,7 +209,7 @@ export const providerDetailsChildEntitySchema: Schema.Codec<
 ).pipe(Schema.annotate({ identifier: "ProviderDetailsChildEntity" }));
 export const providerDetailsResultSchema = strictStruct({
 	name: Schema.String,
-	properties: jsonValueSchema,
+	properties: JsonValue,
 	assets: Schema.optional(Schema.Array(ProviderAsset)),
 	expectedChildEntitySchemaSlug: Schema.optional(Schema.String),
 	childEntities: Schema.optional(Schema.Array(providerDetailsChildEntitySchema)),
@@ -230,11 +227,11 @@ export const providerTranslateInputSchema = strictStruct({
 	language: trimmedNonEmptyString,
 	externalId: trimmedNonEmptyString,
 	entitySchemaSlug: trimmedNonEmptyString,
-	properties: Schema.Record(Schema.String, jsonValueSchema),
+	properties: Schema.Record(Schema.String, JsonValue),
 });
 export const providerTranslateResultSchema = strictStruct({
 	name: Schema.optional(Schema.NullOr(Schema.String)),
-	properties: Schema.optional(Schema.NullOr(Schema.Record(Schema.String, jsonValueSchema))),
+	properties: Schema.optional(Schema.NullOr(Schema.Record(Schema.String, JsonValue))),
 });
 
 export const providerOperationContracts = {
@@ -271,31 +268,53 @@ export type ProviderDetailsRelatedEntity = Schema.Schema.Type<
 export type ProviderDetailsRelatedEntityGroup = Schema.Schema.Type<
 	typeof providerDetailsRelatedEntityGroupSchema
 >;
-export type ProviderDefinition<
-	Manifest extends ProviderManifest,
-	Operation extends ProviderOperation,
-	Failure,
-> = { readonly operation: Operation } & GenericScriptDefinition<
-	Manifest,
-	(typeof providerOperationContracts)[Operation]["input"],
-	(typeof providerOperationContracts)[Operation]["output"],
-	Failure
->;
-export const defineProvider = <
-	const Manifest extends ProviderManifest,
-	const Operation extends ProviderOperation,
-	Failure,
-	Run extends ProviderDefinition<Manifest, Operation, Failure>["run"],
->(definition: {
-	readonly run: Run;
-	readonly manifest: Manifest;
-	readonly operation: Operation;
-}): { readonly run: Run } & Omit<
-	ProviderDefinition<Manifest, Operation, Effect.Error<ReturnType<Run>>>,
-	"run"
-> => ({
-	...definition,
-	definitionType: SANDBOX_SCRIPT_DEFINITION,
-	input: providerOperationContracts[definition.operation].input,
-	output: providerOperationContracts[definition.operation].output,
-});
+/** The `run` of one provider operation, typed by that operation's standard contract. */
+export type ProviderOperationRun<Operation extends ProviderOperation, Failure = unknown> = (
+	input: ProviderContracts[Operation]["input"]["Type"],
+	host: ScriptHost,
+	execution: ExecutionMetadata,
+) => Effect.Effect<ProviderContracts[Operation]["output"]["Type"], Failure>;
+
+type ProviderContracts = typeof providerOperationContracts;
+
+type ProviderOperationRuns = { readonly details: ProviderOperationRun<"details"> } & {
+	readonly [Operation in Exclude<ProviderOperation, "details">]?: ProviderOperationRun<Operation>;
+};
+
+/** Types a provider operation's `run` outside its provider module, so several modules can share it. */
+export const defineProviderOperation = <const Operation extends ProviderOperation, Failure>(
+	_operation: Operation,
+	run: ProviderOperationRun<Operation, Failure>,
+) => run;
+
+type ProviderManifest = Extract<SandboxManifest, { readonly kind: "provider" }>;
+
+/**
+ * One provider: its identity, the entity schema it populates, and a `run` for each operation it
+ * supports. The kernel calls each operation with the input and output of its standard contract.
+ */
+export const defineProvider = <const Operations extends ProviderOperationRuns>(
+	definition: Omit<ProviderManifest, "kind" | "name" | "providerOperations"> & {
+		readonly name: ManifestText;
+		readonly entitySchema: string;
+		readonly operations: Operations;
+		readonly information: { readonly source: string; readonly canonicalLanguage?: string };
+	},
+) => {
+	const { name, operations, information, entitySchema, ...manifest } = definition;
+	return {
+		name,
+		operations,
+		information,
+		entitySchema,
+		definitionType: SANDBOX_SCRIPT_DEFINITION,
+		manifest: {
+			...manifest,
+			name: manifest.slug,
+			kind: "provider" as const,
+			providerOperations: PluginProviderOperation.literals.filter((operation) =>
+				Object.hasOwn(operations, operation),
+			),
+		},
+	};
+};

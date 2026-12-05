@@ -53,7 +53,7 @@ layer(relationshipChangeSetsLayer({ userWritePolicy: "source-owner" }))((test) =
 		() =>
 			Effect.gen(function* () {
 				const entities = yield* EntitiesRepository;
-				const [source] = yield* entities.insertEntities([
+				const [source] = yield* entities.insertMany([
 					{
 						userId,
 						name: "Owned",
@@ -165,7 +165,7 @@ layer(relationshipChangeSetsLayer({ userWritePolicy: "source-owner" }))((test) =
 						{ scope: "global" },
 					),
 				);
-				expect(result.result).toMatchObject([{ created: 1 }]);
+				expect(result).toMatchObject([{ created: 1 }]);
 			}),
 		testTimeout,
 	);

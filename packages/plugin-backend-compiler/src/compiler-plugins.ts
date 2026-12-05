@@ -43,12 +43,7 @@ export const compilePluginSandboxSourceEntries = (
 	compilePluginSandboxEntryPaths(
 		files,
 		sortedEntries(scripts),
-		new Map(
-			scripts.map(
-				({ kind, entry, providerOperation }) =>
-					[entry, providerOperation ? { kind, providerOperation } : { kind }] as const,
-			),
-		),
+		new Map(scripts.map(({ kind, entry }) => [entry, { kind }] as const)),
 		catalog,
 	);
 

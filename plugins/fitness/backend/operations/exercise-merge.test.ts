@@ -2,12 +2,14 @@ import { expect, it } from "bun:test";
 
 import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
 import { CHANGE_SET_LIMITS } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 
-import definition, { manifest } from "./exercise-merge.sandbox";
+import definition from "./exercise-merge.sandbox";
+
+const { manifest } = definition;
 
 type Row = Readonly<Record<string, unknown>>;
 

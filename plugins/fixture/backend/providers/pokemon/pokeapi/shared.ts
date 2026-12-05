@@ -1,27 +1,23 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, strictStruct } from "@ryot-app/plugin-backend-sdk/wire";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
+import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { strictStruct } from "@ryot-app/plugin-kit/schema";
 
 import {
 	API_BASE_URL,
-	INDEX_LIMIT,
 	integerValue,
 	intersectEntries,
+	loadIndexEntries,
 	loadJson,
+	loadResource,
 	type PokeApiEntry,
 	PokeApiError,
 	type PokeApiHost,
+	searchPage,
 	stringValue,
 	titleCase,
 	toEntries,
 } from "../../../lib/vendors/pokeapi";
-
-export const manifest = defineManifest({
-	name: "PokeAPI",
-	kind: "provider",
-	slug: "pokemon.pokeapi",
-});
 
 const ALTERNATE_FORM_ID_START = 10_000;
 
@@ -29,11 +25,6 @@ const searchOptionsSchema = strictStruct({
 	includeAlternateForms: Schema.optional(Schema.Boolean),
 	typeNames: Schema.optional(Schema.Array(Schema.String)),
 });
-
-const loadIndexEntries = (host: PokeApiHost) =>
-	loadJson(host, `${API_BASE_URL}/pokemon?limit=${INDEX_LIMIT}&offset=0`).pipe(
-		Effect.map((payload) => toEntries(asRecord(payload)?.["results"])),
-	);
 
 const loadTypeEntries = (host: PokeApiHost, typeName: string) =>
 	loadJson(host, `${API_BASE_URL}/type/${encodeURIComponent(typeName)}`).pipe(
@@ -44,16 +35,7 @@ const loadTypeEntries = (host: PokeApiHost, typeName: string) =>
 	);
 
 const loadPokemon = (host: PokeApiHost, externalId: string) =>
-	loadJson(host, `${API_BASE_URL}/pokemon/${encodeURIComponent(externalId)}`).pipe(
-		Effect.flatMap((payload) => {
-			const pokemon = asRecord(payload);
-			return pokemon
-				? Effect.succeed(pokemon)
-				: Effect.fail(
-						new PokeApiError({ message: `PokeAPI returned no Pokémon for '${externalId}'` }),
-					);
-		}),
-	);
+	loadResource(host, "pokemon", "Pokémon", externalId);
 
 const namesFrom = (value: unknown, key: string) =>
 	asArray(value).flatMap((item) => {
@@ -84,77 +66,56 @@ const toSearchItem = (host: PokeApiHost, entry: PokeApiEntry) =>
 		}),
 	);
 
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			const options = yield* Schema.decodeEffect(searchOptionsSchema)(input.options ?? {});
-			const typeNames = options.typeNames ?? [];
-			const candidates =
-				typeNames.length === 0
-					? yield* loadIndexEntries(host)
-					: intersectEntries(
-							yield* Effect.forEach(typeNames, (typeName) => loadTypeEntries(host, typeName), {
-								concurrency: 3,
-							}),
-						);
-			const query = input.query.trim().toLowerCase();
-			const matches = candidates
-				.filter(
-					(entry) => options.includeAlternateForms === true || entry.id < ALTERNATE_FORM_ID_START,
-				)
-				.filter((entry) => query.length === 0 || entry.name.includes(query))
-				.sort((left, right) => left.id - right.id);
-			const offset = (input.page - 1) * input.pageSize;
-			const pageEntries = matches.slice(offset, offset + input.pageSize);
-			const items = yield* Effect.forEach(pageEntries, (entry) => toSearchItem(host, entry), {
-				concurrency: 5,
-			});
-			return {
-				items,
-				details: {
-					totalItems: matches.length,
-					nextPage: offset + pageEntries.length < matches.length ? input.page + 1 : null,
-				},
-			};
-		}),
-});
-
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) => {
-		if (!/^\d+$/.test(input.externalId)) {
-			return Effect.fail(
-				new PokeApiError({
-					message: "externalId must be a numeric PokeAPI Pokémon ID (e.g. '25')",
-				}),
-			);
-		}
-		return loadPokemon(host, input.externalId).pipe(
-			Effect.flatMap((pokemon) => {
-				const name = stringValue(pokemon["name"]);
-				if (!name) {
-					return Effect.fail(
-						new PokeApiError({ message: "PokeAPI Pokémon payload is missing name" }),
+export const search = defineProviderOperation("search", (input, host) =>
+	Effect.gen(function* () {
+		const options = yield* Schema.decodeEffect(searchOptionsSchema)(input.options ?? {});
+		const typeNames = options.typeNames ?? [];
+		const candidates =
+			typeNames.length === 0
+				? yield* loadIndexEntries(host, "pokemon")
+				: intersectEntries(
+						yield* Effect.forEach(typeNames, (typeName) => loadTypeEntries(host, typeName), {
+							concurrency: 3,
+						}),
 					);
-				}
-				const imageUrl = artworkUrl(pokemon);
-				return Effect.succeed({
-					name: titleCase(name),
-					properties: {
-						height: integerValue(pokemon["height"]),
-						weight: integerValue(pokemon["weight"]),
-						pokedexNumber: integerValue(pokemon["id"]),
-						sourceUrl: `${API_BASE_URL}/pokemon/${name}`,
-						baseExperience: integerValue(pokemon["base_experience"]),
-						types: namesFrom(pokemon["types"], "type").map(titleCase),
-						abilities: namesFrom(pokemon["abilities"], "ability").map(titleCase),
-						images: imageUrl === null ? [] : [{ url: imageUrl, type: "remote" as const }],
-					},
-				});
-			}),
+		return yield* searchPage(
+			input,
+			candidates.filter(
+				(entry) => options.includeAlternateForms === true || entry.id < ALTERNATE_FORM_ID_START,
+			),
+			(entry) => toSearchItem(host, entry),
 		);
-	},
+	}),
+);
+
+export const details = defineProviderOperation("details", (input, host) => {
+	if (!/^\d+$/.test(input.externalId)) {
+		return Effect.fail(
+			new PokeApiError({ message: "externalId must be a numeric PokeAPI Pokémon ID (e.g. '25')" }),
+		);
+	}
+	return loadPokemon(host, input.externalId).pipe(
+		Effect.flatMap((pokemon) => {
+			const name = stringValue(pokemon["name"]);
+			if (!name) {
+				return Effect.fail(
+					new PokeApiError({ message: "PokeAPI Pokémon payload is missing name" }),
+				);
+			}
+			const imageUrl = artworkUrl(pokemon);
+			return Effect.succeed({
+				name: titleCase(name),
+				properties: {
+					height: integerValue(pokemon["height"]),
+					weight: integerValue(pokemon["weight"]),
+					pokedexNumber: integerValue(pokemon["id"]),
+					sourceUrl: `${API_BASE_URL}/pokemon/${name}`,
+					baseExperience: integerValue(pokemon["base_experience"]),
+					types: namesFrom(pokemon["types"], "type").map(titleCase),
+					abilities: namesFrom(pokemon["abilities"], "ability").map(titleCase),
+					images: imageUrl === null ? [] : [{ url: imageUrl, type: "remote" as const }],
+				},
+			});
+		}),
+	);
 });

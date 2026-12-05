@@ -1,7 +1,7 @@
 import type { Duration } from "effect";
 import { Cause, Context, Deferred, Effect, FiberSet, Layer, Option, Schema } from "effect";
 
-import { Broadcast } from "../broadcast";
+import { Broadcast, broadcastStatement } from "../broadcast";
 import type { WorkflowIdentity } from "./identity";
 
 const notificationTopic = "workflow-execution";
@@ -10,6 +10,10 @@ const NotificationMessage = Schema.fromJsonString(
 );
 const encodeNotification = Schema.encodeEffect(NotificationMessage);
 const decodeNotification = Schema.decodeOption(NotificationMessage);
+
+/** Tells waiters that work under this identity settled, when the caller's transaction commits. */
+export const settledNotificationStatement = (identity: WorkflowIdentity) =>
+	broadcastStatement(notificationTopic, JSON.stringify(identity));
 
 const identityKey = (identity: WorkflowIdentity) =>
 	JSON.stringify([identity.workflowName, identity.executionId]);

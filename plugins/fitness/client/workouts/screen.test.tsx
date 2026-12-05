@@ -5,8 +5,6 @@ import type {
 	RowsResult,
 	RyotQLResult,
 } from "@ryot-app/contract/modules/ryotql/language";
-import { Effect, Schema } from "@ryot-app/plugin-client-sdk/effect";
-import { TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	disposePluginBridges,
 	mountPluginPage,
@@ -14,6 +12,8 @@ import {
 	routeLocation,
 	savedViewPageContext,
 } from "@ryot-app/plugin-client-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { TimeZone } from "@ryot-app/plugin-kit/schema";
 import { encodeFilterParam } from "@ryot-app/ryotql-recipes/filters";
 import { assert } from "@ryot-app/testing/assert";
 import { chooseMenuItem } from "@ryot-app/testing/menus";

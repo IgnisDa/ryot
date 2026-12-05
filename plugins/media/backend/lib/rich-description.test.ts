@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { normalizeRichDescription } from "./rich-description";
 

@@ -1,13 +1,11 @@
 import {
 	type AutomationPolicyResult,
 	defineAutomationPolicy,
+	setDraftProperties,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Array, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import {
-	executeRyotqlRecipe,
-	type PluginExecutionRequest,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
+import { Array, Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { PluginExecutionRequest } from "@ryot-app/plugin-kit/ryotql";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";
@@ -18,16 +16,6 @@ import {
 	workoutExerciseTaxonomyRecipe,
 } from "../../shared/taxonomy-recipes";
 import { workoutEventExercise } from "./workout-event-exercise";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "policy",
-	slug: "policy.workout-exercise",
-	name: "Freeze workout taxonomy",
-	inputProjection: {
-		event: { properties: [], entityProperties: ["kind"], sessionEntityProperties: ["startedAt"] },
-	},
-});
 
 type ExerciseLink = {
 	readonly id: string;
@@ -77,7 +65,20 @@ const contextMissing: AutomationPolicyResult = {
 };
 
 export default defineAutomationPolicy({
-	manifest,
+	name: "Freeze workout taxonomy",
+	slug: "fitness.workout-exercise",
+	trigger: {
+		position: 110,
+		inputProjection: {
+			event: { properties: [], entityProperties: ["kind"], sessionEntityProperties: ["startedAt"] },
+		},
+		targets: (["create", "update"] as const).map((operation) => ({
+			operation,
+			resource: "event" as const,
+			entitySchemaSlug: "exercise",
+			eventSchemaSlug: "workout-exercise",
+		})),
+	},
 	run: ({ items, automation }, host) =>
 		Effect.gen(function* () {
 			const created = items.flatMap(({ payload, itemIdentity }) =>
@@ -114,25 +115,11 @@ export default defineAutomationPolicy({
 				if (exercise === undefined || exerciseKind._tag === "Failure" || links === undefined) {
 					return contextMissing;
 				}
-				return {
-					action: "transform",
-					patch: {
-						resource: "event",
-						draft: {
-							properties: {
-								remove: [],
-								set: {
-									exerciseKind: exerciseKind.success,
-									equipment: links.equipment.map(({ id }) => id),
-									targets: links.targets.map(({ id, role }) => ({
-										entityId: id,
-										role: role ?? null,
-									})),
-								},
-							},
-						},
-					},
-				};
+				return setDraftProperties("event", {
+					exerciseKind: exerciseKind.success,
+					equipment: links.equipment.map(({ id }) => id),
+					targets: links.targets.map(({ id, role }) => ({ entityId: id, role: role ?? null })),
+				});
 			};
 			const decisions = new Map(
 				created.map(({ draft, itemIdentity }) => [itemIdentity, decide(draft)]),

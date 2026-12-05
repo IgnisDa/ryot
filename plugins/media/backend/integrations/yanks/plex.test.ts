@@ -1,8 +1,8 @@
 import { afterEach, expect } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -16,7 +16,9 @@ import {
 } from "../../../tests/backend/automations/automation-test-utils";
 import { MediaNormalizedSourceRecord } from "../../imports/collection-schemas";
 import { mediaFilesystem, resetMediaFilesystem } from "../../imports/ingestion.test-support";
-import plex, { manifest } from "./plex.sandbox";
+import plex from "./plex.sandbox";
+
+const { manifest } = plex;
 
 afterEach(resetMediaFilesystem);
 

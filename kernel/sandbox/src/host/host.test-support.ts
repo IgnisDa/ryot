@@ -1,18 +1,26 @@
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer, Option, Result } from "effect";
 
+import { MiB } from "../protocol/limits";
 import { bindSandboxHostFunctions } from "./bridge-adapter";
 import { SandboxHostCallScope, SandboxHostConfig } from "./config";
 import type { SandboxHostFunctions } from "./host-functions";
 import type { SandboxHostImplementationMap } from "./invocation";
+import { planSlots } from "./memory-plan";
+
+export const slotPlan = (memoryBudgetMiB: number) =>
+	Result.getOrThrow(
+		planSlots({
+			visibleMemoryBytes: 2 * memoryBudgetMiB * MiB,
+			budgetBytes: Option.some(memoryBudgetMiB * MiB),
+		}),
+	);
 
 export const makeSandboxHostConfigLayer = (overrides: Partial<SandboxHostConfig["Service"]> = {}) =>
 	Layer.mergeAll(
 		Layer.succeed(SandboxHostConfig, {
 			runId: "test-run",
-			workerConcurrency: 2,
-			perUserSidecars: false,
+			plan: slotPlan(1536),
 			tempDirectory: "./work",
-			memoryBudgetMiB: Option.none(),
 			...overrides,
 		}),
 		Layer.succeed(SandboxHostCallScope, { bound: (effect) => effect }),

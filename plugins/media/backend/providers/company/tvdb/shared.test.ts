@@ -1,10 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { details, manifest, search } from "./shared";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type TvdbHost = Pick<
 	ScriptHost,
@@ -15,7 +20,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: TvdbHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		setCachedValue: () => Effect.succeed(null),
 		getCachedValue: () => Effect.succeed("Bearer test-token"),
@@ -37,7 +42,12 @@ describe("company.tvdb sandbox script", () => {
 			}),
 		);
 
-		return runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", details),
+			{ externalId: "1" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result.relatedEntityGroups).toEqual([
 					{
@@ -99,7 +109,12 @@ describe("company.tvdb sandbox script", () => {
 			}),
 		);
 
-		return runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", details),
+			{ externalId: "1" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Studio");
 				expect(result.properties).toEqual({
@@ -116,21 +131,42 @@ describe("company.tvdb sandbox script", () => {
 	it("throws when the company payload has no data", () => {
 		const host = makeHost(() => httpSuccess({ data: null }));
 		return expect(
-			Effect.runPromise(runSandboxTestScript(details, { externalId: "1" }, host, execution)),
+			Effect.runPromise(
+				runSandboxTestScript(
+					providerTestOperation("details", details),
+					{ externalId: "1" },
+					host,
+					execution,
+				),
+			),
 		).rejects.toThrow("TVDB returned no data for this company");
 	});
 
 	it("throws when the company has no name", () => {
 		const host = makeHost(() => httpSuccess({ data: { movies: [] } }));
 		return expect(
-			Effect.runPromise(runSandboxTestScript(details, { externalId: "1" }, host, execution)),
+			Effect.runPromise(
+				runSandboxTestScript(
+					providerTestOperation("details", details),
+					{ externalId: "1" },
+					host,
+					execution,
+				),
+			),
 		).rejects.toThrow("TVDB returned no name for this company");
 	});
 
 	it("throws for a non-numeric external id", () => {
 		const host = makeHost(() => httpSuccess({ data: {} }));
 		return expect(
-			Effect.runPromise(runSandboxTestScript(details, { externalId: "abc" }, host, execution)),
+			Effect.runPromise(
+				runSandboxTestScript(
+					providerTestOperation("details", details),
+					{ externalId: "abc" },
+					host,
+					execution,
+				),
+			),
 		).rejects.toThrow("externalId must be a numeric TVDB company ID");
 	});
 
@@ -143,7 +179,7 @@ describe("company.tvdb sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			search,
+			providerTestOperation("search", provider.operations.search),
 			{ page: 1, pageSize: 20, query: "studio" },
 			host,
 			execution,

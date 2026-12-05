@@ -1,10 +1,5 @@
-import {
-	defineManifest,
-	defineWorkflow,
-	Effect,
-	Schema,
-	selectExecutable,
-} from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { applyMediaSegment } from "../imports/application-segment";
 import {
@@ -16,14 +11,10 @@ import {
 import { mediaIntegrations } from "../imports/references";
 import { collectMediaIntegrationWindows } from "../integrations/collection";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	slug: "workflow.media-integration-segment",
-	name: "Collect and apply bounded media integration windows",
-});
 const contextSchema = Schema.Record(Schema.String, Schema.Unknown);
 export default defineWorkflow({
-	manifest,
+	slug: "media-integration-segment",
+	name: "Collect and apply bounded media integration windows",
 	input: Schema.Union([MediaApplicationInput, MediaIntegrationCollectionInput]),
 	output: Schema.Union([MediaApplicationOutput, MediaIntegrationCollectionOutput]),
 	run: (input, step) =>

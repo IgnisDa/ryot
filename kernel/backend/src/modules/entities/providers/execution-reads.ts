@@ -1,4 +1,4 @@
-import type { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/manifest";
+import type { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { DeclarationReference } from "@ryot-app/contract/modules/plugins/references";
 import { SandboxProviderId } from "@ryot-app/contract/schema/brands";
 import { and, eq } from "drizzle-orm";

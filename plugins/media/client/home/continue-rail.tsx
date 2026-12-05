@@ -1,6 +1,6 @@
 import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
 import type { Formatters, RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 
 import {
 	type EpisodicByLifecycleStateResult,

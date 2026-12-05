@@ -1,3 +1,4 @@
+import type { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { CompiledCatalog } from "@ryot-app/i18n/catalog";
 import {
 	CATALOG_MESSAGES_MODULE,
@@ -19,6 +20,7 @@ import {
 	type SandboxTypeScriptSources,
 } from "./compiler-project";
 import type { CompiledSandboxModule } from "./compiler-protocol";
+import { providerOperationSource } from "./compiler-provider-operations";
 import { inspectSandboxModuleImports } from "./compiler-source";
 import {
 	type InspectedSandboxEntry,
@@ -36,7 +38,7 @@ export type CompiledBuiltInSandboxEntry = {
 	readonly entry: string;
 	readonly source: string;
 	readonly compiled: CompiledSandboxModule;
-	readonly providerOperation: null | string;
+	readonly operation?: PluginProviderOperation;
 };
 
 type SandboxCompilerDependencies = Effect.Success<typeof resolveSandboxCompilerDependencies>;
@@ -53,13 +55,13 @@ export const compileBuiltInSandboxEntry = (sources: BuiltInSandboxEntry) =>
 				),
 			])
 		: compileSandboxPackageEntries(sources, [sources.entry]).pipe(
-				Effect.flatMap(([compiled]) =>
-					compiled
+				Effect.flatMap(([compiled, ...others]) =>
+					compiled && others.length === 0
 						? Effect.succeed(compiled)
 						: sandboxCompilationFailure([
 								pluginBackendCompilerDiagnostic(
 									"RYOT_BUILTIN_ENTRY",
-									`Built-in sandbox entry does not exist: ${sources.entry}`,
+									`Built-in sandbox entry must compile to one module: ${sources.entry}`,
 								),
 							]),
 				),
@@ -187,21 +189,42 @@ const validateSandboxPackageEntries = (
 	});
 };
 
+type PackageModule = {
+	readonly contents?: string;
+	readonly validated: ValidatedSandboxEntry;
+	readonly operation?: PluginProviderOperation;
+	readonly manifest: ValidatedSandboxEntry["manifest"];
+};
+
 const compileValidatedSandboxEntries = (
 	sources: SandboxTypeScriptSources,
 	entries: ReadonlyArray<ValidatedSandboxEntry>,
 	dependencies: SandboxCompilerDependencies,
 ) =>
 	Effect.gen(function* () {
+		const modules = entries.flatMap((validated): ReadonlyArray<PackageModule> => {
+			const { manifest, sourceFile } = validated;
+			const { definition } = validated.inspection;
+			return manifest.kind === "provider" && definition
+				? manifest.providerOperations.map((operation) => ({
+						validated,
+						operation,
+						manifest: { ...manifest, providerOperations: [operation] },
+						contents: providerOperationSource(sourceFile, definition, operation),
+					}))
+				: [{ manifest, validated }];
+		});
 		const bundled = yield* bundleSandboxPackage(
 			sources.files,
-			entries.map(({ entry }) => entry),
+			modules.map(({ contents, validated }) =>
+				contents === undefined ? { path: validated.entry } : { contents, path: validated.entry },
+			),
 			dependencies.sdkEntries,
 			SANDBOX_COMPILER_LIMITS.concurrency,
 		);
-		const outputByEntry = new Map(bundled.map((output) => [output.entry, output]));
-		return yield* Effect.forEach(entries, ({ entry, source, manifest, metadata, inspection }) => {
-			const output = outputByEntry.get(entry);
+		return yield* Effect.forEach(modules, ({ manifest, validated, operation }, index) => {
+			const output = bundled[index];
+			const { entry, source, metadata } = validated;
 			if (!output) {
 				return sandboxCompilationFailure([
 					pluginBackendCompilerDiagnostic(
@@ -222,7 +245,7 @@ const compileValidatedSandboxEntries = (
 							entry,
 							source,
 							compiled,
-							providerOperation: inspection.providerOperation,
+							...(operation ? { operation } : {}),
 						}) satisfies CompiledBuiltInSandboxEntry,
 				),
 			);

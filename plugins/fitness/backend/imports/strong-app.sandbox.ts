@@ -1,19 +1,13 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { FitnessStageInput, FitnessStageOutput } from "./schemas";
 import { runFitnessStage } from "./shared";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	slug: "import.strong-app",
-	name: "Collect Strong import",
-});
-
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: FitnessStageInput,
+	slug: "import.strong-app",
 	output: FitnessStageOutput,
+	name: "Collect Strong import",
 	run: (input) => runFitnessStage("strong_app", input).pipe(Effect.map((output) => ({ output }))),
 });

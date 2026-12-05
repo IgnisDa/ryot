@@ -1,4 +1,4 @@
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 import {
 	MediaImportResolutionActivityInput,
@@ -7,16 +7,10 @@ import {
 import { resolutionActivityRun } from "../lib/resolution-activity";
 import { resolve } from "../providers/book/hardcover/shared";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "Resolve imported Hardcover book",
-	slug: "media-import-resolve.book.hardcover",
-});
-
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	run: resolutionActivityRun(resolve),
+	name: "Resolve imported Hardcover book",
 	input: MediaImportResolutionActivityInput,
+	slug: "media-import-resolve.book.hardcover",
 	output: MediaImportResolutionActivityResult,
 });

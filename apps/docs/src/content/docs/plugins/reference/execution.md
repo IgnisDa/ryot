@@ -62,8 +62,8 @@ See [Script writes](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src
 
 - Prefer bounded batch host calls. Do not hide N+1 bridge traffic behind concurrency: each execution
   has a host-call budget and at most four calls may be in flight.
-- Provider-associated scripts share a cache namespace by logical provider ID. Standalone scripts use
-  their immutable script ID. Both are isolated by executing user, not plugin owner.
+- A provider's operations, and operations in its directory, share one cache namespace by provider
+  ID. Other scripts use their own script. Both are isolated by executing user, not plugin owner.
 
 Exact host-function, filesystem and cache limits (key, TTL and restart semantics) are in the
 [sandbox runtime reference](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src/modules/scripts/README.md).
@@ -76,10 +76,9 @@ lists `entities`.
 - Each listed entity has a `name`, one of the plugin's own entity schemas and properties valid for
   it. The kernel ensures declared entities itself, one per schema and user, without running a
   script.
-- Use a script only when setup needs logic. It must be a `script`-kind script. It receives
-  `{ userId }`, the ID of the user being bootstrapped, and returns `{ changes? }`
-  (`changesOutputSchema` from `@ryot-app/plugin-backend-sdk/core`).
-- A bootstrap script writes ensures as `changes.entities.ensures`. The kernel commits them once per
+- Use an operation only when setup needs logic; it needs no `public`. It receives `{ userId }`, the
+  ID of the user being bootstrapped, and returns `{ output, changes? }`.
+- A bootstrap operation writes ensures as `changes.entities.ensures`. The kernel commits them once per
   bootstrap execution and script content.
 
 ```ts title="manifest/plugin.ts"
@@ -121,48 +120,43 @@ writes.
 
 ## Folds
 
-Set `fold: { scriptSlug, eventSchemaSlugs, entityProperties, rollups? }` on an entity schema to
-derive values from its subjects' events after each write that changes them.
+A fold derives values from its subjects' events after each write that changes them. Define it with
+`defineFold` from `@ryot-app/plugin-backend-sdk/folds`; `ryot plugin build` writes what it declares
+onto each subject's entity schema as its `fold`, where RyotQL reads its rollups.
 
-- An event of a listed slug belongs to its session when the session's schema folds that slug, and
-  otherwise to its own entity.
-- `entityProperties` lists every property of the plugin's entities the fold reads, as
-  `{ entitySchemaSlug, properties }`: of its subjects, and of the entities and sessions its events
-  are on. A change to one replays the subjects that read it; other content changes fold nothing.
+- `subject` maps each entity schema the fold folds to every property of the plugin's entities the
+  fold reads for it, as `{ entitySchemaSlug, properties }`: of its subjects, and of the entities and
+  sessions its events are on. A change to one replays the subjects that read it; other content
+  changes fold nothing.
+- `events` lists the event schemas routed to the fold. An event of a listed slug belongs to its
+  session when the session's schema folds that slug, and otherwise to its own entity.
+- `rollups` optionally declares the rollup rows its event outputs carry.
 - Set `projection: { propertiesSchema }` on an event or relationship schema to receive a value per
   record.
 
-### Fold script contract
+### Fold contract
 
-The fold is a read-only script of the same plugin. One run folds up to `FOLD_LIMITS.runSubjects`
-subjects. It receives `{ subjects }`, each `{ subjectEntityId, value, absorbed, changes }`, and
-returns exactly one result per subject.
+A fold is read-only. One run folds up to `FOLD_LIMITS.runSubjects` subjects. It receives
+`{ subjects }`, each `{ subjectEntityId, value, absorbed, changes }`, and returns exactly one result
+per subject.
 
 ```ts title="backend/exercise-records.sandbox.ts"
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { FoldInput, FoldOutput, foldSubjects } from "@ryot-app/plugin-backend-sdk/folds";
+import { defineFold } from "@ryot-app/plugin-backend-sdk/folds";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineFold({
   name: "Fold exercise records",
   slug: "fold.exercise-records",
-});
-
-export default defineScript({
-  manifest,
-  input: FoldInput,
-  output: FoldOutput,
-  run: foldSubjects({
-    value: ExerciseRecordsValue,
-    load: ({ replaying }, host) => readSets(replaying, host),
-    replay: ({ subjectEntityId }, host, sets) => replay(sets.get(subjectEntityId) ?? []),
-    update: ({ value, changes, subjectEntityId }, host) =>
-      update(value, changes, subjectEntityId, host),
-  }),
+  events: ["workout-set"],
+  subject: { exercise: [{ entitySchemaSlug: "workout", properties: ["startedAt"] }] },
+  value: ExerciseRecordsValue,
+  load: ({ replaying }, host) => readSets(replaying, host),
+  replay: ({ subjectEntityId }, host, sets) => replay(sets.get(subjectEntityId) ?? []),
+  update: ({ value, changes, subjectEntityId }, host) =>
+    update(value, changes, subjectEntityId, host),
 });
 ```
 
-`foldSubjects({ value, load, replay, update })` from `@ryot-app/plugin-backend-sdk/folds` decodes each
+`defineFold` decodes each
 stored and absorbed value with `value`, failing the run on one that does not decode. It calls `load`
 once per run with `{ subjectEntityIds, replaying }`, where `replaying` holds the decoded subjects that
 replay, and passes its result to every handler. It calls `replay` when there is no value or `changes`
@@ -187,7 +181,7 @@ IDs to new ones.
   events as the kernel does (ISO UTC timestamps). Use them in a static recipe with the subject list
   and bounds as parameters. A read over several subjects also selects
   `foldEventSubjectSelection(event, folds)`, and `foldSubjectRows(subjectEntityIds, rows)` from
-  `@ryot-app/plugin-backend-sdk/ryotql` groups its rows under each subject they belong to.
+  the same module groups its rows under each subject they belong to.
 - Do not page one query over every subject: each page would scan every subject's events again. Count
   each replaying subject's events in one query, then pass the counts to `readFoldSubjects` from
   `@ryot-app/plugin-backend-sdk/folds`. It reads together the subjects whose rows share a page, and
@@ -327,7 +321,8 @@ later steps.
 
 ```ts title="backend/workflows/import.sandbox.ts"
 export default defineWorkflow({
-  manifest,
+  slug: "import",
+  name: "Import",
   input: importInput,
   output: importSummary,
   checkpoint: Schema.Struct({ nextPage: Schema.Int }),
@@ -344,16 +339,14 @@ export default defineWorkflow({
 
 ### Activities and child workflows
 
-`step.activity` and `step.child` invoke declared script and workflow references. Their call names are
-local to the current checkpoint.
+`step.activity` calls an operation and `step.child` a workflow, through declared references. Their
+call names are local to the current checkpoint.
 
-- An activity script declares `activity: true` in its `kind: "script"` manifest and is defined with
-  `defineActivity`. Its `run` returns `{ output, changes? }`, as an operation's does: `output` is
-  what the reference's `output` schema describes, and the kernel commits `changes` once when the
-  activity completes and hands the workflow only `output`.
-- The backend compiler rejects an activity manifest defined with another helper, `defineActivity`
-  without the flag, and a `step.activity` target that is not an activity. Manifest validation also
-  rejects the last one.
+- An activity is an operation, usually without `public`. Its `run` returns `{ output, changes? }`:
+  `output` is what the reference's `output` schema describes, and the kernel commits `changes` once
+  when the activity completes and hands the workflow only `output`.
+- The backend compiler and manifest validation reject a `step.activity` target that is not an
+  operation.
 
 ### Determinism
 
@@ -361,7 +354,7 @@ local to the current checkpoint.
   without guessing whether an external write succeeded.
 - Keep call order, names and inputs deterministic within an unfinished step.
 - Move ambient time, randomness, network, filesystem and ordinary host functions into activity
-  scripts.
+  operations.
 - Use `Effect.fail` for expected failures.
 - There is no public replay journal or durable sleep API.
 
@@ -370,7 +363,7 @@ Runtime pinning, checkpoint persistence and private call recovery are described 
 
 ### Executable references
 
-Create executable references with `defineScriptReference` and `defineWorkflowReference` from
+Create executable references with `defineOperationReference` and `defineWorkflowReference` from
 `@ryot-app/plugin-backend-sdk/workflow`.
 
 - `defineExecutableAlternatives({ id, stage, references })` and `selectExecutable(alternatives, key)`

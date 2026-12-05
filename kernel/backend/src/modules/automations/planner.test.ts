@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import { DbError } from "@ryot-app/contract/errors";
+import { DbError, SandboxRunError } from "@ryot-app/contract/errors";
 import {
 	AutomationEntityChangePayload,
 	AutomationEventChangePayload,
@@ -13,11 +13,12 @@ import type { CommittedChanges } from "@ryot-app/contract/modules/changes/change
 import { type PluginHookTarget, PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import {
 	AutomationHookSlug,
+	type AutomationRunId,
 	AutomationTriggerId,
 	PluginId,
+	type PluginPackageId,
 	UserId,
 } from "@ryot-app/contract/schema/brands";
-import type { PluginPackageId } from "@ryot-app/contract/schema/brands";
 import {
 	emptySandboxExecutionMetadata,
 	fixtureManifest,
@@ -31,12 +32,10 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Ref, Schema, type Tracer } from "effect";
 
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import {
 	type LifecycleBatchInput,
 	LifecyclePlanner,
 	lifecycleRunId,
-	toLifecycleDispatchPlan,
 } from "#modules/automations/lifecycle/planning";
 import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
@@ -50,21 +49,20 @@ import {
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import {
-	scriptCallResult,
-	scriptCallsLayer,
-	unavailableScriptCallsLayer,
-} from "#modules/scripts/executions/calls.test-support";
+	sandboxExecutionFailure,
+	type SandboxExecutionResult,
+} from "#modules/scripts/executions/result";
 import { ScriptChanges, type ScriptChangesInput } from "#modules/scripts/executions/script-changes";
-import { ScriptExecutionService } from "#modules/scripts/executions/service";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
+import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
-import { automationAttemptIdentity } from "./attempt-repository";
-import { AutomationExecutionOperationsLive, LifecycleExecutionLive } from "./execution";
 import {
 	AutomationRunOperationsServiceLive,
 	LifecyclePlannerServiceLive,
@@ -79,15 +77,25 @@ import {
 import { LifecyclePlannerLive } from "./planner";
 import { AutomationPlannerResolver } from "./planner-resolver";
 import { LifecyclePoliciesLive } from "./policies";
-import { AutomationRunOperations } from "./run-job-live";
-import { recordingRunJobQueueLayer, RunJobSubmissions } from "./run-job-queue.test-support";
-import { AutomationRunRepository } from "./run-repository";
+import {
+	automationRunExecutionId,
+	AutomationRunOperations,
+	runScriptRunJob,
+	ScriptRunRetry,
+} from "./run-job-live";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 const nested = <A, E, R>(body: Effect.Effect<A, E, R>) =>
 	Effect.gen(function* () {
-		return yield* (yield* DatabaseSession).transaction(body);
+		const session = yield* DatabaseSession;
+		return yield* (yield* session.isTransactionActive) ? body : session.transaction(body);
 	});
+const plannedRunHookSlugs = Effect.gen(function* () {
+	const runs = yield* (yield* DatabaseSession).run((db) =>
+		db.select({ hookSlug: tables.scriptRun.hookSlug }).from(tables.scriptRun),
+	);
+	return runs.map(({ hookSlug }) => hookSlug);
+});
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
 const plannerLayer = (maxRuns = 100, batchMaxItems = 200) =>
@@ -404,11 +412,13 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						const spans: Tracer.Span[] = [];
 						const plannedAt = DateTime.formatIso(yield* DateTime.now);
 						const planned = yield* nested(
-							planner.plan({
-								trigger,
-								transaction: new WriteTransaction(),
-								recipients: [recipient, owner, recipient],
-							}),
+							nested(
+								planner.plan({
+									trigger,
+									transaction: new WriteTransaction(),
+									recipients: [recipient, owner, recipient],
+								}),
+							),
 						).pipe(Effect.withTracer(makeRecordingTracer(spans)));
 						const statements = recordedStatements(spans);
 						expect(
@@ -418,11 +428,11 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							statements.filter((text) => text.includes('from "plugin_revision"')),
 						).toHaveLength(2);
 						expect(
-							statements.filter((text) => text.startsWith('insert into "automation_run"')),
+							statements.filter((text) => text.startsWith('insert into "script_run"')),
 						).toHaveLength(1);
 						expect(
 							statements.filter(
-								(text) => text.includes('from "automation_run"') && !text.includes("count("),
+								(text) => text.includes('from "script_run"') && !text.includes("count("),
 							),
 						).toHaveLength(1);
 						const catalogs = yield* (yield* DefinitionCatalog).listUserPlugins();
@@ -460,10 +470,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							new Set([plannedAt]),
 						);
 						const rows = yield* session.run((db) =>
-							db
-								.select()
-								.from(tables.automationRun)
-								.where(eq(tables.automationRun.triggerId, trigger.id)),
+							db.select().from(tables.scriptRun).where(eq(tables.scriptRun.triggerId, trigger.id)),
 						);
 						for (const row of rows) {
 							expect(row.historyPayload).toEqual<unknown>({
@@ -474,11 +481,13 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						}
 						expect(
 							yield* nested(
-								planner.plan({
-									trigger,
-									recipients: [recipient],
-									transaction: new WriteTransaction(),
-								}),
+								nested(
+									planner.plan({
+										trigger,
+										recipients: [recipient],
+										transaction: new WriteTransaction(),
+									}),
+								),
 							),
 						).toEqual({ ...planned, wasCreated: false });
 					}),
@@ -502,17 +511,19 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								.where(eq(tables.sandboxScript.slug, "fixture.policy")),
 						);
 						const accepted = yield* nested(
-							planner.plan({
-								transaction: new WriteTransaction(),
-								trigger: yield* entityTrigger(installed.pluginId, "unselected-missing"),
-							}),
+							nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: yield* entityTrigger(installed.pluginId, "unselected-missing"),
+								}),
+							),
 						);
 						expect(accepted.runs.map(({ hookSlug }) => hookSlug)).toEqual<unknown>([
 							"fixture.changed",
 						]);
 						yield* session.run((db) =>
 							Effect.gen(function* () {
-								yield* db.delete(tables.automationRun);
+								yield* db.delete(tables.scriptRun);
 								yield* db
 									.delete(tables.sandboxScript)
 									.where(eq(tables.sandboxScript.slug, "fixture.automation"));
@@ -526,10 +537,12 @@ describe("LifecyclePlanner PostgreSQL", () => {
 										.set({ name: "must roll back" })
 										.where(eq(tables.user.id, owner)),
 								);
-								return yield* planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: yield* entityTrigger(installed.pluginId, "selected-missing"),
-								});
+								return yield* nested(
+									planner.plan({
+										transaction: new WriteTransaction(),
+										trigger: yield* entityTrigger(installed.pluginId, "selected-missing"),
+									}),
+								);
 							}),
 						).pipe(Effect.exit);
 						assertExitFails(
@@ -809,10 +822,9 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								items: [kernelPayload],
 							},
 						});
-						const planned = yield* planner.plan({
-							trigger: batch,
-							transaction: new WriteTransaction(),
-						});
+						const planned = yield* nested(
+							planner.plan({ trigger: batch, transaction: new WriteTransaction() }),
+						);
 						expect(planned.runs).toMatchObject([
 							{
 								pluginId: installed.pluginId,
@@ -831,8 +843,9 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							},
 						});
 						expect(
-							(yield* planner.plan({ trigger: pluginBatch, transaction: new WriteTransaction() }))
-								.runs,
+							(yield* nested(
+								planner.plan({ trigger: pluginBatch, transaction: new WriteTransaction() }),
+							)).runs,
 						).toEqual([]);
 						const revised = {
 							...hookPackage("v2", candidate.manifest.metadata.packageId),
@@ -846,14 +859,16 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						};
 						yield* installRevisionPackage(revised);
 						expect(
-							yield* planner.plan({ trigger: batch, transaction: new WriteTransaction() }),
+							yield* nested(planner.plan({ trigger: batch, transaction: new WriteTransaction() })),
 						).toEqual({ ...planned, wasCreated: false });
 						expect(
 							(yield* nested(
-								planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: { ...batch, id: AutomationTriggerId.make("fresh-kernel-batch") },
-								}),
+								nested(
+									planner.plan({
+										transaction: new WriteTransaction(),
+										trigger: { ...batch, id: AutomationTriggerId.make("fresh-kernel-batch") },
+									}),
+								),
 							)).runs,
 						).toEqual([]);
 					}),
@@ -872,8 +887,9 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						resolvePolicies: () => Effect.succeed([]),
 						resolveBatchCandidates: () => Effect.succeed([]),
 					}),
-					AutomationRunRepository.layer,
+					ScriptRunRepository.layer,
 					AutomationTriggerRepository.layer,
+					JobQueue.layer,
 				),
 			),
 			Layer.provide(makeAppConfigLayer()),
@@ -885,17 +901,19 @@ describe("LifecyclePlanner PostgreSQL", () => {
 			() =>
 				Effect.gen(function* () {
 					const installed = yield* installRevisionPackage(hookPackage());
-					const planned = yield* (yield* LifecyclePlanner).plan({
-						transaction: new WriteTransaction(),
-						trigger: yield* entityTrigger(installed.pluginId, "injected-resolver"),
-					});
+					const planned = yield* nested(
+						(yield* LifecyclePlanner).plan({
+							transaction: new WriteTransaction(),
+							trigger: yield* entityTrigger(installed.pluginId, "injected-resolver"),
+						}),
+					);
 					expect(planned.runs).toEqual([]);
 					expect(planned).toEqual({ runs: [], trigger: null, _tag: "NoHooks", wasCreated: false });
 					const session = yield* DatabaseSession;
 					expect(yield* session.run((db) => db.select().from(tables.automationTrigger))).toEqual(
 						[],
 					);
-					expect(yield* session.run((db) => db.select().from(tables.automationRun))).toEqual([]);
+					expect(yield* session.run((db) => db.select().from(tables.scriptRun))).toEqual([]);
 				}),
 			testTimeout,
 		);
@@ -1003,13 +1021,22 @@ describe("LifecyclePlanner PostgreSQL", () => {
 									operation: payload.operation,
 								},
 							});
-							const planned = yield* planner.plan({ trigger, transaction: new WriteTransaction() });
+							const planned = yield* nested(
+								planner.plan({ trigger, transaction: new WriteTransaction() }),
+							);
 							expect(planned.runs).toHaveLength(1);
 							expect(planned.trigger).toEqual(trigger);
-							expect(planned.runs[0]).toMatchObject({
-								hookSlug: "fixture.facts",
-								retryPolicy: { maxAttempts: 3 },
-							});
+							const [run] = planned.runs;
+							assert(run);
+							expect(run.hookSlug).toBe(AutomationHookSlug.make("fixture.facts"));
+							expect(
+								yield* (yield* DatabaseSession).run((db) =>
+									db
+										.select({ maxAttempts: tables.job.maxAttempts })
+										.from(tables.job)
+										.where(eq(tables.job.id, run.id)),
+								),
+							).toEqual([{ maxAttempts: 3 }]);
 							if (payload.resource === "event") {
 								const mismatch = yield* Schema.decodeEffect(AutomationTrigger)({
 									...trigger,
@@ -1020,7 +1047,9 @@ describe("LifecyclePlanner PostgreSQL", () => {
 									},
 								});
 								expect(
-									yield* planner.plan({ trigger: mismatch, transaction: new WriteTransaction() }),
+									yield* nested(
+										planner.plan({ trigger: mismatch, transaction: new WriteTransaction() }),
+									),
 								).toEqual({ runs: [], trigger: null, _tag: "NoHooks", wasCreated: false });
 							}
 						}
@@ -1059,10 +1088,9 @@ describe("LifecyclePlanner PostgreSQL", () => {
 					});
 					const bounded = yield* entityTrigger(installed.pluginId, "bounded");
 					const boundedDescendant = { ...bounded, causation: { ...bounded.causation, depth: 1 } };
-					const blocked = yield* planner.plan({
-						trigger: boundedDescendant,
-						transaction: new WriteTransaction(),
-					});
+					const blocked = yield* nested(
+						planner.plan({ trigger: boundedDescendant, transaction: new WriteTransaction() }),
+					);
 					assert(blocked.trigger);
 					expect(blocked).toMatchObject({
 						runs: [],
@@ -1078,17 +1106,18 @@ describe("LifecyclePlanner PostgreSQL", () => {
 					expect(blocked.trigger.blockedReason).toEqual<unknown>(trigger?.blockedReason);
 					yield* installRevisionPackage(hookPackage("v2"));
 					expect(
-						yield* planner.plan({
+						yield* nested(
+							planner.plan({ trigger: boundedDescendant, transaction: new WriteTransaction() }),
+						),
+					).toEqual({ ...blocked, wasCreated: false });
+					const replayWithLargerBudget = yield* nested(
+						(yield* LargerBudgetPlanner).plan({
 							trigger: boundedDescendant,
 							transaction: new WriteTransaction(),
 						}),
-					).toEqual({ ...blocked, wasCreated: false });
-					const replayWithLargerBudget = yield* (yield* LargerBudgetPlanner).plan({
-						trigger: boundedDescendant,
-						transaction: new WriteTransaction(),
-					});
+					);
 					expect(replayWithLargerBudget).toEqual({ ...blocked, wasCreated: false });
-					expect(yield* session.run((db) => db.select().from(tables.automationRun))).toEqual([]);
+					expect(yield* session.run((db) => db.select().from(tables.scriptRun))).toEqual([]);
 				}),
 			testTimeout,
 		);
@@ -1105,37 +1134,44 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						const session = yield* DatabaseSession;
 						const installed = yield* installRevisionPackage(hookPackage());
 						for (const operation of ["create", "update", "delete"] as const) {
-							const planned = yield* planner.plan({
-								transaction: new WriteTransaction(),
-								trigger: yield* entityTrigger(installed.pluginId, operation, operation),
-							});
+							const planned = yield* nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: yield* entityTrigger(installed.pluginId, operation, operation),
+								}),
+							);
 							expect(planned.runs).toHaveLength(1);
 							expect(planned.runs[0]).toMatchObject({
 								executionUserId: owner,
 								pluginId: installed.pluginId,
 								pluginRevisionId: installed.revisionId,
-								retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 								artifactsExpireAt: "2026-09-22T00:00:00.000Z",
 							});
 							assert(planned.runs[0]);
 							expect(planned.runs[0].id).toBe(lifecycleRunId(planned.runs[0]));
 						}
-						const original = yield* planner.plan({
-							transaction: new WriteTransaction(),
-							trigger: yield* entityTrigger(installed.pluginId, "create"),
-						});
-						yield* installRevisionPackage(hookPackage("v2"));
-						expect(
-							yield* planner.plan({
+						const original = yield* nested(
+							planner.plan({
 								transaction: new WriteTransaction(),
 								trigger: yield* entityTrigger(installed.pluginId, "create"),
 							}),
+						);
+						yield* installRevisionPackage(hookPackage("v2"));
+						expect(
+							yield* nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: yield* entityTrigger(installed.pluginId, "create"),
+								}),
+							),
 						).toEqual({ ...original, wasCreated: false });
 						const next = yield* nested(
-							planner.plan({
-								transaction: new WriteTransaction(),
-								trigger: yield* entityTrigger(installed.pluginId, "new"),
-							}),
+							nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: yield* entityTrigger(installed.pluginId, "new"),
+								}),
+							),
 						);
 						expect(next.runs[0]?.pluginRevisionId).not.toBe(original.runs[0]?.pluginRevisionId);
 						expect(next.runs[0]?.sandboxScriptId).not.toBe(original.runs[0]?.sandboxScriptId);
@@ -1144,10 +1180,15 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						);
 						const filtered = yield* entityTrigger(installed.pluginId, "filtered");
 						expect(
-							yield* planner.plan({
-								transaction: new WriteTransaction(),
-								trigger: { ...filtered, causation: { ...filtered.causation, source: "bootstrap" } },
-							}),
+							yield* nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: {
+										...filtered,
+										causation: { ...filtered.causation, source: "bootstrap" },
+									},
+								}),
+							),
 						).toEqual({ runs: [], trigger: null, _tag: "NoHooks", wasCreated: false });
 						expect(
 							yield* session.run((db) =>
@@ -1173,30 +1214,36 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						const planner = yield* LifecyclePlanner;
 						const session = yield* DatabaseSession;
 						const installed = yield* installRevisionPackage(hookPackage(), owner);
-						const ready = yield* planner.plan({
-							transaction: new WriteTransaction(),
-							trigger: yield* entityTrigger(installed.pluginId, "ready"),
-						});
+						const ready = yield* nested(
+							planner.plan({
+								transaction: new WriteTransaction(),
+								trigger: yield* entityTrigger(installed.pluginId, "ready"),
+							}),
+						);
 						expect(ready.runs).toHaveLength(1);
 						const activeConfigRevisionId = ready.runs[0]?.pluginConfigRevisionId;
 						assert(activeConfigRevisionId);
 						expect(
-							yield* planner.plan({
-								transaction: new WriteTransaction(),
-								trigger: {
-									...(yield* entityTrigger(installed.pluginId, "other")),
-									scopeUserId: recipient,
-								},
-							}),
+							yield* nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: {
+										...(yield* entityTrigger(installed.pluginId, "other")),
+										scopeUserId: recipient,
+									},
+								}),
+							),
 						).toMatchObject({ runs: [] });
 						expect(
-							yield* planner.plan({
-								transaction: new WriteTransaction(),
-								trigger: {
-									...(yield* entityTrigger(installed.pluginId, "global")),
-									scopeUserId: null,
-								},
-							}),
+							yield* nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: {
+										...(yield* entityTrigger(installed.pluginId, "global")),
+										scopeUserId: null,
+									},
+								}),
+							),
 						).toMatchObject({ runs: [] });
 						for (const [id, state] of [
 							["hidden", { isHidden: true }],
@@ -1218,10 +1265,12 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							);
 							expect(
 								yield* nested(
-									planner.plan({
-										transaction: new WriteTransaction(),
-										trigger: yield* entityTrigger(installed.pluginId, id),
-									}),
+									nested(
+										planner.plan({
+											transaction: new WriteTransaction(),
+											trigger: yield* entityTrigger(installed.pluginId, id),
+										}),
+									),
 								),
 							).toMatchObject({ runs: [] });
 						}
@@ -1245,17 +1294,21 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						);
 						expect(
 							yield* nested(
-								planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: yield* entityTrigger(installed.pluginId, "mismatch"),
-								}),
+								nested(
+									planner.plan({
+										transaction: new WriteTransaction(),
+										trigger: yield* entityTrigger(installed.pluginId, "mismatch"),
+									}),
+								),
 							),
 						).toMatchObject({ runs: [] });
 						expect(
-							yield* planner.plan({
-								transaction: new WriteTransaction(),
-								trigger: yield* entityTrigger(installed.pluginId, "ready"),
-							}),
+							yield* nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: yield* entityTrigger(installed.pluginId, "ready"),
+								}),
+							),
 						).toEqual({ ...ready, wasCreated: false });
 					}),
 				testTimeout,
@@ -1294,11 +1347,13 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								),
 						);
 						const trigger = triggerFixture("trigger-test", PluginId.make(installed.pluginId));
-						const planned = yield* planner.plan({
-							trigger,
-							transaction: new WriteTransaction(),
-							recipients: [recipient, owner, recipient],
-						});
+						const planned = yield* nested(
+							planner.plan({
+								trigger,
+								transaction: new WriteTransaction(),
+								recipients: [recipient, owner, recipient],
+							}),
+						);
 						expect(planned.runs.map(({ executionUserId }) => executionUserId)).toEqual([
 							owner,
 							recipient,
@@ -1309,21 +1364,27 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						);
 						expect(planned.wasCreated).toBe(true);
 						expect(
-							yield* planner.plan({
-								trigger,
-								recipients: [owner, recipient],
-								transaction: new WriteTransaction(),
-							}),
+							yield* nested(
+								planner.plan({
+									trigger,
+									recipients: [owner, recipient],
+									transaction: new WriteTransaction(),
+								}),
+							),
 						).toEqual({ ...planned, wasCreated: false });
 						expect(
-							yield* planner.plan({
-								recipients: [recipient],
-								transaction: new WriteTransaction(),
-								trigger: triggerFixture("inactive", PluginId.make(installed.pluginId)),
-							}),
+							yield* nested(
+								planner.plan({
+									recipients: [recipient],
+									transaction: new WriteTransaction(),
+									trigger: triggerFixture("inactive", PluginId.make(installed.pluginId)),
+								}),
+							),
 						).toMatchObject({ runs: [] });
 						expect(
-							yield* planner.plan({ trigger, recipients: [], transaction: new WriteTransaction() }),
+							yield* nested(
+								planner.plan({ trigger, recipients: [], transaction: new WriteTransaction() }),
+							),
 						).toEqual({ ...planned, wasCreated: false });
 						expect(
 							(yield* session.run((db) =>
@@ -1387,17 +1448,19 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						);
 						const trigger = triggerFixture("kernel");
 						assert(trigger.payload?.resource === "signal");
-						const planned = yield* planner.plan({
-							transaction: new WriteTransaction(),
-							trigger: yield* Schema.decodeEffect(AutomationTrigger)({
-								...trigger,
-								payload: {
-									...trigger.payload,
-									signalSchemaPluginId: null,
-									signalSchemaSlug: "integration.disabled",
-								},
+						const planned = yield* nested(
+							planner.plan({
+								transaction: new WriteTransaction(),
+								trigger: yield* Schema.decodeEffect(AutomationTrigger)({
+									...trigger,
+									payload: {
+										...trigger.payload,
+										signalSchemaPluginId: null,
+										signalSchemaSlug: "integration.disabled",
+									},
+								}),
 							}),
-						});
+						);
 						expect(planned.runs).toHaveLength(1);
 						expect(planned.runs[0]).toMatchObject({
 							pluginId: null,
@@ -1427,19 +1490,22 @@ describe("LifecyclePlanner PostgreSQL", () => {
 					const session = yield* DatabaseSession;
 					const installed = yield* installRevisionPackage(hookPackage());
 					const firstTrigger = asDescendant(yield* entityTrigger(installed.pluginId, "first"));
-					const first = yield* planner.plan({
-						trigger: firstTrigger,
-						transaction: new WriteTransaction(),
-					});
+					const first = yield* nested(
+						planner.plan({ trigger: firstTrigger, transaction: new WriteTransaction() }),
+					);
 					expect(first.runs).toHaveLength(1);
 					expect(
-						yield* planner.plan({ trigger: firstTrigger, transaction: new WriteTransaction() }),
+						yield* nested(
+							planner.plan({ trigger: firstTrigger, transaction: new WriteTransaction() }),
+						),
 					).toEqual({ ...first, wasCreated: false });
 					const deep = yield* entityTrigger(installed.pluginId, "deep");
-					const deepPlan = yield* planner.plan({
-						transaction: new WriteTransaction(),
-						trigger: { ...deep, causation: { ...deep.causation, depth: 3 } },
-					});
+					const deepPlan = yield* nested(
+						planner.plan({
+							transaction: new WriteTransaction(),
+							trigger: { ...deep, causation: { ...deep.causation, depth: 3 } },
+						}),
+					);
 					expect(deepPlan).toMatchObject({
 						runs: [],
 						trigger: { blockedReason: { code: "automation-limit-reached" } },
@@ -1453,10 +1519,12 @@ describe("LifecyclePlanner PostgreSQL", () => {
 										.set({ name: "must roll back" })
 										.where(eq(tables.user.id, owner)),
 								);
-								yield* planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: yield* entityTrigger(installed.pluginId, "rollback"),
-								});
+								yield* nested(
+									planner.plan({
+										transaction: new WriteTransaction(),
+										trigger: yield* entityTrigger(installed.pluginId, "rollback"),
+									}),
+								);
 								return yield* new DbError({ message: "rollback" });
 							}),
 						)
@@ -1488,32 +1556,40 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								scopeUserId: null,
 							}));
 						expect(
-							(yield* planner.plan({
-								transaction: new WriteTransaction(),
-								trigger: yield* entityTrigger(installed.pluginId, "user-a"),
-							})).runs,
+							(yield* nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: yield* entityTrigger(installed.pluginId, "user-a"),
+								}),
+							)).runs,
 						).toHaveLength(1);
 						expect(
-							(yield* planner.plan({
-								transaction: new WriteTransaction(),
-								trigger: yield* globalTrigger("global-a"),
-							})).runs,
+							(yield* nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: yield* globalTrigger("global-a"),
+								}),
+							)).runs,
 						).toEqual([]);
 						yield* installRevisionPackage(afterHookPackage("v2", { executionScope: "global" }));
 						expect(
 							(yield* nested(
-								planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: yield* entityTrigger(installed.pluginId, "user-b"),
-								}),
+								nested(
+									planner.plan({
+										transaction: new WriteTransaction(),
+										trigger: yield* entityTrigger(installed.pluginId, "user-b"),
+									}),
+								),
 							)).runs,
 						).toEqual([]);
 						expect(
 							(yield* nested(
-								planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: yield* globalTrigger("global-b"),
-								}),
+								nested(
+									planner.plan({
+										transaction: new WriteTransaction(),
+										trigger: yield* globalTrigger("global-b"),
+									}),
+								),
 							)).runs,
 						).toHaveLength(1);
 					}),
@@ -1536,53 +1612,65 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							entityChange(installed.pluginId, "entity-2"),
 						];
 						expect(
-							(yield* planner.plan({
-								transaction: new WriteTransaction(),
-								trigger: yield* entityTrigger(installed.pluginId, "item"),
-							})).runs,
+							(yield* nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: yield* entityTrigger(installed.pluginId, "item"),
+								}),
+							)).runs,
 						).toHaveLength(1);
 						expect(
-							(yield* planner.plan({
-								transaction: new WriteTransaction(),
-								trigger: yield* entityBatchTrigger("batch", items),
-							})).runs,
+							(yield* nested(
+								planner.plan({
+									transaction: new WriteTransaction(),
+									trigger: yield* entityBatchTrigger("batch", items),
+								}),
+							)).runs,
 						).toEqual([]);
 						yield* installRevisionPackage(afterHookPackage("v2", { frequency: "batch" }));
 						expect(
 							(yield* nested(
-								planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: yield* entityTrigger(installed.pluginId, "item-2"),
-								}),
+								nested(
+									planner.plan({
+										transaction: new WriteTransaction(),
+										trigger: yield* entityTrigger(installed.pluginId, "item-2"),
+									}),
+								),
 							)).runs,
 						).toEqual([]);
 						expect(
 							(yield* nested(
-								planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: yield* entityBatchTrigger("batch-2", items),
-								}),
+								nested(
+									planner.plan({
+										transaction: new WriteTransaction(),
+										trigger: yield* entityBatchTrigger("batch-2", items),
+									}),
+								),
 							)).runs,
 						).toHaveLength(1);
 						expect(
 							(yield* nested(
-								planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: yield* entityBatchTrigger("batch-partial", [
-										entityChange(installed.pluginId, "other", "absent-entity"),
-										entityChange(installed.pluginId, "entity-3"),
-									]),
-								}),
+								nested(
+									planner.plan({
+										transaction: new WriteTransaction(),
+										trigger: yield* entityBatchTrigger("batch-partial", [
+											entityChange(installed.pluginId, "other", "absent-entity"),
+											entityChange(installed.pluginId, "entity-3"),
+										]),
+									}),
+								),
 							)).runs,
 						).toHaveLength(1);
 						expect(
 							(yield* nested(
-								planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: yield* entityBatchTrigger("batch-none", [
-										entityChange(installed.pluginId, "other", "absent-entity"),
-									]),
-								}),
+								nested(
+									planner.plan({
+										transaction: new WriteTransaction(),
+										trigger: yield* entityBatchTrigger("batch-none", [
+											entityChange(installed.pluginId, "other", "absent-entity"),
+										]),
+									}),
+								),
 							)).runs,
 						).toEqual([]);
 					}),
@@ -1613,7 +1701,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								causation: triggerFixture("unused").causation,
 							},
 						};
-						const chunked = yield* nested(
+						yield* nested(
 							Effect.gen(function* () {
 								const transaction = new WriteTransaction();
 								const decision = yield* planner.prepareBatch(transaction, {
@@ -1630,10 +1718,9 @@ describe("LifecyclePlanner PostgreSQL", () => {
 										),
 									});
 								}
-								return yield* planner.planBatch(transaction, input);
+								return yield* nested(planner.planBatch(transaction, input));
 							}),
 						);
-						expect(chunked).toHaveLength(2);
 						const triggers = yield* session.run((db) =>
 							db
 								.select({
@@ -1649,7 +1736,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								)
 								.sort((left, right) => left - right),
 						).toEqual([1, 2]);
-						expect(chunked.flatMap(({ runs }) => runs)).toHaveLength(2);
+						expect(yield* plannedRunHookSlugs).toHaveLength(2);
 					}),
 				testTimeout,
 			);
@@ -1682,7 +1769,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							afterHookPackage("v1", { batchMaxItems: 50, frequency: "batch" }),
 							owner,
 						);
-						const dispatch = yield* nested(
+						yield* nested(
 							Effect.gen(function* () {
 								const transaction = new WriteTransaction();
 								const decision = yield* planner.prepareBatch(transaction, {
@@ -1699,7 +1786,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 										),
 									});
 								}
-								return yield* planner.planBatch(transaction, input);
+								return yield* nested(planner.planBatch(transaction, input));
 							}),
 						);
 						const triggers = yield* session.run((db) =>
@@ -1723,8 +1810,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						expect(committedIds).toHaveLength(200);
 						expect(new Set(committedIds).size).toBe(200);
 						expect([...committedIds].sort()).toEqual<unknown>(ids);
-						expect(dispatch).toHaveLength(4);
-						expect(dispatch.flatMap(({ runs }) => runs)).toHaveLength(4);
+						expect(yield* plannedRunHookSlugs).toHaveLength(4);
 					}),
 				testTimeout,
 			);
@@ -1771,7 +1857,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							},
 						};
 						const ids = Array.from({ length: 11 }, (_, index) => `mixed-${index}`);
-						const dispatch = yield* nested(
+						yield* nested(
 							Effect.gen(function* () {
 								const transaction = new WriteTransaction();
 								const decision = yield* planner.prepareBatch(transaction, {
@@ -1787,7 +1873,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 										),
 									});
 								}
-								return yield* planner.planBatch(transaction, input);
+								return yield* nested(planner.planBatch(transaction, input));
 							}),
 						);
 						const triggers = yield* session.run((db) =>
@@ -1802,7 +1888,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								)
 								.sort((left, right) => left - right),
 						).toEqual([3, 4, 4]);
-						expect(dispatch.flatMap(({ runs }) => runs)).toHaveLength(6);
+						expect(yield* plannedRunHookSlugs).toHaveLength(6);
 					}),
 				testTimeout,
 			);
@@ -1873,7 +1959,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							},
 						};
 						const ids = Array.from({ length: 60 }, (_, index) => `fixture-${index}`);
-						const dispatch = yield* nested(
+						yield* nested(
 							Effect.gen(function* () {
 								const transaction = new WriteTransaction();
 								const decision = yield* planner.prepareBatch(transaction, {
@@ -1889,7 +1975,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 										),
 									});
 								}
-								return yield* planner.planBatch(transaction, input);
+								return yield* nested(planner.planBatch(transaction, input));
 							}),
 						);
 						const triggers = yield* session.run((db) =>
@@ -1902,9 +1988,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						);
 						expect(batches).toHaveLength(1);
 						expect(batches[0]?.items).toHaveLength(60);
-						expect(
-							dispatch.flatMap(({ runs }) => runs).map(({ hookSlug }) => hookSlug),
-						).toEqual<unknown>(["fixture.fixture-batch"]);
+						expect(yield* plannedRunHookSlugs).toEqual<unknown>(["fixture.fixture-batch"]);
 					}),
 				testTimeout,
 			);
@@ -1967,15 +2051,63 @@ const recordedScriptChanges = Layer.effectContext(
 	}),
 );
 
+class ScriptedSandbox extends Context.Service<
+	ScriptedSandbox,
+	{
+		readonly executions: Effect.Effect<ReadonlyArray<string>>;
+		readonly next: (result: SandboxExecutionResult) => Effect.Effect<void>;
+	}
+>()("@ryot-app/kernel-backend/modules/automations/planner.test/ScriptedSandbox") {}
+
+const scriptedSandbox = Layer.effectContext(
+	Effect.gen(function* () {
+		const results = yield* Ref.make<ReadonlyArray<SandboxExecutionResult>>([]);
+		const executions = yield* Ref.make<ReadonlyArray<string>>([]);
+		const calls = scriptCallsLayer((call) =>
+			Effect.gen(function* () {
+				yield* Ref.update(executions, (all) => [...all, call.executionId]);
+				const [result, ...rest] = yield* Ref.get(results);
+				yield* Ref.set(results, rest);
+				return result ?? scriptCallResult({});
+			}),
+		);
+		return Context.add(yield* Layer.build(calls), ScriptedSandbox, {
+			executions: Ref.get(executions),
+			next: (result) => Ref.update(results, (all) => [...all, result]),
+		});
+	}),
+);
+
+const timedOut = sandboxExecutionFailure(
+	new SandboxRunError({ kind: "timeout", message: "Sandbox timed out" }),
+);
+
+const planAfterHook = Effect.fn(function* (id: string) {
+	const installed = yield* installRevisionPackage(preparationPackage("v1"));
+	const planned = yield* nested(
+		(yield* LifecyclePlanner).plan({
+			transaction: new WriteTransaction(),
+			trigger: yield* entityTrigger(installed.pluginId, id),
+		}),
+	);
+	const run = planned.runs.find(({ hookSlug }) => hookSlug === "fixture.changed");
+	assert(run);
+	return { run, installed };
+});
+
+const payloadFor = (runId: AutomationRunId) => ({
+	runId,
+	externalIdempotency: DEFAULT_AUTOMATION_RETRY_POLICY.externalIdempotency,
+});
+
 describe("automation preparation", () => {
 	layer(
 		Layer.mergeAll(
 			plannerLayer(),
+			ScriptRunRepository.layer,
 			AutomationRunOperationsServiceLive.pipe(
 				Layer.provideMerge(recordedScriptChanges),
-				Layer.provide(
-					Layer.mergeAll(Layer.mock(ScriptExecutionService)({}), unavailableScriptCallsLayer),
-				),
+				Layer.provideMerge(scriptedSandbox),
 			),
 		).pipe(Layer.provideMerge(revisionDatabaseLayer)),
 	)("planner harness", (test) => {
@@ -1986,16 +2118,16 @@ describe("automation preparation", () => {
 					const planner = yield* LifecyclePlanner;
 					const operations = yield* AutomationRunOperations;
 					const installed = yield* installRevisionPackage(preparationPackage("v1"));
-					const planned = yield* planner.plan({
-						transaction: new WriteTransaction(),
-						trigger: yield* entityTrigger(installed.pluginId, "committed-changes"),
-					});
+					const planned = yield* nested(
+						planner.plan({
+							transaction: new WriteTransaction(),
+							trigger: yield* entityTrigger(installed.pluginId, "committed-changes"),
+						}),
+					);
 					const run = planned.runs.find(({ hookSlug }) => hookSlug === "fixture.changed");
 					assert(run);
-					const payload = { runId: run.id, attemptNumber: 1 };
-					const { attempt } = yield* operations.claim(payload);
-					expect(attempt?.status).toBe("running");
-					const prepared = yield* operations.prepare(payload);
+					expect(yield* operations.claim(run.id)).toBe("running");
+					const prepared = yield* operations.prepare(run.id);
 					expect(prepared.principal.subject).toMatchObject({
 						runId: run.id,
 						stage: "after",
@@ -2004,25 +2136,21 @@ describe("automation preparation", () => {
 					const changes = {
 						signals: [{ properties: {}, discriminator: "done", schemaSlug: "fixture.signal" }],
 					};
-					const outcome = {
-						...payload,
-						logs: [],
-						error: null,
-						timing: null,
-						failureKind: null,
-						returnedValue: { changes },
+					const settlement = {
+						runId: run.id,
 						status: "succeeded" as const,
+						outcome: { logs: [], error: null, timing: null, output: null, failureKind: null },
 					};
-					const first = yield* operations.finalize(outcome, { changes, prepared });
-					const replayed = yield* operations.finalize(outcome, { changes, prepared });
-					expect(first.status).toBe("succeeded");
-					expect(replayed).toEqual(first);
+					yield* operations.finalize(settlement, { changes, prepared });
+					yield* operations.finalize(settlement, { changes, prepared });
+					const settled = yield* (yield* ScriptRunRepository).findById(run.id);
+					expect(settled?.status).toBe("succeeded");
 					const commits = yield* (yield* RecordedScriptChanges).commits;
 					expect(commits).toHaveLength(1);
 					expect(commits[0]).toMatchObject({
 						changes,
 						principal: prepared.principal,
-						executionId: automationAttemptIdentity(run.id, 1).executionId,
+						executionId: automationRunExecutionId(run.id),
 					});
 				}),
 			testTimeout,
@@ -2034,62 +2162,173 @@ describe("automation preparation", () => {
 					const planner = yield* LifecyclePlanner;
 					const operations = yield* AutomationRunOperations;
 					const installed = yield* installRevisionPackage(preparationPackage("v1"));
-					const planned = yield* planner.plan({
-						transaction: new WriteTransaction(),
-						trigger: yield* entityTrigger(installed.pluginId, "pinned-preparation"),
-					});
+					const planned = yield* nested(
+						planner.plan({
+							transaction: new WriteTransaction(),
+							trigger: yield* entityTrigger(installed.pluginId, "pinned-preparation"),
+						}),
+					);
 					const run = planned.runs.find(({ hookSlug }) => hookSlug === "fixture.changed");
 					assert(run);
 					yield* installRevisionPackage(preparationPackage("v2"));
-					const prepared = yield* operations.prepare({ runId: run.id, attemptNumber: 1 });
+					const prepared = yield* operations.prepare(run.id);
 					assert("automation" in prepared.input);
 					expect(prepared.input.automation.hookMetadata).toEqual({ version: "v1" });
 					expect(prepared.subject).toMatchObject({ pluginRevisionId: installed.revisionId });
 				}),
 			testTimeout,
 		);
-	});
-});
-
-describe("after hook dispatch", () => {
-	layer(
-		Layer.mergeAll(
-			plannerLayer(),
-			LifecycleExecutionLive.pipe(
-				Layer.provide(AutomationExecutionOperationsLive),
-				Layer.provide(AutomationRunRepository.layer),
-				Layer.provideMerge(recordingRunJobQueueLayer),
-			),
-		).pipe(Layer.provideMerge(revisionDatabaseLayer)),
-	)("planner harness", (test) => {
 		test.effect(
-			"queues each after hook of a committed write as an automation run job",
+			"runs an after hook's job once: a settled run's job does nothing again",
 			() =>
 				Effect.gen(function* () {
-					const installed = yield* installRevisionPackage(hookPackage());
-					const planned = yield* nested(
-						(yield* LifecyclePlanner).plan({
-							transaction: new WriteTransaction(),
-							trigger: yield* entityTrigger(installed.pluginId, "committed-write"),
-						}),
+					const sandbox = yield* ScriptedSandbox;
+					const { run } = yield* planAfterHook("job-success");
+					const changes = {
+						signals: [{ properties: {}, discriminator: "done", schemaSlug: "fixture.signal" }],
+					};
+					yield* sandbox.next(scriptCallResult({ changes }));
+					const job = { id: run.id, attempt: 1, final: false };
+					yield* runScriptRunJob(payloadFor(run.id), job);
+					yield* runScriptRunJob(payloadFor(run.id), { ...job, attempt: 2 });
+					expect(yield* sandbox.executions).toEqual([
+						`${automationRunExecutionId(run.id)}-attempt-1`,
+					]);
+					expect(yield* (yield* ScriptRunRepository).findById(run.id)).toMatchObject({
+						error: null,
+						failureKind: null,
+						status: "succeeded",
+						output: { changes },
+					});
+					const commits = (yield* (yield* RecordedScriptChanges).commits).filter(
+						({ executionId }) => executionId === automationRunExecutionId(run.id),
 					);
-					const [run] = planned.runs;
-					assert(planned.trigger && run && planned.runs.length === 1);
-					expect(yield* yield* RunJobSubmissions).toEqual([]);
-					yield* (yield* LifecycleExecution).dispatch([
-						toLifecycleDispatchPlan({ ...planned, trigger: planned.trigger }),
-					]);
-					expect(yield* yield* RunJobSubmissions).toEqual<unknown>([
-						{
-							kind: "automation-run",
-							payload: { runId: run.id, attemptNumber: 1 },
-							key: automationAttemptIdentity(run.id, 1).executionId,
-						},
-					]);
+					expect(commits).toHaveLength(1);
+				}),
+			testTimeout,
+		);
+		test.effect(
+			"queues a retryable failure again and fails the job until its final attempt settles the run",
+			() =>
+				Effect.gen(function* () {
+					const sandbox = yield* ScriptedSandbox;
+					const runs = yield* ScriptRunRepository;
+					const { run } = yield* planAfterHook("job-retry");
+					yield* sandbox.next(timedOut);
+					const retried = yield* Effect.exit(
+						runScriptRunJob(payloadFor(run.id), { id: run.id, attempt: 1, final: false }),
+					);
+					assertExitFails(retried, new ScriptRunRetry({ message: "Sandbox timed out" }));
+					expect(yield* runs.findById(run.id)).toMatchObject({
+						finishedAt: null,
+						status: "queued",
+						failureKind: "sandbox-timeout",
+						error: { code: "sandbox-timeout", message: "Sandbox timed out" },
+					});
+					yield* sandbox.next(timedOut);
+					yield* runScriptRunJob(payloadFor(run.id), { id: run.id, attempt: 2, final: true });
+					const settled = yield* runs.findById(run.id);
+					expect(settled).toMatchObject({ status: "failed", failureKind: "sandbox-timeout" });
+					expect(settled?.finishedAt).not.toBeNull();
+				}),
+			testTimeout,
+		);
+		test.effect(
+			"settles a failure that is not retryable on its first attempt",
+			() =>
+				Effect.gen(function* () {
+					const sandbox = yield* ScriptedSandbox;
+					const { run } = yield* planAfterHook("job-invalid-output");
+					yield* sandbox.next(scriptCallResult(1));
+					yield* runScriptRunJob(payloadFor(run.id), { id: run.id, attempt: 1, final: false });
+					expect(yield* (yield* ScriptRunRepository).findById(run.id)).toMatchObject({
+						status: "failed",
+						failureKind: "invalid-output",
+					});
+				}),
+			testTimeout,
+		);
+		test.effect(
+			"skips the run of a disabled user without running its script",
+			() =>
+				Effect.gen(function* () {
+					const sandbox = yield* ScriptedSandbox;
+					const { run } = yield* planAfterHook("job-disabled");
+					assert(run.executionUserId);
+					const before = yield* sandbox.executions;
+					yield* (yield* DatabaseSession).run((db) =>
+						db
+							.update(tables.user)
+							.set({ disabledAt: new Date() })
+							.where(eq(tables.user.id, run.executionUserId ?? "")),
+					);
+					yield* runScriptRunJob(payloadFor(run.id), { id: run.id, attempt: 1, final: false });
+					expect(yield* sandbox.executions).toEqual(before);
+					expect(yield* (yield* ScriptRunRepository).findById(run.id)).toMatchObject({
+						status: "skipped",
+						skipReason: { code: "user-disabled" },
+					});
 				}),
 			testTimeout,
 		);
 	});
+});
+
+describe("after hook queueing", () => {
+	layer(plannerLayer().pipe(Layer.provideMerge(revisionDatabaseLayer)))(
+		"planner harness",
+		(test) => {
+			test.effect(
+				"queues each after hook of a write as a script run job in the write's transaction",
+				() =>
+					Effect.gen(function* () {
+						const installed = yield* installRevisionPackage(hookPackage());
+						const planned = yield* nested(
+							nested(
+								(yield* LifecyclePlanner).plan({
+									transaction: new WriteTransaction(),
+									trigger: yield* entityTrigger(installed.pluginId, "committed-write"),
+								}),
+							),
+						);
+						const [run] = planned.runs;
+						assert(run && planned.runs.length === 1);
+						const jobs = yield* (yield* DatabaseSession).run((db) =>
+							db
+								.select({
+									id: tables.job.id,
+									key: tables.job.key,
+									kind: tables.job.kind,
+									payload: tables.job.payload,
+									priority: tables.job.priority,
+									backoffMs: tables.job.backoffMs,
+									retryUntil: tables.job.retryUntil,
+									maxAttempts: tables.job.maxAttempts,
+									maxBackoffMs: tables.job.maxBackoffMs,
+								})
+								.from(tables.job),
+						);
+						expect(jobs).toEqual([
+							{
+								id: run.id,
+								key: run.id,
+								priority: 1,
+								kind: "script-run",
+								maxAttempts: DEFAULT_AUTOMATION_RETRY_POLICY.maxAttempts,
+								maxBackoffMs: DEFAULT_AUTOMATION_RETRY_POLICY.maxDelayMs,
+								backoffMs: DEFAULT_AUTOMATION_RETRY_POLICY.initialDelayMs,
+								retryUntil: DateTime.toDate(DateTime.makeUnsafe(run.artifactsExpireAt)),
+								payload: {
+									runId: run.id,
+									externalIdempotency: DEFAULT_AUTOMATION_RETRY_POLICY.externalIdempotency,
+								},
+							},
+						]);
+					}),
+				testTimeout,
+			);
+		},
+	);
 });
 
 class RecordedPolicyCalls extends Context.Service<
@@ -2175,7 +2414,7 @@ describe("LifecyclePolicies PostgreSQL", () => {
 						expect(yield* session.run((db) => db.select().from(tables.automationTrigger))).toEqual(
 							[],
 						);
-						expect(yield* session.run((db) => db.select().from(tables.automationRun))).toEqual([]);
+						expect(yield* session.run((db) => db.select().from(tables.scriptRun))).toEqual([]);
 					}),
 				testTimeout,
 			);

@@ -1,6 +1,6 @@
-import type { TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
 import type { Text } from "@ryot-app/plugin-client-sdk/react";
 import { useFormatters, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-app/plugin-kit/schema";
 import { Button } from "@ryot-app/plugin-ui-sdk";
 import { Sparkline } from "@ryot-app/plugin-ui-sdk/charts";
 

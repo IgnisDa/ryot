@@ -27,6 +27,7 @@ import { PluginInstallationRepository } from "#modules/plugins/installations/rep
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { reminderTestInput } from "#modules/reminders/reminders.test-support";
+import { RemindersRepository } from "#modules/reminders/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -35,9 +36,8 @@ import { makeAppConfigLayer } from "#testing/effect";
 import { createArchiveStream, validateArchiveStream } from "./archive/archive";
 import { collectExportFixtureRecords, collectFixtureRecords } from "./archive/archive.test-support";
 import { BackupExportSnapshot } from "./export/snapshot";
-import { BackupRestorePersistence } from "./restore/persistence";
+import { BackupRestoreWriterLive } from "./layer";
 import { restoreFixtureRecords } from "./restore/staging.test-support";
-import { BackupRestoreWriter } from "./restore/writer";
 import { BackupStaging } from "./staging";
 
 const dependencies = Layer.mergeAll(
@@ -54,8 +54,8 @@ const dependencies = Layer.mergeAll(
 ).pipe(Layer.provide(makeAppConfigLayer()));
 const services = Layer.mergeAll(
 	BackupExportSnapshot.layer,
-	BackupRestoreWriter.layer,
-	BackupRestorePersistence.layer,
+	BackupRestoreWriterLive,
+	RemindersRepository.layer,
 ).pipe(
 	Layer.provideMerge(dependencies),
 	Layer.provideMerge(revisionDatabaseLayer),
@@ -72,7 +72,7 @@ layer(services)((test) => {
 			Effect.gen(function* () {
 				const { user, body } = yield* reminderTestInput();
 				const session = yield* DatabaseSession;
-				const persistence = yield* BackupRestorePersistence;
+				const reminders = yield* RemindersRepository;
 				const parentEntityId = EntityId.make(`${user.id}-parent`);
 				const globalParentEntityId = EntityId.make(`${user.id}-global-parent`);
 				const now = DateTime.toDate(DateTime.makeUnsafe(body.submittedAt));
@@ -105,36 +105,33 @@ layer(services)((test) => {
 							"settled",
 							"cancelled",
 						] as const) {
-							yield* persistence.restoreReminder({
-								state,
-								createdAt: now,
-								updatedAt: now,
-								userId: user.id,
-								id: `source-${state}`,
-								entityId: body.entityId,
-								entityTitle: "Original title",
-								message: `Exact message\n${state}`,
-								outcome: state === "settled" ? "partial" : null,
-								dueAt: state === "needs-scheduling" ? null : due,
-								reason: state === "cancelled" ? "cancelled" : null,
-								timezone: state === "needs-scheduling" ? null : "Asia/Kolkata",
-								replacementId: state === "cancelled" ? "source-scheduled" : null,
-								settledAt: state === "settled" || state === "cancelled" ? due : null,
-								reconcileAt: state === "scheduled" || state === "processing" ? due : null,
-								parentEntityId: state === "settled" ? globalParentEntityId : parentEntityId,
-								originalSchedule:
-									state === "needs-scheduling"
-										? { dueAt: null, timezone: null, date: "2025-01-19", mayHaveSent: false }
-										: null,
-								...(state === "processing"
-									? {
-											triggerId,
-											processingAt: due,
-											formatterRunId: "source-run",
-											dispatch: { runs: [], triggerId, blockedReason: null },
-										}
-									: {}),
-							});
+							yield* reminders.insertMany([
+								{
+									state,
+									createdAt: now,
+									updatedAt: now,
+									userId: user.id,
+									id: `source-${state}`,
+									entityId: body.entityId,
+									entityTitle: "Original title",
+									message: `Exact message\n${state}`,
+									outcome: state === "settled" ? "partial" : null,
+									dueAt: state === "needs-scheduling" ? null : due,
+									reason: state === "cancelled" ? "cancelled" : null,
+									timezone: state === "needs-scheduling" ? null : "Asia/Kolkata",
+									replacementId: state === "cancelled" ? "source-scheduled" : null,
+									settledAt: state === "settled" || state === "cancelled" ? due : null,
+									reconcileAt: state === "scheduled" || state === "processing" ? due : null,
+									parentEntityId: state === "settled" ? globalParentEntityId : parentEntityId,
+									originalSchedule:
+										state === "needs-scheduling"
+											? { dueAt: null, timezone: null, date: "2025-01-19", mayHaveSent: false }
+											: null,
+									...(state === "processing"
+										? { triggerId, processingAt: due, formatterRunId: "source-run" }
+										: {}),
+								},
+							]);
 						}
 					}),
 				);
@@ -223,7 +220,6 @@ layer(services)((test) => {
 				for (const row of restored) {
 					expect(row.entityId).toBe(target.id);
 					expect(row.id.startsWith("source-")).toBe(false);
-					expect(row.dispatch).toBeNull();
 					expect(row.formatterRunId).toBeNull();
 					expect(row.triggerId).toBeNull();
 					expect(row.reconcileAt).toBeNull();
@@ -278,7 +274,7 @@ layer(services)((test) => {
 				expect(cancelled.replacementId).toBe(replacement.id);
 				expect(replacement.id).not.toBe("source-scheduled");
 				expect(yield* session.run((db) => db.select().from(tables.notification))).toEqual([]);
-				expect(yield* session.run((db) => db.select().from(tables.automationRun))).toEqual([]);
+				expect(yield* session.run((db) => db.select().from(tables.scriptRun))).toEqual([]);
 			}),
 		testTimeout,
 	);

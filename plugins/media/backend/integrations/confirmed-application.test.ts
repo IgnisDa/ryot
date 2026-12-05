@@ -1,8 +1,8 @@
 import { afterEach, expect } from "bun:test";
 
-import { DateTime, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { genericImportChunkSchema } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -16,10 +16,14 @@ import {
 } from "../../tests/backend/automations/automation-test-utils";
 import { mediaFilesystem, resetMediaFilesystem } from "../imports/ingestion.test-support";
 import reader from "../imports/read-batch.sandbox";
-import writer, { manifest as writerManifest } from "../imports/write-chunks.sandbox";
+import writer from "../imports/write-chunks.sandbox";
 import type { MediaIntegrationConfirmation } from "./schemas";
-import spotify, { manifest as spotifyManifest } from "./yanks/spotify.sandbox";
-import { manifest as youtubeManifest, runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+import spotify from "./yanks/spotify.sandbox";
+import youtubeDefinition, { runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+
+const writerManifest = writer.manifest;
+const spotifyManifest = spotify.manifest;
+const youtubeManifest = youtubeDefinition.manifest;
 
 afterEach(resetMediaFilesystem);
 const confirmation = (

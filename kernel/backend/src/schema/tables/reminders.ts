@@ -7,8 +7,6 @@ import type {
 import { sql } from "drizzle-orm";
 import { check, index, integer, jsonb, snakeCase, text, uniqueIndex } from "drizzle-orm/pg-core";
 
-import type { LifecycleDispatchPlan } from "#modules/automations/lifecycle/planning";
-
 import { user } from "./auth";
 import { entity } from "./entities";
 import { timestamptz } from "./timestamps";
@@ -34,7 +32,6 @@ export const reminder = snakeCase.table(
 		state: text().$type<ReminderState>().notNull(),
 		createdAt: timestamptz().notNull().defaultNow(),
 		updatedAt: timestamptz().notNull().defaultNow(),
-		dispatch: jsonb().$type<LifecycleDispatchPlan>(),
 		originalSchedule: jsonb().$type<ReminderScheduleEvidence>(),
 		entityId: text().references(() => entity.id, { onDelete: "set null" }),
 		parentEntityId: text().references(() => entity.id, { onDelete: "set null" }),
@@ -64,7 +61,7 @@ export const reminder = snakeCase.table(
 		),
 		check(
 			"reminder_processing_check",
-			sql`${table.state} <> 'processing' or (${table.processingAt} is not null and ${table.formatterRunId} is not null and ${table.triggerId} is not null and ${table.dispatch} is not null and ${table.reconcileAt} is not null)`,
+			sql`${table.state} <> 'processing' or (${table.processingAt} is not null and ${table.formatterRunId} is not null and ${table.triggerId} is not null and ${table.reconcileAt} is not null)`,
 		),
 		check(
 			"reminder_outcome_check",

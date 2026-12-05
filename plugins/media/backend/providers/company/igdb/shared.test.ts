@@ -1,10 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { details, manifest, search } from "./shared";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type IgdbCompanyHost = Pick<
 	ScriptHost,
@@ -15,7 +20,7 @@ const httpSuccess = (body: unknown, headers: Record<string, string> = {}) =>
 	Effect.succeed({ headers, status: 200, body: JSON.stringify(body) });
 
 const makeHost = (overrides: Partial<IgdbCompanyHost>) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		setCachedValue: () => Effect.succeed(null),
 		httpCall: () => Effect.fail({ message: "no route" }),
 		getCachedValue: () => Effect.succeed({ clientId: "client-id", accessToken: "Bearer cached" }),
@@ -46,7 +51,7 @@ describe("company.igdb sandbox script", () => {
 		});
 
 		return runSandboxTestScript(
-			search,
+			providerTestOperation("search", provider.operations.search),
 			{ page: 1, pageSize: 20, query: "studio" },
 			host,
 			execution,
@@ -91,7 +96,12 @@ describe("company.igdb sandbox script", () => {
 			},
 		});
 
-		return runSandboxTestScript(details, { externalId: "7" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", details),
+			{ externalId: "7" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Studio");
 				expect(result.relatedEntityGroups).toEqual([

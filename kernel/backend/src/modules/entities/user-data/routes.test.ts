@@ -16,7 +16,8 @@ import { HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
 import { HttpApiMiddleware, HttpApiTest } from "effect/http-api";
 
 import { makeAuthMiddleware } from "#modules/accounts/auth/service";
-import type { Changes } from "#modules/changes/changes";
+import { fakeCommit } from "#modules/changes/change-sets.test-support";
+import type { Changes, ChangesWriter } from "#modules/changes/changes";
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
@@ -28,7 +29,7 @@ const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
 const rejection = { namespace: "kernel", key: "policy.locked" };
 const client = HttpApiTest.groups(AppContract, ["entityUserData"]);
-type RecordedCommand = { changes: Changes; command: DomainLifecycleCommand };
+type RecordedCommand = { changes: Changes; writer: ChangesWriter; command: DomainLifecycleCommand };
 
 class RouteCaller extends Context.Service<
 	RouteCaller,
@@ -70,7 +71,7 @@ const routesLayer = Layer.unwrap(
 		});
 		const commands = yield* Ref.make<ReadonlyArray<RecordedCommand>>([]);
 		const serviceLayer = Layer.mock(ChangeSets)({
-			commit: (changes, command) => {
+			commit: fakeCommit(({ changes, command, options }) => {
 				const clearedId = changes.entities?.clears?.[0]?.entityId;
 				if (clearedId === "edited") {
 					return Effect.fail(
@@ -95,7 +96,10 @@ const routesLayer = Layer.unwrap(
 						new RelationshipBadRequest({ reason: { code: "concurrent-relationship-change" } }),
 					);
 				}
-				return Ref.update(commands, (all) => [...all, { changes, command }]).pipe(
+				return Ref.update(commands, (all) => [
+					...all,
+					{ changes, command, writer: options.writer },
+				]).pipe(
 					Effect.as({
 						deleted: [],
 						signals: [],
@@ -116,7 +120,7 @@ const routesLayer = Layer.unwrap(
 						})),
 					}),
 				);
-			},
+			}),
 		});
 		const auth = makeAuthMiddleware(
 			{
@@ -184,26 +188,32 @@ layer(routesLayer)((test) => {
 				);
 				expect(failure).toBeInstanceOf(DemoOperationProtected);
 				const commands = yield* caller.recordedCommands;
-				expect(commands.map(({ changes }) => changes)).toEqual([
+				expect(commands.map(({ writer, changes }) => ({ writer, changes }))).toEqual([
 					{
-						userId: owner,
-						entities: { clears: [{ entitySchema: null, entityId: EntityId.make("entity") }] },
-					},
-					{
-						userId: owner,
-						entities: {
-							merges: [
-								{
-									entitySchema: null,
-									mergeFrom: EntityId.make("source"),
-									mergeInto: EntityId.make("target"),
-								},
-							],
+						writer: { userId: owner, kind: "kernel" },
+						changes: {
+							entities: { clears: [{ entitySchemaSlug: null, entityId: EntityId.make("entity") }] },
 						},
 					},
 					{
-						userId: recipient,
-						entities: { clears: [{ entitySchema: null, entityId: EntityId.make("entity") }] },
+						writer: { userId: owner, kind: "kernel" },
+						changes: {
+							entities: {
+								merges: [
+									{
+										entitySchemaSlug: null,
+										mergeFrom: EntityId.make("source"),
+										mergeInto: EntityId.make("target"),
+									},
+								],
+							},
+						},
+					},
+					{
+						writer: { kind: "kernel", userId: recipient },
+						changes: {
+							entities: { clears: [{ entitySchemaSlug: null, entityId: EntityId.make("entity") }] },
+						},
 					},
 				]);
 				expect(commands.map(({ command }) => command.writeContext)).toEqual([null, null, null]);

@@ -6,7 +6,7 @@ Entity enrichment runs provider population and translation as durable work. Enti
 
 `populationStatus`, `relatedPopulationStatus`, and `translationStatus` each contain `{ availability, state }`. Availability is `missing`, `partial`, `complete`, or `none`; state is `idle`, `queued`, `running`, `retrying`, `succeeded`, `failed`, or `cancelled`.
 
-Availability describes persisted entity data and is shared for the entity. Related availability is `none` unless the entity's provider populates related data for its schema: the provider root, or a child schema its `related` script declares (see [child related groups](../providers/README.md#child-related-groups)). State comes from the latest applicable request for the requester; translation state also matches the requested language and canonical content generation. A missing or partial value does not imply active work. An idle state means there is no applicable active request. See [RyotQL derived fields](../../ryotql/README.md#derived-fields) for the catalog contract.
+Availability describes persisted entity data and is shared for the entity. Related availability is `none` unless the entity's provider populates related data for its schema: the provider root, or a child schema its `relatedInputs` declare (see [child related groups](../providers/README.md#child-related-groups)). State comes from the latest applicable request for the requester; translation state also matches the requested language and canonical content generation. A missing or partial value does not imply active work. An idle state means there is no applicable active request. See [RyotQL derived fields](../../ryotql/README.md#derived-fields) for the catalog contract.
 
 ## Provider population
 
@@ -16,7 +16,7 @@ A `base` population writes the root entity and child entities and publishes that
 
 ## Translation inputs and freshness
 
-Each `translate` script declares `translationInputs`: supported entity-schema slugs mapped to the canonical property keys the script needs. The declaration is pinned with the provider script revision. The kernel supplies only those selected canonical properties. Missing selected properties or an oversized translation input fails closed; the kernel does not fall back to passing all properties. A `related` script's `relatedInputs` selects child properties the same way.
+A provider with a `translate` operation declares `translationInputs`: supported entity-schema slugs mapped to the canonical property keys the operation needs. The declaration is pinned with the provider script revision. The kernel supplies only those selected canonical properties. Missing selected properties or an oversized translation input fails closed; the kernel does not fall back to passing all properties. A provider's `relatedInputs` select child properties the same way.
 
 Canonical `contentGeneration` increments only when entity `name` or canonical `properties` change. Translation work captures that generation, and the overlay stores it as `sourceContentGeneration`. Commit accepts an overlay only while its source generation still matches the entity, so stale translation work cannot replace an overlay for newer canonical content.
 
@@ -72,7 +72,18 @@ work when that inventory is needed. Translation and generic update times cannot 
 An alert producer must refresh or defer stale candidates and define its window/catch-up policy before
 shipping; display queries can continue to show cached data. This feature sends no alerts.
 
-The job settles its request and releases its retained actor/script registration. The frequent cron fails at most 100 active requests per pass whose job no longer exists, such as one deleted with its account. Superseded terminal requests are pruned after 168 hours.
+The job settles its request and releases its retained actor/script registration. The transaction
+that settles a request, its joined requests or a cancelled one completes each waiting workflow's
+deferred (the `completes` target stored at admission) and notifies other waiters; a request that joins
+settled work completes its waiter at admission. Joining locks the joined request, so its settlement
+sees every request that joined it. The frequent cron fails at most 100 active requests per pass whose job no longer exists, such as one deleted with its account. Superseded terminal requests are pruned after 168 hours.
+
+Requests are deleted by cascade with their account, their private plugin or their entity. Account
+deletion first cancels, in its transaction, the active requests it would delete (those the account
+scopes or requested, and those of its private plugins' providers) with the requests joined to them,
+so their waiters fail instead of waiting. An entity deletion, by a change set or by graph
+collection, cancels its entities' active requests the same way. An inactive private plugin is not deleted while any of its
+providers' requests is active.
 
 ## Coordinated rollout
 

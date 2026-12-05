@@ -1,16 +1,20 @@
 import { describe, expect, it } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { assert } from "@ryot-app/testing/assert";
 
-import relatedScript, { manifest as relatedManifest } from "./related.sandbox";
-import { details, manifest, related, search } from "./shared";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const makeHost = (route: (url: string) => unknown) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall: (_method, url) => {
 			const body = route(url);
 			return body === null ? Effect.fail({ message: "not found" }) : httpSuccess(body);
@@ -26,17 +30,10 @@ const relatedInput = {
 };
 
 describe("music-group.music-brainz sandbox script", () => {
-	it("declares the canonical related entrypoint", () => {
-		expect([relatedManifest.slug, relatedScript.operation]).toEqual([
-			"music-group.music-brainz.related",
-			"related",
-		]);
-	});
-
 	it("maps release-group search hits and drops entries missing an id", () =>
 		Effect.runPromise(
 			runSandboxTestScript(
-				search,
+				providerTestOperation("search", provider.operations.search),
 				{ page: 1, pageSize: 20, query: "album" },
 				makeHost(() => ({
 					count: 1,
@@ -67,7 +64,12 @@ describe("music-group.music-brainz sandbox script", () => {
 			};
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "g1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", details),
+				{ externalId: "g1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(paths).toEqual(["/ws/2/release-group/g1", "/release-group/g1"]);
 					expect(result.properties).toEqual({
@@ -148,7 +150,7 @@ describe("music-group.music-brainz sandbox script", () => {
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(
-				related,
+				providerTestOperation("related", provider.operations.related),
 				{ ...relatedInput, continuation: { offset: 0, best: null, total: null } },
 				host,
 				execution,
@@ -208,7 +210,7 @@ describe("music-group.music-brainz sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const first = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{ ...relatedInput, continuation: { offset: 0, best: null, total: null } },
 					host,
 					execution,
@@ -229,7 +231,7 @@ describe("music-group.music-brainz sandbox script", () => {
 					best: { id: "r0", official: true, date: -2208988800000 },
 				});
 				const second = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{ ...relatedInput, continuation: first.coverage.continuation },
 					host,
 					execution,
@@ -242,7 +244,7 @@ describe("music-group.music-brainz sandbox script", () => {
 					best: { id: "r0", official: true, date: -2208988800000 },
 				});
 				const last = yield* runSandboxTestScript(
-					related,
+					providerTestOperation("related", provider.operations.related),
 					{ ...relatedInput, continuation: second.coverage.continuation },
 					host,
 					execution,
@@ -267,7 +269,7 @@ describe("music-group.music-brainz sandbox script", () => {
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(
-				related,
+				providerTestOperation("related", provider.operations.related),
 				{ ...relatedInput, continuation: { offset: 0, best: null, total: null } },
 				host,
 				execution,
@@ -292,7 +294,7 @@ describe("music-group.music-brainz sandbox script", () => {
 		);
 		return Effect.runPromise(
 			runSandboxTestScript(
-				related,
+				providerTestOperation("related", provider.operations.related),
 				{ ...relatedInput, continuation: { offset: 0, best: null, total: null } },
 				host,
 				execution,
@@ -316,7 +318,7 @@ describe("music-group.music-brainz sandbox script", () => {
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(
-				related,
+				providerTestOperation("related", provider.operations.related),
 				{ ...relatedInput, continuation: { offset: 0, best: null, total: null } },
 				host,
 				execution,

@@ -6,7 +6,6 @@ export const ImportRunJobData = Schema.Struct({
 	userId: UserId,
 	runId: ImportRunId,
 	command: LifecycleCommand,
-	dataJson: Schema.optional(Schema.Boolean),
 });
 
 export type ImportRunJobData = typeof ImportRunJobData.Type;

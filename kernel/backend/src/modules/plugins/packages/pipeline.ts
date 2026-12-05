@@ -2,6 +2,7 @@ import type { BadRequest, DbError } from "@ryot-app/contract/errors";
 import type { UploadBadRequest } from "@ryot-app/contract/modules/assets/schemas";
 import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import { manifestTextIssues } from "@ryot-app/contract/modules/plugins/manifest-text-issues";
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import {
 	type PluginConflictError,
 	PluginRequestError,
@@ -9,6 +10,7 @@ import {
 import { formatCatalogDiagnostic } from "@ryot-app/i18n/catalog";
 import { SOURCE_LOCALE } from "@ryot-app/i18n/locale";
 import {
+	compiledScriptKey,
 	decodePluginCatalogs,
 	PLUGIN_ARCHIVE_LIMITS,
 	type PluginArchiveCompiledScript,
@@ -73,7 +75,9 @@ export const toPluginScriptDescriptor = (
 export const pluginContentHash = (
 	manifest: PluginManifest,
 	catalogs: Readonly<Record<string, unknown>>,
-	compiledScripts: ReadonlyArray<PluginArchiveCompiledScript> = [],
+	scripts: ReadonlyArray<
+		Pick<NormalizedPluginScript, "slug" | "entry" | "metadata" | "compiledCode" | "compiledFormat">
+	> = [],
 	compiledClient?: PluginClientArtifact,
 ) =>
 	digest(
@@ -85,13 +89,15 @@ export const pluginContentHash = (
 					digest(stableStringify(catalog)),
 				]),
 			),
-			compiledScripts: compiledScripts
+			scripts: scripts
 				.slice()
-				.sort((left, right) => compareCodeUnits(left.entry, right.entry))
-				.map(({ entry, format, javascript }) => ({
+				.sort((left, right) => compareCodeUnits(left.slug, right.slug))
+				.map(({ slug, entry, metadata, compiledCode, compiledFormat }) => ({
+					slug,
 					entry,
-					format,
-					javascriptHash: digest(javascript),
+					metadata,
+					format: compiledFormat,
+					javascriptHash: digest(compiledCode),
 				})),
 			compiledClient: compiledClient
 				? {
@@ -155,17 +161,27 @@ type CheckedPluginSource = {
 	readonly compiledScripts?: undefined | ReadonlyArray<PluginArchiveCompiledScript>;
 };
 
+const compiledModuleOperations = (script: PluginManifest["scripts"][number]) =>
+	script.kind === "provider" ? script.providerOperations : [undefined];
+
 const pairCompiledScripts = (
 	manifest: PluginManifest,
 	compiledScripts: ReadonlyArray<PluginArchiveCompiledScript>,
 ) => {
-	const compiledByEntry = new Map(compiledScripts.map((script) => [script.entry, script]));
-	const scripts = manifest.scripts.flatMap((declared) => {
-		const compiled = compiledByEntry.get(declared.entry);
-		return compiled === undefined ? [] : [{ declared, compiled }];
-	});
-	return { scripts, compiledByEntry };
+	const compiledByKey = new Map(
+		compiledScripts.map((script) => [compiledScriptKey(script.entry, script.operation), script]),
+	);
+	const scripts = manifest.scripts.flatMap((declared) =>
+		compiledModuleOperations(declared).flatMap((operation) => {
+			const compiled = compiledByKey.get(compiledScriptKey(declared.entry, operation));
+			return compiled === undefined ? [] : [{ declared, compiled }];
+		}),
+	);
+	return { scripts, compiledByKey };
 };
+
+const sameImports = (left: ReadonlyArray<string>, right: ReadonlyArray<string>) =>
+	left.length === right.length && left.every((specifier, index) => specifier === right[index]);
 
 export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(function* (
 	manifest: PluginManifest,
@@ -180,17 +196,22 @@ export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(f
 	if (source.compiledScripts === undefined) {
 		return yield* new PluginValidationError({ issues: ["Plugin compiled scripts are missing"] });
 	}
-	const { scripts, compiledByEntry } = pairCompiledScripts(manifest, source.compiledScripts);
+	const { scripts, compiledByKey } = pairCompiledScripts(manifest, source.compiledScripts);
 	if (
 		new Set(manifest.scripts.map(({ entry }) => entry)).size !== manifest.scripts.length ||
-		compiledByEntry.size !== source.compiledScripts.length ||
-		scripts.length !== manifest.scripts.length ||
+		compiledByKey.size !== source.compiledScripts.length ||
+		scripts.length !==
+			manifest.scripts.reduce(
+				(count, script) => count + compiledModuleOperations(script).length,
+				0,
+			) ||
 		scripts.length !== source.compiledScripts.length
 	) {
 		return yield* new PluginValidationError({
 			issues: ["Plugin compiled scripts must exactly match manifest script entries"],
 		});
 	}
+	const moduleImports = new Map<string, ReadonlyArray<string>>();
 	for (const { declared, compiled: script } of scripts) {
 		if (script.format !== 1) {
 			return yield* new PluginValidationError({
@@ -213,8 +234,9 @@ export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(f
 			});
 		}
 		if (
-			audit.success.length !== declared.runtimeImports.length ||
-			audit.success.some((specifier, index) => specifier !== declared.runtimeImports[index])
+			script.operation === undefined
+				? !sameImports(audit.success, declared.runtimeImports)
+				: audit.success.some((specifier) => !declared.runtimeImports.includes(specifier))
 		) {
 			return yield* new PluginValidationError({
 				issues: [
@@ -222,6 +244,22 @@ export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(f
 				],
 			});
 		}
+		moduleImports.set(declared.entry, [
+			...(moduleImports.get(declared.entry) ?? []),
+			...audit.success,
+		]);
+	}
+	const providerWithUndeclaredImports = manifest.scripts.find(
+		(script) =>
+			script.kind === "provider" &&
+			!sameImports([...new Set(moduleImports.get(script.entry))].sort(), script.runtimeImports),
+	);
+	if (providerWithUndeclaredImports) {
+		return yield* new PluginValidationError({
+			issues: [
+				`Plugin compiled script runtime imports do not match its manifest: ${providerWithUndeclaredImports.entry}`,
+			],
+		});
 	}
 	if (Boolean(manifest.client) !== Boolean(source.compiledClient)) {
 		return yield* new PluginValidationError({
@@ -282,7 +320,12 @@ export const checkPluginSource = Effect.fn("PluginPipeline.checkPluginSource")(f
 			});
 		}
 	}
-	return pluginContentHash(manifest, source.catalogs, source.compiledScripts, compiledClient);
+	return pluginContentHash(
+		manifest,
+		source.catalogs,
+		scripts.flatMap(({ declared, compiled }) => normalizedPluginScripts(declared, compiled)),
+		compiledClient,
+	);
 });
 
 export const checkedPluginSource = (
@@ -305,6 +348,43 @@ export const normalizePluginSource = Effect.fn("PluginPipeline.normalizePluginSo
 	return checkedPluginSource(manifest, source, yield* checkPluginSource(manifest, source));
 });
 
+export const storedPluginScripts = (declared: PluginManifest["scripts"][number]) => {
+	const metadata = declaredScriptMetadata(declared);
+	if (metadata.kind !== "provider") {
+		return [{ metadata, slug: declared.slug, operation: undefined }];
+	}
+	const { assetInputs, ...shared } = metadata;
+	return metadata.providerOperations.map((operation) => ({
+		operation,
+		slug: providerOperationScriptSlug(declared.slug, operation),
+		metadata: {
+			...shared,
+			...(operation === "assets" && assetInputs ? { assetInputs } : {}),
+			providerOperations: [operation],
+		},
+	}));
+};
+
+const normalizedPluginScripts = (
+	declared: PluginManifest["scripts"][number],
+	compiled: PluginArchiveCompiledScript,
+): NormalizedPluginScript[] =>
+	storedPluginScripts(declared).flatMap(({ slug, metadata, operation }) =>
+		operation === compiled.operation
+			? [
+					{
+						slug,
+						metadata,
+						name: declared.name,
+						entry: declared.entry,
+						compiledFormat: compiled.format,
+						compiledCode: compiled.javascript,
+						contentHash: digest(compiled.javascript),
+					},
+				]
+			: [],
+	);
+
 export const normalizePluginPackage = (
 	input: Effect.Success<ReturnType<typeof normalizePluginSource>>,
 ) =>
@@ -313,15 +393,9 @@ export const normalizePluginPackage = (
 		catalogs: input.catalogs,
 		contentHash: input.contentHash,
 		...(input.compiledClient ? { compiledClient: input.compiledClient } : {}),
-		scripts: input.scripts.map(({ declared, compiled }): NormalizedPluginScript => ({
-			slug: declared.slug,
-			name: declared.name,
-			entry: declared.entry,
-			compiledFormat: compiled.format,
-			compiledCode: compiled.javascript,
-			contentHash: digest(compiled.javascript),
-			metadata: declaredScriptMetadata(declared),
-		})),
+		scripts: input.scripts.flatMap(({ declared, compiled }) =>
+			normalizedPluginScripts(declared, compiled),
+		),
 	}) satisfies NormalizedPlugin;
 
 export const validationDiagnostics = (error: PluginValidationError) =>

@@ -1,9 +1,9 @@
 import type { RyotClient } from "@ryot-app/plugin-client-sdk";
 import { readCursorPages } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
-import { EntitySchemaSlug } from "@ryot-app/plugin-client-sdk/plugin";
 import { useRyot, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe as ImportedRecipe } from "@ryot-app/plugin-client-sdk/ryotql";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import type { Recipe as ImportedRecipe } from "@ryot-app/plugin-kit/ryotql";
+import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
 import { useEffect, useRef, useState } from "react";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";

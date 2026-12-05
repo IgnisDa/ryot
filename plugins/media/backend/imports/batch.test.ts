@@ -1,13 +1,9 @@
 import { expect } from "bun:test";
 
 import { makeWorkflowReplayHost } from "@ryot-app/plugin-backend-sdk/testing";
-import {
-	defineManifest,
-	defineWorkflow,
-	Effect,
-	Schema,
-} from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
 import type { WorkflowReplayJournalEntry } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -18,13 +14,10 @@ import { MediaImportAdapterBatch } from "./schemas";
 
 const makeWorkflow = (integrationId?: string) =>
 	defineWorkflow({
+		slug: "test.media-batch",
+		name: "Media batch test",
 		input: MediaImportAdapterBatch,
 		output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }),
-		manifest: defineManifest({
-			kind: "workflow",
-			slug: "test.media-batch",
-			name: "Media batch test",
-		}),
 		run: (batch, replay) =>
 			Effect.gen(function* () {
 				return {

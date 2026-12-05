@@ -1,5 +1,5 @@
 import { LifecycleCommand } from "@ryot-app/plugin-backend-sdk/imports";
-import { Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 export const MediaImportResolutionActivityInput = Schema.Struct({
 	value: Schema.String,
@@ -12,8 +12,8 @@ export const MediaImportResolutionActivityResult = Schema.Union([
 ]);
 
 const MediaImportResolutionCandidate = Schema.Struct({
-	scriptSlug: Schema.String,
 	providerSlug: Schema.String,
+	operationSlug: Schema.String,
 });
 
 export const MediaImportResolutionWorkflowInput = Schema.Struct({

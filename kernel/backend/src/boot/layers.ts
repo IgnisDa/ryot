@@ -14,6 +14,7 @@ import {
 	UserBootstrapJobProvidedLive,
 	UserBootstrapSchedulingLive,
 } from "#modules/accounts/provisioning/layer";
+import { AgentCapabilityCallsProvidedLive } from "#modules/agent-tools/layer";
 import {
 	ManagedAssetCollectorLive,
 	ObjectStorageServiceLive,
@@ -25,16 +26,16 @@ import {
 	AssistantSavePageLive,
 	AssistantServiceLive,
 	AssistantWorkflowDefinitionsLive,
+	AssistantWriteApprovalsLive,
 } from "#modules/assistant/layer";
 import { AssistantProviderConfiguration } from "#modules/assistant/provider-configuration";
 import {
-	AutomationReconciliationLive,
 	AutomationRetentionLive,
 	AutomationRunOperationsServiceLive,
 	LifecycleServicesLive,
 	NotificationSubscriptionsServiceLive,
 } from "#modules/automations/layer";
-import { AutomationRunJobLive } from "#modules/automations/run-job-live";
+import { ScriptRunJobLive } from "#modules/automations/run-job-live";
 import { BackupJobsLive, BackupServicesLive } from "#modules/backups/layer";
 import { CalendarSourcesServiceLive } from "#modules/calendar-sources/layer";
 import {
@@ -101,13 +102,13 @@ import { PageAuthoringServiceLive } from "#modules/pages/authoring/layer";
 import { ClientArtifactStoreLive } from "#modules/pages/bundles/layer";
 import { PagesServiceLive } from "#modules/pages/preparation/layer";
 import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
-import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
 import {
 	PluginMessageCatalogs,
 	PluginMessageRegistryLive,
 } from "#modules/plugins/catalog/messages";
 import { PluginRevisionClients } from "#modules/plugins/catalog/revision-client";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
+import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginInstallationJobLive } from "#modules/plugins/installations/job";
 import { PluginInstallationSweepDispatcherLive } from "#modules/plugins/installations/sweep";
@@ -140,8 +141,8 @@ import { FrequentCronSchedulerLive } from "#modules/scheduler/frequent-cron";
 import { PluginCronSchedulerProvidedLive, PluginCronServiceLive } from "#modules/scheduler/layer";
 import { SandboxExecutionAuthorityLive } from "#modules/scripts/authorization/authority";
 import { ScriptCalls } from "#modules/scripts/executions/calls";
-import { SandboxReplayJobsLive } from "#modules/scripts/executions/queues";
 import { SandboxWorkflowDefinitionsLive } from "#modules/scripts/executions/workflow-live";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { SandboxHostConfigLive } from "#modules/scripts/host/sandbox-host-live";
 import { SandboxWorkflowPinningLive, ScriptExecutionServiceLive } from "#modules/scripts/layer";
 import { ExecutableArtifacts } from "#modules/scripts/registry/executable-artifacts";
@@ -207,12 +208,13 @@ const CoreInfrastructureDependenciesLive = BaseInfrastructureServicesLive.pipe(
 	Layer.provideMerge(ConfigLive),
 );
 
-const ApplicationInfrastructureLive = Layer.mergeAll(
+const ApplicationInfrastructureLive = Layer.merge(
 	WorkflowEngineLive,
-	JobQueue.layer,
-	JobHandlers.layer,
 	GenericImportChunks.layer,
-).pipe(Layer.provideMerge(CoreInfrastructureDependenciesLive));
+).pipe(
+	Layer.provideMerge(Layer.merge(JobQueue.layer, JobHandlers.layer)),
+	Layer.provideMerge(CoreInfrastructureDependenciesLive),
+);
 
 // Content lifecycle services cross the plugin/definition boundary during writes.
 const ContentLifecycleRepositoriesLive = Layer.merge(
@@ -301,7 +303,6 @@ const ServicesLive = Layer.mergeAll(
 	PublicationsServiceLive,
 	PublicationArtifactGrantsLive,
 	ClientArtifactStoreLive,
-	AutomationReconciliationLive,
 	AutomationRetentionLive,
 	WorkflowGarbageCollector.layer,
 	PluginCronServiceLive,
@@ -340,15 +341,16 @@ const RuntimeWorkflowDefinitionsLive = Layer.mergeAll(
 	GenericImportChunksProvidedLive,
 	Layer.provide(
 		IntegrationWorkflowDefinitionsLive,
-		Layer.mergeAll(
-			IntegrationProviderCatalog.layer,
-			ImportsRepository.layer,
-			IntegrationsRepository.layer,
-		),
+		Layer.mergeAll(SourceCatalog.layer, ImportsRepository.layer, IntegrationsRepository.layer),
 	),
 	Layer.provide(
 		SandboxWorkflowDefinitionsLive,
-		Layer.merge(SandboxWorkflowDependenciesLive, ScriptChangesLive),
+		Layer.mergeAll(
+			SandboxWorkflowDependenciesLive,
+			ScriptChangesLive,
+			ExecutableArtifacts.layer,
+			ScriptRunRepository.layer,
+		),
 	),
 ).pipe(Layer.provide(AdmittedWorkflowCatalogueLive));
 
@@ -375,10 +377,7 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			UserBootstrapJobProvidedLive.pipe(Layer.provide(PluginBootstrapEntitiesRuntimeLive)),
 			PluginInstallationJobLive,
 			FoldJobsLive.pipe(Layer.provide(Layer.merge(EventMutationsLive, Folds.layer))),
-			AutomationRunJobLive,
-			SandboxReplayJobsLive.pipe(
-				Layer.provide(Layer.merge(ExecutableArtifacts.layer, SandboxWorkflowDependenciesLive)),
-			),
+			ScriptRunJobLive,
 			EntityPopulationJobProvidedLive,
 			ProviderAssetJobProvidedLive,
 			EntityImportJobLive.pipe(
@@ -403,7 +402,8 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 	),
 );
 
-const RuntimeWorkLive = Layer.merge(RuntimeWorkflowDefinitionsLive, RuntimeJobsLive);
+// Workflows register before the worker claims their activations.
+const RuntimeWorkLive = RuntimeJobsLive.pipe(Layer.provideMerge(RuntimeWorkflowDefinitionsLive));
 
 const RuntimeLive = Layer.mergeAll(
 	RuntimeWorkLive,
@@ -434,6 +434,7 @@ export const MigrationInfrastructureLive = Layer.mergeAll(
 	Layer.provideMerge(ReminderEntityLifecycleLive),
 	Layer.provideMerge(AdmittedWorkflowCatalogueLive),
 	Layer.provideMerge(WorkflowEngineLive),
+	Layer.provideMerge(Layer.merge(JobQueue.layer, JobHandlers.layer)),
 	Layer.provideMerge(PgClientLive),
 	// Legacy migration and system ingestion consume these repositories directly.
 	Layer.provideMerge(
@@ -451,7 +452,11 @@ export const MigrationInfrastructureLive = Layer.mergeAll(
 
 // Workflow operations cross feature boundaries; boot composes their owning Layers.
 const RuntimeWorkflowOperationsLive = Layer.mergeAll(
-	SandboxDurableHostDispatcherProvidedLive,
+	SandboxDurableHostDispatcherProvidedLive.pipe(
+		Layer.provide(
+			AgentCapabilityCallsProvidedLive.pipe(Layer.provide(AssistantWriteApprovalsLive)),
+		),
+	),
 	AutomationRunOperationsLive,
 	EntityImportWorkflowOperationsProvidedLive,
 	PluginInstallationJobOperationsProvidedLive,

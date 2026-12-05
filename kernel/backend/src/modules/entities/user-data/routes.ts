@@ -47,7 +47,9 @@ const commitUserData = <A>(
 	Effect.gen(function* () {
 		const user = yield* CurrentUser;
 		const command = yield* apiLifecycleCommand(user, `entity-user-data:${operation}`);
-		const result = yield* (yield* ChangeSets).commit({ entities, userId: user.id }, command);
+		const result = yield* (yield* ChangeSets).commit({ entities }, command, {
+			writer: { kind: "kernel", userId: user.id },
+		});
 		const value = response(result);
 		if (value === undefined) {
 			return yield* Effect.die(`An entity data ${operation} committed without its result`);
@@ -71,7 +73,7 @@ export const EntityUserDataRoutesLive = HttpApiBuilder.group(
 			.handle("clearEntityUserData", ({ params }) =>
 				commitUserData(
 					"clear",
-					{ clears: [{ entitySchema: null, entityId: params.entityId }] },
+					{ clears: [{ entitySchemaSlug: null, entityId: params.entityId }] },
 					(result) => result.cleared[0],
 				),
 			)
@@ -80,7 +82,11 @@ export const EntityUserDataRoutesLive = HttpApiBuilder.group(
 					"merge",
 					{
 						merges: [
-							{ entitySchema: null, mergeFrom: payload.mergeFrom, mergeInto: payload.mergeInto },
+							{
+								entitySchemaSlug: null,
+								mergeFrom: payload.mergeFrom,
+								mergeInto: payload.mergeInto,
+							},
 						],
 					},
 					(result) => result.merged[0],

@@ -1,6 +1,7 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { type ProviderSearchInput, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { normalizePlainDescription } from "../plain-description";
@@ -131,4 +132,45 @@ export const readTotalItems = (payload: null | UnknownRecord) => {
 
 export const readResults = (payload: null | UnknownRecord) => {
 	return asArray(payload?.["results"]);
+};
+
+export const searchGiantBomb = <Item>(
+	host: GiantBombHost,
+	input: ProviderSearchInput,
+	resources: string,
+	failureMessage: string,
+	item: (record: null | UnknownRecord) => ReadonlyArray<Item>,
+) =>
+	giantBombRequest(
+		host,
+		"search/",
+		{
+			resources,
+			query: input.query,
+			limit: String(input.pageSize),
+			offset: String((input.page - 1) * input.pageSize),
+		},
+		failureMessage,
+	).pipe(
+		Effect.map((payload) => {
+			const items = readResults(payload).flatMap((result) => item(asRecord(result)));
+			return { items, details: searchPageDetails(input, readTotalItems(payload)) };
+		}),
+	);
+
+export const giantBombSearchItem = (record: null | UnknownRecord, year: null | number) => {
+	const externalId = stringValue(record?.["guid"]);
+	const name = stringValue(record?.["name"]);
+	if (!externalId || !name) {
+		return [];
+	}
+	const image = getPrioritizedImage(record?.["image"]);
+	return [
+		{
+			externalId,
+			title: name,
+			...(image === null ? {} : { imageUrl: image }),
+			...(year === null ? {} : { metadata: [year] as const }),
+		},
+	];
 };

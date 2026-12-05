@@ -106,7 +106,6 @@
 		"test": "bun ../../packages/testing/src/run-client-tests.ts --timeout=120000"
 	},
 	"dependencies": {
-		"@ryot-app/config": "workspace:*",
 		"@ryot-app/contract": "workspace:*",
 		"@ryot-app/plugin-backend-sdk": "workspace:*",
 		"@ryot-app/plugin-kit": "workspace:*",

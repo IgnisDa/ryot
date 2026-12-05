@@ -1,5 +1,5 @@
 import { BadRequest, DbError, NotFound, ValidationFailed } from "@ryot-app/contract/errors";
-import type { ChangeSet, CommittedChanges } from "@ryot-app/contract/modules/changes/change-set";
+import { ChangeSet, type CommittedChanges } from "@ryot-app/contract/modules/changes/change-set";
 import { PolicyRejected, PolicyUnavailable } from "@ryot-app/contract/modules/changes/policies";
 import {
 	EntityBadRequest,
@@ -19,14 +19,22 @@ import {
 	NotificationAdmissionUnavailableError,
 } from "@ryot-app/contract/modules/notifications/schemas";
 import {
+	type DefinitionOwner,
+	definitionOwner,
+} from "@ryot-app/contract/modules/plugins/references";
+import {
 	RelationshipBadRequest,
 	RelationshipNotFound,
 } from "@ryot-app/contract/modules/relationships/schemas";
+import { sandboxSubjectUserId } from "@ryot-app/contract/modules/scripts/schemas";
 import {
 	EntityId,
+	EntitySchemaSlug,
 	type EventId,
 	EventSchemaSlug,
+	RelationshipSchemaSlug,
 	type SandboxProviderId,
+	SignalSchemaSlug,
 	type UserId,
 } from "@ryot-app/contract/schema/brands";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
@@ -36,12 +44,7 @@ import { zip } from "effect/Array";
 
 import { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-writes";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
-import {
-	type LifecycleDispatchPlan,
-	LifecyclePlanner,
-	toLifecycleDispatchPlan,
-} from "#modules/automations/lifecycle/planning";
+import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import {
 	applyPolicies,
 	type LifecyclePolicies,
@@ -95,6 +98,7 @@ import {
 	PluginUserSettingsPatchError,
 	PluginUserSettingsWriter,
 } from "#modules/plugins/preferences/user-settings-writer";
+import type { RelationshipWriteResult } from "#modules/relationships/mutation-support";
 import {
 	acceptRelationshipPolicies,
 	matchRelationshipPolicies,
@@ -106,8 +110,8 @@ import {
 import { relationshipMutationLockKey } from "#modules/relationships/repository";
 import { RelationshipsService } from "#modules/relationships/service";
 import type {
+	PluginSchemaScope,
 	ScriptExecutionPrincipal,
-	ScriptPluginRevision,
 } from "#modules/scripts/authorization/principal";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
@@ -123,11 +127,10 @@ import {
 import {
 	type Changes,
 	changesParts,
+	type ChangesWriter,
 	type EntityReference,
 	eventMutation,
-	fromScriptChangeSet,
 	type GlobalEntityReference,
-	scriptChangeSetParts,
 } from "./changes";
 import { CommitConflict, commitConflicts } from "./conflict";
 import {
@@ -138,7 +141,12 @@ import {
 	sortedOutcomes,
 	toCreateEventsResponse,
 } from "./outcomes";
-import { type CommitResult, emptyCommitResult } from "./receipts";
+import {
+	type CommitResult,
+	emptyCommitResult,
+	ImportItemCommitted,
+	importItemCommitted,
+} from "./receipts";
 
 export const ChangeSetFailure = Schema.Union([
 	DbError,
@@ -164,30 +172,58 @@ export const ChangeSetFailure = Schema.Union([
 	ChangeSetRejected,
 ]);
 
-export type ScriptLifecycleCommand = DomainLifecycleCommand & {
-	readonly writeContext: ScriptExecutionPrincipal;
+/** The account idempotency keys a commit's result may be held by. */
+export type IdempotencyKind = "event-creates";
+
+export type ChangeSetError = typeof ChangeSetFailure.Type;
+
+/**
+ * An import item's commit, held by the account's idempotency key under the command's item identity:
+ * `lock` runs first in each of its transactions, and `recorded` with the result it records.
+ */
+export type ImportItemCommit = {
+	readonly lock: (transaction: WriteTransaction) => Effect.Effect<void, DbError>;
+	readonly recorded: (committed: ImportItemCommitted) => Effect.Effect<void, DbError>;
 };
 
 /**
- * `verbatimIdentities` keeps each entity (global upserts included), event or relationship item's own
- * identity rather than prefixing it with the command's. `queueFolds` queues the folds the commit
- * marks whatever its lane.
+ * How a commit runs. `writer` decides whose the changes are. `verbatimIdentities` keeps each entity
+ * (global upserts included), event or relationship item's own identity rather than prefixing it with
+ * the command's; `independentEvents` gives each event create its own outcome; `queueFolds` queues the
+ * folds the commit marks whatever its lane.
  */
 export type CommitOptions<E = never> = {
 	readonly queueFolds?: true;
+	readonly writer: ChangesWriter;
+	readonly independentEvents?: true;
 	readonly precondition?: CommitPrecondition<E>;
-	readonly entities?: { readonly verbatimIdentities: true };
-	readonly relationships?: { readonly verbatimIdentities: true };
-	readonly events?: { readonly independent?: true; readonly verbatimIdentities?: true };
+	readonly verbatimIdentities?: {
+		readonly events?: true;
+		readonly entities?: true;
+		readonly relationships?: true;
+	};
 };
 
-type Writer =
-	| { readonly kind: "kernel" }
-	| {
-			readonly kind: "script";
-			readonly authority: ChangeSetAuthority;
-			readonly principal: ScriptExecutionPrincipal;
-	  };
+/**
+ * What a commit answers, recorded at most once: a `receipt`'s value, the result an account
+ * `idempotency` key holds, or an `importItem`'s.
+ */
+type ReceiptOptions<A> = {
+	readonly importItem?: ImportItemCommit;
+	readonly receipt?: CommitReceipt<CommitResult, A>;
+	readonly idempotency?: { readonly key: string; readonly kind: IdempotencyKind };
+};
+
+/** A writer resolved for one commit, with what its script principal may write. */
+type CommitWriter = {
+	readonly userId: null | UserId;
+	readonly owner: DefinitionOwner;
+	readonly providerId: null | SandboxProviderId;
+	readonly script: null | {
+		readonly authority: ChangeSetAuthority;
+		readonly principal: ScriptExecutionPrincipal;
+	};
+};
 
 /**
  * Durable state the commit consults: `check` runs before preparation and again in the commit
@@ -210,18 +246,42 @@ class WrittenRefusal<E> {
 	}
 }
 
-const isEmptyChangeSet = (changes: ChangeSet) =>
-	!scriptChangeSetParts.some(({ present }) => present(changes));
+const isScriptChangeSet = Schema.is(ChangeSet);
+
+const isEmpty = (changes: Changes) => !changesParts.some(({ present }) => present(changes));
 
 const scriptOnlyPart = (changes: Changes) =>
-	changesParts.find(({ script, present }) => script === true && present(changes))?.part;
+	changesParts.find(
+		({ named, script, present }) =>
+			script === true && (present(changes) || named?.(changes) === true),
+	)?.part;
 
 /** A part only a change set with a user writes; a create's match finds the user's entity. */
 const userOnlyPart = (changes: Changes) =>
-	changesParts.find(({ user, present }) => user === true && present(changes))?.part ??
+	changesParts.find(({ user, named, present }) => user === true && (named ?? present)(changes))
+		?.part ??
 	(changes.entities?.creates?.some((item) => item.match !== undefined) === true
 		? "entities.creates"
 		: undefined);
+
+const kernelOwner = definitionOwner(null);
+
+/** The owner of the schemas an item names: the kernel for a part `CollectionsService` built. */
+const ownerOf = (writer: CommitWriter, item: { readonly kernelCollection?: true }) =>
+	item.kernelCollection ? kernelOwner : writer.owner;
+
+const entitySchemaOf = (
+	writer: CommitWriter,
+	item: { readonly kernelCollection?: true; readonly entitySchemaSlug: string },
+) => ({ owner: ownerOf(writer, item), slug: EntitySchemaSlug.make(item.entitySchemaSlug) });
+
+const relationshipSchemaOf = (
+	writer: CommitWriter,
+	item: { readonly kernelCollection?: true; readonly relationshipSchemaSlug: string },
+) => ({
+	owner: ownerOf(writer, item),
+	slug: RelationshipSchemaSlug.make(item.relationshipSchemaSlug),
+});
 
 const itemCommand = (command: DomainLifecycleCommand, itemIdentity: string) => ({
 	...command,
@@ -312,6 +372,7 @@ type ValidatedPolicies = {
 
 type PreparedChanges = {
 	readonly input: Changes;
+	readonly writer: CommitWriter;
 	readonly entityOf: EntityResolver;
 	readonly rootId: EntityId | undefined;
 	readonly command: DomainLifecycleCommand;
@@ -320,7 +381,6 @@ type PreparedChanges = {
 	readonly saves: ReadonlyArray<EntitySave>;
 	readonly creates: ReadonlyMap<string, number>;
 	readonly eventGroups: ReadonlyArray<EventGroup>;
-	readonly pluginRevision: null | ScriptPluginRevision;
 	readonly ensures: undefined | Prepared<"prepareEnsures">;
 	readonly deletes: ReadonlyArray<Prepared<"prepareDeletes">>;
 	readonly relationships: ReadonlyArray<PreparedRelationship>;
@@ -339,7 +399,7 @@ const requireUser = (userId: null | UserId) =>
  */
 const identityCommand = (
 	command: DomainLifecycleCommand,
-	verbatim: undefined | { readonly verbatimIdentities: true },
+	verbatim: true | undefined,
 	itemIdentity: string,
 	part: { readonly kernelCollection?: true } = {},
 ) => {
@@ -367,22 +427,27 @@ const entityResolver =
 		return rootId === undefined ? Effect.fail(rootRequired()) : Effect.succeed(rootId);
 	};
 
-const deleteGroups = (deletes: NonNullable<NonNullable<Changes["entities"]>["deletes"]>) => {
+const deleteGroups = (
+	deletes: NonNullable<NonNullable<Changes["entities"]>["deletes"]>,
+	writer: CommitWriter,
+) => {
 	const groups = new Map<
 		string,
 		{
 			readonly preserveHistory: boolean;
 			readonly ids: [EntityId, ...EntityId[]];
-			readonly entitySchema: NonNullable<Changes["entity"]>["entitySchema"];
+			readonly entitySchema: ReturnType<typeof entitySchemaOf>;
 		}
 	>();
-	for (const { entityId, entitySchema, preserveHistory } of deletes) {
-		const key = stableStringify([entitySchema, preserveHistory === true]);
+	for (const item of deletes) {
+		const entitySchema = entitySchemaOf(writer, item);
+		const preserveHistory = item.preserveHistory === true;
+		const key = stableStringify([entitySchema, preserveHistory]);
 		const group = groups.get(key);
 		if (group) {
-			group.ids.push(entityId);
+			group.ids.push(item.entityId);
 		} else {
-			groups.set(key, { entitySchema, ids: [entityId], preserveHistory: preserveHistory === true });
+			groups.set(key, { entitySchema, preserveHistory, ids: [item.entityId] });
 		}
 	}
 	return groups;
@@ -395,6 +460,7 @@ const deleteGroups = (deletes: NonNullable<NonNullable<Changes["entities"]>["del
  */
 const groupEventChanges = Effect.fnUntraced(function* (
 	input: Changes,
+	userId: null | UserId,
 	command: DomainLifecycleCommand,
 	eventChanges: ReadonlyArray<EventMutation>,
 	cascades: ReturnType<typeof entityDeleteEvents>,
@@ -403,7 +469,6 @@ const groupEventChanges = Effect.fnUntraced(function* (
 		readonly merges: ReadonlyArray<{ readonly events: ReadonlyArray<EventMutation> }>;
 	},
 ) {
-	const { userId } = input;
 	const changes: EventMutation[] = [
 		...eventChanges,
 		...cascades.flatMap((cascade) =>
@@ -535,6 +600,25 @@ const settledOutcome = <A, E>(
 ): Effect.Effect<A, E> =>
 	"refused" in outcome ? Effect.fail(outcome.refused) : Effect.succeed(outcome.value);
 
+const undeclaredRejected = (slug: string) =>
+	new ChangeSetRejected({
+		part: "schemas",
+		message: `Schema ${slug} is not declared by the writing plugin revision`,
+	});
+
+const keyedIdentity = (
+	changes: Changes,
+	writer: ChangesWriter,
+	key: string,
+	kind: "import-item" | IdempotencyKind,
+) => {
+	const userId =
+		writer.kind === "kernel" ? writer.userId : sandboxSubjectUserId(writer.principal.subject);
+	return userId === null
+		? Effect.die("A keyed commit requires a user")
+		: Effect.succeed(idempotencyIdentity({ key, kind, userId, request: changes }));
+};
+
 export class ChangeSets extends Context.Service<ChangeSets>()(
 	"@ryot-app/kernel-backend/modules/changes/service/ChangeSets",
 	{
@@ -548,7 +632,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			const relationships = yield* RelationshipsService;
 			const planner = yield* LifecyclePlanner;
 			const writeChecks = yield* DomainWriteChecks;
-			const lifecycle = yield* LifecycleExecution;
 			const settingsWriter = yield* PluginUserSettingsWriter;
 			const signals = yield* SignalEmissionService;
 			const notifications = yield* NotificationsService;
@@ -559,9 +642,10 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				DatabaseSession | LifecyclePolicies | EntitiesRepository
 			>();
 			const rejectForeignReferences = Effect.fnUntraced(function* (
-				input: ChangeSet,
+				input: Changes,
 				userId: UserId,
 				pluginId: string,
+				scope: PluginSchemaScope,
 			) {
 				const referenced = changeSetReferences(input);
 				const entityOwners = yield* entityRows.getEntityScopes(
@@ -569,6 +653,10 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				);
 				const eventOwners = yield* eventRows.getEventOwners(
 					referenced.events.map(([, eventId]) => eventId),
+				);
+				const relationshipOwners = yield* relationships.findUserRelationshipInputs(
+					userId,
+					referenced.relationships.map(([, relationshipId]) => relationshipId),
 				);
 				const foreign =
 					referenced.entities.find(([, entityId]) => {
@@ -578,10 +666,21 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					referenced.events.find(([, eventId]) => {
 						const found = eventOwners.get(eventId);
 						return found !== undefined && found.eventSchemaPluginId !== pluginId;
+					}) ??
+					referenced.relationships.find(([, relationshipId]) => {
+						const owner = relationshipOwners.get(relationshipId)?.relationshipSchema.owner;
+						return owner !== undefined && (owner.kind !== "plugin" || owner.pluginId !== pluginId);
 					});
 				if (foreign) {
 					const [part, id] = foreign;
 					return yield* referenceRejected(part, `${id} belongs to another plugin`);
+				}
+				const undeclared = [...relationshipOwners.values()].find(
+					({ relationshipSchema }) =>
+						!scope.relationshipSchemaSlugs.includes(relationshipSchema.slug),
+				);
+				if (undeclared) {
+					return yield* undeclaredRejected(undeclared.relationshipSchema.slug);
 				}
 				const otherUserEntity = referenced.entities.find(([, entityId]) => {
 					const owner = entityOwners.get(entityId)?.entityUserId ?? null;
@@ -622,17 +721,19 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			const prepareEntitySaves = Effect.fnUntraced(function* (
 				preparation: WritePreparation,
 				input: Changes,
+				writer: CommitWriter,
 				command: DomainLifecycleCommand,
 				options: CommitOptions<unknown>,
 			) {
-				const { userId } = input;
+				const { userId } = writer;
+				const verbatim = options.verbatimIdentities?.entities;
 				const prepareEntitySave = (
 					item: {
 						readonly name: string;
 						readonly properties: unknown;
 						readonly kernelCollection?: true;
+						readonly entitySchemaSlug: string;
 						readonly populatedAt?: null | string;
-						readonly entitySchema: NonNullable<Changes["entity"]>["entitySchema"];
 					},
 					itemIdentity: string,
 					target: Parameters<typeof entities.prepareSave>[1]["target"],
@@ -643,8 +744,8 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							name: item.name,
 							scopeUserId: userId,
 							properties: item.properties,
-							entitySchema: item.entitySchema,
-							lifecycle: identityCommand(command, options.entities, itemIdentity, item),
+							entitySchema: entitySchemaOf(writer, item),
+							lifecycle: identityCommand(command, verbatim, itemIdentity, item),
 							...(item.populatedAt === undefined ? {} : { populatedAt: item.populatedAt }),
 						})
 						.pipe(Effect.map((prepared): EntitySave => ({ prepared, itemIdentity })));
@@ -679,9 +780,9 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							? null
 							: yield* entities.prepareMatch(preparation, {
 									match,
-									entitySchema: item.entitySchema,
 									userId: yield* requireUser(userId),
-									lifecycle: identityCommand(command, options.entities, itemIdentity, item),
+									entitySchema: entitySchemaOf(writer, item),
+									lifecycle: identityCommand(command, verbatim, itemIdentity, item),
 								});
 					if (matched === null && match?.required === true) {
 						return yield* new ChangeSetRejected({
@@ -704,10 +805,10 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				for (const [index, item] of (input.entities?.references ?? []).entries()) {
 					const itemIdentity = item.itemIdentity ?? `entity-reference:${index}`;
 					const prepared = yield* entities.prepareMatch(preparation, {
-						entitySchema: item.entitySchema,
 						userId: yield* requireUser(userId),
 						match: { entityId: item.entityId },
-						lifecycle: identityCommand(command, options.entities, itemIdentity),
+						entitySchema: entitySchemaOf(writer, item),
+						lifecycle: identityCommand(command, verbatim, itemIdentity),
 					});
 					if (prepared === null) {
 						return yield* Effect.die("A referenced entity is outside the user's scope");
@@ -735,19 +836,25 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			const prepareRelationshipWrites = Effect.fnUntraced(function* (
 				preparation: WritePreparation,
 				input: Changes,
+				writer: CommitWriter,
 				command: DomainLifecycleCommand,
 				options: CommitOptions<unknown>,
 				entityOf: EntityResolver,
 				createdEntities: ReadonlyArray<PreparedEntityCreate>,
 			) {
-				const { userId } = input;
-				const endpoints = Effect.fnUntraced(function* (
-					relation: NonNullable<NonNullable<Changes["relationships"]>["deletes"]>[number],
-				) {
+				const { userId } = writer;
+				const verbatim = options.verbatimIdentities?.relationships;
+				const endpoints = Effect.fnUntraced(function* (relation: {
+					readonly key?: string;
+					readonly kernelCollection?: true;
+					readonly source: EntityReference;
+					readonly target: EntityReference;
+					readonly relationshipSchemaSlug: string;
+				}) {
 					return {
 						scope: "user" as const,
 						userId: yield* requireUser(userId),
-						relationshipSchema: relation.relationshipSchema,
+						relationshipSchema: relationshipSchemaOf(writer, relation),
 						...(relation.key === undefined ? {} : { key: relation.key }),
 						sourceEntityId: yield* entityOf(relation.source),
 						targetEntityId: yield* entityOf(relation.target),
@@ -785,44 +892,37 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						change: {
 							mode,
 							expected: relation.expected ?? {},
+							command: identityCommand(command, verbatim, itemIdentity, relation),
 							input: { ...(yield* endpoints(relation)), properties: relation.properties },
-							command: identityCommand(command, options.relationships, itemIdentity, relation),
 						},
 					});
 				}
-				for (const [index, relation] of (parts.deletes ?? []).entries()) {
-					const itemIdentity = relation.itemIdentity ?? `relationship-delete:${index}`;
-					changes.push({
-						itemIdentity,
-						change: {
-							mode: "delete",
-							input: yield* endpoints(relation),
-							command: identityCommand(command, options.relationships, itemIdentity),
-						},
-					});
-				}
-				const deletesById = parts.deletesById ?? [];
+				const deletes = parts.deletes ?? [];
+				const deletedIds = deletes.flatMap((relation) =>
+					"relationshipId" in relation ? [relation.relationshipId] : [],
+				);
 				const byId =
-					deletesById.length === 0
+					deletedIds.length === 0
 						? undefined
 						: yield* relationships.findUserRelationshipInputs(
 								yield* requireUser(userId),
-								deletesById.map(({ relationshipId }) => relationshipId),
+								deletedIds,
 							);
-				for (const [
-					index,
-					{ relationshipId, itemIdentity = `relationship-delete-by-id:${index}` },
-				] of deletesById.entries()) {
-					const found = byId?.get(relationshipId);
+				for (const [index, relation] of deletes.entries()) {
+					const itemIdentity = relation.itemIdentity ?? `relationship-delete:${index}`;
+					const deleted =
+						"relationshipId" in relation
+							? byId?.get(relation.relationshipId)
+							: yield* endpoints(relation);
 					changes.push({
 						itemIdentity,
 						change:
-							found === undefined
+							deleted === undefined
 								? null
 								: {
-										input: found,
+										input: deleted,
 										mode: "delete",
-										command: identityCommand(command, options.relationships, itemIdentity),
+										command: identityCommand(command, verbatim, itemIdentity),
 									},
 					});
 				}
@@ -849,33 +949,37 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			const prepareEntityDeletes = (
 				preparation: WritePreparation,
 				input: Changes,
+				writer: CommitWriter,
 				command: DomainLifecycleCommand,
 			) =>
 				Effect.forEach(
-					deleteGroups(input.entities?.deletes ?? []).entries(),
+					deleteGroups(input.entities?.deletes ?? [], writer).entries(),
 					([key, { ids, entitySchema, preserveHistory }]) =>
 						entities.prepareDeletes(
 							preparation,
 							ids,
 							itemCommand(command, `entity-deletes:${key}`),
-							{ entitySchema, preserveHistory, scopeUserId: input.userId },
+							{ entitySchema, preserveHistory, scopeUserId: writer.userId },
 						),
 				);
 			/** The data clears and merges, leaving the relationships `written` names to the change set. */
 			const prepareUserData = Effect.fnUntraced(function* (
 				preparation: WritePreparation,
 				input: Changes,
+				writer: CommitWriter,
 				command: DomainLifecycleCommand,
 				written: ReadonlySet<string>,
 			) {
+				const schemaOf = ({ entitySchemaSlug }: { readonly entitySchemaSlug: null | string }) =>
+					entitySchemaSlug === null ? null : entitySchemaOf(writer, { entitySchemaSlug });
 				const clears = yield* Effect.forEach(
 					(input.entities?.clears ?? []).entries(),
 					([index, item]) =>
-						Effect.flatMap(requireUser(input.userId), (owner) =>
+						Effect.flatMap(requireUser(writer.userId), (owner) =>
 							userData.prepareClear(
 								preparation,
 								owner,
-								item,
+								{ entityId: item.entityId, entitySchema: schemaOf(item) },
 								kernelCollectionLifecycleCommand(itemCommand(command, `entity-clear:${index}`)),
 								written,
 							),
@@ -884,11 +988,15 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const merges = yield* Effect.forEach(
 					(input.entities?.merges ?? []).entries(),
 					([index, item]) =>
-						Effect.flatMap(requireUser(input.userId), (owner) =>
+						Effect.flatMap(requireUser(writer.userId), (owner) =>
 							userData.prepareMerge(
 								preparation,
 								owner,
-								item,
+								{
+									mergeFrom: item.mergeFrom,
+									mergeInto: item.mergeInto,
+									entitySchema: schemaOf(item),
+								},
 								kernelCollectionLifecycleCommand(itemCommand(command, `entity-merge:${index}`)),
 								written,
 							),
@@ -903,23 +1011,17 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			const prepareChanges = Effect.fn("ChangeSets.prepareChanges")(function* (
 				preparation: WritePreparation,
 				input: Changes,
+				writer: CommitWriter,
 				command: DomainLifecycleCommand,
-				pluginRevision: null | ScriptPluginRevision,
 				options: CommitOptions<unknown>,
 			) {
-				const userPart = input.userId === null ? userOnlyPart(input) : undefined;
-				if (userPart !== undefined) {
-					return yield* new ChangeSetRejected({
-						part: userPart,
-						message: `${userPart} requires a user`,
-					});
-				}
 				if (input.entity === undefined && input.events?.expected !== undefined) {
 					return yield* rootRequired();
 				}
 				const { root, saves, keyed } = yield* prepareEntitySaves(
 					preparation,
 					input,
+					writer,
 					command,
 					options,
 				);
@@ -930,6 +1032,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const relationshipWrites = yield* prepareRelationshipWrites(
 					preparation,
 					input,
+					writer,
 					command,
 					options,
 					entityOf,
@@ -938,15 +1041,19 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const ensures = input.entities?.ensures?.length
 					? yield* entities.prepareEnsures(
 							preparation,
-							yield* requireUser(input.userId),
-							input.entities.ensures,
+							yield* requireUser(writer.userId),
+							input.entities.ensures.map(({ entitySchemaSlug, ...item }) => ({
+								...item,
+								entitySchema: entitySchemaOf(writer, { entitySchemaSlug }),
+							})),
 							itemCommand(command, "ensures"),
 						)
 					: undefined;
-				const deletes = yield* prepareEntityDeletes(preparation, input, command);
+				const deletes = yield* prepareEntityDeletes(preparation, input, writer, command);
 				const { clears, merges } = yield* prepareUserData(
 					preparation,
 					input,
+					writer,
 					command,
 					new Set(
 						relationshipWrites.flatMap(({ prepared }) =>
@@ -956,6 +1063,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				);
 				const eventGroups = yield* groupEventChanges(
 					input,
+					writer.userId,
 					command,
 					eventChanges,
 					deletes.flatMap(entityDeleteEvents),
@@ -969,13 +1077,13 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					saves,
 					clears,
 					merges,
+					writer,
 					command,
 					options,
 					deletes,
 					ensures,
 					entityOf,
 					eventGroups,
-					pluginRevision,
 					rootId: root?.prepared.entityId,
 					relationships: relationshipWrites,
 					creates: new Map(creates.map((itemIdentity, index) => [itemIdentity, index])),
@@ -989,8 +1097,8 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				prepared: PreparedChanges,
 				transaction: WriteTransaction,
 			) {
-				const { input, command, options } = prepared;
-				const independent = options.events?.independent === true;
+				const { writer, command, options } = prepared;
+				const independent = options.independentEvents === true;
 				const proposedEntities = Object.fromEntries(yield* savedDrafts(prepared.saves));
 				const events = yield* Effect.forEach(prepared.eventGroups, (group) =>
 					Effect.gen(function* () {
@@ -1003,7 +1111,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 									? {
 											independent,
 											proposedEntities,
-											verbatimIdentities: options.events?.verbatimIdentities === true,
+											verbatimIdentities: options.verbatimIdentities?.events === true,
 										}
 									: {}),
 							})
@@ -1053,12 +1161,12 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 									command,
 									transaction,
 									prepared: relationshipTokens,
-									userId: yield* requireUser(input.userId),
+									userId: yield* requireUser(writer.userId),
 								}).pipe(Effect.provideContext(policyContext)),
 					entities: yield* matchEntityPolicies({
 						command,
 						transaction,
-						userId: input.userId,
+						userId: writer.userId,
 						items: [
 							...prepared.saves.map(({ prepared: save }) => save),
 							...(prepared.ensures === undefined ? [] : [prepared.ensures]),
@@ -1079,7 +1187,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const independentPolicyFailure = <E extends PolicyRejected | PolicyUnavailable>(
 					error: E,
 				) =>
-					prepared.options.events?.independent === true
+					prepared.options.independentEvents === true
 						? new EventCreateRejected({
 								kept: planned.kept,
 								reason: { code: "policy-execution-failed" },
@@ -1139,7 +1247,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					validated.events,
 					({ group, chunks, prepared: events }) =>
 						Effect.gen(function* () {
-							if (!group.main || options.events?.independent !== true) {
+							if (!group.main || options.independentEvents !== true) {
 								return {
 									group,
 									kept: [],
@@ -1183,24 +1291,20 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			) {
 				const { saves } = prepared;
 				if (saves.length === 0) {
-					return { entities: [], dispatch: [] };
+					return [];
 				}
-				const work = yield* entities.persistPreparedSaves(
+				const saved = yield* entities.writeSaves(
 					transaction,
 					saves.map((save) => save.prepared),
 					acceptEntity,
 					entityBatch(prepared.command),
-					0,
 				);
-				return {
-					dispatch: work.dispatch,
-					entities: yield* Effect.forEach(saves, ({ itemIdentity }, index) => {
-						const saved = work.entities[index];
-						return saved
-							? Effect.succeed({ itemIdentity, entity: saved })
-							: Effect.die("A persisted entity save is missing its result");
-					}),
-				};
+				return yield* Effect.forEach(saves, ({ itemIdentity }, index) => {
+					const entity = saved[index];
+					return entity
+						? Effect.succeed({ entity, itemIdentity })
+						: Effect.die("A persisted entity save is missing its result");
+				});
 			});
 			/**
 			 * The source writes: the event groups' capture and the clears' and merges' locks and rechecks,
@@ -1214,15 +1318,14 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				accept: ReturnType<typeof acceptRelationshipPolicies>,
 				acceptEntity: EntityPolicyAcceptance,
 			) {
-				const { input, rootId, command, options } = prepared;
-				const { userId } = input;
+				const { input, rootId, writer, command, options } = prepared;
+				const { userId } = writer;
 				const { kept, groups } = batches;
-				const independent = options.events?.independent === true;
-				const pluginId = prepared.pluginRevision?.id ?? null;
+				const independent = options.independentEvents === true;
+				const pluginId = writer.script?.authority.pluginRevision?.id ?? null;
 				const events: NonNullable<Changes["events"]> = input.events ?? { changes: [] };
 				const userDataWrites = [...prepared.clears, ...prepared.merges];
 				const main = groups.find(({ group }) => group.main)?.batches ?? [];
-				const dispatch: LifecycleDispatchPlan[] = [];
 				const relationshipResults: Array<CommitResult["relationships"][number]> = [];
 				const recorded: EventBatch[] = [];
 				const sources =
@@ -1299,13 +1402,11 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const saved = yield* persistSaves(prepared, transaction, acceptEntity);
 				if (!sources) {
 					return {
-						dispatch: saved.dispatch,
-						entities: saved.entities,
+						entities: saved,
 						relationships: relationshipResults,
 						committed: { events: [] } satisfies CommittedChanges,
 					};
 				}
-				dispatch.push(...saved.dispatch);
 				if (userId !== null) {
 					yield* eventMutations.lockPreparedChanges({ userId, batches: main });
 					if (prepared.relationships.length > 0) {
@@ -1318,19 +1419,18 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						const writes = prepared.relationships.flatMap((write) =>
 							write.prepared === null ? [] : [{ write, token: write.prepared }],
 						);
-						const work =
+						const written: ReadonlyArray<RelationshipWriteResult> =
 							writes.length === 0
-								? { results: [], dispatch: [] }
+								? []
 								: yield* relationships.persistPrepared(
 										transaction,
 										yield* Effect.forEach(writes, ({ token }) => accept(token)),
 										batch,
 									);
-						dispatch.push(...work.dispatch);
 						const results = new Map(
 							zip(
 								writes.map(({ write }) => write),
-								work.results,
+								written,
 							),
 						);
 						for (const write of prepared.relationships) {
@@ -1341,7 +1441,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 									: { ...result, itemIdentity: write.itemIdentity },
 							);
 						}
-						dispatch.push(...(yield* planner.planBatch(transaction, batch)));
+						yield* planner.planBatch(transaction, batch);
 					}
 					const recordedChanges: EventMutation[] = [];
 					for (const event of input.relationships?.events ?? []) {
@@ -1368,7 +1468,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							userId,
 							command,
 							changes: recordedChanges,
-							verbatimIdentities: options.events?.verbatimIdentities === true,
+							verbatimIdentities: options.verbatimIdentities?.events === true,
 						});
 						recorded.push({
 							command,
@@ -1400,7 +1500,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				});
 				const persisted = Effect.gen(function* () {
 					const results: Array<CommittedChanges["events"][number]> = [];
-					const persistedDispatch: LifecycleDispatchPlan[] = [];
 					let batchIndexOffset = 0;
 					const persistedGroups =
 						recorded.length === 0 || userId === null
@@ -1423,9 +1522,8 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						if (group.main) {
 							results.push(...work.results);
 						}
-						persistedDispatch.push(...work.dispatch);
 					}
-					return { results, dispatch: persistedDispatch };
+					return results;
 				});
 				const written = yield* independent
 					? persisted.pipe(
@@ -1438,19 +1536,13 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							),
 						)
 					: persisted.pipe(Effect.catchTag("EventReferenceUnavailable", eventReferenceBadRequest));
-				dispatch.push(...written.dispatch);
-				dispatch.push(...(yield* planner.planBatch(transaction, eventBatch)));
-				const root = rootId === undefined ? undefined : saved.entities[0]?.entity;
+				yield* planner.planBatch(transaction, eventBatch);
+				const root = rootId === undefined ? undefined : saved[0]?.entity;
 				const committed: CommittedChanges = {
-					events: written.results,
+					events: written,
 					...(root === undefined ? {} : { entityId: root.id }),
 				};
-				return {
-					dispatch,
-					committed,
-					entities: saved.entities,
-					relationships: relationshipResults,
-				};
+				return { committed, entities: saved, relationships: relationshipResults };
 			});
 			/**
 			 * Writes the prepared changes with their validated policies and event batches: the settings
@@ -1462,15 +1554,16 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				validated: ValidatedPolicies,
 				batches: Effect.Success<ReturnType<typeof eventBatches>>,
 			) {
-				const { input, command, options, pluginRevision } = prepared;
+				const { input, writer, command, options } = prepared;
 				const accept = acceptRelationshipPolicies(validated.relationships);
-				if (input.settings !== undefined && pluginRevision !== null && input.userId !== null) {
+				const pluginRevision = writer.script?.authority.pluginRevision ?? null;
+				if (input.settings !== undefined && pluginRevision !== null && writer.userId !== null) {
 					yield* settingsWriter.patchWithin(
 						{
-							userId: input.userId,
+							userId: writer.userId,
 							values: input.settings,
-							accountUserId: input.userId,
 							pluginId: pluginRevision.id,
+							accountUserId: writer.userId,
 							pluginRevisionId: pluginRevision.revisionId,
 						},
 						transaction,
@@ -1483,43 +1576,27 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					accept,
 					validated.entities,
 				);
-				const dispatch = [...sources.dispatch];
 				if (prepared.ensures) {
-					for (const ensured of yield* entities.persistPreparedEnsures(
-						transaction,
-						prepared.ensures,
-						validated.entities,
-					)) {
-						dispatch.push(...ensured.dispatch);
-					}
+					yield* entities.writeEnsures(transaction, prepared.ensures, validated.entities);
 				}
 				const deleted: EntityId[] = [];
 				for (const deletes of prepared.deletes) {
-					const work = yield* entities.persistPreparedDeletes(
-						transaction,
-						deletes,
-						validated.entities,
-					);
-					deleted.push(...work.deleted);
-					dispatch.push(...work.dispatch);
+					const work = yield* entities.writeDeletes(transaction, deletes, validated.entities);
+					deleted.push(...work);
 				}
 				const cleared = [];
 				for (const clear of prepared.clears) {
-					const work = yield* clear.write(transaction, accept);
-					cleared.push(work.result);
-					dispatch.push(...work.dispatch);
+					cleared.push(yield* clear.write(transaction, accept));
 				}
 				const merged = [];
 				for (const merge of prepared.merges) {
-					const work = yield* merge.write(transaction, accept);
-					merged.push(work.result);
-					dispatch.push(...work.dispatch);
+					merged.push(yield* merge.write(transaction, accept));
 				}
 				if (sources.entities.length > 0) {
-					dispatch.push(...(yield* entities.planEntityBatch(transaction, entityBatch(command))));
+					yield* entities.planEntityBatch(transaction, entityBatch(command));
 				}
 				const outcomes =
-					options.events?.independent === true
+					options.independentEvents === true
 						? sortedOutcomes([
 								...batches.kept,
 								...sources.committed.events.flatMap(({ eventId, itemIdentity }) =>
@@ -1536,47 +1613,62 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							])
 						: [];
 				return {
-					dispatch,
-					result: {
-						merged,
-						cleared,
-						deleted,
-						outcomes,
-						signals: [],
-						entities: sources.entities,
-						committed: sources.committed,
-						relationships: sources.relationships,
-					} satisfies CommitResult,
-				};
+					merged,
+					cleared,
+					deleted,
+					outcomes,
+					signals: [],
+					entities: sources.entities,
+					committed: sources.committed,
+					relationships: sources.relationships,
+				} satisfies CommitResult;
 			});
 			const apply = Effect.fnUntraced(function* <A, Refusal = never>(
 				input: Changes,
+				writer: CommitWriter,
 				command: DomainLifecycleCommand,
-				writer: Writer,
 				receipt: CommitReceipt<CommitResult, A>,
 				options: CommitOptions<Refusal>,
+				lock: undefined | ((transaction: WriteTransaction) => Effect.Effect<void, DbError>),
 			) {
-				const script = writer.kind === "script" ? writer : null;
+				const { script } = writer;
 				const pluginRevision = script?.authority.pluginRevision ?? null;
 				const pluginId = pluginRevision?.id ?? null;
 				const { precondition } = options;
+				const writerProvider = writer.providerId ?? undefined;
+				const globalEntities = yield* Effect.forEach(input.globalEntities ?? [], (item) => {
+					const provider =
+						item.provider ??
+						(writerProvider === undefined
+							? undefined
+							: { updateExisting: false, providerId: writerProvider });
+					return provider === undefined
+						? Effect.fail(
+								new ChangeSetRejected({
+									part: "globalEntities",
+									message: "Global entity upserts require a provider",
+								}),
+							)
+						: Effect.succeed({ ...item, provider, entitySchema: entitySchemaOf(writer, item) });
+				});
+				const upsertedReferenceKey = (
+					reference: Extract<GlobalEntityReference, { readonly kind: "upserted" }>,
+				) =>
+					upsertedKey(
+						reference.entitySchemaSlug,
+						reference.externalId,
+						reference.providerId ?? writerProvider,
+					);
 				const upserted = new Set(
-					(input.globalEntities ?? []).map((item) =>
-						upsertedKey(item.entitySchema.slug, item.externalId, item.provider.providerId),
+					globalEntities.map((item) =>
+						upsertedKey(item.entitySchemaSlug, item.externalId, item.provider.providerId),
 					),
 				);
 				const unresolved = (input.globalRelationships ?? [])
 					.flatMap(globalReferences)
 					.find(
 						(reference) =>
-							reference.kind === "upserted" &&
-							!upserted.has(
-								upsertedKey(
-									reference.entitySchema.slug,
-									reference.externalId,
-									reference.providerId,
-								),
-							),
+							reference.kind === "upserted" && !upserted.has(upsertedReferenceKey(reference)),
 					);
 				if (unresolved) {
 					return yield* new ChangeSetRejected({
@@ -1585,25 +1677,17 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					});
 				}
 				const preparation = new WritePreparation();
-				const prepared = yield* prepareChanges(
-					preparation,
-					input,
-					command,
-					pluginRevision,
-					options,
-				);
+				const prepared = yield* prepareChanges(preparation, input, writer, command, options);
 				// Event group constraints are checked as the write transaction commits, after `writeAll`
 				// returns, so a failed check reaches the outcomes the write kept through this reference.
 				const writeKept = yield* Ref.make<ReadonlyArray<EventCreateItemOutcome>>([]);
 				const scope =
-					input.userId === null
+					writer.userId === null
 						? ({ scope: "global" } as const)
-						: ({ scope: "user", userId: input.userId } as const);
+						: ({ scope: "user", userId: writer.userId } as const);
 				const globalWrites = Effect.fnUntraced(function* (transaction: WriteTransaction) {
-					const dispatch: LifecycleDispatchPlan[] = [];
 					const saved: Array<CommitResult["entities"][number]> = [];
 					const upsertedIds = new Map<string, EntityId>();
-					const globalEntities = input.globalEntities ?? [];
 					if (globalEntities.length > 0) {
 						const items: Array<
 							{ readonly itemIdentity: string } & Parameters<
@@ -1613,7 +1697,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						for (const item of globalEntities) {
 							const itemIdentity =
 								item.itemIdentity ??
-								`global-entity:${upsertKey(item.entitySchema.slug, item.externalId)}`;
+								`global-entity:${upsertKey(item.entitySchemaSlug, item.externalId)}`;
 							items.push({
 								...scope,
 								itemIdentity,
@@ -1628,17 +1712,17 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 										? null
 										: DateTime.toDate(DateTime.makeUnsafe(item.populatedAt)),
 								...(item.preservePopulatedAt ? { preservePopulatedAt: true } : {}),
-								lifecycle: options.entities?.verbatimIdentities
+								lifecycle: options.verbatimIdentities?.entities
 									? { ...command, itemIdentity }
 									: itemCommand(command, itemIdentity),
 							});
 						}
-						const work = yield* entities.persistPlannedProviderUpserts(transaction, {
+						const globalUpserts = yield* entities.persistPlannedProviderUpserts(transaction, {
 							items,
 							batch: { command, identity: ["global-entities"] },
 						});
 						for (const [index, item] of items.entries()) {
-							const result = work.results[index];
+							const result = globalUpserts[index];
 							if (!result) {
 								return yield* Effect.die("A global entity upsert is missing its result");
 							}
@@ -1648,15 +1732,12 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							);
 							saved.push({ entity: result.entity, itemIdentity: item.itemIdentity });
 						}
-						dispatch.push(...work.dispatch);
 					}
 					const resolve = (reference: GlobalEntityReference) => {
 						if (reference.kind === "existing") {
 							return Effect.succeed(reference.entityId);
 						}
-						const id = upsertedIds.get(
-							upsertedKey(reference.entitySchema.slug, reference.externalId, reference.providerId),
-						);
+						const id = upsertedIds.get(upsertedReferenceKey(reference));
 						return id === undefined
 							? Effect.die("A resolved global relationship endpoint has no upserted entity")
 							: Effect.succeed(id);
@@ -1666,15 +1747,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							return {
 								...(group.paging ? { paging: group.paging } : {}),
 								...(group.preserveExisting ? { preserveExisting: true } : {}),
-								relationshipSchema: group.relationshipSchema,
-								selector:
-									group.selector.type === "self"
-										? group.selector
-										: {
-												type: "anchored" as const,
-												direction: group.selector.direction,
-												anchorEntityId: yield* resolve(group.selector.anchor),
-											},
+								relationshipSchema: relationshipSchemaOf(writer, group),
 								relationships: yield* Effect.forEach(group.relationships, (relationship) =>
 									Effect.gen(function* () {
 										return {
@@ -1684,19 +1757,24 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 										};
 									}),
 								),
+								selector:
+									group.selector.type === "self"
+										? {
+												type: "self" as const,
+												entitySchema: entitySchemaOf(writer, group.selector),
+											}
+										: {
+												type: "anchored" as const,
+												direction: group.selector.direction,
+												anchorEntityId: yield* resolve(group.selector.anchor),
+											},
 							};
 						}),
 					);
 					if (groups.length > 0) {
-						const work = yield* relationships.persistPlannedReconciliation(
-							transaction,
-							groups,
-							command,
-							scope,
-						);
-						dispatch.push(...work.dispatch);
+						yield* relationships.persistPlannedReconciliation(transaction, groups, command, scope);
 					}
-					return { dispatch, entities: saved };
+					return saved;
 				});
 				const writeAll = Effect.fnUntraced(function* (
 					transaction: WriteTransaction,
@@ -1705,9 +1783,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					const batches = yield* eventBatches(prepared, validated);
 					yield* Ref.set(writeKept, batches.kept);
 					const written = yield* writePrepared(prepared, transaction, validated, batches);
-					const dispatch = [...written.dispatch];
 					const global = yield* globalWrites(transaction);
-					dispatch.push(...global.dispatch);
 					if (input.population) {
 						yield* entities.persistPopulation(
 							transaction,
@@ -1716,40 +1792,41 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 								relatedPopulated: input.population.relatedPopulated ?? [],
 							},
 							command,
-							input.userId,
+							writer.userId,
 						);
 					}
 					for (const [index, trigger] of (input.triggers ?? []).entries()) {
-						yield* writeChecks.check(command, trigger.owner, input.userId, transaction);
-						dispatch.push(
-							...(yield* planner.planChange(
-								{
-									trigger: yield* lifecycleTrigger(
-										itemCommand(command, `trigger:${index}`),
-										trigger.scopeUserId,
-										trigger.change,
-									),
-								},
-								transaction,
-							)),
+						yield* writeChecks.check(command, writer.owner, writer.userId, transaction);
+						yield* planner.planChange(
+							{
+								trigger: yield* lifecycleTrigger(
+									itemCommand(command, `trigger:${index}`),
+									trigger.scopeUserId,
+									trigger.change,
+								),
+							},
+							transaction,
 						);
 					}
 					const planned: Array<CommitResult["signals"][number]> = [];
 					for (const signal of input.signals ?? []) {
+						const itemIdentity = `signal:${signal.discriminator}`;
 						const plan = yield* signals.planSignal(
 							{
-								reference: signal.reference,
-								principal: signal.principal,
 								properties: signal.properties,
-								command: itemCommand(command, signal.itemIdentity),
+								command: itemCommand(command, itemIdentity),
+								reference: { owner: writer.owner, slug: SignalSchemaSlug.make(signal.schemaSlug) },
+								principal:
+									writer.userId === null
+										? { kind: "system" }
+										: { kind: "user", userId: writer.userId },
 								...(signal.subjectEntityId === undefined
 									? {}
 									: { subjectEntityId: signal.subjectEntityId }),
 							},
 							transaction,
 						);
-						planned.push({ plan, itemIdentity: signal.itemIdentity });
-						dispatch.push(toLifecycleDispatchPlan(plan));
+						planned.push({ plan, itemIdentity });
 					}
 					if (script) {
 						for (const notice of script.authority.notifications) {
@@ -1761,15 +1838,15 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							{
 								pluginId,
 								entityIds: input.folds.entityIds,
-								userId: input.folds.scope === "user" ? input.userId : null,
+								userId: input.folds.scope === "user" ? writer.userId : null,
 							},
 							transaction,
 						);
 					}
 					const result: CommitResult = {
-						...written.result,
+						...written,
 						signals: planned,
-						entities: [...written.result.entities, ...global.entities],
+						entities: [...written.entities, ...global],
 					};
 					if (precondition && wroteAnything(result)) {
 						yield* precondition.written(result).pipe(
@@ -1779,14 +1856,9 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							),
 						);
 					}
-					return { dispatch, value: yield* receipt.record(result) };
+					return { value: yield* receipt.record(result) };
 				});
-				const settled = (
-					value: A,
-				): { readonly value: A; readonly dispatch: ReadonlyArray<LifecycleDispatchPlan> } => ({
-					value,
-					dispatch: [],
-				});
+				const settled = (value: A) => ({ value });
 				const unchecked = (writes: WriteTransaction) =>
 					Effect.map(settledByReceipt(receipt, writes, precondition), (stopped) =>
 						stopped === null || "refused" in stopped ? stopped : settled(stopped.value),
@@ -1802,13 +1874,13 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				// Every catalog read and write check of a commit transaction follows its catalog lock, so they
 				// share one current reading of the user's plugins.
 				const lockCatalog = Effect.fnUntraced(function* (writes: WriteTransaction) {
-					if (input.settings !== undefined && pluginRevision !== null && input.userId !== null) {
-						yield* settingsWriter.lockForPatch(input.userId, writes);
+					if (input.settings !== undefined && pluginRevision !== null && writer.userId !== null) {
+						yield* settingsWriter.lockForPatch(writer.userId, writes);
 					}
-					if (precondition?.lock) {
-						yield* precondition.lock(writes);
+					if (lock) {
+						yield* lock(writes);
 					}
-					yield* planner.lockCatalog([input.userId], writes);
+					yield* planner.lockCatalog([writer.userId], writes);
 				});
 				const commitInTransactions = Effect.gen(function* () {
 					const started = yield* transaction((writes) =>
@@ -1853,7 +1925,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					Effect.catchTag("EventBadRequest", (error) =>
 						Effect.flatMap(Ref.get(writeKept), (kept) =>
 							Effect.fail(
-								options.events?.independent === true
+								options.independentEvents === true
 									? new EventCreateRejected({ kept, reason: commitRejection(error) })
 									: error,
 							),
@@ -1879,18 +1951,15 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				if ("refused" in committed) {
 					return committed;
 				}
-				yield* lifecycle
-					.dispatch(committed.dispatch)
-					.pipe(Effect.catchTag("LifecyclePersistenceError", Effect.die));
 				return { value: committed.value };
 			});
 			// A field `expected` covers part of an event; a concurrent change outside it leaves the caller's intent valid.
-			const retryWhileExpectedHolds = <A, E, R>(input: Changes, work: Effect.Effect<A, E, R>) => {
-				const { userId } = input;
-				if (userId === null) {
-					return work;
-				}
-				return Effect.retry(work, {
+			const retryWhileExpectedHolds = <A, E, R>(
+				input: Changes,
+				userId: UserId,
+				work: Effect.Effect<A, E, R>,
+			) =>
+				Effect.retry(work, {
 					times: 2,
 					while: (error) => {
 						if (!(error instanceof EventStale)) {
@@ -1911,121 +1980,20 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							);
 					},
 				});
-			};
-			const commitKernel = <A, E>(
-				input: Changes,
-				command: DomainLifecycleCommand,
-				receipt: CommitReceipt<CommitResult, A>,
-				options: CommitOptions<E>,
-			) =>
-				Effect.gen(function* () {
-					const part = scriptOnlyPart(input);
-					if (part !== undefined) {
-						return yield* new ChangeSetRejected({
-							part,
-							message: `${part} requires a script writer`,
-						});
-					}
-					return yield* settledOutcome(
-						yield* rematchOnce(
-							retryWhileExpectedHolds(
-								input,
-								apply(input, command, { kind: "kernel" }, receipt, options),
-							),
-						).pipe(Effect.catchTags(commitConflicts)),
-					);
-				});
-			/** Commits a kernel writer's changes; script authority checks do not apply. */
-			const commit = Effect.fn("ChangeSets.commit")(function* <E = never>(
-				input: Changes,
-				command: DomainLifecycleCommand,
-				options: CommitOptions<E> = {},
-			) {
-				return yield* commitKernel(
-					input,
-					command,
-					unrecorded(Function.identity<CommitResult>),
-					options,
-				);
-			});
 			/**
-			 * Commits a kernel writer's changes at most once against the receipt's durable state. A recorded
-			 * result or a failed precondition ends the commit before preparation, and again inside the
-			 * transaction, where no write precedes it.
+			 * The writer the commit writes as. A script's authority, declared schemas and foreign references
+			 * are checked first.
 			 */
-			const commitOnce = Effect.fn("ChangeSets.commitOnce")(function* <A, E = never>(
-				input: Changes,
-				command: DomainLifecycleCommand,
-				receipt: CommitReceipt<CommitResult, A>,
-				options: CommitOptions<E> = {},
-			) {
-				const settled =
-					options.precondition === undefined && receipt.peek
-						? Effect.map(receipt.peek, (value) => (value === null ? null : { value }))
-						: session.transaction(
-								Effect.suspend(() => {
-									const writes = new WriteTransaction();
-									return Effect.andThen(
-										options.precondition?.lock?.(writes) ?? Effect.void,
-										settledByReceipt(receipt, writes, options.precondition),
-									);
-								}),
-							);
-				const stopped = yield* settled;
-				if (stopped === null) {
-					return yield* commitKernel(input, command, receipt, options);
+			const resolveWriter = Effect.fnUntraced(function* (input: Changes, writer: ChangesWriter) {
+				if (writer.kind === "kernel") {
+					return {
+						script: null,
+						providerId: null,
+						userId: writer.userId,
+						owner: writer.owner ?? kernelOwner,
+					} satisfies CommitWriter;
 				}
-				if ("refused" in stopped) {
-					return yield* Effect.fail(stopped.refused);
-				}
-				return stopped.value;
-			});
-			/** Commits independent event creates once per key, held by the account's idempotency key. */
-			const commitEventsKeyed = Effect.fn("ChangeSets.commitEventsKeyed")(function* (
-				input: Changes & { readonly userId: UserId },
-				command: DomainLifecycleCommand,
-				key: string,
-				options: CommitOptions & {
-					readonly events: { readonly independent: true; readonly verbatimIdentities?: true };
-				},
-			) {
-				const identity = idempotencyIdentity({
-					key,
-					request: input,
-					userId: input.userId,
-					kind: "event-creates",
-				});
-				return yield* commitOnce(
-					input,
-					command,
-					keyedReceipt(keys, identity, CreateEventsResponse, (result) =>
-						toCreateEventsResponse(result.outcomes),
-					),
-					options,
-				);
-			});
-			/**
-			 * Commits a script's change set under its writer's principal (`command.writeContext`), once
-			 * against the receipt's durable state. Authority, declared schemas and foreign references are
-			 * checked before the change set becomes `Changes` owned by the writing plugin.
-			 */
-			const commitScript = Effect.fn("ChangeSets.commitScript")(function* <A>(
-				input: undefined | ChangeSet,
-				command: ScriptLifecycleCommand,
-				receipt: CommitReceipt<CommittedChanges, A>,
-			) {
-				if (input === undefined || isEmptyChangeSet(input)) {
-					return yield* session.transaction(
-						Effect.gen(function* () {
-							return (yield* receipt.load) ?? (yield* receipt.record(emptyCommitResult.committed));
-						}),
-					);
-				}
-				const stored = yield* receipt.peek ?? session.transaction(receipt.load);
-				if (stored !== null) {
-					return stored;
-				}
-				const principal = command.writeContext;
+				const { principal } = writer;
 				const authorized = authorizeChangeSet(input, principal);
 				if (Result.isFailure(authorized)) {
 					return yield* authorized.failure;
@@ -2033,33 +2001,187 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const authority = authorized.success;
 				const { userId, pluginRevision } = authority;
 				if (pluginRevision) {
-					const undeclared = undeclaredSchema(
-						input,
-						yield* scripts.getSchemaScope(pluginRevision.revisionId),
-					);
+					const scope = yield* scripts.getSchemaScope(pluginRevision.revisionId);
+					const undeclared = undeclaredSchema(input, scope);
 					if (undeclared !== undefined) {
-						return yield* new ChangeSetRejected({
-							part: "schemas",
-							message: `Schema ${undeclared} is not declared by the writing plugin revision`,
-						});
+						return yield* undeclaredRejected(undeclared);
 					}
 					if (userId !== null) {
-						yield* rejectForeignReferences(input, userId, pluginRevision.id);
+						yield* rejectForeignReferences(input, userId, pluginRevision.id, scope);
 					}
 				}
+				return {
+					userId,
+					providerId: principal.providerId,
+					script: { principal, authority },
+					owner: definitionOwner(pluginRevision?.id ?? null),
+				} satisfies CommitWriter;
+			});
+			/**
+			 * Commits changes once against the receipt's durable state, as `options.writer`. A durable
+			 * receipt's recorded result or a failed precondition ends the commit before preparation, and
+			 * again inside the transaction, where no write precedes it. A script writer's changes carry no
+			 * kernel-only part, and a kernel writer's no part only a script principal resolves.
+			 */
+			const commitWith = Effect.fn("ChangeSets.commit")(function* <A, E>(
+				input: Changes,
+				command: DomainLifecycleCommand,
+				options: CommitOptions<E>,
+				receipt: CommitReceipt<CommitResult, A>,
+				durable: boolean,
+				lock: undefined | ((transaction: WriteTransaction) => Effect.Effect<void, DbError>),
+			): Effect.fn.Return<A, E | ChangeSetError> {
+				const { precondition } = options;
+				if (options.writer.kind === "script" && !isScriptChangeSet(input)) {
+					return yield* new ChangeSetRejected({
+						part: "changes",
+						message: "Kernel-only changes require a kernel writer",
+					});
+				}
+				if (options.writer.kind === "kernel") {
+					const scriptPart = scriptOnlyPart(input);
+					if (scriptPart !== undefined) {
+						return yield* new ChangeSetRejected({
+							part: scriptPart,
+							message: `${scriptPart} requires a script writer`,
+						});
+					}
+					const userPart = options.writer.userId === null ? userOnlyPart(input) : undefined;
+					if (userPart !== undefined) {
+						return yield* new ChangeSetRejected({
+							part: userPart,
+							message: `${userPart} requires a user`,
+						});
+					}
+				}
+				const unconditional = precondition === undefined && lock === undefined;
+				if (unconditional && isEmpty(input)) {
+					return durable
+						? yield* session.transaction(
+								Effect.gen(function* () {
+									return (yield* receipt.load) ?? (yield* receipt.record(emptyCommitResult));
+								}),
+							)
+						: yield* receipt.record(emptyCommitResult);
+				}
+				if (durable) {
+					const stopped = yield* unconditional && receipt.peek
+						? Effect.map(receipt.peek, (value) => (value === null ? null : { value }))
+						: session.transaction(
+								Effect.suspend(() => {
+									const writes = new WriteTransaction();
+									return Effect.andThen(
+										lock?.(writes) ?? Effect.void,
+										settledByReceipt(receipt, writes, precondition),
+									);
+								}),
+							);
+					if (stopped !== null) {
+						return yield* settledOutcome(stopped);
+					}
+				}
+				const writer = yield* resolveWriter(input, options.writer);
+				const written = apply(
+					input,
+					writer,
+					writer.script ? { ...command, writeContext: writer.script.principal } : command,
+					receipt,
+					options,
+					lock,
+				);
 				return yield* settledOutcome(
 					yield* rematchOnce(
-						apply(
-							fromScriptChangeSet(input, userId, pluginRevision?.id ?? null, principal.providerId),
-							command,
-							{ principal, authority, kind: "script" },
-							{ ...receipt, record: (result) => receipt.record(result.committed) },
-							{},
-						),
+						writer.script || writer.userId === null
+							? written
+							: retryWhileExpectedHolds(input, writer.userId, written),
 					).pipe(Effect.catchTags(commitConflicts)),
 				);
 			});
-			return { commit, commitOnce, commitScript, commitEventsKeyed };
+			/**
+			 * Commits changes as `options.writer`, answering the `receipt`'s value, the
+			 * `CreateEventsResponse` an `idempotency` key holds, an `importItem`'s result, or the commit's.
+			 */
+			function commit<E = never>(
+				changes: Changes,
+				command: DomainLifecycleCommand,
+				options: CommitOptions<E> & {
+					readonly independentEvents: true;
+					readonly idempotency: { readonly key: string; readonly kind: IdempotencyKind };
+				},
+			): Effect.Effect<CreateEventsResponse, E | ChangeSetError>;
+			function commit<E = never>(
+				changes: Changes,
+				command: DomainLifecycleCommand,
+				options: CommitOptions<E> & { readonly importItem: ImportItemCommit },
+			): Effect.Effect<ImportItemCommitted, E | ChangeSetError>;
+			function commit<A, E = never>(
+				changes: Changes,
+				command: DomainLifecycleCommand,
+				options: CommitOptions<E> & { readonly receipt: CommitReceipt<CommitResult, A> },
+			): Effect.Effect<A, E | ChangeSetError>;
+			function commit<E = never>(
+				changes: Changes,
+				command: DomainLifecycleCommand,
+				options: CommitOptions<E>,
+			): Effect.Effect<CommitResult, E | ChangeSetError>;
+			function commit<E>(
+				changes: Changes,
+				command: DomainLifecycleCommand,
+				options: CommitOptions<E> & ReceiptOptions<unknown>,
+			): Effect.Effect<unknown, E | ChangeSetError> {
+				const { receipt, importItem, idempotency, precondition } = options;
+				if (receipt) {
+					return commitWith(changes, command, options, receipt, true, precondition?.lock);
+				}
+				if (importItem) {
+					return Effect.flatMap(
+						keyedIdentity(changes, options.writer, command.itemIdentity, "import-item"),
+						(identity) => {
+							const keyed = keyedReceipt(keys, identity, ImportItemCommitted, importItemCommitted);
+							return commitWith(
+								changes,
+								command,
+								options,
+								{
+									...keyed,
+									record: (result) => Effect.tap(keyed.record(result), importItem.recorded),
+								},
+								true,
+								(transaction) =>
+									Effect.andThen(
+										importItem.lock(transaction),
+										precondition?.lock?.(transaction) ?? Effect.void,
+									),
+							);
+						},
+					);
+				}
+				if (idempotency) {
+					return Effect.flatMap(
+						keyedIdentity(changes, options.writer, idempotency.key, idempotency.kind),
+						(identity) =>
+							commitWith(
+								changes,
+								command,
+								options,
+								keyedReceipt(keys, identity, CreateEventsResponse, (result: CommitResult) =>
+									toCreateEventsResponse(result.outcomes),
+								),
+								true,
+								precondition?.lock,
+							),
+					);
+				}
+				return commitWith(
+					changes,
+					command,
+					options,
+					unrecorded(Function.identity<CommitResult>),
+					false,
+					precondition?.lock,
+				);
+			}
+			return { commit };
 		}),
 	},
 ) {

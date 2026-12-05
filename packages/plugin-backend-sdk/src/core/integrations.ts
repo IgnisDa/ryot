@@ -1,11 +1,13 @@
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { JsonValue } from "@ryot-app/contract/schema/json";
+import { strictStruct } from "@ryot-app/contract/schema/utils";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-import { hostResultSchema, jsonValueSchema, strictStruct } from "../wire";
+import { hostResultSchema } from "../wire";
 import { nonEmptyString } from "./primitives";
 
 export const integrationLotSchema = Schema.Literals(["push", "sink", "yank"]);
 export const integrationProviderSchema = Schema.String;
-export const integrationProviderSettingsSchema = Schema.Record(Schema.String, jsonValueSchema);
+export const integrationProviderSettingsSchema = Schema.Record(Schema.String, JsonValue);
 export const integrationRecordSchema = strictStruct({
 	id: Schema.String,
 	userId: Schema.String,

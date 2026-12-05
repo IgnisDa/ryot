@@ -1,6 +1,8 @@
+import { EntityId } from "@ryot-app/contract/schema/brands";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
 import { Context, Effect, Layer } from "effect";
 
+import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { DatabaseSession } from "#platform/db/session";
 
 import { EntityRetentionRepository } from "./repository";
@@ -17,6 +19,7 @@ export class EntityGraphCollector extends Context.Service<EntityGraphCollector>(
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
 			const repository = yield* EntityRetentionRepository;
+			const requests = yield* EnrichmentRequests;
 
 			const runBatch = Effect.fn("EntityGraphCollector.runBatch")(function* (limit: number) {
 				return yield* session.transaction(
@@ -64,6 +67,7 @@ export class EntityGraphCollector extends Context.Service<EntityGraphCollector>(
 						const collectedIds = new Set(collected.flat());
 						const retained = units.flat().filter((id) => !collectedIds.has(id));
 						yield* repository.retain(retained);
+						yield* requests.cancelForEntities([...collectedIds].map((id) => EntityId.make(id)));
 						const count = yield* repository.collect({
 							ids: [...collectedIds],
 							survivingNeighbors: [

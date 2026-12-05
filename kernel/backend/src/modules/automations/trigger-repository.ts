@@ -11,10 +11,10 @@ import { Context, DateTime, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import {
-	automationRun,
 	automationTrigger as table,
 	automationTriggerRecipient as recipientTable,
 } from "#schema/tables/automations";
+import { scriptRun } from "#schema/tables/script-runs";
 
 const decodeRow = (row: typeof table.$inferSelect) =>
 	decodeStoredSchema(
@@ -48,10 +48,7 @@ const decodeRow = (row: typeof table.$inferSelect) =>
 	);
 
 const hasRuns = (db: Parameters<Parameters<DatabaseSession["Service"]["run"]>[0]>[0]) =>
-	db
-		.select({ id: automationRun.id })
-		.from(automationRun)
-		.where(eq(automationRun.triggerId, table.id));
+	db.select({ id: scriptRun.id }).from(scriptRun).where(eq(scriptRun.triggerId, table.id));
 
 export class AutomationTriggerRepository extends Context.Service<AutomationTriggerRepository>()(
 	"@ryot-app/kernel-backend/modules/automations/trigger-repository/AutomationTriggerRepository",
@@ -141,14 +138,14 @@ export class AutomationTriggerRepository extends Context.Service<AutomationTrigg
 								lte(table.createdAt, input.before),
 								notExists(
 									db
-										.select({ id: automationRun.id })
-										.from(automationRun)
+										.select({ id: scriptRun.id })
+										.from(scriptRun)
 										.where(
 											and(
-												eq(automationRun.triggerId, table.id),
+												eq(scriptRun.triggerId, table.id),
 												or(
-													inArray(automationRun.status, ["queued", "running"]),
-													gt(automationRun.artifactsExpireAt, input.prunedAt),
+													inArray(scriptRun.status, ["queued", "running"]),
+													gt(scriptRun.artifactsExpireAt, input.prunedAt),
 												),
 											),
 										),

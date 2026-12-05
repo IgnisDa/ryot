@@ -1,25 +1,22 @@
-import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
-import type { OrderBy } from "@ryot-app/contract/modules/ryotql/authored";
+import { Array as Arr } from "@ryot-app/plugin-kit/effect";
 import type {
 	AuthoredEntityBrowserAddAction,
 	AuthoredEntityBrowserSavedViewSettings,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
+	ManifestText,
+} from "@ryot-app/plugin-kit/manifest";
+import { entityBrowserDataSources } from "@ryot-app/plugin-kit/manifest";
+import type { OrderBy } from "@ryot-app/plugin-kit/ryotql";
 import {
 	and,
 	ascending,
 	column,
-	contains,
 	descending,
-	document,
 	entitySchemaPredicate,
 	field,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { librarySearchQuery } from "@ryot-app/ryotql-recipes/library-search";
-import { filter, parameters, sort } from "@ryot-app/ryotql/authoring";
-import { Array as Arr } from "effect";
+} from "@ryot-app/plugin-kit/ryotql";
+import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
 
 import { fitnessLibraryLinkExists, fitnessLibraryMembership } from "../shared/library-recipes";
 import { catalogMessage } from "../shared/messages.generated";
@@ -86,16 +83,6 @@ export const fitnessSavedViews = () => {
 				? [fitnessLibraryLinkExists(entity, "fitnessLibrary")]
 				: []),
 		);
-		const args = parameters({
-			fields: {
-				search: {
-					type: "string",
-					defaultValue: "",
-					description: "Search library entries",
-					label: catalogMessage("query-parameter.search"),
-				},
-			},
-		});
 		const base = rows(entity, { where, fields, orderBy: input.orderBy });
 		const subtitleField = summary.subtitle;
 		const subtitleExpression =
@@ -103,41 +90,17 @@ export const fitnessSavedViews = () => {
 				? undefined
 				: tableExpressions.columns.find((tableColumn) => tableColumn.field === subtitleField.field)
 						?.expression;
-		const browse = {
-			alias: entity.alias,
-			kind: "browse" as const,
-			schemas: [{ slug: input.entitySchemaSlug, owner: { kind: "self" as const } }] as const,
-		};
-		const dataSources = {
-			parameters: args.schema,
-			controls: { sort: browse, filter: browse },
-			...document({
-				savedView: {
-					...base,
-					output: { ...base.output, orderBy: sort(input.orderBy ?? []) },
-					where: and(
-						base.where ?? and(),
-						contains(column(entity, "name"), args.value("search")),
-						filter(),
-					),
-				},
-				librarySearch: librarySearchQuery({
-					entity,
-					source: base,
-					search: args.value("search"),
-					image: tableExpressions.image ?? undefined,
-					searchExpressions: [column(entity, "name")],
-					...(subtitleField && subtitleExpression
-						? {
-								subtitle: {
-									expression: subtitleExpression,
-									displayKind: subtitleField.displayKind,
-								},
-							}
-						: {}),
-				}).document,
-			}),
-		};
+		const dataSources = entityBrowserDataSources({
+			entity,
+			source: base,
+			orderBy: input.orderBy ?? [],
+			image: tableExpressions.image ?? undefined,
+			searchLabel: catalogMessage("query-parameter.search"),
+			schema: { owner: { kind: "self" }, slug: input.entitySchemaSlug },
+			...(subtitleField && subtitleExpression
+				? { subtitle: { expression: subtitleExpression, displayKind: subtitleField.displayKind } }
+				: {}),
+		});
 		return {
 			dataSources,
 			name: input.name,

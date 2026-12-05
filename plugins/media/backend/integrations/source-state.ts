@@ -1,5 +1,5 @@
 import type { CoreSandboxHostMethodMap } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { MediaIntegrationConfirmation } from "./schemas";
 

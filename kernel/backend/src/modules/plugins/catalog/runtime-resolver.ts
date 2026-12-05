@@ -2,9 +2,9 @@ import { DbError } from "@ryot-app/contract/errors";
 import {
 	type PluginConfigSchema,
 	PluginManifest,
-	PluginProviderOperation,
 } from "@ryot-app/contract/modules/plugins/manifest";
 import { stampAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import {
 	type DeclarationReference,
 	definitionOwnerPluginId,

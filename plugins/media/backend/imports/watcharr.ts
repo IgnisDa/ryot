@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { consumptionDatePrecision, getOccurredAtValue, nowIso, parseDateInput } from "./dates";
 import {

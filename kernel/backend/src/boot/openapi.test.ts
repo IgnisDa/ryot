@@ -128,11 +128,9 @@ describe("OpenAPI documentation", () => {
 		}
 		expect(paths["/test-support/system-plugins"]?.get).toBeUndefined();
 		expect(paths["/test-support/system-plugins"]?.post?.security).toEqual([{ adminToken: [] }]);
-		expect(paths["/test-support/automations/reconcile"]?.post).toBeDefined();
 		for (const path of [
 			"/test-support/automations/triggers",
 			"/test-support/automations/runs",
-			"/test-support/automations/attempts",
 			"/test-support/automations/recipients",
 		]) {
 			expect(paths[path]?.post?.security).toEqual([{ adminToken: [] }]);

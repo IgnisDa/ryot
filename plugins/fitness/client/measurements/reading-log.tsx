@@ -1,4 +1,3 @@
-import type { TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	nextPageCursor,
 	paginationItems,
@@ -6,6 +5,7 @@ import {
 	useFormatters,
 	useRyotInfiniteQuery,
 } from "@ryot-app/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-app/plugin-kit/schema";
 import {
 	Button,
 	Card,

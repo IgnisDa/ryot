@@ -1,7 +1,6 @@
 import {
 	defineExecutableAlternatives,
-	defineManifest,
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflow,
 	Effect,
 	selectExecutable,
@@ -14,15 +13,9 @@ import {
 	MediaImportResolutionWorkflowOutput,
 } from "../contracts/workflows";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Media import resolution",
-	slug: "workflow.media-import-resolution",
-});
-
-const reference = <const Slug extends string>(scriptSlug: Slug) =>
-	defineScriptReference({
-		scriptSlug,
+const reference = <const Slug extends string>(operationSlug: Slug) =>
+	defineOperationReference({
+		operationSlug,
 		input: MediaImportResolutionActivityInput,
 		output: MediaImportResolutionActivityResult,
 	});
@@ -39,7 +32,8 @@ const candidates = defineExecutableAlternatives({
 });
 
 export default defineWorkflow({
-	manifest,
+	name: "Media import resolution",
+	slug: "media-import-resolution",
 	input: MediaImportResolutionWorkflowInput,
 	output: MediaImportResolutionWorkflowOutput,
 	run: (input, step) =>
@@ -52,7 +46,7 @@ export default defineWorkflow({
 				for (const [candidateIndex, candidate] of item.candidates.entries()) {
 					const result = yield* step.activity(
 						`resolve-${item.index}-${candidateIndex}`,
-						selectExecutable(candidates, candidate.scriptSlug),
+						selectExecutable(candidates, candidate.operationSlug),
 						{ value: item.value, identifierType: item.identifierType },
 					);
 					if (result.status === "failed") {

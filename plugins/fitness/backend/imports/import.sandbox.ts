@@ -11,14 +11,13 @@ import {
 	sortedRunMergeOutputSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
-	defineManifest,
-	defineScriptReference,
+	defineOperationReference,
 	defineWorkflow,
 	defineWorkflowReference,
 	Effect,
-	Schema,
 	selectExecutable,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { fitnessParsers } from "./references";
 import {
@@ -29,12 +28,7 @@ import {
 	type FitnessStageResult,
 } from "./schemas";
 import { FitnessSettingsInput, FitnessSettingsOutput } from "./settings";
-
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Fitness import",
-	slug: "workflow.import",
-});
+import { fitnessImportSources } from "./sources";
 
 export class FitnessWorkflowError extends Schema.TaggedError<
 	FitnessWorkflowError,
@@ -51,10 +45,10 @@ const mergeReference = defineWorkflowReference({
 	workflowSlug: "import-merge",
 	output: sortedRunMergeOutputSchema,
 });
-const settingsReference = defineScriptReference({
+const settingsReference = defineOperationReference({
 	input: FitnessSettingsInput,
-	scriptSlug: "import.settings",
 	output: FitnessSettingsOutput,
+	operationSlug: "import.settings",
 });
 
 const checkpointSchema = Schema.Struct({
@@ -76,8 +70,10 @@ const checkpointSchema = Schema.Struct({
 	phase: Schema.Literals(["collection", "normalization", "application"]),
 });
 export default defineWorkflow({
-	manifest,
+	slug: "import",
+	name: "Fitness import",
 	checkpoint: checkpointSchema,
+	importSources: fitnessImportSources,
 	input: genericImportWorkflowInputSchema,
 	output: genericImportWorkflowResultSchema,
 	run: (input, step, checkpoint) =>
@@ -162,24 +158,17 @@ export default defineWorkflow({
 			let itemIndex = checkpoint?.itemIndex ?? 0;
 			let header = checkpoint?.header ?? "";
 			const runs: Array<null | ImportSortedRun> = [...(checkpoint?.runs ?? [])];
-			const sortedRuns = sortedImportRuns(runs, (left, right, prefix) =>
+			const sortedRuns = sortedImportRuns(runs, (merge) =>
 				Effect.gen(function* () {
-					const result = yield* step.child(`merge:${prefix}`, mergeReference, {
+					const result = yield* step.child(`merge:${merge.prefix}`, mergeReference, {
 						...attribution,
-						left,
-						right,
-						prefix,
+						...merge,
 						ordinal,
-						page: 0,
-						leftPage: 0,
-						rightPage: 0,
-						leftOffset: 0,
-						rightOffset: 0,
-						parser: parser.scriptSlug,
+						parser: parser.operationSlug,
 					});
 					ordinal = result.ordinal;
 					advancedAt = result.advancedAt;
-					return { prefix, pages: result.page };
+					return { pages: result.page, prefix: merge.prefix };
 				}),
 			);
 			let sourceCarry = checkpoint?.sourceCarry ?? null;
@@ -349,7 +338,7 @@ export default defineWorkflow({
 						run: writes,
 						completed: 0,
 						issueLimit: 1000,
-						parser: parser.scriptSlug,
+						parser: parser.operationSlug,
 					})
 				: null;
 			const issues = applied?.issues ?? [];

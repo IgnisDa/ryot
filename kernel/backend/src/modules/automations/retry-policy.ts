@@ -1,12 +1,11 @@
 import type {
 	AutomationFailureKind,
 	AutomationRetryPolicy,
-	AutomationRun,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 
 export const isRetryableAutomationFailure = (
 	kind: AutomationFailureKind,
-	policy: null | AutomationRetryPolicy,
+	externalIdempotency: AutomationRetryPolicy["externalIdempotency"],
 ) => {
 	switch (kind) {
 		case "invalid-input":
@@ -19,26 +18,8 @@ export const isRetryableAutomationFailure = (
 		case "sandbox-infrastructure":
 			return true;
 		case "external-uncertain-outcome":
-			return policy?.externalIdempotency === "run-id";
+			return externalIdempotency === "run-id";
 		default:
 			return false;
 	}
-};
-
-export const automaticRetryAt = (
-	run: Pick<AutomationRun, "retryPolicy" | "attemptCount" | "artifactsExpireAt">,
-	kind: AutomationFailureKind,
-	now: Date,
-): Date | null => {
-	const policy = run.retryPolicy;
-	if (
-		run.attemptCount < 1 ||
-		run.attemptCount >= policy.maxAttempts ||
-		!isRetryableAutomationFailure(kind, policy)
-	) {
-		return null;
-	}
-	const delay = Math.min(policy.maxDelayMs, policy.initialDelayMs * 2 ** (run.attemptCount - 1));
-	const next = new Date(now.getTime() + delay);
-	return next.getTime() < Date.parse(run.artifactsExpireAt) ? next : null;
 };

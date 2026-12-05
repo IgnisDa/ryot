@@ -15,17 +15,39 @@ import { declaredScriptMetadata } from "./script-metadata";
 const digest = sha256Hex;
 
 const script = (slug: string, imports: string, run: string, extra = "") => `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 ${imports}
 
-export const manifest = defineManifest({ kind: "script", name: "${slug}", slug: "${slug}" });
 ${extra}
-export default defineScript({
-  manifest,
+export default defineOperation({
+  name: "${slug}",
+  slug: "${slug}",
   input: Schema.Struct({}),
   output: Schema.Unknown,
-  run: () => ${run},
+  run: () => (${run}).pipe(Effect.map((output) => ({ output }))),
+});
+`;
+
+const providerOperationModule = (operation: string) => `
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+
+const Response = Schema.Struct({ ${operation}OnlyField: Schema.String });
+
+export const ${operation} = () => Effect.die(Response);
+`;
+
+const providerSource = (fields: string, operations = `details: () => Effect.die("unused")`) => `
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+
+export default defineProvider({
+slug: "record.catalog",
+entitySchema: "record",
+name: { key: "test.provider" },
+information: { source: "Test source" },
+${fields}
+operations: { ${operations} },
 });
 `;
 
@@ -38,7 +60,7 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 					{
 						"alias.sandbox.ts": script(
 							"alias",
-							'import { Schema as PluginSchema } from "@ryot-app/plugin-kit/effect";',
+							'import { Schema as PluginSchema } from "effect";',
 							"Effect.succeed(PluginSchema === Schema)",
 						),
 						"forms.sandbox.ts": script(
@@ -49,8 +71,8 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 						),
 					},
 					[
-						{ kind: "script", entry: "alias.sandbox.ts" },
-						{ kind: "script", entry: "forms.sandbox.ts" },
+						{ kind: "operation", entry: "alias.sandbox.ts" },
+						{ kind: "operation", entry: "forms.sandbox.ts" },
 					],
 				);
 				expect(
@@ -58,13 +80,11 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 						compiled.map(({ entry, compiled: module }) => [entry, module.manifest.runtimeImports]),
 					),
 				).toEqual({
-					"alias.sandbox.ts": [
-						"@ryot-app/plugin-backend-sdk/effect",
-						"@ryot-app/plugin-kit/effect",
-					],
+					"alias.sandbox.ts": ["@ryot-app/plugin-kit/effect", "effect"],
 					"forms.sandbox.ts": [
-						"@ryot-app/plugin-backend-sdk/effect",
 						"@ryot-app/plugin-backend-sdk/fflate",
+						"@ryot-app/plugin-kit/effect",
+						"effect",
 					],
 				});
 				const dynamic = yield* Effect.flip(
@@ -76,7 +96,7 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 								'Effect.promise(() => import(["@ryot-app/plugin-backend-sdk", "papaparse"].join("/")))',
 							),
 						},
-						[{ kind: "script", entry: "dynamic.sandbox.ts" }],
+						[{ kind: "operation", entry: "dynamic.sandbox.ts" }],
 					),
 				);
 				expect(dynamic).toEqual<unknown>(
@@ -94,8 +114,8 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 			Effect.gen(function* () {
 				const packageRoot = new URL("../test-fixtures/multi-file-plugin", import.meta.url).pathname;
 				const scripts = [
-					{ kind: "script", entry: "scripts/zeta.sandbox.ts" },
-					{ kind: "script", entry: "scripts/alpha.sandbox.ts" },
+					{ kind: "operation", entry: "scripts/zeta.sandbox.ts" },
+					{ kind: "operation", entry: "scripts/alpha.sandbox.ts" },
 				] as const;
 				const first = yield* compilePluginSandboxEntries(packageRoot, scripts);
 				const second = yield* compilePluginSandboxEntries(packageRoot, scripts.toReversed());
@@ -109,15 +129,13 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 				);
 				for (const result of first) {
 					expect(result.compiled.javascript).toContain("shared-value");
-					expect(result.compiled.javascript).toContain(
-						'from "@ryot-app/plugin-backend-sdk/effect"',
-					);
+					expect(result.compiled.javascript).toContain('from "@ryot-app/plugin-kit/effect"');
 					expect(result.compiled.javascript).not.toContain('from "../shared/value"');
 					expect(Object.keys(result.compiled).sort()).toEqual(["format", "javascript", "manifest"]);
 				}
 				expect(first.map(({ compiled }) => compiled.manifest.runtimeImports)).toEqual([
-					["@ryot-app/plugin-backend-sdk/effect"],
-					["@ryot-app/plugin-backend-sdk/effect", "@ryot-app/plugin-kit/effect"],
+					["@ryot-app/plugin-kit/effect", "effect"],
+					["@ryot-app/plugin-kit/effect", "effect"],
 				]);
 				expect(first[0]?.compiled.javascript).not.toContain(
 					'from "@ryot-app/plugin-backend-sdk/wire"',
@@ -129,33 +147,28 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 	);
 
 	test.effect(
-		"rejects runtime import facts authored through defineManifest",
+		"rejects runtime import facts authored in a definition",
 		() =>
 			Effect.gen(function* () {
 				const failure = yield* compilePluginSandboxSourceEntries(
 					{
 						"entry.sandbox.ts": `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: "Authored imports",
   slug: "authored-imports",
   runtimeImports: [],
-});
-
-export default defineScript({
-  manifest,
   input: Schema.Struct({}),
   output: Schema.Null,
-  run: () => Effect.succeed(null),
+  run: () => Effect.succeed({ output: null }),
 });
 `,
 					},
-					[{ kind: "script", entry: "entry.sandbox.ts" }],
+					[{ kind: "operation", entry: "entry.sandbox.ts" }],
 				).pipe(Effect.flip);
-				expect(failure.diagnostics.some(({ code }) => code === "TS2322")).toBe(true);
+				expect(failure.diagnostics.some(({ code }) => code === "TS2353")).toBe(true);
 			}),
 		testTimeout,
 	);
@@ -165,18 +178,12 @@ export default defineScript({
 		() =>
 			Effect.gen(function* () {
 				const operation = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
+export default defineOperation({
 	name: "Operation",
 	slug: "operation",
-	kind: "operation",
-});
-
-export default defineOperation({
-	manifest,
 	input: Schema.Struct({}),
 	output: Schema.String,
 	run: () => Effect.die("unused"),
@@ -184,33 +191,27 @@ export default defineOperation({
 `;
 				const automation = `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-
-export const manifest = defineManifest({
-	name: "Automation",
-	slug: "automation",
-	kind: "automation",
-	automationType: "automation",
-	inputProjection: { event: { compareProperties: [], properties: [] } },
-});
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export default defineAutomation({
-	manifest,
+	name: "Automation",
+	slug: "automation",
+	trigger: {
+		targets: [
+			{ resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" },
+		],
+		inputProjection: { event: { compareProperties: [], properties: [] } },
+	},
 	run: () => Effect.die("unused"),
 });
 `;
 				const workflow = `
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-	name: "Workflow",
-	slug: "workflow",
-	kind: "workflow",
-});
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 export default defineWorkflow({
-	manifest,
+	name: "Workflow",
+	slug: "workflow",
 	input: Schema.Struct({}),
 	output: Schema.String,
 	run: () => Effect.succeed({ output: "unused" }),
@@ -269,17 +270,13 @@ export default defineWorkflow({
 		() =>
 			Effect.gen(function* () {
 				const source = `
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { nondeterministic } from "./shared";
 
-export const manifest = defineManifest({
+export default defineWorkflow({
 	name: "Workflow",
 	slug: "workflow",
-	kind: "workflow",
-});
-
-export default defineWorkflow({
-	manifest,
 	input: Schema.Struct({}),
 	output: Schema.Null,
 	run: () => {
@@ -323,16 +320,12 @@ export const nondeterministic = () => globalThis.Math.random();
 		() =>
 			Effect.gen(function* () {
 				const source = `
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-	name: "Workflow",
-	slug: "workflow",
-	kind: "workflow",
-});
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 export default defineWorkflow({
-	manifest,
+	name: "Workflow",
+	slug: "workflow",
 	input: Schema.Struct({ timestamp: Schema.String }),
 	output: Schema.Struct({ iso: Schema.String, parsed: Schema.Number, utc: Schema.Number }),
 	run: (input) => {
@@ -364,24 +357,20 @@ export default defineWorkflow({
 		() =>
 			Effect.gen(function* () {
 				const source = `
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { nondeterministic } from "./shared";
 
-export const manifest = defineManifest({
+export default defineWorkflow({
 	name: "Workflow",
 	slug: "workflow",
-	kind: "workflow",
-});
-
-export default defineWorkflow({
-	manifest,
 	input: Schema.Struct({}),
 	output: Schema.String,
 	run: () => Effect.succeed({ output: nondeterministic }),
 });
 `;
 				const shared = `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 export const nondeterministic = typeof Effect.clockWith;
 `;
 				const failure = yield* compilePluginSandboxSourceEntries(
@@ -399,21 +388,20 @@ export const nondeterministic = typeof Effect.clockWith;
 		testTimeout,
 	);
 
-	// The rule matches the module specifier alone, never the imported bindings, so namespace and
-	// re-export forms cannot smuggle the unrestricted `Effect` into a workflow's graph. Narrowing it to
-	// inspect bindings would reopen exactly these two holes.
+	// Namespace imports and wildcard re-exports of the neutral Effect module carry its unrestricted
+	// `Effect` without naming it, so the rule refuses both forms outright.
 	test.effect.each([
 		{
 			label: "namespace",
 			shared: `
-import * as Sdk from "@ryot-app/plugin-backend-sdk/effect";
+import * as Sdk from "@ryot-app/plugin-kit/effect";
 export const nondeterministic = typeof Sdk.Effect.clockWith;
 `,
 		},
 		{
 			label: "re-export",
 			shared: `
-export * from "@ryot-app/plugin-backend-sdk/effect";
+export * from "@ryot-app/plugin-kit/effect";
 export const nondeterministic = "";
 `,
 		},
@@ -422,17 +410,13 @@ export const nondeterministic = "";
 		({ shared }) =>
 			Effect.gen(function* () {
 				const source = `
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { nondeterministic } from "./shared";
 
-export const manifest = defineManifest({
+export default defineWorkflow({
 	name: "Workflow",
 	slug: "workflow",
-	kind: "workflow",
-});
-
-export default defineWorkflow({
-	manifest,
 	input: Schema.Struct({}),
 	output: Schema.String,
 	run: () => Effect.succeed({ output: nondeterministic }),
@@ -458,18 +442,12 @@ export default defineWorkflow({
 		() =>
 			Effect.gen(function* () {
 				const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
+export default defineOperation({
 	name: "Operation",
 	slug: "operation",
-	kind: "operation",
-});
-
-export default defineOperation({
-	manifest,
 	input: Schema.Struct({}),
 	output: Schema.String,
 	run: () => Effect.die("unused"),
@@ -490,36 +468,19 @@ export default defineOperation({
 	);
 
 	test.effect(
-		"rejects a provider operation that differs from its plugin declaration",
+		"rejects a provider without a details operation",
 		() =>
 			Effect.gen(function* () {
-				const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-
-export const manifest = defineManifest({
-	name: "Provider",
-	slug: "provider",
-	kind: "provider",
-});
-
-export default defineProvider({
-	manifest,
-	operation: "details",
-	run: () => Effect.die("unused"),
-});
-`;
 				const failure = yield* compilePluginSandboxSourceEntries(
-					{ "provider.sandbox.ts": source },
-					[{ kind: "provider", providerOperation: "search", entry: "provider.sandbox.ts" }],
+					{ "provider.sandbox.ts": providerSource("", `search: () => Effect.die("unused")`) },
+					[{ kind: "provider", entry: "provider.sandbox.ts" }],
 				).pipe(Effect.flip);
 
 				expect(failure.diagnostics).toEqual<unknown>([
 					objectContaining({
 						code: "RYOT_DEFINITION",
 						message:
-							'Provider definition operation "details" does not match plugin declaration "search"',
+							'The provider definition\'s operations must be an object literal of standard operations, including "details"',
 					}),
 				]);
 			}),
@@ -527,32 +488,49 @@ export default defineProvider({
 	);
 
 	test.effect(
-		"accepts the related provider operation",
+		"derives one provider script with its operations in standard order",
 		() =>
 			Effect.gen(function* () {
-				const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "Provider Related",
-	slug: "provider.related",
-});
-
-export default defineProvider({
-	manifest,
-	operation: "related",
-	run: () => Effect.succeed({ entities: [], coverage: { status: "complete" as const } }),
-});
-`;
-				const compiled = yield* compilePluginSandboxSourceEntries(
-					{ "provider.sandbox.ts": source },
-					[{ kind: "provider", providerOperation: "related", entry: "provider.sandbox.ts" }],
+				const [compiled] = yield* derivePluginSandboxScripts(
+					{
+						"backend/providers/record/catalog/provider.sandbox.ts": providerSource(
+							"",
+							`related: () => Effect.succeed({ entities: [], coverage: { status: "complete" as const } }),
+		details: () => Effect.die("unused"),`,
+						),
+					},
+					{},
 				);
+				expect(compiled?.script).toMatchObject({
+					kind: "provider",
+					name: "record.catalog",
+					slug: "record.catalog",
+					providerOperations: ["details", "related"],
+				});
+			}),
+		testTimeout,
+	);
 
-				expect(compiled[0]?.compiled.manifest.kind).toBe("provider");
+	test.effect(
+		"runs an operation in a provider's directory as the provider its path spells",
+		() =>
+			Effect.gen(function* () {
+				const derived = yield* derivePluginSandboxScripts(
+					{
+						"backend/operations/plain.sandbox.ts": script("plain", "", "Effect.succeed(1)"),
+						"backend/providers/record/catalog/trending.sandbox.ts": script(
+							"record.catalog.trending",
+							"",
+							"Effect.succeed(1)",
+						),
+					},
+					{},
+				);
+				expect(derived.map((output) => output.script)).toEqual<unknown>([
+					objectContaining({ slug: "plain", kind: "operation" }),
+					objectContaining({ providerSlug: "record.catalog", slug: "record.catalog.trending" }),
+				]);
+				expect(derived[0]?.script).not.toHaveProperty("providerSlug");
 			}),
 		testTimeout,
 	);
@@ -561,43 +539,7 @@ export default defineProvider({
 		"preserves provider search options metadata",
 		() =>
 			Effect.gen(function* () {
-				const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "Provider Search",
-	slug: "provider.search",
-	searchOptionsSchema: {
-		unknownKeys: "strict",
-		fields: {
-			passRawQuery: {
-				type: "boolean",
-				label: { key: "test.pass-raw-query" },
-				description: "Pass the query without modification",
-			},
-		},
-	},
-});
-
-export default defineProvider({
-	manifest,
-	operation: "search",
-	run: () => Effect.die("unused"),
-});
-`;
-				const compiled = yield* compilePluginSandboxSourceEntries(
-					{ "provider.sandbox.ts": source },
-					[{ kind: "provider", providerOperation: "search", entry: "provider.sandbox.ts" }],
-				);
-
-				const compiledManifest = compiled[0]?.compiled.manifest;
-				if (compiledManifest?.kind !== "provider") {
-					throw new Error("Expected a compiled provider manifest");
-				}
-				expect(compiledManifest.searchOptionsSchema).toEqual({
+				const searchOptionsSchema = {
 					unknownKeys: "strict",
 					fields: {
 						passRawQuery: {
@@ -606,7 +548,67 @@ export default defineProvider({
 							description: "Pass the query without modification",
 						},
 					},
-				});
+				} as const;
+				const compiled = yield* compilePluginSandboxSourceEntries(
+					{
+						"provider.sandbox.ts": providerSource(
+							`searchOptionsSchema: { unknownKeys: "strict", fields: { passRawQuery: { type: "boolean", label: { key: "test.pass-raw-query" }, description: "Pass the query without modification" } } },`,
+							`details: () => Effect.die("unused"), search: () => Effect.die("unused")`,
+						),
+					},
+					[{ kind: "provider", entry: "provider.sandbox.ts" }],
+				);
+
+				const compiledManifest = compiled[0]?.compiled.manifest;
+				if (compiledManifest?.kind !== "provider") {
+					throw new Error("Expected a compiled provider manifest");
+				}
+				expect(compiledManifest.searchOptionsSchema).toEqual(searchOptionsSchema);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"compiles each provider operation into a module without the other operations' code but with side-effect imports",
+		() =>
+			Effect.gen(function* () {
+				const [derived] = yield* derivePluginSandboxScripts(
+					{
+						"backend/providers/record/catalog/setup.ts": 'console.info("setupMarker");\n',
+						"backend/providers/record/catalog/search.ts": providerOperationModule("search"),
+						"backend/providers/record/catalog/details.ts": providerOperationModule("details"),
+						"backend/providers/record/catalog/provider.sandbox.ts": `import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+
+import "./setup";
+import { details } from "./details";
+import { search } from "./search";
+
+export default defineProvider({
+	slug: "record.catalog",
+	entitySchema: "record",
+	name: { key: "test.provider" },
+	information: { source: "Test source" },
+	operations: { search, details },
+});
+`,
+					},
+					{},
+				);
+				if (!derived) {
+					throw new Error("Expected a compiled provider");
+				}
+				expect(derived.script).toMatchObject({ providerOperations: ["details", "search"] });
+				expect(
+					derived.modules.map(({ operation, compiled: { javascript } }) => ({
+						operation,
+						setup: javascript.includes("setupMarker"),
+						search: javascript.includes("searchOnlyField"),
+						details: javascript.includes("detailsOnlyField"),
+					})),
+				).toEqual([
+					{ setup: true, details: true, search: false, operation: "details" },
+					{ setup: true, search: true, details: false, operation: "search" },
+				]);
 			}),
 		testTimeout,
 	);
@@ -615,65 +617,74 @@ export default defineProvider({
 		"preserves selected translation schemas and fields in generated metadata",
 		() =>
 			Effect.gen(function* () {
-				const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-export const manifest = defineManifest({
-  kind: "provider", name: "Translation", slug: "record.catalog.translate",
-  translationInputs: { record: [], "record-part": ["parentExternalId", "position"] },
-});
-export default defineProvider({ manifest, operation: "translate", run: () => Effect.succeed({}) });
-`;
+				const translationInputs = { record: [], "record-part": ["parentExternalId", "position"] };
 				const [compiled] = yield* derivePluginSandboxScripts(
-					{ "backend/providers/record/catalog/translate.sandbox.ts": source },
+					{
+						"backend/providers/record/catalog/provider.sandbox.ts": providerSource(
+							`translationInputs: { record: [], "record-part": ["parentExternalId", "position"] },`,
+							`details: () => Effect.die("unused"), translate: () => Effect.succeed({})`,
+						),
+					},
 					{},
 				);
-				expect(compiled?.compiled.manifest).toMatchObject({
-					translationInputs: { record: [], "record-part": ["parentExternalId", "position"] },
-				});
 				if (!compiled) {
-					throw new Error("Expected a compiled translation");
+					throw new Error("Expected a compiled provider");
 				}
+				expect(
+					compiled.modules.map(({ operation, compiled: { manifest } }) => ({
+						manifest,
+						operation,
+					})),
+				).toMatchObject([
+					{
+						operation: "details",
+						manifest: { translationInputs, providerOperations: ["details"] },
+					},
+					{
+						operation: "translate",
+						manifest: { translationInputs, providerOperations: ["translate"] },
+					},
+				]);
 				expect(declaredScriptMetadata(compiled.script)).toMatchObject({
-					providerSlug: "record.catalog",
-					providerOperation: "translate",
-					translationInputs: { record: [], "record-part": ["parentExternalId", "position"] },
+					translationInputs,
+					providerOperations: ["details", "translate"],
 				});
-				const storedMetadata = yield* Schema.decodeEffect(SandboxScriptMetadata)(
-					declaredScriptMetadata(compiled.script),
-				);
-				expect(storedMetadata).toMatchObject({
-					translationInputs: { record: [], "record-part": ["parentExternalId", "position"] },
-				});
+				expect(
+					yield* Schema.decodeEffect(SandboxScriptMetadata)(
+						declaredScriptMetadata(compiled.script),
+					),
+				).toMatchObject({ translationInputs });
 			}),
 		testTimeout,
 	);
 
-	for (const operation of ["details", "translate"] as const) {
+	for (const [fields, operations, message] of [
+		[
+			"translationInputs: { record: [] },",
+			`details: () => Effect.die("unused")`,
+			"A provider declares translationInputs exactly when it has a translate operation",
+		],
+		[
+			"",
+			`details: () => Effect.die("unused"), translate: () => Effect.succeed({})`,
+			"A provider declares translationInputs exactly when it has a translate operation",
+		],
+		[
+			`relatedInputs: { "record-part": { properties: [], groups: [{ relationshipSchemaSlug: "parts", direction: "incoming", synchronization: "authoritative" }] } },`,
+			`details: () => Effect.die("unused")`,
+			"Only a provider with a related operation may declare relatedInputs",
+		],
+	] as const) {
 		test.effect(
-			`rejects ${operation} with invalid translation selection ownership`,
+			`rejects inconsistent provider inputs: ${message}`,
 			() =>
 				Effect.gen(function* () {
-					const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-export const manifest = defineManifest({
-  kind: "provider", name: "Provider", slug: "record.catalog.${operation}",
-  ${operation === "details" ? "translationInputs: { record: [] }," : ""}
-});
-export default defineProvider({ manifest, operation: "${operation}", run: () => Effect.die("unused") });
-`;
 					const failure = yield* compilePluginSandboxSourceEntries(
-						{ "provider.sandbox.ts": source },
-						[{ kind: "provider", providerOperation: operation, entry: "provider.sandbox.ts" }],
+						{ "provider.sandbox.ts": providerSource(fields, operations) },
+						[{ kind: "provider", entry: "provider.sandbox.ts" }],
 					).pipe(Effect.flip);
 					expect(failure.diagnostics).toEqual<unknown>([
-						objectContaining({
-							code: "RYOT_MANIFEST",
-							message: "Only translate providers must declare translationInputs",
-						}),
+						objectContaining({ message, code: "RYOT_MANIFEST" }),
 					]);
 				}),
 			testTimeout,
@@ -681,28 +692,10 @@ export default defineProvider({ manifest, operation: "${operation}", run: () => 
 	}
 
 	test.effect(
-		"preserves related inputs on related providers and rejects them elsewhere",
+		"preserves related inputs on related providers",
 		() =>
 			Effect.gen(function* () {
-				const relatedInputs = `{ "record-part": { properties: ["position"], groups: [{ relationshipSchemaSlug: "person-to-record-part", direction: "incoming", synchronization: "authoritative" }] } }`;
-				const source = (operation: "details" | "related") => `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-export const manifest = defineManifest({
-  kind: "provider", name: "Provider", slug: "record.catalog.${operation}",
-  relatedInputs: ${relatedInputs},
-});
-export default defineProvider({ manifest, operation: "${operation}", run: () => Effect.die("unused") });
-`;
-				const [compiled] = yield* derivePluginSandboxScripts(
-					{ "backend/providers/record/catalog/related.sandbox.ts": source("related") },
-					{},
-				);
-				if (!compiled) {
-					throw new Error("Expected a compiled related provider");
-				}
-				const expected = {
+				const relatedInputs = {
 					"record-part": {
 						properties: ["position"],
 						groups: [
@@ -714,51 +707,23 @@ export default defineProvider({ manifest, operation: "${operation}", run: () => 
 						],
 					},
 				};
+				const [compiled] = yield* derivePluginSandboxScripts(
+					{
+						"backend/providers/record/catalog/provider.sandbox.ts": providerSource(
+							`relatedInputs: { "record-part": { properties: ["position"], groups: [{ direction: "incoming", synchronization: "authoritative", relationshipSchemaSlug: "person-to-record-part" }] } },`,
+							`details: () => Effect.die("unused"), related: () => Effect.die("unused")`,
+						),
+					},
+					{},
+				);
+				if (!compiled) {
+					throw new Error("Expected a compiled related provider");
+				}
 				expect(
 					yield* Schema.decodeEffect(SandboxScriptMetadata)(
 						declaredScriptMetadata(compiled.script),
 					),
-				).toMatchObject({ relatedInputs: expected });
-				const failure = yield* compilePluginSandboxSourceEntries(
-					{ "provider.sandbox.ts": source("details") },
-					[{ kind: "provider", providerOperation: "details", entry: "provider.sandbox.ts" }],
-				).pipe(Effect.flip);
-				expect(failure.diagnostics).toEqual<unknown>([
-					objectContaining({
-						code: "RYOT_MANIFEST",
-						message: "Only related providers may declare relatedInputs",
-					}),
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects obsolete multi-driver definitions with a clear diagnostic",
-		() =>
-			Effect.gen(function* () {
-				const source = `
-import { defineDriver, defineManifest, defineOperation } from "@ryot-app/plugin-backend-sdk/driver";
-
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Old operation",
-	slug: "old-operation",
-});
-
-const main = defineDriver(manifest, {});
-export default defineOperation({ manifest, drivers: { main } });
-`;
-				const failure = yield* compilePluginSandboxSourceEntries({ "old.sandbox.ts": source }, [
-					{ kind: "operation", entry: "old.sandbox.ts" },
-				]).pipe(Effect.flip);
-
-				expect(failure.diagnostics).toEqual<unknown>([
-					objectContaining({
-						code: "RYOT_DEFINITION",
-						message: "defineDriver is obsolete; export one direct definition helper call instead",
-					}),
-				]);
+				).toMatchObject({ relatedInputs });
 			}),
 		testTimeout,
 	);
@@ -773,18 +738,8 @@ export const TYPE_CHOICES = [
 	{ value: "blue", label: { key: "test.blue" } },
 ] as const;
 `;
-				const source = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-
-import { TYPE_CHOICES } from "./shared";
-
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "Record search",
-	slug: "record.search",
-	searchOptionsSchema: {
+				const source = providerSource(
+					`searchOptionsSchema: {
 		unknownKeys: "strict",
 		fields: {
 			typeNames: {
@@ -794,18 +749,15 @@ export const manifest = defineManifest({
 				choices: { kind: "static", values: TYPE_CHOICES },
 			},
 		},
-	},
-});
-
-export default defineProvider({
-	manifest,
-	operation: "search",
-	run: () => Effect.die("unused"),
-});
-`;
+	},`,
+					`details: () => Effect.die("unused"), search: () => Effect.die("unused")`,
+				).replace(
+					'import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";',
+					'import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";\n\nimport { TYPE_CHOICES } from "./shared";',
+				);
 				const failure = yield* compilePluginSandboxSourceEntries(
 					{ "shared.ts": shared, "record-search.sandbox.ts": source },
-					[{ kind: "provider", providerOperation: "search", entry: "record-search.sandbox.ts" }],
+					[{ kind: "provider", entry: "record-search.sandbox.ts" }],
 				).pipe(Effect.flip);
 
 				expect(failure.diagnostics).toEqual<unknown>([
@@ -820,21 +772,15 @@ export default defineProvider({
 	);
 
 	const sharedRootScript = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { rowSlug } from "../shared/row";
 
-export const manifest = defineManifest({
+export default defineOperation({
 	name: "Operation",
 	slug: "operation",
-	kind: "operation",
-});
-
-export default defineOperation({
-	manifest,
 	output: Schema.String,
 	input: Schema.Struct({}),
 	run: () => Effect.succeed({ output: rowSlug }),
@@ -868,7 +814,6 @@ export const rowSlug = "shared-row";
 					"@ryot-app/plugin-kit/ryotql",
 				);
 				expect(compiled[0]?.compiled.manifest.runtimeImports).toEqual([
-					"@ryot-app/plugin-backend-sdk/effect",
 					"@ryot-app/plugin-kit/effect",
 					"@ryot-app/plugin-kit/ryotql",
 					"effect",
@@ -889,16 +834,15 @@ import { deflateSync, inflateSync } from "@ryot-app/plugin-kit/compression";
 export const compressionAvailable = [deflateSync, inflateSync].length === 2;
 `,
 						"backend/operation.sandbox.ts": `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { compressionAvailable } from "../shared/compression";
 
-export const manifest = defineManifest({ kind: "operation", slug: "operation", name: "Operation" });
 export default defineOperation({
-	manifest,
+	slug: "operation",
+	name: "Operation",
 	input: Schema.Struct({}),
 	output: Schema.Boolean,
 	run: () => Effect.succeed({ output: compressionAvailable }),
@@ -930,21 +874,15 @@ export const normalizeRecordValue = (kind: ValueKind, value: number) =>
 	kind === "count" ? roundHalfUp(value, 2) : value;
 `,
 						"backend/operation.sandbox.ts": `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { normalizeRecordValue } from "../shared/record-values";
 
-export const manifest = defineManifest({
+export default defineOperation({
 	name: "Operation",
 	slug: "operation",
-	kind: "operation",
-});
-
-export default defineOperation({
-	manifest,
 	input: Schema.Struct({}),
 	output: Schema.Number,
 	run: () => Effect.succeed({ output: normalizeRecordValue("count", 1.23456) }),
@@ -996,7 +934,7 @@ export default defineOperation({
 					{
 						"backend/operation.sandbox.ts": sharedRootScript,
 						"shared/row.ts": `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { CHANGE_SET_LIMITS } from "@ryot-app/plugin-backend-sdk/core";
 
 export const rowSlug = "shared-row";
 `,
@@ -1006,7 +944,7 @@ export const rowSlug = "shared-row";
 
 				expect(failure.diagnostics).toHaveLength(1);
 				expect(failure.diagnostics[0]?.code).toBe("RYOT_IMPORT");
-				expect(failure.diagnostics[0]?.message).toContain("@ryot-app/plugin-backend-sdk/effect");
+				expect(failure.diagnostics[0]?.message).toContain("@ryot-app/plugin-backend-sdk/core");
 				expect(failure.diagnostics[0]?.message).toContain("plugin shared sources");
 			}),
 		testTimeout,
@@ -1109,12 +1047,13 @@ it.layer(compilerPlatformLayer)("generated plugin message builder", (test) => {
 });
 
 const activityWorkflow = `
-import { defineManifest, defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperationReference, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({ kind: "workflow", name: "Parent", slug: "workflow.parent" });
-const child = defineScriptReference({ scriptSlug: "child", input: Schema.Struct({}), output: Schema.Unknown });
+const child = defineOperationReference({ operationSlug: "child", input: Schema.Struct({}), output: Schema.Unknown });
 export default defineWorkflow({
-  manifest,
+  name: "Parent",
+  slug: "workflow.parent",
   input: Schema.Struct({}),
   output: Schema.Unknown,
   run: (_input, step) =>
@@ -1125,11 +1064,26 @@ export default defineWorkflow({
 `;
 
 const activityChild = `
-import { defineActivity, defineManifest, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({ kind: "script", activity: true, name: "Child", slug: "child" });
-export default defineActivity({
-  manifest,
+export default defineOperation({
+  name: "Child",
+  slug: "child",
+  input: Schema.Struct({}),
+  output: Schema.Unknown,
+  run: () => Effect.succeed({ output: null }),
+});
+`;
+
+const workflowChild = `
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+
+export default defineWorkflow({
+  name: "Child",
+  slug: "child",
   input: Schema.Struct({}),
   output: Schema.Unknown,
   run: () => Effect.succeed({ output: null }),
@@ -1138,7 +1092,7 @@ export default defineActivity({
 
 it.layer(compilerPlatformLayer)("workflow activity targets", (test) => {
 	test.effect(
-		"accepts activity scripts and rejects step.activity targets defined without defineActivity",
+		"accepts operations as step.activity targets and rejects any other kind",
 		() =>
 			Effect.gen(function* () {
 				const compiled = yield* derivePluginSandboxScripts(
@@ -1146,13 +1100,10 @@ it.layer(compilerPlatformLayer)("workflow activity targets", (test) => {
 					messageCatalog,
 				);
 				expect(compiled.map((output) => output.script.slug)).toEqual(["child", "workflow.parent"]);
-				expect(compiled[0]?.script).toMatchObject({ kind: "script", activity: true });
+				expect(compiled[0]?.script).toMatchObject({ kind: "operation" });
 
 				const failure = yield* derivePluginSandboxScripts(
-					{
-						"parent.sandbox.ts": activityWorkflow,
-						"child.sandbox.ts": script("child", "", "Effect.succeed(null)"),
-					},
+					{ "child.sandbox.ts": workflowChild, "parent.sandbox.ts": activityWorkflow },
 					messageCatalog,
 				).pipe(Effect.flip);
 				expect(failure).toEqual<unknown>(
@@ -1161,29 +1112,7 @@ it.layer(compilerPlatformLayer)("workflow activity targets", (test) => {
 							objectContaining({
 								code: "RYOT_DEPENDENCY",
 								file: "parent.sandbox.ts",
-								message: stringContaining('"child" must be defined with defineActivity'),
-							}),
-						],
-					}),
-				);
-
-				const mismatch = yield* derivePluginSandboxScripts(
-					{
-						"child.sandbox.ts": activityChild
-							.replace(
-								'import { defineActivity, defineManifest, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";',
-								'import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";\nimport { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";',
-							)
-							.replace("export default defineActivity", "export default defineScript"),
-					},
-					messageCatalog,
-				).pipe(Effect.flip);
-				expect(mismatch).toEqual<unknown>(
-					objectContaining({
-						diagnostics: [
-							objectContaining({
-								code: "RYOT_DEFINITION",
-								message: "An activity manifest must use defineActivity",
+								message: stringContaining('"child" must be defined with defineOperation'),
 							}),
 						],
 					}),

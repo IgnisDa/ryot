@@ -4,68 +4,48 @@ import { SandboxRunError } from "@ryot-app/contract/errors";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Exit, Fiber, Option, Result, Scope } from "effect";
+import { TestClock } from "effect/testing";
 
 import { MiB, SANDBOX_LIMITS } from "../protocol/limits";
 import { SandboxSidecarAdmission } from "./admission";
 import { idleBytes, makeSandboxAdmission, sandboxAdmissionLayer } from "./gate.test-support";
-import { sandboxMemoryPlan } from "./memory-plan";
+import { planSlots } from "./memory-plan";
 
 const admissionLayer = sandboxAdmissionLayer(1100);
 const acquireScope = Effect.acquireRelease(Scope.make(), (scope) => Scope.close(scope, Exit.void));
 const GiB = 1024 * MiB;
-const idleSnapshot = (admission: SandboxSidecarAdmission["Service"]) => ({
+const idleSnapshot = {
 	runs: 0,
 	waiting: 0,
 	processes: 0,
+	background: 0,
 	reservations: 0,
-	interactiveBytes: 0,
-	bytes: idleBytes(admission),
-});
-const planFailure = (result: Result.Result<unknown, SandboxRunError>) =>
-	Result.isFailure(result)
-		? { kind: result.failure.kind, message: result.failure.message }
-		: result;
+	bytes: idleBytes,
+};
+const admitted = (
+	admission: SandboxSidecarAdmission["Service"],
+	instance: string,
+	lane: "background" | "interactive",
+) =>
+	Effect.gen(function* () {
+		const done = yield* Deferred.make<void>();
+		const release = yield* Deferred.make<void>();
+		const fiber = yield* Effect.scoped(
+			admission
+				.reserveRun(instance, lane)
+				.pipe(
+					Effect.andThen(Deferred.succeed(done, undefined)),
+					Effect.andThen(Deferred.await(release)),
+				),
+		).pipe(Effect.forkScoped({ startImmediately: true }));
+		return {
+			fiber,
+			done: Deferred.isDone(done),
+			release: Deferred.succeed(release, undefined).pipe(Effect.andThen(Fiber.join(fiber))),
+		};
+	});
 
 layer(admissionLayer)((test) => {
-	test.effect(
-		"keeps memory waiters from holding execution slots through atomic admission",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const admission = yield* SandboxSidecarAdmission;
-					const firstScope = yield* acquireScope;
-					const smallScope = yield* acquireScope;
-					yield* admission.reserveRun("system/core", "interactive").pipe(Scope.provide(firstScope));
-					const firstBytes = admission.snapshot().bytes;
-					const largeEntered = yield* Deferred.make<void>();
-					const large = yield* Effect.scoped(
-						admission
-							.reserveRun("user/full", "interactive")
-							.pipe(Effect.tap(() => Deferred.succeed(largeEntered, undefined))),
-					).pipe(Effect.forkScoped({ startImmediately: true }));
-					expect(admission.snapshot()).toMatchObject({
-						waiting: 1,
-						reservations: 1,
-						bytes: firstBytes,
-					});
-
-					yield* admission.reserveRun("system/core", "interactive").pipe(Scope.provide(smallScope));
-					expect(admission.snapshot()).toMatchObject({ waiting: 1, reservations: 2 });
-					expect(admission.snapshot().bytes).toBeLessThanOrEqual(admission.snapshot().budget);
-					expect(yield* Deferred.isDone(largeEntered)).toBe(false);
-					yield* Fiber.interrupt(large);
-					expect(admission.snapshot()).toMatchObject({ waiting: 0, reservations: 2 });
-					yield* Scope.close(firstScope, Exit.void);
-					yield* Scope.close(smallScope, Exit.void);
-					expect(admission.snapshot()).toMatchObject({
-						reservations: 0,
-						bytes: idleBytes(admission),
-					});
-				}),
-			),
-		testTimeout,
-	);
-
 	test.effect(
 		"lazy process waiters cannot consume the bytes needed for the admitted replay to start",
 		() =>
@@ -94,12 +74,12 @@ layer(admissionLayer)((test) => {
 					yield* Scope.close(firstScope, Exit.void);
 					yield* Deferred.await(secondEntered);
 					expect(admission.snapshot().runs).toBe(1);
-					expect(admission.snapshot().bytes).toBeLessThanOrEqual(admission.snapshot().budget);
+					expect(admission.snapshot().bytes).toBeLessThanOrEqual(admission.snapshot().capacity);
 					yield* Deferred.succeed(releaseSecond, undefined);
 					yield* Fiber.join(second);
 					expect(admission.snapshot().runs).toBe(0);
 					yield* Scope.close(processScope, Exit.void);
-					expect(admission.snapshot().bytes).toBe(idleBytes(admission));
+					expect(admission.snapshot().bytes).toBe(idleBytes);
 				}),
 			),
 		testTimeout,
@@ -116,7 +96,7 @@ layer(admissionLayer)((test) => {
 						.reserveRun("user/full", "interactive")
 						.pipe(Scope.provide(prefixScope));
 					const reservedBytes = admission.snapshot().bytes;
-					expect(reservedBytes).toBe(idleBytes(admission) + 298 * MiB + 128 * MiB);
+					expect(reservedBytes).toBe(idleBytes + 298 * MiB + 128 * MiB);
 					yield* admission.reserveProcess("user/full", 1, lease).pipe(Scope.provide(processScope));
 					const reserved = admission.snapshot();
 					expect(reserved).toMatchObject({ processes: 1, bytes: reservedBytes });
@@ -125,9 +105,9 @@ layer(admissionLayer)((test) => {
 					expect(admission.snapshot().runs).toBe(1);
 					yield* Scope.close(prefixScope, Exit.void);
 					expect(admission.snapshot().runs).toBe(0);
-					expect(admission.snapshot().bytes).toBe(idleBytes(admission) + 128 * MiB);
+					expect(admission.snapshot().bytes).toBe(idleBytes + 128 * MiB);
 					yield* Scope.close(processScope, Exit.void);
-					expect(admission.snapshot().bytes).toBe(idleBytes(admission));
+					expect(admission.snapshot().bytes).toBe(idleBytes);
 				}),
 			),
 		testTimeout,
@@ -139,10 +119,7 @@ layer(admissionLayer)((test) => {
 				Effect.gen(function* () {
 					const admission = yield* SandboxSidecarAdmission;
 					const first = yield* acquireScope;
-					const second = yield* acquireScope;
 					yield* admission.reserveRun("system/core", "interactive").pipe(Scope.provide(first));
-					const singleLeaseBytes = admission.snapshot().bytes;
-					yield* admission.reserveRun("system/core", "interactive").pipe(Scope.provide(second));
 					const entered = yield* Deferred.make<void>();
 					const firstWaiter = yield* Effect.scoped(
 						admission
@@ -167,9 +144,11 @@ layer(admissionLayer)((test) => {
 					yield* Scope.close(first, Exit.void);
 					yield* Deferred.await(entered);
 					yield* Fiber.join(firstWaiter);
-					expect(admission.snapshot().waiting).toBe(0);
-					yield* Effect.scoped(admission.reserveRun("system/core", "interactive"));
-					expect(admission.snapshot().bytes).toBe(singleLeaseBytes);
+					expect(admission.snapshot()).toMatchObject({
+						waiting: 0,
+						reservations: 0,
+						bytes: idleBytes,
+					});
 				}),
 			),
 		testTimeout,
@@ -204,7 +183,7 @@ layer(admissionLayer)((test) => {
 					);
 					expect(closed).toBeInstanceOf(SandboxRunError);
 					yield* Scope.close(processScope, Exit.void);
-					expect(admission.snapshot().bytes).toBe(idleBytes(admission));
+					expect(admission.snapshot().bytes).toBe(idleBytes);
 					expect(admission.snapshot().runs).toBe(0);
 				}),
 			),
@@ -217,7 +196,7 @@ layer(admissionLayer)((test) => {
 				Effect.gen(function* () {
 					const measured = yield* SandboxSidecarAdmission;
 					const idle = measured.snapshot().bytes;
-					expect(idle).toBe(idleBytes(measured));
+					expect(idle).toBe(idleBytes);
 					const measureScope = yield* acquireScope;
 					yield* measured
 						.reserveRun("system/core", "interactive")
@@ -226,7 +205,7 @@ layer(admissionLayer)((test) => {
 					expect(runBytes).toBe(298 * MiB);
 					yield* Scope.close(measureScope, Exit.void);
 
-					const tight = yield* makeSandboxAdmission(Math.ceil((idle + 128 * MiB + runBytes) / MiB));
+					const tight = yield* makeSandboxAdmission(1100);
 					const leaseScope = yield* acquireScope;
 					const processScope = yield* acquireScope;
 					const lazy = yield* tight
@@ -263,89 +242,200 @@ layer(admissionLayer)((test) => {
 	);
 });
 
-const plannedBudget = (configured: Option.Option<number>, effectiveMemory: number) =>
-	Result.map(sandboxMemoryPlan(configured, effectiveMemory), (plan) => plan.budget);
-const plannedRegions = (budget: number) =>
-	Result.map(sandboxMemoryPlan(Option.some(budget), 8 * GiB), (plan) => ({
-		mode: plan.mode,
-		dynamic: plan.dynamicBytes / MiB,
-		pools: [plan.pools.interactive / MiB, plan.pools.background / MiB],
-	}));
+const plannedSlots = (budget: Option.Option<number>, visibleMemoryBytes: number) =>
+	Result.map(
+		planSlots({
+			visibleMemoryBytes,
+			budgetBytes: Option.map(budget, (mebibytes) => mebibytes * MiB),
+		}),
+		({ slots, backgroundLimit }) => ({ slots, backgroundLimit }),
+	);
+const planRefusal = (budget: Option.Option<number>, visibleMemoryBytes: number) =>
+	Result.match(plannedSlots(budget, visibleMemoryBytes), {
+		onSuccess: () => "planned",
+		onFailure: (refusal) => refusal.message,
+	});
 const closeTwice = (scope: Scope.Closeable) =>
 	Scope.close(scope, Exit.void).pipe(Effect.andThen(Scope.close(scope, Exit.void)));
 
-it("derives the sandbox memory budget from effective memory", () => {
-	expect(plannedBudget(Option.none(), 8 * GiB)).toEqual(Result.succeed(1536 * MiB));
-	expect(plannedBudget(Option.none(), 2 * GiB)).toEqual(Result.succeed(GiB));
-	expect(plannedBudget(Option.some(2048), 8 * GiB)).toEqual(Result.succeed(2 * GiB));
-	expect(planFailure(sandboxMemoryPlan(Option.some(2049), 4 * GiB))).toEqual({
-		kind: "resource-unavailable",
-		message: "Sandbox memory budget exceeds half the effective host memory",
-	});
+it("plans slots from the memory budget", () => {
+	expect(
+		[2, 2.5, 3, 4, 8].map((gibibytes) => plannedSlots(Option.none(), gibibytes * GiB)),
+	).toEqual([
+		Result.succeed({ slots: 1, backgroundLimit: 1 }),
+		Result.succeed({ slots: 1, backgroundLimit: 1 }),
+		Result.succeed({ slots: 2, backgroundLimit: 1 }),
+		Result.succeed({ slots: 2, backgroundLimit: 1 }),
+		Result.succeed({ slots: 2, backgroundLimit: 1 }),
+	]);
+	expect(
+		[855, 1453, 1454, 2053, 3264].map((budget) => plannedSlots(Option.some(budget), 8 * GiB)),
+	).toEqual([
+		Result.succeed({ slots: 1, backgroundLimit: 1 }),
+		Result.succeed({ slots: 1, backgroundLimit: 1 }),
+		Result.succeed({ slots: 2, backgroundLimit: 1 }),
+		Result.succeed({ slots: 3, backgroundLimit: 2 }),
+		Result.succeed({ slots: 5, backgroundLimit: 4 }),
+	]);
+	expect(planRefusal(Option.some(854), 8 * GiB)).toBe(
+		"Sandbox memory budget cannot fit the resident processes and one slot",
+	);
+	expect(planRefusal(Option.none(), 1.5 * GiB)).toBe(
+		"Sandbox memory budget cannot fit the resident processes and one slot",
+	);
+	expect(planRefusal(Option.some(2049), 4 * GiB)).toBe(
+		"Sandbox memory budget exceeds half the effective host memory",
+	);
 	for (const effectiveMemory of [0, -1, Number.NaN, Number.MAX_SAFE_INTEGER + 2, 1.5]) {
-		expect(planFailure(sandboxMemoryPlan(Option.none(), effectiveMemory))).toEqual({
-			kind: "resource-unavailable",
-			message: "Sandbox effective host memory is unavailable",
-		});
+		expect(planRefusal(Option.none(), effectiveMemory)).toBe(
+			"Sandbox effective host memory is unavailable",
+		);
 	}
 });
 
 it.effect(
-	"follows the budget for admission mode and admits background work",
+	"serves interactive waiters first and keeps background runs within their limit",
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				for (const budget of [800, 854]) {
-					expect(planFailure(plannedRegions(budget))).toEqual({
-						kind: "resource-unavailable",
-						message:
-							"Sandbox memory budget cannot fit resident core processes, transient memory and a lazy run",
-					});
-				}
-				expect([855, 964, 1094, 1362, 1453, 1454, 1480, 1536, 1904].map(plannedRegions)).toEqual([
-					Result.succeed({ dynamic: 426, mode: "shared", pools: [173, 173] }),
-					Result.succeed({ dynamic: 535, mode: "shared", pools: [173, 173] }),
-					Result.succeed({ dynamic: 665, mode: "shared", pools: [173, 173] }),
-					Result.succeed({ dynamic: 933, mode: "shared", pools: [173, 173] }),
-					Result.succeed({ dynamic: 1024, mode: "shared", pools: [173, 173] }),
-					Result.succeed({ mode: "lane", dynamic: 852, pools: [173, 173] }),
-					Result.succeed({ mode: "lane", dynamic: 852, pools: [199, 173] }),
-					Result.succeed({ mode: "lane", dynamic: 852, pools: [233, 195] }),
-					Result.succeed({ mode: "lane", dynamic: 1182, pools: [233, 233] }),
-				]);
+				const admission = yield* makeSandboxAdmission(1454);
+				const interactive = yield* admitted(admission, "system/core", "interactive");
+				const background = yield* admitted(admission, "user/core", "background");
+				expect(admission.snapshot()).toMatchObject({ background: 1, reservations: 2 });
 
-				const admission = yield* makeSandboxAdmission(1094);
+				const queuedBackground = yield* admitted(admission, "user/core", "background");
+				const queuedInteractive = yield* admitted(admission, "system/core", "interactive");
+				expect(admission.snapshot().waiting).toBe(2);
+				yield* interactive.release;
+				expect(yield* queuedInteractive.done).toBe(true);
+				expect(yield* queuedBackground.done).toBe(false);
+
+				yield* queuedInteractive.release;
+				expect(admission.snapshot()).toMatchObject({ waiting: 1, background: 1, reservations: 1 });
+				expect(yield* queuedBackground.done).toBe(false);
+				const free = yield* admitted(admission, "system/core", "interactive");
+				expect(yield* free.done).toBe(true);
+
+				yield* background.release;
+				expect(yield* queuedBackground.done).toBe(true);
+				yield* free.release;
+				yield* queuedBackground.release;
+				expect(admission.snapshot()).toMatchObject(idleSnapshot);
+			}),
+		),
+	testTimeout,
+);
+
+it.effect(
+	"admits background work on one slot and queues an action behind it",
+	() =>
+		Effect.scoped(
+			Effect.gen(function* () {
+				const admission = yield* makeSandboxAdmission(1100);
+				const background = yield* admitted(admission, "system/core", "background");
+				expect(yield* background.done).toBe(true);
+				const queuedBackground = yield* admitted(admission, "user/core", "background");
+				const action = yield* admitted(admission, "user/core", "interactive");
+				expect(admission.snapshot()).toMatchObject({ waiting: 2, reservations: 1 });
+
+				yield* background.release;
+				expect(yield* action.done).toBe(true);
+				expect(yield* queuedBackground.done).toBe(false);
+				yield* action.release;
+				yield* queuedBackground.release;
+				expect(admission.snapshot()).toMatchObject(idleSnapshot);
+			}),
+		),
+	testTimeout,
+);
+
+it.effect(
+	"serves a background waiter ahead of interactive waiters once background has waited 30 seconds",
+	() =>
+		Effect.scoped(
+			Effect.gen(function* () {
+				const admission = yield* makeSandboxAdmission(1100);
+				const holder = yield* admitted(admission, "system/core", "interactive");
+				const background = yield* admitted(admission, "user/core", "background");
+				const next = yield* admitted(admission, "user/core", "background");
+				yield* TestClock.adjust("29 seconds");
+				const early = yield* admitted(admission, "system/core", "interactive");
+				yield* holder.release;
+				expect(yield* early.done).toBe(true);
+				expect(yield* background.done).toBe(false);
+
+				yield* TestClock.adjust("1 second");
+				const late = yield* admitted(admission, "system/core", "interactive");
+				yield* early.release;
+				expect(yield* background.done).toBe(true);
+				expect(yield* late.done).toBe(false);
+
+				const later = yield* admitted(admission, "system/core", "interactive");
+				yield* background.release;
+				expect(yield* late.done).toBe(true);
+				yield* TestClock.adjust("29 seconds");
+				yield* late.release;
+				expect(yield* later.done).toBe(true);
+				expect(yield* next.done).toBe(false);
+
+				yield* TestClock.adjust("1 second");
+				const last = yield* admitted(admission, "system/core", "interactive");
+				yield* later.release;
+				expect(yield* next.done).toBe(true);
+				expect(yield* last.done).toBe(false);
+				yield* next.release;
+				yield* last.release;
+				expect(admission.snapshot()).toMatchObject(idleSnapshot);
+			}),
+		),
+	testTimeout,
+);
+
+it.effect(
+	"keeps an overdue background waiter within the background limit",
+	() =>
+		Effect.scoped(
+			Effect.gen(function* () {
+				const admission = yield* makeSandboxAdmission(1454);
+				const background = yield* admitted(admission, "user/core", "background");
+				const holder = yield* admitted(admission, "system/core", "interactive");
+				const overdue = yield* admitted(admission, "user/core", "background");
+				yield* TestClock.adjust("1 minute");
+				const action = yield* admitted(admission, "system/core", "interactive");
+				yield* holder.release;
+				expect(yield* action.done).toBe(true);
+				expect(yield* overdue.done).toBe(false);
+				expect(admission.snapshot()).toMatchObject({ background: 1, reservations: 2 });
+
+				yield* background.release;
+				expect(yield* overdue.done).toBe(true);
+				yield* action.release;
+				yield* overdue.release;
+				expect(admission.snapshot()).toMatchObject(idleSnapshot);
+			}),
+		),
+	testTimeout,
+);
+
+it.effect(
+	"lets a queued run's process be reclaimed until the run holds a slot",
+	() =>
+		Effect.scoped(
+			Effect.gen(function* () {
+				const admission = yield* makeSandboxAdmission(1100);
+				const holder = yield* admitted(admission, "system/core", "interactive");
 				const processScope = yield* acquireScope;
-				const backgroundScope = yield* acquireScope;
-				const interactiveScope = yield* acquireScope;
-				yield* admission.reserveProcess("system/core", 1).pipe(Scope.provide(processScope));
-				const background = yield* admission
-					.reserveRun("system/core", "background")
-					.pipe(Scope.provide(backgroundScope));
-				yield* admission
-					.reserveRun("user/core", "interactive")
-					.pipe(Scope.provide(interactiveScope));
-				expect(admission.snapshot()).toMatchObject({
-					reservations: 2,
-					bytes: idleBytes(admission) + 2 * 298 * MiB,
-				});
-				yield* Scope.close(interactiveScope, Exit.void);
-				const lazyAdmitted = yield* Deferred.make<void>();
-				const lazy = yield* Effect.scoped(
-					admission
-						.reserveRun("user/data", "interactive")
-						.pipe(Effect.andThen(Deferred.succeed(lazyAdmitted, undefined))),
-				).pipe(Effect.forkScoped({ startImmediately: true }));
-				yield* Effect.yieldNow;
-				expect(admission.snapshot()).toMatchObject({ waiting: 1, reservations: 1 });
-				expect(yield* Deferred.isDone(lazyAdmitted)).toBe(false);
-				yield* background.enter({ generation: 1, lane: "background", instance: "system/core" });
-				expect(admission.snapshot().runs).toBe(1);
-				yield* Scope.close(backgroundScope, Exit.void);
-				yield* Deferred.await(lazyAdmitted);
-				yield* Fiber.join(lazy);
+				yield* admission.reserveProcess("user/data", 1).pipe(Scope.provide(processScope));
+				const queued = yield* admitted(admission, "user/data", "background");
+				expect(yield* queued.done).toBe(false);
+				expect(admission.leased("user/data")).toBe(false);
+
+				yield* holder.release;
+				expect(yield* queued.done).toBe(true);
+				expect(admission.leased("user/data")).toBe(true);
+				yield* queued.release;
 				yield* Scope.close(processScope, Exit.void);
-				expect(admission.snapshot()).toMatchObject(idleSnapshot(admission));
+				expect(admission.snapshot()).toMatchObject(idleSnapshot);
 			}),
 		),
 	testTimeout,
@@ -357,7 +447,7 @@ it.effect(
 		Effect.scoped(
 			Effect.gen(function* () {
 				const admission = yield* makeSandboxAdmission(1454);
-				const idle = idleSnapshot(admission);
+				const idle = idleSnapshot;
 
 				const held = yield* acquireScope;
 				yield* admission.reserveRun("system/core", "background").pipe(Scope.provide(held));
@@ -386,14 +476,10 @@ it.effect(
 				const lease = yield* admission
 					.reserveRun("user/data", "interactive")
 					.pipe(Scope.provide(leaseScope));
-				expect(admission.snapshot().interactiveBytes).toBe(426 * MiB);
+				expect(admission.snapshot().bytes).toBe(idle.bytes + 426 * MiB);
 				yield* admission.reserveProcess("user/data", 1, lease).pipe(Scope.provide(failedStartup));
 				yield* closeTwice(failedStartup);
-				expect(admission.snapshot()).toMatchObject({
-					processes: 0,
-					interactiveBytes: 298 * MiB,
-					bytes: idle.bytes + 298 * MiB,
-				});
+				expect(admission.snapshot()).toMatchObject({ processes: 0, bytes: idle.bytes + 298 * MiB });
 
 				const crashed = yield* acquireScope;
 				const firstAttempt = yield* acquireScope;
@@ -401,10 +487,10 @@ it.effect(
 				yield* lease
 					.enter({ generation: 2, lane: "interactive", instance: "user/data" })
 					.pipe(Scope.provide(firstAttempt));
-				expect(admission.snapshot()).toMatchObject({ runs: 1, interactiveBytes: 426 * MiB });
+				expect(admission.snapshot()).toMatchObject({ runs: 1, bytes: idle.bytes + 426 * MiB });
 				yield* closeTwice(firstAttempt);
 				yield* closeTwice(crashed);
-				expect(admission.snapshot()).toMatchObject({ runs: 0, interactiveBytes: 298 * MiB });
+				expect(admission.snapshot()).toMatchObject({ runs: 0, bytes: idle.bytes + 298 * MiB });
 
 				const recovered = yield* acquireScope;
 				const retry = yield* acquireScope;
@@ -414,7 +500,7 @@ it.effect(
 					.pipe(Scope.provide(retry));
 				yield* closeTwice(retry);
 				yield* closeTwice(leaseScope);
-				expect(admission.snapshot()).toMatchObject({ processes: 1, interactiveBytes: 128 * MiB });
+				expect(admission.snapshot()).toMatchObject({ processes: 1, bytes: idle.bytes + 128 * MiB });
 				yield* closeTwice(recovered);
 				expect(admission.snapshot()).toMatchObject(idle);
 			}),

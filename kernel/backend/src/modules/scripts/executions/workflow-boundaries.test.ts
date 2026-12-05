@@ -38,18 +38,18 @@ layer(BunServices.layer)((test) => {
 	);
 
 	test.effect(
-		"keeps universal sandbox and queue execution at their allowed boundaries",
+		"keeps universal sandbox and replay execution at their allowed boundaries",
 		() =>
 			Effect.gen(function* () {
 				const [
 					sandboxService,
-					durableQueues,
+					sandboxReplay,
 					sandboxWorkflow,
 					sandboxScriptWorkflow,
 					automationRunJob,
 				] = yield* Effect.all([
 					readModule("./service.ts"),
-					readModule("./queues.ts"),
+					readModule("./replay.ts"),
 					readModule("./workflow-live.ts"),
 					readModule("./workflow.ts"),
 					readModule("../../automations/run-job-live.ts"),
@@ -58,11 +58,11 @@ layer(BunServices.layer)((test) => {
 				expect(sandboxService).toMatch(
 					/dispatchAdmittedWorkflow\(\s*engine,\s*ScriptExecutionWorkflow,/,
 				);
-				expect(durableQueues).toMatch(/jobs\s*\.enqueue\(\s*payload\.lane === "interactive"/);
+				expect(sandboxReplay).not.toContain("JobQueue");
 				expect(automationRunJob).toContain("yield* ScriptCalls");
 				expect(automationRunJob).not.toContain("ScriptExecutionService");
 				expect(sandboxScriptWorkflow).toMatch(
-					/processSandboxExecutionQueue\(\s*\{\s*\.\.\.payload,\s*recoveryAttempt: attempt,?\s*\}\s*\)/,
+					/recordedSandboxReplay\(\s*\{\s*\.\.\.payload,\s*recoveryAttempt: attempt,?\s*\}\s*\)/,
 				);
 				expect(sandboxWorkflow).toContain("ScriptExecutionWorkflow");
 			}),
@@ -79,7 +79,6 @@ layer(BunServices.layer)((test) => {
 					/name: `start-integration-ingestion:\$\{attempt\}`,\s*execute: ingestion\s*\.start\(/,
 				);
 				expect(integrationWorkflow).toContain("finalize-integration-run");
-				expect(integrationWorkflow).toContain("yield* runDataImportWorkflow(");
 				expect(integrationWorkflow).toMatch(/sandbox\s*\.executeWorkflow\(\{/);
 				expect(integrationWorkflow).toContain('yield* lifecycle.finish("completed")');
 				expect(integrationWorkflow).toContain("yield* lifecycle.settleOnFailure(process)");

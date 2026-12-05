@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-client-sdk/effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	exerciseForceSchema,

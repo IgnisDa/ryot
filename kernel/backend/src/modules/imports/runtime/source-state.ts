@@ -17,13 +17,14 @@ export const ImportSourceExecutionSettings = Schema.Struct({
 });
 export type ImportSourceExecutionSettings = typeof ImportSourceExecutionSettings.Type;
 
+/** What a run's source script needs: a plugin source's pinned revision and installation, or none for a kernel source. */
 export const ImportSourceState = Schema.Struct({
 	source: Schema.String,
-	pluginId: Schema.String,
 	workflowScriptId: SandboxScriptId,
-	pluginInstallationId: Schema.String,
-	pluginRevision: ScriptPluginRevision,
+	pluginId: Schema.NullOr(Schema.String),
 	executionSettings: ImportSourceExecutionSettings,
+	pluginInstallationId: Schema.NullOr(Schema.String),
+	pluginRevision: Schema.NullOr(ScriptPluginRevision),
 	sourcePayload: Schema.Record(Schema.String, JsonValue),
 	namedArtifactPaths: Schema.Record(Schema.String, Schema.String),
 });

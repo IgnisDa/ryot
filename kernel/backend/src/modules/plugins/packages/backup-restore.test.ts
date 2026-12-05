@@ -24,7 +24,7 @@ import { databaseLayer } from "#testing/effect";
 
 import { fixtureClientArtifact, withCatalogs } from "../source.test-support";
 import { PluginBackupRestore } from "./backup-restore";
-import { pluginContentHash } from "./pipeline";
+import { checkPluginSource, pluginContentHash } from "./pipeline";
 import { PluginRepository } from "./repository";
 import { revisionDatabaseLayer } from "./revision.test-support";
 
@@ -266,9 +266,9 @@ layer(makeLayer())((test) => {
 						runtimeImports: [],
 						name: "Broken script",
 						slug: "fixture.broken",
-						kind: "script" as const,
 						capabilities: [] as const,
 						oauthConnectionFields: [],
+						kind: "operation" as const,
 						executableDependencies: [],
 						optionalPluginConfigKeys: [],
 						requiredPluginConfigKeys: [] as const,
@@ -276,8 +276,11 @@ layer(makeLayer())((test) => {
 				],
 			};
 			const compiledScripts = [{ entry, format: 1, javascript: "export {};" }];
-			const contentHash = pluginContentHash(manifest, manifestCatalogs(manifest), compiledScripts);
 			return Effect.gen(function* () {
+				const contentHash = yield* checkPluginSource(manifest, {
+					compiledScripts,
+					catalogs: manifestCatalogs(manifest),
+				});
 				const service = yield* PluginBackupRestore;
 				const prepared = yield* service.prepare([
 					withCatalogs({

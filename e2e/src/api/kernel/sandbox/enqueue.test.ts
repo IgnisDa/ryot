@@ -7,7 +7,7 @@ import {
 	adminHeaders,
 	createAuthenticatedClient,
 	enqueueSandboxScript,
-	getFirstProviderSearchScriptId,
+	getFirstProviderScriptId,
 	installSandboxScriptScoped,
 	pollSandboxResult,
 	runtimeManifestMismatchSandboxSource,
@@ -54,12 +54,10 @@ describe("sandbox enqueue by script ID", () => {
 		Effect.gen(function* () {
 			const { client, userId } = yield* createAuthenticatedClient();
 			const { schema } = yield* findBuiltinSchemaWithProviders(client);
-			const searchScriptId = getFirstProviderSearchScriptId(schema);
-
 			const { jobId } = yield* enqueueSandboxScript(userId, {
 				lane: "interactive",
-				scriptId: searchScriptId,
-				context: { page: 1, pageSize: 5, query: "test" },
+				scriptId: getFirstProviderScriptId(schema),
+				context: { operation: "search", input: { page: 1, pageSize: 5, query: "test" } },
 			});
 
 			const result = yield* pollSandboxResult(userId, jobId);

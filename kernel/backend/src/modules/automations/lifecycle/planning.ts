@@ -1,10 +1,9 @@
 import type { DbError } from "@ryot-app/contract/errors";
-import {
-	type AutomationBatchChangePayload,
-	AutomationPluginAfterRun,
-	type AutomationRun,
+import type {
+	AutomationBatchChangePayload,
+	AutomationRun,
 	AutomationTrigger,
-	type LifecycleCommand,
+	LifecycleCommand,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import {
 	AutomationRunId,
@@ -13,7 +12,7 @@ import {
 } from "@ryot-app/contract/schema/brands";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
-import { Context, type Effect, Schema, Struct } from "effect";
+import { Context, type Effect, Schema } from "effect";
 
 import type { WriteTransaction } from "#platform/db/write-transaction";
 
@@ -50,10 +49,21 @@ export const lifecycleRunId = (
 		)}`,
 	);
 
+export type LifecycleBatchChange = {
+	readonly scopeUserId: null | UserId;
+	readonly payload: AutomationBatchChangePayload["items"][number];
+};
+
 export type LifecyclePlan = {
 	readonly wasCreated: boolean;
 	readonly trigger: AutomationTrigger;
 	readonly runs: ReadonlyArray<AutomationRun>;
+};
+
+export type LifecycleBatchInput = {
+	readonly command: LifecycleCommand;
+	readonly identity: ReadonlyArray<string>;
+	readonly resource: LifecycleBatchResource;
 };
 
 export type LifecyclePlanningResult =
@@ -65,48 +75,7 @@ export type LifecyclePlanningResult =
 			readonly runs: readonly [];
 	  };
 
-const LifecycleDispatchRun = Schema.Struct(
-	Struct.pick(AutomationPluginAfterRun.fields, ["id", "status", "hookSlug", "triggerId"]),
-);
-
-export const LifecycleDispatchPlan = Schema.Struct({
-	triggerId: AutomationTrigger.fields.id,
-	runs: Schema.Array(LifecycleDispatchRun),
-	blockedReason: AutomationTrigger.fields.blockedReason,
-});
-export type LifecycleDispatchPlan = typeof LifecycleDispatchPlan.Type;
-
-export const toLifecycleDispatchPlan = ({
-	runs,
-	trigger,
-}: LifecyclePlan): LifecycleDispatchPlan => ({
-	triggerId: trigger.id,
-	blockedReason: trigger.blockedReason,
-	runs: runs.map((run) => ({
-		id: run.id,
-		status: run.status,
-		hookSlug: run.hookSlug,
-		triggerId: run.triggerId,
-	})),
-});
-
-export type LifecycleBatchResource = AutomationBatchChangePayload["resource"];
-
-export type CommittedLifecycleWork<A> = {
-	readonly result: A;
-	readonly dispatch: ReadonlyArray<LifecycleDispatchPlan>;
-};
-
-export type LifecycleBatchChange = {
-	readonly scopeUserId: null | UserId;
-	readonly payload: AutomationBatchChangePayload["items"][number];
-};
-
-export type LifecycleBatchInput = {
-	readonly command: LifecycleCommand;
-	readonly identity: ReadonlyArray<string>;
-	readonly resource: LifecycleBatchResource;
-};
+type LifecycleBatchResource = AutomationBatchChangePayload["resource"];
 
 export class LifecyclePersistenceError extends Schema.TaggedError<
 	LifecyclePersistenceError,
@@ -128,6 +97,10 @@ export class LifecycleWork extends Context.Service<
 export class LifecyclePlanner extends Context.Service<
 	LifecyclePlanner,
 	{
+		planBatch: (
+			transaction: WriteTransaction,
+			input: LifecycleBatchInput,
+		) => Effect.Effect<void, DbError>;
 		/**
 		 * Takes the users' catalog lock on the caller's transaction: their ingestion fence, every
 		 * plugin's configuration lock and shared locks on its plugin and installation rows, held to the
@@ -137,14 +110,15 @@ export class LifecyclePlanner extends Context.Service<
 			users: ReadonlyArray<null | UserId>,
 			transaction: WriteTransaction,
 		) => Effect.Effect<void, DbError>;
-		planBatch: (
-			transaction: WriteTransaction,
-			input: LifecycleBatchInput,
-		) => Effect.Effect<ReadonlyArray<LifecycleDispatchPlan>, DbError>;
 		planChange: (
 			input: { trigger: AutomationTrigger },
 			transaction: WriteTransaction,
-		) => Effect.Effect<ReadonlyArray<LifecycleDispatchPlan>, DbError>;
+		) => Effect.Effect<void, DbError>;
+		/** Plans committed changes together, then the writes plugins derive from them. */
+		planChanges: (
+			triggers: ReadonlyArray<AutomationTrigger>,
+			transaction: WriteTransaction,
+		) => Effect.Effect<void, DbError>;
 		recordBatchChange: (
 			transaction: WriteTransaction,
 			id: string,
@@ -155,11 +129,6 @@ export class LifecyclePlanner extends Context.Service<
 			transaction: WriteTransaction;
 			recipients?: ReadonlyArray<UserId>;
 		}) => Effect.Effect<LifecyclePlanningResult, DbError>;
-		/** Plans committed changes together, one list of dispatch plans per trigger; derived writes join the first. */
-		planChanges: (
-			triggers: ReadonlyArray<AutomationTrigger>,
-			transaction: WriteTransaction,
-		) => Effect.Effect<ReadonlyArray<ReadonlyArray<LifecycleDispatchPlan>>, DbError>;
 		prepareBatch: (
 			transaction: WriteTransaction,
 			input: LifecycleBatchInput & { scopes: ReadonlyArray<null | UserId> },

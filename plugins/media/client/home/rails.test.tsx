@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from "bun:test";
 
 import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
 import { type EntityWatch, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { DateTime, Effect } from "@ryot-app/plugin-client-sdk/effect";
-import { TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
 import type { RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
+import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
+import { TimeZone } from "@ryot-app/plugin-kit/schema";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";

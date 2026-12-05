@@ -6,7 +6,6 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 
-import { BackupRestorePersistence } from "#modules/backups/restore/persistence";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
@@ -20,7 +19,6 @@ import {
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
 import { SystemPlugins } from "#modules/plugins/packages/system";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer, makeConfigProviderLayer } from "#testing/effect";
@@ -341,33 +339,33 @@ describe("integration client settings projection", () => {
 		);
 	});
 
-	layer(
-		Layer.merge(
-			repositoryLayer,
-			BackupRestorePersistence.layer.pipe(Layer.provide(SavedViewsRepository.layer)),
-		).pipe(Layer.provideMerge(revisionDatabaseLayer)),
-	)((test) => {
+	layer(repositoryLayer.pipe(Layer.provideMerge(revisionDatabaseLayer)))((test) => {
 		test.effect(
 			"computes restored settings and keeps only the kind for an undeclared provider",
 			() =>
 				Effect.gen(function* () {
 					const installed = yield* installRevisionPackage(providerPackage("v1", false), owner);
 					const integrations = yield* IntegrationsRepository;
-					const persistence = yield* BackupRestorePersistence;
 					const restore = (id: string, provider: string) =>
-						persistence.restoreForUser({
-							...integration,
-							id,
-							provider,
-							name: null,
-							sourceKey: id,
-							userId: owner,
-							lastFinishedAt: null,
-							createdAt: timestamp,
-							updatedAt: timestamp,
-							pluginInstallationId: installed.installation.id,
-							providerSpecifics: { kind: "notes", token: "secret", endpoint: "https://notes.test" },
-						});
+						integrations.insertMany([
+							{
+								...integration,
+								id,
+								provider,
+								name: null,
+								sourceKey: id,
+								userId: owner,
+								lastFinishedAt: null,
+								createdAt: timestamp,
+								updatedAt: timestamp,
+								pluginInstallationId: installed.installation.id,
+								providerSpecifics: {
+									kind: "notes",
+									token: "secret",
+									endpoint: "https://notes.test",
+								},
+							},
+						]);
 					const client = (id: string) =>
 						integrations
 							.getClientForUser({ userId: owner, integrationId: IntegrationId.make(id) })

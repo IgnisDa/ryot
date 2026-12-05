@@ -1,11 +1,10 @@
 import { expect } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { mediaPlugin } from "../../manifest/plugin";
 import {
 	entityRecord,
 	eventAutomationContext,
@@ -13,7 +12,9 @@ import {
 	returnedChanges,
 	ryotqlRows,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./review-created.sandbox";
+import definition from "./review-created.sandbox";
+
+const { manifest } = definition;
 
 it.live(
 	"emits a review signal using the inline event identity and current entity name",
@@ -45,9 +46,7 @@ it.live(
 					},
 				},
 			]);
-			expect(mediaPlugin.hooks.find(({ slug }) => slug === "media.review-created")).toMatchObject({
-				causationSources: ["api"],
-			});
+			expect(definition.trigger).toMatchObject({ causationSources: ["api"] });
 		}),
 	testTimeout,
 );

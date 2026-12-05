@@ -113,12 +113,32 @@ After the complete event stream is inserted, restore checks declared event-group
 set-based SQL. It does not load account history into memory or recapture immutable recorded properties
 from current metadata. An inconsistent group rolls back the restore as an invalid event archive entry.
 
-`restore/writer.ts` validates and maps archive records; `restore/persistence.ts` owns historical inserts, updates, installation config revisions, and client projections. Ordinary repositories expose runtime writes and backup reads, not historical restore writes. Both the restore writer and its persistence layer use the active database session inside the restore's transaction.
+`restore/writer.ts` validates and maps archive records and writes them through the owning
+repositories inside the restore's transaction. Restore is its own command over the same writes as
+`ChangeSets`, not a second writer: each table's rows go through its repository's `insertMany`,
+keeping their archived IDs and timestamps. Entities, dependency translations, relationships,
+reminders and events are inserted once per staged page (events in batches of
+`RESTORE_EVENT_BATCH_SIZE`); other records one at a time. Entities whose IDs
+were allocated before their snapshot is rewritten (`EntitiesRepository.reserveGlobalEntity` and
+`replaceGlobalEntity`), installation state with its config revision and client projection
+(`PluginInstallationRepository.restoreState` and `activateRestored`), the profile
+(`AuthRepository.setPortableProfile`), default notification subscriptions, built-in overrides and
+calendar-source overrides use those repositories' methods. Restore runs no hooks, policies,
+notifications or reminders, and queues the restored plugins' fold rebuilds; the jobs run after it
+commits. Entity, relationship and event inserts skip conflicting rows, so a duplicate archived ID
+returns fewer rows than were given and fails the restore (`duplicate_record_id` for events,
+`invalid_entry` otherwise); other tables fail on the unique violation.
 
 `export/repository.ts` reads stored built-in overrides independently of executable saved-view catalogs. Export uses the retained private manifest to keep quarantined view state without exposing its client code.
 
 Export, restore, and Data import share property-reference and managed-asset handling from
-`data-references.ts`. Archive values reuse the data JSON property and timestamp codecs. Archive schema ownership uses scoped package keys, not source-local database IDs.
+`modules/data-records`. Entity, entity-dependency, relationship, and event rows decode as the shared
+data records (`modules/data-records/decoder.ts`): `archive/schemas.ts` maps each row to its record,
+with the row ID as the record key, archive-only fields in the record's `restore` field, and plugin
+keys as the record's schema owners, then maps the decoded record back to the archived shape, which
+export writes and restore stages unchanged. Provider and bootstrap references are the `reference`
+record kind. Restore keeps its own graph validation through staging rather than `validateRecords`,
+since archives may hold reference cycles and fail as a whole. Archive values reuse the data record property and timestamp codecs. Archive schema ownership uses scoped package keys, not source-local database IDs.
 
 Private packages and installation identities are mapped to destination-local records without lifecycle dispatch. Hidden intent and incompatible health are distinct. Exported quarantine remains incompatible even when its former system conflict is absent. A private package that conflicts with a destination system identity is retained privately with `package-identity-conflict`; its data never binds to the system owner. Missing redacted required secrets produce `needs-configuration`. Integrations missing required secrets are disabled. Private configuration never falls back to environment values.
 
@@ -151,7 +171,7 @@ binary sizes and digests. Page preflight verifies artifact kind, supported versi
 MIME types, byte limits, imports, declaration identity and the owning package's content hash.
 
 Restore allocates page IDs before rewriting saved-view renderers and inserts pages and immutable
-published artifacts through backup-owned historical persistence inside the restore transaction.
+published artifacts through their repositories inside the restore transaction.
 It never invokes the compiler. Draft preview artifacts and their compiled-revision markers,
 derived composition rows and capability grants are omitted. Live composition is derived afresh;
 snapshot composition uses its captured graph. Any page,
@@ -177,7 +197,7 @@ reads at most 4,097 rows and rejects a target with more than 4,096 installations
 
 Reminder records are a required streamed section in the current archive. Export includes reminder-only global
 targets and parent scopes as dependencies. Restore remaps targets, parents and replacement links.
-Unfinished records become `needs-scheduling`, with no active instant, formatter, trigger, dispatch or
+Unfinished records become `needs-scheduling`, with no active instant, formatter, trigger or
 delivery claim. Original date/time values remain, including whether a Processing source may have
 sent. Settled/cancelled outcomes remain history. Existing reminders make an account unclean, including
 retained removal fences. Channels and delivery ledgers are not portable and are never restored.

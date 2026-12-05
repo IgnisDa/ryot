@@ -1,8 +1,8 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, strictStruct } from "@ryot-app/plugin-backend-sdk/wire";
+import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
+import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
+import { strictStruct } from "@ryot-app/plugin-kit/schema";
 
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
@@ -142,135 +142,117 @@ const collectGenres = Effect.fnUntraced(function* (categories: unknown, mainCate
 	return recognizedMediaGenres(candidates);
 });
 
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "Google Books",
-	slug: "book.google-books",
-});
-
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			const options = yield* Schema.decodeEffect(googleBooksSearchOptionsSchema)(
-				input.options ?? {},
-			);
-			const apiKey = yield* getGoogleBooksApiKey(host);
-			const params = new URLSearchParams({
-				printType: "books",
-				maxResults: String(input.pageSize),
-				startIndex: String((input.page - 1) * input.pageSize),
-				q: options.passRawQuery ? input.query : `intitle:${input.query}`,
-			});
-			const payloadValue = yield* googleBooksGet(
-				host,
-				`/volumes?${params.toString()}`,
-				apiKey,
-				"Google Books search request failed",
-			);
-			const payload = asRecord(payloadValue);
-			const totalItemsValue = numberValue(payload?.["totalItems"]);
-			const totalItems = totalItemsValue === null ? 0 : Math.max(0, Math.trunc(totalItemsValue));
-			const volumes = payload?.["items"];
-			const items = asArray(volumes).flatMap((volume) => {
-				const record = asRecord(volume);
-				const externalId = stringValue(record?.["id"]);
-				const volumeInfo = asRecord(record?.["volumeInfo"]);
-				const title = stringValue(volumeInfo?.["title"]);
-				if (!externalId || !title) {
-					return [];
-				}
-				const image = pickImage(volumeInfo?.["imageLinks"]);
-				const publishYear = parsePublishYear(volumeInfo?.["publishedDate"]);
-				return [
-					{
-						title,
-						externalId,
-						...(image === null ? {} : { imageUrl: image }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
-				];
-			});
-			return { items, details: searchPageDetails(input, totalItems) };
-		}),
-});
-
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			const apiKey = yield* getGoogleBooksApiKey(host);
-			const payloadValue = yield* googleBooksGet(
-				host,
-				`/volumes/${encodeURIComponent(input.externalId)}`,
-				apiKey,
-				"Google Books details request failed",
-			);
-			const payload = asRecord(payloadValue);
-			const externalId =
-				typeof payload?.["id"] === "string" && payload["id"].trim()
-					? payload["id"]
-					: input.externalId;
-			const volumeInfo = asRecord(payload?.["volumeInfo"]);
-			const title = stringValue(volumeInfo?.["title"]);
-			if (!title) {
-				return yield* new MediaSandboxError({ message: "Google Books payload is missing title" });
-			}
-			const genres = yield* collectGenres(volumeInfo?.["categories"], volumeInfo?.["mainCategory"]);
-			const pageCount = numberValue(volumeInfo?.["pageCount"]);
-			return {
-				name: title,
-				...(genres === null ? {} : { relatedEntityGroups: mediaGenreGroups("book", genres) }),
-				properties: {
-					pages: pageCount === null ? null : Math.trunc(pageCount),
-					publishYear: parsePublishYear(volumeInfo?.["publishedDate"]),
-					sourceUrl: `https://www.google.co.in/books/edition/${title}/${externalId}`,
-					unlinkedCreators: collectUnlinkedCreators(
-						volumeInfo?.["authors"],
-						volumeInfo?.["publisher"],
-					),
-					description: yield* normalizeRichDescription(
-						volumeInfo?.["description"],
-						"https://books.google.com",
-					),
-					images: collectImages(volumeInfo?.["imageLinks"]).map((url) => ({
-						url,
-						type: "remote" as const,
-						purpose: "cover" as const,
-					})),
-				},
-			};
-		}),
-});
-
-export const resolve = defineProvider({
-	manifest,
-	operation: "resolve",
-	run: (input, host) => {
-		if (input.identifierType !== "isbn") {
-			return Effect.fail(
-				new MediaSandboxError({ message: "Google Books resolve supports only isbn identifiers" }),
-			);
-		}
+export const search = defineProviderOperation("search", (input, host) =>
+	Effect.gen(function* () {
+		const options = yield* Schema.decodeEffect(googleBooksSearchOptionsSchema)(input.options ?? {});
+		const apiKey = yield* getGoogleBooksApiKey(host);
 		const params = new URLSearchParams({
-			maxResults: "1",
 			printType: "books",
-			q: `isbn:${input.value}`,
+			maxResults: String(input.pageSize),
+			startIndex: String((input.page - 1) * input.pageSize),
+			q: options.passRawQuery ? input.query : `intitle:${input.query}`,
 		});
-		return Effect.gen(function* () {
-			const apiKey = yield* getGoogleBooksApiKey(host);
-			const payloadValue = yield* googleBooksGet(
-				host,
-				`/volumes?${params.toString()}`,
-				apiKey,
-				"Google Books ISBN lookup failed",
-			);
-			const payload = asRecord(payloadValue);
-			const items = payload?.["items"];
-			const firstId = stringValue(asRecord(Array.isArray(items) ? items[0] : undefined)?.["id"]);
-			return { externalId: firstId };
+		const payloadValue = yield* googleBooksGet(
+			host,
+			`/volumes?${params.toString()}`,
+			apiKey,
+			"Google Books search request failed",
+		);
+		const payload = asRecord(payloadValue);
+		const totalItemsValue = numberValue(payload?.["totalItems"]);
+		const totalItems = totalItemsValue === null ? 0 : Math.max(0, Math.trunc(totalItemsValue));
+		const volumes = payload?.["items"];
+		const items = asArray(volumes).flatMap((volume) => {
+			const record = asRecord(volume);
+			const externalId = stringValue(record?.["id"]);
+			const volumeInfo = asRecord(record?.["volumeInfo"]);
+			const title = stringValue(volumeInfo?.["title"]);
+			if (!externalId || !title) {
+				return [];
+			}
+			const image = pickImage(volumeInfo?.["imageLinks"]);
+			const publishYear = parsePublishYear(volumeInfo?.["publishedDate"]);
+			return [
+				{
+					title,
+					externalId,
+					...(image === null ? {} : { imageUrl: image }),
+					...(publishYear === null ? {} : { metadata: [publishYear] as const }),
+				},
+			];
 		});
-	},
+		return { items, details: searchPageDetails(input, totalItems) };
+	}),
+);
+
+export const details = defineProviderOperation("details", (input, host) =>
+	Effect.gen(function* () {
+		const apiKey = yield* getGoogleBooksApiKey(host);
+		const payloadValue = yield* googleBooksGet(
+			host,
+			`/volumes/${encodeURIComponent(input.externalId)}`,
+			apiKey,
+			"Google Books details request failed",
+		);
+		const payload = asRecord(payloadValue);
+		const externalId =
+			typeof payload?.["id"] === "string" && payload["id"].trim()
+				? payload["id"]
+				: input.externalId;
+		const volumeInfo = asRecord(payload?.["volumeInfo"]);
+		const title = stringValue(volumeInfo?.["title"]);
+		if (!title) {
+			return yield* new MediaSandboxError({ message: "Google Books payload is missing title" });
+		}
+		const genres = yield* collectGenres(volumeInfo?.["categories"], volumeInfo?.["mainCategory"]);
+		const pageCount = numberValue(volumeInfo?.["pageCount"]);
+		return {
+			name: title,
+			...(genres === null ? {} : { relatedEntityGroups: mediaGenreGroups("book", genres) }),
+			properties: {
+				pages: pageCount === null ? null : Math.trunc(pageCount),
+				publishYear: parsePublishYear(volumeInfo?.["publishedDate"]),
+				sourceUrl: `https://www.google.co.in/books/edition/${title}/${externalId}`,
+				unlinkedCreators: collectUnlinkedCreators(
+					volumeInfo?.["authors"],
+					volumeInfo?.["publisher"],
+				),
+				description: yield* normalizeRichDescription(
+					volumeInfo?.["description"],
+					"https://books.google.com",
+				),
+				images: collectImages(volumeInfo?.["imageLinks"]).map((url) => ({
+					url,
+					type: "remote" as const,
+					purpose: "cover" as const,
+				})),
+			},
+		};
+	}),
+);
+
+export const resolve = defineProviderOperation("resolve", (input, host) => {
+	if (input.identifierType !== "isbn") {
+		return Effect.fail(
+			new MediaSandboxError({ message: "Google Books resolve supports only isbn identifiers" }),
+		);
+	}
+	const params = new URLSearchParams({
+		maxResults: "1",
+		printType: "books",
+		q: `isbn:${input.value}`,
+	});
+	return Effect.gen(function* () {
+		const apiKey = yield* getGoogleBooksApiKey(host);
+		const payloadValue = yield* googleBooksGet(
+			host,
+			`/volumes?${params.toString()}`,
+			apiKey,
+			"Google Books ISBN lookup failed",
+		);
+		const payload = asRecord(payloadValue);
+		const items = payload?.["items"];
+		const firstId = stringValue(asRecord(Array.isArray(items) ? items[0] : undefined)?.["id"]);
+		return { externalId: firstId };
+	});
 });

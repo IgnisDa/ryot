@@ -43,6 +43,7 @@ import {
 	commitPopulation,
 	commitRelatedPopulation,
 	populationCommand,
+	populationWriter,
 	upsertedEntity,
 	writeChildEntitySet,
 } from "./population";
@@ -221,9 +222,12 @@ const rootUpsert = (
 	populatedAt: fields.populatedAt,
 	itemIdentity: command.itemIdentity,
 	...(fields.preservePopulatedAt ? { preservePopulatedAt: true } : {}),
+	entitySchemaSlug: payload.entitySchemaSlug,
 	provider: { providerId: payload.providerId, updateExisting: fields.updateExisting },
-	entitySchema: { slug: payload.entitySchemaSlug, owner: definitionOwner(payload.pluginId) },
 });
+
+const writerOf = (payload: PopulationWritePayload) =>
+	populationWriter(payload.pluginId, writeUserId(payload));
 
 const providerEntityIdFor = (
 	command: DomainLifecycleCommand,
@@ -261,8 +265,8 @@ const upsertRootEntity = Effect.fn("upsertProviderRootEntity")(function* (
 	const result = yield* commitPopulation({
 		command,
 		owner: payload,
+		writer: writerOf(payload),
 		changes: {
-			userId: writeUserId(payload),
 			globalEntities: [
 				rootUpsert(payload, details, command, {
 					populatedAt: null,
@@ -349,6 +353,17 @@ const stampRootPopulatedAt = Effect.fn("stampProviderRootPopulatedAt")(function*
 	const result = yield* commitPopulation({
 		command,
 		owner: payload,
+		writer: writerOf(payload),
+		changes: {
+			globalEntities: [
+				rootUpsert(payload, details, command, {
+					updateExisting: true,
+					populatedAt: payload.command.occurredAt,
+					...(options.mode === "initial" ? { preservePopulatedAt: true } : {}),
+				}),
+			],
+			...(options.level === "full" ? { population: { claims: [root] } } : {}),
+		},
 		written: requests
 			.recordBaseCheck(
 				payload.requestId,
@@ -364,17 +379,6 @@ const stampRootPopulatedAt = Effect.fn("stampProviderRootPopulatedAt")(function*
 					}),
 				),
 			),
-		changes: {
-			userId: writeUserId(payload),
-			globalEntities: [
-				rootUpsert(payload, details, command, {
-					updateExisting: true,
-					populatedAt: payload.command.occurredAt,
-					...(options.mode === "initial" ? { preservePopulatedAt: true } : {}),
-				}),
-			],
-			...(options.level === "full" ? { population: { claims: [root] } } : {}),
-		},
 	});
 	return yield* upsertedEntity(result, command.itemIdentity);
 });
@@ -458,8 +462,9 @@ const stampRelatedPopulatedAt = Effect.fn("stampProviderRelatedPopulatedAt")(fun
 	const stamped = yield* commitRelatedPopulation({
 		owner: payload,
 		command: payload.command,
+		writer: writerOf(payload),
 		generation: { entityId, generation },
-		changes: { userId: writeUserId(payload), population: { relatedPopulated: [entityId] } },
+		changes: { population: { relatedPopulated: [entityId] } },
 	});
 	if (stamped === null) {
 		return yield* supersededPopulation();
@@ -704,7 +709,8 @@ const claimRelatedPopulation = Effect.fn("claimProviderRelatedPopulation")(funct
 	yield* commitPopulation({
 		owner: payload,
 		command: payload.command,
-		changes: { userId: writeUserId(payload), population: { claims: [{ entityId, generation }] } },
+		writer: writerOf(payload),
+		changes: { population: { claims: [{ entityId, generation }] } },
 	});
 });
 

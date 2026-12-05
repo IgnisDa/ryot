@@ -5,7 +5,10 @@ import type {
 	IngestionIssue,
 	IngestionScope,
 } from "@ryot-app/contract/modules/imports/ingestion";
-import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
+import {
+	ImportConflictError,
+	type ImportRunFailureReason,
+} from "@ryot-app/contract/modules/imports/schemas";
 import type { IntegrationSnapshot } from "@ryot-app/contract/modules/integrations/schemas";
 import { resolveStoredPluginUserSettings } from "@ryot-app/contract/modules/plugins/user-settings";
 import { ImportRunId, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
@@ -30,7 +33,6 @@ import { DatabaseSession } from "#platform/db/session";
 
 import { genericIngestionBatchResult, reconcileGenericIngestionBatch } from "./batch-results";
 import { IngestionCaptures } from "./capture-service";
-import { reconcileDataIngestionBatch } from "./data-workflow";
 import { IngestionExecution, type IngestionSettlementStatus } from "./execution-service";
 import { ImportsRepository } from "./repository";
 import type { IngestionRecoveryCursor } from "./runtime/recovery-cursor";
@@ -46,6 +48,12 @@ export type IntegrationIngestionSource = {
 	IntegrationSnapshot,
 	"id" | "lot" | "provider" | "minimumProgress" | "maximumProgress" | "providerSpecifics"
 >;
+
+/** Rolls back a delivery's run when its submission key already names another run. */
+class SubmissionClaimed extends Schema.TaggedError<
+	SubmissionClaimed,
+	{ readonly brand: unique symbol }
+>()("SubmissionClaimed", { runId: ImportRunId, digest: Schema.String }) {}
 
 export class IntegrationConfirmationError extends Schema.TaggedError<
 	IntegrationConfirmationError,
@@ -109,7 +117,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 						yield* captures.read(scope, batch.captureId, INGESTION_CAPTURE_MAX_BYTES),
 					),
 				);
-				const result = yield* genericIngestionBatchResult(scope, batch, chunk).pipe(
+				const result = yield* genericIngestionBatchResult(scope, batch, chunk, true).pipe(
 					Effect.provideService(ImportsRepository, repository),
 					Effect.provideService(DatabaseSession, database),
 				);
@@ -185,7 +193,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 							input,
 							lane: "background",
 							scriptId: state.workflowScriptId,
-							pluginRevision: state.pluginRevision,
+							...(state.pluginRevision ? { pluginRevision: state.pluginRevision } : {}),
 							executionId: `${scope.runId}-confirmation-${identity}-${attempt}`,
 							subject: {
 								type: "user",
@@ -221,12 +229,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				scope: IngestionScope,
 				batch: IngestionBatch,
 			) {
-				const run = yield* repository.getIngestionRunControl(scope);
-				return yield* (
-					run?.pluginInstallationId === null
-						? reconcileDataIngestionBatch(scope, batch)
-						: reconcileGenericIngestionBatch(scope, batch)
-				).pipe(
+				return yield* reconcileGenericIngestionBatch(scope, batch).pipe(
 					Effect.provideService(ImportsRepository, repository),
 					Effect.provideService(IngestionCaptures, captures),
 					Effect.provideService(DatabaseSession, database),
@@ -322,7 +325,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					}
 					const script = yield* scripts.findWorkflowScriptAvailableToUser(
 						scope.userId,
-						evaluated.provider.pluginId,
+						evaluated.source.pluginId,
 						"integration",
 						integration.pluginInstallationId,
 					);
@@ -336,7 +339,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					};
 					const installation = yield* pluginInstallations.findUserSettingsForRevision({
 						userId: scope.userId,
-						pluginId: evaluated.provider.pluginId,
+						pluginId: evaluated.source.pluginId,
 						installationId: integration.pluginInstallationId,
 						pluginRevisionId: evaluated.pins.pluginRevisionId,
 					});
@@ -361,15 +364,15 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 						accountUserId: scope.userId,
 						executionId: pins.executionId,
 						executingUserId: scope.userId,
-						pluginId: evaluated.provider.pluginId,
+						pluginId: evaluated.source.pluginId,
 						preparedRelease: {
 							plan,
-							entitlement: evaluated.provider.entitlement,
+							entitlement: evaluated.source.entitlement,
 							state: {
 								namedArtifactPaths: {},
 								workflowScriptId: script.id,
 								source: integration.provider,
-								pluginId: evaluated.provider.pluginId,
+								pluginId: evaluated.source.pluginId,
 								pluginInstallationId: integration.pluginInstallationId,
 								executionSettings: { userSettings, integration: integrationSettings },
 								sourcePayload: { integrationScriptSlug, integrationId: integration.id },
@@ -399,9 +402,19 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				}
 				return released;
 			});
+			/**
+			 * Creates a delivery's run and captures its envelope. A delivery with a submission key that
+			 * already names a run answers that run, or a conflict for another request; while that run is
+			 * still blocked, the repeat captures its envelope if the first delivery did not. `release`
+			 * says whether the caller still releases the run.
+			 */
 			const admitWebhook = Effect.fn("IntegrationIngestion.admitWebhook")(function* (
 				integration: IntegrationIngestionSource,
-				webhook: { readonly rawBody: string; readonly contentType: string },
+				webhook: {
+					readonly rawBody: string;
+					readonly contentType: string;
+					readonly submissionKey?: string | undefined;
+				},
 				failureReason?: ImportRunFailureReason,
 			) {
 				yield* admission.currentAccount(integration.userId);
@@ -418,38 +431,72 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 								})
 								.pipe(Effect.catchTag("IngestionReadinessError", () => Effect.succeed(null)))
 						: null;
-				const runId = yield* database.transaction(
-					Effect.gen(function* () {
-						yield* admission.admitAccount(integration.userId);
-						const createdRunId = yield* repository.createBlockedRun({
-							acceptedAt,
-							userId: integration.userId,
-							source: integration.provider,
-							integrationId: integration.id,
-							blockReasons: evaluated?.readiness.blockReasons ?? [],
-							pluginInstallationId: integration.pluginInstallationId,
-							inputSummary: {
-								lot: integration.lot,
+				const digest = sha256Base64Url(stableStringify([webhook.contentType, webhook.rawBody]));
+				const admitted = yield* database
+					.transaction(
+						Effect.gen(function* () {
+							yield* admission.admitAccount(integration.userId);
+							const createdRunId = yield* repository.createBlockedRun({
+								acceptedAt,
+								userId: integration.userId,
+								source: integration.provider,
 								integrationId: integration.id,
-								provider: integration.provider,
-							},
-						});
-						if (failureReason) {
-							yield* repository.rejectBlocked({
-								failureReason,
-								finishedAt: acceptedAt,
-								scope: { runId: createdRunId, userId: integration.userId },
+								blockReasons: evaluated?.readiness.blockReasons ?? [],
+								pluginInstallationId: integration.pluginInstallationId,
+								inputSummary: {
+									lot: integration.lot,
+									integrationId: integration.id,
+									provider: integration.provider,
+								},
 							});
-						}
-						return createdRunId;
-					}),
-				);
-				const scope = { runId, userId: integration.userId };
+							if (webhook.submissionKey !== undefined) {
+								const claimed = yield* repository.claimSubmission({
+									digest,
+									runId: createdRunId,
+									uploadTokenHash: null,
+									userId: integration.userId,
+									key: webhook.submissionKey,
+									integrationId: integration.id,
+								});
+								if (claimed !== null) {
+									return yield* new SubmissionClaimed(claimed);
+								}
+							}
+							if (failureReason) {
+								yield* repository.rejectBlocked({
+									failureReason,
+									finishedAt: acceptedAt,
+									scope: { runId: createdRunId, userId: integration.userId },
+								});
+							}
+							return { created: true, runId: createdRunId };
+						}),
+					)
+					.pipe(
+						Effect.catchTag("SubmissionClaimed", (claimed) =>
+							claimed.digest === digest
+								? Effect.succeed({ created: false, runId: claimed.runId })
+								: Effect.fail(
+										new ImportConflictError({
+											reason: { runId: claimed.runId, code: "submission-key-conflict" },
+										}),
+									),
+						),
+					);
+				const scope = { runId: admitted.runId, userId: integration.userId };
 				if (failureReason) {
-					return scope;
+					return { ...scope, release: false };
 				}
-				yield* states.storeEnvelope(scope, webhook);
-				return scope;
+				const blocked =
+					admitted.created ||
+					(yield* repository.getIngestionRunControl(scope))?.status === "blocked";
+				if (blocked && (admitted.created || !(yield* inputReady(scope)))) {
+					yield* states.storeEnvelope(scope, {
+						rawBody: webhook.rawBody,
+						contentType: webhook.contentType,
+					});
+				}
+				return { ...scope, release: blocked };
 			});
 			const expire = Effect.fn("IntegrationIngestion.expire")(function* (scope: IngestionScope) {
 				const expired = yield* repository.expireBlocked({ scope, now: yield* DateTime.nowAsDate });
@@ -461,13 +508,14 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 			const recoverInput = Effect.fn("IntegrationIngestion.recoverInput")(function* (
 				scope: IngestionScope,
 			) {
-				if (!(yield* inputReady(scope))) {
+				const run = yield* repository.getIngestionRunControl(scope);
+				const kernel = run?.pluginInstallationId === null;
+				if (!kernel && !(yield* inputReady(scope))) {
 					return yield* new ImportRunError({
 						message: "Integration admitted envelope is not sealed",
 					});
 				}
 				yield* captures.recover(scope);
-				const run = yield* repository.getIngestionRunControl(scope);
 				if (!run?.plan || !run.pins) {
 					return yield* new ImportRunError({ message: "Integration execution plan is not pinned" });
 				}
@@ -485,7 +533,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					...state,
 					sourcePayload: {
 						...state.sourcePayload,
-						integrationContext: yield* admittedContext(scope),
+						integrationContext: kernel ? {} : yield* admittedContext(scope),
 					},
 				};
 			});

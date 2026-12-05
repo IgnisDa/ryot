@@ -33,6 +33,8 @@ export const SandboxExecutionResult = Schema.Struct({
 	status: Schema.Literal("completed"),
 	timing: Schema.optional(SandboxTiming),
 	error: Schema.NullOr(StampedSandboxExecutionError),
+	/** Model-written code failed by itself, not in its sandbox. */
+	agentCodeFailed: Schema.optional(Schema.Literal(true)),
 	harvest: Schema.optional(
 		Schema.NullOr(Schema.Struct({ chunkHandles: Schema.Array(Schema.String) })),
 	),

@@ -142,7 +142,11 @@ execute by reference. Page execution sources return `source-unavailable`.
 The backend loads and authorizes sources, resolves controls and saved entity selections, binds
 arguments and execution context, validates executable queries, and signs cursor identities inside the
 execution transaction. Import authored types when building or storing queries and executable
-`language` types after binding. Generic AppSchema definition validation lives in
+`language` types after binding. Both trees come from one parameterized definition in `language`:
+`AuthoredDialect` widens `ResolvedDialect` with source-entity tables, parameter operands, ordering
+choices, and the `parameter`, `now`, `choice`, `filter` and `whenSet` nodes binding removes.
+`languageMapper` rebuilds a resolved tree bottom-up; predicate folding is its predicate hook.
+Generic AppSchema definition validation lives in
 `contract/schema/app-schema-definition`; parameters use its explicit parameter-reference policy.
 
 An inline source may select `query` while retaining the full authored document for control
@@ -158,9 +162,6 @@ Authored `mapScalarExpression`, `mapPluginIdentityReferences`, `scalarExpression
 Standalone browse and calendar/signal row-source declarations cannot borrow the caller's parameter
 or control declarations. The backend binds their supported clock/context expressions before semantic
 validation and preserves mandatory kernel-composed windows.
-
-The kernel-audience `agentScriptExecution` catalog table exposes the current user's script history
-(source, write approval, timestamps and bounded result). Plugin-audience queries cannot read it.
 
 Assistant history uses the kernel-only, owner-scoped `assistantConversation`, `assistantTurn`,
 `assistantMessage`, `assistantToolCall` and `assistantInbox` (messages queued for an active turn)

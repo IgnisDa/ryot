@@ -1,7 +1,6 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
@@ -16,12 +15,6 @@ import {
 	parseReleaseDate,
 	parseReleaseYear,
 } from "../../../lib/vendors/audible";
-
-export const manifest = defineManifest({
-	name: "Audible",
-	kind: "provider",
-	slug: "audiobook.audible",
-});
 
 const CATALOG_URL = "https://api.audible.com/1.0/catalog/products";
 
@@ -88,49 +81,45 @@ const fetchSuggestions = (host: AudibleHost, externalId: string) => {
 	return fetchType(0).pipe(Effect.map(() => [...suggestionByKey.values()]));
 };
 
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) => {
-		const params = new URLSearchParams({
-			title: input.query,
-			page: String(input.page - 1),
-			products_sort_by: "Relevance",
-			num_results: String(input.pageSize),
-			response_groups: "media,product_attrs",
-		});
-		return audibleFetchJson(
-			host,
-			`${CATALOG_URL}?${params.toString()}`,
-			"Audible search request failed",
-			"Audible",
-		).pipe(
-			Effect.map((payloadValue) => {
-				const payload = asRecord(payloadValue);
-				const totalItems = numberValue(payload?.["total_results"]) ?? 0;
-				const products = payload?.["products"];
-				const items = asArray(products).flatMap((product) => {
-					const record = asRecord(product);
-					const externalId = trimmedString(record?.["asin"]);
-					const title = stringValue(record?.["title"]);
-					if (!record || !externalId || !title) {
-						return [];
-					}
-					const publishYear = parseReleaseYear(record["release_date"]);
-					const imageUrl = productImageUrl(record, ["500", "2400"]);
-					return [
-						{
-							title,
-							externalId,
-							...(imageUrl === null ? {} : { imageUrl }),
-							...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-						},
-					];
-				});
-				return { items, details: searchPageDetails(input, totalItems) };
-			}),
-		);
-	},
+export const search = defineProviderOperation("search", (input, host) => {
+	const params = new URLSearchParams({
+		title: input.query,
+		page: String(input.page - 1),
+		products_sort_by: "Relevance",
+		num_results: String(input.pageSize),
+		response_groups: "media,product_attrs",
+	});
+	return audibleFetchJson(
+		host,
+		`${CATALOG_URL}?${params.toString()}`,
+		"Audible search request failed",
+		"Audible",
+	).pipe(
+		Effect.map((payloadValue) => {
+			const payload = asRecord(payloadValue);
+			const totalItems = numberValue(payload?.["total_results"]) ?? 0;
+			const products = payload?.["products"];
+			const items = asArray(products).flatMap((product) => {
+				const record = asRecord(product);
+				const externalId = trimmedString(record?.["asin"]);
+				const title = stringValue(record?.["title"]);
+				if (!record || !externalId || !title) {
+					return [];
+				}
+				const publishYear = parseReleaseYear(record["release_date"]);
+				const imageUrl = productImageUrl(record, ["500", "2400"]);
+				return [
+					{
+						title,
+						externalId,
+						...(imageUrl === null ? {} : { imageUrl }),
+						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
+					},
+				];
+			});
+			return { items, details: searchPageDetails(input, totalItems) };
+		}),
+	);
 });
 
 const collectGenres = Effect.fnUntraced(function* (categoryLadders: unknown) {
@@ -197,109 +186,105 @@ const providerRatingValue = (rating: null | Record<string, unknown>) => {
 	return scaledRating(Number.isFinite(parsed) ? parsed : null, 20);
 };
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) => {
-		const params = new URLSearchParams({
-			image_sizes: "2400",
-			response_groups:
-				"contributors,category_ladders,media,product_attrs,product_extended_attrs,series,rating",
-		});
-		return Effect.gen(function* () {
-			const [payloadValue, suggestions] = yield* Effect.all(
-				[
-					audibleFetchJson(
-						host,
-						`${CATALOG_URL}/${input.externalId}?${params.toString()}`,
-						"Audible details request failed",
-						"Audible",
-					),
-					fetchSuggestions(host, input.externalId),
-				],
-				{ concurrency: "unbounded" },
-			);
-			const product = asRecord(asRecord(payloadValue)?.["product"]);
-			if (!product) {
-				return yield* new MediaSandboxError({ message: "Audible returned no product data" });
+export const details = defineProviderOperation("details", (input, host) => {
+	const params = new URLSearchParams({
+		image_sizes: "2400",
+		response_groups:
+			"contributors,category_ladders,media,product_attrs,product_extended_attrs,series,rating",
+	});
+	return Effect.gen(function* () {
+		const [payloadValue, suggestions] = yield* Effect.all(
+			[
+				audibleFetchJson(
+					host,
+					`${CATALOG_URL}/${input.externalId}?${params.toString()}`,
+					"Audible details request failed",
+					"Audible",
+				),
+				fetchSuggestions(host, input.externalId),
+			],
+			{ concurrency: "unbounded" },
+		);
+		const product = asRecord(asRecord(payloadValue)?.["product"]);
+		if (!product) {
+			return yield* new MediaSandboxError({ message: "Audible returned no product data" });
+		}
+		const title = stringValue(product["title"]);
+		if (!title) {
+			return yield* new MediaSandboxError({ message: "Audible product is missing title" });
+		}
+
+		const imageUrl = productImageUrl(product, ["2400", "500"]);
+		const runtime = numberValue(product["runtime_length_min"]);
+		const rating = asRecord(product["rating"]);
+		const rawIsNsfw = product["is_adult_product"];
+		const genres = yield* collectGenres(product["category_ladders"]);
+
+		const accumulator = createRoleAccumulator();
+		const unlinkedCreators: CodedUnlinkedCreator[] = [];
+		collectContributors(accumulator, unlinkedCreators, product["authors"], "author");
+		collectContributors(accumulator, unlinkedCreators, product["narrators"], "narrator");
+
+		for (const series of asArray(product["series"])) {
+			const record = asRecord(series);
+			const seriesExternalId = stringValue(record?.["asin"]);
+			if (!seriesExternalId) {
+				continue;
 			}
-			const title = stringValue(product["title"]);
-			if (!title) {
-				return yield* new MediaSandboxError({ message: "Audible product is missing title" });
-			}
+			accumulator.add({
+				externalId: seriesExternalId,
+				providerSlug: "audiobook-group.audible",
+				relationshipProperties: { roles: ["Member"] },
+				name: stringValue(record?.["title"]) ?? "Loading...",
+			});
+		}
 
-			const imageUrl = productImageUrl(product, ["2400", "500"]);
-			const runtime = numberValue(product["runtime_length_min"]);
-			const rating = asRecord(product["rating"]);
-			const rawIsNsfw = product["is_adult_product"];
-			const genres = yield* collectGenres(product["category_ladders"]);
-
-			const accumulator = createRoleAccumulator();
-			const unlinkedCreators: CodedUnlinkedCreator[] = [];
-			collectContributors(accumulator, unlinkedCreators, product["authors"], "author");
-			collectContributors(accumulator, unlinkedCreators, product["narrators"], "narrator");
-
-			for (const series of asArray(product["series"])) {
-				const record = asRecord(series);
-				const seriesExternalId = stringValue(record?.["asin"]);
-				if (!seriesExternalId) {
-					continue;
-				}
-				accumulator.add({
-					externalId: seriesExternalId,
-					providerSlug: "audiobook-group.audible",
-					relationshipProperties: { roles: ["Member"] },
-					name: stringValue(record?.["title"]) ?? "Loading...",
-				});
-			}
-
-			return {
-				name: title,
-				properties: {
-					unlinkedCreators,
-					providerRating: providerRatingValue(rating),
-					runtime: runtime === null ? null : Math.trunc(runtime),
-					publishYear: parseReleaseYear(product["release_date"]),
-					publishDate: parseReleaseDate(product["release_date"]),
-					isNsfw: typeof rawIsNsfw === "boolean" ? rawIsNsfw : null,
-					sourceUrl: `https://www.audible.com/pd/${input.externalId}`,
-					images: imageUrl
-						? [{ url: imageUrl, type: "remote" as const, purpose: "cover" as const }]
-						: [],
-					description: yield* normalizeRichDescription(
-						product["publisher_summary"] ?? product["merchandising_summary"] ?? null,
-						"https://www.audible.com",
+		return {
+			name: title,
+			properties: {
+				unlinkedCreators,
+				providerRating: providerRatingValue(rating),
+				runtime: runtime === null ? null : Math.trunc(runtime),
+				publishYear: parseReleaseYear(product["release_date"]),
+				publishDate: parseReleaseDate(product["release_date"]),
+				isNsfw: typeof rawIsNsfw === "boolean" ? rawIsNsfw : null,
+				sourceUrl: `https://www.audible.com/pd/${input.externalId}`,
+				images: imageUrl
+					? [{ url: imageUrl, type: "remote" as const, purpose: "cover" as const }]
+					: [],
+				description: yield* normalizeRichDescription(
+					product["publisher_summary"] ?? product["merchandising_summary"] ?? null,
+					"https://www.audible.com",
+				),
+			},
+			relatedEntityGroups: [
+				{
+					direction: "incoming" as const,
+					synchronization: "authoritative" as const,
+					coverage: { status: "complete" as const },
+					relationshipSchemaSlug: "person-to-audiobook",
+					entities: accumulator.entities.filter(
+						(entity) => entity.providerSlug === "person.audible",
 					),
 				},
-				relatedEntityGroups: [
-					{
-						direction: "incoming" as const,
-						synchronization: "authoritative" as const,
-						coverage: { status: "complete" as const },
-						relationshipSchemaSlug: "person-to-audiobook",
-						entities: accumulator.entities.filter(
-							(entity) => entity.providerSlug === "person.audible",
-						),
-					},
-					{
-						direction: "incoming" as const,
-						synchronization: "additive" as const,
-						coverage: { status: "complete" as const },
-						relationshipSchemaSlug: "audiobook-group-to-audiobook",
-						entities: accumulator.entities.filter(
-							(entity) => entity.providerSlug === "audiobook-group.audible",
-						),
-					},
-					{
-						entities: suggestions,
-						direction: "outgoing" as const,
-						synchronization: "authoritative" as const,
-						coverage: { status: "complete" as const },
-						relationshipSchemaSlug: "media-suggestion",
-					},
-					...mediaGenreGroups("audiobook", genres),
-				],
-			};
-		});
-	},
+				{
+					direction: "incoming" as const,
+					synchronization: "additive" as const,
+					coverage: { status: "complete" as const },
+					relationshipSchemaSlug: "audiobook-group-to-audiobook",
+					entities: accumulator.entities.filter(
+						(entity) => entity.providerSlug === "audiobook-group.audible",
+					),
+				},
+				{
+					entities: suggestions,
+					direction: "outgoing" as const,
+					synchronization: "authoritative" as const,
+					coverage: { status: "complete" as const },
+					relationshipSchemaSlug: "media-suggestion",
+				},
+				...mediaGenreGroups("audiobook", genres),
+			],
+		};
+	});
 });

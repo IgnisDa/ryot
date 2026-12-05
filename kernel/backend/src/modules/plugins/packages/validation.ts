@@ -10,6 +10,7 @@ import {
 	type PluginProjection,
 	type PluginScript,
 } from "@ryot-app/contract/modules/plugins/manifest";
+import { duplicateStoredScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { identityTupleKey } from "@ryot-app/contract/modules/plugins/references";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
 import { validateAppSchemaDefinition } from "@ryot-app/contract/schema/app-schema-definition";
@@ -221,10 +222,11 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 		}
 		for (const script of manifest.scripts) {
 			yield* assertSlug("script", script.slug);
-			if (scriptSlugs.has(script.slug)) {
-				return yield* fail(`Duplicate script slug: ${script.slug}`);
-			}
 			scriptSlugs.add(script.slug);
+		}
+		const duplicateScript = duplicateStoredScriptSlug(manifest.scripts);
+		if (duplicateScript !== undefined) {
+			return yield* fail(`Duplicate script slug: ${duplicateScript}`);
 		}
 		for (const entry of manifest.userBootstrap) {
 			yield* assertSlug("user bootstrap", entry.slug);
@@ -261,9 +263,9 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 				continue;
 			}
 			yield* assertReference("User bootstrap", entry.scriptSlug, scriptSlugs);
-			if (manifest.scripts.find(({ slug }) => slug === entry.scriptSlug)?.kind !== "script") {
+			if (manifest.scripts.find(({ slug }) => slug === entry.scriptSlug)?.kind !== "operation") {
 				return yield* fail(
-					`User bootstrap ${entry.slug} script ${entry.scriptSlug} must be a direct script`,
+					`User bootstrap ${entry.slug} script ${entry.scriptSlug} must be an operation`,
 				);
 			}
 		}
@@ -394,8 +396,8 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 			if (entity.fold) {
 				yield* assertReference("Entity fold", entity.fold.scriptSlug, scriptSlugs);
 				const script = manifest.scripts.find(({ slug }) => slug === entity.fold?.scriptSlug);
-				if (script?.kind !== "script") {
-					return yield* fail("Entity fold must be a script");
+				if (script?.kind !== "fold") {
+					return yield* fail("Entity fold must be a fold definition");
 				}
 				if (
 					script.capabilities.some(
@@ -590,9 +592,9 @@ export const validatePluginExecutableScripts = (plugin: {
 					`User bootstrap ${entry.slug} references missing compiled script: ${entry.scriptSlug}`,
 				);
 			}
-			if (script.metadata.kind !== "script") {
+			if (script.metadata.kind !== "operation") {
 				return yield* fail(
-					`User bootstrap ${entry.slug} script ${entry.scriptSlug} must be a direct script`,
+					`User bootstrap ${entry.slug} script ${entry.scriptSlug} must be an operation`,
 				);
 			}
 		}

@@ -98,8 +98,8 @@ describe("sandbox async flow", () => {
 			const updatedSource = literalSandboxSource({ slug, value: 43, name: "Plain value" });
 			const reinstalled = yield* reinstallTestPluginScript(scriptId, updatedSource, {
 				slug,
-				kind: "script",
 				capabilities: [],
+				kind: "operation",
 				name: "Plain value",
 				requiredPluginConfigKeys: [],
 			});

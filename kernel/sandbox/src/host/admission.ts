@@ -4,16 +4,8 @@ import { Clock, Context, Deferred, Effect, Layer, Schema } from "effect";
 import type { Scope } from "effect";
 
 import { SANDBOX_LIMITS } from "../protocol/limits";
-import { SIDECAR_PROTOCOL_LIMITS } from "../protocol/messages";
 import { SandboxHostConfig } from "./config";
 import { isResidentInstance } from "./instance";
-import {
-	interactiveHeadroomBytes,
-	isolateBytes,
-	processBytes,
-	runBytes,
-	sandboxMemoryPlan,
-} from "./memory-plan";
 import { recordSandboxAdmissionWait } from "./metrics";
 
 const laneSchema = Schema.Struct({
@@ -23,6 +15,12 @@ const laneSchema = Schema.Struct({
 });
 const encodeLane = (lane: typeof laneSchema.Type) =>
 	Schema.encodeEffect(Schema.fromJsonString(laneSchema))(lane).pipe(Effect.orDie);
+
+type Waiter = {
+	readonly queuedAt: number;
+	readonly lease: LeaseState;
+	readonly granted: Deferred.Deferred<void, SandboxRunError>;
+};
 
 type LeaseState = {
 	bytes: number;
@@ -51,87 +49,102 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 	"@ryot-app/sandbox/host/admission/SandboxSidecarAdmission",
 	{
 		make: Effect.gen(function* () {
-			const config = yield* SandboxHostConfig;
-			const concurrency = config.workerConcurrency;
-			const plan = yield* Effect.fromResult(
-				sandboxMemoryPlan(config.memoryBudgetMiB, process.constrainedMemory()),
-			);
-			const budget = plan.budget;
-			yield* Effect.logInfo("Sandbox memory admission planned").pipe(
-				Effect.annotateLogs({
-					mode: plan.mode,
-					budgetBytes: budget,
-					dynamicBytes: plan.dynamicBytes,
-					backgroundPoolBytes: plan.pools.background,
-					interactivePoolBytes: plan.pools.interactive,
-				}),
+			const { plan } = yield* SandboxHostConfig;
+			const clock = yield* Clock.Clock;
+			const { slots, backgroundLimit } = plan;
+			const capacity = plan.residentBytes + slots * (plan.slotBytes.run + plan.slotBytes.process);
+			yield* Effect.logInfo("Sandbox slots planned").pipe(
+				Effect.annotateLogs({ slots, backgroundLimit, capacityBytes: capacity }),
 			);
 			const changed = new Set<Deferred.Deferred<void>>();
-			const admissionChanged = new Set<Deferred.Deferred<void>>();
-			const instances = new Map<
-				string,
-				{ bytes: number; generation: number; lane: undefined | ExecutionLane }
-			>();
+			const queues: Record<ExecutionLane, Array<Waiter>> = { background: [], interactive: [] };
+			const instances = new Map<string, { bytes: number; generation: number }>();
 			const leases = new WeakMap<SandboxAdmissionLease["Service"], LeaseState>();
 			const open = new Set<LeaseState>();
 			const lanes = new Map<string, number>();
-			const state = { runs: 0, waiting: 0, reservations: 0, bytes: budget - plan.dynamicBytes };
+			const state = { runs: 0, background: 0, reservations: 0, bytes: plan.residentBytes };
 			let pressure = Deferred.makeUnsafe<void>();
+			let backgroundAdmittedAt = Number.NEGATIVE_INFINITY;
+			const fits = (amount: number) => state.bytes + amount <= capacity;
+			const startupBytes = (instance: string) =>
+				isResidentInstance(instance) || (instances.get(instance)?.bytes ?? 0) > 0
+					? 0
+					: plan.slotBytes.process;
+			// Idle lazy processes may hold the missing bytes, so a shortfall asks for one to be reclaimed.
+			const admit = (lease: LeaseState) => {
+				if (
+					state.reservations >= slots ||
+					(lease.lane === "background" && state.background >= backgroundLimit)
+				) {
+					return false;
+				}
+				const startup = startupBytes(lease.instance);
+				const amount = plan.slotBytes.run + startup;
+				if (!fits(amount)) {
+					Deferred.doneUnsafe(pressure, Effect.void);
+					return false;
+				}
+				state.reservations++;
+				if (lease.lane === "background") {
+					state.background++;
+					backgroundAdmittedAt = clock.currentTimeMillisUnsafe();
+				}
+				state.bytes += amount;
+				lease.bytes = amount;
+				lease.startupBytes = startup;
+				return true;
+			};
+			// Background work precedes interactive waiters once none was admitted while its oldest waiter waited.
+			const overdue = () => {
+				const waiter = queues.background[0];
+				return waiter !== undefined &&
+					state.background < backgroundLimit &&
+					clock.currentTimeMillisUnsafe() - Math.max(waiter.queuedAt, backgroundAdmittedAt) >=
+						SANDBOX_LIMITS.admission.backgroundOverdueMs
+					? waiter
+					: undefined;
+			};
+			const head = () => overdue() ?? queues.interactive[0] ?? queues.background[0];
+			const grant = () => {
+				for (let next = head(); next !== undefined && admit(next.lease); next = head()) {
+					queues[next.lease.lane].shift();
+					Deferred.doneUnsafe(next.granted, Effect.void);
+				}
+			};
+			const withdraw = (lease: LeaseState) => {
+				const queue = queues[lease.lane];
+				const index = queue.findIndex((waiter) => waiter.lease === lease);
+				return index === -1 ? undefined : queue.splice(index, 1)[0];
+			};
 			const notify = () => {
-				const waiting = [...changed, ...admissionChanged];
+				const waiting = [...changed];
 				changed.clear();
-				admissionChanged.clear();
 				for (const waiter of waiting) {
 					Deferred.doneUnsafe(waiter, Effect.void);
 				}
+				grant();
 			};
-			const interactiveBytes = () => {
-				let bytes = 0;
-				for (const lease of open) {
-					if (lease.lane === "interactive") {
-						bytes += lease.bytes;
-					}
-				}
-				for (const instance of instances.values()) {
-					if (instance.lane === "interactive") {
-						bytes += instance.bytes;
-					}
-				}
-				return bytes;
-			};
-			const fits = (lane: undefined | ExecutionLane, amount: number) =>
-				state.bytes + amount <=
-				budget -
-					(plan.mode === "lane" && lane === "background"
-						? Math.max(0, interactiveHeadroomBytes - interactiveBytes())
-						: 0);
 			// Registers synchronously with the failed check, so a release in between cannot be missed.
-			const awaitChange = (waiters: Set<Deferred.Deferred<void>>, reclaimable: boolean) => {
+			const awaitChange = () => {
 				const waiter = Deferred.makeUnsafe<void>();
-				waiters.add(waiter);
-				if (reclaimable) {
-					Deferred.doneUnsafe(pressure, Effect.void);
-				}
+				changed.add(waiter);
+				Deferred.doneUnsafe(pressure, Effect.void);
 				return Deferred.await(waiter).pipe(
-					Effect.ensuring(Effect.sync(() => waiters.delete(waiter))),
+					Effect.ensuring(Effect.sync(() => changed.delete(waiter))),
 				);
 			};
 			const reserveBytes = Effect.fnUntraced(function* (
-				lane: undefined | ExecutionLane,
 				amount: number,
 				commit: () => void,
 				valid: () => boolean,
 			) {
-				if (amount > plan.dynamicBytes) {
-					return yield* limitError("Sandbox execution cannot fit the required idle topology");
-				}
-				// A credited start already holds its bytes, so it never waits on the headroom.
+				// A credited start already holds its bytes, so it never waits.
 				if (amount > 0) {
-					while (!fits(lane, amount)) {
+					while (!fits(amount)) {
 						if (!valid()) {
 							return yield* limitError("Sandbox reservation owner closed while waiting");
 						}
-						yield* awaitChange(changed, true);
+						yield* awaitChange();
 					}
 				}
 				if (!valid()) {
@@ -175,11 +188,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 				) {
 					return yield* limitError("Sandbox startup requires an active unused admission lease");
 				}
-				const current = {
-					bytes: 0,
-					generation,
-					lane: isResidentInstance(instance) ? undefined : lease?.lane,
-				};
+				const current = { bytes: 0, generation };
 				const startup =
 					lease === undefined
 						? undefined
@@ -202,15 +211,12 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 						}
 					}),
 				);
-				const credit = Math.min(
-					lease?.startupBytes ?? 0,
-					isResidentInstance(instance) ? 0 : processBytes,
-				);
+				const processBytes = isResidentInstance(instance) ? 0 : plan.slotBytes.process;
+				const credit = Math.min(lease?.startupBytes ?? 0, processBytes);
 				yield* reserveBytes(
-					lease?.lane,
-					(isResidentInstance(instance) ? 0 : processBytes) - credit,
+					processBytes - credit,
 					() => {
-						current.bytes = processBytes;
+						current.bytes = plan.slotBytes.process;
 						if (lease !== undefined) {
 							lease.bytes -= credit;
 							lease.startupBytes -= credit;
@@ -239,52 +245,54 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 				};
 				yield* Effect.uninterruptibleMask((restore) =>
 					Effect.gen(function* () {
-						let waiting = false;
 						open.add(lease);
 						yield* Effect.addFinalizer(() =>
 							Effect.sync(() => {
 								lease.closed = true;
 								open.delete(lease);
+								const waiter = withdraw(lease);
+								if (waiter !== undefined) {
+									Deferred.doneUnsafe(
+										waiter.granted,
+										Effect.fail(limitError("Sandbox reservation owner closed while waiting")),
+									);
+								}
 								releaseRun(lease);
 								if (lease.bytes > 0) {
 									state.reservations--;
+									if (lease.lane === "background") {
+										state.background--;
+									}
 									state.bytes -= lease.bytes;
 									lease.bytes = 0;
 								}
 								notify();
 							}),
 						);
-						return yield* Effect.gen(function* () {
-							for (;;) {
-								if (lease.closed) {
-									return yield* limitError("Sandbox reservation owner closed while waiting");
-								}
-								const startupBytes =
-									isResidentInstance(runInstance) || (instances.get(runInstance)?.bytes ?? 0) > 0
-										? 0
-										: processBytes;
-								const amount = runBytes + startupBytes;
-								if (state.reservations < concurrency && fits(lane, amount)) {
-									state.reservations++;
-									state.bytes += amount;
-									lease.bytes = amount;
-									lease.startupBytes = startupBytes;
-									return undefined;
-								}
-								if (!waiting) {
-									if (state.waiting >= SANDBOX_LIMITS.admission.waitingRuns) {
-										return yield* limitError("Sandbox admission queue is full");
-									}
-									waiting = true;
-									state.waiting++;
-								}
-								yield* restore(awaitChange(admissionChanged, state.reservations < concurrency));
-							}
-						}).pipe(
+						const ahead =
+							lane === "background"
+								? head() !== undefined
+								: queues.interactive.length > 0 || overdue() !== undefined;
+						if (!ahead && admit(lease)) {
+							return undefined;
+						}
+						if (
+							queues.interactive.length + queues.background.length >=
+							SANDBOX_LIMITS.admission.waitingRuns
+						) {
+							return yield* limitError("Sandbox admission queue is full");
+						}
+						const waiter: Waiter = {
+							lease,
+							queuedAt: clock.currentTimeMillisUnsafe(),
+							granted: Deferred.makeUnsafe<void, SandboxRunError>(),
+						};
+						queues[lane].push(waiter);
+						return yield* restore(Deferred.await(waiter.granted)).pipe(
 							Effect.ensuring(
 								Effect.sync(() => {
-									if (waiting) {
-										state.waiting--;
+									if (withdraw(lease) !== undefined) {
+										grant();
 									}
 								}),
 							),
@@ -302,7 +310,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 						lease.entered !== undefined ||
 						instance?.generation !== target.generation ||
 						instance.bytes === 0 ||
-						(lanes.get(key) ?? 0) >= concurrency * 2
+						(lanes.get(key) ?? 0) >= slots * 2
 					) {
 						return yield* limitError(
 							"Sandbox lane admission rejected its generation or outstanding count",
@@ -330,12 +338,16 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 				return service;
 			});
 			return {
-				plan,
 				reserveRun,
 				reserveProcess,
-				maximumActive: concurrency,
-				leased: (instance: string) => [...open].some((lease) => lease.instance === instance),
-				isolateMemoryBytes: concurrency * (isolateBytes + SIDECAR_PROTOCOL_LIMITS.messageBytes.run),
+				leased: (instance: string) =>
+					[...open].some((lease) => lease.instance === instance && lease.bytes > 0),
+				snapshot: () => ({
+					...state,
+					capacity,
+					processes: instances.size,
+					waiting: queues.interactive.length + queues.background.length + changed.size,
+				}),
 				pressure: Effect.suspend(() => Deferred.await(pressure)).pipe(
 					Effect.andThen(
 						Effect.sync(() => {
@@ -343,14 +355,6 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 						}),
 					),
 				),
-				snapshot: () => ({
-					...state,
-					budget,
-					mode: plan.mode,
-					processes: instances.size,
-					interactiveBytes: interactiveBytes(),
-					waiting: state.waiting + changed.size,
-				}),
 			};
 		}),
 	},

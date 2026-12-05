@@ -14,9 +14,11 @@ import { Array as Arr, Context, DateTime, Duration, Effect, Layer, Schema } from
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
+import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import { writeState, type WriteTransaction } from "#platform/db/write-transaction";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
+import { derivedValue } from "#schema/tables/derived-values";
 
 /** An event as it was before the transaction first changed it, with the fields that route it to a subject. */
 export type FoldEventRow = FoldSource & FoldEventImage;
@@ -96,7 +98,6 @@ type QueuedSubject = ResolvedFold & {
 };
 
 export const FoldJob = makeJobKind("fold", {
-	concurrency: 4,
 	maxAttempts: 8,
 	backoff: Duration.seconds(1),
 	payload: Schema.Struct({
@@ -690,6 +691,17 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				);
 			});
 
+			const insertMany = Effect.fn("FoldMarks.insertMany")(function* (
+				rows: ReadonlyArray<typeof derivedValue.$inferInsert>,
+			) {
+				yield* requireTransaction;
+				yield* Effect.forEach(
+					Arr.chunksOf(rows, INSERT_BATCH_ROWS),
+					(chunk) => session.run((db) => insertRows(db, derivedValue, chunk)),
+					{ discard: true },
+				);
+			});
+
 			/** Hands each source subject's value to its destination's next fold, which marks the destination. */
 			const absorb = Effect.fn("FoldMarks.absorb")(function* (
 				transaction: WriteTransaction,
@@ -858,6 +870,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				absorb,
 				enqueue,
 				request,
+				insertMany,
 				markRefolds,
 				declarations,
 				markSubjects,

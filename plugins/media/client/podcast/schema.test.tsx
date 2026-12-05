@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { podcastRecipes } from "../../shared/podcast-recipes";
@@ -58,12 +58,11 @@ const renderOverview = () =>
 		noopAdapter,
 		<podcastSchema.ScreenBody
 			compact
-			episodes={null}
-			activity={null}
 			safeAreaTop={0}
 			settled={undefined}
 			refresh={() => undefined}
 			refreshOverview={() => undefined}
+			panels={{ episodes: null, activity: null }}
 			state={{ status: "ready", summary: decodePodcastSummary() }}
 			overview={mapMediaOverview(readyQueryResult(decodePodcastOverview()))}
 		/>,
@@ -88,12 +87,11 @@ describe("podcast schema", () => {
 			noopAdapter,
 			<podcastSchema.ScreenBody
 				compact
-				episodes={null}
-				activity={null}
 				safeAreaTop={0}
 				settled={undefined}
 				refresh={() => undefined}
 				refreshOverview={() => undefined}
+				panels={{ episodes: null, activity: null }}
 				overview={mapMediaOverview(readyQueryResult(decodePodcastOverview()))}
 				state={{ status: "ready", summary: decodePodcastSummary({ upcomingEpisodes: 3 }) }}
 			/>,

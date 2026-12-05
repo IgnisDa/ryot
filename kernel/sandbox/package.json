@@ -19,6 +19,7 @@
 		"./host/host.test-support": "./src/host/host.test-support.ts",
 		"./host/inline-progress": "./src/host/inline-progress.ts",
 		"./host/invocation": "./src/host/invocation.ts",
+		"./host/memory-plan": "./src/host/memory-plan.ts",
 		"./host/metrics": "./src/host/metrics.ts",
 		"./host/observability": "./src/host/observability.ts",
 		"./host/pinned-journal": "./src/host/pinned-journal.ts",
@@ -48,7 +49,8 @@
 		"@ryot-app/plugin-backend-sdk": "workspace:*",
 		"@ryot-app/ts-utils": "workspace:*",
 		"@ryot-app/vite-compiler": "workspace:*",
-		"effect": "4.1.2"
+		"effect": "4.1.2",
+		"@ryot-app/plugin-kit": "workspace:*"
 	},
 	"devDependencies": {
 		"@ryot-app/testing": "workspace:*",

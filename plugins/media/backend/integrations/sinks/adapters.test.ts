@@ -2,8 +2,8 @@ import { describe, expect } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
@@ -16,11 +16,17 @@ import {
 	integrationRecord,
 } from "../../../tests/backend/automations/automation-test-utils";
 import { runIntegrationTestScript } from "../artifacts.test-support";
-import browserDefinition, { manifest as browserManifest } from "./browser-extension.sandbox";
-import embyDefinition, { manifest as embyManifest } from "./emby.sandbox";
-import jellyfinDefinition, { manifest as jellyfinManifest } from "./jellyfin.sandbox";
-import kodiDefinition, { manifest as kodiManifest, parseKodi } from "./kodi.sandbox";
-import plexDefinition, { manifest as plexManifest } from "./plex.sandbox";
+import browserDefinition from "./browser-extension.sandbox";
+import embyDefinition from "./emby.sandbox";
+import jellyfinDefinition from "./jellyfin.sandbox";
+import kodiDefinition, { parseKodi } from "./kodi.sandbox";
+import plexDefinition from "./plex.sandbox";
+
+const browserManifest = browserDefinition.manifest;
+const embyManifest = embyDefinition.manifest;
+const jellyfinManifest = jellyfinDefinition.manifest;
+const kodiManifest = kodiDefinition.manifest;
+const plexManifest = plexDefinition.manifest;
 
 const json = "application/json";
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));

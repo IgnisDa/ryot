@@ -1,8 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { testFormatters, testKernelText } from "@ryot-app/kernel-messages/testing";
-import { TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
-import { EntityId, EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
+import { EntityId, EntitySchemaSlug, TimeZone } from "@ryot-app/plugin-kit/schema";
 import { metricDeltaDisplay, metricFormat } from "@ryot-app/plugin-ui-sdk";
 import { stringMatching } from "@ryot-app/testing/matchers";
 

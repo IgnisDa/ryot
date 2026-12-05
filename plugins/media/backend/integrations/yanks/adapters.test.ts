@@ -2,9 +2,9 @@ import { describe, expect } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { genericImportChunkSchema } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { objectContaining, stringMatching } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -23,16 +23,16 @@ import type { MediaImportFailure, MediaIntegrationAdapterResult } from "../../im
 import type { HistoryClient } from "../../lib/vendors/youtube-music";
 import { integrationTestResult, runIntegrationTestScript } from "../artifacts.test-support";
 import { confirmIntegrationSource } from "../source-state";
-import komgaDefinition, {
-	mangaRef as extractMangaRef,
-	manifest as komgaManifest,
-} from "./komga.sandbox";
-import plexDefinition, { manifest as plexManifest } from "./plex.sandbox";
-import {
+import komgaDefinition, { mangaRef as extractMangaRef } from "./komga.sandbox";
+import plexDefinition from "./plex.sandbox";
+import youtubeMusicDefinition, {
 	dailyProgressWindow,
-	manifest as youtubeMusicManifest,
 	runYoutubeMusicYank,
 } from "./youtube-music.sandbox";
+
+const komgaManifest = komgaDefinition.manifest;
+const plexManifest = plexDefinition.manifest;
+const youtubeMusicManifest = youtubeMusicDefinition.manifest;
 
 const failure = Symbol("failure");
 type Route = JsonValue | typeof failure;

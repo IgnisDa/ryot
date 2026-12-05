@@ -149,7 +149,7 @@ layer(relationshipDatabaseLayer())((test) => {
 				expect((yield* rows).map(({ target }) => target)).toEqual([t1, t2, t3, t4]);
 
 				const swept = yield* persist("sweep", [], { kind: "sweep", kept: new Set([t1, t2, t3]) });
-				expect(swept.result).toEqual([{ created: 0, updated: 0, deleted: 1, upserted: 0 }]);
+				expect(swept).toEqual([{ created: 0, updated: 0, deleted: 1, upserted: 0 }]);
 				expect(yield* rows).toEqual([
 					{ target: t1, properties: { rank: 5 } },
 					{ target: t2, properties: { rank: 2 } },

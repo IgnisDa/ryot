@@ -1,8 +1,4 @@
-import type {
-	EntitySettleReason,
-	LocalMessage,
-	ManagedAssetLocator,
-} from "@ryot-app/plugin-client-sdk";
+import type { EntitySettleReason, ManagedAssetLocator } from "@ryot-app/plugin-client-sdk";
 import {
 	type EntityRendererProps,
 	usePluginLocation,
@@ -18,6 +14,7 @@ import {
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 import { tabId, type TabOption, Tabs } from "@ryot-app/plugin-ui-sdk";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
@@ -89,8 +86,8 @@ export function MediaDetailBody<
 	readonly settled: undefined | EntitySettleReason;
 	readonly overviewEmpty?: undefined | MediaStatusCopy;
 	readonly loading: (text: MediaText) => MediaStatusCopy;
-	readonly tabContent: Partial<Record<TabKey, ReactNode>>;
 	readonly overviewIsEmpty: (overview: Overview) => boolean;
+	readonly tabContent: Readonly<Partial<Record<string, ReactNode>>>;
 	readonly overviewRelations: MediaOverviewRelationsRender<Overview>;
 	readonly header: (summary: Summary, copy: MediaCopy) => MediaSummaryHeaderDetail;
 	readonly summaryError: (text: MediaText, state: MediaSummaryFailure) => MediaStatusCopy;
@@ -246,42 +243,47 @@ function MediaDetailFrame<SummaryData, OverviewData, Summary extends MediaEntity
 	);
 }
 
-const NO_OVERVIEW: MediaOverviewState<undefined> = { status: "ready", overview: undefined };
-
 const refreshNothing = () => undefined;
 
-/** The detail screen; without an overview query the overview is ready and empty, and never refetches. */
+export type MediaDetailOverviewSource<OverviewData> =
+	| { readonly fixed: MediaOverviewState<OverviewData> }
+	| {
+			readonly query: RyotQuery<{ readonly entityId: string }, OverviewData>;
+			readonly assets: (overview: OverviewData) => readonly ManagedAssetLocator[];
+	  };
+
+/** The detail screen; a `fixed` overview has no query and never refetches. */
 export function MediaDetailScreen<
 	SummaryData,
 	OverviewData,
 	Summary extends MediaEntitySummaryValue,
 >(
-	props: MediaDetailScreenBase<SummaryData, Summary> &
-		(
-			| {
-					readonly overviewQuery?: undefined;
-					readonly overviewAssets?: undefined;
-					readonly Body: MediaDetailBodyRender<Summary, undefined>;
-			  }
-			| {
-					readonly Body: MediaDetailBodyRender<Summary, OverviewData>;
-					readonly overviewQuery: RyotQuery<{ readonly entityId: string }, OverviewData>;
-					readonly overviewAssets: (overview: OverviewData) => readonly ManagedAssetLocator[];
-			  }
-		),
+	props: MediaDetailScreenBase<SummaryData, Summary> & {
+		readonly overview: MediaDetailOverviewSource<OverviewData>;
+		readonly Body: MediaDetailBodyRender<Summary, OverviewData>;
+	},
 ) {
-	if (props.overviewQuery !== undefined) {
-		return <MediaQueriedDetailScreen {...props} overviewQuery={props.overviewQuery} />;
+	if ("query" in props.overview) {
+		return (
+			<MediaQueriedDetailScreen
+				Body={props.Body}
+				entityId={props.entityId}
+				mapSummary={props.mapSummary}
+				summaryQuery={props.summaryQuery}
+				overviewQuery={props.overview.query}
+				overviewAssets={props.overview.assets}
+			/>
+		);
 	}
 	return (
 		<MediaDetailFrame
 			Body={props.Body}
 			overviewLocators={[]}
-			overview={NO_OVERVIEW}
 			overviewData={undefined}
 			entityId={props.entityId}
 			overviewRefreshStatus={null}
 			mapSummary={props.mapSummary}
+			overview={props.overview.fixed}
 			refreshOverview={refreshNothing}
 			summaryQuery={props.summaryQuery}
 		/>

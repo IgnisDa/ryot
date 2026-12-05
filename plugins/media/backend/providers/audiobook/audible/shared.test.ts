@@ -1,29 +1,22 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
+import provider from "./provider.sandbox";
 
 type AudibleAudiobookHost = Pick<ScriptHost, "httpCall">;
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const makeHost = (httpCall: AudibleAudiobookHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, { httpCall });
+	defineSandboxTestHost(provider.manifest, { httpCall });
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("audiobook.audible sandbox script", () => {
-	it("declares one script per operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-		]).toEqual([
-			["audiobook.audible.search", "search"],
-			["audiobook.audible.details", "details"],
-		]);
-	});
 	it("deduplicates similarity buckets into related entities", () => {
 		const host = makeHost((_method, requestUrl) => {
 			expect(new URL(requestUrl).host).toBe("api.audible.com");
@@ -57,7 +50,12 @@ describe("audiobook.audible sandbox script", () => {
 			return httpSuccess({ similar_products: [] });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "source-book" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "source-book" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups).toEqual([
 						{
@@ -127,7 +125,12 @@ describe("audiobook.audible sandbox script", () => {
 			return httpSuccess({ similar_products: [] });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "mixed-book" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "mixed-book" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Mixed");
 					expect(result.relatedEntityGroups?.[0]).toEqual({

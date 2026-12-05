@@ -47,8 +47,8 @@ const normalizedPlugin = (pluginName: string, entries: ReadonlyArray<BootstrapEn
 					{
 						...declared,
 						slug: entry.scriptSlug,
-						kind: "script" as const,
 						name: entry.description,
+						kind: "operation" as const,
 						entry: `${entry.scriptSlug}.sandbox.ts`,
 					},
 				]
@@ -174,7 +174,7 @@ const layerFor = (installed: Array<ReturnType<typeof systemInstallation>>) =>
 								pluginRevisionId: `${pluginId}-revision-id`,
 								id: SandboxScriptId.make(`${bootstrap.scriptSlug}-id`),
 								metadata: {
-									kind: "script",
+									kind: "operation",
 									...emptySandboxExecutionMetadata,
 									slug: bootstrap.scriptSlug,
 									name: bootstrap.scriptSlug,
@@ -655,12 +655,13 @@ const installedBootstrap = Effect.gen(function* () {
 });
 
 layer(
-	Layer.mergeAll(bootstrapScriptLayer({ changes: ensures }), SandboxRepository.layer).pipe(
-		Layer.provideMerge(revisionDatabaseLayer),
-	),
+	Layer.mergeAll(
+		bootstrapScriptLayer({ output: null, changes: ensures }),
+		SandboxRepository.layer,
+	).pipe(Layer.provideMerge(revisionDatabaseLayer)),
 )((test) => {
 	test.effect(
-		"commits a bootstrap script's ensures under its bootstrap principal, keyed by its execution",
+		"commits a bootstrap operation's ensures under its bootstrap principal, keyed by its execution",
 		() =>
 			Effect.gen(function* () {
 				const { run, script, executionId } = yield* installedBootstrap;
@@ -687,7 +688,7 @@ layer(
 	),
 )((test) => {
 	test.effect(
-		"fails a bootstrap script whose output is not a change set result",
+		"fails a bootstrap operation whose output is not an operation result",
 		() =>
 			Effect.gen(function* () {
 				const { run } = yield* installedBootstrap;

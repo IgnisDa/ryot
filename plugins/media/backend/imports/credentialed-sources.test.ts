@@ -1,20 +1,24 @@
 import { afterEach, expect } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { stubHttpHost } from "../../tests/backend/imports/source-test-utils";
 import { collectTraktApi } from "./api-collection";
-import audiobookshelf, { manifest as audiobookshelfManifest } from "./audiobookshelf.sandbox";
+import audiobookshelf from "./audiobookshelf.sandbox";
 import { compareMediaRecords, serializeMediaRecords } from "./collection";
 import type { MediaSourceInput, MediaSourceOutput, MediaSourceRecord } from "./collection-schemas";
 import { mediaFilesystem, mediaStageInput, resetMediaFilesystem } from "./ingestion.test-support";
-import jellyfin, { manifest as jellyfinManifest } from "./jellyfin.sandbox";
+import jellyfin from "./jellyfin.sandbox";
 import { collectMediaTracker } from "./media-tracker-collection";
-import plex, { manifest as plexManifest } from "./plex.sandbox";
+import plex from "./plex.sandbox";
 import type { HttpHost } from "./source-api";
+
+const audiobookshelfManifest = audiobookshelf.manifest;
+const jellyfinManifest = jellyfin.manifest;
+const plexManifest = plex.manifest;
 
 afterEach(resetMediaFilesystem);
 const runSource = Effect.fn(function* <Host extends HttpHost>(

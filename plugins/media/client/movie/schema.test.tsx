@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 
 import { movieRecipes } from "../../shared/movie-recipes";

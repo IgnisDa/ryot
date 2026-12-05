@@ -1,13 +1,22 @@
 # Sandbox SDK
 
-Use `@ryot-app/plugin-backend-sdk/effect` for Effect and Schema in ordinary sandbox entrypoints. `defineScript`,
-`defineOperation`, `defineProvider`, `defineAutomation`, and `defineAutomationPolicy` retain the
-failure type returned by `run`. Declare expected plugin failures as typed values (for example,
-tagged errors), and map external-library failures where they enter the script. The host methods
+This package exports only backend-only code; Effect, Schema, RyotQL, recipes and other
+environment-neutral code come from `@ryot-app/plugin-kit`. Each
+sandbox entrypoint's default export is one definition: `defineOperation` (`/operation`),
+`defineWorkflow` (`/workflow`), `defineAutomation` or `defineAutomationPolicy` (`/automation`),
+`defineProvider` (`/provider`), or `defineFold` (`/folds`). Every definition declares its `slug` and
+`name` itself. `defineAutomation` and `defineAutomationPolicy` take a `trigger` holding their hook's
+targets, options and `inputProjection`, from which `ryot plugin build` derives the hook. A provider's
+`operations` map each supported operation to a `run` typed by that operation's contract in
+`providerOperationContracts`; `defineProviderOperation(operation, run)` types a `run` written in
+another module. The kernel calls a provider with `{ operation, input }`.
+
+Definitions retain the failure type returned by `run`. Declare expected plugin failures as typed
+values (for example, tagged errors), and map external-library failures where they enter the script. The host methods
 continue to fail with `SandboxHostError`; composing them into `run` includes that error in its
 inferred failure union. No plugin-wide error schema is required.
 
-`executeRyotqlRecipe(executeRyotql, recipe, arguments, options?)` takes the host execution function
+`executeRyotqlRecipe(executeRyotql, recipe, arguments, options?)` from `core` takes the host execution function
 and sends it a `PluginExecutionRequest`; the host stamps inline parameter text with the run's
 plugin namespace.
 Options carry request filter, sort, and pages; selected recipes include their named query. Server
@@ -19,21 +28,25 @@ with `PaginationError` when a continuing page does not advance. `executionStarte
 answers the run's start instant and fails with `ExecutionMetadataError` when the metadata lacks one. `runSandboxTestScript` infers the
 script's failure channel rather than erasing it in tests.
 
-Workflows use the restricted Effect and Schema exports from `@ryot-app/plugin-backend-sdk/workflow`.
+Workflows use the deterministic `Effect` from `@ryot-app/plugin-backend-sdk/workflow` and may not
+import `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-app/plugin-kit/effect` or read the
+clock through `DateTime.now`.
 `defineWorkflow` accepts an optional checkpoint schema and calls `run(input, step, checkpoint, execution)`.
 The checkpoint is `null` initially. `step.save(state)` ends the current bounded step; the next step
 receives the saved state. Return a value to finish. Bounded workflows can omit the checkpoint schema.
-Use `step.activity` and `step.child` to invoke typed scripts and workflows. There is no workflow sleep API.
-An activity's manifest declares `activity: true`, and `defineActivity`, like `defineOperation`,
-takes a `run` that returns `{ output, changes? }`.
+Use `step.activity` to call an operation and `step.child` to call a workflow, both through typed
+references from `defineOperationReference({ operationSlug, input, output })` and
+`defineWorkflowReference({ workflowSlug, input, output })`. There is no workflow sleep API.
+
+`defineOperation` takes a `run` that returns `{ output, changes? }`. With `public` (`title`,
+`description`, `hints`, `auth`, `demoAccess`, optional `entitlement`) clients and the assistant can
+call it, and `ryot plugin build` lists it in the manifest's `operations` with JSON schemas derived
+from `input` and `output`; without `public` only workflows call it.
 
 The runtime retains a private call journal only for the unfinished step, then atomically saves its
 checkpoint and discards completed step receipts. Calls within that step must remain deterministic.
 Body failures retain their boundary reason and external delivery ambiguity; checkpoints do not make
 an uncertain external action safe to retry. See the [authoring reference](../../apps/docs/src/content/docs/plugins/reference/execution.md#checkpoint-workflows).
-
-Shared plugin sources use the environment-neutral `@ryot-app/plugin-kit/effect` shim. It does not
-export `Effect`; import the sandbox Effect surface in backend-only sources.
 
 ## CSV imports
 
@@ -60,11 +73,21 @@ plugin's comparator. Records are bounded by `IMPORT_RECORD_MAX_BYTES`; pipeline 
 `SANDBOX_SDK_INTRINSICS`.
 
 Workflows keep sorted runs (`importSortedRunSchema`) as a binary counter with
-`sortedImportRuns(runs, merge)`. A merge workflow declares `sortedRunMergeInputFields` and
+`sortedImportRuns(runs, merge)`; `merge` receives a `SortedRunMerge` (both runs, the output
+`prefix`, and every page and offset at zero) to start the plugin's merge workflow with. A merge
+workflow declares `sortedRunMergeInputFields` and
 `sortedRunMergeOutputSchema` and runs `mergeSortedImportRunPages(input, { merge, capture })`; the
 plugin supplies both calls so the compiler records the merge activity and the kernel capture
 workflow as executable dependencies. `importActivityOperation` builds a progress activity
 operation.
+
+`genericImportChunkSchema` is the write chunk the kernel applies. An item's entity references are
+`genericImportEntityReferenceSchema`: an alias within the item, or `{ runKey }` naming the entity an
+earlier item of the run committed under that entity intent's `runKey`. Relationship intents may
+declare a `runKey` too, and a property's reference field may hold `{ runKey }`. An item's optional
+`owner` names the owner of the definitions it writes, which for a plugin is the plugin itself. The
+kernel's issues, batching of event-only items and replay rules are in the plugin reference's import
+writes section.
 
 ## Provider Paging
 
@@ -72,6 +95,8 @@ operation.
 results paged by the request's `page` and `pageSize`. Related inventories paged by offset report
 `offsetCoverage({ total, nextOffset })` and read the continuation back with
 `decodeOffsetContinuation`, which answers `Option.none()` for a malformed or overrun offset.
+`providerTestOperation("details", provider.operations.details)` from `/testing` wraps one operation's
+`run` with its contract for `runSandboxTestScript`.
 
 ## Markdown Conversion
 
@@ -95,9 +120,8 @@ Both helpers require no host capabilities.
 
 Ordinary scripts use `ScriptHost`; before-stage policies use `PolicyHost`, which exposes only the
 policy-safe methods. A helper type such as `Pick<ScriptHost, "httpCall">` narrows its TypeScript
-surface but does not grant host access. `defineManifest` describes static identity, kind, and
-kind-specific authored fields; capability metadata comes from the compiler, not the authored
-manifest.
+surface but does not grant host access. Definitions author only identity and kind-specific fields;
+capability metadata comes from the compiler.
 
 `src/core/host-contracts.ts` owns argument/result schemas; `src/intrinsics.ts` maps non-host SDK
 helpers to capabilities by canonical module/export, not import alias. Contract wire schemas own the
@@ -118,15 +142,19 @@ Runtime authorization is detailed in
 A retry of a whole operation is covered by the key its caller passes to `operations.invoke`, which replays
 the original result.
 
-Fold scripts use `FoldInput`, `FoldOutput`, `FoldSubjectInput`, `FoldResult`, `FoldEventChange`,
-`FoldEventImage` and `FOLD_LIMITS` from `@ryot-app/plugin-backend-sdk/folds`. A run lists several
-subjects; `foldSubjects({ value, load, replay, update })` builds the run's `run` from per-subject
-handlers, decoding stored and absorbed values strictly with `value`. `load` runs once per run with its
+Folds use `defineFold({ slug, name, subject, events, rollups?, value, load, replay, update })` from
+`@ryot-app/plugin-backend-sdk/folds`, which also exports `FoldInput`, `FoldOutput`,
+`FoldSubjectInput`, `FoldResult`, `FoldEventChange`, `FoldEventImage` and `FOLD_LIMITS`. `subject`
+maps each folded entity schema to the entity properties its subjects read, `events` names the event
+schemas routed to the fold, and `rollups` declares its rollup rows; `ryot plugin build` writes these
+onto each subject's entity schema as its `fold`, where RyotQL reads the rollups. A run lists several
+subjects; `defineFold` builds the run from per-subject handlers, decoding stored and absorbed values
+strictly with `value`. `load` runs once per run with its
 subject IDs and the decoded subjects that replay, and its result reaches every handler.
 `readFoldSubjects` reads the rows of several subjects given how many each has: subjects whose rows
 share a page together, and any other alone, so that no page scans another page's rows.
 `foldChangeImages` splits a change list.
-`foldSubjectEventPredicate` and `foldEventImageSelection` from `ryotql` read the events of a list of
+`foldSubjectEventPredicate` and `foldEventImageSelection` from `@ryot-app/plugin-kit/ryotql` read the events of a list of
 subjects as the kernel routes them; `foldEventSubjectSelection` adds the subjects each event belongs
 to and `foldSubjectRows` groups the rows by subject. See
 [folds](../../kernel/backend/src/modules/derived-values/README.md).
@@ -135,7 +163,10 @@ Before-stage policies receive one batch envelope: `automation` holds shared invo
 projected entity references; `items` holds `{ itemIdentity, payload }` requests. Return
 `{ items: [{ itemIdentity, decision }] }` with exactly one decision for each supplied identity.
 A `reject` decision's `reason` is a `LocalMessage` from the plugin's catalog; the kernel stamps the
-plugin's namespace before it reaches a caller.
+plugin's namespace before it reaches a caller. `decideEachPolicyItem(input, decide)` from `/automation`
+decides each item in order, handing `decide` the batch's `automation` with that item's `payload`;
+`setDraftProperties(resource, set)` is the `transform` decision that sets entity or event
+properties.
 Shared metadata is sent once, not repeated per request, so normal batches retain the sandbox input limit.
 
 ## Boundary Errors
@@ -164,12 +195,12 @@ that its baseline is gone or no longer matches fails with `new StaleBaselineErro
 whose `changes-conflict` boundary reason reaches the caller as the same HTTP 409 with that
 `CommitConflictCode`, instead of returning changes bound to fail.
 
-## Agent scripts
+## Assistant programs
 
-`@ryot-app/plugin-backend-sdk/agent` exposes `defineManifest`, `defineScript` and the `AgentHost`
-type for kernel-generated agent executions. Agents do not author these definitions: the `execute`
-agent tool wraps model-written code in one. Agent definitions use an empty object input and a JSON
-output. Their host exposes `log`, `span` and `invokeCapability({ id, input })`; the kernel authorizes
-each capability call, including per-write approval, and narrowing TypeScript types never grants
-capabilities. Agent scripts cannot use HTTP, raw mutations, direct queries, filesystem or
-plugin-owned configuration.
+`@ryot-app/plugin-backend-sdk/agent` exposes `defineAssistantProgram` and the `AgentHost` type for
+kernel-generated assistant executions. Plugin packages cannot import it, and the assistant does not
+author these definitions: the `execute` agent tool wraps model-written code in one. Assistant
+programs use an empty object input and a JSON output. Their host exposes `log`, `span` and
+`invokeCapability({ id, input })`; the kernel authorizes each capability call, including per-write
+approval, and narrowing TypeScript types never grants capabilities. Assistant programs cannot use
+HTTP, raw mutations, direct queries, filesystem or plugin-owned configuration.

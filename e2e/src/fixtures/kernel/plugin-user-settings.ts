@@ -38,21 +38,15 @@ export const preferencePluginUserSettingsSchema = {
 const encoder = new TextEncoder();
 
 const userSettingsOperationSource = (input: { readonly name: string; readonly slug: string }) => `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-
-export const manifest = defineManifest({
-  kind: "operation",
-  name: ${JSON.stringify(input.name)},
-  slug: ${JSON.stringify(input.slug)},
-});
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 export default defineOperation({
-  manifest,
-  input: Schema.Struct({ patch: Schema.optional(Schema.Record(Schema.String, jsonValueSchema)) }),
-  output: Schema.Record(Schema.String, jsonValueSchema),
+  name: ${JSON.stringify(input.name)},
+  slug: ${JSON.stringify(input.slug)},
+  input: Schema.Struct({ patch: Schema.optional(Schema.Record(Schema.String, JsonValue)) }),
+  output: Schema.Record(Schema.String, JsonValue),
   run: (input, host) =>
     host.getUserSettings().pipe(
       Effect.map((output) => ({ output, ...(input.patch ? { changes: { settings: input.patch } } : {}) })),

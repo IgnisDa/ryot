@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { Result } from "@ryot-app/plugin-client-sdk/effect";
 import type { EntityPresentationSource, EntityReference } from "@ryot-app/plugin-client-sdk/plugin";
+import { Result } from "@ryot-app/plugin-kit/effect";
 
 import { mediaPlugin } from "../../manifest/plugin";
 import { mediaEntityPresentation } from "./entity-presentation";

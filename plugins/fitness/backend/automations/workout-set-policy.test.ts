@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { automationPolicyInputSchema } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 

@@ -24,11 +24,12 @@ import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Layer, Ref, Schema } from "effect";
+import { Context, Effect, Exit, Layer, Option, Ref, Schema } from "effect";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { enrichmentRequestRow } from "#modules/entities/enrichment/requests.test-support";
+import { ProviderEntityPopulationPayload } from "#modules/entities/providers/population-job";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { IngestionCaptures } from "#modules/imports/capture-service";
 import { GenericImportChunks } from "#modules/imports/generic-import-workflow";
@@ -259,6 +260,11 @@ const recordingEngineLayer = (
 				Layer.succeed(
 					WorkflowEngine,
 					makeWorkflowActivityEngine(parentInstance, {
+						// An awaited job settles once it is queued.
+						deferredResult: () =>
+							Effect.map(Ref.get(dispatches), (all) =>
+								all.length === 0 ? Option.none() : Option.some(Exit.void),
+							),
 						execute: (workflow, options) =>
 							Ref.updateAndGet(dispatches, (all) => [...all, options]).pipe(
 								Effect.flatMap((all) => respond(workflow, options, all.length)),
@@ -292,7 +298,6 @@ const unusedEngineLayer = Layer.mergeAll(
 	Layer.succeed(WorkflowInstance, parentInstance),
 );
 
-type PopulationRequest = Parameters<EnrichmentRequests["Service"]["ensure"]>[0];
 type PopulationOutcome =
 	| { readonly state: "succeeded" }
 	| { readonly state: "failed"; readonly failureKind: "timeout" | "script-failure" };
@@ -304,27 +309,56 @@ const recordingPopulationLayer = (
 ) =>
 	Layer.unwrap(
 		Effect.gen(function* () {
-			const requests = yield* Ref.make<ReadonlyArray<PopulationRequest>>([]);
+			const waits = yield* Ref.make<ReadonlyArray<ProviderEntityPopulationPayload>>([]);
+			const waited = (id: string) =>
+				Effect.map(Ref.get(waits), (all) => all.find((payload) => payload.executionId === id));
 			return Layer.mergeAll(
 				transientValuesLayer,
 				Layer.mock(GenericImportChunks)({}),
-				Layer.succeed(WorkflowEngine, makeWorkflowActivityEngine(parentInstance)),
+				Layer.succeed(
+					WorkflowEngine,
+					makeWorkflowActivityEngine(parentInstance, {
+						// An awaited population settles once it is admitted.
+						deferredResult: (deferred) =>
+							Effect.map(Ref.get(waits), (all) =>
+								all.some(({ executionId }) => deferred.name.endsWith(`/${executionId}`))
+									? Option.some(Exit.void)
+									: Option.none(),
+							),
+					}),
+				),
 				Layer.succeed(WorkflowInstance, parentInstance),
 				Layer.mock(JobQueue)({ enqueue: () => Effect.succeed(true) }),
 				Layer.mock(EnrichmentRequests)({
 					ensure: (input) =>
-						Ref.update(requests, (all) => [...all, input]).pipe(
+						Schema.decodeUnknownEffect(ProviderEntityPopulationPayload)(input.payload).pipe(
+							Effect.flatMap((decoded) => Ref.update(waits, (all) => [...all, decoded])),
 							Effect.as(enrichmentRequestRow(input)),
+							Effect.orDie,
 						),
 					get: (id) =>
-						Effect.map(Ref.get(requests), (all) => {
-							const input = all.find((request) => request.id === id);
-							if (!input) {
+						Effect.map(waited(id), (payload) => {
+							if (!payload) {
 								return null;
 							}
 							const outcome = respond(id);
 							return {
-								...enrichmentRequestRow(input),
+								...enrichmentRequestRow({
+									id,
+									payload,
+									language: null,
+									entityId: null,
+									scopeUserId: null,
+									level: payload.level,
+									populationPin: "pin",
+									operation: "population",
+									pluginId: payload.pluginId,
+									populationMode: payload.mode,
+									providerId: payload.providerId,
+									externalId: payload.externalId,
+									requester: payload.command.accountUserId,
+									entitySchemaSlug: payload.entitySchemaSlug,
+								}),
 								state: outcome.state,
 								failureKind: outcome.state === "failed" ? outcome.failureKind : null,
 								entityId: outcome.state === "succeeded" ? populatedEntityId(id) : null,
@@ -347,8 +381,10 @@ const recordingPopulationLayer = (
 						}),
 				}),
 				Layer.succeed(RecordedWorkflowDispatches, {
-					executionIds: Effect.map(Ref.get(requests), (all) => all.map(({ id }) => id)),
-					payloads: Effect.map(Ref.get(requests), (all) => all.map(({ payload }) => payload)),
+					payloads: Effect.map(Ref.get(waits), (all) => [...all]),
+					executionIds: Effect.map(Ref.get(waits), (all) =>
+						all.map(({ executionId }) => executionId),
+					),
 				}),
 			);
 		}),

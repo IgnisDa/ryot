@@ -2,16 +2,21 @@
 
 ## Operation bindings
 
-Generated provider scripts supply each `providerSlug`/`providerOperation` tuple. Ingestion persists
-these in `definition_provider_operation` for the exact revision. Provider declarations contain only
-descriptive metadata. Active dispatch selects the active revision's tuple; admitted population and
-resolve work select the retained principal's revision and owner. Neither path falls back to another
-revision or another provider when an operation is absent.
+Each provider is one manifest script, whose slug is the provider slug and whose `providerOperations`
+lists the operations it supports. Its archive holds one compiled module per operation, and ingestion
+stores each as its own script, slugged `<provider slug>.<operation>`, whose metadata declares only
+that operation. Only the `assets` script keeps `assetInputs`, so asset-sync queries that filter
+scripts by them match one script per provider. Ingestion persists each provider/operation pair in
+`definition_provider_operation` for the exact revision, naming that operation's script, and dispatch
+calls it with `{ operation, input }`. Provider declarations contain only descriptive metadata.
+Active dispatch selects the active revision's pair; admitted population and resolve work select the
+retained principal's revision and owner. Neither path falls back to another revision or another
+provider when an operation is absent.
 
 ## Import admission
 
-`POST /entity-providers/imports` queues an `entity-import` job, and at most
-`SANDBOX_IMPORT_CONCURRENCY` of them run in each process. A job's priority is how many imports its
+`POST /entity-providers/imports` queues an `entity-import` job, and at most one per sandbox slot
+runs at a time. A job's priority is how many imports its
 user already holds, so a large batch queues behind that user's earlier imports and level with another
 user's first. Imports that sandbox scripts or bulk import jobs wait on share these slots at a fixed
 lower priority: a bulk import is not waiting on a screen.
@@ -31,13 +36,13 @@ lower priority: a bulk import is not waiting on a screen.
 - A finished import stores its entity or failure for seven days. The result endpoint reads the job
   row while it exists, then the stored outcome. Queued and running results wait for a notification or
   up to 20 seconds, then read again.
-- A workflow waiting on an import queues the job once from an activity and then reads its state in
-  durable steps, so the workflow holds no worker while the import runs.
+- A workflow waiting on an import queues the job with `awaitJob` and suspends. The job completes the
+  workflow's deferred when it settles, and the workflow then reads the stored outcome.
 
 ## Population
 
 Provider details are fetched and validated before database work. Population writes are provider data,
-not mutation requests: they plan no before-policies, so the provider's `details` script shapes them.
+not mutation requests: they plan no before-policies, so the provider's `details` operation shapes them.
 Every population write is one `ChangeSets` commit of global entity upserts, global relationship
 groups and `population` bookkeeping, with verbatim item identities and queued folds. Its precondition
 requires the request attempt to still own its population (`EnrichmentRequests.ownsPopulation`), so a
@@ -50,7 +55,7 @@ each commit.
 
 ### Population levels
 
-A population payload carries a required `level`, passed to the `details` script as `level`.
+A population payload carries a required `level`, passed to the `details` operation as `level`.
 A `full` run awaits all related groups, pages, and required sweeps before stamping
 `entity.related_populated_at` in a final transaction. A `base` run persists the root entity and child-entity sets
 only: it ignores any returned `relatedEntityGroups` (no relationship writes, no generation claims,
@@ -61,14 +66,14 @@ valid. Child-set writes never stamp a child's related level.
 ### Child related groups
 
 A provider's root population owns its children's canonical data. A child entity has a related level
-only when the provider's `related` script declares the child's schema in `relatedInputs`, with the
+only when the provider declares the child's schema in its `relatedInputs`, with the
 canonical properties that address the child and its related groups. Other children report related
 availability `none`. Population admission, enrichment refresh and retry, and the kernel population
 reference all accept the provider root or a declared child schema through
 `PluginRuntimeResolver.populatesEntitySchema`; imports stay root-only.
 
-A child population requires the stored child and runs no `details` script. A `base` request does
-nothing. A `full` request reads the pinned `related` script's declaration, selects the declared
+A child population requires the stored child and runs no `details` operation. A `base` request does
+nothing. A `full` request reads the pinned provider's `relatedInputs`, selects the declared
 properties (missing ones fail before any write), claims the related generation, and fetches each
 declared group from a `null` continuation. Pages, sweeps, supersession, and the final related stamp
 follow the root rules below. Refreshing a root does not refresh its children's related groups.
@@ -91,6 +96,11 @@ importing user. A stored marker keeps a retried attempt from creating it again. 
 event fails the import at the `entry-event` stage; the imported entity stays. `POST /entities/populate` requests `base` for background and `full` for
 interactive entities (see the [entity interest README](../../../../../client/src/modules/entity-watches/README.md)). The kernel
 provider-population reference, through which plugin workflows refresh entities, and explicit enrichment commands request `full`.
+That reference admits the request with a durable deferred of the workflow as its waiter (`awaitCompletion`);
+the transaction that settles the request, or a request it joined, completes the deferred, whatever the
+outcome, and the workflow then reads the outcome. The `entity-import` job waits in its own attempt for the
+settlement notification that transaction sends, rereading the request at most a minute apart if a
+notification is lost.
 Relationship lifecycle hooks of an imported entity (such as plugin association
 notifications) therefore run when the entity is first opened in the foreground or refreshed by a
 plugin workflow, not at import time.
@@ -119,7 +129,7 @@ the same plugin pin and user scope. Base imports do not start related work and r
 boundary. Every group shares the entity's generation, so a newer population supersedes older
 paged work for the whole entity.
 
-The job runs the provider's `related` script once per page, each in its own sandbox execution,
+The job calls the provider's `related` operation once per page, each in its own sandbox execution,
 and writes each page in one commit:
 
 - A page upserts only its own entries and deletes nothing. Authoritative groups replace the
@@ -142,7 +152,7 @@ and writes each page in one commit:
   from a population that later fails. The final related stamp checks the generation again under the
   entity row lock before it publishes the related-level update.
 
-A `details` result that declares more coverage for a provider with no `related` script fails the
+A `details` result that declares more coverage for a provider with no `related` operation fails the
 population before anything is written.
 
 ### Requests and attempts
@@ -166,7 +176,7 @@ The next attempt starts again from provider details under its own execution iden
 
 Concurrent populations can contain the same related entities and relationships. Every entity
 commit transaction, whether global upserts or a change set's entity saves (both persist through
-`persistPreparedSaves`), acquires locks in this order before it mutates rows:
+`EntitiesService.writeSaves`), acquires locks in this order before it mutates rows:
 
 1. The schema catalog lock.
 2. Domain write authority checks locked by the commit's `WriteTransaction`, once per distinct

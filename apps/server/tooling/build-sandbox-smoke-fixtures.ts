@@ -50,15 +50,14 @@ const makeDefinitionSource = (tier: SmokeTier) => {
 	}
 
 	return `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect as SdkEffect, Schema as SdkSchema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect as SdkEffect, Schema as SdkSchema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Schema as PluginKitSchema } from "@ryot-app/plugin-kit/effect";
 ${dependencyImports}
 
-export const manifest = defineManifest(${JSON.stringify(smokeSourceManifest)});
-
-export default defineScript({
-  manifest,
+export default defineOperation({
+  name: "${smokeSourceManifest.name}",
+  slug: "${smokeSourceManifest.slug}",
   input: SdkSchema.Struct({}),
   output: SdkSchema.Struct({
     aliasIdentity: SdkSchema.Boolean,
@@ -83,9 +82,11 @@ export default defineScript({
         ambient.push("symbol:" + String(symbol.description));
       }
       return {
-        ambient,
-        aliasIdentity: SdkSchema === PluginKitSchema,
-        hostValue,
+        output: {
+          ambient,
+          aliasIdentity: SdkSchema === PluginKitSchema,
+          hostValue,
+        },
       };
     }),
   ),

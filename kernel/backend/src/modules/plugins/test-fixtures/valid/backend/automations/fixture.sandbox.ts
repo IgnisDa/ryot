@@ -1,16 +1,18 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({
-	kind: "automation",
+export default defineAutomation({
 	name: "Fixture Automation",
 	slug: "fixture.automation",
-	automationType: "automation",
-	inputProjection: {
-		signal: { properties: [] },
-		entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
+	run: () => Effect.succeed({}),
+	trigger: {
+		inputProjection: {
+			signal: { properties: [] },
+			entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
+		},
+		targets: [
+			{ resource: "entity", operation: "create", entitySchemaSlug: "fixture-entity" },
+			{ operation: "emit", resource: "signal", signalSchemaSlug: "fixture.signal" },
+		],
 	},
 });
-
-export default defineAutomation({ manifest, run: () => Effect.succeed({}) });

@@ -1,8 +1,8 @@
-import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
 import {
 	createRyotBackgroundSubmission,
 	useBackgroundSubmission,
 } from "@ryot-app/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 import { ChipButton } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { useState } from "react";

@@ -1,7 +1,7 @@
 import { afterEach, expect } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -14,8 +14,11 @@ import {
 	integrationRecord,
 } from "../../tests/backend/automations/automation-test-utils";
 import { mediaFilesystem, resetMediaFilesystem } from "../imports/ingestion.test-support";
-import plex, { manifest } from "./yanks/plex.sandbox";
-import { manifest as youtubeManifest, runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+import plex from "./yanks/plex.sandbox";
+import youtubeDefinition, { runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+
+const { manifest } = plex;
+const youtubeManifest = youtubeDefinition.manifest;
 
 afterEach(resetMediaFilesystem);
 it.effect(

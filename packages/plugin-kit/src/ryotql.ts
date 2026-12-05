@@ -1,15 +1,13 @@
-// Only environment-neutral modules may appear here: both plugin compilers resolve this file, and the
-// client bundler serves "effect" from a narrow shim, so everything reachable from here is limited to
-// the namespaces that shim provides. Re-exporting the @ryot-app/ryotql-recipes barrel would also drag
-// the contract runtime into every plugin artifact, which is why the event helpers sit in their own
-// module rather than being pulled from the barrel.
+// Only environment-neutral modules may appear here: both plugin compilers resolve this file and the
+// backend sandbox loads it as a shared runtime. Re-exporting the @ryot-app/ryotql-recipes barrel would
+// drag the contract runtime into that runtime, so each recipe module is named on its own.
 export * from "@ryot-app/ryotql";
-export { JsonValue } from "@ryot-app/contract/schema/json";
 export { IsoDateString } from "@ryot-app/ryotql-recipes/codecs";
 export { withinPeriod } from "@ryot-app/ryotql-recipes/periods";
 export { rollupSource } from "@ryot-app/ryotql-recipes/rollups";
 export { librarySearchQuery } from "@ryot-app/ryotql-recipes/library-search";
 export { entityIdentitySelection } from "@ryot-app/ryotql-recipes/entity-identity";
+export { entityEventScopeRevisionRecipe } from "@ryot-app/ryotql-recipes/event-scope";
 export {
 	now,
 	sort,
@@ -19,6 +17,17 @@ export {
 	aggregateSort,
 	reportingTimeZone,
 } from "@ryot-app/ryotql/authoring";
+export type {
+	DescribeResponse,
+	PluginExecutionSource,
+	PluginExecutionRequest,
+} from "@ryot-app/contract/modules/ryotql/request";
+export {
+	eventReadRecipe,
+	entityReadRecipe,
+	type EventReadResult,
+	type EntityReadResult,
+} from "@ryot-app/ryotql-recipes/scripts";
 export {
 	eventIsAfter,
 	latestEventField,
@@ -35,6 +44,7 @@ export {
 	propertyBoolean,
 } from "@ryot-app/ryotql-recipes/properties";
 export {
+	foldSubjectRows,
 	type FoldDeclarations,
 	foldEventImageSelection,
 	foldSubjectEventPredicate,
@@ -53,6 +63,7 @@ export type {
 	ScalarExpression,
 	AggregateOrdering,
 	ParameterExpression,
+	PluginRyotQLDocument,
 } from "@ryot-app/contract/modules/ryotql/authored";
 
 export {

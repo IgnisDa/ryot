@@ -2,12 +2,11 @@ import { describe, expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
 import { DbError } from "@ryot-app/contract/errors";
-import {
-	type AutomationEventDraft,
-	type AutomationEventSnapshot,
-	type AutomationPolicyOutput,
-	type AutomationRequestPayload,
-	DEFAULT_AUTOMATION_RETRY_POLICY,
+import type {
+	AutomationEventDraft,
+	AutomationEventSnapshot,
+	AutomationPolicyOutput,
+	AutomationRequestPayload,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { EventUpdate } from "@ryot-app/contract/modules/events/mutations";
 import { EventBadRequest } from "@ryot-app/contract/modules/events/schemas";
@@ -41,10 +40,8 @@ import {
 	noHooksFixture,
 	policyFixture,
 	withLifecycleBatchPlanning,
-	withLifecycleDispatch,
 } from "#modules/automations/lifecycle.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
 import {
@@ -259,8 +256,9 @@ const planner = (
 							if (kind.category === "change") {
 								yield* session.run((db) =>
 									db
-										.insert(tables.automationRun)
+										.insert(tables.scriptRun)
 										.values({
+											kind: "after-hook",
 											hookSlug: "fixture",
 											hookName: "Fixture",
 											triggerId: trigger.id,
@@ -268,7 +266,6 @@ const planner = (
 											id: `run-${trigger.id}`,
 											sandboxScriptId: "script",
 											scriptContentHash: "hash",
-											retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 											artifactsExpireAt: DateTime.toDate(DateTime.makeUnsafe(now)),
 										})
 										.onConflictDoNothing(),
@@ -398,10 +395,6 @@ const lifecycleDatabaseLayer = (
 			const config = makeAppConfigLayer({ database: { url: Redacted.make(database.url) } });
 			const databaseSession = DatabaseSession.layer;
 			const eventRepository = EventsRepository.layer.pipe(Layer.provideMerge(databaseSession));
-			const execution = Layer.succeed(
-				LifecycleExecution,
-				withLifecycleDispatch({ after: () => Effect.void }),
-			);
 			const policies = Layer.effect(
 				LifecyclePolicies,
 				Effect.gen(function* () {
@@ -479,7 +472,6 @@ const lifecycleDatabaseLayer = (
 			});
 			return Layer.mergeAll(
 				WorkflowExecutionNotifications.layer,
-				execution,
 				policies,
 				DomainWriteChecksLive.pipe(Layer.provide(databaseSession)),
 				Layer.mock(EntitiesRepository)({
@@ -549,68 +541,9 @@ const createRatings = (id: string, count: number) =>
 			eventSchemaSlug,
 			properties: { rating },
 		})),
-	}).pipe(
-		Effect.provideService(LifecycleExecution, withLifecycleDispatch({ after: () => Effect.void })),
-	);
-
-describe("Event lifecycle PostgreSQL", () => {
-	layer(Layer.merge(lifecycleDatabaseLayer(), workflowLayer))("event lifecycle harness", (test) => {
-		test.effect(
-			"replays committed event delivery after dispatch fails and keeps progress after history removal",
-			() =>
-				Effect.gen(function* () {
-					const { observer } = yield* LifecycleDatabase;
-					let dispatched = 0;
-					const triggerIds: string[] = [];
-					const payload = {
-						userId,
-						command: command("event-dispatch-recovery"),
-						payload: [{ entityId, properties: {}, eventSchemaSlug }],
-					};
-					const run = () =>
-						runCreate(payload).pipe(
-							Effect.provideService(
-								LifecycleExecution,
-								withLifecycleDispatch({
-									after: ({ triggerId }) =>
-										Effect.sync(() => {
-											dispatched += 1;
-											triggerIds.push(triggerId);
-											if (dispatched === 1) {
-												throw new Error("Dispatch interrupted after commit");
-											}
-											return [];
-										}),
-								}),
-							),
-						);
-					expect((yield* Effect.exit(run()))._tag).toBe("Failure");
-					expect(
-						(yield* Effect.promise(() =>
-							observer.query("SELECT count(*)::int AS count FROM event"),
-						)).rows,
-					).toEqual([{ count: 1 }]);
-					expect(
-						(yield* Effect.promise(() =>
-							observer.query("SELECT count(*)::int AS count FROM automation_run"),
-						)).rows,
-					).toEqual([{ count: 2 }]);
-					expect((yield* run()).count).toBe(1);
-					expect(dispatched).toBeGreaterThan(1);
-					expect(triggerIds[1]).toBe(triggerIds[0]);
-					expect(
-						(yield* Effect.promise(() =>
-							observer.query("SELECT count(*)::int AS count FROM event"),
-						)).rows,
-					).toEqual([{ count: 1 }]);
-					yield* Effect.promise(() => observer.query("DELETE FROM automation_run"));
-					yield* Effect.promise(() => observer.query("DELETE FROM automation_trigger"));
-					expect((yield* run()).count).toBe(1);
-				}),
-			testTimeout,
-		);
 	});
 
+describe("Event lifecycle PostgreSQL", () => {
 	layer(Layer.merge(lifecycleDatabaseLayer(), workflowLayer))("event lifecycle harness", (test) => {
 		test.effect(
 			"event, change trigger and queued runs commit together and roll back together",
@@ -626,21 +559,6 @@ describe("Event lifecycle PostgreSQL", () => {
 									payload: [{ entityId, properties: {}, eventSchemaSlug }],
 								}),
 							),
-							Effect.provideService(
-								LifecycleExecution,
-								withLifecycleDispatch({
-									after: () =>
-										Effect.gen(function* () {
-											const result = yield* Effect.promise(() =>
-												observer.query(
-													`SELECT (SELECT count(*) FROM event)::int AS events, (SELECT count(*) FROM automation_trigger WHERE category='change')::int AS changes, (SELECT count(*) FROM automation_run)::int AS runs`,
-												),
-											);
-											expect(result.rows).toEqual([{ runs: 2, events: 1, changes: 2 }]);
-											return [];
-										}),
-								}),
-							),
 						);
 					assertExitFails(
 						yield* Effect.exit(run("failed", true)),
@@ -649,11 +567,18 @@ describe("Event lifecycle PostgreSQL", () => {
 					expect(
 						(yield* Effect.promise(() =>
 							observer.query(
-								`SELECT (SELECT count(*) FROM event)::int AS events, (SELECT count(*) FROM automation_trigger)::int AS triggers, (SELECT count(*) FROM automation_run)::int AS runs`,
+								`SELECT (SELECT count(*) FROM event)::int AS events, (SELECT count(*) FROM automation_trigger)::int AS triggers, (SELECT count(*) FROM script_run)::int AS runs`,
 							),
 						)).rows,
 					).toEqual([{ runs: 0, events: 0, triggers: 0 }]);
 					expect((yield* run("accepted", false)).count).toBe(1);
+					expect(
+						(yield* Effect.promise(() =>
+							observer.query(
+								`SELECT (SELECT count(*) FROM event)::int AS events, (SELECT count(*) FROM automation_trigger WHERE category='change')::int AS changes, (SELECT count(*) FROM script_run)::int AS runs`,
+							),
+						)).rows,
+					).toEqual([{ runs: 2, events: 1, changes: 2 }]);
 				}),
 			testTimeout,
 		);
@@ -1021,7 +946,7 @@ describe("Event lifecycle PostgreSQL", () => {
 					).not.toBeNull();
 					const unchanged = yield* Effect.promise(() =>
 						observer.query(
-							`select (select count(*)::int from automation_trigger where category = 'change') as changes, (select count(*)::int from automation_run) as runs`,
+							`select (select count(*)::int from automation_trigger where category = 'change') as changes, (select count(*)::int from script_run) as runs`,
 						),
 					);
 					expect(unchanged.rows).toEqual([{ runs: 0, changes: 0 }]);

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import type { Pagination } from "@ryot-app/contract/modules/ryotql/language";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { fireEvent, getAllByRole, getByRole, queryByRole, waitFor } from "@testing-library/dom";

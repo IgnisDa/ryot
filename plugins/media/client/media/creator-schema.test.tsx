@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import {
 	creatorActivityData,
@@ -48,9 +48,9 @@ const renderBody = (
 			compact
 			state={state}
 			safeAreaTop={0}
-			activity={null}
 			settled={undefined}
 			refresh={() => undefined}
+			panels={{ activity: null }}
 			refreshOverview={() => undefined}
 			overview={mapMediaOverview(readyQueryResult(overview))}
 		/>,

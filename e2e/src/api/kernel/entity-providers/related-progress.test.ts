@@ -16,15 +16,13 @@ import {
 	namespaceInstallation,
 	openLiveUpdatesScoped,
 	pollUntil,
-	providerSandboxSource,
 	relatedPageKey,
-	replaceSandboxScriptCompiledRepresentation,
 	seedEntity,
 	testProviderEntitySchema,
 	uninstallTestProvider,
+	updateTestProvider,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
-import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
 describe("related population progress", () => {
@@ -190,23 +188,16 @@ describe("related population progress", () => {
 			});
 			expect(upstream.requests.filter(({ path }) => path === "/page-3")).toHaveLength(1);
 
-			yield* replaceSandboxScriptCompiledRepresentation(
-				auth.client,
-				requirePresent(providers.root.relatedScriptId, "Related script is installed"),
-				providerSandboxSource({
-					operation: "related",
-					name: "Recovered related pages",
-					relatedPageHttpCalls: pageCalls,
-					slug: `${providers.root.providerSlug}.related`,
-					result: {
-						...firstPages,
-						[relatedPageKey({ page: 3 })]: {
-							entities: [related(3)],
-							coverage: { status: "complete" },
-						},
+			yield* updateTestProvider(providers.root, {
+				relatedPageHttpCalls: pageCalls,
+				relatedPages: {
+					...firstPages,
+					[relatedPageKey({ page: 3 })]: {
+						entities: [related(3)],
+						coverage: { status: "complete" },
 					},
-				}),
-			);
+				},
+			});
 			retrying = true;
 			const retried = yield* auth.client.call((contract) =>
 				contract.entities.requestEnrichment({

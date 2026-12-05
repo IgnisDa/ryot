@@ -29,19 +29,17 @@ const CLIENT_DEPENDENCY_REGISTRY = [
 	},
 	{ policy: "trusted", specifier: "@ryot-app/plugin-client-sdk" },
 	{ policy: "trusted", specifier: "@ryot-app/plugin-client-sdk/browser" },
-	{ policy: "trusted", specifier: "@ryot-app/plugin-client-sdk/effect" },
 	{ policy: "trusted", specifier: "@ryot-app/plugin-client-sdk/entity-editor" },
 	{ policy: "trusted", specifier: "@ryot-app/plugin-client-sdk/filters" },
 	{ policy: "trusted", specifier: "@ryot-app/plugin-client-sdk/plugin" },
 	{ policy: "trusted", specifier: "@ryot-app/plugin-client-sdk/react" },
-	{ policy: "trusted", specifier: "@ryot-app/plugin-client-sdk/ryotql" },
 	{ policy: "trusted", specifier: "@ryot-app/plugin-client-sdk/screen" },
-	{ policy: "trusted", specifier: "@ryot-app/ryotql-recipes/browse" },
-	{ policy: "trusted", specifier: "@ryot-app/ryotql-recipes/calendar" },
-	{ policy: "trusted", specifier: "@ryot-app/ryotql-recipes/collections" },
-	{ policy: "trusted", specifier: "@ryot-app/ryotql-recipes/filters" },
-	{ policy: "trusted", specifier: "@ryot-app/ryotql-recipes/publication-browse" },
-	{ policy: "trusted", specifier: "@ryot-app/ryotql-recipes/saved-views" },
+	{ policy: "kernel", specifier: "@ryot-app/ryotql-recipes/browse" },
+	{ policy: "kernel", specifier: "@ryot-app/ryotql-recipes/calendar" },
+	{ policy: "kernel", specifier: "@ryot-app/ryotql-recipes/collections" },
+	{ policy: "kernel", specifier: "@ryot-app/ryotql-recipes/filters" },
+	{ policy: "kernel", specifier: "@ryot-app/ryotql-recipes/publication-browse" },
+	{ policy: "kernel", specifier: "@ryot-app/ryotql-recipes/saved-views" },
 	{ policy: "trusted", specifier: "@ryot-app/plugin-ui-sdk" },
 	{ policy: "trusted", specifier: "@ryot-app/plugin-ui-sdk/icon" },
 	{ policy: "trusted", specifier: "@ryot-app/plugin-ui-sdk/markdown" },
@@ -82,7 +80,7 @@ const kernelModules = new Set<string>(
 );
 
 export const isTrustedClientModule = (specifier: string) => trustedModules.has(specifier);
-/** Modules only kernel renderer sources may import, such as the kernel message builder. */
+/** Modules only kernel renderer sources may import, such as the kernel message builder and recipes. */
 export const isKernelClientModule = (specifier: string) => kernelModules.has(specifier);
 export const isNeutralPluginModule = (specifier: string) => neutralModules.has(specifier);
 

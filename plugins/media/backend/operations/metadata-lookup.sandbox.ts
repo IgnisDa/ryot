@@ -1,6 +1,5 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import {
 	MetadataLookupInput,
@@ -16,33 +15,29 @@ import {
 	extractMetadataLookupBaseTitle,
 	extractMetadataLookupSeasonEpisode,
 } from "../lib/title-parsing";
-import {
-	manifest as movieTmdbManifest,
-	search as movieTmdbSearch,
-} from "../providers/movie/tmdb/shared";
-import {
-	manifest as showTmdbManifest,
-	search as showTmdbSearch,
-} from "../providers/show/tmdb/shared";
-
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Metadata Lookup",
-	slug: "operation.metadata-lookup",
-});
+import { search as movieTmdbSearch } from "../providers/movie/tmdb/shared";
+import { search as showTmdbSearch } from "../providers/show/tmdb/shared";
 
 const searchProviders = [
-	{ script: movieTmdbSearch, entitySchemaSlug: "movie", providerSlug: movieTmdbManifest.slug },
-	{ script: showTmdbSearch, entitySchemaSlug: "show", providerSlug: showTmdbManifest.slug },
+	{ search: movieTmdbSearch, entitySchemaSlug: "movie", providerSlug: "movie.tmdb" },
+	{ search: showTmdbSearch, entitySchemaSlug: "show", providerSlug: "show.tmdb" },
 ] as const;
 
 const notFound = { notFound: true, status: "notFound" } as const satisfies MetadataLookupResult;
 
 export default defineOperation({
-	manifest,
+	name: "Metadata Lookup",
+	slug: "metadata-lookup",
 	input: MetadataLookupInput,
 	output: MetadataLookupOutput,
-	run: (input, host) =>
+	public: {
+		auth: "integration",
+		title: "Match extension titles",
+		hints: { readOnly: true, idempotent: true, destructive: false },
+		description:
+			"Match browser extension titles against TMDB movies and shows and return provider identifiers or per-title misses. Requires a browser extension integration and does not import entities.",
+	},
+	run: (input, host, execution) =>
 		Effect.gen(function* () {
 			const titles = input.titles.map((title) => title.trim());
 			if (titles.some((title) => title === "")) {
@@ -66,8 +61,8 @@ export default defineOperation({
 				const searched = yield* Effect.forEach(
 					searchProviders,
 					(provider) =>
-						provider.script
-							.run({ query, page: 1, pageSize: 20 }, host)
+						provider
+							.search({ query, page: 1, pageSize: 20 }, host, execution)
 							.pipe(
 								Effect.map(({ items }) =>
 									items.map((item): MetadataLookupTitleMatchCandidate => ({

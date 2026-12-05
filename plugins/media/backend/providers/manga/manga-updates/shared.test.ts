@@ -1,29 +1,22 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
+import provider from "./provider.sandbox";
 
 type MangaUpdatesMangaHost = Pick<ScriptHost, "httpCall">;
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const makeHost = (httpCall: MangaUpdatesMangaHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, { httpCall });
+	defineSandboxTestHost(provider.manifest, { httpCall });
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("manga.manga-updates sandbox script", () => {
-	it("declares one script per operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-		]).toEqual([
-			["manga.manga-updates.search", "search"],
-			["manga.manga-updates.details", "details"],
-		]);
-	});
 	it("keeps recommendation and related-series entities", () => {
 		const host = makeHost((_method, requestUrl) => {
 			if (requestUrl.endsWith("/series/1")) {
@@ -42,7 +35,12 @@ describe("manga.manga-updates sandbox script", () => {
 			return httpSuccess({ series_id: 3, title: "Related" });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups).toEqual([
 						{
@@ -87,7 +85,12 @@ describe("manga.manga-updates sandbox script", () => {
 				: httpSuccess({}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "7" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "7" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Source");
 					expect(result.properties).toEqual({
@@ -139,7 +142,12 @@ describe("manga.manga-updates sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, query: "hit", pageSize: 20 }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, query: "hit", pageSize: 20 },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
 						{

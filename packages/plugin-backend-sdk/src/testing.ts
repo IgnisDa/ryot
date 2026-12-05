@@ -3,12 +3,17 @@ import { catalogRegistry, type CompiledCatalog } from "@ryot-app/i18n/catalog";
 import { format } from "@ryot-app/i18n/format";
 import { SOURCE_LOCALE } from "@ryot-app/i18n/locale";
 import { type LocalMessage, stampNamespace } from "@ryot-app/i18n/message";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { CoreSandboxHostMethodMap } from "./core/host-contracts";
 import type { PolicyHost, ScriptHost } from "./core/script-host";
 import type { ExecutionMetadata, SandboxManifest } from "./core/script-manifest";
-import { Effect, Schema } from "./effect";
 import { configureSandboxFilesystem, type SandboxFilesystemBinding } from "./filesystem";
+import {
+	type ProviderOperation,
+	providerOperationContracts,
+	type ProviderOperationRun,
+} from "./provider";
 import {
 	type WorkflowReplayEnvelope,
 	type WorkflowReplayHost,
@@ -165,3 +170,15 @@ export const runSandboxTestScript = <
 		Effect.flatMap(Schema.decodeUnknownEffect(script.output)),
 	);
 };
+
+/** A provider operation's `run` with its standard contract, to run as a test script. */
+export const providerTestOperation = <
+	const Operation extends ProviderOperation,
+	Run extends ProviderOperationRun<Operation>,
+>(
+	operation: Operation,
+	run: Run,
+): { readonly run: Run } & (typeof providerOperationContracts)[Operation] => ({
+	...providerOperationContracts[operation],
+	run,
+});

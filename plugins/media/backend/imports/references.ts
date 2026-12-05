@@ -1,16 +1,16 @@
 import { zipEntrySchema } from "@ryot-app/plugin-backend-sdk/fflate";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
 import {
 	defineExecutableAlternatives,
-	defineScriptReference,
-	Schema,
+	defineOperationReference,
 } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { MediaSourceInput, MediaSourceResult } from "./collection-schemas";
 import { MediaIntegrationArtifactResult } from "./process";
 
-const source = <const Slug extends string>(scriptSlug: Slug) =>
-	defineScriptReference({ scriptSlug, input: MediaSourceInput, output: MediaSourceResult });
+const source = <const Slug extends string>(operationSlug: Slug) =>
+	defineOperationReference({ operationSlug, input: MediaSourceInput, output: MediaSourceResult });
 export const mediaSources = defineExecutableAlternatives({
 	stage: "settings",
 	id: "source-parser",
@@ -47,22 +47,22 @@ export const MediaControlInput = Schema.Union([
 export const MediaControlOutput = Schema.Struct({
 	next: Schema.NullOr(Schema.Finite),
 	entries: Schema.Array(zipEntrySchema),
-	settings: Schema.Record(Schema.String, jsonValueSchema),
+	settings: Schema.Record(Schema.String, JsonValue),
 });
-export const mediaControl = defineScriptReference({
+export const mediaControl = defineOperationReference({
 	input: MediaControlInput,
 	output: MediaControlOutput,
-	scriptSlug: "import.control",
+	operationSlug: "import.control",
 });
-export const mediaMerge = defineScriptReference({
+export const mediaMerge = defineOperationReference({
 	input: MediaSourceInput,
 	output: MediaSourceResult,
-	scriptSlug: "import.merge",
+	operationSlug: "import.merge",
 });
 
-const integration = <const Slug extends string>(scriptSlug: Slug) =>
-	defineScriptReference({
-		scriptSlug,
+const integration = <const Slug extends string>(operationSlug: Slug) =>
+	defineOperationReference({
+		operationSlug,
 		input: Schema.Unknown,
 		output: MediaIntegrationArtifactResult,
 	});

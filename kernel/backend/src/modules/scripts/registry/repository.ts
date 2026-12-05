@@ -1,5 +1,4 @@
 import { DbError, SandboxRunError } from "@ryot-app/contract/errors";
-import { isActivityScript } from "@ryot-app/contract/modules/plugins/execution";
 import {
 	type SandboxExecutionSubject,
 	sandboxSubjectUserId,
@@ -41,11 +40,11 @@ type StoredScriptMetadata = (typeof schema.sandboxScript.$inferSelect)["metadata
 
 export const isWorkflowCallTarget = (
 	request: WorkflowDurableCallRequest,
-	metadata: Pick<StoredScriptMetadata, "kind" | "activity">,
+	metadata: Pick<StoredScriptMetadata, "kind">,
 ) =>
 	((request.kind === "child" || request.kind === "workflow-child") &&
 		metadata.kind === "workflow") ||
-	(request.kind === "activity" && isActivityScript(metadata));
+	(request.kind === "activity" && metadata.kind === "operation");
 
 export const pinnedRevisionScript = (revisionId: string) =>
 	sql`exists (select 1 from ${schema.sandboxScript} s where s.plugin_revision_id = ${revisionId}
@@ -240,7 +239,8 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 				const authority = decodedAuthority.value;
 				// A reset rebuilds the account while it stays disabled, so only its own bootstrap may run.
 				const bootstrapScript =
-					row.metadata.kind === "script" && authority.userBootstrapScriptSlugs.includes(row.slug);
+					row.metadata.kind === "operation" &&
+					authority.userBootstrapScriptSlugs.includes(row.slug);
 				if (authority.packageId !== row.pluginPackageId || (accountDisabled && !bootstrapScript)) {
 					return null;
 				}
@@ -347,8 +347,12 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 				});
 			});
 
+			/** The script a workflow call targets: its plugin revision's, or a kernel script's activity. */
 			const resolveWorkflowCallScript = Effect.fn("SandboxRepository.resolveWorkflowCallScript")(
-				function* (revision: null | ScriptPluginRevision, request: WorkflowDurableCallRequest) {
+				function* (
+					caller: Pick<ScriptExecutionPrincipal, "kernelScript" | "pluginRevision">,
+					request: WorkflowDurableCallRequest,
+				) {
 					if (
 						request.kind === "host" ||
 						((request.kind === "child" || request.kind === "workflow-child") &&
@@ -356,32 +360,48 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 					) {
 						return null;
 					}
-					if (!revision) {
-						return null;
+					const revision = caller.pluginRevision;
+					const fields = {
+						id: schema.sandboxScript.id,
+						metadata: schema.sandboxScript.metadata,
+						contentHash: schema.sandboxScript.contentHash,
+					};
+					let target:
+						undefined | { id: string; contentHash: string; metadata: StoredScriptMetadata };
+					if (revision) {
+						const scriptSlug =
+							request.kind === "activity"
+								? request.args.scriptSlug
+								: revision.workflowScripts[request.args.workflowSlug];
+						if (!scriptSlug) {
+							return null;
+						}
+						[target] = yield* database.run((db) =>
+							db
+								.select(fields)
+								.from(schema.sandboxScript)
+								.where(
+									and(
+										eq(schema.sandboxScript.slug, scriptSlug),
+										eq(schema.sandboxScript.pluginRevisionId, revision.revisionId),
+									),
+								)
+								.limit(1),
+						);
+					} else if (caller.kernelScript === true && request.kind === "activity") {
+						const scriptSlug = request.args.scriptSlug;
+						[target] = yield* database.run((db) =>
+							db
+								.select(fields)
+								.from(schema.kernelScript)
+								.innerJoin(
+									schema.sandboxScript,
+									eq(schema.sandboxScript.id, schema.kernelScript.scriptId),
+								)
+								.where(eq(schema.kernelScript.slug, scriptSlug))
+								.limit(1),
+						);
 					}
-					const scriptSlug =
-						request.kind === "activity"
-							? request.args.scriptSlug
-							: revision.workflowScripts[request.args.workflowSlug];
-					if (!scriptSlug) {
-						return null;
-					}
-					const [target] = yield* database.run((db) =>
-						db
-							.select({
-								id: schema.sandboxScript.id,
-								metadata: schema.sandboxScript.metadata,
-								contentHash: schema.sandboxScript.contentHash,
-							})
-							.from(schema.sandboxScript)
-							.where(
-								and(
-									eq(schema.sandboxScript.slug, scriptSlug),
-									eq(schema.sandboxScript.pluginRevisionId, revision.revisionId),
-								),
-							)
-							.limit(1),
-					);
 					if (!target || !isWorkflowCallTarget(request, target.metadata)) {
 						return null;
 					}

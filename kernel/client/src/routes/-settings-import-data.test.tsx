@@ -358,13 +358,13 @@ describe("import data list", () => {
 								requiredPluginConfigKeys: [],
 								executableDependencies: [
 									{
-										kind: "script",
 										slug: "remote",
+										kind: "operation",
 										selection: { key: "remote", id: "collector", stage: "settings" },
 									},
 									{
 										slug: "local",
-										kind: "script",
+										kind: "operation",
 										selection: { key: "local", id: "collector", stage: "settings" },
 									},
 								],

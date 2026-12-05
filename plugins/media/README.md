@@ -1,6 +1,8 @@
 # Media Plugin
 
-Media owns its schemas, relationships, views, providers, operations, and lifecycle hooks.
+Media owns its schemas, relationships, views, providers, operations, and lifecycle hooks. Providers,
+hooks, workflows, import sources, and integration providers are declared by their `backend/`
+definitions; `manifest/` authors the rest.
 `shared/plugin-identity.ts` declares `ryot/media`. Generic authoring and execution contracts belong to
 the [plugin authoring reference](../../apps/docs/src/content/docs/plugins/reference/index.mdx); provider declarations identify their root
 entity schema, while saved views reference client renderers rather than sandbox scripts.
@@ -16,6 +18,10 @@ entity schema, while saved views reference client renderers rather than sandbox 
 | Episodic | `mediaEpisodicRecipes` | `defineEpisodicMediaSchema` | Overview, Episodes, Activity |
 | Group    | `mediaGroupRecipes`    | `defineGroupMediaSchema`    | Members, Overview, Activity  |
 | Creator  | `mediaCreatorRecipes`  | `defineCreatorMediaSchema`  | Overview, Activity           |
+
+All four render one detail screen, `defineMediaDetailSchema` (`client/media/detail-schema.tsx`):
+the summary header, Overview and Activity tabs, and the family's own panels (Episodes, Members).
+`defineMediaPresentationPair` builds the card and row content from a family's facts.
 
 Descriptors supply vocabulary, facts, artwork, and extra sections, not engine copies. Engine tests
 live in `client/media/` and shared recipe tests; schema tests cover descriptor output.
@@ -306,8 +312,8 @@ or epoch publication timestamps from its existing providers.
 TMDB and TVDB retain every returned credit rather than a fixed cast preview. TMDB keeps all crew
 jobs and billing order, including multiple roles for the same person. Show aggregate credits cover
 all episodes; guest and uncredited flags are recorded only when supported by source evidence.
-TMDB episode credits are `person-to-show-episode` relationships populated by `show.tmdb.related`,
-which declares `show-episode` in `relatedInputs` and reads `/tv/{show}/season/{n}/episode/{e}/credits`
+TMDB episode credits are `person-to-show-episode` relationships populated by the `related` operation of
+`show.tmdb`, which declares `show-episode` in `relatedInputs` and reads `/tv/{show}/season/{n}/episode/{e}/credits`
 through the same child path as translation. Regular cast are not guests; guest stars are guests
 ordered after the cast. Episode credits do not feed association signals or person credit rails.
 
@@ -327,7 +333,7 @@ Recommendations are curated selections, separate from exhaustive credits, group 
 catalogs. Metron arc suggestions select the first three arcs and twenty issues per arc; TMDB trending
 selects three pages. Execution limits are safety boundaries, not successful inventory truncation.
 
-`workflow.media-trending` runs `movie.tmdb.trending` and then `show.tmdb.trending` as activities.
+`media-trending` runs `movie.tmdb.trending` and then `show.tmdb.trending` as activities.
 Each returns its fetched titles as global entity upserts and its own batch ranked from 1 at the
 current time, under a `self` selector scoped to its entity schema, so the commit replaces only that
 schema's `media-trending` rows and other schemas' batches stay. A failed fetch returns no changes, so the
@@ -617,7 +623,7 @@ History correction leaves library membership and monitoring unchanged.
 
 ## Imports
 
-`workflow.media-import` uses its admitted `source-parser` selection. Generic admission, capture,
+`import` uses its admitted `source-parser` selection. Generic admission, capture,
 reporting, cancellation, and replay contracts belong to
 [imports](../../kernel/backend/src/modules/imports/README.md). Independent imports append history and
 can duplicate earlier activity.
@@ -642,7 +648,7 @@ operation identity; reports exclude raw captures, credentials, and execution pin
 
 ## Integrations
 
-`workflow.media-integration` uses its admitted `integration-adapter` for collection and confirmation.
+`integration` uses its admitted `integration-adapter` for collection and confirmation.
 Imports and integrations share bounded application writers, but integration executable closures
 exclude manual collectors. Adapter identities retain persistent cache namespaces. Collection stores
 sorted artifacts and continuation before advancing; application never refetches captured source data.
@@ -862,7 +868,7 @@ Audiobookshelf, YouTube Music, and Spotify, written as one-item arrays; the brow
 Integration progress admission runs after population/episode resolution in `import.write-chunks`.
 It accepts a percent or, for Anime/Manga, a position; an event with neither is rejected. Minimum
 filtering, maximum clamping, and configured 100% debounce apply to percent only. Continuous progress from push integrations, Audiobookshelf, and Komga uses a rolling 30-second
-interval per integration and resolved item. The first changed observation writes immediately. During
+interval per integration and resolved item, timed by when Ryot accepted each delivery. The first changed observation writes immediately. During
 the interval, the newest observation replaces the pending value, which flushes at the deadline
 even if the source goes quiet. Unchanged values append nothing. Completions bypass the sampling
 window and clear older pending progress. Source-owned historical plays and list changes use their

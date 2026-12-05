@@ -22,7 +22,6 @@ import { compileTestScript } from "./compile.test-support";
 import { SandboxExecutor } from "./executor";
 import { makeUserPluginRevision } from "./executor.test-support";
 import { encodeJson } from "./host-call-args.test-support";
-import { SandboxHostCallGate } from "./host-call-gate";
 import { SandboxHostFunctions } from "./host-functions";
 import {
 	makeSandboxHostConfigLayer,
@@ -119,59 +118,44 @@ const nativeServiceLayer = Layer.unwrap(
 ).pipe(Layer.provideMerge(BunServices.layer));
 
 const hostDefinitionSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: "Native service host call",
   slug: "native-service-host-call",
-});
-
-export default defineScript({
-  manifest,
   input: Schema.Struct({ count: Schema.Number, key: Schema.String, note: Schema.optional(Schema.String) }),
   output: Schema.Struct({ cached: Schema.Unknown, count: Schema.Number, noted: Schema.Boolean }),
   run: (input, host) => Effect.gen(function* () {
-    return { cached: yield* host.getCachedValue(input.key), count: input.count, noted: input.note !== undefined };
+    return { output: { cached: yield* host.getCachedValue(input.key), count: input.count, noted: input.note !== undefined } };
   }),
 });
 `;
 
 const artifactDefinitionSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: "Native service artifact read",
   slug: "native-service-artifact-read",
-});
-
-export default defineScript({
-  manifest,
   input: Schema.Struct({}),
   output: Schema.String,
   run: () => Effect.gen(function* () {
     const bytes = yield* readArtifact;
-    return new TextDecoder().decode(bytes);
+    return { output: new TextDecoder().decode(bytes) };
   }),
 });
 `;
 
 const repeatedHostCallsDefinitionSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: "Native service repeated host calls",
   slug: "native-service-repeated-host-calls",
-});
-
-export default defineScript({
-  manifest,
   input: Schema.Struct({}),
   output: Schema.Array(Schema.String),
   run: (_input, host) => Effect.gen(function* () {
@@ -181,66 +165,51 @@ export default defineScript({
         Effect.match({ onFailure: (error) => "failed:" + error.message, onSuccess: () => "ok" }),
       ));
     }
-    return outcomes;
+    return { output: outcomes };
   }),
 });
 `;
 
 const blockedDefinitionSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: "Native service cancelled run",
   slug: "native-service-cancelled-run",
-});
-
-export default defineScript({
-  manifest,
   input: Schema.Struct({}),
   output: Schema.String,
   run: (_input, host) => Effect.gen(function* () {
     Reflect.set(globalThis, "nativeServiceState", "cancelled-neighbour");
     yield* host.getCachedValue("block");
-    return "finished";
+    return { output: "finished" };
   }),
 });
 `;
 
 const neighbourDefinitionSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: "Native service neighbour",
   slug: "native-service-neighbour",
-});
-
-export default defineScript({
-  manifest,
   input: Schema.Struct({}),
   output: Schema.String,
-  run: () => Effect.succeed(String(Reflect.get(globalThis, "nativeServiceState") ?? "fresh")),
+  run: () => Effect.succeed({ output: String(Reflect.get(globalThis, "nativeServiceState") ?? "fresh") }),
 });
 `;
 
 const capsDefinitionSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: "Native service payload caps",
   slug: "native-service-payload-caps",
-});
-
-export default defineScript({
-  manifest,
   input: Schema.Struct({ unit: Schema.String, count: Schema.Number, tail: Schema.Number, pad: Schema.String }),
   output: Schema.String,
-  run: (input) => Effect.succeed(input.unit.repeat(input.count) + "a".repeat(input.tail)),
+  run: (input) => Effect.succeed({ output: input.unit.repeat(input.count) + "a".repeat(input.tail) }),
 });
 `;
 
@@ -258,19 +227,13 @@ const encodeContext = Schema.encodeEffect(
 const encodedBytes = (value: string) => new TextEncoder().encode(value).byteLength;
 
 const grantedInlineDefinitionSource = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { readArtifact, readNamedArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "operation",
+export default defineOperation({
   name: "Native service granted inline",
   slug: "native-service-granted-inline",
-});
-
-export default defineOperation({
-  manifest,
   input: Schema.Struct({ named: Schema.Boolean }),
   output: Schema.Unknown,
   run: (input, host) => Effect.gen(function* () {
@@ -287,7 +250,7 @@ export default defineOperation({
 `;
 
 const ambientAuthorityModule = (manifestJson: string) => `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 const reachable = [];
 for (const name of ["Deno", "Bun", "process", "require", "fetch", "Request", "Response", "Blob", "File", "MessageChannel", "MessagePort", "BroadcastChannel", "SharedArrayBuffer", "Atomics", "WebAssembly", "Worker", "SharedWorker", "importScripts"]) {
   if (name in globalThis) reachable.push("global:" + name);
@@ -317,20 +280,15 @@ export default {
 `;
 
 const activityScratchSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: "Native service activity scratch",
   slug: "native-service-activity-scratch",
-});
-
-export default defineScript({
-  manifest,
   input: Schema.Struct({}),
-  output: Schema.Struct({ output: Schema.Struct({ chunkFiles: Schema.Array(Schema.String) }) }),
+  output: Schema.Struct({ chunkFiles: Schema.Array(Schema.String) }),
   run: () => writeScratchChunks([{ name: "chunk.json", contents: "[]" }]).pipe(
     Effect.map((output) => ({ output })),
   ),
@@ -409,7 +367,13 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 						recovery: undefined,
 						executionId: input.executionId,
 						timing: { totalMs: anyOf(Number), executionMs: anyOf(Number) },
-						value: { count: 7, noted: false, cached: { key: "shared-key", source: "native-host" } },
+						value: {
+							output: {
+								count: 7,
+								noted: false,
+								cached: { key: "shared-key", source: "native-host" },
+							},
+						},
 					});
 					expect(result.timing.totalMs).toBeGreaterThan(0);
 					expect(result.timing.executionMs).toBeGreaterThanOrEqual(0);
@@ -426,7 +390,10 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 							}),
 						}),
 					);
-					expect(nullOptional).toMatchObject({ success: true, value: { count: 1, noted: false } });
+					expect(nullOptional).toMatchObject({
+						success: true,
+						value: { output: { count: 1, noted: false } },
+					});
 				}),
 			);
 		},
@@ -505,7 +472,7 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 					expect(granted).toMatchObject({
 						error: null,
 						success: true,
-						value: "trusted artifact contents",
+						value: { output: "trusted artifact contents" },
 					});
 					expect(denied).toMatchObject({
 						success: false,
@@ -531,13 +498,9 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 				[cancelledExecutionId, neighbourExecutionId],
 				Effect.gen(function* () {
 					const admission = yield* SandboxSidecarAdmission;
-					const gate = yield* SandboxHostCallGate;
 					const service = yield* SandboxExecutor;
 					const control = yield* NativeServiceControl;
 					control.calls.length = 0;
-					for (const lane of ["interactive", "background"] as const) {
-						expect(gate.transientMemory(lane).capacity).toBe(admission.plan.pools[lane]);
-					}
 					const blocked = yield* compileTestScript(blockedDefinitionSource);
 					const neighbour = yield* compileTestScript(neighbourDefinitionSource);
 					const runFiber = yield* Effect.forkChild(
@@ -580,7 +543,7 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 					const result = yield* service.run(
 						makeRunInput(neighbour, neighbourExecutionId, {}, ownerId),
 					);
-					expect(result).toMatchObject({ success: true, value: "fresh" });
+					expect(result).toMatchObject({ success: true, value: { output: "fresh" } });
 				}),
 			);
 		},
@@ -607,13 +570,14 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 					const run = (context: { pad: string; unit: string; tail: number; count: number }) =>
 						service.run(makeRunInput(compiled, nextExecutionId(), context, ownerId));
 
+					const envelopeBytes = encodedBytes(yield* encodeJson({ output: "" }));
 					for (const unit of ["a", "🙂", '"']) {
 						const unitBytes = encodedBytes(yield* encodeJson(unit)) - 2;
-						const count = Math.floor((resultBytes - 2) / unitBytes);
-						const tail = resultBytes - 2 - count * unitBytes;
+						const count = Math.floor((resultBytes - envelopeBytes) / unitBytes);
+						const tail = resultBytes - envelopeBytes - count * unitBytes;
 						const exact = yield* run({ unit, tail, count, pad: "" });
 						expect(exact.success).toBe(true);
-						expect(exact.value).toBe(unit.repeat(count) + "a".repeat(tail));
+						expect(exact.value).toEqual({ output: unit.repeat(count) + "a".repeat(tail) });
 						expect(encodedBytes(yield* encodeJson(exact.value))).toBe(resultBytes);
 						expect(yield* run({ unit, count, pad: "", tail: tail + 1 })).toMatchObject({
 							value: null,
@@ -626,7 +590,10 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 						const padCount = Math.floor(padBytes / unitBytes);
 						const pad = unit.repeat(padCount) + "a".repeat(padBytes - padCount * unitBytes);
 						expect(encodedBytes(yield* encodeContext({ ...base, pad }))).toBe(contextBytes);
-						expect(yield* run({ ...base, pad })).toMatchObject({ value: "", success: true });
+						expect(yield* run({ ...base, pad })).toMatchObject({
+							success: true,
+							value: { output: "" },
+						});
 						const oversized = yield* Effect.flip(run({ ...base, pad: `${pad}a` }));
 						expect(oversized).toMatchObject({ kind: "invalid-input" });
 					}
@@ -654,7 +621,10 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 					};
 					const base = { tail: 0, pad: "", count: 0, unit: "a" };
 					const pad = "a".repeat(MiB - encodedBytes(yield* encodeContext(base)));
-					expect(yield* run({ ...base, pad }, MiB)).toMatchObject({ value: "", success: true });
+					expect(yield* run({ ...base, pad }, MiB)).toMatchObject({
+						success: true,
+						value: { output: "" },
+					});
 					expect(yield* Effect.flip(run({ ...base, pad: `${pad}a` }, MiB))).toMatchObject({
 						kind: "invalid-input",
 					});
@@ -719,7 +689,7 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 					control.calls.length = 0;
 					control.authority.resolutions = 0;
 					const granted = yield* service.run(makeRunInput(repeated, grantedId, {}, ownerId));
-					expect(granted).toMatchObject({ success: true, value: ["ok", "ok", "ok"] });
+					expect(granted).toMatchObject({ success: true, value: { output: ["ok", "ok", "ok"] } });
 					expect(control.calls).toHaveLength(3);
 					expect(control.authority.resolutions).toBe(1);
 

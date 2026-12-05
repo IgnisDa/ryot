@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
 
 import type { EntityWatch, RyotClientAdapter } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { type RyotQuery, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { waitFor } from "@testing-library/dom";
 import { act } from "react";
 

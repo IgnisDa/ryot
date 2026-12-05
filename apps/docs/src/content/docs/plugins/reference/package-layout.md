@@ -7,8 +7,8 @@ sidebar:
 
 A plugin is an npm-style package with a permanent package ID and four source roots: `manifest/`,
 `backend/`, `client/` and `shared/`. This page covers the package identity, what may live in each
-root and import what, how provider scripts are laid out, how `ryot plugin build` discovers sandbox
-scripts, and the rules for environment-neutral shared code.
+root and import what, how providers are defined, how `ryot plugin build` discovers sandbox scripts
+and derives manifest entries from them, and the rules for environment-neutral shared code.
 
 ## Identity
 
@@ -84,12 +84,12 @@ see [Configuration schema](/plugins/reference/data-contracts#environment-variabl
 
 ## Source roots
 
-| Root        | Archive output                             | Owner and allowed dependencies                                                       |
-| ----------- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `manifest/` | None                                       | Manifest and declarations imported directly by the server or kernel client           |
-| `backend/`  | Compiled JavaScript                        | Sandbox entrypoints and libraries; may import siblings and `shared/`                 |
-| `client/`   | Emitted client assets                      | Optional client source; uses client SDK/UI SDK and may import siblings and `shared/` |
-| `shared/`   | Bundled when reachable into scripts/assets | Environment-neutral `.ts`; may import shared siblings and plugin-kit neutral shims   |
+| Root        | Archive output                             | Owner and allowed dependencies                                                         |
+| ----------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `manifest/` | None                                       | Manifest and declarations imported directly by the server or kernel client             |
+| `backend/`  | Compiled JavaScript                        | Sandbox entrypoints and libraries; may import siblings and `shared/`                   |
+| `client/`   | Emitted client assets                      | Optional client source; uses plugin kit, client SDK and UI SDK, siblings and `shared/` |
+| `shared/`   | Bundled when reachable into scripts/assets | Environment-neutral `.ts`; may import shared siblings and plugin-kit entry points      |
 
 `shared/messages/<locale>.json` holds the plugin's message catalogs; see
 [Messages](/plugins/reference/messages).
@@ -131,15 +131,33 @@ covered in [Manifest → Client entry](/plugins/reference/manifest#client-entry)
 Backend entrypoints are grouped under `automations/`, `bootstrap/`, `imports/`, `integrations/`,
 `operations/`, `workflows/` and `providers/`. Cross-area code belongs in `backend/lib/`.
 
-## Provider scripts
+## Providers
 
-Provider entrypoints live at:
+Each provider is one sandbox entry that default-exports `defineProvider` from
+`@ryot-app/plugin-backend-sdk/provider`. By convention it lives at
+`backend/providers/<entity schema>/<source>/provider.sandbox.ts`, with the operations' code in
+sibling modules.
 
-```text
-backend/providers/<provider slug path>/<operation>.sandbox.ts
+```ts title="backend/providers/anime/anilist/provider.sandbox.ts"
+import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+
+import { catalogMessage } from "../../../../shared/messages.generated";
+import { details, search, translate } from "./shared";
+
+export default defineProvider({
+  slug: "anime.anilist",
+  entitySchema: "anime",
+  translationInputs: { anime: [] },
+  name: catalogMessage("provider.anilist.name"),
+  information: { source: "anilist", canonicalLanguage: "en" },
+  operations: { details, search, translate },
+});
 ```
 
-The path is the provider slug with `/` replacing `.`. The basename is the provider operation:
+`entitySchema`, `name` and `information` become the provider's manifest entry. `operations` maps
+each supported operation to its `run`, which takes the input and returns the output of that
+operation's standard contract. Type a `run` written in another module with
+`defineProviderOperation("details", run)`.
 
 | Operation        | Purpose                                                                                       |
 | ---------------- | --------------------------------------------------------------------------------------------- |
@@ -151,7 +169,14 @@ The path is the provider slug with `/` replacing `.`. The basename is the provid
 | `resolve`        | Maps `{ value, identifierType }` to the source's `externalId`, or `null`                      |
 | `translate`      | Translates an entity's canonical properties; declares `translationInputs`                     |
 
-Other sandbox basenames in a provider directory are provider-associated ordinary scripts.
+A provider declares `assetInputs` exactly when it has `assets` and `translationInputs` exactly when
+it has `translate`; only a provider with `related` may declare `relatedInputs`, and only one with
+`search` may declare `searchOptionsSchema`.
+
+An operation in a provider's directory, such as
+`backend/providers/movie/tmdb/trending.sandbox.ts`, runs as the provider its path spells
+(`movie.tmdb`). It shares that provider's cache namespace and, in a system plugin, may upsert global
+entities.
 
 Search results return `details.nextPage` independently of an optional `details.totalItems`. Omit the
 total when the source does not provide it; a continuation does not prove an exact catalog count.
@@ -174,11 +199,10 @@ Instance Admin can override the interval per schema.
 ### Provider assets
 
 A provider can include `assets` on a details result or any child result. Each remote asset has a
-stable source ID, a purpose and a URL, with optional language and rendition URLs. For a schema
-without a supplemental `assets` script, omission leaves prior assets alone and an empty list clears
-them.
+stable source ID, a purpose and a URL, with optional language and rendition URLs. For a provider
+without an `assets` operation, omission leaves prior assets alone and an empty list clears them.
 
-An `assets` script declares `assetInputs`, mapping supported root or child schema slugs to the
+A provider with an `assets` operation declares `assetInputs`, mapping supported root or child schema slugs to the
 canonical properties needed to address them.
 
 | Input              | Meaning                                       |
@@ -206,11 +230,11 @@ Every `details` related-entity group and every `related` result declares `covera
 | `{ status: "more", continuation }`     | Carries the next page's JSON cursor, at most 4 KiB encoded        |
 | `{ status: "source-limited", reason }` | The source cannot supply the declared inventory                   |
 
-A group with more pages requires a `related` script. It receives
+A group with more pages requires a `related` operation. It receives
 `{ externalId, entitySchemaSlug, properties, relationshipSchemaSlug, direction, continuation }` and
 returns `{ entities, coverage }`; `properties` is empty for root pages.
 
-- Each run is its own sandbox execution with its own host-call budget.
+- Each call is its own sandbox execution with its own host-call budget.
 - The kernel writes each page as it arrives, so a page must be self-contained.
 - Only complete coverage permits an `authoritative` sweep.
 - A source-limited result fails explicitly without writing that page, deleting stale relationships
@@ -227,7 +251,7 @@ for the kernel side.
 
 ### Child related groups
 
-A `related` script may also declare `relatedInputs`, which gives child entity schemas their own
+A provider with a `related` operation may also declare `relatedInputs`, which gives child entity schemas their own
 related level.
 
 - Each entry names the child's addressing properties and its groups (`relationshipSchemaSlug`,
@@ -242,9 +266,9 @@ See [child related groups](https://github.com/IgnisDa/ryot/blob/main/kernel/back
 
 ### Translations
 
-Each `translate` provider script declares `translationInputs`, a map from supported entity-schema
-slugs to the canonical property keys the script needs. The kernel pins this declaration with the
-provider script revision.
+A provider with a `translate` operation declares `translationInputs`, a map from supported
+entity-schema slugs to the canonical property keys the operation needs. The kernel pins this
+declaration with the provider script revision.
 
 - The required input is `{ name, externalId, entitySchemaSlug, language, properties }`. `name` is the
   captured canonical name, and `properties` contains only the selected canonical properties.
@@ -256,37 +280,45 @@ provider script revision.
 ## Script discovery
 
 `ryot plugin build` compiles every local `backend/**/*.sandbox.ts` entry and derives the archive
-manifest's `scripts` section from them; `scripts` is never authored.
+manifest's `scripts` section from them; `scripts` is never authored. It also derives these manifest
+entries from the definitions, and fails when the authored manifest declares any of them:
+
+| Entry                  | Derived from                                                             |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `operations`           | Each `defineOperation` with `public`                                     |
+| `providers`            | Each `defineProvider`                                                    |
+| `hooks`                | Each `defineAutomation` and `defineAutomationPolicy`, from its `trigger` |
+| `workflows`            | Each `defineWorkflow`                                                    |
+| `importSources`        | A workflow's `importSources`                                             |
+| `integrationProviders` | A workflow's `integrationProviders`, and an automation's push providers  |
+| Entity schema `folds`  | Each `defineFold`, on its subjects' entity schemas                       |
+
+A derived entry's slug is its definition's slug, and its `scriptSlug` names that definition.
 
 - Archives contain compiled backend and client artifacts, not authored sources.
 - Installation validates structure and hashes without recompilation or source-provenance proof.
-- Renaming a script slug requires updating its manifest references.
+- Renaming a script slug requires updating its authored references, such as crons and user
+  bootstrap.
 
 See the [archive format](https://github.com/IgnisDa/ryot/blob/main/packages/plugin-archive/README.md).
 
 ### Script entries
 
-Each entry default-exports exactly one direct definition with a static manifest, input schema,
-output schema and Effect-returning `run`.
+Each entry default-exports exactly one direct definition call: its `slug` and `name` as literals or
+module-level constants, its input and output schemas and an Effect-returning `run`.
 
 ```ts title="backend/operations/exercise-note-delete.sandbox.ts"
 import { deleteEventChange } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { EventId } from "@ryot-app/plugin-kit/schema";
 
 import { ExerciseNoteDeleteInput, ExerciseNoteOutput } from "../../shared/exercise-note-operations";
 import { requireExerciseNote } from "./exercise-notes";
 
-export const manifest = defineManifest({
-  kind: "operation",
-  name: "Delete exercise note",
-  slug: "operation.exercise-note-delete",
-});
-
 export default defineOperation({
-  manifest,
+  name: "Delete exercise note",
+  slug: "exercise-note-delete",
   output: ExerciseNoteOutput,
   input: ExerciseNoteDeleteInput,
   run: (input, host) =>
@@ -300,41 +332,43 @@ export default defineOperation({
 });
 ```
 
-`defineManifest` contains the script identity and kind plus its kind-specific authored fields, such
-as an automation `inputProjection` or a provider `searchOptionsSchema`, `relatedInputs`,
-`assetInputs` or `translationInputs`. It does not contain capabilities, configuration requirements,
-OAuth fields or executable dependencies. The compiler derives those from the entry's used code and
-writes them to the build-derived script metadata. There are no driver maps or runtime kind
-selection.
+A definition authors only its identity and kind-specific fields: an operation's `public`, an
+automation's `trigger`, a workflow's import sources and integration providers, a fold's `subject`,
+`events` and `rollups`, and a provider's operations with its `searchOptionsSchema`,
+`relatedInputs`, `assetInputs` or `translationInputs`. No definition contains capabilities,
+configuration requirements, OAuth fields or executable dependencies. The compiler derives those
+from the entry's used code and writes them to the build-derived script metadata. There are no driver
+maps or runtime kind selection.
 
 Script slugs (and other sandbox slugs) use lowercase letters and numbers separated by `.`, `_` or
 `-`; `/` is reserved for path mapping.
 
 ### Script kinds
 
-| Kind         | Helper                   | Use                                                                               |
-| ------------ | ------------------------ | --------------------------------------------------------------------------------- |
-| `script`     | `defineScript`           | Cron, bootstrap or internal execution                                             |
-| `script`     | `defineActivity`         | A script with `activity: true` that a workflow calls with `step.activity`         |
-| `operation`  | `defineOperation`        | Public `plugins.invoke` entrypoint                                                |
-| `workflow`   | `defineWorkflow`         | Bounded orchestration with explicit saved checkpoints; no local host capabilities |
-| `automation` | `defineAutomation`       | After hook (`automationType: "automation"`)                                       |
-| `automation` | `defineAutomationPolicy` | Before hook (`automationType: "policy"`)                                          |
-| `provider`   | `defineProvider`         | One logical provider operation                                                    |
+| Kind         | Helper                   | Use                                                                                                |
+| ------------ | ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `operation`  | `defineOperation`        | Public `plugins.invoke` entrypoint with `public`; otherwise a workflow activity, cron or bootstrap |
+| `workflow`   | `defineWorkflow`         | Bounded orchestration with explicit saved checkpoints; no local host capabilities                  |
+| `automation` | `defineAutomation`       | After hook (`automationType: "automation"`)                                                        |
+| `automation` | `defineAutomationPolicy` | Before hook (`automationType: "policy"`)                                                           |
+| `provider`   | `defineProvider`         | One provider and the operations it supports                                                        |
+| `fold`       | `defineFold`             | Values derived from its subjects' events                                                           |
 
 Activities and workflows are covered in
 [Checkpoint workflows](/plugins/reference/execution#checkpoint-workflows); hook scripts in
-[Lifecycle hooks](/plugins/reference/lifecycle-hooks).
+[Lifecycle hooks](/plugins/reference/lifecycle-hooks); folds in
+[Folds](/plugins/reference/execution#folds).
 
 ### Logical providers
 
-- A logical provider requires `details` and may declare `search`, `search-options`, `related`,
-  `assets`, `resolve` and `translate`, each as a separate provider script.
-- Generated `providerSlug`/`providerOperation` script tuples are the sole operation bindings. Each
-  tuple must be unique and reference a declared provider.
-- Dynamic choices in a search schema require that provider's `search-options` script.
-- Authored and archive `providers` contain only descriptive metadata, including
-  `rootEntitySchemaSlug`, which references an entity schema from the same plugin.
+- A provider requires `details` and may support `search`, `search-options`, `related`, `assets`,
+  `resolve` and `translate`, all in its one script. The script's slug is the provider slug, and its
+  build-derived `providerOperations` lists the operations it supports.
+- The kernel calls the script with `{ operation, input }`, and the runner applies that operation's
+  standard contract.
+- Dynamic choices in a search schema require that provider's `search-options` operation.
+- Archive `providers` contain only descriptive metadata, including `rootEntitySchemaSlug`, which
+  references an entity schema from the same plugin.
 - User-effective provider and schema resolution includes ready private installations only for their
   owner. APIs without user context resolve system definitions only.
 - Persisted provenance uses the stable plugin ID, not the installation ID.
@@ -345,29 +379,41 @@ Activities and workflows are covered in
   tagged failures for expected plugin errors; host capability calls contribute `SandboxHostError` to
   that type.
 - Workflow body failures become failed replay envelopes.
-- Import `Effect` from `@ryot-app/plugin-backend-sdk/effect` in ordinary backend scripts, and from the
-  restricted `@ryot-app/plugin-backend-sdk/workflow` surface in workflows.
-- The shared `@ryot-app/plugin-kit/effect` shim stays environment-neutral and does not export
-  `Effect`.
+- Import Effect modules from `@ryot-app/plugin-kit/effect`. Workflows take the deterministic
+  `Effect` from `@ryot-app/plugin-backend-sdk/workflow` instead: workflow code cannot import
+  `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-app/plugin-kit/effect`, nor the module
+  as a namespace or wildcard re-export, and cannot read the clock through `DateTime.now`.
+
+## Import paths
+
+Each plugin-facing symbol has exactly one import path:
+
+- `@ryot-app/plugin-kit/*` holds environment-neutral code: Effect, RyotQL builders and recipes,
+  schemas and brands, messages, the manifest helpers and the configuration builders
+  (`@ryot-app/plugin-kit/config`).
+- `@ryot-app/plugin-backend-sdk/*` holds backend-only code, `@ryot-app/plugin-client-sdk/*`
+  client-only code, and `@ryot-app/plugin-ui-sdk/*` components.
+- Plugin sources never import `@ryot-app/contract`, `@ryot-app/ryotql`, `@ryot-app/ryotql-recipes`
+  or `effect`; the repository's lint configuration refuses them in `manifest/`, `backend/`,
+  `client/` and `shared/`.
 
 ## Shared sources
 
 `shared/**` accepts `.ts`, not `.tsx`. Relative imports stay inside `shared/`, and the only bare
-imports allowed are the neutral plugin-kit shims:
+imports allowed are these plugin-kit entry points:
 
 | Module                             | Exports                                                                                                                     |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `@ryot-app/plugin-kit/compression` | `deflateSync`, `inflateSync`                                                                                                |
-| `@ryot-app/plugin-kit/effect`      | `DateTime`, `Option`, `Result`, `Schema`, `SchemaGetter` (not `Effect`)                                                     |
+| `@ryot-app/plugin-kit/effect`      | `Effect`, `Schema`, `Option`, `Result`, `DateTime`, `Array` and the other Effect modules                                    |
 | `@ryot-app/plugin-kit/ryotql`      | Query builders and recipe helpers, not application recipes; see [Recipe helpers](/plugins/reference/queries#recipe-helpers) |
 | `@ryot-app/plugin-kit/languages`   | Language catalog helpers; see [Languages](/plugins/reference/messages#languages)                                            |
 | `@ryot-app/plugin-kit/messages`    | `Message`, `LocalMessage`, `DisplayText`, `isMessage`, `isCalendarDate` and builder types                                   |
-| `@ryot-app/plugin-kit/schema`      | Shared schemas and brands, `roundHalfUp`, `jsonValueEquals`, review and reporting helpers                                   |
+| `@ryot-app/plugin-kit/schema`      | Shared schemas and brands, `JsonValue`, `strictStruct`, `roundHalfUp`, review and reporting helpers                         |
 
 - The plugin client and backend compilers enforce the same rule, and reject client-only or
   backend-only SDK imports.
 - Backend compilation reuses runtime modules to avoid duplicate bundles.
-- Compiled client code can use the reporting exports from `@ryot-app/plugin-client-sdk/plugin`.
 
 :::caution[Unreachable files are not checked]
 Only sources reachable from a declared client or sandbox entry are checked. A plugin with no client

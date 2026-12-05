@@ -1,4 +1,4 @@
-import { DateTime, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { type ExerciseKind, exerciseKindSchema } from "../shared/exercise-kinds";
 import {

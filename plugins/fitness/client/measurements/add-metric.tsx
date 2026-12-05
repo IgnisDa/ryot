@@ -1,5 +1,5 @@
-import { Result, Schema } from "@ryot-app/plugin-client-sdk/effect";
 import { createRyotMutation, useRyotMutation } from "@ryot-app/plugin-client-sdk/react";
+import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 import {
 	ActionForm,
 	Button,

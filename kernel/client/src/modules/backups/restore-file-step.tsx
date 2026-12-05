@@ -5,9 +5,8 @@ import {
 	pickBrowserUploadFile,
 	SchemaFileField,
 	type SchemaFileUpload,
+	schemaFormIcons,
 } from "@ryot-app/plugin-ui-sdk/schema-form";
-
-import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
 
 export function BackupRestoreFileStep(props: {
 	readonly onContinue: () => void;

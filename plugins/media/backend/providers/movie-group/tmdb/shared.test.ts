@@ -1,10 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { details, manifest, translate } from "./shared";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -12,7 +17,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: TmdbHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getPluginConfig: ({ required: keys = [] }) =>
 			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
@@ -38,7 +43,12 @@ describe("movie-group.tmdb sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result).toMatchObject({
 						name: "Example",
@@ -88,7 +98,7 @@ describe("movie-group.tmdb sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				translate,
+				providerTestOperation("translate", provider.operations.translate),
 				{
 					name: "Group",
 					properties: {},

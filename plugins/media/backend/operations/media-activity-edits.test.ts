@@ -5,9 +5,9 @@ import type {
 	RyotQLDocument,
 } from "@ryot-app/contract/modules/ryotql/language";
 import type { ChangeSet } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { OperationRejectedError, StaleBaselineError } from "@ryot-app/plugin-backend-sdk/operation";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { assert } from "@ryot-app/testing/assert";
@@ -24,7 +24,9 @@ import { catalogMessage } from "../../shared/messages.generated";
 import { execution } from "../../tests/backend/automations/automation-test-utils";
 import { ryotqlDocumentNodes } from "../../tests/ryotql-test-utils";
 import deleteDefinition from "./media-activity-delete.sandbox";
-import updateDefinition, { manifest as updateManifest } from "./media-activity-update.sandbox";
+import updateDefinition from "./media-activity-update.sandbox";
+
+const updateManifest = updateDefinition.manifest;
 
 type StoredEvent = {
 	readonly id: string;

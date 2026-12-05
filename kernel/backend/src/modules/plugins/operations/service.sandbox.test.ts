@@ -29,8 +29,7 @@ import { ScriptChanges } from "#modules/scripts/executions/script-changes";
 import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { sandboxWorkflowReference } from "#schema/tables/core";
-import { sandboxJournalEntry } from "#schema/tables/sandbox-journal";
-import { workflowExecution } from "#schema/tables/workflow-executions";
+import { workflowExecution, workflowStep } from "#schema/tables/workflow-executions";
 
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import { PluginRepository } from "../packages/repository";
@@ -41,19 +40,13 @@ const OPERATION_SLUG = "operation.rejecting";
 const packageId = PluginPackageId.make("test/fixture");
 
 const operationSource = `
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
 import { EntitlementRequiredError } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation, OperationRejectedError } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "operation",
+export default defineOperation({
   name: "Rejecting operation",
   slug: "${OPERATION_SLUG}",
-});
-
-export default defineOperation({
-  manifest,
   input: Schema.Struct({ mode: Schema.Literals(["read", "reject", "entitlement", "crash"]) }),
   output: Schema.String,
   run: (input) =>
@@ -201,7 +194,7 @@ layer(
 				expect(yield* invoke("read")).toEqual({ result: "read", committed: { events: [] } });
 				const session = yield* DatabaseSession;
 				const rows = yield* Effect.forEach(
-					[workflowExecution, sandboxJournalEntry, sandboxWorkflowReference],
+					[workflowExecution, workflowStep, sandboxWorkflowReference],
 					(table) => session.run((db) => db.select({ rows: count() }).from(table)),
 				).pipe(Effect.orDie);
 				expect(rows).toEqual([[{ rows: 0 }], [{ rows: 0 }], [{ rows: 0 }]]);

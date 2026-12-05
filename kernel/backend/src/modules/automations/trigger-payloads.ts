@@ -1,7 +1,8 @@
 import type { AutomationTriggerId } from "@ryot-app/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
-import { AutomationRunRepository } from "./run-repository";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
+
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 export class AutomationTriggerPayloads extends Context.Service<AutomationTriggerPayloads>()(
@@ -9,7 +10,7 @@ export class AutomationTriggerPayloads extends Context.Service<AutomationTrigger
 	{
 		make: Effect.gen(function* () {
 			const triggers = yield* AutomationTriggerRepository;
-			const runs = yield* AutomationRunRepository;
+			const runs = yield* ScriptRunRepository;
 			const erase = Effect.fn("AutomationTriggerPayloads.erase")(function* (
 				triggerId: AutomationTriggerId,
 				now: Date,
@@ -22,6 +23,6 @@ export class AutomationTriggerPayloads extends Context.Service<AutomationTrigger
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(Layer.merge(AutomationRunRepository.layer, AutomationTriggerRepository.layer)),
+		Layer.provide(Layer.merge(ScriptRunRepository.layer, AutomationTriggerRepository.layer)),
 	);
 }

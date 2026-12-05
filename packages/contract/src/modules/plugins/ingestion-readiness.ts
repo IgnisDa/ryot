@@ -131,7 +131,11 @@ export const evaluateIngestionReadiness = (input: {
 			) {
 				continue;
 			}
-			const branch = visit(dependency.kind, dependency.slug, nextPath);
+			const branch = visit(
+				dependency.kind === "workflow" ? "workflow" : "script",
+				dependency.slug,
+				nextPath,
+			);
 			if (!selection || selections[selection.id] !== undefined) {
 				for (const fact of branch) {
 					facts.add(fact);

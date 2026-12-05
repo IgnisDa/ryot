@@ -61,6 +61,7 @@ import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { type EgressPolicy, withEgressPolicy } from "#platform/egress/http-client";
 import { makeWorkflowActivityEngine } from "#testing/effect";
 
+import { AgentCapabilityCalls } from "./agent-capabilities";
 import { SandboxDurableHostDispatcherLive } from "./durable-dispatcher-live";
 import { SandboxHttpProgress } from "./http-progress";
 
@@ -178,6 +179,7 @@ const dispatcherLayer = (options: {
 				Layer.succeed(WorkflowInstance, options.instance),
 				Layer.succeed(ScriptHostImplementations, options.implementations ?? implementations),
 				Layer.mock(SandboxRepository)({ getScript: () => Effect.succeed(options.script) }),
+				Layer.mock(AgentCapabilityCalls)({}),
 				Layer.mock(PluginHttpRateLimitAuthority)({
 					resolve: options.resolve ?? (() => Effect.die("unused")),
 				}),

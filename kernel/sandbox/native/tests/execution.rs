@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 const CORE_FIXTURE: &str = r#"
 import { Effect, Schema } from "effect";
-import { Effect as SdkEffect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect as SdkEffect } from "@ryot-app/plugin-kit/effect";
 import { column, eq } from "@ryot-app/plugin-kit/ryotql";
 
 export default (input) =>
@@ -691,7 +691,15 @@ fn plugin_archive_modules_evaluate_on_their_covering_tier() {
         assert_eq!(done.value(), Value::Null, "{name} on {tier:?}");
         evaluated += 1;
     }
-    assert_eq!(evaluated, definitions.len());
+    let modules: usize = definitions
+        .iter()
+        .map(|definition| {
+            definition["providerOperations"]
+                .as_array()
+                .map_or(1, Vec::len)
+        })
+        .sum();
+    assert_eq!(evaluated, modules);
 }
 
 #[test]

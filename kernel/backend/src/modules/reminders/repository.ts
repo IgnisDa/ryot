@@ -2,7 +2,9 @@ import { DbError } from "@ryot-app/contract/errors";
 import type { EntityId, UserId } from "@ryot-app/contract/schema/brands";
 import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
+import { chunksOf } from "effect/Array";
 
+import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import { reminder } from "#schema/tables/reminders";
 
@@ -43,11 +45,15 @@ export class RemindersRepository extends Context.Service<RemindersRepository>()(
 				);
 				return row ?? null;
 			});
-			const insert = Effect.fn("RemindersRepository.insert")(function* (
-				values: typeof reminder.$inferInsert,
+			const insertMany = Effect.fn("RemindersRepository.insertMany")(function* (
+				rows: ReadonlyArray<typeof reminder.$inferInsert>,
 			) {
 				yield* requireTransaction;
-				yield* session.run((db) => db.insert(reminder).values(values));
+				yield* Effect.forEach(
+					chunksOf(rows, INSERT_BATCH_ROWS),
+					(chunk) => session.run((db) => insertRows(db, reminder, chunk)),
+					{ discard: true },
+				);
 			});
 			const update = Effect.fn("RemindersRepository.update")(function* (
 				id: string,
@@ -148,9 +154,9 @@ export class RemindersRepository extends Context.Service<RemindersRepository>()(
 						.limit(REMINDER_BATCH_SIZE),
 				);
 			return {
-				insert,
 				update,
 				listDue,
+				insertMany,
 				findForUser,
 				lockForUser,
 				authorizeRun,

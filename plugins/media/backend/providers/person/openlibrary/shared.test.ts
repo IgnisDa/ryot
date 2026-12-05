@@ -1,10 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { details, manifest } from "./shared";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type OpenLibraryPersonHost = Pick<ScriptHost, "httpCall">;
 
@@ -12,7 +17,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: OpenLibraryPersonHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, { httpCall });
+	defineSandboxTestHost(provider.manifest, { httpCall });
 
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
@@ -30,7 +35,12 @@ describe("person.openlibrary sandbox script", () => {
 			}),
 		);
 
-		return runSandboxTestScript(details, { externalId: "OL1A" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", details),
+			{ externalId: "OL1A" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Author Name");
 				expect(result.properties).toEqual({
@@ -52,7 +62,14 @@ describe("person.openlibrary sandbox script", () => {
 		const host = makeHost(() => httpSuccess({ bio: "Bio." }));
 
 		return expect(
-			Effect.runPromise(runSandboxTestScript(details, { externalId: "OL1A" }, host, execution)),
+			Effect.runPromise(
+				runSandboxTestScript(
+					providerTestOperation("details", details),
+					{ externalId: "OL1A" },
+					host,
+					execution,
+				),
+			),
 		).rejects.toThrow("OpenLibrary author payload is missing name");
 	});
 });

@@ -1,4 +1,4 @@
-import { Effect, Schema } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { ExerciseRecord } from "../../client/exercise/details-model";
 import type { ExerciseDetails } from "../../shared/exercise-details-recipes";

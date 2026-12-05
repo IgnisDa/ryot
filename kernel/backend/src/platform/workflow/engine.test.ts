@@ -7,10 +7,10 @@ import { randomUuid } from "@ryot-app/testing/random";
 import { layer } from "@voila.dev/effect-bun-test";
 import {
 	Cause,
+	Context,
 	Duration,
 	Effect,
 	Exit,
-	Fiber,
 	Layer,
 	Option,
 	Predicate,
@@ -22,10 +22,9 @@ import { layerMemory, type WorkflowEngine, WorkflowInstance } from "effect/workf
 
 import { CurrentJobId } from "#platform/jobs/worker";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
+import { runningPostgresWorkflowEngine } from "#testing/workflow-engine";
 
 import { WorkflowAccountRejected, WorkflowAccounts, WorkflowAdmissionAccount } from "./account";
-import { PostgresWorkflowEngine } from "./engine";
-import { WorkflowExecutionNotifications } from "./execution-notifications";
 import {
 	forgetWorkflowSteps,
 	implementWorkflow,
@@ -71,6 +70,21 @@ const LongSleeper = Workflow.make("EngineConformanceLongSleeper", {
 	suspendedRetrySchedule: retry,
 	payload: { id: Schema.String },
 	idempotencyKey: ({ id }) => id,
+});
+
+const Hibernating = Workflow.make("EngineConformanceHibernating", {
+	success: Schema.String,
+	suspendedRetrySchedule: retry,
+	payload: { id: Schema.String },
+	idempotencyKey: ({ id }) => id,
+});
+
+const Flaky = Workflow.make("EngineConformanceFlaky", {
+	success: Schema.String,
+	suspendedRetrySchedule: retry,
+	idempotencyKey: ({ id }) => id,
+	payload: { id: Schema.String, recovers: Schema.Boolean },
+	annotations: Context.make(Workflow.SuspendOnFailure, true),
 });
 
 const Ordered = Workflow.make("EngineConformanceOrdered", {
@@ -194,6 +208,13 @@ const workflowsLive = Layer.mergeAll(
 			inMemoryThreshold: Duration.zero,
 		}).pipe(Effect.as("woke later")),
 	),
+	implementWorkflow(Hibernating, () =>
+		DurableClock.sleep({
+			name: "hibernate",
+			duration: "1 hour",
+			inMemoryThreshold: Duration.zero,
+		}).pipe(Effect.as("woke")),
+	),
 	implementWorkflow(Sleeper, () =>
 		DurableClock.sleep({
 			name: "nap",
@@ -245,6 +266,18 @@ const countRun = (id: string, name: string) =>
 		}),
 	});
 
+const flakyRuns = new Set<string>();
+
+const flakyLive = implementWorkflow(Flaky, ({ id, recovers }) =>
+	Effect.suspend(() => {
+		if (recovers && flakyRuns.has(id)) {
+			return Effect.succeed("recovered");
+		}
+		flakyRuns.add(id);
+		return Effect.die("first run fails");
+	}),
+);
+
 const scopedLive = Layer.mergeAll(
 	implementWorkflow(Scoped, ({ id }) =>
 		Effect.gen(function* () {
@@ -290,12 +323,8 @@ const postgresEngine = () =>
 		twinLive,
 		scopedLive,
 		checkpointedLive,
-	).pipe(
-		Layer.provideMerge(
-			PostgresWorkflowEngine.pipe(Layer.provide(WorkflowExecutionNotifications.layer)),
-		),
-		Layer.fresh,
-	);
+		flakyLive,
+	).pipe(Layer.provideMerge(runningPostgresWorkflowEngine), Layer.fresh);
 
 const engines = [
 	{ name: "memory", make: () => workflowsLive.pipe(Layer.provideMerge(layerMemory), Layer.fresh) },
@@ -438,11 +467,12 @@ layer(Layer.mergeAll(BunServices.layer, isolatedDatabase), { excludeTestServices
 				const executionId = yield* Joining.executionId({ id });
 				yield* Joining.execute({ id }, { discard: true });
 				yield* untilResult(Joining.poll(executionId), "Suspended");
-				const outside = yield* Counted.execute({ id: countedId }).pipe(
+				yield* Counted.execute({ id: countedId }, { discard: true }).pipe(
 					Effect.provideService(WorkflowInstance, WorkflowInstance.initial(Joining, executionId)),
-					Effect.forkChild,
 				);
-				expect(yield* Fiber.join(outside)).toBe("counted:1");
+				expect(
+					yield* complete(Counted.poll(yield* Counted.executionId({ id: countedId }))),
+				).toEqual(Exit.succeed("counted:1"));
 				yield* signal(Signal, Joining, executionId, "go");
 				expect(yield* complete(Joining.poll(executionId))).toEqual(
 					Exit.succeed("joined:counted:1"),
@@ -538,6 +568,36 @@ layer(Layer.mergeAll(BunServices.layer, isolatedDatabase), { excludeTestServices
 		);
 
 		test.effect(
+			"postgres: an activation that crashed the backend three times fails its execution and wakes its parent",
+			() =>
+				Effect.gen(function* () {
+					const id = yield* randomUuid;
+					const parentId = yield* Parent.executionId({ id });
+					const childId = yield* Child.executionId({ id: `${id}-child` });
+					yield* Effect.scoped(
+						Effect.gen(function* () {
+							yield* Parent.execute({ id }, { discard: true });
+							yield* untilResult(Child.poll(childId), "Suspended");
+						}).pipe(withEngine(postgresEngine())),
+					);
+					const sql = yield* PgClient.PgClient;
+					const activation = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({
+						executionId: childId,
+						workflowName: Child._tag,
+					}).pipe(Effect.orDie);
+					yield* sql`insert into job (id, kind, payload, status, attempts, max_attempts, crashes, priority, backoff_ms, max_backoff_ms)
+						values (${`crashed-${id}`}, 'workflow-activation', ${activation}::json, 'running', 1, 100, 2, 0, 1000, 1000)`.pipe(
+						Effect.orDie,
+					);
+					yield* Effect.gen(function* () {
+						const child = yield* complete(Child.poll(childId));
+						expect(Exit.isFailure(child) && Cause.hasDies(child.cause)).toBe(true);
+						expect(Exit.isFailure(yield* complete(Parent.poll(parentId)))).toBe(true);
+					}).pipe(withEngine(postgresEngine()));
+				}),
+		);
+
+		test.effect(
 			"postgres: a new process takes over an orphaned execution and fires its clock",
 			() =>
 				Effect.gen(function* () {
@@ -553,6 +613,41 @@ layer(Layer.mergeAll(BunServices.layer, isolatedDatabase), { excludeTestServices
 						yield* complete(LongSleeper.poll(executionId)).pipe(withEngine(postgresEngine())),
 					).toEqual(Exit.succeed("woke later"));
 				}),
+		);
+
+		test.effect("postgres: a wake reaches an execution waiting on a later clock at once", () =>
+			Effect.gen(function* () {
+				const id = yield* randomUuid;
+				const executionId = yield* Hibernating.executionId({ id });
+				yield* Hibernating.execute({ id }, { discard: true });
+				yield* untilResult(Hibernating.poll(executionId), "Suspended");
+				yield* Hibernating.interrupt(executionId);
+				const exit = yield* complete(Hibernating.poll(executionId));
+				expect(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)).toBe(true);
+			}).pipe(withEngine(postgresEngine())),
+		);
+
+		test.effect("postgres: runs a run suspended after a failure again only when resumed", () =>
+			Effect.gen(function* () {
+				const id = yield* randomUuid;
+				const executionId = yield* Flaky.executionId({ id, recovers: true });
+				yield* Flaky.execute({ id, recovers: true }, { discard: true });
+				const suspended = yield* untilResult(Flaky.poll(executionId), "Suspended");
+				expect(suspended._tag === "Suspended" && suspended.failed).toBe(true);
+				yield* Flaky.resume(executionId);
+				expect(yield* complete(Flaky.poll(executionId))).toEqual(Exit.succeed("recovered"));
+			}).pipe(withEngine(postgresEngine())),
+		);
+
+		test.effect("postgres: an interrupt settles a run suspended after a failure", () =>
+			Effect.gen(function* () {
+				const id = yield* randomUuid;
+				const executionId = yield* Flaky.executionId({ id, recovers: false });
+				yield* Flaky.execute({ id, recovers: false }, { discard: true });
+				yield* untilResult(Flaky.poll(executionId), "Suspended");
+				yield* Flaky.interrupt(executionId);
+				expect(Exit.isFailure(yield* complete(Flaky.poll(executionId)))).toBe(true);
+			}).pipe(withEngine(postgresEngine())),
 		);
 
 		test.effect("postgres: records the admitting account for an execution and its children", () =>

@@ -7,7 +7,7 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import type { RegisteredImportSource } from "#modules/plugins/catalog/import-sources";
+import type { UploadSource } from "#modules/plugins/catalog/sources";
 
 import {
 	buildImportInputSummary,
@@ -41,11 +41,10 @@ const uploadProperty = (allowedFileExtensions: ReadonlyArray<string>, required =
 	...(required ? { validation: { minLength: 1 as const, required: true as const } } : {}),
 });
 
-const registeredSource = (
-	overrides: Partial<RegisteredImportSource> = {},
-): RegisteredImportSource => ({
+const registeredSource = (overrides: Partial<UploadSource> = {}): UploadSource => ({
 	slug: "nu",
 	configSchema,
+	capability: "upload",
 	pluginScope: "system",
 	workflowSlug: "nu-import",
 	requiredPluginConfigKeys: [],

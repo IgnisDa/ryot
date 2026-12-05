@@ -1,20 +1,20 @@
 import { describe, expect, it } from "bun:test";
 
 import { PluginId } from "@ryot-app/contract/schema/brands";
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import type { PluginExecutionRequest } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import type { PluginExecutionRequest } from "@ryot-app/plugin-kit/ryotql";
 import {
 	column,
 	document,
 	entityReadRecipe,
 	eventReadRecipe,
-	executeRyotqlRecipe,
 	field,
 	rows,
 	table,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+} from "@ryot-app/plugin-kit/ryotql";
 
 const rowsResponse = {
 	data: {
@@ -87,21 +87,17 @@ describe("RyotQL sandbox SDK", () => {
 	});
 
 	it("keeps executeRyotql as a generic host transport", () => {
-		const manifest = defineManifest({
-			kind: "script",
-			name: "RyotQL reader",
+		const definition = defineOperation({
 			slug: "ryotql-reader",
-		});
-		const definition = defineScript({
-			manifest,
+			name: "RyotQL reader",
 			output: Schema.Finite,
 			input: Schema.Struct({}),
 			run: (_input, host) =>
 				executeRyotqlRecipe(host.executeRyotql, entityReadRecipe, { entityIds: ["entity-1"] }).pipe(
-					Effect.map((response) => response.items.length),
+					Effect.map((response) => ({ output: response.items.length })),
 				),
 		});
-		const host = defineSandboxTestHost(manifest, {
+		const host = defineSandboxTestHost(definition.manifest, {
 			executeRyotql: () => Effect.succeed(rowsResponse),
 		});
 
@@ -109,6 +105,6 @@ describe("RyotQL sandbox SDK", () => {
 			Effect.runPromise(
 				runSandboxTestScript(definition, {}, host, { metadata: {}, sandboxScriptId: "script-1" }),
 			),
-		).resolves.toBe(1);
+		).resolves.toEqual({ output: 1 });
 	});
 });

@@ -211,4 +211,6 @@ Use a new key for each new document, and reuse a key only to retry the same docu
   still go ahead.
 - A record that refers to a key not in the document fails with "Unknown reference".
 - Records that refer to each other in a loop cannot be created and fail.
+- A single record can be up to about 3 MiB. A larger record fails, and the rest of the document
+  still imports.
 - Each failed record is listed with its reason in the import report.

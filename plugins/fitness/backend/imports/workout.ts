@@ -1,5 +1,5 @@
 import type { GenericImportWriteItem } from "@ryot-app/plugin-backend-sdk/imports";
-import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { buildWorkoutSetEventProperties } from "../../shared/workout-set";
 import { workoutOperationId, workoutRecordId } from "./identity";

@@ -1,6 +1,6 @@
 import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { captureIntegrationRecords } from "../artifacts";
 import { IntegrationArtifactOutput } from "../schemas";
@@ -8,16 +8,12 @@ import { SinkInput } from "../shared";
 import { findJellyfinShow } from "./jellyfin-episode";
 import { parseMediaServer } from "./shared";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "Jellyfin sink",
-	slug: "integration.jellyfin-sink",
-});
+const definitionSlug = "integration.jellyfin-sink";
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: SinkInput,
+	slug: definitionSlug,
+	name: "Jellyfin sink",
 	output: IntegrationArtifactOutput,
 	run: (input, host, execution) =>
 		Effect.gen(function* () {
@@ -34,7 +30,7 @@ export default defineActivity({
 				(payload, provider) => findJellyfinShow(payload, provider, host),
 			);
 		}).pipe(
-			Effect.flatMap((result) => captureIntegrationRecords(manifest.slug, result)),
+			Effect.flatMap((result) => captureIntegrationRecords(definitionSlug, result)),
 			Effect.map((output) => ({ output })),
 		),
 });

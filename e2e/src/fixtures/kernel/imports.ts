@@ -30,7 +30,7 @@ import type { Client } from "./auth";
 import { checkpointWaitSource } from "./checkpoint-wait";
 import { pollUntil } from "./polling";
 import { executeRyotQLRecipe } from "./ryotql";
-import { providerSandboxSource } from "./sandbox-provider";
+import { providerSandboxScript, providerSandboxSource } from "./sandbox-provider";
 import { installTestPluginBundle } from "./test-plugin";
 
 export const FIXTURE_IMPORT_SOURCE = "e2e_archive_import_v2";
@@ -52,22 +52,18 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, Schema, defineExecutableAlternatives, defineManifest, defineScriptReference, defineWorkflow, defineWorkflowReference, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, defineExecutableAlternatives, defineOperationReference, defineWorkflow, defineWorkflowReference, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({
-  kind: "workflow",
-  name: "E2E archive import",
-  slug: "workflow.e2e-archive-import",
-});
-
-const validateArchive = defineExecutableAlternatives({ id: "archive-validator", stage: "settings", references: { archive: defineScriptReference({
+const validateArchive = defineExecutableAlternatives({ id: "archive-validator", stage: "settings", references: { archive: defineOperationReference({
   input: Schema.Struct({}),
   output: Schema.Number,
-  scriptSlug: "import.e2e-validate-archive",
-}), configured: defineScriptReference({ input: Schema.Struct({}), output: Schema.Number, scriptSlug: "import.e2e-configured" }) } });
+  operationSlug: "import.e2e-validate-archive",
+}), configured: defineOperationReference({ input: Schema.Struct({}), output: Schema.Number, operationSlug: "import.e2e-configured" }) } });
 
 export default defineWorkflow({
-  manifest,
+  name: "E2E archive import",
+  slug: "workflow.e2e-archive-import",
   input: genericImportWorkflowInputSchema,
   output: genericImportWorkflowResultSchema,
   run: (input, replay) =>
@@ -87,19 +83,13 @@ export default defineWorkflow({
 `;
 
 const FIXTURE_IMPORT_VALIDATE_SOURCE = `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { readNamedArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "script",
-	activity: true,
+export default defineOperation({
   name: "E2E validate archive",
   slug: "import.e2e-validate-archive",
-});
-
-export default defineActivity({
-  manifest,
   input: Schema.Struct({}),
   output: Schema.Number,
   run: () => readNamedArtifact("archiveUploadToken").pipe(Effect.map((archive) => ({ output: archive.byteLength }))),
@@ -126,16 +116,14 @@ export const installTestImportPlugin = Effect.suspend(() => {
 			[entry]: FIXTURE_IMPORT_WORKFLOW_SOURCE,
 			[validateEntry]: FIXTURE_IMPORT_VALIDATE_SOURCE,
 			"backend/scripts/configured.sandbox.ts": `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
-export const manifest = defineManifest({ kind: "script", activity: true, slug: "import.e2e-configured", name: "Configured import" });
-export default defineActivity({ manifest, input: Schema.Struct({}), output: Schema.Number, run: (_input, host) => host.getPluginConfig({ required: ["fixtureToken"] }).pipe(Effect.as({ output: 1 })) });
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+export default defineOperation({ slug: "import.e2e-configured", name: "Configured import", input: Schema.Struct({}), output: Schema.Number, run: (_input, host) => host.getPluginConfig({ required: ["fixtureToken"] }).pipe(Effect.as({ output: 1 })) });
 `,
 		},
 		scripts: [
 			{
-				kind: "script",
-				activity: true,
+				kind: "operation",
 				name: "Configured import",
 				requiredPluginConfigKeys: [],
 				slug: "import.e2e-configured",
@@ -151,8 +139,7 @@ export default defineActivity({ manifest, input: Schema.Struct({}), output: Sche
 				slug: "workflow.e2e-archive-import",
 			},
 			{
-				kind: "script",
-				activity: true,
+				kind: "operation",
 				entry: validateEntry,
 				name: "E2E validate archive",
 				requiredPluginConfigKeys: [],
@@ -200,23 +187,19 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "workflow",
-  name: "E2E harvest handle import",
-  slug: "workflow.e2e-harvest-handle-import",
-});
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 const writeChunk = {
-  referenceKind: "script" as const,
+  referenceKind: "operation" as const,
   input: Schema.Struct({}),
    output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }),
-  scriptSlug: "import.e2e-write-harvest-chunk",
+  operationSlug: "import.e2e-write-harvest-chunk",
 };
 
 export default defineWorkflow({
-  manifest,
+  name: "E2E harvest handle import",
+  slug: "workflow.e2e-harvest-handle-import",
   input: genericImportWorkflowInputSchema,
   output: genericImportWorkflowResultSchema,
   run: (input, replay) =>
@@ -251,19 +234,13 @@ const fixtureHandleImportChunkSource = (failureCount: number) => {
 		sourceLabel: `Harvest fixture ${index + 1}`,
 	}));
 	return `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "script",
-	activity: true,
+export default defineOperation({
   name: "E2E write harvest chunk",
   slug: "import.e2e-write-harvest-chunk",
-});
-
-export default defineActivity({
-  manifest,
   input: Schema.Struct({}),
    output: sandboxScratchManifestSchema,
   run: () =>
@@ -310,8 +287,7 @@ export const installTestHarvestHandleImportPlugin = (
 					slug: "workflow.e2e-harvest-handle-import",
 				},
 				{
-					kind: "script",
-					activity: true,
+					kind: "operation",
 					capabilities: ["scratch"],
 					requiredPluginConfigKeys: [],
 					name: "E2E write harvest chunk",
@@ -333,23 +309,19 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "workflow",
-  name: "E2E partial-result cancellation import",
-  slug: ${JSON.stringify(workflowScriptSlug)},
-});
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 const writeChunk = {
-  referenceKind: "script" as const,
+  referenceKind: "operation" as const,
   input: Schema.Struct({}),
    output: Schema.Struct({ chunkHandles: Schema.Array(Schema.String) }),
-  scriptSlug: ${JSON.stringify(chunkScriptSlug)},
+  operationSlug: ${JSON.stringify(chunkScriptSlug)},
 };
 
 export default defineWorkflow({
-  manifest,
+  name: "E2E partial-result cancellation import",
+  slug: ${JSON.stringify(workflowScriptSlug)},
   input: genericImportWorkflowInputSchema,
   output: genericImportWorkflowResultSchema,
   run: (input, replay) =>
@@ -376,19 +348,13 @@ const partialResultCancellationChunkSource = (
 	chunkScriptSlug: string,
 	items: GenericImportWriteItem[],
 ) => `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "script",
-	activity: true,
+export default defineOperation({
   name: "E2E partial-result cancellation chunk",
   slug: ${JSON.stringify(chunkScriptSlug)},
-});
-
-export default defineActivity({
-  manifest,
   input: Schema.Struct({}),
    output: sandboxScratchManifestSchema,
   run: () =>
@@ -420,12 +386,9 @@ export const installTestPartialResultCancellationImportPlugin = Effect.flatMap(
 		const workflowSlug = `partial-result-cancellation-${suffix}`;
 		const workflowScriptSlug = `workflow.e2e-partial-result-cancellation-${suffix}`;
 		const chunkScriptSlug = `import.e2e-partial-result-cancellation-chunk-${suffix}`;
-		const detailsScriptSlug = `${providerSlug}.details`;
-		const resolveScriptSlug = `${providerSlug}.resolve`;
 		const workflowEntry = `backend/scripts/${workflowSlug}.sandbox.ts`;
 		const chunkEntry = `backend/scripts/${chunkScriptSlug}.sandbox.ts`;
-		const detailsEntry = `backend/providers/${providerSlug}/details.sandbox.ts`;
-		const resolveEntry = `backend/providers/${providerSlug}/resolve.sandbox.ts`;
+		const providerEntry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
 		const namePrefix = `E2E partial cancellation ${suffix}`;
 		const committedNames = Array.from(
 			{ length: PARTIAL_RESULT_COMMITTED_ITEM_COUNT },
@@ -470,18 +433,13 @@ export const installTestPartialResultCancellationImportPlugin = Effect.flatMap(
 			},
 			directItem(laterName, PARTIAL_RESULT_COMMITTED_ITEM_COUNT + 1),
 		];
-		const detailsSource = providerSandboxSource({
-			delayMs: 120_000,
-			operation: "details",
-			slug: detailsScriptSlug,
-			result: { properties: {}, name: blockedName },
-			name: "E2E partial-result cancellation provider details",
-		});
-		const resolveSource = providerSandboxSource({
-			operation: "resolve",
-			slug: resolveScriptSlug,
-			result: { externalId: `blocked-${suffix}` },
-			name: "E2E partial-result cancellation provider resolve",
+		const providerSource = providerSandboxSource({
+			slug: providerSlug,
+			entitySchema: entitySchemaSlug,
+			operations: [
+				{ delayMs: 120_000, operation: "details", result: { properties: {}, name: blockedName } },
+				{ operation: "resolve", result: { externalId: `blocked-${suffix}` } },
+			],
 		});
 
 		return installTestPluginBundle({
@@ -505,8 +463,7 @@ export const installTestPartialResultCancellationImportPlugin = Effect.flatMap(
 				},
 			],
 			files: {
-				[detailsEntry]: detailsSource,
-				[resolveEntry]: resolveSource,
+				[providerEntry]: providerSource,
 				[chunkEntry]: partialResultCancellationChunkSource(chunkScriptSlug, items),
 				[workflowEntry]: partialResultCancellationWorkflowSource(
 					workflowScriptSlug,
@@ -532,34 +489,14 @@ export const installTestPartialResultCancellationImportPlugin = Effect.flatMap(
 					name: "E2E partial-result cancellation import",
 				},
 				{
-					kind: "script",
-					activity: true,
+					kind: "operation",
 					entry: chunkEntry,
 					slug: chunkScriptSlug,
 					capabilities: ["scratch"],
 					requiredPluginConfigKeys: [],
 					name: "E2E partial-result cancellation chunk",
 				},
-				{
-					providerSlug,
-					kind: "provider",
-					capabilities: [],
-					entry: detailsEntry,
-					slug: detailsScriptSlug,
-					providerOperation: "details",
-					requiredPluginConfigKeys: [],
-					name: "E2E partial-result cancellation provider details",
-				},
-				{
-					providerSlug,
-					kind: "provider",
-					capabilities: [],
-					entry: resolveEntry,
-					slug: resolveScriptSlug,
-					providerOperation: "resolve",
-					requiredPluginConfigKeys: [],
-					name: "E2E partial-result cancellation provider resolve",
-				},
+				{ ...providerSandboxScript(providerSource), entry: providerEntry },
 			],
 		}).pipe(
 			Effect.map((plugin) => ({
@@ -580,17 +517,13 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, Schema, defineManifest, defineScriptReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, defineOperationReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({
-  kind: "workflow",
+const wait = defineOperationReference({ input: Schema.Int, output: Schema.Null, operationSlug: ${JSON.stringify(`${scriptSlug}-wait`)} });
+export default defineWorkflow({
   name: "E2E import pinning",
   slug: ${JSON.stringify(scriptSlug)},
-});
-
-const wait = defineScriptReference({ input: Schema.Int, output: Schema.Null, scriptSlug: ${JSON.stringify(`${scriptSlug}-wait`)} });
-export default defineWorkflow({
-  manifest,
   input: genericImportWorkflowInputSchema,
   output: genericImportWorkflowResultSchema,
   checkpoint: Schema.Int,
@@ -635,9 +568,8 @@ export const installTestImportPinningPlugin = Effect.flatMap(randomUuid, (suffix
 		],
 		scripts: [
 			{
-				kind: "script",
-				activity: true,
 				capabilities: [],
+				kind: "operation",
 				name: "Checkpoint wait",
 				slug: `${scriptSlug}-wait`,
 				requiredPluginConfigKeys: [],

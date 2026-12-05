@@ -233,6 +233,69 @@ layer(testLayer)((test) => {
 	);
 
 	test.effect(
+		"decides a sample by when its delivery was accepted, not by when it applies",
+		() =>
+			Effect.gen(function* () {
+				const writes = yield* IntegrationEventWrites;
+				const fixture = yield* streamFixture();
+				yield* fixture.sample(writes, { value: 1, observedAt: at(1) });
+				expect((yield* fixture.sample(writes, { value: 2, observedAt: at(2) })).count).toBe(0);
+				expect((yield* fixture.sample(writes, { value: 3, observedAt: at(11) })).count).toBe(1);
+				const stream = yield* fixture.stream;
+				expect(stream?.pending).toBeNull();
+				expect(stream?.eligibleAt?.toISOString()).toBe(at(21));
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"defers a flush while the integration still applies a delivery accepted before its deadline",
+		() =>
+			Effect.gen(function* () {
+				const writes = yield* IntegrationEventWrites;
+				const fixture = yield* streamFixture();
+				yield* fixture.sample(writes, { value: 1, observedAt: at(1) });
+				yield* fixture.sample(writes, { value: 2, observedAt: at(2) });
+				const [run] = yield* fixture.session.run((db) =>
+					db
+						.insert(tables.importRun)
+						.values({
+							status: "running",
+							source: "data-json",
+							integrationLot: "sink",
+							userId: fixture.key.userId,
+							integrationId: fixture.key.integrationId,
+							createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(at(5))),
+						})
+						.returning({ id: tables.importRun.id }),
+				);
+				assert(run);
+				const due = { ...fixture.key, dueAt: IsoUtcString.make(at(11)) };
+				yield* writes.flush(due);
+				expect(yield* fixture.events).toHaveLength(1);
+				expect(yield* flushJobs).toContainEqual({ payload: due });
+				yield* fixture.session.run((db) =>
+					db
+						.update(tables.importRun)
+						.set({
+							status: "completed",
+							finishedAt: DateTime.toDateUtc(DateTime.makeUnsafe(at(6))),
+						})
+						.where(eq(tables.importRun.id, run.id)),
+				);
+				yield* writes.flush(due);
+				expect(yield* fixture.events).toEqual([
+					{ properties: { value: 1 } },
+					{ properties: { value: 2 } },
+				]);
+				const stream = yield* fixture.stream;
+				expect(stream?.pending).toBeNull();
+				expect(stream?.eligibleAt?.toISOString()).toBe(at(21));
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"clears a pending sample whose flush is refused",
 		() =>
 			Effect.gen(function* () {

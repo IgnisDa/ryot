@@ -1,5 +1,5 @@
 import type { PluginExecutionRequest } from "@ryot-app/contract/modules/ryotql/request";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 
 import { holdsLiteral, readsTableAlias, rowsPagination } from "../../ryotql-test-utils";

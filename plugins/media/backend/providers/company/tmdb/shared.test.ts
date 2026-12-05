@@ -1,13 +1,18 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
-import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { objectContaining } from "@ryot-app/testing/matchers";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
 
-import { details, manifest, related } from "./shared";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -15,7 +20,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: TmdbHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getPluginConfig: ({ required: keys = [] }) =>
 			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
@@ -36,7 +41,12 @@ describe("company.tmdb sandbox script", () => {
 			return httpSuccess({ name: "Studio", origin_country: "US", logo_path: "/logo.png" });
 		});
 
-		return runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", details),
+			{ externalId: "1" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result).toMatchObject({
 					properties: {
@@ -98,7 +108,12 @@ describe("company.tmdb sandbox script", () => {
 				: httpSuccess({ total_pages: 1, results: [{ id: 3, name: "Show" }] });
 		});
 
-		return runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", details),
+			{ externalId: "1" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(requests).toEqual([
 					{ page: "1", company: "1", path: "/3/discover/movie" },
@@ -156,7 +171,7 @@ describe("company.tmdb related script", () => {
 		});
 
 		return runSandboxTestScript(
-			related,
+			providerTestOperation("related", provider.operations.related),
 			input("company-to-show", { page: 2, totalPages: 100 }),
 			host,
 			execution,
@@ -191,7 +206,7 @@ describe("company.tmdb related script", () => {
 		});
 
 		return runSandboxTestScript(
-			related,
+			providerTestOperation("related", provider.operations.related),
 			input("company-to-movie", { page: 490, totalPages: 900 }),
 			host,
 			execution,
@@ -212,7 +227,12 @@ describe("company.tmdb related script", () => {
 	it("rejects an unknown relationship or a malformed continuation", () => {
 		const host = makeHost(() => httpSuccess({ results: [] }));
 		const failure = (slug: string, continuation: JsonValue) =>
-			runSandboxTestScript(related, input(slug, continuation), host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("related", provider.operations.related),
+				input(slug, continuation),
+				host,
+				execution,
+			).pipe(
 				Effect.flip,
 				Effect.map((error) => error.message),
 			);

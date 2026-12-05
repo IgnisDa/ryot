@@ -164,7 +164,7 @@ const catalogViews = new Map([
 	join definition_provider_operation o on o.plugin_revision_id = p.active_revision_id and o.provider_slug = s.slug
 	join sandbox_script script on script.plugin_revision_id = o.plugin_revision_id and script.slug = o.script_slug
 		and script.provider_id = s.id and script.metadata ->> 'kind' = 'provider'
-		and script.metadata ->> 'providerOperation' = o.operation`,
+		and script.metadata -> 'providerOperations' ? o.operation`,
 	],
 	[
 		"user_integration_provider",

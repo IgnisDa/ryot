@@ -40,8 +40,9 @@ import { AutomationsRepository } from "#modules/automations/repository";
 import {
 	collectEmbeddedEntityIds,
 	type DataReferenceError,
+	isJsonObject,
 	rewriteManagedAssetLocators,
-} from "#modules/backups/data-references";
+} from "#modules/data-records/references";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository, type PortableEntityRecord } from "#modules/entities/repository";
 import { type BackupExcludedEventSchema, EventsRepository } from "#modules/events/repository";
@@ -88,7 +89,6 @@ import {
 	ARCHIVE_SECTION_PATHS,
 	archivePluginDefinitionContract,
 	decodeArchiveJsonObject,
-	isArchiveJsonObject,
 } from "../archive/schemas";
 import type { ArchiveMetadata, StreamedSectionPath } from "../archive/sections";
 import { encodeArchiveJsonLine, encodeNdjson, IncrementalSha256 } from "../archive/streaming";
@@ -1273,7 +1273,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						subscription,
 						getSignalSchema(subscription)?.propertiesSchema,
 					);
-					if (propertiesSchema && isArchiveJsonObject(subscription.metadata)) {
+					if (propertiesSchema && isJsonObject(subscription.metadata)) {
 						additionalPropertyRecords.push({ propertiesSchema, properties: subscription.metadata });
 					}
 				}
@@ -1569,7 +1569,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					notificationSubscriptions.push({
 						...subscription,
 						metadata:
-							propertiesSchema && isArchiveJsonObject(subscription.metadata)
+							propertiesSchema && isJsonObject(subscription.metadata)
 								? yield* transformProperties(
 										subscription.metadata,
 										propertiesSchema,

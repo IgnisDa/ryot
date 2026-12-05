@@ -2,9 +2,11 @@ import { DbError } from "@ryot-app/contract/errors";
 import { EntityId, type UserId } from "@ryot-app/contract/schema/brands";
 import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
+import { chunksOf } from "effect/Array";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { entityVisibleToUserClause } from "#modules/entities/repository-support";
+import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
@@ -53,6 +55,15 @@ export class TranslationsRepository extends Context.Service<TranslationsReposito
 				});
 				return row ?? null;
 			});
+			const insertMany = Effect.fn("TranslationsRepository.insertMany")(function* (
+				rows: ReadonlyArray<typeof schema.entityTranslation.$inferInsert>,
+			) {
+				yield* Effect.forEach(
+					chunksOf(rows, INSERT_BATCH_ROWS),
+					(chunk) => session.run((db) => insertRows(db, schema.entityTranslation, chunk)),
+					{ discard: true },
+				);
+			});
 			const upsertOverlay = Effect.fn("TranslationsRepository.upsertOverlay")(function* (
 				input: TranslationOverlayInput,
 			) {
@@ -95,7 +106,7 @@ export class TranslationsRepository extends Context.Service<TranslationsReposito
 				return preferences === null ? null : preferences.contentLanguage;
 			});
 
-			return { upsertOverlay, findEntityById, findUserLanguage, findEntityForUser };
+			return { insertMany, upsertOverlay, findEntityById, findUserLanguage, findEntityForUser };
 		}),
 	},
 ) {

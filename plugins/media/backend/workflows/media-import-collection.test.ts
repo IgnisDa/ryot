@@ -2,11 +2,11 @@ import { expect } from "bun:test";
 
 import { genericImportKernelInputSchema } from "@ryot-app/plugin-backend-sdk/imports";
 import { makeWorkflowReplayHost } from "@ryot-app/plugin-backend-sdk/testing";
-import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
 import type {
 	WorkflowReplayEnvelope,
 	WorkflowReplayJournalEntry,
 } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";

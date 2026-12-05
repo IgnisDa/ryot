@@ -22,7 +22,6 @@ const BUDGET_MS = 900_000;
 const RUN_OPERATIONAL_GATES = process.env.RUN_OPERATIONAL_GATES === "1";
 const Sample = Schema.Struct({
 	steps: Schema.Int,
-	journalRows: Schema.Int,
 	obsoleteSteps: Schema.Int,
 	checkpointBytes: Schema.Int,
 	applicationRevision: Schema.Int,
@@ -65,7 +64,6 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("Fitness import checkpoint recovery at s
 							)
 							SELECT
 								(SELECT count(*)::int FROM workflow_step s JOIN executions e USING (workflow_name, execution_id)) AS steps,
-								(SELECT count(*)::int FROM sandbox_journal_entry) AS "journalRows",
 								(SELECT coalesce(max(octet_length(checkpoint::text)), 0)::int FROM executions) AS "checkpointBytes",
 								(SELECT coalesce(max((checkpoint ->> 'revision')::int), 0) FROM application) AS "applicationRevision",
 								(SELECT coalesce(max((checkpoint #>> '{checkpoint,completed}')::int), 0) FROM application) AS "applicationCompleted",

@@ -1,6 +1,8 @@
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { JsonValue } from "@ryot-app/contract/schema/json";
+import { strictStruct } from "@ryot-app/contract/schema/utils";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-import { hostResultSchema, jsonValueSchema, strictStruct } from "../wire";
+import { hostResultSchema } from "../wire";
 import { nonEmptyString } from "./primitives";
 
 const positiveInteger = Schema.Number.pipe(
@@ -10,22 +12,22 @@ const positiveInteger = Schema.Number.pipe(
 const cacheKeySchema = nonEmptyString;
 const cacheTtlSecondsSchema = positiveInteger;
 export const getCachedValueArgsSchema = Schema.Tuple([cacheKeySchema]);
-export const getCachedValueDataSchema = Schema.NullOr(jsonValueSchema);
+export const getCachedValueDataSchema = Schema.NullOr(JsonValue);
 export const getCachedValueResultSchema = hostResultSchema(getCachedValueDataSchema);
 export const setCachedValueArgsSchema = Schema.Tuple([
 	cacheKeySchema,
-	jsonValueSchema,
+	JsonValue,
 	cacheTtlSecondsSchema,
 ]);
 export const setCachedValueDataSchema = Schema.Null;
 export const setCachedValueResultSchema = hostResultSchema(setCachedValueDataSchema);
 export const cacheClaimSchema = Schema.Union([
 	strictStruct({ claimed: Schema.Literal(true) }),
-	strictStruct({ claimed: Schema.Literal(false), value: Schema.NullOr(jsonValueSchema) }),
+	strictStruct({ claimed: Schema.Literal(false), value: Schema.NullOr(JsonValue) }),
 ]);
 export const claimPersistentValueArgsSchema = Schema.Tuple([
 	cacheKeySchema,
-	jsonValueSchema,
+	JsonValue,
 	cacheTtlSecondsSchema,
 ]);
 export const configKeysSchema = Schema.Array(nonEmptyString);
@@ -36,7 +38,7 @@ export const getPluginConfigArgsSchema = Schema.Tuple([
 	}),
 ]);
 export const claimPersistentValueResultSchema = hostResultSchema(cacheClaimSchema);
-export const configValuesSchema = Schema.Record(Schema.String, jsonValueSchema);
+export const configValuesSchema = Schema.Record(Schema.String, JsonValue);
 export const getPluginConfigResultSchema = hostResultSchema(configValuesSchema);
 export const userPreferencesSchema = strictStruct({ disableIntegrations: Schema.Boolean });
 export const getUserPreferencesArgsSchema = Schema.Tuple([]);

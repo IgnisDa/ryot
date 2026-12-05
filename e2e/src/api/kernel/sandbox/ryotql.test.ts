@@ -21,6 +21,7 @@ import {
 	installTestPluginBundle,
 	pollSandboxResult,
 	pollUntil,
+	providerSandboxScript,
 	providerSandboxSource,
 	ratedItemEntitySchema,
 	requireRows,
@@ -125,13 +126,22 @@ describe("sandbox RyotQL reads", () => {
 			const suffix = yield* randomUuid;
 			const pluginSlug = `e2e-ryotql-system-${suffix}`;
 			const providerSlug = `e2e-ryotql-system-provider-${suffix}`;
-			const providerScriptSlug = `${providerSlug}.details`;
 			const entitySchemaSlug = `e2e-ryotql-system-entity-${suffix}`;
 			const scriptSlug = `e2e-ryotql-system-script-${suffix}`;
 			const workflowSlug = `workflow.e2e-ryotql-system-${suffix}`;
 			const cronSlug = `e2e-ryotql-system-cron-${suffix}`;
 			const entry = `backend/providers/${providerSlug}/ryotql-system.sandbox.ts`;
-			const providerEntry = `backend/providers/${providerSlug}/details.sandbox.ts`;
+			const providerEntry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
+			const providerSource = providerSandboxSource({
+				slug: providerSlug,
+				entitySchema: entitySchemaSlug,
+				operations: [
+					{
+						operation: "details",
+						result: fakeProviderDetailsResult({ name: "RyotQL system provider" }),
+					},
+				],
+			});
 			const workflowEntry = "backend/workflows/ryotql-system.sandbox.ts";
 			const entity = table("entity", "entity");
 			const query = document({
@@ -167,6 +177,21 @@ describe("sandbox RyotQL reads", () => {
 							name: manifestText("RyotQL system provider"),
 						},
 					],
+					files: {
+						[providerEntry]: providerSource,
+						[workflowEntry]: cronActivityWorkflowSandboxSource({
+							slug: workflowSlug,
+							activitySlug: scriptSlug,
+							name: "RyotQL system probe run",
+						}),
+						[entry]: systemRyotqlProbeSandboxSource({
+							query,
+							slug: scriptSlug,
+							entitySchemaSlug,
+							queryName: "entities",
+							name: "RyotQL system probe",
+						}),
+					},
 					entitySchemas: [
 						{
 							icon: "box",
@@ -185,43 +210,13 @@ describe("sandbox RyotQL reads", () => {
 							},
 						},
 					],
-					files: {
-						[workflowEntry]: cronActivityWorkflowSandboxSource({
-							slug: workflowSlug,
-							activitySlug: scriptSlug,
-							name: "RyotQL system probe run",
-						}),
-						[entry]: systemRyotqlProbeSandboxSource({
-							query,
-							slug: scriptSlug,
-							entitySchemaSlug,
-							queryName: "entities",
-							name: "RyotQL system probe",
-						}),
-						[providerEntry]: providerSandboxSource({
-							operation: "details",
-							slug: providerScriptSlug,
-							name: "RyotQL system provider details",
-							result: fakeProviderDetailsResult({ name: "RyotQL system provider" }),
-						}),
-					},
 					scripts: [
-						{
-							providerSlug,
-							kind: "provider",
-							capabilities: [],
-							entry: providerEntry,
-							slug: providerScriptSlug,
-							providerOperation: "details",
-							requiredPluginConfigKeys: [],
-							name: "RyotQL system provider details",
-						},
+						{ ...providerSandboxScript(providerSource), entry: providerEntry },
 						{
 							entry,
 							providerSlug,
-							activity: true,
-							kind: "script",
 							slug: scriptSlug,
+							kind: "operation",
 							name: "RyotQL system probe",
 							requiredPluginConfigKeys: [],
 							capabilities: ["executeRyotql"],

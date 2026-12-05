@@ -590,31 +590,23 @@ layer(makeLayer({}))((test) => {
 					scripts: [
 						...fixture.scripts,
 						{
-							kind: "provider" as const,
-							...emptySandboxExecutionMetadata,
-							name: "Fixture Provider Details",
-							slug: "fixture.provider.details",
-							providerSlug: "fixture.provider",
-							providerOperation: "details" as const,
-							entry: "backend/providers/fixture/provider/details.sandbox.ts",
-						},
-						{
 							searchOptionsSchema,
 							kind: "provider" as const,
 							...emptySandboxExecutionMetadata,
-							name: "Fixture Provider Search",
-							slug: "fixture.provider.search",
-							providerSlug: "fixture.provider",
-							providerOperation: "search" as const,
-							entry: "backend/providers/fixture/provider/search.sandbox.ts",
+							name: "fixture.provider",
+							slug: "fixture.provider",
+							providerOperations: ["details", "search"] as const,
+							entry: "backend/providers/fixture/provider/provider.sandbox.ts",
 						},
 					],
 				};
 				const source = yield* loadPluginSource(fixturePackageRoot(), manifest);
 				const plugin = yield* ingestion.ingestSystemPlugin(source);
-				const searchScript = plugin.scripts.find(({ slug }) => slug === "fixture.provider.search");
+				const providerScript = plugin.scripts.find(
+					({ slug }) => slug === "fixture.provider.search",
+				);
 
-				expect(searchScript?.metadata).toMatchObject({ searchOptionsSchema });
+				expect(providerScript?.metadata).toMatchObject({ searchOptionsSchema });
 				expect(
 					(yield* fake.persisted)[0]?.scripts.find(({ slug }) => slug === "fixture.provider.search")
 						?.metadata,
@@ -660,7 +652,7 @@ const userBootstrapManifest = () => {
 		scripts: [
 			...manifest.scripts,
 			{
-				kind: "script" as const,
+				kind: "operation" as const,
 				...emptySandboxExecutionMetadata,
 				name: "Fixture User Bootstrap",
 				slug: "fixture.user-bootstrap",

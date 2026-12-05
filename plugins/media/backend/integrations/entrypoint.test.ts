@@ -1,6 +1,5 @@
 import { afterEach, expect } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	genericImportActivityReference,
 	genericImportApplyReference,
@@ -13,11 +12,12 @@ import {
 	makeWorkflowReplayHost,
 	runSandboxTestScript,
 } from "@ryot-app/plugin-backend-sdk/testing";
-import { type JsonValue, jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
 import type {
 	WorkflowReplayEnvelope,
 	WorkflowReplayJournalEntry,
 } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -39,9 +39,12 @@ import root from "../imports/integration.sandbox";
 import { MediaApplicationInput, MediaIntegrationCollectionInput } from "../imports/process";
 import reader from "../imports/read-batch.sandbox";
 import { MediaImportWriteChunkActivityInput } from "../imports/schemas";
-import writer, { manifest as writerManifest } from "../imports/write-chunks.sandbox";
+import writer from "../imports/write-chunks.sandbox";
 import segment from "../workflows/media-integration-segment.sandbox";
-import spotify, { manifest as spotifyManifest } from "./yanks/spotify.sandbox";
+import spotify from "./yanks/spotify.sandbox";
+
+const writerManifest = writer.manifest;
+const spotifyManifest = spotify.manifest;
 
 type DriverError =
 	| Schema.SchemaError
@@ -167,7 +170,7 @@ it.effect(
 					} else {
 						assert(request.kind === "child");
 						const slug = request.args.workflowSlug;
-						if (slug === "media-integration-collection") {
+						if (request.name.startsWith("collection:")) {
 							const input = yield* Schema.decodeUnknownEffect(MediaIntegrationCollectionInput)(
 								request.args.input,
 							);
@@ -224,7 +227,7 @@ it.effect(
 									};
 									receipts.set(
 										operation.batchId,
-										yield* Schema.decodeUnknownEffect(jsonValueSchema)(result),
+										yield* Schema.decodeUnknownEffect(JsonValue)(result),
 									);
 								}
 							} else {
@@ -235,10 +238,7 @@ it.effect(
 							}
 						}
 					}
-					journal.push({
-						request,
-						value: yield* Schema.decodeUnknownEffect(jsonValueSchema)(result),
-					});
+					journal.push({ request, value: yield* Schema.decodeUnknownEffect(JsonValue)(result) });
 				}
 			});
 			const rootJournal: WorkflowReplayJournalEntry[] = [];
@@ -249,7 +249,7 @@ it.effect(
 				sourcePayloadHandle: "settings",
 				command: mediaImportTestCommand("integration-1"),
 				plan: {
-					operation: "workflow.media-integration",
+					operation: "integration",
 					selection: { "integration-adapter": "integration.spotify" },
 				},
 			};

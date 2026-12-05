@@ -14,17 +14,17 @@ describe("selectSandboxHostFunctions", () => {
 	const selection: ReadonlyArray<
 		readonly [
 			name: string,
-			kind: "script" | "workflow",
+			kind: "workflow" | "operation",
 			capabilities: undefined | ReadonlyArray<string>,
 			bound: ReadonlyArray<string>,
 			expected: ReadonlyArray<string>,
 		]
 	> = [
-		["binds nothing without declared capabilities", "script", undefined, ["log", "span"], []],
-		["ignores unknown capability names", "script", ["log", "unknown"], ["log", "span"], ["log"]],
+		["binds nothing without declared capabilities", "operation", undefined, ["log", "span"], []],
+		["ignores unknown capability names", "operation", ["log", "unknown"], ["log", "span"], ["log"]],
 		[
 			"never binds filesystem grant capabilities",
-			"script",
+			"operation",
 			["scratch", "artifact-read", "httpCall"],
 			["scratch", "httpCall"],
 			["httpCall"],
@@ -38,21 +38,21 @@ describe("selectSandboxHostFunctions", () => {
 		],
 		[
 			"does not bind replayJournal alone",
-			"script",
+			"operation",
 			["replayJournal"],
 			["httpCall", "replayJournal"],
 			[],
 		],
 		[
 			"binds only the ordinary capability beside replayJournal",
-			"script",
+			"operation",
 			["httpCall", "replayJournal"],
 			["httpCall", "replayJournal"],
 			["httpCall"],
 		],
 		[
 			"gates executeRyotql by the declared capability",
-			"script",
+			"operation",
 			["executeRyotql"],
 			["executeRyotql"],
 			["executeRyotql"],

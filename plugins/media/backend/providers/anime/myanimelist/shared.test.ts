@@ -1,13 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { mediaFailureMessage } from "../../../lib/error-message";
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
+import provider from "./provider.sandbox";
 
 type MyAnimeListAnimeHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
 
@@ -15,7 +17,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: MyAnimeListAnimeHost["httpCall"], allowNsfw = false) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getUserSettings: () => Effect.succeed({ allowNsfw }),
 		getPluginConfig: ({ required: keys = [] }) =>
@@ -27,19 +29,9 @@ const execution = { metadata: {}, sandboxScriptId: "script_test" };
 const emptyPage = () => httpSuccess({ data: [], paging: {} });
 
 describe("anime.myanimelist sandbox script", () => {
-	it("declares one script per operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-		]).toEqual([
-			["anime.myanimelist.search", "search"],
-			["anime.myanimelist.details", "details"],
-		]);
-	});
-
 	it("loads the MAL client ID and sends it in the auth header", () => {
 		const configKeys: string[] = [];
-		const host = defineSandboxTestHost(manifest, {
+		const host = defineSandboxTestHost(provider.manifest, {
 			getUserSettings: () => Effect.succeed({ allowNsfw: false }),
 			getPluginConfig: ({ required: keys = [] }) => {
 				configKeys.push(...keys);
@@ -51,7 +43,12 @@ describe("anime.myanimelist sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "hero" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "hero" },
+				host,
+				execution,
+			).pipe(
 				Effect.map(() => {
 					expect(configKeys).toEqual(["malClientId"]);
 					return undefined;
@@ -79,7 +76,12 @@ describe("anime.myanimelist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups).toEqual([
 						{
@@ -123,7 +125,12 @@ describe("anime.myanimelist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toEqual({
 						isNsfw: true,
@@ -165,13 +172,18 @@ describe("anime.myanimelist sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const omitted = yield* runSandboxTestScript(
-					details,
+					providerTestOperation("details", provider.operations.details),
 					{ externalId: "1" },
 					omittedHost,
 					execution,
 				);
 				const malformed = yield* Effect.flip(
-					runSandboxTestScript(details, { externalId: "1" }, malformedHost, execution),
+					runSandboxTestScript(
+						providerTestOperation("details", provider.operations.details),
+						{ externalId: "1" },
+						malformedHost,
+						execution,
+					),
 				);
 				expect(
 					omitted.relatedEntityGroups?.some(
@@ -191,14 +203,14 @@ describe("anime.myanimelist sandbox script", () => {
 		};
 		return Effect.runPromise(
 			runSandboxTestScript(
-				search,
+				providerTestOperation("search", provider.operations.search),
 				{ page: 1, pageSize: 20, query: "hero" },
 				makeHost((_method, url) => collectUrl(url)),
 				execution,
 			).pipe(
 				Effect.flatMap(() =>
 					runSandboxTestScript(
-						search,
+						providerTestOperation("search", provider.operations.search),
 						{ page: 1, pageSize: 20, query: "hero" },
 						makeHost((_method, url) => collectUrl(url), true),
 						execution,
@@ -231,7 +243,12 @@ describe("anime.myanimelist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "found" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "found" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
 						{ title: "Found", externalId: "5", metadata: [2021], imageUrl: "https://img/5.jpg" },
@@ -245,7 +262,12 @@ describe("anime.myanimelist sandbox script", () => {
 	it("does not report a fabricated total when paging ends", () => {
 		const host = makeHost(() => httpSuccess({ data: [], paging: {} }));
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 3, pageSize: 20, query: "found" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 3, pageSize: 20, query: "found" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.details).toEqual({ nextPage: null });
 					expect(result.details).not.toHaveProperty("totalItems");

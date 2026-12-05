@@ -1,4 +1,3 @@
-import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
 import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	AssetArtWell,
@@ -10,6 +9,7 @@ import {
 	usePluginIdentity,
 	usePluginUserSettings,
 } from "@ryot-app/plugin-client-sdk/react";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 import { Button, Shelf } from "@ryot-app/plugin-ui-sdk";
 import { fieldSyncState, isEnrichmentActive } from "@ryot-app/plugin-ui-sdk/sync";
 import clsx from "clsx";

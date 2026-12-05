@@ -3,6 +3,7 @@ import { Layer } from "effect";
 import { AuthServiceLive } from "#modules/accounts/auth/layer";
 import { UserBootstrapLive } from "#modules/accounts/provisioning/layer";
 import { ObjectStorageServiceLive } from "#modules/assets/layer";
+import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { IngestionExecutionLive } from "#modules/imports/layer";
 
 import { UserLifecycleJobLive, UserLifecycleJobOperationsLive } from "./job";
@@ -21,6 +22,7 @@ const UserLifecycleJobOperationsProvidedLive = UserLifecycleJobOperationsLive.pi
 			ObjectStorageServiceLive,
 			UserBootstrapLive,
 			IngestionExecutionLive,
+			EnrichmentRequests.layer,
 		),
 	),
 );

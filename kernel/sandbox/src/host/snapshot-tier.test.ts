@@ -6,7 +6,7 @@ import { Result } from "effect";
 import { selectSnapshotTier } from "./snapshot-tier";
 
 it("routes imports to the smallest snapshot tier that covers them", () => {
-	const core = "@ryot-app/plugin-backend-sdk/effect";
+	const core = "@ryot-app/plugin-kit/effect";
 	const data = "@ryot-app/plugin-backend-sdk/cheerio";
 	const compression = "@ryot-app/plugin-kit/compression";
 	const full = "@ryot-app/plugin-backend-sdk/youtubei";

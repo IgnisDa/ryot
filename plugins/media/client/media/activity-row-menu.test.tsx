@@ -1,7 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { createTestBackgroundSubmissions } from "@ryot-app/plugin-client-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import {
 	fireEvent,

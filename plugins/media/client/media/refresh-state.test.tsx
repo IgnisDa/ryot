@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { assert } from "@ryot-app/testing/assert";
 import { fireEvent, getAllByRole } from "@testing-library/dom";
 
@@ -47,13 +47,12 @@ describe("show refresh failures", () => {
 				<showSchema.ScreenBody
 					compact
 					safeAreaTop={0}
-					episodes={null}
-					activity={null}
 					refresh={retry}
 					settled={undefined}
 					refreshOverview={retry}
 					overview={mapMediaOverview(overview)}
 					state={showSchema.mapSummary(summary)}
+					panels={{ episodes: null, activity: null }}
 					summaryRefreshStatus={<MediaRefreshStatus result={{ ...summary, refetch: retry }} />}
 					overviewRefreshStatus={<MediaRefreshStatus result={{ ...overview, refetch: retry }} />}
 				/>,

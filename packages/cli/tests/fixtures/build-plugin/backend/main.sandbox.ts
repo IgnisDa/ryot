@@ -1,11 +1,10 @@
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({ name: "Main", slug: "main", kind: "script" });
-
-export default defineScript({
-	manifest,
+export default defineOperation({
+	name: "Main",
+	slug: "main",
 	output: Schema.String,
 	input: Schema.Struct({}),
-	run: () => Effect.succeed("initial"),
+	run: () => Effect.succeed({ output: "initial" }),
 });

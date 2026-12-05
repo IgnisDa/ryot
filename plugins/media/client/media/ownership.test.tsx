@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { getByRole, getByText } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 

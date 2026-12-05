@@ -1,10 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { details, manifest, search } from "./shared";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type GiantBombHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -12,7 +17,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: GiantBombHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getPluginConfig: ({ required: keys = [] }) =>
 			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "api-key"]))),
@@ -38,7 +43,7 @@ describe("person.giant-bomb sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			search,
+			providerTestOperation("search", provider.operations.search),
 			{ page: 1, pageSize: 20, query: "jane" },
 			host,
 			execution,
@@ -80,7 +85,12 @@ describe("person.giant-bomb sandbox script", () => {
 			}),
 		);
 
-		return runSandboxTestScript(details, { externalId: "4010-1" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", details),
+			{ externalId: "4010-1" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Jane Dev");
 				expect(result.relatedEntityGroups).toEqual([

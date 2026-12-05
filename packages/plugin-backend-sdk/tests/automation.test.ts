@@ -10,15 +10,15 @@ import {
 	notifySignals,
 	SignalNotificationError,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { signalAutomationInput } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { changesOutputSchema, sandboxManifestSchema } from "../src/core";
-import { defineManifest, SANDBOX_SCRIPT_DEFINITION } from "../src/driver";
+import { SANDBOX_SCRIPT_DEFINITION } from "../src/driver";
 
-const manifest = defineManifest({
+const manifest = {
 	kind: "automation",
 	name: "Test automation",
 	slug: "test-automation",
@@ -29,8 +29,14 @@ const manifest = defineManifest({
 			compareProperties: [{ equality: "json", property: "progress" }],
 		},
 	},
-});
+} as const;
 const run = () => Effect.succeed({});
+const progressTarget = {
+	resource: "event",
+	operation: "create",
+	entitySchemaSlug: "item",
+	eventSchemaSlug: "progress",
+} as const;
 const policyRun = () => Effect.succeed({ items: [] });
 
 describe("automation definitions", () => {
@@ -124,24 +130,49 @@ describe("automation definitions", () => {
 		testTimeout,
 	);
 
-	test("compiles automations and policies to direct entrypoints", () => {
-		const automation = defineAutomation({ run, manifest });
-		const policyManifest = defineManifest({
+	test("carries the trigger and its input projection into the manifest", () => {
+		const trigger = { targets: [progressTarget], inputProjection: manifest.inputProjection };
+		const automation = defineAutomation({
+			run,
+			trigger,
+			slug: manifest.slug,
+			name: manifest.name,
+			retry: {
+				maxAttempts: 1,
+				maxDelayMs: 1000,
+				initialDelayMs: 1000,
+				externalIdempotency: "none",
+			},
+		});
+		const policyManifest = {
 			...manifest,
 			automationType: "policy",
 			inputProjection: { event: { properties: ["progress"] } },
+		} as const;
+		const policyTrigger = {
+			position: 10,
+			targets: [progressTarget],
+			inputProjection: policyManifest.inputProjection,
+		};
+		const policy = defineAutomationPolicy({
+			run: policyRun,
+			trigger: policyTrigger,
+			slug: policyManifest.slug,
+			name: policyManifest.name,
 		});
-		const policy = defineAutomationPolicy({ run: policyRun, manifest: policyManifest });
 
 		expect(automation).toMatchObject({
 			run,
+			trigger,
 			manifest,
+			retry: { maxAttempts: 1 },
 			output: changesOutputSchema,
 			input: automationInputSchema,
 			definitionType: SANDBOX_SCRIPT_DEFINITION,
 		});
 		expect(policy).toMatchObject({
 			run: policyRun,
+			trigger: policyTrigger,
 			manifest: policyManifest,
 			input: automationPolicyBatchInputSchema,
 			output: automationPolicyBatchResultSchema,
@@ -207,18 +238,17 @@ const signal = (properties: Readonly<Record<string, unknown>>) =>
 
 describe("signal notifications", () => {
 	const notification = defineAutomation({
+		slug: "test-notification",
+		name: "Test notification",
+		trigger: {
+			inputProjection: { signal: { properties: ["count"] } },
+			targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "count.changed" }],
+		},
 		run: notifySignals({
 			"count.changed": {
 				properties: Schema.Struct({ count: Schema.Finite }),
 				notify: ({ count }) => ({ params: { count }, key: "notification.count" }),
 			},
-		}),
-		manifest: defineManifest({
-			kind: "automation",
-			slug: "test-notification",
-			name: "Test notification",
-			automationType: "automation",
-			inputProjection: { signal: { properties: ["count"] } },
 		}),
 	});
 	it.effect(

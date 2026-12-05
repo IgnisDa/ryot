@@ -1,15 +1,16 @@
 import { describe, expect } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import resolve, { manifest as resolveManifest } from "./resolve.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
+import provider from "./provider.sandbox";
 
 type GoogleBooksHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -17,7 +18,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: GoogleBooksHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getPluginConfig: ({ required: keys = [] }) =>
 			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "google-key"]))),
@@ -37,7 +38,12 @@ describe("book.google-books sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "mixed" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "mixed" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({
 						description:
@@ -46,17 +52,6 @@ describe("book.google-books sandbox script", () => {
 				}),
 			),
 		);
-	});
-	it("declares one script per operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-			[resolveManifest.slug, resolve.operation],
-		]).toEqual([
-			["book.google-books.search", "search"],
-			["book.google-books.details", "details"],
-			["book.google-books.resolve", "resolve"],
-		]);
 	});
 
 	it("maps volumes and drops entries missing an id or title", () => {
@@ -81,7 +76,12 @@ describe("book.google-books sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, query: "g", pageSize: 20 }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, query: "g", pageSize: 20 },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
 						{ title: "G Book", metadata: [2010], externalId: "g1", imageUrl: "https://img/t.jpg" },
@@ -100,7 +100,7 @@ describe("book.google-books sandbox script", () => {
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(
-				search,
+				providerTestOperation("search", provider.operations.search),
 				{ page: 1, pageSize: 20, query: "isbn:9781234567890", options: { passRawQuery: true } },
 				host,
 				execution,
@@ -116,7 +116,7 @@ describe("book.google-books sandbox script", () => {
 				expect(
 					yield* Effect.flip(
 						runSandboxTestScript(
-							search,
+							providerTestOperation("search", provider.operations.search),
 							{ page: 1, pageSize: 20, query: "book", options: { passRawQuery: "yes" } },
 							host,
 							execution,
@@ -126,7 +126,7 @@ describe("book.google-books sandbox script", () => {
 				expect(
 					yield* Effect.flip(
 						runSandboxTestScript(
-							search,
+							providerTestOperation("search", provider.operations.search),
 							{ page: 1, pageSize: 20, query: "book", options: { unsupported: true } },
 							host,
 							execution,
@@ -155,7 +155,12 @@ describe("book.google-books sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "g1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "g1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("G Book");
 					expect(result.properties).toEqual({
@@ -195,8 +200,18 @@ describe("book.google-books sandbox script", () => {
 		const missing = makeHost(() => httpSuccess({ items: [] }));
 		return Effect.runPromise(
 			Effect.all([
-				runSandboxTestScript(resolve, { value: "123", identifierType: "isbn" }, found, execution),
-				runSandboxTestScript(resolve, { value: "999", identifierType: "isbn" }, missing, execution),
+				runSandboxTestScript(
+					providerTestOperation("resolve", provider.operations.resolve),
+					{ value: "123", identifierType: "isbn" },
+					found,
+					execution,
+				),
+				runSandboxTestScript(
+					providerTestOperation("resolve", provider.operations.resolve),
+					{ value: "999", identifierType: "isbn" },
+					missing,
+					execution,
+				),
 			]).pipe(
 				Effect.map(([foundResult, missingResult]) => {
 					expect(foundResult).toEqual({ externalId: "g1" });

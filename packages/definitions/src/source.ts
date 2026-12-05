@@ -9,6 +9,7 @@ import {
 	type ManifestText,
 	stampAppSchema,
 } from "@ryot-app/contract/modules/plugins/manifest-text";
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import {
 	type AuthoredEntitySchemaReference,
 	definitionOwner,
@@ -162,11 +163,16 @@ export const materializeCalendarSource = (
 const materializeBrowse = (
 	browse: AuthoredEntitySchemaBrowse,
 	pluginId: string,
+	providers: ReadonlyArray<{ readonly slug: string; readonly name: ManifestText }>,
 ): EntitySchemaBrowse => ({
 	fields: browse.fields.map((browseField) =>
 		resolveBrowseField(browseField, {
 			text: (text) => stampNamespace(pluginId, text),
 			owner: (owner) => (owner.kind === "self" ? definitionOwner(pluginId) : owner),
+			providerChoices: providers.map(({ slug, name }) => ({
+				value: slug,
+				label: stampNamespace(pluginId, name),
+			})),
 			reference: (reference) =>
 				reference.kind === "self"
 					? { kind: "local", pluginId: PluginId.make(pluginId) }
@@ -226,23 +232,31 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 	})),
 	providerOperations: manifest.scripts.flatMap((script) =>
 		script.kind === "provider"
-			? [
-					{
-						scriptSlug: script.slug,
-						providerSlug: script.providerSlug,
-						operation: script.providerOperation,
-						optionsSchema:
-							script.providerOperation === "search" && script.searchOptionsSchema
-								? stampAppSchema(pluginId, script.searchOptionsSchema)
-								: null,
-					},
-				]
+			? script.providerOperations.map((operation) => ({
+					operation,
+					providerSlug: script.slug,
+					scriptSlug: providerOperationScriptSlug(script.slug, operation),
+					optionsSchema:
+						operation === "search" && script.searchOptionsSchema
+							? stampAppSchema(pluginId, script.searchOptionsSchema)
+							: null,
+				}))
 			: [],
 	),
 	entitySchemas: manifest.entitySchemas.map(({ browse, ...definition }) => ({
 		...definition,
 		pluginId,
-		...(browse ? { browse: materializeBrowse(browse, pluginId) } : {}),
+		...(browse
+			? {
+					browse: materializeBrowse(
+						browse,
+						pluginId,
+						manifest.providers.filter(
+							({ rootEntitySchemaSlug }) => rootEntitySchemaSlug === definition.slug,
+						),
+					),
+				}
+			: {}),
 		mergeIdentityProperties: definition.mergeIdentityProperties ?? [],
 		propertiesSchema: stampAppSchema(pluginId, definition.propertiesSchema),
 		eventSchemas: definition.eventSchemas.map(({ projection, ...eventSchema }) => ({

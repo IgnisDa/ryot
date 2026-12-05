@@ -7,8 +7,8 @@ import {
 	IntegrationIngestionLive,
 } from "#modules/imports/layer";
 import { OAuthConnectionsServiceLive } from "#modules/oauth-connections/layer";
-import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
+import { SourceCatalog } from "#modules/plugins/catalog/sources";
 
 import { IntegrationOperationScopeResolverLive } from "./operation-scope-resolver-live";
 import { IntegrationsRepository } from "./repository";
@@ -19,7 +19,7 @@ export const IntegrationsServiceLive = IntegrationsService.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			ImportsServiceLive,
-			IntegrationProviderCatalog.layer,
+			SourceCatalog.layer,
 			IntegrationsRepository.layer,
 			OAuthConnectionsServiceLive,
 			DataImportAdmissionLive,

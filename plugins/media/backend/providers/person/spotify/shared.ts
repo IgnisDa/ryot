@@ -1,12 +1,11 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import {
-	defineProvider,
+	defineProviderOperation,
 	offsetCoverage,
 	type ProviderDetailsRelatedEntity,
 	type ProviderRelatedResult,
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
@@ -22,52 +21,42 @@ import {
 	spotifyPage,
 } from "../../../lib/vendors/spotify";
 
-export const manifest = defineManifest({
-	name: "Spotify",
-	kind: "provider",
-	slug: "person.spotify",
-});
-
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) => {
-		const offset = (input.page - 1) * SPOTIFY_SEARCH_PAGE_SIZE;
-		return spotifyGet(host, "/search", {
-			type: "artist",
-			q: input.query,
-			offset: String(offset),
-			limit: String(SPOTIFY_SEARCH_PAGE_SIZE),
-		}).pipe(
-			Effect.map((dataValue) => {
-				const artists = asRecord(asRecord(dataValue)?.["artists"]);
-				const totalItems = numberValue(artists?.["total"]) ?? 0;
-				const artistItems = asArray(artists?.["items"]);
-				const items = artistItems.flatMap((artist) => {
-					const record = asRecord(artist);
-					const externalId = stringValue(record?.["id"]);
-					if (!externalId) {
-						return [];
-					}
-					const imageUrl = getFirstImage(record?.["images"]);
-					return [
-						{
-							externalId,
-							title: stringValue(record?.["name"]) ?? externalId,
-							...(imageUrl === null ? {} : { imageUrl }),
-						},
-					];
-				});
-				return {
-					items,
-					details: {
-						totalItems,
-						nextPage: offset + artistItems.length < totalItems ? input.page + 1 : null,
+export const search = defineProviderOperation("search", (input, host) => {
+	const offset = (input.page - 1) * SPOTIFY_SEARCH_PAGE_SIZE;
+	return spotifyGet(host, "/search", {
+		type: "artist",
+		q: input.query,
+		offset: String(offset),
+		limit: String(SPOTIFY_SEARCH_PAGE_SIZE),
+	}).pipe(
+		Effect.map((dataValue) => {
+			const artists = asRecord(asRecord(dataValue)?.["artists"]);
+			const totalItems = numberValue(artists?.["total"]) ?? 0;
+			const artistItems = asArray(artists?.["items"]);
+			const items = artistItems.flatMap((artist) => {
+				const record = asRecord(artist);
+				const externalId = stringValue(record?.["id"]);
+				if (!externalId) {
+					return [];
+				}
+				const imageUrl = getFirstImage(record?.["images"]);
+				return [
+					{
+						externalId,
+						title: stringValue(record?.["name"]) ?? externalId,
+						...(imageUrl === null ? {} : { imageUrl }),
 					},
-				};
-			}),
-		);
-	},
+				];
+			});
+			return {
+				items,
+				details: {
+					totalItems,
+					nextPage: offset + artistItems.length < totalItems ? input.page + 1 : null,
+				},
+			};
+		}),
+	);
 });
 
 const artistAlbums = Effect.fnUntraced(function* (
@@ -166,76 +155,73 @@ const trackCursor = Effect.fnUntraced(function* (value: unknown) {
 	};
 });
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			const artist = asRecord(
-				yield* spotifyGet(host, `/artists/${encodeURIComponent(input.externalId)}`),
-			);
-			const name = stringValue(artist?.["name"]);
-			if (!name) {
-				return yield* new MediaSandboxError({ message: "Spotify artist is missing name" });
-			}
-			const genres = asArray(artist?.["genres"]).flatMap((genre) =>
-				typeof genre === "string" ? [genre] : [],
-			);
-			const inventories = yield* artistAlbums(host, input.externalId, 0, null).pipe(
-				Effect.map((page) => ({
-					albums: { coverage: offsetCoverage(page), entities: albumEntities(page.items) },
-					tracks: {
-						entities: [],
-						coverage:
-							page.items.length === 0
-								? { status: "complete" as const }
-								: {
-										status: "more" as const,
-										continuation: {
-											trackOffset: 0,
-											trackTotal: null,
-											albumsTotal: page.total,
-											pending: albumIds(page.items),
-											albumsOffset: page.nextOffset ?? page.total,
-										},
+export const details = defineProviderOperation("details", (input, host) =>
+	Effect.gen(function* () {
+		const artist = asRecord(
+			yield* spotifyGet(host, `/artists/${encodeURIComponent(input.externalId)}`),
+		);
+		const name = stringValue(artist?.["name"]);
+		if (!name) {
+			return yield* new MediaSandboxError({ message: "Spotify artist is missing name" });
+		}
+		const genres = asArray(artist?.["genres"]).flatMap((genre) =>
+			typeof genre === "string" ? [genre] : [],
+		);
+		const inventories = yield* artistAlbums(host, input.externalId, 0, null).pipe(
+			Effect.map((page) => ({
+				albums: { coverage: offsetCoverage(page), entities: albumEntities(page.items) },
+				tracks: {
+					entities: [],
+					coverage:
+						page.items.length === 0
+							? { status: "complete" as const }
+							: {
+									status: "more" as const,
+									continuation: {
+										trackOffset: 0,
+										trackTotal: null,
+										albumsTotal: page.total,
+										pending: albumIds(page.items),
+										albumsOffset: page.nextOffset ?? page.total,
 									},
-					},
-				})),
-				Effect.catchIf(spotifyInventoryLimit, () =>
-					Effect.succeed({ albums: sourceLimit(), tracks: sourceLimit() }),
-				),
-			);
-			return {
-				name,
-				relatedEntityGroups: [
-					{
-						...inventories.tracks,
-						direction: "outgoing" as const,
-						synchronization: "additive" as const,
-						relationshipSchemaSlug: "person-to-music",
-					},
-					{
-						...inventories.albums,
-						direction: "outgoing" as const,
-						synchronization: "authoritative" as const,
-						relationshipSchemaSlug: "person-to-music-group",
-					},
-				],
-				properties: {
-					alternateNames: [],
-					sourceUrl: stringValue(asRecord(artist?.["external_urls"])?.["spotify"]),
-					description: normalizePlainDescription(
-						genres.length > 0 ? `Genres: ${genres.join(", ")}` : null,
-					),
-					images: getImagesSortedBySize(artist?.["images"]).map((url) => ({
-						url,
-						type: "remote" as const,
-						purpose: "profile" as const,
-					})),
+								},
 				},
-			};
-		}),
-});
+			})),
+			Effect.catchIf(spotifyInventoryLimit, () =>
+				Effect.succeed({ albums: sourceLimit(), tracks: sourceLimit() }),
+			),
+		);
+		return {
+			name,
+			relatedEntityGroups: [
+				{
+					...inventories.tracks,
+					direction: "outgoing" as const,
+					synchronization: "additive" as const,
+					relationshipSchemaSlug: "person-to-music",
+				},
+				{
+					...inventories.albums,
+					direction: "outgoing" as const,
+					synchronization: "authoritative" as const,
+					relationshipSchemaSlug: "person-to-music-group",
+				},
+			],
+			properties: {
+				alternateNames: [],
+				sourceUrl: stringValue(asRecord(artist?.["external_urls"])?.["spotify"]),
+				description: normalizePlainDescription(
+					genres.length > 0 ? `Genres: ${genres.join(", ")}` : null,
+				),
+				images: getImagesSortedBySize(artist?.["images"]).map((url) => ({
+					url,
+					type: "remote" as const,
+					purpose: "profile" as const,
+				})),
+			},
+		};
+	}),
+);
 
 const relatedAlbums = Effect.fnUntraced(function* (
 	host: SpotifyHost,
@@ -323,26 +309,20 @@ const relatedTracks = Effect.fnUntraced(function* (
 	};
 });
 
-export const related = defineProvider({
-	manifest,
-	operation: "related",
-	run: (input, host) => {
-		if (input.direction !== "outgoing") {
-			return Effect.fail(
-				new MediaSandboxError({ message: "Unsupported Spotify artist inventory direction" }),
-			);
-		}
-		const operation = Effect.gen(function* () {
-			if (input.relationshipSchemaSlug === "person-to-music") {
-				return yield* relatedTracks(host, input.externalId, input.continuation);
-			}
-			if (input.relationshipSchemaSlug === "person-to-music-group") {
-				return yield* relatedAlbums(host, input.externalId, input.continuation);
-			}
-			return yield* new MediaSandboxError({ message: "Unsupported Spotify artist inventory" });
-		});
-		return operation.pipe(
-			Effect.catchIf(spotifyInventoryLimit, () => Effect.succeed(sourceLimit())),
+export const related = defineProviderOperation("related", (input, host) => {
+	if (input.direction !== "outgoing") {
+		return Effect.fail(
+			new MediaSandboxError({ message: "Unsupported Spotify artist inventory direction" }),
 		);
-	},
+	}
+	const operation = Effect.gen(function* () {
+		if (input.relationshipSchemaSlug === "person-to-music") {
+			return yield* relatedTracks(host, input.externalId, input.continuation);
+		}
+		if (input.relationshipSchemaSlug === "person-to-music-group") {
+			return yield* relatedAlbums(host, input.externalId, input.continuation);
+		}
+		return yield* new MediaSandboxError({ message: "Unsupported Spotify artist inventory" });
+	});
+	return operation.pipe(Effect.catchIf(spotifyInventoryLimit, () => Effect.succeed(sourceLimit())));
 });

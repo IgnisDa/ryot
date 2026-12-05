@@ -1,25 +1,25 @@
 import {
-	type AutomationPolicyBatchInput,
 	type AutomationPolicyInput,
+	decideEachPolicyItem,
 	defineAutomationPolicy,
+	setDraftProperties,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { DateTime, Effect, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
+import { DateTime, Effect, Result, Schema } from "@ryot-app/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 import {
 	and,
 	ascending,
 	column,
 	defineRecipe,
 	eq,
-	executeRyotqlRecipe,
 	parameters,
 	schemaOwnerPredicate,
 	selectedField,
 	selectedOptionalRow,
 	table,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
-import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+} from "@ryot-app/plugin-kit/ryotql";
 import { calendarDaysBetween, jsonValueEquals } from "@ryot-app/plugin-kit/schema";
 
 import {
@@ -33,30 +33,8 @@ import {
 } from "../../shared/consumption";
 import { canonicalGamePlatform } from "../../shared/game-platforms";
 import { catalogMessage } from "../../shared/messages.generated";
+import { consumedEntitySchemaSlugs, eventTarget } from "./triggers";
 
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "policy",
-	slug: "policy.media-consumption",
-	name: "Retain media consumption basis",
-	inputProjection: {
-		event: {
-			properties: [
-				"consumptionBasis",
-				"calendarDate",
-				"dateUnknown",
-				"progressPages",
-				"progressPercent",
-				"position",
-				"timeSpent",
-				"completionKey",
-				"sourceRun",
-				"sourceProgress",
-				"platform",
-			],
-		},
-	},
-});
 const targetRecipe = (() => {
 	const inputParameters = parameters({
 		fields: {
@@ -173,13 +151,7 @@ const decideBasis = Effect.fn("retainConsumptionFacts")(function* (
 		retainedUnit.value.unit !== consumptionBasisRule(draft.entitySchemaSlug, runUnit).unit;
 	if (retained !== undefined && !unitChanged) {
 		if (!jsonValueEquals(retained, properties["consumptionBasis"])) {
-			return {
-				action: "transform",
-				patch: {
-					resource: "event",
-					draft: { properties: { remove: [], set: { consumptionBasis: retained } } },
-				},
-			} as const;
+			return setDraftProperties("event", { consumptionBasis: retained });
 		}
 		return { action: "allow" } as const;
 	}
@@ -218,24 +190,9 @@ const decideBasis = Effect.fn("retainConsumptionFacts")(function* (
 	if (target === undefined) {
 		return reject(catalogMessage("rejection.activity.entity-not-found"));
 	}
-	return {
-		action: "transform",
-		patch: {
-			resource: "event",
-			draft: {
-				properties: {
-					remove: [],
-					set: {
-						consumptionBasis: consumptionBasisFor(
-							draft.entitySchemaSlug,
-							target.properties,
-							runUnit,
-						),
-					},
-				},
-			},
-		},
-	} as const;
+	return setDraftProperties("event", {
+		consumptionBasis: consumptionBasisFor(draft.entitySchemaSlug, target.properties, runUnit),
+	});
 });
 
 /** Writes a platform in its catalog spelling, alongside the basis decision. */
@@ -257,19 +214,47 @@ const decide = Effect.fn("canonicalConsumptionFacts")(function* (
 		return decision;
 	}
 	const set = decision.action === "transform" ? decision.patch.draft.properties.set : {};
-	return {
-		action: "transform",
-		patch: {
-			resource: "event",
-			draft: { properties: { remove: [], set: { ...set, platform: canonical } } },
-		},
-	} as const;
+	return setDraftProperties("event", { ...set, platform: canonical });
 });
 
 export default defineAutomationPolicy({
-	manifest,
-	run: ({ items }: AutomationPolicyBatchInput, host) =>
-		Effect.forEach(items, ({ payload, itemIdentity }) =>
-			decide(payload, host).pipe(Effect.map((decision) => ({ decision, itemIdentity }))),
-		).pipe(Effect.map((decisions) => ({ items: decisions }))),
+	slug: "media.consumption",
+	name: "Retain consumption basis",
+	run: (input, host) =>
+		decideEachPolicyItem(input, ({ automation }) => decide(automation.payload, host)),
+	trigger: {
+		position: 200,
+		inputProjection: {
+			event: {
+				properties: [
+					"consumptionBasis",
+					"calendarDate",
+					"dateUnknown",
+					"progressPages",
+					"progressPercent",
+					"position",
+					"timeSpent",
+					"completionKey",
+					"sourceRun",
+					"sourceProgress",
+					"platform",
+				],
+			},
+		},
+		targets: consumedEntitySchemaSlugs.flatMap((entity) => {
+			const events =
+				entity === "show" || entity === "podcast" ? ["complete"] : ["progress", "complete"];
+			if (!entity.endsWith("-episode")) {
+				events.push("dropped", "on_hold");
+			}
+			if (entity === "anime" || entity === "manga") {
+				events.push("item-complete");
+			}
+			return events.flatMap((event) =>
+				(["create", "update"] as const).map((operation) =>
+					Object.assign({}, eventTarget(`${entity}:${event}`), { operation }),
+				),
+			);
+		}),
+	},
 });

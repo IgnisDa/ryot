@@ -6,6 +6,7 @@ import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { EventMutations } from "#modules/events/mutations";
 import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
 import { lockPluginIngestionShared } from "#modules/plugins/packages/ingestion-fence";
+import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
 import { DatabaseSession } from "#platform/db/session";
 import { registerJobHandler } from "#platform/jobs/worker";
 
@@ -16,7 +17,7 @@ import { Folds } from "./service";
  * Folds a job's subjects. A job of several subjects that fails queues each subject alone, so one
  * subject's failure stays its own; a job that wrote derived state publishes the refresh hint.
  */
-const FoldJobLive = registerJobHandler(FoldJob, ({ userId, entityIds }, job) =>
+const FoldJobLive = registerSandboxJobHandler(FoldJob, ({ userId, entityIds }, job) =>
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
 		const marks = yield* FoldMarks.make;

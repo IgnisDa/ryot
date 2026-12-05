@@ -1,5 +1,5 @@
 import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "./failures";
 import { normalizeRichDescription } from "./rich-description";

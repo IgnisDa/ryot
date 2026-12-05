@@ -22,6 +22,8 @@ import { Effect, Fiber, Layer, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
+import { fakeCommit } from "#modules/changes/change-sets.test-support";
+import { emptyCommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -75,7 +77,7 @@ const importPayload = (executionId: string, entryEvent: boolean) => ({
 
 type Harness = {
 	readonly ready?: () => boolean;
-	readonly eventResult?: Pick<CreateEventsResponse, "failure">;
+	readonly eventOutcomes?: CreateEventsResponse["outcomes"];
 	readonly completion?: () => Effect.Effect<void, SandboxRunError>;
 };
 
@@ -112,11 +114,12 @@ const makeHarness = (options: Harness = {}) => {
 				}),
 		}),
 		Layer.mock(ChangeSets)({
-			commitEventsKeyed: (changes, command, key, commitOptions) =>
+			commit: fakeCommit((committed) =>
 				Effect.sync(() => {
-					calls.push({ name: "entry-event", options: { key, changes, command, commitOptions } });
-					return { count: 1, outcomes: [], ...(options.eventResult ?? { failure: null }) };
+					calls.push({ options: committed, name: "entry-event" });
+					return { ...emptyCommitResult, outcomes: options.eventOutcomes ?? [] };
 				}),
+			),
 		}),
 		Layer.mock(EnrichmentRequests)({
 			get: () =>
@@ -164,6 +167,7 @@ const makeHarness = (options: Harness = {}) => {
 			Effect.flatMap(Layer.build(services), (context) =>
 				runEntityImportJob(importPayload(executionId, entryEvent), {
 					attempt,
+					final: false,
 					id: executionId,
 				}).pipe(Effect.provideContext(context)),
 			).pipe(Effect.scoped),
@@ -209,8 +213,8 @@ layer(mutationAdmissionTestLayer)((it) => {
 				let reads = 0;
 				const harness = makeHarness({ ready: () => (reads += 1) > 2 });
 				const fiber = yield* Effect.forkChild(harness.run("slow-import"));
-				yield* TestClock.adjust("1 second");
-				yield* TestClock.adjust("1 second");
+				yield* TestClock.adjust("1 minute");
+				yield* TestClock.adjust("1 minute");
 				yield* Fiber.join(fiber);
 
 				expect(reads).toBe(3);
@@ -234,15 +238,17 @@ layer(mutationAdmissionTestLayer)((it) => {
 					"entry-event",
 				]);
 				expect(harness.calls[2]?.options).toMatchObject({
-					key: "entry-event-import",
-					commitOptions: { events: { independent: true } },
+					options: {
+						independentEvents: true,
+						writer: { userId, kind: "kernel" },
+						idempotency: { kind: "event-creates", key: "entry-event-import" },
+					},
 					command: {
 						writeContext: null,
 						causation: { executionId: "entry-event-import" },
 						itemIdentity: stableStringify(["provider-import:entry-event-import", "entry-event"]),
 					},
 					changes: {
-						userId,
 						events: {
 							changes: [
 								{
@@ -269,7 +275,10 @@ layer(mutationAdmissionTestLayer)((it) => {
 
 				expect(
 					harness.calls.flatMap(({ name, options }) => (name === "entry-event" ? [options] : [])),
-				).toMatchObject([{ key: "retried-import" }, { key: "retried-import" }]);
+				).toMatchObject([
+					{ options: { idempotency: { key: "retried-import" } } },
+					{ options: { idempotency: { key: "retried-import" } } },
+				]);
 			}),
 		testTimeout,
 	);
@@ -279,7 +288,7 @@ layer(mutationAdmissionTestLayer)((it) => {
 		() =>
 			Effect.gen(function* () {
 				const harness = makeHarness({
-					eventResult: { failure: { index: 0, reason: { code: "invalid-properties" } } },
+					eventOutcomes: [{ index: 0, status: "failed", reason: { code: "invalid-properties" } }],
 				});
 				yield* harness.run("refused-import", 1, true);
 

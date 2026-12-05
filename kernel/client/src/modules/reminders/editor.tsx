@@ -24,7 +24,7 @@ import { Effect, Schema } from "effect";
 import { useRef, useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { selectIcons } from "#/modules/ui/schema-form-icons";
+import { selectIcons } from "#/modules/ui/select-icons";
 
 import { type ReminderCommand, reminderCommandMutation } from "./service";
 

@@ -13,8 +13,8 @@ import { httpCallFailureSandboxSource } from "./sandbox-source";
 import { installTestPlugin, type TestPluginScript, uninstallTestPlugin } from "./test-plugin";
 
 type SandboxExecutionError = NonNullable<CompletedSandboxResult["error"]>;
-type GenericTestPluginScript = Extract<TestPluginScript, { kind: "script" }>;
 type CompletedSandboxResult = Extract<SandboxResult, { status: "completed" }>;
+type GenericTestPluginScript = Extract<TestPluginScript, { kind: "operation" }>;
 type EnqueueSandboxBody = Omit<ContractPayload<"testSupport", "enqueueSandbox">, "executingUserId">;
 type SandboxResult = Exclude<
 	ContractSuccess<"testSupport", "getSandboxResult">,
@@ -41,7 +41,7 @@ const installSandboxScript = (input: InstallSandboxScriptInput) => {
 		script: {
 			name: input.name,
 			slug: input.slug,
-			kind: "script" as const,
+			kind: "operation" as const,
 			capabilities: input.capabilities ?? [],
 			requiredPluginConfigKeys: input.requiredPluginConfigKeys ?? [],
 		},
@@ -81,11 +81,6 @@ export const pollSandboxResult = (executingUserId: string, jobId: string) =>
 			);
 			return result.status !== "pending" ? result : null;
 		}),
-	);
-
-export const deleteSandboxReplayProjection = (executionId: string) =>
-	getApiClient().adminCall((client) =>
-		client.testSupport.deleteSandboxReplayProjection({ payload: { executionId } }),
 	);
 
 export function requireCompletedSandboxValue(result: SandboxResult, label = "sandbox job") {

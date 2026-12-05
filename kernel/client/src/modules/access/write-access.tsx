@@ -5,7 +5,7 @@ import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { Select } from "@ryot-app/plugin-ui-sdk";
 
-import { selectIcons } from "#/modules/ui/schema-form-icons";
+import { selectIcons } from "#/modules/ui/select-icons";
 
 export const writeAccessOptions = [
 	{

@@ -67,11 +67,16 @@ export const reconcileIngestionBatch = Effect.fn("imports.reconcileIngestionBatc
 		recordKind: string;
 		result: "created" | "updated" | "skipped" | "unchanged" | "unsuccessful";
 	}> = [];
+	const results = new Map(committed.map((item) => [item.itemIdentity, item.result]));
+	const recordedOutcomes = yield* repository.getOutcomes(
+		scope,
+		operations.map((operation) => operation.operationId),
+	);
 	for (const operation of operations) {
-		const recorded = yield* repository.getOutcome(scope, operation.operationId);
-		const item = committed.find((value) => value.itemIdentity === operation.itemIdentity);
-		if (item) {
-			outcomes.push({ ...operation, result: item.result });
+		const recorded = recordedOutcomes.get(operation.operationId);
+		const result = results.get(operation.itemIdentity);
+		if (result !== undefined) {
+			outcomes.push({ ...operation, result });
 		} else if (recorded) {
 			outcomes.push(recorded);
 		}
@@ -118,8 +123,8 @@ export const genericIngestionFailureOperation = (
 	itemIdentity: ingestionItemIdentity(runId, failure.operationId),
 	attribution: {
 		sourceLabel: failure.sourceLabel,
-		recordId: String(failure.itemIndex),
 		sourceIdentifier: failure.sourceIdentifier,
+		recordId: failure.recordId ?? String(failure.itemIndex),
 	},
 });
 
@@ -136,21 +141,28 @@ export const reconcileGenericIngestionBatch = Effect.fn("imports.reconcileGeneri
 	},
 );
 
+/**
+ * What applying the batch did: its summary, issues and, for a source that confirms what it delivered
+ * (a plugin's), the applied results of its attributed events.
+ */
 export const genericIngestionBatchResult = Effect.fn("imports.genericIngestionBatchResult")(
 	function* (
 		scope: IngestionScope,
 		batch: IngestionBatch,
 		chunk: typeof genericImportChunkSchema.Type,
+		confirms: boolean,
 	) {
 		const repository = yield* ImportsRepository;
 		const keys = yield* IdempotencyKeys.make;
-		const operations = genericIngestionOperations(chunk, scope.runId).filter((operation) =>
-			chunk.items.some((item) =>
-				item.events.some(
-					(intent) =>
-						intent.operationId === operation.operationId && intent.attribution !== undefined,
+		const operations = genericIngestionOperations(chunk, scope.runId).filter(
+			(operation) =>
+				confirms &&
+				chunk.items.some((item) =>
+					item.events.some(
+						(intent) =>
+							intent.operationId === operation.operationId && intent.attribution !== undefined,
+					),
 				),
-			),
 		);
 		const committed = yield* keys.importItems({
 			runId: scope.runId,
@@ -158,9 +170,14 @@ export const genericIngestionBatchResult = Effect.fn("imports.genericIngestionBa
 			itemIdentities: operations.map((operation) => operation.itemIdentity),
 		});
 		const confirmed: Array<(typeof genericImportApplyResultSchema.Type)["confirmed"][number]> = [];
+		const items = new Map(committed.map((item) => [item.itemIdentity, item]));
+		const recordedOutcomes = yield* repository.getOutcomes(
+			scope,
+			operations.map((operation) => operation.operationId),
+		);
 		for (const operation of operations) {
-			const recorded = yield* repository.getOutcome(scope, operation.operationId);
-			const item = committed.find((value) => value.itemIdentity === operation.itemIdentity);
+			const recorded = recordedOutcomes.get(operation.operationId);
+			const item = items.get(operation.itemIdentity);
 			const result = item ? item.result : recorded?.result;
 			if (
 				result === "created" ||

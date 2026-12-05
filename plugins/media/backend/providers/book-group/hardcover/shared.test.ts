@@ -1,10 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { details, manifest, search } from "./shared";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type HardcoverBookGroupHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
@@ -12,7 +17,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: HardcoverBookGroupHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getPluginConfig: ({ required: keys = [] }) =>
 			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "hardcover-key"]))),
@@ -47,7 +52,7 @@ describe("book-group.hardcover sandbox script", () => {
 
 		return Effect.runPromise(
 			runSandboxTestScript(
-				search,
+				providerTestOperation("search", provider.operations.search),
 				{ page: 1, pageSize: 20, query: "series" },
 				host,
 				execution,
@@ -87,7 +92,12 @@ describe("book-group.hardcover sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "100" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", details),
+				{ externalId: "100" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("The Series");
 					expect(result.properties).toEqual({

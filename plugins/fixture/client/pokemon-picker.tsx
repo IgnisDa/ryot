@@ -1,4 +1,3 @@
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import type { usePluginLocation } from "@ryot-app/plugin-client-sdk/plugin";
 import { usePluginSearch } from "@ryot-app/plugin-client-sdk/plugin";
 import {
@@ -11,6 +10,7 @@ import {
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { Button, Modal, RadioGroup, StatusMessage, useValueChange } from "@ryot-app/plugin-ui-sdk";
 import { useEffect, useEffectEvent, useState } from "react";
 

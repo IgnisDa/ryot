@@ -8,7 +8,7 @@ import {
 	LifecycleCommand,
 	sortedRunMergeInputFields,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 

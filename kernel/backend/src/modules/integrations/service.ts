@@ -4,7 +4,10 @@ import {
 	dataJsonIntegrationSettingsSchema,
 	dataJsonSource,
 } from "@ryot-app/contract/modules/imports/data-json";
-import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
+import {
+	ImportConflictError,
+	type ImportRunFailureReason,
+} from "@ryot-app/contract/modules/imports/schemas";
 import {
 	type CreateIntegrationBody,
 	INTEGRATION_LIMITS,
@@ -41,11 +44,12 @@ import { ImportsService } from "#modules/imports/service";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { OAuthConnectionsService } from "#modules/oauth-connections/service";
-import {
-	IntegrationProviderCatalog,
-	type RegisteredIntegrationProvider,
-} from "#modules/plugins/catalog/integration-providers";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
+import {
+	integrationLot,
+	type IntegrationSource,
+	SourceCatalog,
+} from "#modules/plugins/catalog/sources";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { JobQueue } from "#platform/jobs/queue";
@@ -62,7 +66,7 @@ const defaultExtraSettings = {
 
 const validateRegisteredSettings = (
 	provider: IntegrationProvider,
-	registered: null | RegisteredIntegrationProvider,
+	registered: null | IntegrationSource,
 	settings: unknown,
 ) =>
 	registered
@@ -151,7 +155,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 			const admission = yield* AccountAdmission.make;
 			const importsService = yield* ImportsService;
 			const repository = yield* IntegrationsRepository;
-			const providerCatalog = yield* IntegrationProviderCatalog;
+			const sources = yield* SourceCatalog;
 			const oauthConnections = yield* OAuthConnectionsService;
 			const dataAdmission = yield* DataImportAdmission;
 			const readiness = yield* IngestionReadinessService;
@@ -161,8 +165,8 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 			const bindOAuthConnections = (input: {
 				readonly userId: UserId;
 				readonly integrationId: IntegrationId;
+				readonly registered: IntegrationSource;
 				readonly settings: IntegrationProviderSettings;
-				readonly registered: RegisteredIntegrationProvider;
 			}) =>
 				oauthConnections
 					.bindIntegrationSettings({
@@ -233,7 +237,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 						}),
 					);
 				}
-				const registered = yield* providerCatalog.findForUser(user.id, body.provider);
+				const registered = (yield* sources.resolveIntegration(user.id, body.provider))?.source;
 				if (!registered) {
 					return yield* new IntegrationRequestError({
 						reason: { code: "provider-not-found", provider: body.provider.slug },
@@ -246,7 +250,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					providerSpecifics: body.providerSpecifics,
 				});
 				yield* entitlements.require(registered.entitlement);
-				const lot = registered.lot;
+				const lot = integrationLot[registered.capability];
 
 				const minimumProgress = body.minimumProgress ?? 2;
 				const maximumProgress = body.maximumProgress ?? 95;
@@ -296,11 +300,11 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				const registered =
 					existing.pluginInstallationId === null
 						? null
-						: yield* providerCatalog.findOwnedForUser(
+						: ((yield* sources.resolveOwnedIntegration(
 								userId,
 								existing.provider,
 								existing.pluginInstallationId,
-							);
+							))?.source ?? null);
 				if (registered) {
 					yield* entitlements.require(registered.entitlement);
 				}
@@ -508,11 +512,12 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					);
 					return { runId: admitted.runId };
 				}
-				const registered = yield* providerCatalog.findOwnedForUser(
-					integration.userId,
-					integration.provider,
-					integration.pluginInstallationId,
-				);
+				const registered =
+					(yield* sources.resolveOwnedIntegration(
+						integration.userId,
+						integration.provider,
+						integration.pluginInstallationId,
+					))?.source ?? null;
 				if (integration.lot !== "sink") {
 					return yield* new IntegrationRequestError({
 						reason: {
@@ -532,31 +537,43 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				} else if (registered?.entitlement && !(yield* entitlements.has(registered.entitlement))) {
 					failureReason = entitlementRequiredReason(registered.entitlement);
 				}
-				const scope = yield* ingestion
+				const admitted = yield* ingestion
 					.admitWebhook(
 						integration,
-						{ rawBody: input.rawBody, contentType: input.contentType },
+						{
+							rawBody: input.rawBody,
+							contentType: input.contentType,
+							submissionKey: input.submissionKey?.trim() ? input.submissionKey : undefined,
+						},
 						failureReason,
 					)
 					.pipe(
-						Effect.tapError((error) =>
-							Effect.logError("Integration webhook admission failed", {
-								integrationId,
-								...(error instanceof DbError
-									? { code: error.code, constraint: error.constraint }
-									: {}),
-							}),
-						),
-						Effect.mapError(
-							() =>
-								new IntegrationRequestError({
-									reason: { code: "queue-unavailable", operation: "integration-webhook-admission" },
-								}),
+						Effect.catchIf(
+							(error) => !(error instanceof ImportConflictError),
+							(error) =>
+								Effect.logError("Integration webhook admission failed", {
+									integrationId,
+									...(error instanceof DbError
+										? { code: error.code, constraint: error.constraint }
+										: {}),
+								}).pipe(
+									Effect.andThen(
+										Effect.fail(
+											new IntegrationRequestError({
+												reason: {
+													code: "queue-unavailable",
+													operation: "integration-webhook-admission",
+												},
+											}),
+										),
+									),
+								),
 						),
 					);
+				const scope = { runId: admitted.runId, userId: admitted.userId };
 				const run = { id: scope.runId };
 
-				if (failureReason || !registered) {
+				if (!admitted.release || failureReason || !registered) {
 					return { runId: run.id };
 				}
 
@@ -601,7 +618,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				const active = yield* entitlements.current;
 				const resolvedByUser = new Map<
 					UserId,
-					null | Effect.Success<ReturnType<typeof providerCatalog.listResolvedForUser>>
+					null | Effect.Success<ReturnType<typeof sources.listIntegrations>>
 				>();
 
 				for (const integration of integrations) {
@@ -614,15 +631,15 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 							userId: integration.userId,
 						}))
 							? null
-							: yield* providerCatalog.listResolvedForUser(integration.userId);
+							: yield* sources.listIntegrations(integration.userId);
 						resolvedByUser.set(integration.userId, resolved);
 					}
 					const registered = resolved?.find(
-						({ provider }) =>
-							provider.slug === integration.provider &&
-							provider.installationId === integration.pluginInstallationId,
+						({ source }) =>
+							source.slug === integration.provider &&
+							source.installationId === integration.pluginInstallationId,
 					);
-					if (!registered || !isEntitled(active, registered.provider.entitlement)) {
+					if (!registered || !isEntitled(active, registered.source.entitlement)) {
 						continue;
 					}
 					const evaluated = yield* readiness
@@ -717,11 +734,11 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 						return yield* ingestion.release(scope, integration);
 					}
 					const registered = integration.pluginInstallationId
-						? yield* providerCatalog.findOwnedForUser(
+						? ((yield* sources.resolveOwnedIntegration(
 								run.userId,
 								integration.provider,
 								integration.pluginInstallationId,
-							)
+							))?.source ?? null)
 						: null;
 					if (!registered || !(yield* entitlements.has(registered.entitlement))) {
 						return false;

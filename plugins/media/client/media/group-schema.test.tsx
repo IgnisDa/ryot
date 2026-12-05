@@ -1,7 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import type { RyotClientAdapter } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { getByRole, waitFor } from "@testing-library/dom";
@@ -34,13 +34,12 @@ const renderBody = (summary = decodeGroupSummary()) =>
 		<groupFixtureSchema.ScreenBody
 			compact
 			safeAreaTop={0}
-			activity={null}
 			settled={undefined}
 			refresh={() => undefined}
-			members={<p>Member rows</p>}
 			refreshOverview={() => undefined}
 			state={{ summary, status: "ready" }}
 			overview={{ status: "ready", overview: undefined }}
+			panels={{ activity: null, members: <p>Member rows</p> }}
 		/>,
 	);
 
@@ -142,12 +141,11 @@ describe("group detail screen", () => {
 			noopAdapter,
 			<creditGroupFixtureSchema.ScreenBody
 				compact
-				members={null}
 				safeAreaTop={0}
-				activity={null}
 				settled={undefined}
 				refresh={() => undefined}
 				refreshOverview={() => undefined}
+				panels={{ members: null, activity: null }}
 				state={{ status: "ready", summary: decodeGroupSummary() }}
 				overview={mapMediaOverview(readyQueryResult(decodeCreditGroupOverview()))}
 			/>,

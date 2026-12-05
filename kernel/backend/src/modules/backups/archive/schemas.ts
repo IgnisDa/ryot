@@ -1,13 +1,11 @@
-import { ProviderLibraryMembership } from "@ryot-app/contract/modules/entity-providers/schemas";
-import { Filter } from "@ryot-app/contract/modules/filters/schemas";
 import {
-	dataJsonSource,
+	type DataEntityRecord,
 	DataRecordProperties,
 	DataRecordTimestamp,
-	entityDataFields,
-	eventDataFields,
-	relationshipDataFields,
-} from "@ryot-app/contract/modules/imports/data-json";
+} from "@ryot-app/contract/modules/data-records/records";
+import { ProviderLibraryMembership } from "@ryot-app/contract/modules/entity-providers/schemas";
+import { Filter } from "@ryot-app/contract/modules/filters/schemas";
+import { dataJsonSource } from "@ryot-app/contract/modules/imports/data-json";
 import { NotificationOutcome } from "@ryot-app/contract/modules/notifications/delivery";
 import {
 	ClientPageCompositionIdentity,
@@ -15,6 +13,8 @@ import {
 	PageOrigin,
 } from "@ryot-app/contract/modules/pages/schemas";
 import { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import { PluginProviderOperation } from "@ryot-app/contract/modules/plugins/provider-inputs";
+import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import {
 	CreatePublicationBody,
 	PublicationDefinition,
@@ -48,7 +48,13 @@ import {
 	PluginClientArtifactMetadata,
 } from "@ryot-app/plugin-client-contract";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
-import { Schema } from "effect";
+import { Effect, Schema, type SchemaAST, SchemaIssue } from "effect";
+
+import {
+	decodeDataEntityRecord,
+	decodeDataEventRecord,
+	decodeDataRelationshipRecord,
+} from "#modules/data-records/decoder";
 
 import { ArchiveAssistantRecord } from "../assistant";
 
@@ -64,9 +70,6 @@ const sha256 = Schema.String.pipe(
 	Schema.check(Schema.makeFilter((value) => /^[a-f0-9]{64}$/.test(value))),
 );
 export const decodeArchiveJsonObject = Schema.decodeUnknownEffect(DataRecordProperties);
-
-export const isArchiveJsonObject = (value: unknown): value is Record<string, JsonValue> =>
-	isObjectRecord(value);
 
 export const ARCHIVE_SECTION_PATHS = [
 	"profile.json",
@@ -229,6 +232,7 @@ export const ArchivePluginCompiledScript = strictStruct({
 	entry: Schema.String,
 	format: positiveInteger,
 	javascript: Schema.String,
+	operation: Schema.optionalKey(PluginProviderOperation),
 });
 export type ArchivePluginCompiledScript = typeof ArchivePluginCompiledScript.Type;
 
@@ -268,111 +272,280 @@ export const ArchiveInstallation = strictStruct({
 });
 export type ArchiveInstallation = typeof ArchiveInstallation.Type;
 
-const providerProvenance = Schema.NullOr(
-	strictStruct({ pluginKey: Schema.String, providerSlug: Schema.String }),
-);
+type ArchiveRow = Record<string, unknown>;
 
-export const ArchiveUserEntity = strictStruct({
-	id: Schema.String,
-	name: entityDataFields.name,
-	provider: providerProvenance,
-	createdAt: DataRecordTimestamp,
-	updatedAt: DataRecordTimestamp,
-	entitySchemaSlug: Schema.String,
-	properties: entityDataFields.properties,
-	externalId: Schema.NullOr(Schema.String),
-	populatedAt: Schema.NullOr(DataRecordTimestamp),
-	entitySchemaPluginKey: Schema.NullOr(Schema.String),
+const archiveOwner = (pluginKey: unknown) =>
+	pluginKey === null ? { kind: "kernel" } : { kind: "plugin", pluginId: pluginKey };
+
+const archivePluginKey = (owner: DefinitionOwner): null | string =>
+	owner.kind === "plugin" ? owner.pluginId : null;
+
+/**
+ * An archive row decoded as the shared data record it maps to, then mapped back to its archived
+ * shape. A row naming a field only the record has is refused rather than overwritten. The mapped
+ * rows' property order is the archived byte order, so blank lines keep it from being sorted.
+ */
+const archiveRecordRow = <R, A>(
+	decodeRecord: (
+		input: unknown,
+		options?: SchemaAST.ParseOptions,
+	) => Effect.Effect<R, SchemaIssue.Issue>,
+	recordKeys: ReadonlyArray<string>,
+	toRecord: (row: ArchiveRow) => unknown,
+	fromRecord: (record: R) => A | undefined,
+) =>
+	Schema.declareConstructor<A>()([], () => (row, ast, options) => {
+		if (!isObjectRecord(row) || recordKeys.some((key) => Object.hasOwn(row, key))) {
+			return Effect.fail(new SchemaIssue.InvalidType(ast, row, options));
+		}
+		return Effect.flatMap(decodeRecord(toRecord(row), options), (record) => {
+			const value = fromRecord(record);
+			return value === undefined
+				? Effect.fail(new SchemaIssue.InvalidType(ast, row, options))
+				: Effect.succeed(value);
+		});
+	});
+
+const entitySchemaReference = (slug: unknown, pluginKey: unknown) => ({
+	slug,
+	owner: archiveOwner(pluginKey),
 });
+
+export const ArchiveUserEntity = archiveRecordRow(
+	decodeDataEntityRecord,
+	["key", "kind", "restore", "entitySchema"],
+	({
+		id,
+		provider,
+		createdAt,
+		updatedAt,
+		externalId,
+		populatedAt,
+		entitySchemaSlug,
+		entitySchemaPluginKey,
+		...fields
+	}) => ({
+		...fields,
+		key: id,
+		kind: "custom",
+		restore: { provider, createdAt, updatedAt, externalId, populatedAt },
+		entitySchema: entitySchemaReference(entitySchemaSlug, entitySchemaPluginKey),
+	}),
+	(record) => {
+		if (
+			record.kind !== "custom" ||
+			record.restore === undefined ||
+			record.restore.dependency !== undefined
+		) {
+			return undefined;
+		}
+		const { restore, entitySchema } = record;
+		const entitySchemaSlug: string = entitySchema.slug;
+		return {
+			id: record.key,
+			name: record.name,
+			provider: restore.provider,
+			createdAt: restore.createdAt,
+			updatedAt: restore.updatedAt,
+
+			entitySchemaSlug,
+			properties: record.properties,
+			externalId: restore.externalId,
+			populatedAt: restore.populatedAt,
+			entitySchemaPluginKey: archivePluginKey(entitySchema.owner),
+		};
+	},
+);
 export type ArchiveUserEntity = typeof ArchiveUserEntity.Type;
 
-const ArchiveEntityTranslation = strictStruct({
-	language: Schema.String,
-	createdAt: DataRecordTimestamp,
-	updatedAt: DataRecordTimestamp,
-	name: Schema.NullOr(Schema.String),
-	properties: Schema.NullOr(DataRecordProperties),
-	populatedAt: Schema.NullOr(DataRecordTimestamp),
-});
-type ArchiveEntityTranslation = typeof ArchiveEntityTranslation.Type;
+const dependencyRow = <E extends null | string, I>(
+	record: { readonly name: string } & Pick<DataEntityRecord, "key" | "entitySchema">,
+	restore: { readonly externalId: E; readonly provider: ArchiveUserEntity["provider"] },
+	dependency: { readonly identity: I },
+) => {
+	const entitySchemaSlug: string = record.entitySchema.slug;
+	return {
+		id: record.key,
+		name: record.name,
+		provider: restore.provider,
+		identity: dependency.identity,
 
-const dependencyIdentity = Schema.Union([
-	strictStruct({ kind: Schema.Literal("unmanaged") }),
-	strictStruct({
-		pluginKey: Schema.String,
-		providerSlug: Schema.String,
-		kind: Schema.Literal("provider"),
-	}),
-	strictStruct({
-		pluginKey: Schema.String,
-		externalId: Schema.String,
-		entitySchemaSlug: Schema.String,
-		kind: Schema.Literal("bootstrap"),
-	}),
-]);
-
-const dependencyFields = {
-	id: Schema.String,
-	name: entityDataFields.name,
-	provider: providerProvenance,
-	identity: dependencyIdentity,
-	entitySchemaSlug: Schema.String,
-	externalId: Schema.NullOr(Schema.String),
-	entitySchemaPluginKey: Schema.NullOr(Schema.String),
+		entitySchemaSlug,
+		externalId: restore.externalId,
+		entitySchemaPluginKey: archivePluginKey(record.entitySchema.owner),
+	};
 };
 
-export const ArchiveEntitySnapshot = strictStruct({
-	...dependencyFields,
-	createdAt: DataRecordTimestamp,
-	updatedAt: DataRecordTimestamp,
-	kind: Schema.Literal("snapshot"),
-	properties: entityDataFields.properties,
-	populatedAt: Schema.NullOr(DataRecordTimestamp),
-	translations: Schema.Array(ArchiveEntityTranslation),
-});
-export type ArchiveEntitySnapshot = typeof ArchiveEntitySnapshot.Type;
+export const ArchiveEntityDependency = archiveRecordRow(
+	decodeDataEntityRecord,
+	["key", "restore", "entitySchema"],
+	({
+		id,
+		kind,
+		provider,
+		identity,
+		externalId,
+		entitySchemaSlug,
+		entitySchemaPluginKey,
+		...fields
+	}) => {
+		const reference = {
+			key: id,
+			entitySchema: entitySchemaReference(entitySchemaSlug, entitySchemaPluginKey),
+		};
+		if (kind !== "snapshot") {
+			return {
+				...fields,
+				...reference,
+				kind: "reference",
+				restore: { provider, externalId, dependency: { kind, identity } },
+			};
+		}
+		const { createdAt, updatedAt, populatedAt, translations, ...snapshot } = fields;
+		return {
+			...snapshot,
+			...reference,
+			kind: "custom",
+			restore: {
+				provider,
+				createdAt,
+				updatedAt,
+				externalId,
+				populatedAt,
+				dependency: { kind, identity, translations },
+			},
+		};
+	},
+	(record) => {
+		if (record.kind === "reference") {
+			const { restore } = record;
+			const { dependency } = restore;
+			return dependency.kind === "provider-reference"
+				? { ...dependencyRow(record, restore, dependency), kind: dependency.kind }
+				: { ...dependencyRow(record, restore, dependency), kind: dependency.kind };
+		}
+		if (record.kind !== "custom" || record.restore === undefined) {
+			return undefined;
+		}
+		const { restore } = record;
+		const { dependency } = restore;
+		if (dependency === undefined) {
+			return undefined;
+		}
+		return {
+			...dependencyRow(record, restore, dependency),
+			createdAt: restore.createdAt,
+			updatedAt: restore.updatedAt,
 
-export const ArchiveEntityDependency = Schema.Union([
-	ArchiveEntitySnapshot,
-	strictStruct({
-		...dependencyFields,
-		externalId: Schema.String,
-		identity: dependencyIdentity.members[1],
-		kind: Schema.Literal("provider-reference"),
-	}),
-	strictStruct({
-		...dependencyFields,
-		externalId: Schema.String,
-		identity: dependencyIdentity.members[2],
-		kind: Schema.Literal("bootstrap-reference"),
-	}),
-]);
+			kind: dependency.kind,
+			properties: record.properties,
+			populatedAt: restore.populatedAt,
+			translations: dependency.translations,
+		};
+	},
+);
 export type ArchiveEntityDependency = typeof ArchiveEntityDependency.Type;
+export type ArchiveEntitySnapshot = Extract<ArchiveEntityDependency, { readonly kind: "snapshot" }>;
 
-export const ArchiveRelationship = strictStruct({
-	id: Schema.String,
-	sourceEntityId: Schema.String,
-	targetEntityId: Schema.String,
-	createdAt: DataRecordTimestamp,
-	relationshipSchemaSlug: Schema.String,
-	key: relationshipDataFields.identityKey,
-	scope: Schema.Literals(["global", "user"]),
-	properties: relationshipDataFields.properties,
-	relationshipSchemaPluginKey: Schema.NullOr(Schema.String),
-});
+export const ArchiveRelationship = archiveRecordRow(
+	decodeDataRelationshipRecord,
+	["restore", "identityKey", "sourceEntityKey", "targetEntityKey", "relationshipSchema"],
+	(row) => {
+		const {
+			id,
+			key,
+			scope,
+			createdAt,
+			sourceEntityId,
+			targetEntityId,
+			relationshipSchemaSlug,
+			relationshipSchemaPluginKey,
+			...fields
+		} = row;
+		return {
+			...fields,
+			key: id,
+			sourceEntityKey: sourceEntityId,
+			targetEntityKey: targetEntityId,
+			relationshipSchema: {
+				slug: relationshipSchemaSlug,
+				owner: archiveOwner(relationshipSchemaPluginKey),
+			},
+			...(Object.hasOwn(row, "key") ? { identityKey: key } : {}),
+			restore: { scope, createdAt },
+		};
+	},
+	(record) => {
+		if (record.restore === undefined) {
+			return undefined;
+		}
+		const { restore, relationshipSchema } = record;
+		const relationshipSchemaSlug: string = relationshipSchema.slug;
+		return {
+			id: record.key,
+			sourceEntityId: record.sourceEntityKey,
+			targetEntityId: record.targetEntityKey,
+
+			createdAt: restore.createdAt,
+
+			relationshipSchemaSlug,
+			...(record.identityKey === undefined ? {} : { key: record.identityKey }),
+			scope: restore.scope,
+			properties: record.properties,
+			relationshipSchemaPluginKey: archivePluginKey(relationshipSchema.owner),
+		};
+	},
+);
 export type ArchiveRelationship = typeof ArchiveRelationship.Type;
 
-export const ArchiveEvent = strictStruct({
-	id: Schema.String,
-	orderKey: Schema.String,
-	orderCreatedAt: DataRecordTimestamp,
-	...eventDataFields,
-	entityId: Schema.String,
-	createdAt: DataRecordTimestamp,
-	updatedAt: DataRecordTimestamp,
-	sessionEntityId: Schema.NullOr(Schema.String),
-	eventSchemaPluginKey: Schema.NullOr(Schema.String),
-});
+export const ArchiveEvent = archiveRecordRow(
+	decodeDataEventRecord,
+	["key", "restore", "entityKey", "sessionEntityKey"],
+	({
+		id,
+		orderKey,
+		entityId,
+		createdAt,
+		updatedAt,
+		orderCreatedAt,
+		sessionEntityId,
+		eventSchemaPluginKey,
+		...fields
+	}) => ({
+		...fields,
+		key: id,
+		entityKey: entityId,
+		...(sessionEntityId === null ? {} : { sessionEntityKey: sessionEntityId ?? null }),
+		restore: {
+			orderKey,
+			createdAt,
+			updatedAt,
+			orderCreatedAt,
+			owner: archiveOwner(eventSchemaPluginKey),
+		},
+	}),
+	(record) => {
+		if (record.restore === undefined) {
+			return undefined;
+		}
+		const { restore } = record;
+		return {
+			id: record.key,
+			orderKey: restore.orderKey,
+			orderCreatedAt: restore.orderCreatedAt,
+			eventSchemaSlug: record.eventSchemaSlug,
+
+			occurredAt: record.occurredAt,
+			properties: record.properties,
+
+			entityId: record.entityKey,
+			createdAt: restore.createdAt,
+			updatedAt: restore.updatedAt,
+			sessionEntityId: record.sessionEntityKey ?? null,
+			eventSchemaPluginKey: archivePluginKey(restore.owner),
+		};
+	},
+);
 export type ArchiveEvent = typeof ArchiveEvent.Type;
 
 export type ArchiveMessageParam = ArchiveMessage | MessageValueParam;

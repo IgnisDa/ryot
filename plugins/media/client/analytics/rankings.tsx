@@ -8,12 +8,10 @@ import {
 import {
 	Button,
 	Card,
-	EmptyState,
-	LoadMoreButton,
 	type MetricFormat,
+	PagedReport,
 	ReportText,
 	Select,
-	StatusMessage,
 	useMetricFormat,
 } from "@ryot-app/plugin-ui-sdk";
 import { RankedBarList } from "@ryot-app/plugin-ui-sdk/charts";
@@ -234,12 +232,6 @@ function RankingResults(props: {
 					count: rows.length,
 					more: result.hasNextPage ? "more" : "all",
 				});
-	let errorMessage = text("analytics.rankings.load-failed");
-	if (result.errorOperation === "append") {
-		errorMessage = text("analytics.rankings.load-more-failed");
-	} else if (result.errorOperation === "refresh") {
-		errorMessage = text("analytics.rankings.refresh-failed");
-	}
 	const requestFor = (
 		row: Pick<RankingRow, "name" | "label" | "entityId" | "mediaType">,
 	): null | RecordsDrillRequest => {
@@ -267,87 +259,17 @@ function RankingResults(props: {
 				};
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
-			<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
-				<h3 className="text-body font-semibold text-text">
-					{text("analytics.rankings.ranked-entities")}
-				</h3>
-				<div className="flex items-center gap-3">
-					{loadedCaption === null ? null : (
-						<ReportText>
-							<span className="text-label text-text-muted tabular-nums">{loadedCaption}</span>
-						</ReportText>
-					)}
-					<Button
-						size="sm"
-						variant="secondary"
-						onClick={result.refetch}
-						disabled={result.isFetching}
-					>
-						{text("common.action.refresh")}
-					</Button>
-				</div>
-			</div>
-			{result.pages.length === 0 && result.isError ? (
-				<StatusMessage
-					blocked
-					tone="error"
-					action={{
-						onClick: result.retry,
-						disabled: result.isFetching,
-						label: text("common.action.try-again"),
-					}}
-				>
-					{errorMessage}
-				</StatusMessage>
-			) : null}
-			{result.pages.length === 0 && !result.isError ? (
-				<StatusMessage blocked tone="pending">
-					{text("analytics.rankings.loading")}
-				</StatusMessage>
-			) : null}
-			{result.pages.length > 0 ? (
-				<>
-					{result.operation === "refresh" ? (
-						<StatusMessage tone="pending">{text("analytics.rankings.refreshing")}</StatusMessage>
-					) : null}
-					{result.isError ? (
-						<StatusMessage
-							tone="error"
-							action={{
-								onClick: result.retry,
-								disabled: result.isFetching,
-								label: text("common.action.try-again"),
-							}}
-						>
-							{errorMessage}
-						</StatusMessage>
-					) : null}
-					{rows.length === 0 ? (
-						<EmptyState title={text("analytics.rankings.empty")} />
-					) : (
-						<>
-							<section
-								className="flex flex-col gap-2"
-								aria-label={text("analytics.rankings.top-title")}
-							>
-								<div className="flex items-baseline justify-between gap-3">
-									<h4 className="text-body font-semibold text-text">
-										{text("analytics.rankings.top-title")}
-									</h4>
-									<ReportText>
-										<span className="text-label text-text-muted">
-											{text("analytics.rankings.top-caption")}
-										</span>
-									</ReportText>
-								</div>
-								<RankedBarList
-									rows={preview}
-									formatValue={({ value }) => formatMetric(value, entryUnit)}
-								/>
-							</section>
-							<RankingTable items={rows} request={requestFor} onDrill={props.onDrill} />
-						</>
-					)}
+			<PagedReport
+				report
+				result={result}
+				caption={loadedCaption}
+				empty={rows.length === 0}
+				heading={
+					<h3 className="text-body font-semibold text-text">
+						{text("analytics.rankings.ranked-entities")}
+					</h3>
+				}
+				footer={
 					<div className="flex justify-end">
 						<Button
 							variant="secondary"
@@ -361,18 +283,37 @@ function RankingResults(props: {
 							{text("analytics.rankings.all-records")}
 						</Button>
 					</div>
-					{result.hasNextPage && !result.isError ? (
-						<LoadMoreButton
-							variant="secondary"
-							className="self-center"
-							disabled={result.isFetching}
-							onClick={result.fetchNextPage}
-							label={text("analytics.rankings.show-more")}
-							isFetchingNextPage={result.isFetchingNextPage}
-						/>
-					) : null}
-				</>
-			) : null}
+				}
+				copy={{
+					refresh: text("common.action.refresh"),
+					empty: text("analytics.rankings.empty"),
+					tryAgain: text("common.action.try-again"),
+					loading: text("analytics.rankings.loading"),
+					showMore: text("analytics.rankings.show-more"),
+					refreshing: text("analytics.rankings.refreshing"),
+					loadFailed: text("analytics.rankings.load-failed"),
+					refreshFailed: text("analytics.rankings.refresh-failed"),
+					appendFailed: text("analytics.rankings.load-more-failed"),
+				}}
+			>
+				<section className="flex flex-col gap-2" aria-label={text("analytics.rankings.top-title")}>
+					<div className="flex items-baseline justify-between gap-3">
+						<h4 className="text-body font-semibold text-text">
+							{text("analytics.rankings.top-title")}
+						</h4>
+						<ReportText>
+							<span className="text-label text-text-muted">
+								{text("analytics.rankings.top-caption")}
+							</span>
+						</ReportText>
+					</div>
+					<RankedBarList
+						rows={preview}
+						formatValue={({ value }) => formatMetric(value, entryUnit)}
+					/>
+				</section>
+				<RankingTable items={rows} request={requestFor} onDrill={props.onDrill} />
+			</PagedReport>
 		</div>
 	);
 }

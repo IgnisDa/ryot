@@ -22,21 +22,14 @@ export const mediaSortedRuns = (
 	attribution: Pick<typeof MediaMergeInput.Type, "runId" | "command">,
 	state: { ordinal: number; runs: Array<null | ImportSortedRun> },
 ): ReturnType<typeof sortedImportRuns<WorkflowStepFailure, never>> =>
-	sortedImportRuns(state.runs, (left, right, prefix) =>
+	sortedImportRuns(state.runs, (merge) =>
 		Effect.gen(function* () {
-			const result = yield* step.child(`merge:${prefix}`, merger, {
+			const result = yield* step.child(`merge:${merge.prefix}`, merger, {
 				...attribution,
-				left,
-				right,
-				prefix,
-				page: 0,
-				leftPage: 0,
-				rightPage: 0,
-				leftOffset: 0,
-				rightOffset: 0,
+				...merge,
 				ordinal: state.ordinal,
 			});
 			state.ordinal = result.ordinal;
-			return { prefix, pages: result.page };
+			return { pages: result.page, prefix: merge.prefix };
 		}),
 	);

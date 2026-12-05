@@ -1,17 +1,20 @@
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-import { trending } from "./shared";
+import { MediaTrendingProviderOutput } from "../../../contracts/workflows";
+import { runTmdbTrending } from "../../../lib/vendors/tmdb";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
+export default defineOperation({
+	input: Schema.Struct({}),
 	name: "TMDB Show Trending",
 	slug: "show.tmdb.trending",
-});
-
-export default defineActivity({
-	manifest,
-	run: trending.run,
-	input: trending.input,
-	output: trending.output,
+	output: MediaTrendingProviderOutput,
+	run: (_input, host) =>
+		runTmdbTrending(host, {
+			language: "en",
+			path: "/trending/tv/day",
+			entitySchemaSlug: "show",
+			providerSlug: "show.tmdb",
+			nameKeys: ["name", "original_name"],
+		}),
 });

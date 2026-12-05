@@ -56,23 +56,26 @@ const automationScript = (
 	entry: `backend/scripts/${slug}.sandbox.ts`,
 });
 
-const sandboxManifest = ({
-	kind,
-	name,
-	slug,
-	automationType,
-	inputProjection,
-}: AutomationScript) => ({ kind, name, slug, automationType, inputProjection });
+/** The installed manifest declares each hook; the source trigger only has to name a target of its kind. */
+const sourceTarget = ({ inputProjection }: AutomationScript) =>
+	inputProjection.signal === undefined
+		? {
+				resource: "event",
+				operation: "create",
+				eventSchemaSlug: "event",
+				entitySchemaSlug: "entity",
+			}
+		: { operation: "emit", resource: "signal", signalSchemaSlug: "recursion" };
+
+const definitionFields = (script: AutomationScript) =>
+	`name: ${JSON.stringify(script.name)}, slug: ${JSON.stringify(script.slug)}, trigger: ${JSON.stringify({ targets: [sourceTarget(script)], inputProjection: script.inputProjection })},`;
 
 const noOpAutomationSource = (script: AutomationScript) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-
-export const manifest = defineManifest(${JSON.stringify(sandboxManifest(script))});
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export default defineAutomation({
-  manifest,
+  ${definitionFields(script)}
   run: () => Effect.succeed({}),
 });
 `;
@@ -84,14 +87,11 @@ const recursionRootSource = (input: {
 }) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
-export const manifest = defineManifest(${JSON.stringify(sandboxManifest(input.script))});
-
 export default defineAutomation({
-  manifest,
+  ${definitionFields(input.script)}
   run: ({ automation }) => Effect.gen(function* () {
     const payload = automation.payload;
     if (payload.resource !== "event" || payload.operation !== "create") return {};
@@ -132,13 +132,10 @@ export default defineAutomation({
 
 const recursiveSignalSource = (script: AutomationScript) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-
-export const manifest = defineManifest(${JSON.stringify(sandboxManifest(script))});
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export default defineAutomation({
-  manifest,
+  ${definitionFields(script)}
   run: ({ automation }) => Effect.gen(function* () {
     const payload = automation.payload;
     if (payload.resource !== "signal") return {};
@@ -166,14 +163,11 @@ const fanoutRootSource = (input: {
 }) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
-export const manifest = defineManifest(${JSON.stringify(sandboxManifest(input.script))});
-
 export default defineAutomation({
-  manifest,
+  ${definitionFields(input.script)}
   run: ({ automation }) => Effect.sync(() => {
     const payload = automation.payload;
     if (payload.resource !== "event" || payload.operation !== "create") return {};

@@ -1,6 +1,6 @@
-import { Effect, Schema } from "@ryot-app/plugin-client-sdk/effect";
 import { IosLiveActivityContent } from "@ryot-app/plugin-client-sdk/plugin";
 import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import type { WorkoutEditorControllerPorts } from "./controller-types";

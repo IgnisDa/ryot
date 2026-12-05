@@ -24,6 +24,11 @@ implementing phase may adjust only to fit existing naming, not to change the sha
    submission key. Under decision 2, this adds no required field, setting or URL change for plugin
    integrations: a delivery without a key behaves as today.
 6. **This note is approved.** Phase 1 may start.
+7. A `data-json` record over the per-record size limit is reported as an issue on that record; the
+   rest of the document imports. (User decision, 3 Dec.)
+8. Background runs that have waited 30 s take the next free sandbox slot, ahead of interactive
+   waiters. (User decision, 3 Dec.)
+9. Unanswered write confirmations are declined after 24 hours. (User decision, 3 Dec.)
 
 ## End state
 
@@ -63,10 +68,12 @@ const planSlots: (input: { budgetBytes: number; visibleMemoryBytes: number }) =>
   ceiling, not a working set; the slot sizes are not lowered in this phase.
 
 **Admission.** `SandboxSidecarAdmission.reserveRun(lane)` stays the only gate. It keeps two FIFO
-queues: an interactive waiter is served before any background waiter, and at most
-`backgroundLimit` slots hold background runs. Lane mode, shared mode, the per-lane pools, the
-job-queue background halving in `scripts/executions/queues.ts` and the `fold` kind's own limit are
-deleted. The sidecar keeps CPU slots and thread priority, which order CPU, not admission.
+queues: an interactive waiter is served before any background waiter until the oldest background
+waiter has waited 30 s with no background run admitted meanwhile, which then takes the next free slot
+ahead of interactive waiters (approved decision 8), and at most `backgroundLimit` slots hold
+background runs. Lane mode, shared mode, the per-lane pools, the job-queue background halving in
+`scripts/executions/queues.ts` and the `fold` kind's own limit are deleted. The sidecar keeps CPU
+slots and thread priority, which order CPU, not admission.
 
 **Derived values.** Job kinds whose handlers reserve a sandbox run get `concurrency: slots`; admission,
 not the kind, decides who runs. The database pool size becomes `fixed + slots × perRun`, with both
@@ -194,11 +201,17 @@ submission key is the run's idempotency key for every source, which is what Data
 What users see of each source and integration does not change (approved decision 2).
 
 **Records.** `packages/contract/src/modules/data-records` defines `DataEntityRecord`
-(`custom | provider | bootstrap | existing`), `DataRelationshipRecord` and `DataEventRecord`, with the
-property and timestamp codecs already shared. `kernel/backend/src/modules/data-records` owns the one
-decoder, `validateRecords` and `mapReferences`, replacing `backups/data-references.ts` and the
-`data-json` validators. Backup entity, relationship and event sections and the `data-json` document
-are arrays of these records; restore refuses `existing`. The archive stays version 1.
+(`custom | existing | provider | reference`), `DataRelationshipRecord` and `DataEventRecord`, with the
+property and timestamp codecs already shared. Fields only a backup restores (timestamps, provenance,
+translations, dependency identity, scope, order keys) sit in an optional `restore` field, and the
+`reference` kind always has one; the `data-json` document refuses both. `kernel/backend/src/modules/data-records`
+owns the per-record decoders, used by the `data-json` document and by each backup entity,
+relationship and event row, which restore maps to and from these records; `validateRecords` and
+`mapReferences` live there too. Graph validation differs by design: `validateRecords` is
+`data-json`'s only, because backups must restore cyclic references that incremental run-key writes
+refuse, restore refuses the whole archive on any invalid row while `data-json` fails single records,
+and restore streams archives up to 1,088 MiB through staging tables, checking references in the
+database, while `validateRecords` holds the graph in memory. The archive stays version 1.
 
 ## Phase 5: six definition helpers
 
@@ -217,7 +230,8 @@ defineFold({ slug, subject, events, rollups?, value, load, replay, update })
 
 - `defineProvider`'s `operations` values are the existing per-operation `run` functions with the
   contracts from `providerOperationContracts`, so one module replaces each provider's per-operation
-  files and keeps one copy of its vendor helpers.
+  files and keeps one copy of its vendor helpers. The build still compiles one module per operation,
+  stored as its own script, so a call evaluates only the code its operation reaches.
 - `defineFold` replaces `defineScript` plus `foldSubjects`; its `subject`, `events` routing and
   `rollups` are what the entity schema's fold declaration holds today.
 - The manifest `PluginScript` union becomes these six kinds; `kind: "script"` and the `activity` flag

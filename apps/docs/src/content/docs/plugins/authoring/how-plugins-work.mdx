@@ -71,13 +71,14 @@ code that runs: Ryot reads it to learn what the plugin adds. Its main sections a
   [Data model](/plugins/authoring/data-model).
 - **Screens**: the `client` section maps addresses and item types to the React files in `client/`.
   See [Screens](/plugins/authoring/screens).
-- **Server-side behavior**: `operations`, `hooks`, `crons`, `workflows`, `providers`,
-  `importSources` and `integrationProviders`, each pointing at scripts in `backend/`. See
+- **Server-side behavior**: `crons` and `userBootstrap` point at scripts in `backend/`. The build
+  adds `operations`, `hooks`, `workflows`, `providers`, `importSources` and
+  `integrationProviders` from the definitions in `backend/`. See
   [Backend code](/plugins/authoring/backend).
 - **Settings**: `configSchema` for settings people fill in when they install, and
   `userSettingsSchema` for preferences under **Settings → Plugin preferences**.
 
-Every array section must be present, even when it is empty. The
+Every authored array section must be present, even when it is empty. The
 [manifest reference](/plugins/reference/manifest) covers every section.
 
 ## Screens run in an isolated frame

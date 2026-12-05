@@ -1,20 +1,24 @@
 # Plugin Kit
 
-`@ryot-app/plugin-kit` holds the environment-neutral helpers plugin sources share across the
-manifest, backend sandbox and client:
+`@ryot-app/plugin-kit` is the only plugin-facing path for environment-neutral code shared across the
+manifest, backend sandbox and client. Each symbol is exported from one entry, here or in a plugin
+SDK; plugin sources never import `@ryot-app/contract`, `@ryot-app/ryotql`,
+`@ryot-app/ryotql-recipes` or `effect` directly.
 
-| Entry                                  | Provides                                                                           |
-| -------------------------------------- | ---------------------------------------------------------------------------------- |
-| `@ryot-app/plugin-kit/compression`     | `deflateSync` and `inflateSync`                                                    |
-| `@ryot-app/plugin-kit/effect`          | The neutral Effect shim (`DateTime`, `Option`, `Result`, `Schema`, `SchemaGetter`) |
-| `@ryot-app/plugin-kit/import-inputs`   | Import-source upload input schemas                                                 |
-| `@ryot-app/plugin-kit/languages`       | The shared language catalog helpers                                                |
-| `@ryot-app/plugin-kit/messages`        | Message schemas and builder types                                                  |
-| `@ryot-app/plugin-kit/messages-module` | The generated `catalogMessage` builder module                                      |
-| `@ryot-app/plugin-kit/operations`      | Operation recipes and `operationJsonSchema`                                        |
-| `@ryot-app/plugin-kit/ryotql`          | Neutral RyotQL builders and recipe helpers                                         |
-| `@ryot-app/plugin-kit/schema`          | Shared schemas, brands, review and reporting helpers                               |
-| `@ryot-app/plugin-kit/testing`         | `compilePluginCatalog` for plugin tests                                            |
+| Entry                                  | Provides                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| `@ryot-app/plugin-kit/compression`     | `deflateSync` and `inflateSync`                                                |
+| `@ryot-app/plugin-kit/config`          | `definePluginConfig` and its `stringField` and `integerField` builders         |
+| `@ryot-app/plugin-kit/effect`          | Effect modules (`Effect`, `Schema`, `Option`, `Result`, `DateTime` and others) |
+| `@ryot-app/plugin-kit/import-inputs`   | Import-source upload input schemas                                             |
+| `@ryot-app/plugin-kit/languages`       | The shared language catalog helpers                                            |
+| `@ryot-app/plugin-kit/manifest`        | `definePlugin` and the manifest authoring schemas, fields and data sources     |
+| `@ryot-app/plugin-kit/messages`        | Message schemas and builder types                                              |
+| `@ryot-app/plugin-kit/messages-module` | The generated `catalogMessage` builder module                                  |
+| `@ryot-app/plugin-kit/operations`      | Operation recipes and `operationJsonSchema`                                    |
+| `@ryot-app/plugin-kit/ryotql`          | RyotQL builders, recipe helpers and request types                              |
+| `@ryot-app/plugin-kit/schema`          | Shared schemas, brands, `JsonValue`, review and reporting helpers              |
+| `@ryot-app/plugin-kit/testing`         | `compilePluginCatalog` for plugin tests                                        |
 
 ## Plugin authoring reference
 

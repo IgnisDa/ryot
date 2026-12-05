@@ -6,7 +6,6 @@ import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/
 import { ImportRunId, IntegrationId } from "@ryot-app/contract/schema/brands";
 import { unavailableMessage } from "@ryot-app/i18n/message";
 import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { partialFake } from "@ryot-app/testing/fakes";
 import { objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { stableStringify } from "@ryot-app/ts-utils/json";
@@ -14,8 +13,10 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { Workflow } from "effect/workflow";
-import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
+import { makeUnsafe, WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
+import { fakeCommit } from "#modules/changes/change-sets.test-support";
+import { emptyCommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { IngestionCaptures } from "#modules/imports/capture-service";
@@ -24,7 +25,6 @@ import {
 	ingestionTestRun,
 	ingestionTestScope,
 	ingestionTestSource,
-	unusedDataImportServices,
 } from "#modules/imports/ingestion.test-support";
 import {
 	IntegrationConfirmationError,
@@ -32,7 +32,7 @@ import {
 } from "#modules/imports/integration-ingestion";
 import { ImportsRepository } from "#modules/imports/repository";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
-import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
+import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { ActivityBody } from "#platform/workflow/scope";
 import { makeWorkflowEngine, workflowAccountsTestLayer } from "#testing/effect";
@@ -54,6 +54,7 @@ const rootCase = (
 		runId?: ImportRunId;
 		settle?: () => void;
 		execute?: Effect.Effect<void>;
+		engine?: WorkflowEngine["Service"];
 		issues?: readonly IngestionIssue[];
 		start?: (runId: ImportRunId) => Effect.Effect<boolean>;
 		beforeSettle?: () => Effect.Effect<void, IntegrationConfirmationError>;
@@ -77,19 +78,19 @@ const rootCase = (
 		const instance = WorkflowInstance.initial(ProcessIntegrationRunWorkflow, payload.runId);
 		instance.suspended = failure === "suspend";
 		const dependencies = Layer.mergeAll(
-			unusedDataImportServices,
 			Layer.mock(DefinitionRepository)({}),
-			Layer.mock(IntegrationProviderCatalog)({ findName: () => Effect.succeed(null) }),
+			Layer.mock(SourceCatalog)({ findIntegrationName: () => Effect.succeed(null) }),
 			Layer.mock(IngestionCaptures)({}),
 			mutationAdmissionTestLayer,
 			workflowAccountsTestLayer,
 			Layer.succeed(WorkflowInstance, instance),
 			Layer.succeed(
 				WorkflowEngine,
-				makeWorkflowEngine({
-					activityExecute: (activity) =>
-						Effect.map(Effect.exit(activity.execute), (exit) => new Workflow.Complete({ exit })),
-				}),
+				options.engine ??
+					makeWorkflowEngine({
+						activityExecute: (activity) =>
+							Effect.map(Effect.exit(activity.execute), (exit) => new Workflow.Complete({ exit })),
+					}),
 			),
 			Layer.mock(ImportsRepository)({}),
 			Layer.mock(IngestionExecution)({
@@ -150,15 +151,23 @@ const rootCase = (
 					}),
 			}),
 			Layer.mock(ChangeSets)({
-				commit: (changes, command, commitOptions) =>
+				commit: fakeCommit(({ changes, command, options: commitOptions }) =>
 					Effect.gen(function* () {
-						commits.push({ changes, command, commitOptions, inActivity: yield* ActivityBody });
-						return partialFake<Effect.Success<ReturnType<ChangeSets["Service"]["commit"]>>>({});
+						commits.push({
+							changes,
+							command,
+							options: commitOptions,
+							inActivity: yield* ActivityBody,
+						});
+						return emptyCommitResult;
 					}),
+				),
 			}),
 			Layer.mock(ExecutionFileStore)({
 				retain: () => Effect.void,
 				release: () => Effect.void,
+				materializeInputs: (artifactOwnerExecutionId) =>
+					Effect.succeed({ artifactOwnerExecutionId }),
 				materializeOutputs: (owner, outputs) =>
 					Effect.sync(() => {
 						storedInputs.push({ owner, outputs });
@@ -406,6 +415,55 @@ it.effect(
 );
 
 it.effect(
+	"replays a delivery that waited for a competing one from its recorded wait instead of abandoning its run",
+	() =>
+		Effect.gen(function* () {
+			const journal = new Map<string, Workflow.Result<unknown, unknown>>();
+			const engine = makeUnsafe({
+				poll: () => Effect.die("unused"),
+				resume: () => Effect.die("unused"),
+				execute: () => Effect.die("unused"),
+				register: () => Effect.die("unused"),
+				interrupt: () => Effect.die("unused"),
+				deferredDone: () => Effect.die("unused"),
+				scheduleClock: () => Effect.die("unused"),
+				deferredResult: () => Effect.die("unused"),
+				interruptUnsafe: () => Effect.die("unused"),
+				activityExecute: (activity) => {
+					const recorded = journal.get(activity.name);
+					return recorded
+						? Effect.succeed(recorded)
+						: Workflow.intoResult(activity.executeEncoded).pipe(
+								Effect.tap((result) => Effect.sync(() => journal.set(activity.name, result))),
+							);
+				},
+			});
+			const competing = yield* Deferred.make<void>();
+			let starts = 0;
+			const waited = yield* rootCase("pending", "suspend", {
+				engine,
+				start: () =>
+					Effect.gen(function* () {
+						starts++;
+						if (starts === 1) {
+							yield* Deferred.succeed(competing, undefined);
+							return false;
+						}
+						return true;
+					}),
+			}).pipe(Effect.forkChild);
+			yield* Deferred.await(competing);
+			yield* TestClock.adjust("1 second");
+			expect((yield* Fiber.join(waited)).executions).toHaveLength(1);
+			const replayed = yield* rootCase("running", "none", { engine });
+			expect(replayed.executions).toHaveLength(1);
+			expect(replayed.settlements).toEqual(["completed"]);
+			expect(replayed.finished).toHaveLength(1);
+		}),
+	testTimeout,
+);
+
+it.effect(
 	"commits the integration.disabled signal through ChangeSets in an activity when the run disables the integration",
 	() =>
 		Effect.gen(function* () {
@@ -414,19 +472,19 @@ it.effect(
 			expect(result.commits).toEqual([
 				{
 					inActivity: true,
-					commitOptions: {},
+					options: {
+						writer: { kind: "kernel", owner: { kind: "kernel" }, userId: rootPayload.userId },
+					},
 					command: objectContaining({
 						writeContext: null,
 						itemIdentity: stableStringify(["integration-run", rootPayload.runId]),
 					}),
 					changes: {
-						userId: rootPayload.userId,
 						signals: [
 							{
-								itemIdentity: "signal",
-								principal: { kind: "user", userId: rootPayload.userId },
+								discriminator: "kernel",
+								schemaSlug: "integration.disabled",
 								properties: { integrationId, providerName: unavailableMessage },
-								reference: { owner: { kind: "kernel" }, slug: "integration.disabled" },
 							},
 						],
 					},

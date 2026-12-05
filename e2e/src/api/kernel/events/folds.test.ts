@@ -18,19 +18,19 @@ describe("Interactive folds", () => {
 				client,
 				script: {
 					slug: "fold",
-					kind: "script",
+					kind: "fold",
 					capabilities: [],
 					name: "Failing fold",
 					requiredPluginConfigKeys: [],
 				},
 				source: `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { FoldInput, FoldOutput } from "@ryot-app/plugin-backend-sdk/folds";
-export const manifest = defineManifest({ kind: "script", slug: "fold", name: "Failing fold" });
-export default defineScript({
-  manifest, input: FoldInput, output: FoldOutput,
-  run: () => Effect.die("Cannot derive state"),
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineFold } from "@ryot-app/plugin-backend-sdk/folds";
+export default defineFold({
+  slug: "fold", name: "Failing fold", value: Schema.Null, events: ["entry"], subject: { item: [] },
+  load: () => Effect.die("Cannot derive state"),
+  replay: () => Effect.die("Cannot derive state"),
+  update: () => Effect.die("Cannot derive state"),
 });`,
 				entitySchemas: [
 					{

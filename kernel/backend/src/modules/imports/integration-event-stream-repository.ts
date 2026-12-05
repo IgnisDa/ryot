@@ -1,12 +1,12 @@
 import { DbError } from "@ryot-app/contract/errors";
 import { EntityId, EventSchemaSlug, IntegrationId, UserId } from "@ryot-app/contract/schema/brands";
 import { stableStringify } from "@ryot-app/ts-utils/json";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
-import { integration, integrationEventStream as table } from "#schema/tables/imports";
+import { importRun, integration, integrationEventStream as table } from "#schema/tables/imports";
 
 export const IntegrationEventStreamKey = Schema.Struct({
 	userId: UserId,
@@ -95,7 +95,27 @@ export class IntegrationEventStreamRepository extends Context.Service<Integratio
 							}),
 					)
 					.pipe(Effect.asVoid);
-			return { lock, read, write };
+			const hasUnsettledDelivery = Effect.fnUntraced(function* (
+				key: IntegrationEventStreamKey,
+				acceptedBefore: Date,
+			) {
+				const [row] = yield* session.run((db) =>
+					db
+						.select({ id: importRun.id })
+						.from(importRun)
+						.where(
+							and(
+								eq(importRun.userId, key.userId),
+								eq(importRun.integrationId, key.integrationId),
+								lt(importRun.createdAt, acceptedBefore),
+								inArray(importRun.status, ["pending", "running", "cancelling"]),
+							),
+						)
+						.limit(1),
+				);
+				return row !== undefined;
+			});
+			return { lock, read, write, hasUnsettledDelivery };
 		}),
 	},
 ) {

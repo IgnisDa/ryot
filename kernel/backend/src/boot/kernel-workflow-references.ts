@@ -349,7 +349,10 @@ export const KernelWorkflowReferencesLive = Layer.effect(
 								message: "Ingestion run is not running",
 							});
 						}
-						if (!callerPlugin || !samePluginPin(callerPlugin, run.pins)) {
+						if (
+							(callerPlugin === null && callerAuthority.kernelScript !== true) ||
+							!samePluginPin(callerPlugin, run.pins)
+						) {
 							return yield* new SandboxRunError({
 								kind: "script-failure",
 								message: "Ingestion run does not match the exact caller plugin pin",

@@ -61,7 +61,12 @@ Decided on 2 Dec:
 ## Done when
 
 - One import workflow; `data-workflow.ts` and the separate Data webhook path are gone.
-- Backup restore and `data-json` import decode records through the same code.
+- Backup restore and `data-json` import share the record types, the per-record decoder and
+  `mapReferences`. Graph validation differs by design: `validateRecords` stays `data-json`'s only,
+  because (a) backups must restore cyclic references, which `data-json`'s incremental run-key writes
+  refuse; (b) restore refuses the whole archive on any invalid row, while `data-json` fails single
+  records and imports the rest; (c) restore streams archives up to 1,088 MiB through staging tables
+  and checks references in the database, while `validateRecords` holds the whole graph in memory.
 - Import throughput (each family in `e2e/src/api/perf/imports.test.ts`) and restore time and memory
   pass the merge gate.
 - The user-facing import and integration E2E files pass without changes to what they submit or

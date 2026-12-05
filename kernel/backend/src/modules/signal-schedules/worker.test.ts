@@ -14,12 +14,7 @@ import { Context, Deferred, Effect, Fiber, Layer, Ref, References } from "effect
 import { TestClock } from "effect/testing";
 
 import { LifecyclePlannerServiceLive } from "#modules/automations/layer";
-import {
-	noLifecycleWorkLayer,
-	noPoliciesLayer,
-	withLifecycleDispatch,
-} from "#modules/automations/lifecycle.test-support";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
+import { noLifecycleWorkLayer, noPoliciesLayer } from "#modules/automations/lifecycle.test-support";
 import { SignalEmissionService } from "#modules/automations/signal-service";
 import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
 import { userDataChangeSets } from "#modules/changes/change-sets.test-support";
@@ -194,25 +189,6 @@ class ScheduleQueries extends Context.Service<ScheduleQueries, Effect.Effect<num
 	"@ryot-app/kernel-backend/modules/signal-schedules/worker.test/ScheduleQueries",
 ) {}
 
-class DispatchedTriggers extends Context.Service<
-	DispatchedTriggers,
-	Effect.Effect<ReadonlyArray<string>>
->()("@ryot-app/kernel-backend/modules/signal-schedules/worker.test/DispatchedTriggers") {}
-
-const execution = Layer.effectContext(
-	Effect.gen(function* () {
-		const session = yield* DatabaseSession;
-		const dispatched = yield* Ref.make<ReadonlyArray<string>>([]);
-		return Context.make(
-			LifecycleExecution,
-			withLifecycleDispatch(
-				{ after: ({ triggerId }) => Ref.update(dispatched, (all) => [...all, triggerId]) },
-				session,
-			),
-		).pipe(Context.add(DispatchedTriggers, Ref.get(dispatched)));
-	}),
-);
-
 const recordedQueries = Layer.effectContext(
 	Effect.gen(function* () {
 		const ryotql = yield* RyotQLService;
@@ -315,7 +291,6 @@ const services = SignalScheduleWorker.layer.pipe(
 					Layer.mock(EntityUserDataService)({}),
 				),
 			),
-			Layer.provideMerge(execution),
 			Layer.provideMerge(
 				Layer.mergeAll(
 					AutomationTriggerRepository.layer,
@@ -397,7 +372,6 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(services))))((test) => 
 		Effect.gen(function* () {
 			yield* reset;
 			const session = yield* DatabaseSession;
-			const earlier = (yield* yield* DispatchedTriggers).length;
 			yield* insertEntity("first", start - hours(1));
 			expect(yield* runAt(start)).toEqual({ queries: 1, delivered: ["first"] });
 			yield* session.run((db) =>
@@ -422,9 +396,6 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(services))))((test) => 
 			const delivered = new Set(deliveries.map(({ triggerId }) => triggerId));
 			expect(triggers).toHaveLength(2);
 			expect(new Set(triggers.map(({ id }) => id))).toEqual(delivered);
-			const dispatched = (yield* yield* DispatchedTriggers).slice(earlier);
-			expect(dispatched).toHaveLength(2);
-			expect(new Set(dispatched)).toEqual(delivered);
 		}),
 	);
 
@@ -536,29 +507,32 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(services))))((test) => 
 		}).pipe(Effect.ensuring(Effect.flatMap(HeldEntitlements, (held) => Ref.set(held, [])))),
 	);
 
-	test.effect("evaluates again once a write that was running during its evaluation commits", () =>
-		Effect.gen(function* () {
-			yield* reset;
-			const session = yield* DatabaseSession;
-			const written = yield* Deferred.make<void>();
-			const commit = yield* Deferred.make<void>();
-			const writer = yield* session
-				.transaction(
-					Effect.gen(function* () {
-						yield* insertEntity("late", start - hours(1));
-						yield* Deferred.succeed(written, undefined);
-						yield* Deferred.await(commit);
-					}),
-				)
-				.pipe(Effect.forkChild);
-			yield* Deferred.await(written);
-			expect(yield* runAt(start)).toEqual({ queries: 1, delivered: [] });
-			expect(yield* runAt(start + 60_000)).toEqual({ queries: 0, delivered: [] });
-			yield* Deferred.succeed(commit, undefined);
-			yield* Fiber.join(writer);
-			expect(yield* runAt(start + 120_000)).toEqual({ queries: 1, delivered: ["late"] });
-			expect(yield* runAt(start + 180_000)).toEqual({ queries: 0, delivered: ["late"] });
-		}),
+	test.effect(
+		"evaluates again once a write that was running during its evaluation commits, after a later write did",
+		() =>
+			Effect.gen(function* () {
+				yield* reset;
+				const session = yield* DatabaseSession;
+				const written = yield* Deferred.make<void>();
+				const commit = yield* Deferred.make<void>();
+				const writer = yield* session
+					.transaction(
+						Effect.gen(function* () {
+							yield* insertEntity("late", start - hours(1));
+							yield* Deferred.succeed(written, undefined);
+							yield* Deferred.await(commit);
+						}),
+					)
+					.pipe(Effect.forkChild);
+				yield* Deferred.await(written);
+				yield* insertEntity("later", start + hours(48));
+				expect(yield* runAt(start)).toEqual({ queries: 1, delivered: [] });
+				expect(yield* runAt(start + 60_000)).toEqual({ queries: 0, delivered: [] });
+				yield* Deferred.succeed(commit, undefined);
+				yield* Fiber.join(writer);
+				expect(yield* runAt(start + 120_000)).toEqual({ queries: 1, delivered: ["late"] });
+				expect(yield* runAt(start + 180_000)).toEqual({ queries: 0, delivered: ["late"] });
+			}),
 	);
 
 	test.effect("prunes data changes but evaluates nothing while dispatchers are disabled", () =>

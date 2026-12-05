@@ -40,8 +40,10 @@ does not discover tsconfig files.
 
 `buildSandboxEsmPackage` applies that same profile to many entries of one source tree. It stages the
 tree once and builds each entry against the shared workspace at the caller's concurrency, so a
-package with many entries pays for staging once instead of once per entry. It returns one module per
-requested entry, in request order.
+package with many entries pays for staging once instead of once per entry. An entry may supply
+`contents` that its own build reads at its path in place of the staged file, so one path can be built
+in several forms against the same workspace. It returns one module per requested entry, in request
+order.
 
 The package does not own plugin source, TypeScript analysis,
 artifact limits, hashing, publication, worker supervision, or client and sandbox artifact contracts.

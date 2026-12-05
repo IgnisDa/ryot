@@ -7,7 +7,6 @@ import {
 	EntityBrowserResults,
 	removeFromCollectionAction,
 } from "@ryot-app/plugin-client-sdk/browser";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { usePluginLocation } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
@@ -19,6 +18,7 @@ import {
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { entitlementActionLabel, IconButton, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import {

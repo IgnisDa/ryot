@@ -76,8 +76,8 @@ layer(SandboxCompiler.layer)((test) => {
 					Schema.fromJsonString(Schema.Array(Schema.String)),
 				)(keys);
 				const source = validSource.replace(
-					"run: (input) => Effect.succeed(input.value)",
-					`run: (_input, host) => host.getPluginConfig({ ${keyKind}: ${encoded} }).pipe(Effect.as(1))`,
+					"run: (input) => Effect.succeed({ output: input.value })",
+					`run: (_input, host) => host.getPluginConfig({ ${keyKind}: ${encoded} }).pipe(Effect.as({ output: 1 }))`,
 				);
 				expect(utf8ByteLength(source)).toBeLessThan(SANDBOX_LIMITS.compiler.sourceBytes);
 				expect(jsonByteLength(keys)).toBeGreaterThan(SANDBOX_LIMITS.compiler.manifestBytes);
@@ -117,19 +117,15 @@ layer(SandboxCompiler.layer)((test) => {
 			Effect.gen(function* () {
 				const enumMembers = Array.from({ length: 25_000 }, (_, index) => `A${index},`).join("");
 				const source = `
-	import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-	import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+	import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+	import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 	export enum LargeCompiledValue { ${enumMembers} }
-	export const manifest = defineManifest({
-	  kind: "script",
+	export default defineOperation({
 	  name: "Large compiled value",
 	  slug: "large-compiled-value",
-	});
-	export default defineScript({
-		manifest,
 	  output: Schema.Null,
 	  input: Schema.Struct({}),
-	  run: () => Effect.succeed(null),
+	  run: () => Effect.succeed({ output: null }),
 	});
 	`;
 				expect(utf8ByteLength(source)).toBeLessThan(SANDBOX_LIMITS.compiler.sourceBytes);

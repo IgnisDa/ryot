@@ -1,6 +1,5 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	WorkoutEditorContextInputSchema,
@@ -8,14 +7,9 @@ import {
 } from "../../shared/workout-editor-context-operations";
 import { WorkoutPreferenceSettingsSchema } from "../../shared/workout-editor-preferences";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Load workout editor context",
-	slug: "operation.workout-editor-context",
-});
-
 export default defineOperation({
-	manifest,
+	slug: "workout-editor-context",
+	name: "Load workout editor context",
 	input: WorkoutEditorContextInputSchema,
 	output: WorkoutEditorContextOutputSchema,
 	run: (_, host) =>
@@ -25,4 +19,12 @@ export default defineOperation({
 			);
 			return { settings };
 		}).pipe(Effect.map((output) => ({ output }))),
+	public: {
+		auth: "user",
+		demoAccess: "allowed",
+		title: "Load workout editor",
+		hints: { readOnly: true, idempotent: true, destructive: false },
+		description:
+			"Read workout editor preferences and Pro availability for the current user without changing settings or workout data.",
+	},
 });

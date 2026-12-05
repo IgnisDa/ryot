@@ -12,7 +12,11 @@ import { requirePresent } from "~/support/assertions";
 import type { Client } from "./auth";
 import { pollUntil } from "./polling";
 import { executeRyotQLRecipe } from "./ryotql";
-import { fakeProviderDetailsResult, providerSandboxSource } from "./sandbox-provider";
+import {
+	fakeProviderDetailsResult,
+	providerSandboxScript,
+	providerSandboxSource,
+} from "./sandbox-provider";
 import { uploadTemporaryArchive } from "./temporary-archive";
 import { installTestPluginBundle, uninstallTestPlugin } from "./test-plugin";
 
@@ -106,12 +110,29 @@ export const installBackupReferencePlugin = Effect.fn(function* (
 	const entitySchemaSlug = EntitySchemaSlug.make(`backup-record-${suffix}`);
 	const eventSchemaSlug = EventSchemaSlug.make(`backup-captured-${suffix}`);
 	const providerSlug = `backup-provider-${suffix}`;
-	const detailsSlug = `${providerSlug}.details`;
-	const detailsEntry = `backend/providers/${providerSlug}/details.sandbox.ts`;
+	const providerEntry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
+	const providerSource = providerSandboxSource({
+		slug: providerSlug,
+		entitySchema: entitySchemaSlug,
+		operations: [
+			{
+				operation: "details",
+				...(options.providerUnavailable
+					? { executionFailure: "Fixture provider is unavailable" }
+					: {}),
+				result: fakeProviderDetailsResult({
+					name: "Shared reference",
+					properties: { quantity: 99 },
+				}),
+			},
+		],
+	});
 	const plugin = yield* Effect.acquireRelease(
 		installTestPluginBundle({
 			scope: "system",
 			pluginSlug: `backup-references-${suffix}`,
+			files: { [providerEntry]: providerSource },
+			scripts: [{ ...providerSandboxScript(providerSource), entry: providerEntry }],
 			providers: [
 				{
 					slug: providerSlug,
@@ -120,32 +141,6 @@ export const installBackupReferencePlugin = Effect.fn(function* (
 					name: manifestText("Backup reference provider"),
 				},
 			],
-			scripts: [
-				{
-					providerSlug,
-					capabilities: [],
-					kind: "provider",
-					slug: detailsSlug,
-					entry: detailsEntry,
-					providerOperation: "details",
-					requiredPluginConfigKeys: [],
-					name: "Backup reference details",
-				},
-			],
-			files: {
-				[detailsEntry]: providerSandboxSource({
-					slug: detailsSlug,
-					operation: "details",
-					name: "Backup reference details",
-					...(options.providerUnavailable
-						? { executionFailure: "Fixture provider is unavailable" }
-						: {}),
-					result: fakeProviderDetailsResult({
-						name: "Shared reference",
-						properties: { quantity: 99 },
-					}),
-				}),
-			},
 			entitySchemas: [
 				{
 					icon: "book",

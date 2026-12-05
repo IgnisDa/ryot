@@ -1,7 +1,5 @@
-import type { PluginCalendarSource } from "@ryot-app/contract/modules/plugins/manifest";
-import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
-import { property } from "@ryot-app/plugin-kit/ryotql";
+import type { PluginCalendarSource } from "@ryot-app/plugin-kit/manifest";
+import type { ScalarExpression } from "@ryot-app/plugin-kit/ryotql";
 import {
 	and,
 	castDate,
@@ -21,9 +19,11 @@ import {
 	literal,
 	neq,
 	or,
+	property,
 	schemaOwnerPredicate,
 	table,
-} from "@ryot-app/ryotql";
+} from "@ryot-app/plugin-kit/ryotql";
+import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
 
 import { preferredMediaImageExpression } from "../shared/entity-presentations";
 import { libraryLinkExists } from "../shared/entity-selections";

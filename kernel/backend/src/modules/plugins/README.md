@@ -23,7 +23,7 @@ An operation returns `{ output, changes? }`. It runs once through `ScriptCalls`,
 journal, or workflow reference. Admission pins the decoded principal in the operation's idempotency
 record.
 
-When `changes` is non-empty, `OperationsService` commits it through `ChangeSets.commitScript` under the
+When `changes` is non-empty, `OperationsService` commits it through `ChangeSets.commit` as a script writer under the
 operation's execution ID, with `api` or `integration` causation, initiator, and integration
 attribution, so retries derive the same entity and event IDs. An invocation answers `PluginInvokeResult`
 (`{ result, committed }`) to HTTP and agent tools alike. A keyed invocation records it inside the commit
@@ -131,7 +131,9 @@ and depend on table columns, so schema migrations run without them and the trigg
 recreates them afterwards. `DefinitionCatalog` resolves the same definition rules in memory for
 TypeScript readers; `definitions/catalog.test.ts` keeps the two equal. Import sources, integration
 providers, and sandbox providers have no in-memory rule, and only the view computes built-in saved-view
-identities and revisions: readers of those query the views.
+identities and revisions: readers of those query the views. `SourceCatalog` (`catalog/sources.ts`)
+reads both ingestion views into one entry type, a source with the capability it declares: `upload`
+for an import source, `webhook`, `sync` or `push` for a sink, yank or push integration provider.
 
 ## Plugin artifacts and revision identity
 
@@ -141,9 +143,10 @@ hash. Archives contain no authoring source files or compiled `script.source`. In
 archive structure and artifact hashes without compiler workers or source-provenance proof; hashes
 establish internal consistency only.
 
-Plugin revisions have no source file table. Their `contentHash` fingerprints the manifest, exact compiled
-backend entry/format/JavaScript, and exact compiled client content. It identifies package content, not
-proof that the metadata was derived from authoring source.
+Plugin revisions have no source file table. Their `contentHash` fingerprints the manifest, catalogs,
+every stored script's slug, entry, format, JavaScript, and stored metadata, and exact compiled client
+content, so ingestion that would store different script rows always creates a new revision. It
+identifies package content, not proof that the metadata was derived from authoring source.
 
 `metadata.packageId` is the immutable authored `publisher/name` ID. Persisted local plugin IDs identify scope and
 owner; installation IDs identify per-user lifecycle and settings. Display names are metadata and
@@ -178,8 +181,8 @@ A bootstrap entry that declares entities runs no script. The user bootstrap and 
 hand it to the `PluginBootstrapEntities` port. The provisioning Layer binds the user bootstrap
 dispatcher to the entity service; boot binds the port for job handlers. It ensures
 the entities with kernel authority, under an execution ID keyed by the installation and entry, dated
-at the installation's creation so a retry derives the same entities. The ensure returns the hook dispatch plans its
-writes made, and the caller dispatches them after the ensure commits.
+at the installation's creation so a retry derives the same entities. The after-hook runs its writes
+plan are queued as jobs in the same transaction.
 
 ## System plugin synchronization
 

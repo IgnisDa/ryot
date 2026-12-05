@@ -28,7 +28,7 @@ layer(BunServices.layer, { excludeTestServices: true })((test) => {
 					.pipe(Effect.flip);
 				expect(failure).toMatchObject({
 					_tag: "PluginBackendCompilerFailure",
-					diagnostics: [objectContaining({ line: 6, code: "TS2322", file: "script.ts" })],
+					diagnostics: [objectContaining({ line: 5, code: "TS2322", file: "script.ts" })],
 				});
 				expect((yield* compiler.compile(SANDBOX_COMPILER_WARM_UP_SOURCE)).javascript).toBe(
 					compiled.javascript,

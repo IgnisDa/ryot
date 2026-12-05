@@ -1,5 +1,4 @@
-import type { SelectedRowsSource } from "@ryot-app/plugin-client-sdk/ryotql";
-import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import type { Recipe, SelectedRowsSource } from "@ryot-app/plugin-kit/ryotql";
 
 import {
 	episodicEpisodesRecipe,

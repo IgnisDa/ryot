@@ -18,7 +18,8 @@ const labels = {
 const homeSource = (packageId: string) => `
 import { countUnit, useMetricFormat } from "@ryot-app/plugin-ui-sdk";
 import { HourlyHistogram, PeriodTrendChart } from "@ryot-app/plugin-ui-sdk/charts";
-import { PluginPackageId, TimeZone, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginPackageId, TimeZone } from "@ryot-app/plugin-kit/schema";
+import { useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
 import { useLocalMessage } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
 import { useState } from "react";

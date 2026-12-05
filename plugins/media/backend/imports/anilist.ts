@@ -1,4 +1,4 @@
-import { Effect, Result, Schema, SchemaIssue } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Result, Schema, SchemaIssue } from "@ryot-app/plugin-kit/effect";
 
 import { anilistListState } from "../lib/anilist-list";
 import { nowIso, parseZonedDateTime } from "./dates";

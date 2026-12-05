@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
@@ -11,7 +11,9 @@ import {
 	MediaUserDataInput,
 } from "../../shared/media-user-data-operations";
 import { execution } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./media-user-data.sandbox";
+import definition from "./media-user-data.sandbox";
+
+const { manifest } = definition;
 
 const submittedAt = "2026-10-27T09:00:00.000Z";
 const submissionId = "submission-1";

@@ -1,19 +1,17 @@
-import { PluginLink, type TimeZone, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	type Formatters,
 	paginationItems,
 	useFormatters,
 	useReportedPages,
 } from "@ryot-app/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-app/plugin-kit/schema";
 import {
-	Button,
 	Card,
 	Dialog,
 	durationUnit,
-	EmptyState,
-	LoadMoreButton,
 	type MetricFormat,
-	StatusMessage,
+	PagedReport,
 	useMetricFormat,
 } from "@ryot-app/plugin-ui-sdk";
 import { formatReportingDateTime } from "@ryot-app/plugin-ui-sdk/charts";
@@ -66,19 +64,15 @@ export function AnalyticsWorkoutDrill(props: {
 			),
 		[result.pages],
 	);
-	let countCaption: null | string = null;
-	if (result.pages.length > 0) {
-		countCaption = text(
-			result.hasNextPage ? "client.analytics.drill.loaded-more" : "client.analytics.drill.loaded",
-			{ count: items.length },
-		);
-	}
-	let errorMessage = text("client.analytics.drill.load-failed");
-	if (result.errorOperation === "append") {
-		errorMessage = text("client.analytics.drill.append-failed");
-	} else if (result.errorOperation === "refresh") {
-		errorMessage = text("client.analytics.drill.refresh-failed");
-	}
+	const caption =
+		result.pages.length === 0
+			? null
+			: text(
+					result.hasNextPage
+						? "client.analytics.drill.loaded-more"
+						: "client.analytics.drill.loaded",
+					{ count: items.length },
+				);
 	const title = text("client.analytics.drill.title", {
 		title: props.request.title,
 		period: props.request.periodCaption,
@@ -97,70 +91,27 @@ export function AnalyticsWorkoutDrill(props: {
 				className="flex min-w-0 flex-col gap-3"
 				aria-label={text("client.analytics.drill.section-label", { title: props.request.title })}
 			>
-				<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
-					{countCaption === null ? null : (
-						<span className="text-label text-text-muted tabular-nums">{countCaption}</span>
+				<PagedReport
+					report={false}
+					result={result}
+					caption={caption}
+					empty={items.length === 0}
+					copy={{
+						refresh: text("common.action.refresh"),
+						tryAgain: text("common.action.try-again"),
+						empty: text("client.analytics.drill.empty"),
+						loading: text("client.analytics.drill.loading"),
+						showMore: text("client.analytics.drill.show-more"),
+						refreshing: text("client.analytics.drill.refreshing"),
+						loadFailed: text("client.analytics.drill.load-failed"),
+						appendFailed: text("client.analytics.drill.append-failed"),
+						refreshFailed: text("client.analytics.drill.refresh-failed"),
+					}}
+				>
+					{firstPage === undefined ? null : (
+						<WorkoutTable items={items} timeZone={firstPage.reporting.resolved.timeZone} />
 					)}
-					<Button
-						size="sm"
-						variant="secondary"
-						onClick={result.refetch}
-						disabled={result.isFetching}
-					>
-						{text("common.action.refresh")}
-					</Button>
-				</div>
-				{result.pages.length === 0 && result.isError ? (
-					<StatusMessage
-						tone="error"
-						action={{
-							onClick: result.retry,
-							disabled: result.isFetching,
-							label: text("common.action.try-again"),
-						}}
-					>
-						{errorMessage}
-					</StatusMessage>
-				) : null}
-				{result.pages.length === 0 && !result.isError ? (
-					<StatusMessage tone="pending">{text("client.analytics.drill.loading")}</StatusMessage>
-				) : null}
-				{firstPage !== undefined ? (
-					<>
-						{result.operation === "refresh" ? (
-							<StatusMessage tone="pending">
-								{text("client.analytics.drill.refreshing")}
-							</StatusMessage>
-						) : null}
-						{result.isError ? (
-							<StatusMessage
-								tone="error"
-								action={{
-									onClick: result.retry,
-									disabled: result.isFetching,
-									label: text("common.action.try-again"),
-								}}
-							>
-								{errorMessage}
-							</StatusMessage>
-						) : null}
-						{items.length === 0 ? (
-							<EmptyState title={text("client.analytics.drill.empty")} />
-						) : (
-							<WorkoutTable items={items} timeZone={firstPage.reporting.resolved.timeZone} />
-						)}
-						{result.hasNextPage && !result.isError ? (
-							<LoadMoreButton
-								variant="secondary"
-								className="self-center"
-								disabled={result.isFetching}
-								onClick={result.fetchNextPage}
-								isFetchingNextPage={result.isFetchingNextPage}
-								label={text("client.analytics.drill.show-more")}
-							/>
-						) : null}
-					</>
-				) : null}
+				</PagedReport>
 			</section>
 		</Dialog>
 	);

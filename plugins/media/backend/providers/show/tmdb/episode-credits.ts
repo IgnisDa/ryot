@@ -1,8 +1,8 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import type {
 	ProviderRelatedInput,
 	ProviderRelatedResult,
 } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { collectPeople, tmdbGet, type TmdbHost } from "../../../lib/vendors/tmdb";

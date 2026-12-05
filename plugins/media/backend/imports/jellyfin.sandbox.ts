@@ -1,20 +1,15 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { recoverMediaApiTask } from "./api-collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
 import { collectJellyfin } from "./jellyfin-collection";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
+export default defineOperation({
 	slug: "import.jellyfin",
-	name: "Collect Jellyfin history",
-});
-export default defineActivity({
-	manifest,
 	input: MediaSourceInput,
 	output: MediaSourceOutput,
+	name: "Collect Jellyfin history",
 	run: (input, host) =>
 		collectJellyfin(input, host).pipe(
 			Effect.catch((error) => recoverMediaApiTask(input, error, "Jellyfin")),

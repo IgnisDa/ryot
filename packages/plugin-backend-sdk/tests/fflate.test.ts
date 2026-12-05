@@ -1,6 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	gzipSync,
 	listZipEntries,
@@ -11,6 +10,7 @@ import {
 	configureSandboxFilesystem,
 	type SandboxFilesystemBinding,
 } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { assert } from "@ryot-app/testing/assert";
 import { zipSync } from "fflate";
 

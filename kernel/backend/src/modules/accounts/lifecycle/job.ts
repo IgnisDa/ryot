@@ -13,6 +13,7 @@ import { AuthService } from "#modules/accounts/auth/service";
 import { UserBootstrap } from "#modules/accounts/provisioning/bootstrap";
 import { bootstrapUser } from "#modules/accounts/provisioning/job";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
+import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { IngestionExecution } from "#modules/imports/execution-service";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
@@ -60,6 +61,7 @@ export const UserLifecycleJobOperationsLive = Layer.effect(
 		const bootstrap = yield* UserBootstrap;
 		const accounts = yield* WorkflowAccounts;
 		const ingestion = yield* IngestionExecution;
+		const requests = yield* EnrichmentRequests;
 
 		const requireOperation = (operationId: string) =>
 			repository.getInternalById(operationId).pipe(
@@ -120,7 +122,10 @@ export const UserLifecycleJobOperationsLive = Layer.effect(
 					if (operation.databaseCleanupCompletedAt !== null) {
 						return yield* Effect.void;
 					}
-					yield* database.transaction(repository.deleteUserData(operation.operation.userId));
+					const { userId } = operation.operation;
+					yield* database.transaction(
+						Effect.andThen(requests.cancelForAccount(userId), repository.deleteUserData(userId)),
+					);
 					yield* repository.markDatabaseCleanupCompleted(operationId);
 					return yield* Effect.void;
 				}),

@@ -20,10 +20,8 @@ import type {
 	OwnedManagedAssetPropertyRecord,
 } from "#lib/domain/managed-asset-writes";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
-import type {
-	LifecycleDispatchPlan,
-	LifecyclePlanner,
-} from "#modules/automations/lifecycle/planning";
+import type { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
+import type { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { type AccountAdmission, mutationUserIds } from "#modules/mutations/account-admission";
 import type { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { CatalogDefinitionFingerprint } from "#modules/plugins/catalog/runtime-resolver";
@@ -99,6 +97,7 @@ const effectiveDraft = (item: PersistItem, before: AutomationEntitySnapshot) =>
 export const makePersistMutation = <E, R, Result>({
 	keys,
 	planner,
+	requests,
 	resultOf,
 	admission,
 	repository,
@@ -111,6 +110,7 @@ export const makePersistMutation = <E, R, Result>({
 	repository: EntitiesRepository["Service"];
 	assetReferences: ManagedAssetReferenceLocker["Service"];
 	resultOf: (entity: ListedEntity, wasInserted: boolean) => Result;
+	requests: Pick<EnrichmentRequests["Service"], "cancelForEntities">;
 	validateDraft: (
 		draft: AutomationEntityDraft,
 		scopeUserId: null | UserId,
@@ -214,13 +214,14 @@ export const makePersistMutation = <E, R, Result>({
 			item.input.operation === "delete" ? [item.input.entityId] : [],
 		);
 		if (firstDelete) {
+			yield* requests.cancelForEntities([firstDelete, ...otherDeletes]);
 			yield* repository.deleteByIds([firstDelete, ...otherDeletes]);
 		}
 		const creates = writes.flatMap(({ item, before }) =>
 			item.input.operation === "create" && before === null ? [item.input] : [],
 		);
 		const inserted = new Map(
-			(yield* repository.insertEntities(
+			(yield* repository.insertMany(
 				creates.map((input) => ({
 					id: input.entityId,
 					name: input.draft.name,
@@ -258,7 +259,7 @@ export const makePersistMutation = <E, R, Result>({
 				"Provider identity changed while policies ran; resubmit with a new command",
 			);
 		}
-		const results: Array<{ result: Result; dispatch: ReadonlyArray<LifecycleDispatchPlan> }> = [];
+		const results: Result[] = [];
 		for (const { item, before } of writes) {
 			const { input } = item;
 			let entity: null | ListedEntity = before;
@@ -313,14 +314,13 @@ export const makePersistMutation = <E, R, Result>({
 						...(input.lifecycle.population ? { population: input.lifecycle.population } : {}),
 					}
 				: undefined;
-			const dispatch = evidence
-				? yield* planner.planChange(
-						{ trigger: yield* lifecycleTrigger(input.lifecycle, input.scopeUserId, evidence) },
-						transaction,
-					)
-				: [];
-			const result = resultOf(entity, input.operation === "create" && before === null);
-			results.push({ result, dispatch });
+			if (evidence) {
+				yield* planner.planChange(
+					{ trigger: yield* lifecycleTrigger(input.lifecycle, input.scopeUserId, evidence) },
+					transaction,
+				);
+			}
+			results.push(resultOf(entity, input.operation === "create" && before === null));
 			if (input.operation !== "delete" && input.lifecycle.kernelCollection !== true) {
 				yield* keys.recordImportItem(
 					input.lifecycle,

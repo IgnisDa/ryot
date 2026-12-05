@@ -141,7 +141,7 @@ export const EntityImportWorkflowOperationsLive = Layer.effect(
 			payload: EntityImportPayload,
 			operation: "details" | "related",
 			executionId: string,
-			input: unknown,
+			input: JsonValue,
 		) =>
 			Effect.gen(function* () {
 				const accountUserId = payload.command.accountUserId;
@@ -166,10 +166,10 @@ export const EntityImportWorkflowOperationsLive = Layer.effect(
 					userId: payload.entityScope.type === "user" ? payload.entityScope.userId : null,
 				});
 				return yield* sandbox.executeScript({
-					input,
 					executionId,
 					scriptId: script.id,
 					subject: principal.subject,
+					input: { input, operation },
 					lane: payload.command.causation.lane,
 					pluginRevision: principal.pluginRevision,
 				});
@@ -291,7 +291,10 @@ export const EntityImportWorkflowOperationsLive = Layer.effect(
 					lane: input.lane,
 					subject: principal.subject,
 					executionId: `${executionId}-sandbox-resolve`,
-					input: { value: input.value, identifierType: input.identifierType },
+					input: {
+						operation: "resolve",
+						input: { value: input.value, identifierType: input.identifierType },
+					},
 				});
 			}).pipe(Effect.mapError((error) => toSandboxRunError(error, "infrastructure")));
 
@@ -323,17 +326,15 @@ export const EntityImportWorkflowOperationsLive = Layer.effect(
 				};
 				return yield* changeSets
 					.commit(
-						{
-							userId: payload.entityScope.type === "user" ? payload.entityScope.userId : null,
-							triggers: [
-								{
-									change: completion,
-									scopeUserId: payload.entityScope.userId,
-									owner: definitionOwner(importedEntity.entitySchemaPluginId),
-								},
-							],
-						},
+						{ triggers: [{ change: completion, scopeUserId: payload.entityScope.userId }] },
 						payload.command,
+						{
+							writer: {
+								kind: "kernel",
+								owner: definitionOwner(importedEntity.entitySchemaPluginId),
+								userId: payload.entityScope.type === "user" ? payload.entityScope.userId : null,
+							},
+						},
 					)
 					.pipe(
 						Effect.asVoid,

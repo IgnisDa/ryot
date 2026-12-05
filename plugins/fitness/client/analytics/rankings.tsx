@@ -7,12 +7,10 @@ import {
 import {
 	Button,
 	Card,
-	EmptyState,
-	LoadMoreButton,
 	type MetricFormat,
+	PagedReport,
 	ReportText,
 	SegmentedControl,
-	StatusMessage,
 	useMetricFormat,
 } from "@ryot-app/plugin-ui-sdk";
 import { RankedBarList } from "@ryot-app/plugin-ui-sdk/charts";
@@ -209,134 +207,74 @@ function RankingKindResults(props: {
 		kind === "targets"
 			? text("client.analytics.rankings.preview-weighted")
 			: text("client.analytics.rankings.preview-recorded");
-	let countCaption: null | string = null;
-	if (firstPage !== undefined) {
-		countCaption = text(
-			result.hasNextPage
-				? "client.analytics.rankings.count-loaded-more"
-				: "client.analytics.rankings.count-loaded",
-			{ kind, count: items.length },
-		);
-	}
-	let errorMessage = text("client.analytics.rankings.load-failed", { kind });
-	if (result.errorOperation === "append") {
-		errorMessage = text("client.analytics.rankings.append-failed", { kind });
-	} else if (result.errorOperation === "refresh") {
-		errorMessage = text("client.analytics.rankings.refresh-failed", { kind });
-	}
-	const heading = text("client.analytics.rankings.heading", { kind });
+	const caption =
+		firstPage === undefined
+			? null
+			: text(
+					result.hasNextPage
+						? "client.analytics.rankings.count-loaded-more"
+						: "client.analytics.rankings.count-loaded",
+					{ kind, count: items.length },
+				);
 
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
-			<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
-				<h2 className="text-heading font-semibold text-text">{heading}</h2>
-				<div className="flex items-center gap-3">
-					{countCaption === null ? null : (
+			<PagedReport
+				report
+				result={result}
+				caption={caption}
+				empty={items.length === 0}
+				heading={
+					<h2 className="text-heading font-semibold text-text">
+						{text("client.analytics.rankings.heading", { kind })}
+					</h2>
+				}
+				copy={{
+					refresh: text("common.action.refresh"),
+					tryAgain: text("common.action.try-again"),
+					loading: text("client.analytics.rankings.loading"),
+					refreshing: text("client.analytics.rankings.refreshing"),
+					empty: text("client.analytics.rankings.empty", { kind }),
+					showMore: text("client.analytics.rankings.show-more", { kind }),
+					loadFailed: text("client.analytics.rankings.load-failed", { kind }),
+					appendFailed: text("client.analytics.rankings.append-failed", { kind }),
+					refreshFailed: text("client.analytics.rankings.refresh-failed", { kind }),
+				}}
+			>
+				<section aria-label={previewLabel} className="flex flex-col gap-2">
+					<div className="flex items-baseline justify-between gap-3">
+						<h3 className="text-body font-semibold text-text">{previewLabel}</h3>
 						<ReportText>
-							<span className="text-label text-text-muted tabular-nums">{countCaption}</span>
+							<span className="text-label text-text-muted">
+								{text("client.analytics.rankings.preview-note")}
+							</span>
 						</ReportText>
-					)}
-					<Button
-						size="sm"
-						variant="secondary"
-						onClick={result.refetch}
-						disabled={result.isFetching}
-					>
-						{text("common.action.refresh")}
-					</Button>
-				</div>
-			</div>
-			{result.pages.length === 0 && result.isError ? (
-				<StatusMessage
-					blocked
-					tone="error"
-					action={{
-						onClick: result.retry,
-						disabled: result.isFetching,
-						label: text("common.action.try-again"),
-					}}
-				>
-					{errorMessage}
-				</StatusMessage>
-			) : null}
-			{result.pages.length === 0 && !result.isError ? (
-				<StatusMessage blocked tone="pending">
-					{text("client.analytics.rankings.loading")}
-				</StatusMessage>
-			) : null}
-			{result.pages.length > 0 ? (
-				<>
-					{result.operation === "refresh" ? (
-						<StatusMessage tone="pending">
-							{text("client.analytics.rankings.refreshing")}
-						</StatusMessage>
-					) : null}
-					{result.isError ? (
-						<StatusMessage
-							tone="error"
-							action={{
-								onClick: result.retry,
-								disabled: result.isFetching,
-								label: text("common.action.try-again"),
-							}}
-						>
-							{errorMessage}
-						</StatusMessage>
-					) : null}
-					{items.length === 0 ? (
-						<EmptyState title={text("client.analytics.rankings.empty", { kind })} />
+					</div>
+					{preview.length === 0 ? (
+						<ReportText>
+							<p className="text-label text-text-muted">
+								{text("client.analytics.rankings.preview-empty", {
+									measure: kind === "targets" ? "weighted" : "recorded",
+								})}
+							</p>
+						</ReportText>
 					) : (
-						<>
-							<section aria-label={previewLabel} className="flex flex-col gap-2">
-								<div className="flex items-baseline justify-between gap-3">
-									<h3 className="text-body font-semibold text-text">{previewLabel}</h3>
-									<ReportText>
-										<span className="text-label text-text-muted">
-											{text("client.analytics.rankings.preview-note")}
-										</span>
-									</ReportText>
-								</div>
-								{preview.length === 0 ? (
-									<ReportText>
-										<p className="text-label text-text-muted">
-											{text("client.analytics.rankings.preview-empty", {
-												measure: kind === "targets" ? "weighted" : "recorded",
-											})}
-										</p>
-									</ReportText>
-								) : (
-									<RankedBarList
-										rows={preview}
-										formatValue={(row) =>
-											formatMetric(
-												row.value,
-												kind === "targets" ? units("weighted_set") : units("set"),
-											)
-										}
-									/>
-								)}
-							</section>
-							<RankingTable
-								kind={kind}
-								items={items}
-								onOpenWorkouts={props.onOpenWorkouts}
-								selection={firstPage?.reporting.selection}
-								periodCaption={periodCaption(firstPage?.reporting.resolved.current ?? null)}
-							/>
-						</>
-					)}
-					{result.hasNextPage && !result.isError ? (
-						<LoadMoreButton
-							variant="secondary"
-							className="self-center"
-							disabled={result.isFetching}
-							onClick={result.fetchNextPage}
-							isFetchingNextPage={result.isFetchingNextPage}
-							label={text("client.analytics.rankings.show-more", { kind })}
+						<RankedBarList
+							rows={preview}
+							formatValue={(row) =>
+								formatMetric(row.value, kind === "targets" ? units("weighted_set") : units("set"))
+							}
 						/>
-					) : null}
-				</>
-			) : null}
+					)}
+				</section>
+				<RankingTable
+					kind={kind}
+					items={items}
+					onOpenWorkouts={props.onOpenWorkouts}
+					selection={firstPage?.reporting.selection}
+					periodCaption={periodCaption(firstPage?.reporting.resolved.current ?? null)}
+				/>
+			</PagedReport>
 		</div>
 	);
 }

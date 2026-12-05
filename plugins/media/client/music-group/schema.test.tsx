@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { getByRole } from "@testing-library/dom";
 
 import { musicGroupRecipes } from "../../shared/music-group-recipes";
@@ -26,12 +26,11 @@ describe("music group schema", () => {
 			noopAdapter,
 			<musicGroupSchema.ScreenBody
 				compact
-				members={null}
 				safeAreaTop={0}
-				activity={null}
 				settled={undefined}
 				refresh={() => undefined}
 				refreshOverview={() => undefined}
+				panels={{ members: null, activity: null }}
 				state={{ status: "ready", summary: decodeGroupSummaryOf(musicGroupRecipes) }}
 				overview={mapMediaOverview(
 					readyQueryResult(decodeCreditGroupOverviewOf(musicGroupRecipes)),

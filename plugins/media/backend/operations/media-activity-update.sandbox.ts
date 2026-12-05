@@ -1,16 +1,13 @@
 import {
 	type EventChange,
+	executeRyotqlRecipe,
 	expectedEventFields,
 	type ScriptHost,
 	updateEventChange,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, type Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
-import {
-	entityEventScopeRevisionRecipe,
-	executeRyotqlRecipe,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Effect, type Schema } from "@ryot-app/plugin-kit/effect";
+import { entityEventScopeRevisionRecipe } from "@ryot-app/plugin-kit/ryotql";
 import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
 
 import { mediaActivityDetailKeys } from "../../shared/activity-details";
@@ -207,16 +204,19 @@ const buildPatch = (
 		} satisfies EventUpdatePatch;
 	});
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Update media activity",
-	slug: "operation.media-activity-update",
-});
-
 export default defineOperation({
-	manifest,
+	name: "Update media activity",
+	slug: "media-activity-update",
 	output: MediaActivityEditOutput,
 	input: MediaActivityUpdateInput,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Update media activity",
+		hints: { readOnly: false, destructive: true, idempotent: false },
+		description:
+			"Change existing media activity using its expected snapshot. Rejects stale edits and invalid episode or time changes.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const [target] = yield* loadEditTargets(

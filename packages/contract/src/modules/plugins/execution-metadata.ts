@@ -7,7 +7,7 @@ const name = Schema.String.pipe(Schema.check(Schema.isMinLength(1)));
 
 export const ExecutableDependency = strictStruct({
 	slug: name,
-	kind: Schema.Literals(["script", "workflow"]),
+	kind: Schema.Literals(["operation", "workflow"]),
 	selection: Schema.optional(
 		strictStruct({ id: name, key: name, stage: Schema.Literals(["settings", "record"]) }),
 	),

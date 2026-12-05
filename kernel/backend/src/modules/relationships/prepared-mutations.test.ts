@@ -18,6 +18,7 @@ import { Effect } from "effect";
 
 import { decidingPolicies } from "#modules/automations/lifecycle.test-support";
 import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
+import { kernelWriter } from "#modules/changes/change-sets.test-support";
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
 import {
@@ -485,19 +486,19 @@ describe("Prepared relationship mutations", () => {
 				Effect.gen(function* () {
 					const write = {
 						properties: { rank: 1 },
-						relationshipSchema: baseInput.relationshipSchema,
+						relationshipSchemaSlug: baseInput.relationshipSchema.slug,
 						source: { kind: "existing" as const, entityId: baseInput.sourceEntityId },
 						target: { kind: "existing" as const, entityId: baseInput.targetEntityId },
 					};
 					const committed = yield* (yield* ChangeSets).commit(
 						{
-							userId,
 							relationships: {
 								ensures: [{ ...write, itemIdentity: "ensure" }],
 								upserts: [{ ...write, itemIdentity: "upsert", propertiesMode: "replace" }],
 							},
 						},
 						command("upsert-then-ensure"),
+						{ writer: kernelWriter(userId, baseInput.relationshipSchema.owner) },
 					);
 					const [created, ensured] = committed.relationships;
 					assert(created?.relationship);

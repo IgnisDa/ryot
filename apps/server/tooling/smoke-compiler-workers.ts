@@ -55,7 +55,7 @@ const program = Effect.gen(function* () {
 	});
 	const compiled = yield* backend.compile(SANDBOX_COMPILER_WARM_UP_SOURCE);
 	if (
-		compiled.manifest.kind !== "script" ||
+		compiled.manifest.kind !== "assistant-program" ||
 		!compiled.manifest.capabilities.includes("invokeCapability") ||
 		compiled.javascript.length === 0
 	) {

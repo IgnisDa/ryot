@@ -1,35 +1,36 @@
 export { staticChoices } from "./choices";
 export { jsonValueEquals } from "@ryot-app/ts-utils/json";
-export type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-export { EnrichmentState } from "@ryot-app/contract/modules/entities/schemas";
+export { strictStruct } from "@ryot-app/contract/schema/utils";
 export { roundHalfUp } from "@ryot-app/contract/schema/numeric-normalization";
+export { JsonValue, type JsonPrimitive } from "@ryot-app/contract/schema/json";
 export { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "./submission";
+export type { RatingScale } from "@ryot-app/contract/modules/events/rating-scale";
+export { DataRecordEntry } from "@ryot-app/contract/modules/data-records/records";
 export type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
+export { isEntitled, type Entitlement } from "@ryot-app/contract/schema/entitlement";
 export { UTC, TimeZone, isNamedTimeZone } from "@ryot-app/contract/schema/time-zone";
 export { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
 export type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
-export {
-	S3AssetLocator,
-	LocalAssetLocator,
-	RemoteAssetLocator,
-} from "@ryot-app/contract/modules/assets/schemas";
+export { EntitySyncState, EnrichmentState } from "@ryot-app/contract/modules/entities/schemas";
 export {
 	rememberValues,
 	uniqueIgnoringCase,
 	rememberedSuggestions,
 } from "@ryot-app/contract/schema/suggestions";
+export type {
+	AppSchema,
+	AppPropertyDefinition,
+	AppNumberPropertyValidation,
+} from "@ryot-app/contract/schema/property-schema";
 export {
-	EventId,
-	EntityId,
-	PluginId,
-	RelationshipId,
-	PluginPackageId,
-	EntitySchemaSlug,
-} from "@ryot-app/contract/schema/brands";
+	AssetLocator,
+	S3AssetLocator,
+	LocalAssetLocator,
+	RemoteAssetLocator,
+} from "@ryot-app/contract/modules/assets/schemas";
 
 export {
 	localDateOf,
-	isCalendarDate,
 	addCalendarDays,
 	startOfLocalDay,
 	addCalendarUnits,
@@ -37,6 +38,18 @@ export {
 	calendarDaysBetween,
 	startOfCalendarUnit,
 } from "@ryot-app/contract/modules/analytics/calendar";
+
+export {
+	EventId,
+	EntityId,
+	PluginId,
+	RelationshipId,
+	EventSchemaSlug,
+	PluginPackageId,
+	EntitySchemaSlug,
+	SignalSchemaSlug,
+	RelationshipSchemaSlug,
+} from "@ryot-app/contract/schema/brands";
 
 export {
 	ReviewRating,
@@ -51,14 +64,26 @@ export {
 
 export {
 	CalendarDate,
+	type Reported,
 	ReportingRange,
 	calendarPeriod,
+	calendarBuckets,
 	ReportingGrouping,
 	ReportingSelection,
 	selectionForPeriod,
+	reportingExecution,
+	analyticsSectionKey,
+	type CalendarBucket,
+	reportingRangeValue,
+	type ReportingClock,
 	type ReportingPeriod,
+	parseReportingSearch,
+	reportingSearchParams,
 	REPORTING_BUCKET_LIMIT,
+	type ReportingCalendar,
+	type ReportingExecution,
 	defaultReportingSelection,
 	resolveReportingSelection,
+	entitledReportingSelection,
 	type ResolvedReportingSelection,
 } from "@ryot-app/contract/modules/analytics/reporting";

@@ -29,8 +29,10 @@ export const LogEntryInput = Schema.Struct({ ...SubmissionEnvelope.fields, note:
 
 ## Import sources
 
-Import sources map strict input schemas to workflows. Each declares a `slug`, `name`, `description`,
-the `workflowSlug` it starts, an `inputSchema`, and optionally `exportHelp` and a `plan`.
+Import sources map strict input schemas to workflows. A workflow lists the sources that start it in
+its definition's `importSources`, and `ryot plugin build` derives the manifest's `importSources`
+from them. Each declares a `slug`, `name`, `description`, an `inputSchema`, and optionally
+`exportHelp` and a `plan`.
 
 | Input kind   | How it is declared                                                                                                                        |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,13 +54,12 @@ Build input schemas with `@ryot-app/plugin-kit/import-inputs`:
 
 Export documentation links stay plugin-owned.
 
-```ts title="manifest/plugin.ts"
+```ts title="backend/imports/import.sandbox.ts"
 import { timezoneUploadInputSchema } from "@ryot-app/plugin-kit/import-inputs";
 
 importSources: [
   {
     slug: "hevy",
-    workflowSlug: "import",
     exportHelp: { docsUrl: "https://docs.ryot.io/importing/hevy" },
     name: catalogMessage("import-source.hevy.name"),
     description: catalogMessage("import-source.hevy.description"),
@@ -90,6 +91,38 @@ Alternatives are declared with `defineExecutableAlternatives`; see
 
 ### Import writes
 
+A chunk's items name their entities by `alias`, local to the item. An entity or relationship intent
+may also declare a `runKey`. Every entity reference (`entityAlias`, `sessionEntityAlias`,
+`sourceAlias`, `targetAlias`, `subjectEntityAlias`) accepts `{ runKey }` instead of an alias, which
+names the entity an earlier item of the same run committed under that key, in this chunk or an
+earlier one. A property's entity or relationship reference field may hold `{ runKey }` too; it is
+replaced by the ID of the entity or relationship that key names before the item commits.
+
+```ts title="An event-only item"
+{
+  recordId: "reading-2",
+  entities: [],
+  relationships: [],
+  subjectEntityAlias: { runKey: "metric:weight" },
+  events: [{ operationId: "reading-2", entityAlias: { runKey: "metric:weight" }, ... }],
+}
+```
+
+- A run key that no earlier item committed fails the intents that name it with
+  `input-transformation-failed`; the rest of the item still commits, unless its events form an event
+  group, which then fails whole.
+- An event group needs a subject alias within the item; a `{ runKey }` subject only identifies the
+  record.
+- An item declaring a run key another item of the run already committed, or an entity whose
+  properties name a key no earlier item committed, fails with `input-transformation-failed`.
+- An `existingOnly` entity intent with a `providerResolution` fails its item with
+  `provider-resolution-failed` when the provider finds no entity.
+- An item may name `owner`, the owner of the definitions it writes; a plugin's items may only name
+  the plugin itself. A failure may name the `recordId` its issue is attributed to.
+- Consecutive items that only create events, none coalesced, about entities earlier items committed
+  commit together as one change set. Each event keeps its own outcome and issues, as it would in its
+  own item, except that a failure of the whole change set, such as a policy execution error, fails
+  every event in it.
 - Import writes use immutable captures, stable batch identities and kernel receipts.
 - Save the next cursor only after applying the batch and its required confirmation.
 - Cancellation preserves committed records; ambiguous external deliveries keep their existing retry
@@ -137,10 +170,9 @@ const integrations =
 
 ## Ingestion setup
 
-Ingestion setup loads `importSourcesRecipe({ limit })` and `integrationProvidersRecipe({ limit })`
-from `@ryot-app/ryotql-recipes`. With the selected catalog item, call
-`evaluateImportSourceReadiness(item, settings)` or
-`evaluateIntegrationProviderReadiness(item, settings, integrationId?)`.
+The kernel's ingestion setup loads the import-source and integration-provider catalogs and
+evaluates the selected item's readiness against the user's settings (and, for an integration
+provider, its integration).
 
 - The structured `readiness` contains `ready`, the selected `plan` and `blockReasons`.
 - Installation metadata scopes configuration to the exact system or private plugin.
@@ -149,12 +181,20 @@ from `@ryot-app/ryotql-recipes`. With the selected catalog item, call
 - Refresh the catalog after OAuth success or configuration changes.
 - Presence does not validate remote credentials.
 
-Integration providers have a `lot` of `push`, `sink` or `yank`. Sink and yank providers name the
-script they run and may declare a [plan](#plans); push providers have no script.
+Integration providers have a `lot` of `push`, `sink` or `yank`. A workflow declares the sink and
+yank providers it runs in its definition's `integrationProviders`, and they may declare a
+[plan](#plans). An after hook declares the push providers it pushes to in its own
+`integrationProviders`, without a `lot`. `ryot plugin build` derives the manifest's
+`integrationProviders` from both.
+
+Each webhook delivery to a sink creates one run. A delivery may send an `Idempotency-Key` header: a
+repeat with the same key and body answers the first delivery's run without importing again, and a
+different body under the same key is refused with `submission-key-conflict`. A delivery without the
+header always creates a run.
 
 ## Run reports
 
-Run reports use `@ryot-app/contract/modules/imports/ingestion`.
+Run reports follow the kernel's ingestion report schema.
 
 - Each activity has its own ID, real unit, completed count, optional exact total, last advancement
   and wait.

@@ -1,8 +1,7 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import type { ProviderTranslateInput } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { toMediaSandboxError } from "../../../lib/failures";
 import { stringValue } from "../../../lib/records";
@@ -15,8 +14,6 @@ import {
 	tvdbGetOptional,
 } from "../../../lib/vendors/tvdb";
 import { getTvdbShowDetails } from "./details";
-
-export const manifest = defineManifest({ name: "TVDB", kind: "provider", slug: "show.tvdb" });
 
 const getTranslationRequest = (input: ProviderTranslateInput, providerLanguage: string) => {
 	if (!/^\d+$/.test(input.externalId)) {
@@ -51,37 +48,29 @@ const getTranslationRequest = (input: ProviderTranslateInput, providerLanguage: 
 	throw new Error("show.tvdb translate supports only show, show-season, and show-episode");
 };
 
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) => searchTvdb(host, input, { type: "series", nameKeys: ["name", "title"] }),
-});
+export const search = defineProviderOperation("search", (input, host) =>
+	searchTvdb(host, input, { type: "series", nameKeys: ["name", "title"] }),
+);
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) => getTvdbShowDetails(input, host, "en"),
-});
+export const details = defineProviderOperation("details", (input, host) =>
+	getTvdbShowDetails(input, host, "en"),
+);
 
-export const translate = defineProvider({
-	manifest,
-	operation: "translate",
-	run: (input, host) => {
-		const providerLanguage = bcp47ToTvdb(input.language);
-		return Effect.gen(function* () {
-			const request = yield* Effect.try({
-				catch: toMediaSandboxError,
-				try: () => getTranslationRequest(input, providerLanguage),
-			});
-			const [translationData, detailsData] = yield* Effect.all([
-				tvdbGetOptional(host, request.translationPath),
-				tvdbGet(host, request.detailsPath).pipe(Effect.orElseSucceed(() => null)),
-			]);
-			const detailsShow = detailsData ? asRecord(detailsData["data"]) : null;
-			const artworks = detailsShow ? (detailsShow["artworks"] ?? detailsShow["artwork"]) : null;
-			const purpose = input.entitySchemaSlug === "show-episode" ? "still" : "cover";
-			const image = getLocalizedArtwork(artworks, providerLanguage, purpose);
-			return buildTranslationResult(translationData, image);
+export const translate = defineProviderOperation("translate", (input, host) => {
+	const providerLanguage = bcp47ToTvdb(input.language);
+	return Effect.gen(function* () {
+		const request = yield* Effect.try({
+			catch: toMediaSandboxError,
+			try: () => getTranslationRequest(input, providerLanguage),
 		});
-	},
+		const [translationData, detailsData] = yield* Effect.all([
+			tvdbGetOptional(host, request.translationPath),
+			tvdbGet(host, request.detailsPath).pipe(Effect.orElseSucceed(() => null)),
+		]);
+		const detailsShow = detailsData ? asRecord(detailsData["data"]) : null;
+		const artworks = detailsShow ? (detailsShow["artworks"] ?? detailsShow["artwork"]) : null;
+		const purpose = input.entitySchemaSlug === "show-episode" ? "still" : "cover";
+		const image = getLocalizedArtwork(artworks, providerLanguage, purpose);
+		return buildTranslationResult(translationData, image);
+	});
 });

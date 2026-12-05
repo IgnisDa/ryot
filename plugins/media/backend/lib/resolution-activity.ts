@@ -1,16 +1,17 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { mediaFailureMessage } from "./error-message";
 
 export const resolutionActivityRun =
-	<Input, Host>(resolve: {
-		readonly run: (
+	<Input, Host, Execution>(
+		resolve: (
 			input: Input,
 			host: Host,
-		) => Effect.Effect<{ readonly externalId: null | string }, unknown>;
-	}) =>
-	(input: Input, host: Host) =>
-		resolve.run(input, host).pipe(
+			execution: Execution,
+		) => Effect.Effect<{ readonly externalId: null | string }, unknown>,
+	) =>
+	(input: Input, host: Host, execution: Execution) =>
+		resolve(input, host, execution).pipe(
 			Effect.map(({ externalId }) => ({ externalId, status: "completed" as const })),
 			Effect.catch((error) =>
 				Effect.succeed({ status: "failed" as const, message: mediaFailureMessage(error) }),

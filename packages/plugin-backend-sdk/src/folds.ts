@@ -10,12 +10,21 @@ import {
 	type FoldRollupRow,
 	FoldSubjectInput,
 } from "@ryot-app/contract/modules/events/folds";
-import type { PluginFoldRollup } from "@ryot-app/contract/modules/plugins/manifest";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import type {
+	PluginFoldDeclaration,
+	PluginFoldRollup,
+} from "@ryot-app/contract/modules/plugins/manifest";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { type FoldSubjectFields, foldSubjectRows } from "@ryot-app/ryotql-recipes/fold-events";
 
 import { type PageInfo, readAllPages } from "./core/pages";
 import type { ScriptHost } from "./core/script-host";
+import type { SandboxManifest } from "./core/script-manifest";
+import {
+	type DefinitionIdentity,
+	type GenericScriptDefinition,
+	SANDBOX_SCRIPT_DEFINITION,
+} from "./driver";
 
 export {
 	FoldInput,
@@ -36,6 +45,8 @@ export type FoldRun<Value> = {
 	readonly subjectEntityIds: ReadonlyArray<FoldSubjectInput["subjectEntityId"]>;
 };
 
+type FoldManifest = Extract<SandboxManifest, { readonly kind: "fold" }>;
+
 type ReplayedSubject<Value> = FoldedSubject<Value> & { readonly value: null | Value };
 
 type FoldedSubject<Value> = {
@@ -47,69 +58,91 @@ type FoldedSubject<Value> = {
 };
 
 /**
- * A fold run's `run`. `load` reads once, for the whole run, what its subjects' handlers share. `value`
- * decodes what each subject returned last time and the values it absorbed; one that does not decode
- * fails the run. A subject without a value, or whose changes are null, replays; any other updates from
- * its changes.
+ * A fold. `subject`, `events` and `rollups` are what the build declares on each subject's entity
+ * schema. `load` reads once, for the whole run, what its subjects' handlers share. `value` decodes
+ * what each subject returned last time and the values it absorbed; one that does not decode fails the
+ * run. A subject without a value, or whose changes are null, replays; any other updates from its
+ * changes.
  */
-export const foldSubjects = <Value extends Schema.Codec<unknown, unknown>, Loaded, E>(definition: {
-	readonly value: Value;
-	readonly load: (run: FoldRun<Value["Type"]>, host: ScriptHost) => Effect.Effect<Loaded, E>;
-	readonly replay: (
-		subject: ReplayedSubject<Value["Type"]>,
-		host: ScriptHost,
-		loaded: Loaded,
-	) => Effect.Effect<FoldValueResult<Value["Type"]>, E>;
-	readonly update: (
-		subject: FoldedSubject<Value["Type"]> & {
-			readonly value: Value["Type"];
-			readonly changes: ReadonlyArray<FoldEventChange>;
+export const defineFold = <Value extends Schema.Codec<unknown, unknown>, Loaded, E>(
+	definition: DefinitionIdentity &
+		PluginFoldDeclaration & {
+			readonly value: Value;
+			readonly load: (run: FoldRun<Value["Type"]>, host: ScriptHost) => Effect.Effect<Loaded, E>;
+			readonly replay: (
+				subject: ReplayedSubject<Value["Type"]>,
+				host: ScriptHost,
+				loaded: Loaded,
+			) => Effect.Effect<FoldValueResult<Value["Type"]>, E>;
+			readonly update: (
+				subject: FoldedSubject<Value["Type"]> & {
+					readonly value: Value["Type"];
+					readonly changes: ReadonlyArray<FoldEventChange>;
+				},
+				host: ScriptHost,
+				loaded: Loaded,
+			) => Effect.Effect<FoldValueResult<Value["Type"]>, E>;
 		},
-		host: ScriptHost,
-		loaded: Loaded,
-	) => Effect.Effect<FoldValueResult<Value["Type"]>, E>;
-}) => {
+): DefinitionIdentity &
+	PluginFoldDeclaration &
+	Omit<GenericScriptDefinition<FoldManifest, typeof FoldInput, typeof FoldOutput, never>, "run"> & {
+		readonly run: (
+			input: FoldInput,
+			host: ScriptHost,
+		) => Effect.Effect<FoldOutput, E | Schema.SchemaError>;
+	} => {
 	const codec = Schema.toCodecJson(definition.value);
 	const decode = Schema.decodeUnknownEffect(codec);
 	const encode = Schema.encodeEffect(codec);
-	return (input: FoldInput, host: ScriptHost) =>
-		Effect.gen(function* () {
-			const subjects = yield* Effect.forEach(
-				input.subjects,
-				({ value, changes, absorbed, subjectEntityId }) =>
+	return {
+		input: FoldInput,
+		output: FoldOutput,
+		slug: definition.slug,
+		name: definition.name,
+		events: definition.events,
+		subject: definition.subject,
+		definitionType: SANDBOX_SCRIPT_DEFINITION,
+		manifest: { kind: "fold", slug: definition.slug, name: definition.name },
+		...(definition.rollups === undefined ? {} : { rollups: definition.rollups }),
+		run: (input, host) =>
+			Effect.gen(function* () {
+				const subjects = yield* Effect.forEach(
+					input.subjects,
+					({ value, changes, absorbed, subjectEntityId }) =>
+						Effect.gen(function* () {
+							return {
+								changes,
+								subjectEntityId,
+								value: value === null ? null : yield* decode(value),
+								absorbed: yield* Effect.forEach(absorbed, ({ ids, value: absorbedValue }) =>
+									Effect.map(decode(absorbedValue), (decoded) => ({ ids, value: decoded })),
+								),
+							};
+						}),
+				);
+				const loaded = yield* definition.load(
+					{
+						subjectEntityIds: subjects.map(({ subjectEntityId }) => subjectEntityId),
+						replaying: subjects.filter(({ value, changes }) => value === null || changes === null),
+					},
+					host,
+				);
+				const folded = yield* Effect.forEach(subjects, ({ value, changes, ...subject }) =>
 					Effect.gen(function* () {
+						const result =
+							value === null || changes === null
+								? yield* definition.replay({ ...subject, value }, host, loaded)
+								: yield* definition.update({ ...subject, value, changes }, host, loaded);
 						return {
-							changes,
-							subjectEntityId,
-							value: value === null ? null : yield* decode(value),
-							absorbed: yield* Effect.forEach(absorbed, ({ ids, value: absorbedValue }) =>
-								Effect.map(decode(absorbedValue), (decoded) => ({ ids, value: decoded })),
-							),
+							...result,
+							value: yield* encode(result.value),
+							subjectEntityId: subject.subjectEntityId,
 						};
 					}),
-			);
-			const loaded = yield* definition.load(
-				{
-					subjectEntityIds: subjects.map(({ subjectEntityId }) => subjectEntityId),
-					replaying: subjects.filter(({ value, changes }) => value === null || changes === null),
-				},
-				host,
-			);
-			const folded = yield* Effect.forEach(subjects, ({ value, changes, ...subject }) =>
-				Effect.gen(function* () {
-					const result =
-						value === null || changes === null
-							? yield* definition.replay({ ...subject, value }, host, loaded)
-							: yield* definition.update({ ...subject, value, changes }, host, loaded);
-					return {
-						...result,
-						value: yield* encode(result.value),
-						subjectEntityId: subject.subjectEntityId,
-					};
-				}),
-			);
-			return { subjects: folded } satisfies FoldOutput;
-		});
+				);
+				return { subjects: folded };
+			}),
+	};
 };
 
 /**

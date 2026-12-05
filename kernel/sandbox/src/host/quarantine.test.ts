@@ -32,7 +32,7 @@ const makePrincipal = (
 	makeUserPrincipal({
 		contentHash,
 		subject: makeUserSubject(ownerId),
-		metadata: { kind: "script", runtimeImports: [] },
+		metadata: { kind: "operation", runtimeImports: [] },
 		scriptId: SandboxScriptId.make(testExecutionId("script")),
 		pluginRevision: makeUserPluginRevision({ ownerId, compiledHashes }),
 	});

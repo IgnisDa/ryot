@@ -5,12 +5,12 @@ import { Button } from "@ryot-app/plugin-ui-sdk";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
+	schemaFormIcons,
 	toSchemaFormPayload,
 	useSchemaForm,
 } from "@ryot-app/plugin-ui-sdk/schema-form";
 import type { ReactNode } from "react";
 
-import { schemaFormIcons } from "#/modules/ui/schema-form-icons";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 

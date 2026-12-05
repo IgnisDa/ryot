@@ -1,6 +1,6 @@
 import { type ExecutionMetadata, executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	createYoutubeHistoryClient,
@@ -8,12 +8,6 @@ import {
 	type YoutubeMusicHost,
 } from "../../../lib/vendors/youtube-music";
 import { buildHistory, YoutubeMusicSettings } from "./shared";
-
-export const manifest = defineManifest({
-	kind: "script",
-	name: "YouTube Music history",
-	slug: "music.youtube-music.history",
-});
 
 type HistoryClientFactory = (
 	host: YoutubeMusicHost,
@@ -35,10 +29,12 @@ export const runHistory = (
 		),
 	);
 
-export default defineScript({
-	manifest,
-	run: runHistory,
+export default defineOperation({
 	input: YoutubeMusicSettings,
+	name: "YouTube Music history",
+	slug: "music.youtube-music.history",
+	run: (input, host, execution) =>
+		Effect.map(runHistory(input, host, execution), (output) => ({ output })),
 	output: Schema.Struct({
 		songs: Schema.Array(Schema.Struct({ title: Schema.String, videoId: Schema.String })),
 	}),

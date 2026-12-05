@@ -69,8 +69,8 @@ it.live("joins creation and reset bootstrap for each recreated account", () =>
 					scripts: [
 						{
 							entry,
-							kind: "script",
 							slug: scriptSlug,
+							kind: "operation",
 							capabilities: ["httpCall"],
 							requiredPluginConfigKeys: [],
 							name: "Record bootstrap identity",
@@ -79,14 +79,13 @@ it.live("joins creation and reset bootstrap for each recreated account", () =>
 				}),
 				files: encodePluginSourceFiles({
 					[entry]: `
-import { changesOutputSchema } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-export const manifest = defineManifest({ kind: "script", slug: "${scriptSlug}", name: "Record bootstrap identity" });
-export default defineScript({
- manifest, input: Schema.Struct({ userId: Schema.String }), output: changesOutputSchema,
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+export default defineOperation({
+ slug: "${scriptSlug}",
+ name: "Record bootstrap identity", input: Schema.Struct({ userId: Schema.String }), output: Schema.Null,
  run: (input, host) => host.httpCall("POST", ${upstreamUrl} + "/" + encodeURIComponent(input.userId)).pipe(
-  Effect.as({ changes: { entities: { ensures: [{ entitySchemaSlug: "bootstrap-marker", name: "Bootstrap marker", properties: {} }] } } }),
+  Effect.as({ output: null, changes: { entities: { ensures: [{ entitySchemaSlug: "bootstrap-marker", name: "Bootstrap marker", properties: {} }] } } }),
  ),
 });
 `,

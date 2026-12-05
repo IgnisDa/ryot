@@ -3,7 +3,7 @@ import { CompilerWorkerSuccessValue } from "@ryot-app/plugin-backend-compiler/pr
 import { Schema } from "effect";
 
 export const smokeSourceManifest = {
-	kind: "script",
+	kind: "operation",
 	name: "Production runtime smoke",
 	slug: "production-runtime-smoke",
 } as const;

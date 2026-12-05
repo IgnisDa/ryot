@@ -5,32 +5,25 @@ import { Effect } from "effect";
 import {
 	createAuthenticatedClient,
 	createRatedItem,
-	deleteSandboxReplayProjection,
 	enqueueSandboxScript,
 	installTestPluginBundle,
 	pollSandboxResult,
-	pollUntil,
 	ratedItemEntitySchema,
 	requireCompletedSandboxValue,
-	sampleOperationalPressure,
 	uninstallTestPlugin,
 } from "~/fixtures/kernel";
 import { requireArray, requireObjectRecord, requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
 const scriptSource = (input: { readonly name: string; readonly slug: string }) => `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { entityReadRecipe, executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { entityReadRecipe } from "@ryot-app/plugin-kit/ryotql";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: ${JSON.stringify(input.name)},
   slug: ${JSON.stringify(input.slug)},
-});
-
-export default defineScript({
-  manifest,
   output: Schema.Unknown,
   input: Schema.Struct({
     entityId: Schema.String,
@@ -75,21 +68,17 @@ export default defineScript({
       preferences,
       startedAt: execution.startedAt,
     };
-  }),
+  }).pipe(Effect.map((output) => ({ output }))),
 });
 `;
 
 const childSource = (input: { readonly name: string; readonly slug: string }) => `
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "workflow",
-  name: ${JSON.stringify(input.name)},
-  slug: ${JSON.stringify(input.slug)},
-});
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 export default defineWorkflow({
-  manifest,
+  name: ${JSON.stringify(input.name)},
+  slug: ${JSON.stringify(input.slug)},
   output: Schema.String,
   input: Schema.Struct({ value: Schema.String }),
   checkpoint: Schema.Boolean,
@@ -122,8 +111,8 @@ describe("universal durable sandbox tracer", () => {
 					},
 					scripts: [
 						{
-							kind: "script",
 							slug: scriptSlug,
+							kind: "operation",
 							entry: scriptEntry,
 							name: "Durable tracer",
 							requiredPluginConfigKeys: [],
@@ -154,7 +143,7 @@ describe("universal durable sandbox tracer", () => {
 				plugin.scriptIds[scriptSlug],
 				"Durable tracer script was not installed",
 			);
-			const { jobId, executionId } = yield* enqueueSandboxScript(userId, {
+			const { jobId } = yield* enqueueSandboxScript(userId, {
 				scriptId,
 				lane: "interactive",
 				context: {
@@ -163,15 +152,6 @@ describe("universal durable sandbox tracer", () => {
 					failureUrl: `${http.url}/failure`,
 				},
 			});
-			yield* pollUntil(
-				"durable tracer journal projection",
-				sampleOperationalPressure([executionId]).pipe(
-					Effect.map((pressure) =>
-						pressure.journal.maxJournalEntries >= 7 ? pressure.journal.maxJournalEntries : null,
-					),
-				),
-			);
-			expect((yield* deleteSandboxReplayProjection(executionId)).deleted).toBe(true);
 			const value = requireObjectRecord(
 				requireCompletedSandboxValue(yield* pollSandboxResult(userId, jobId), "durable tracer"),
 				"Durable tracer result must be an object",

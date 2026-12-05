@@ -1,3 +1,4 @@
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { EntityId, EventSchemaSlug, PluginId } from "@ryot-app/contract/schema/brands";
 import { manifestCatalogs } from "@ryot-app/contract/testing";
 import { entityDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
@@ -23,6 +24,7 @@ import {
 	listAdminSystemPlugins,
 	pollProviderEntityImportResult,
 	pollUntil,
+	providerSandboxScript,
 	providerSandboxSource,
 	reinstallTestPluginScript,
 	searchProviderEntities,
@@ -99,37 +101,8 @@ describe("plugins", () => {
 			const schemaSlug = `e2e-lifecycle-entity-${suffix}`;
 			const providerSlug = `e2e-lifecycle-provider-${suffix}`;
 			const automationSlug = `automation.e2e-lifecycle-${suffix}`;
-			const detailsSlug = `${providerSlug}.details`;
-			const searchSlug = `${providerSlug}.search`;
-			const detailsEntry = `backend/providers/${providerSlug}/details.sandbox.ts`;
-			const searchEntry = `backend/providers/${providerSlug}/search.sandbox.ts`;
+			const providerEntry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
 			const automationEntry = `backend/automations/${automationSlug}.sandbox.ts`;
-			const detailsScript = {
-				providerSlug,
-				capabilities: [],
-				slug: detailsSlug,
-				entry: detailsEntry,
-				kind: "provider" as const,
-				oauthConnectionFields: [],
-				executableDependencies: [],
-				requiredPluginConfigKeys: [],
-				optionalPluginConfigKeys: [],
-				providerOperation: "details" as const,
-				name: "E2E Lifecycle Provider details",
-			} satisfies PluginScript;
-			const searchScript = {
-				providerSlug,
-				capabilities: [],
-				slug: searchSlug,
-				entry: searchEntry,
-				kind: "provider" as const,
-				oauthConnectionFields: [],
-				executableDependencies: [],
-				requiredPluginConfigKeys: [],
-				optionalPluginConfigKeys: [],
-				providerOperation: "search" as const,
-				name: "E2E Lifecycle Provider search",
-			} satisfies PluginScript;
 			const automationScript = {
 				capabilities: [],
 				slug: automationSlug,
@@ -143,42 +116,46 @@ describe("plugins", () => {
 				name: "E2E Lifecycle Event Automation",
 				inputProjection: { event: { properties: ["note"], compareProperties: [] } },
 			} satisfies PluginScript;
-			const initialDetailsSource = providerSandboxSource({
-				slug: detailsSlug,
-				operation: "details",
-				name: detailsScript.name,
-				result: fakeProviderDetailsResult({
-					name: "Lifecycle Entity",
-					properties: { category: "initial" },
-				}),
-			});
-			const initialSearchSource = providerSandboxSource({
-				slug: searchSlug,
-				operation: "search",
-				name: searchScript.name,
-				result: fakeProviderSearchResult([{ externalId, title: "Lifecycle Entity" }]),
-			});
+			const providerSource = (name: string, category: string) =>
+				providerSandboxSource({
+					slug: providerSlug,
+					entitySchema: schemaSlug,
+					operations: [
+						{
+							operation: "details",
+							result: fakeProviderDetailsResult({ name, properties: { category } }),
+						},
+						{
+							operation: "search",
+							result: fakeProviderSearchResult([{ externalId, title: name }]),
+						},
+					],
+				});
+			const initialProviderSource = providerSource("Lifecycle Entity", "initial");
+			const providerScript = {
+				...providerSandboxScript(initialProviderSource),
+				entry: providerEntry,
+				oauthConnectionFields: [],
+				executableDependencies: [],
+				optionalPluginConfigKeys: [],
+			} satisfies PluginScript;
 			const automationSource = `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
 import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
 const isJsonObject = (value: JsonValue): value is Readonly<Record<string, JsonValue>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-export const manifest = defineManifest({
-  kind: "automation",
-  automationType: "automation",
+export default defineAutomation({
   name: "E2E Lifecycle Event Automation",
   slug: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(automationSlug)},
-  inputProjection: { event: { properties: ["note"], compareProperties: [] } },
-});
-
-export default defineAutomation({
-  manifest,
+  trigger: {
+    targets: [{ resource: "event", operation: "create", eventSchemaSlug: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(eventSlug)}, entitySchemaSlug: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(schemaSlug)} }],
+    inputProjection: { event: { properties: ["note"], compareProperties: [] } },
+  },
   run: ({ automation }) => Effect.sync(() => {
     const payload = automation.payload;
     if (
@@ -221,12 +198,8 @@ export default defineAutomation({
 				installTestPluginBundle({
 					pluginSlug,
 					scope: "system",
-					scripts: [detailsScript, searchScript, automationScript],
-					files: {
-						[searchEntry]: initialSearchSource,
-						[automationEntry]: automationSource,
-						[detailsEntry]: initialDetailsSource,
-					},
+					scripts: [providerScript, automationScript],
+					files: { [automationEntry]: automationSource, [providerEntry]: initialProviderSource },
 					providers: [
 						{
 							slug: providerSlug,
@@ -359,69 +332,32 @@ export default defineAutomation({
 				[EventSchemaSlug.make(eventSlug), EventSchemaSlug.make(resultEventSlug)].sort(),
 			);
 
-			const originalDetailsScriptId = provider.scriptIds[detailsSlug];
-			const originalSearchScriptId = provider.scriptIds[searchSlug];
-			assertPresent(originalDetailsScriptId, "Missing hot-installed provider details script");
-			assertPresent(originalSearchScriptId, "Missing hot-installed provider search script");
+			const originalScriptId = provider.scriptIds[providerSlug];
+			assertPresent(originalScriptId, "Missing hot-installed provider script");
 			const originalScripts = yield* listAdminSandboxScripts(provider.activePluginRevisionId);
-			const storedDetailsScript = originalScripts.find(({ id }) => id === originalDetailsScriptId);
-			const storedSearchScript = originalScripts.find(({ id }) => id === originalSearchScriptId);
-			assertPresent(storedDetailsScript, "Missing stored provider details script");
-			assertPresent(storedSearchScript, "Missing stored provider search script");
-			assertPresent(storedDetailsScript.providerId, "Missing hot-installed provider ID");
-			const providerId = storedDetailsScript.providerId;
-			const updatedDetailsSource = providerSandboxSource({
-				slug: detailsSlug,
-				operation: "details",
-				name: detailsScript.name,
-				result: fakeProviderDetailsResult({
-					name: "Reingested Lifecycle Entity",
-					properties: { category: "reingested" },
-				}),
-			});
-			const updatedSearchSource = providerSandboxSource({
-				slug: searchSlug,
-				operation: "search",
-				name: searchScript.name,
-				result: fakeProviderSearchResult([{ externalId, title: "Reingested Lifecycle Entity" }]),
-			});
-			const detailsRevision = yield* reinstallTestPluginScript(
-				originalDetailsScriptId,
-				updatedDetailsSource,
-				detailsScript,
-			);
+			const storedScript = originalScripts.find(({ id }) => id === originalScriptId);
+			assertPresent(storedScript, "Missing stored provider script");
+			assertPresent(storedScript.providerId, "Missing hot-installed provider ID");
+			const providerId = storedScript.providerId;
 			const reingested = yield* reinstallTestPluginScript(
-				originalSearchScriptId,
-				updatedSearchSource,
-				searchScript,
+				originalScriptId,
+				providerSource("Reingested Lifecycle Entity", "reingested"),
+				providerScript,
 			);
-			const reingestedDetailsScriptId = reingested.scriptIds[detailsSlug];
-			const reingestedSearchScriptId = reingested.scriptIds[searchSlug];
-			assertPresent(reingestedDetailsScriptId, "Missing reingested provider details script ID");
-			assertPresent(reingestedSearchScriptId, "Missing reingested provider search script ID");
-			expect(detailsRevision.activePluginRevisionId).not.toBe(provider.activePluginRevisionId);
-			expect(reingested.activePluginRevisionId).not.toBe(detailsRevision.activePluginRevisionId);
-			const reingestedScripts = yield* listAdminSandboxScripts(reingested.activePluginRevisionId);
-			const reingestedDetails = reingestedScripts.find(
-				({ id }) => id === reingestedDetailsScriptId,
-			);
-			const reingestedSearch = reingestedScripts.find(({ id }) => id === reingestedSearchScriptId);
-			assertPresent(reingestedDetails, "Missing reingested provider details script");
-			assertPresent(reingestedSearch, "Missing reingested provider search script");
-			expect(reingestedDetailsScriptId).not.toBe(originalDetailsScriptId);
-			expect(reingestedSearchScriptId).not.toBe(originalSearchScriptId);
-			expect(reingestedDetails).toMatchObject({
+			const reingestedScriptId = reingested.scriptIds[providerSlug];
+			assertPresent(reingestedScriptId, "Missing reingested provider script ID");
+			expect(reingested.activePluginRevisionId).not.toBe(provider.activePluginRevisionId);
+			const reingestedScript = (yield* listAdminSandboxScripts(
+				reingested.activePluginRevisionId,
+			)).find(({ id }) => id === reingestedScriptId);
+			assertPresent(reingestedScript, "Missing reingested provider script");
+			expect(reingestedScriptId).not.toBe(originalScriptId);
+			expect(reingestedScript).toMatchObject({
 				providerId,
-				slug: detailsSlug,
 				pluginRevisionId: reingested.activePluginRevisionId,
+				slug: providerOperationScriptSlug(providerSlug, "details"),
 			});
-			expect(reingestedSearch).toMatchObject({
-				providerId,
-				slug: searchSlug,
-				pluginRevisionId: reingested.activePluginRevisionId,
-			});
-			expect(reingestedDetails.contentHash).not.toBe(storedDetailsScript.contentHash);
-			expect(reingestedSearch.contentHash).not.toBe(storedSearchScript.contentHash);
+			expect(reingestedScript.contentHash).not.toBe(storedScript.contentHash);
 
 			const { client, userId } = yield* createAuthenticatedClient();
 			const search = yield* searchProviderEntities(client, {
@@ -539,7 +475,7 @@ export default defineAutomation({
 				enqueueSandboxScript(userId, {
 					context: {},
 					lane: "interactive",
-					scriptId: reingestedSearchScriptId,
+					scriptId: reingestedScriptId,
 				}),
 			);
 			assertTaggedError(historicalFailure, "TestSupportNotFound");

@@ -52,7 +52,7 @@ const reconcileGlobal = (
 				scope: "global",
 			}),
 		);
-		return committed.result;
+		return committed;
 	});
 
 const automationCommand = (id: string) => {
@@ -170,7 +170,7 @@ const installGlobalHooks = Effect.fn(function* () {
 		entitySchemaPluginId: installed.pluginId,
 		entitySchemaSlug: EntitySchemaSlug.make("ownership-fixture"),
 	};
-	const [source, target] = yield* entities.insertEntities([
+	const [source, target] = yield* entities.insertMany([
 		{ ...identity, name: "Source" },
 		{ ...identity, name: "Target" },
 	]);

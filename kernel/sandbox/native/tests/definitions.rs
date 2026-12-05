@@ -18,7 +18,9 @@ fn read_archive_entry(archive: &mut zip::ZipArchive<std::fs::File>, path: &str) 
     source
 }
 
-fn compiled_fixture_script(slug: &str) -> (String, Value) {
+/// The compiled module of a fixture script, or of one operation of a fixture provider, with the
+/// metadata the kernel persists for it.
+fn compiled_fixture_script(slug: &str, operation: Option<&str>) -> (String, Value) {
     let archive_path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../plugins/fixture/dist/example/fixture.zip");
     let file = std::fs::File::open(&archive_path)
@@ -41,7 +43,9 @@ fn compiled_fixture_script(slug: &str) -> (String, Value) {
         .and_then(|scripts| {
             scripts
                 .iter()
-                .find(|script| script["entry"] == entry)
+                .find(|script| {
+                    script["entry"] == entry && script["operation"].as_str() == operation
+                })
                 .and_then(|script| script["hash"].as_str())
         })
         .unwrap_or_else(|| panic!("plugin archive has no compiled entry {entry}"));
@@ -55,6 +59,7 @@ fn compiled_fixture_script(slug: &str) -> (String, Value) {
         "name",
         "oauthConnectionFields",
         "optionalPluginConfigKeys",
+        "providerOperations",
         "requiredPluginConfigKeys",
         "runtimeImports",
         "searchOptionsSchema",
@@ -66,7 +71,14 @@ fn compiled_fixture_script(slug: &str) -> (String, Value) {
             metadata.insert(field.to_owned(), value.clone());
         }
     }
+    if let Some(operation) = operation {
+        metadata.insert("providerOperations".to_owned(), json!([operation]));
+    }
     (source, Value::Object(metadata))
+}
+
+fn details_input(external_id: &str) -> Value {
+    json!({ "operation": "details", "input": { "externalId": external_id } })
 }
 
 fn definition_invocation(metadata: Value, context: Value, execution_id: &str) -> Value {
@@ -90,7 +102,7 @@ fn script_metadata(
     runtime_imports: &[&str],
 ) -> Value {
     json!({
-        "kind": "script",
+        "kind": "operation",
         "name": name,
         "slug": slug,
         "oauthConnectionFields": [],
@@ -119,7 +131,7 @@ fn large_limits() -> Limits {
 
 #[test]
 fn definitions_preserve_validation_manifests_and_failure_phases() {
-    let (source, metadata) = compiled_fixture_script("move.pokeapi.details");
+    let (source, metadata) = compiled_fixture_script("move.pokeapi", Some("details"));
     let mut sidecar = support::spawn(Tier::Core, &[]);
     sidecar.send(&support::run_frame(
         "definition-success",
@@ -127,7 +139,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
         &source,
         definition_invocation(
             metadata.clone(),
-            json!({ "externalId": "1" }),
+            details_input("1"),
             "native-definition-success",
         ),
         support::limits(),
@@ -177,11 +189,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
         "definition-invalid-input",
         Tier::Core,
         &source,
-        definition_invocation(
-            metadata.clone(),
-            json!({ "externalId": "" }),
-            "invalid-input",
-        ),
+        definition_invocation(metadata.clone(), details_input(""), "invalid-input"),
         support::limits(),
     );
     sidecar.send(&invalid_input);
@@ -202,11 +210,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
     let mismatched = sidecar.execute(
         Tier::Core,
         &source,
-        definition_invocation(
-            mismatched_metadata,
-            json!({ "externalId": "1" }),
-            "manifest-mismatch",
-        ),
+        definition_invocation(mismatched_metadata, details_input("1"), "manifest-mismatch"),
     );
     let mismatched = mismatched.value();
     assert_eq!(mismatched["success"], false);
@@ -222,7 +226,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
         "definition-host-failure",
         Tier::Core,
         &source,
-        definition_invocation(metadata, json!({ "externalId": "1" }), "host-failure"),
+        definition_invocation(metadata, details_input("1"), "host-failure"),
         support::limits(),
     ));
     let failed = sidecar.finish("definition-host-failure", |name, _| {
@@ -245,7 +249,7 @@ fn definitions_preserve_validation_manifests_and_failure_phases() {
 fn definition_envelopes_use_done_limit_while_values_keep_the_four_mib_limit() {
     const RESULT_VALUE_BYTES: usize = 4 * 1024 * 1024;
 
-    let (source, metadata) = compiled_fixture_script("move.pokeapi.details");
+    let (source, metadata) = compiled_fixture_script("move.pokeapi", Some("details"));
     let mut expected_value = json!({
         "name": "Oversize",
         "properties": {
@@ -288,11 +292,7 @@ fn definition_envelopes_use_done_limit_while_values_keep_the_four_mib_limit() {
         "definition-large-envelope",
         Tier::Core,
         &source,
-        definition_invocation(
-            metadata,
-            json!({ "externalId": "1" }),
-            "large-definition-output",
-        ),
+        definition_invocation(metadata, details_input("1"), "large-definition-output"),
         limits,
     ));
     let mut http_urls = Vec::new();
@@ -321,7 +321,7 @@ fn definition_envelopes_use_done_limit_while_values_keep_the_four_mib_limit() {
 
 #[test]
 fn workflow_guard_and_dependency_wrapper_preserve_determinism() {
-    let (compiled, metadata) = compiled_fixture_script("workflow.greet");
+    let (compiled, metadata) = compiled_fixture_script("workflow.greet", None);
     let mut source = String::from(
         r#"
 import { configureApprovedDependencyRuntime as runnerConfigureDependencyRuntime, withApprovedDependencyRuntime as runnerDependencyRuntime } from "@ryot-app/plugin-backend-sdk/dependency-runtime";
@@ -360,7 +360,7 @@ throw new Error("native workflow guard and dependency wrapper passed");
 #[test]
 fn filesystem_binding_is_sealed_and_execution_scoped() {
     let source = r#"
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { configureSandboxFilesystem, readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 if (Object.hasOwn(globalThis, Symbol.for("@ryot-app/plugin-backend-sdk/filesystem"))) throw new Error("filesystem global bridge is present");
 let replacementBlocked = false;
@@ -368,7 +368,7 @@ try { configureSandboxFilesystem(() => undefined); } catch { replacementBlocked 
 if (!replacementBlocked) throw new Error("filesystem runtime was replaceable");
 export default {
     definitionType: "ryot:sandbox-script",
-    manifest: { kind: "script", name: "Filesystem", slug: "filesystem" },
+    manifest: { kind: "operation", name: "Filesystem", slug: "filesystem" },
     input: Schema.Unknown,
     output: Schema.String,
     run: () => readArtifact.pipe(
@@ -382,8 +382,8 @@ export default {
         "filesystem",
         &["artifact-read"],
         &[
-            "@ryot-app/plugin-backend-sdk/effect",
             "@ryot-app/plugin-backend-sdk/filesystem",
+            "@ryot-app/plugin-kit/effect",
         ],
     );
     let mut sidecar = support::spawn(Tier::Core, &[]);
@@ -410,11 +410,11 @@ export default {
     assert_eq!(result["value"], "abcdefgh");
     assert_eq!(reads, 2);
     let range_source = r#"
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
 export default {
     definitionType: "ryot:sandbox-script",
-    manifest: { kind: "script", name: "Filesystem", slug: "filesystem" },
+    manifest: { kind: "operation", name: "Filesystem", slug: "filesystem" },
     input: Schema.Unknown,
     output: Schema.Number,
     run: () => readArtifactRange(0, 1).pipe(Effect.map(range => range.size)),
@@ -474,10 +474,10 @@ export default {
 #[test]
 fn journal_reads_preserve_large_pinned_prefixes_with_bounded_frames() {
     let source = r#"
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 export default {
     definitionType: "ryot:sandbox-script",
-    manifest: { kind: "script", name: "Journal", slug: "journal" },
+    manifest: { kind: "operation", name: "Journal", slug: "journal" },
     input: Schema.Unknown,
     output: Schema.Number,
     run: (_input, host) => Effect.all(
@@ -490,7 +490,7 @@ export default {
         "Journal",
         "journal",
         &["getCachedValue"],
-        &["@ryot-app/plugin-backend-sdk/effect"],
+        &["@ryot-app/plugin-kit/effect"],
     );
     let mut sidecar = support::spawn(Tier::Core, &[]);
     let mut invocation = definition_invocation(metadata, Value::Null, "large-journal");

@@ -12,35 +12,35 @@ import { validateSandboxCapabilities } from "./compiler-metadata";
 import { compilePluginSandboxSourceEntries } from "./compiler-plugins";
 
 const source = (run: string) => `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { read } from "./shared";
-export const manifest = defineManifest({ kind: "script", slug: "entry", name: "Entry" });
-export default defineScript({ manifest, input: Schema.Struct({ key: Schema.String }), output: Schema.Unknown, run: ${run} });
+export default defineOperation({ slug: "entry", name: "Entry", input: Schema.Struct({ key: Schema.String }), output: Schema.Unknown, run: ${run} });
 `;
 
 const workflowFilesystemSource = `
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-export const manifest = defineManifest({ kind: "workflow", slug: "workflow", name: "Workflow" });
-export default defineWorkflow({ manifest, input: Schema.Struct({}), output: Schema.Null, run: () => readArtifact.pipe(Effect.as({ output: null })) });
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+export default defineWorkflow({ slug: "workflow", name: "Workflow", input: Schema.Struct({}), output: Schema.Null, run: () => readArtifact.pipe(Effect.as({ output: null })) });
 `;
 
 it.layer(compilerPlatformLayer)("execution dependency analysis", (test) => {
 	test.effect.each([
 		{ unrestricted: false, message: "Date.now", statement: "void Date.now();" },
 		{ unrestricted: false, message: "Math.random", statement: "void Math.random();" },
+		{ unrestricted: false, message: "DateTime.now", statement: "void DateTime.now;" },
 		{ statement: "", unrestricted: true, message: "@ryot-app/plugin-backend-sdk/workflow" },
 	])(
 		"rejects workflow policy violations through source and package paths: $message",
 		({ message, statement, unrestricted }) =>
 			Effect.gen(function* () {
 				const entry = `
-import { defineManifest, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/${unrestricted ? "effect" : "workflow"}";
-export const manifest = defineManifest({ kind: "workflow", slug: "parity", name: "Parity" });
+import { defineWorkflow${unrestricted ? "" : ", Effect"} } from "@ryot-app/plugin-backend-sdk/workflow";
+import { ${unrestricted ? "Effect, " : ""}${statement.includes("DateTime") ? "DateTime, " : ""}Schema } from "@ryot-app/plugin-kit/effect";
 export default defineWorkflow({
-  manifest, input: Schema.Struct({}), output: Schema.Null,
+  slug: "parity",
+  name: "Parity", input: Schema.Struct({}), output: Schema.Null,
   run: () => { ${statement} return Effect.succeed({ output: null }); },
 });
 `;
@@ -66,10 +66,11 @@ export default defineWorkflow({
 		() =>
 			Effect.gen(function* () {
 				const entry = `
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-export const manifest = defineManifest({ kind: "workflow", slug: "parity", name: "Parity" });
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 export default defineWorkflow({
-  manifest, input: Schema.Struct({ timestamp: Schema.String }), output: Schema.String,
+  slug: "parity",
+  name: "Parity", input: Schema.Struct({ timestamp: Schema.String }), output: Schema.String,
   run: ({ timestamp }) => Effect.succeed({ output: new Date(Date.parse(timestamp)).toISOString() }),
 });
 `;
@@ -93,14 +94,12 @@ export default defineWorkflow({
 					kind === "policy"
 						? `
 import { defineAutomationPolicy, type AutomationPolicyResult } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 
 const allowed: AutomationPolicyResult = { action: "allow" };
-export const manifest = defineManifest({ kind: "automation", slug: "pure-policy", name: "Pure policy", automationType: "policy", inputProjection: { event: { properties: [] } } });
-export default defineAutomationPolicy({ manifest, run: ({ items }) => {
+export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", trigger: { targets: [{ resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" }], inputProjection: { event: { properties: [] } } }, run: ({ items }) => {
   const helpers = {
     nested: {
       pure: () => Effect.succeed(allowed),
@@ -115,13 +114,13 @@ export default defineAutomationPolicy({ manifest, run: ({ items }) => {
 } });
 `
 						: `
-import { defineManifest, defineScriptReference, defineWorkflow, Effect, Schema, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperationReference, defineWorkflow, Effect, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 
-export const manifest = defineManifest({ kind: "workflow", slug: "pure-workflow", name: "Pure workflow" });
-const reference = defineScriptReference({ scriptSlug: "unused", input: Schema.Unknown, output: Schema.Null });
-export default defineWorkflow({ manifest, input: Schema.Struct({}), output: Schema.Null, run: () => {
+const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
+export default defineWorkflow({ slug: "pure-workflow", name: "Pure workflow", input: Schema.Struct({}), output: Schema.Null, run: () => {
   const helpers = {
     nested: {
       pure: () => Effect.succeed(null),
@@ -138,12 +137,10 @@ export default defineWorkflow({ manifest, input: Schema.Struct({}), output: Sche
 					kind === "policy"
 						? `
 import { defineAutomationPolicy } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { helpers } from "./helpers";
 
-export const manifest = defineManifest({ kind: "automation", slug: "pure-policy", name: "Pure policy", automationType: "policy", inputProjection: { event: { properties: [] } } });
-export default defineAutomationPolicy({ manifest, run: ({ items }) => {
+export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", trigger: { targets: [{ resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" }], inputProjection: { event: { properties: [] } } }, run: ({ items }) => {
   const { nested } = helpers;
   return nested.pure().pipe(Effect.map((decision) => ({
     items: items.map(({ itemIdentity }) => ({ itemIdentity, decision })),
@@ -151,11 +148,11 @@ export default defineAutomationPolicy({ manifest, run: ({ items }) => {
 } });
 `
 						: `
-import { defineManifest, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { helpers } from "./helpers";
 
-export const manifest = defineManifest({ kind: "workflow", slug: "pure-workflow", name: "Pure workflow" });
-export default defineWorkflow({ manifest, input: Schema.Struct({}), output: Schema.Null, run: () => {
+export default defineWorkflow({ slug: "pure-workflow", name: "Pure workflow", input: Schema.Struct({}), output: Schema.Null, run: () => {
   const { nested } = helpers;
   return nested.pure().pipe(Effect.as({ output: null }));
 } });
@@ -163,7 +160,7 @@ export default defineWorkflow({ manifest, input: Schema.Struct({}), output: Sche
 				const packageHelper =
 					kind === "policy"
 						? `
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import type { AutomationPolicyResult } from "@ryot-app/plugin-backend-sdk/automation";
@@ -178,11 +175,12 @@ export const helpers = {
 };
 `
 						: `
-import { defineScriptReference, Effect, Schema, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperationReference, Effect, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 
-const reference = defineScriptReference({ scriptSlug: "unused", input: Schema.Unknown, output: Schema.Null });
+const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
 export const helpers = {
   nested: {
     pure: () => Effect.succeed(null),
@@ -222,12 +220,11 @@ export const helpers = {
 		() =>
 			Effect.gen(function* () {
 				const compiled = yield* compileSandboxSource(`
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 const request = (host: Pick<ScriptHost, "httpCall">) => host.httpCall("GET", "https://example.com");
-export const manifest = defineManifest({ kind: "script", slug: "entry", name: "Entry" });
-export default defineScript({ manifest, input: Schema.Struct({}), output: Schema.Unknown, run: (_input, host) => request(host) });
+export default defineOperation({ slug: "entry", name: "Entry", input: Schema.Struct({}), output: Schema.Unknown, run: (_input, host) => request(host).pipe(Effect.as({ output: null })) });
 `);
 				const diagnostic = validateSandboxCapabilities({
 					...compiled.manifest,
@@ -280,13 +277,13 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 					Schema.fromJsonString(Schema.Array(Schema.String)),
 				)(keys);
 				const entry = source(
-					`(_input, host) => host.getPluginConfig({ required: ${encodedKeys} })`,
+					`(_input, host) => host.getPluginConfig({ required: ${encodedKeys} }).pipe(Effect.as({ output: null }))`,
 				).replace('import { read } from "./shared";', "");
 				const failure = yield* (
 					mode === "single"
 						? compileSandboxSource(entry).pipe(Effect.asVoid)
 						: compilePluginSandboxSourceEntries({ "backend/entry.sandbox.ts": entry }, [
-								{ kind: "script", entry: "backend/entry.sandbox.ts" },
+								{ kind: "operation", entry: "backend/entry.sandbox.ts" },
 							]).pipe(Effect.asVoid)
 				).pipe(Effect.flip);
 				expect(failure.diagnostics).toEqual<unknown>([
@@ -302,10 +299,10 @@ export default defineScript({ manifest, input: Schema.Struct({}), output: Schema
 				const failure = yield* compilePluginSandboxSourceEntries(
 					{
 						"backend/root.sandbox.ts": `
-import { defineManifest, defineScriptReference, defineWorkflow, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-export const manifest = defineManifest({ kind: "workflow", slug: "root", name: "Root" });
-export default defineWorkflow({ manifest, input: Schema.Struct({ target: Schema.String }), output: Schema.String, run: (input, replay) => Effect.gen(function* () {
-  return { output: yield* replay.activity("collect", defineScriptReference({ scriptSlug: input.target, input: Schema.Unknown, output: Schema.String }), {}) };
+import { defineOperationReference, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Struct({ target: Schema.String }), output: Schema.String, run: (input, replay) => Effect.gen(function* () {
+  return { output: yield* replay.activity("collect", defineOperationReference({ operationSlug: input.target, input: Schema.Unknown, output: Schema.String }), {}) };
 }) });
 `,
 					},
@@ -329,10 +326,10 @@ export default defineWorkflow({ manifest, input: Schema.Struct({ target: Schema.
 					{
 						"backend/shared.ts": "export const read = () => null;",
 						"backend/entry.sandbox.ts": source(
-							'(_input, host) => { const getConfig = host.getPluginConfig; return getConfig({ required: ["token"] }); }',
+							'(_input, host) => { const getConfig = host.getPluginConfig; return getConfig({ required: ["token"] }).pipe(Effect.as({ output: null })); }',
 						),
 					},
-					[{ kind: "script", entry: "backend/entry.sandbox.ts" }],
+					[{ kind: "operation", entry: "backend/entry.sandbox.ts" }],
 				).pipe(Effect.flip);
 				expect(
 					failure.diagnostics.some(
@@ -351,13 +348,13 @@ export default defineWorkflow({ manifest, input: Schema.Struct({ target: Schema.
 				const [result] = yield* compilePluginSandboxSourceEntries(
 					{
 						"backend/root.sandbox.ts": `
-import { defineExecutableAlternatives, defineManifest, defineScriptReference, defineWorkflow, Effect, Schema, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineExecutableAlternatives, defineOperationReference, defineWorkflow, Effect, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 const alternatives = defineExecutableAlternatives({ id: "collector", stage: "settings", references: {
-  api: defineScriptReference({ scriptSlug: "api", input: Schema.Unknown, output: Schema.String }),
-  file: defineScriptReference({ scriptSlug: "file", input: Schema.Unknown, output: Schema.String }),
+  api: defineOperationReference({ operationSlug: "api", input: Schema.Unknown, output: Schema.String }),
+  file: defineOperationReference({ operationSlug: "file", input: Schema.Unknown, output: Schema.String }),
 } });
-export const manifest = defineManifest({ kind: "workflow", slug: "root", name: "Root" });
-export default defineWorkflow({ manifest, input: Schema.Struct({ mode: Schema.String }), output: Schema.String, run: (input, replay) => Effect.gen(function* () {
+export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Struct({ mode: Schema.String }), output: Schema.String, run: (input, replay) => Effect.gen(function* () {
   return { output: yield* replay.activity("collect", selectExecutable(alternatives, input.mode), {}) };
 }) });
 `,
@@ -367,12 +364,12 @@ export default defineWorkflow({ manifest, input: Schema.Struct({ mode: Schema.St
 				expect(result?.compiled.manifest.executableDependencies).toEqual([
 					{
 						slug: "api",
-						kind: "script",
+						kind: "operation",
 						selection: { key: "api", id: "collector", stage: "settings" },
 					},
 					{
 						slug: "file",
-						kind: "script",
+						kind: "operation",
 						selection: { key: "file", id: "collector", stage: "settings" },
 					},
 				]);
@@ -387,11 +384,11 @@ export default defineWorkflow({ manifest, input: Schema.Struct({ mode: Schema.St
 				const [result] = yield* compilePluginSandboxSourceEntries(
 					{
 						"backend/root.sandbox.ts": `
-import { defineManifest, defineScriptReference, defineWorkflow, defineWorkflowReference, Effect, Schema } from "@ryot-app/plugin-backend-sdk/workflow";
-const collect = defineScriptReference({ scriptSlug: "collect", input: Schema.Unknown, output: Schema.Struct({ value: Schema.String }) });
+import { defineOperationReference, defineWorkflow, defineWorkflowReference, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
+const collect = defineOperationReference({ operationSlug: "collect", input: Schema.Unknown, output: Schema.Struct({ value: Schema.String }) });
 const notify = defineWorkflowReference({ workflowSlug: "notify", input: Schema.Unknown, output: Schema.Null });
-export const manifest = defineManifest({ kind: "workflow", slug: "root", name: "Root" });
-export default defineWorkflow({ manifest, input: Schema.Struct({}), output: Schema.String, run: (_input, replay) => Effect.gen(function* () {
+export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Struct({}), output: Schema.String, run: (_input, replay) => Effect.gen(function* () {
   const { value } = yield* replay.activity("collect", collect, {});
   const unused = yield* replay.child("notify", notify, {});
   return { output: value };
@@ -401,7 +398,7 @@ export default defineWorkflow({ manifest, input: Schema.Struct({}), output: Sche
 					[{ kind: "workflow", entry: "backend/root.sandbox.ts" }],
 				);
 				expect(result?.compiled.manifest.executableDependencies).toEqual([
-					{ kind: "script", slug: "collect" },
+					{ slug: "collect", kind: "operation" },
 					{ slug: "notify", kind: "workflow" },
 				]);
 			}),
@@ -416,10 +413,10 @@ export default defineWorkflow({ manifest, input: Schema.Struct({}), output: Sche
 					{
 						"backend/shared.ts": "export const read = () => null;",
 						"backend/entry.sandbox.ts": source(
-							'(_input, host) => { const { getPluginConfig: readConfig } = host; return readConfig({ required: ["token"] }); }',
+							'(_input, host) => { const { getPluginConfig: readConfig } = host; return readConfig({ required: ["token"] }).pipe(Effect.as({ output: null })); }',
 						),
 					},
-					[{ kind: "script", entry: "backend/entry.sandbox.ts" }],
+					[{ kind: "operation", entry: "backend/entry.sandbox.ts" }],
 				).pipe(Effect.flip);
 				expect(
 					failure.diagnostics.some(
@@ -437,16 +434,15 @@ export default defineWorkflow({ manifest, input: Schema.Struct({}), output: Sche
 			Effect.gen(function* () {
 				const [result] = yield* compilePluginSandboxSourceEntries(
 					{
-						"backend/entry.sandbox.ts": source("(_input, host) => read(host)").replace(
-							'import { read } from "./shared";',
-							'import read from "./shared";',
-						),
+						"backend/entry.sandbox.ts": source(
+							"(_input, host) => read(host).pipe(Effect.as({ output: null }))",
+						).replace('import { read } from "./shared";', 'import read from "./shared";'),
 						"backend/shared.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 export default (host: Pick<ScriptHost, "getPluginConfig">) => host.getPluginConfig({ required: ["token"], optional: ["threshold"] });
 `,
 					},
-					[{ kind: "script", entry: "backend/entry.sandbox.ts" }],
+					[{ kind: "operation", entry: "backend/entry.sandbox.ts" }],
 				);
 				expect(result?.compiled.manifest.requiredPluginConfigKeys).toEqual(["token"]);
 				expect(result?.compiled.manifest.optionalPluginConfigKeys).toEqual(["threshold"]);
@@ -460,14 +456,16 @@ export default (host: Pick<ScriptHost, "getPluginConfig">) => host.getPluginConf
 			Effect.gen(function* () {
 				const [result] = yield* compilePluginSandboxSourceEntries(
 					{
-						"backend/entry.sandbox.ts": source("(_input, host) => read(host)"),
+						"backend/entry.sandbox.ts": source(
+							"(_input, host) => read(host).pipe(Effect.as({ output: null }))",
+						),
 						"backend/shared.ts": `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 export const read = (host: Pick<ScriptHost, "getPluginConfig">) => host.getPluginConfig({ required: ["token"], optional: ["threshold"] });
 export const unused = (host: Pick<ScriptHost, "getPluginConfig">) => host.getPluginConfig({ required: ["unused"] });
 `,
 					},
-					[{ kind: "script", entry: "backend/entry.sandbox.ts" }],
+					[{ kind: "operation", entry: "backend/entry.sandbox.ts" }],
 				);
 				expect(result?.compiled.manifest.requiredPluginConfigKeys).toEqual(["token"]);
 				expect(result?.compiled.manifest.optionalPluginConfigKeys).toEqual(["threshold"]);
@@ -484,10 +482,10 @@ export const unused = (host: Pick<ScriptHost, "getPluginConfig">) => host.getPlu
 					{
 						"backend/shared.ts": "export const read = () => null;",
 						"backend/entry.sandbox.ts": source(
-							"(input, host) => host.getPluginConfig({ required: [input.key] })",
+							"(input, host) => host.getPluginConfig({ required: [input.key] }).pipe(Effect.as({ output: null }))",
 						),
 					},
-					[{ kind: "script", entry: "backend/entry.sandbox.ts" }],
+					[{ kind: "operation", entry: "backend/entry.sandbox.ts" }],
 				).pipe(Effect.flip);
 				expect(
 					error.diagnostics.some(

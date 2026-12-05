@@ -126,12 +126,17 @@ layer(operationsLayer)((test) => {
 				expect(commits).toEqual(
 					commands.map((command) => ({
 						command: { ...command, writeContext: null },
+						options: {
+							writer: {
+								userId: null,
+								kind: "kernel",
+								owner: { kind: "plugin", pluginId: entity.entitySchemaPluginId },
+							},
+						},
 						changes: {
-							userId: null,
 							triggers: [
 								{
 									scopeUserId: userId,
-									owner: { kind: "plugin", pluginId: entity.entitySchemaPluginId },
 									change: {
 										userId,
 										providerId,

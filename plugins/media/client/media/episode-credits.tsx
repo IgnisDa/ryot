@@ -1,10 +1,10 @@
-import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
 import {
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 
 import type { mediaEpisodeCreditsRecipe } from "../../shared/media-recipes";
 import { useMediaCopy } from "../messages";

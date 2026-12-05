@@ -1,27 +1,23 @@
-import type { ScalarExpression } from "@ryot-app/contract/modules/ryotql/authored";
+import { Array as Arr } from "@ryot-app/plugin-kit/effect";
 import type {
 	AuthoredEntityBrowserAddAction,
 	AuthoredEntityBrowserSavedViewSettings,
 	AuthoredSavedViewTableColumn,
-} from "@ryot-app/contract/modules/saved-views/schemas";
-import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
+} from "@ryot-app/plugin-kit/manifest";
+import { entityBrowserDataSources } from "@ryot-app/plugin-kit/manifest";
+import type { ScalarExpression } from "@ryot-app/plugin-kit/ryotql";
 import {
-	and,
 	ascending,
 	castJson,
 	castNumber,
 	column,
-	contains,
-	document,
 	entitySchemaPredicate,
 	field,
 	jsonPath,
 	rows,
 	table,
-} from "@ryot-app/ryotql";
-import { librarySearchQuery } from "@ryot-app/ryotql-recipes/library-search";
-import { filter, parameters, sort } from "@ryot-app/ryotql/authoring";
-import { Array as Arr } from "effect";
+} from "@ryot-app/plugin-kit/ryotql";
+import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "../shared/messages.generated";
 
@@ -54,16 +50,6 @@ const buildDefinition = (
 	columns: NonEmptyColumns,
 	subtitle: AuthoredEntityBrowserSavedViewSettings["summary"]["subtitle"],
 ) => {
-	const args = parameters({
-		fields: {
-			search: {
-				type: "string",
-				defaultValue: "",
-				description: "Search library entries",
-				label: catalogMessage("query-parameter.search"),
-			},
-		},
-	});
 	const base = rows(entity, {
 		orderBy: [orderBy],
 		where: entitySchemaPredicate(entity, entitySchemaSlug, { kind: "self" }),
@@ -80,36 +66,17 @@ const buildDefinition = (
 		subtitleField === null
 			? undefined
 			: columns.find((tableColumn) => tableColumn.field === subtitleField.field)?.expression;
-	const browse = {
-		alias: entity.alias,
-		kind: "browse" as const,
-		schemas: [{ slug: entitySchemaSlug, owner: { kind: "self" as const } }] as const,
-	};
-	const dataSources = {
-		parameters: args.schema,
-		controls: { sort: browse, filter: browse },
-		...document({
-			savedView: {
-				...base,
-				output: { ...base.output, orderBy: sort([orderBy]) },
-				where: and(
-					base.where ?? and(),
-					contains(column(entity, "name"), args.value("search")),
-					filter(),
-				),
-			},
-			librarySearch: librarySearchQuery({
-				entity,
-				source: base,
-				search: args.value("search"),
-				searchExpressions: [column(entity, "name")],
-				...(image === null ? {} : { image }),
-				...(subtitleField && subtitleExpression
-					? { subtitle: { expression: subtitleExpression, displayKind: subtitleField.displayKind } }
-					: {}),
-			}).document,
-		}),
-	};
+	const dataSources = entityBrowserDataSources({
+		entity,
+		source: base,
+		orderBy: [orderBy],
+		searchLabel: catalogMessage("query-parameter.search"),
+		schema: { slug: entitySchemaSlug, owner: { kind: "self" } },
+		...(image === null ? {} : { image }),
+		...(subtitleField && subtitleExpression
+			? { subtitle: { expression: subtitleExpression, displayKind: subtitleField.displayKind } }
+			: {}),
+	});
 	const tableColumns = Arr.map(columns, ({ expression: _, ...tableColumn }) => tableColumn);
 	const imageColumn = {
 		field: "image",

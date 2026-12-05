@@ -1,5 +1,6 @@
 import { SandboxFailureKind } from "@ryot-app/contract/errors";
 import { SandboxExecutionMetadata } from "@ryot-app/contract/modules/plugins/execution-metadata";
+import { ProviderOperationInvocation } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { boundaryReasonOfError } from "@ryot-app/contract/modules/scripts/boundary-reason";
 import type { SandboxExecutionError } from "@ryot-app/contract/modules/scripts/schemas";
 import { JsonValue } from "@ryot-app/contract/schema/json";
@@ -7,11 +8,11 @@ import {
 	sandboxManifestSchema,
 	type SandboxWorkflowReference,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { Clock, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	configureSandboxFilesystem,
 	type SandboxFilesystemBinding,
 } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { providerOperationContracts } from "@ryot-app/plugin-backend-sdk/provider";
 import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
 import {
 	workflowDurableCallRequestSchema,
@@ -21,6 +22,7 @@ import {
 	type WorkflowReplayJournalEntry,
 	workflowReplayJournalEntrySchema,
 } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import { Clock, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	chargeSandboxHostCall,
@@ -49,6 +51,7 @@ import {
 } from "./bootstrap";
 import {
 	isArray,
+	isBoolean,
 	isNumber,
 	isObject,
 	regExpExec,
@@ -94,6 +97,11 @@ const base64Encode = globalThis.btoa.bind(globalThis);
 const performanceNow = globalThis.performance.now.bind(globalThis.performance);
 const arrayIsArray = nativeArray.isArray;
 const sortArray = uncurry(nativeArray.prototype, "sort", isArray);
+const arrayIncludes = uncurry<ReadonlyArray<unknown>, boolean>(
+	nativeArray.prototype,
+	"includes",
+	isBoolean,
+);
 const transferBuffer = uncurry(ArrayBuffer.prototype, "transfer", isObject);
 const releaseBytes = (bytes: Uint8Array<ArrayBuffer>) => {
 	if (bytes.byteLength > 0) {
@@ -130,19 +138,18 @@ type DurableWorkflowReference = Pick<
 	SandboxWorkflowReference<Schema.ConstraintDecoder<unknown>, Schema.ConstraintDecoder<unknown>>,
 	"input" | "output" | "workflowSlug"
 >;
-type SandboxDefinition<
-	Input extends Schema.ConstraintDecoder<unknown> = Schema.ConstraintDecoder<unknown>,
-	Output extends Schema.ConstraintDecoder<unknown> = Schema.ConstraintDecoder<unknown>,
-> = {
-	readonly input: Input;
-	readonly output: Output;
+type SandboxDefinition = (SandboxExecution | { readonly operations: Record<string, unknown> }) & {
 	readonly manifest: Record<string, unknown>;
 	readonly definitionType: "ryot:sandbox-script";
+};
+type SandboxExecution = {
+	readonly input: Schema.ConstraintDecoder<unknown>;
+	readonly output: Schema.ConstraintDecoder<unknown>;
 	readonly run: (
-		input: Input["Type"],
+		input: unknown,
 		host: Record<string, unknown>,
 		execution: { metadata: unknown; startedAt: string; sandboxScriptId: string },
-	) => Effect.Effect<Output["Type"], unknown>;
+	) => Effect.Effect<unknown, unknown>;
 };
 
 const hostResultSchema = Schema.Union([
@@ -364,17 +371,52 @@ const manifestsMatch = (left: unknown, right: SandboxInvocation["metadata"]) => 
 	return (
 		stableJson(left["automationType"]) === stableJson(right.automationType) &&
 		stableJson(left["inputProjection"]) === stableJson(right.inputProjection) &&
+		stableJson(left["providerOperations"]) === stableJson(right.providerOperations) &&
 		stableJson(left["searchOptionsSchema"]) === stableJson(right.searchOptionsSchema)
 	);
 };
+
+const isSandboxRun = (value: unknown): value is SandboxExecution["run"] =>
+	typeof value === "function";
+
+const isSandboxExecution = (value: Record<string, unknown>): value is SandboxExecution =>
+	isSandboxRun(value["run"]) && Schema.isSchema(value["input"]) && Schema.isSchema(value["output"]);
 
 const isSandboxDefinition = (value: unknown): value is SandboxDefinition =>
 	isRecord(value) &&
 	value["definitionType"] === "ryot:sandbox-script" &&
 	isRecord(value["manifest"]) &&
-	typeof value["run"] === "function" &&
-	Schema.isSchema(value["input"]) &&
-	Schema.isSchema(value["output"]);
+	(isSandboxExecution(value) || isRecord(value["operations"]));
+
+const decodeProviderInvocation = Schema.decodeUnknownEffect(
+	ProviderOperationInvocation,
+	strictOptions,
+);
+
+/** The operation a provider invocation names, run with that operation's standard contract. */
+const selectProviderOperation = (
+	operations: Record<string, unknown>,
+	declared: ReadonlyArray<string>,
+	context: unknown,
+) =>
+	decodeProviderInvocation(context).pipe(
+		Effect.mapError(
+			(error) =>
+				({
+					phase: "input",
+					error: "Provider invocation is invalid: " + nativeString(error),
+				}) satisfies RunnerPhaseFailure,
+		),
+		Effect.flatMap(({ input, operation }) => {
+			const run = hasOwn(operations, operation) ? operations[operation] : undefined;
+			return isSandboxRun(run) && arrayIncludes(declared, operation)
+				? Effect.succeed({ input, execution: { ...providerOperationContracts[operation], run } })
+				: Effect.fail({
+						phase: "input",
+						error: "Provider does not declare operation " + operation,
+					} satisfies RunnerPhaseFailure);
+		}),
+	);
 
 const importCompiledModule = (specifier: string) => {
 	if (regExpExec(/^ryot-module:\/[a-f0-9]{64}\.js$/, specifier) === null) {
@@ -1062,9 +1104,25 @@ const executeDefinition = Effect.fnUntraced(function* (
 	}
 
 	setPhase("input");
+	let selected: { readonly input: JsonValue; readonly execution: SandboxExecution };
+	if (manifest.kind === "provider" && "operations" in definitionValue) {
+		selected = yield* selectProviderOperation(
+			definitionValue.operations,
+			manifest.providerOperations,
+			invocation.context,
+		);
+	} else if (manifest.kind !== "provider" && isSandboxExecution(definitionValue)) {
+		selected = { input: invocation.context, execution: definitionValue };
+	} else {
+		return yield* Effect.fail({
+			phase: "load",
+			error: "Compiled sandbox module has an invalid script definition",
+		} satisfies RunnerPhaseFailure);
+	}
+	const definition = selected.execution;
 	// Callers send JSON matching the published JSON Schema, which permits null for optional keys.
-	const parsedInput = yield* Schema.decodeEffect(Schema.toCodecJson(definitionValue.input))(
-		invocation.context,
+	const parsedInput = yield* Schema.decodeEffect(Schema.toCodecJson(definition.input))(
+		selected.input,
 	).pipe(
 		Effect.mapError(
 			(error) =>
@@ -1090,7 +1148,7 @@ const executeDefinition = Effect.fnUntraced(function* (
 	const execution = yield* Effect.try({
 		catch: (error) => ({ error, phase: "execute" }) satisfies RunnerPhaseFailure,
 		try: () =>
-			definitionValue.run(parsedInput, host, {
+			definition.run(parsedInput, host, {
 				metadata: invocation.metadata,
 				startedAt: invocation.startedAt,
 				sandboxScriptId: invocation.scriptId,
@@ -1157,7 +1215,7 @@ const executeDefinition = Effect.fnUntraced(function* (
 			};
 		}
 		setPhase("output");
-		const decodedOutput = Schema.decodeUnknownEffect(definitionValue.output)(outcome.value).pipe(
+		const decodedOutput = Schema.decodeUnknownEffect(definition.output)(outcome.value).pipe(
 			Effect.flatMap((decoded) =>
 				Effect.try({
 					try: () => jsonClone(decoded, "Definition output"),
@@ -1196,7 +1254,7 @@ const executeDefinition = Effect.fnUntraced(function* (
 		} satisfies RunnerPhaseFailure);
 	}
 	setPhase("output");
-	return yield* Schema.decodeUnknownEffect(definitionValue.output)(outcome.value).pipe(
+	return yield* Schema.decodeUnknownEffect(definition.output)(outcome.value).pipe(
 		Effect.mapError(
 			(error) =>
 				({

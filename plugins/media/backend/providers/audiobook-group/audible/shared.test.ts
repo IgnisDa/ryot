@@ -1,10 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { details, manifest, search } from "./shared";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type AudibleGroupHost = Pick<ScriptHost, "httpCall">;
 
@@ -12,7 +17,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: AudibleGroupHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, { httpCall });
+	defineSandboxTestHost(provider.manifest, { httpCall });
 
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
@@ -32,7 +37,12 @@ describe("audiobook-group.audible sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "series-1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", details),
+				{ externalId: "series-1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("The Series");
 					expect(result.relatedEntityGroups).toEqual([
@@ -73,7 +83,12 @@ describe("audiobook-group.audible sandbox script", () => {
 
 		return expect(
 			Effect.runPromise(
-				runSandboxTestScript(search, { page: 1, query: "x", pageSize: 20 }, host, execution),
+				runSandboxTestScript(
+					providerTestOperation("search", provider.operations.search),
+					{ page: 1, query: "x", pageSize: 20 },
+					host,
+					execution,
+				),
 			),
 		).rejects.toThrow("Audible does not support audiobook group search");
 	});

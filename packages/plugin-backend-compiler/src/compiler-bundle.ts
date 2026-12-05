@@ -1,4 +1,5 @@
 import {
+	SANDBOX_ASSISTANT_PROGRAM_IMPORT,
 	SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS,
 	SANDBOX_SDK_IMPORTS,
 } from "@ryot-app/plugin-backend-sdk/imports";
@@ -6,6 +7,7 @@ import { buildSandboxEsm, buildSandboxEsmPackage } from "@ryot-app/vite-compiler
 import type {
 	CompilerWorkspaceOptions,
 	SandboxEsmBuildResult,
+	SandboxEsmPackageEntry,
 	ViteCompilerError,
 	ViteDiagnostic,
 } from "@ryot-app/vite-compiler";
@@ -21,7 +23,7 @@ import type { SandboxTypeScriptSources } from "./compiler-project";
 
 const outputFile = "sandbox.mjs";
 const externalDependencyImports = new Set<string>(SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS);
-const bundledSdkImports = SANDBOX_SDK_IMPORTS.filter(
+const bundledSdkImports = [...SANDBOX_SDK_IMPORTS, SANDBOX_ASSISTANT_PROGRAM_IMPORT].filter(
 	(specifier) => !externalDependencyImports.has(specifier),
 );
 
@@ -109,7 +111,7 @@ export const bundleUserScript = (
 
 export const bundleSandboxPackage = (
 	files: SandboxTypeScriptSources["files"],
-	entries: ReadonlyArray<string>,
+	entries: ReadonlyArray<SandboxEsmPackageEntry>,
 	sdkEntries: Readonly<Record<string, string>>,
 	concurrency: number,
 	workspaceOptions: CompilerWorkspaceOptions = {},

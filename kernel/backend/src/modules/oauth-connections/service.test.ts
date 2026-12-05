@@ -44,9 +44,8 @@ import { integrationCrudIngestionLayer } from "#modules/integrations/crud.test-s
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { IntegrationsService } from "#modules/integrations/service";
 import { AdmittedWorkflowCatalogue } from "#modules/mutations/workflow-catalogue";
-import { ImportSourceCatalog } from "#modules/plugins/catalog/import-sources";
-import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
+import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { ingestionRetirementTestLayer } from "#modules/plugins/packages/ingestion-retirement.test-support";
@@ -187,8 +186,7 @@ const serviceLayer = (entitlements: Entitlements = ["pro"]) =>
 		Layer.provideMerge(Layer.effect(IngestionReadinessService, IngestionReadinessService.make)),
 		Layer.provideMerge(
 			Layer.mergeAll(
-				ImportSourceCatalog.layer,
-				IntegrationProviderCatalog.layer,
+				SourceCatalog.layer,
 				OAuthConnectionsRepository.layer,
 				OAuthTokenClient.layer.pipe(Layer.provide(fakeHttpClientLayer)),
 			),
@@ -233,13 +231,13 @@ const installOAuthPlugin = (
 };
 
 const registeredProvider = Effect.fn(function* (slug: string) {
-	const rows = (yield* (yield* IntegrationProviderCatalog).listResolvedForUser(owner)).filter(
-		({ provider }) => provider.slug === slug,
+	const rows = (yield* (yield* SourceCatalog).listIntegrations(owner)).filter(
+		({ source }) => source.slug === slug,
 	);
 	assert(rows.length === 1);
 	const [row] = rows;
 	assert(row);
-	return row.provider;
+	return row.source;
 });
 
 const providerReference = Effect.fn(function* (slug: string) {
@@ -312,7 +310,7 @@ const startRun = Effect.fn(function* (
 	);
 	assert(integration);
 	assert(integration.pluginInstallationId);
-	const resolved = yield* (yield* IntegrationProviderCatalog).resolveOwnedForUser(
+	const resolved = yield* (yield* SourceCatalog).resolveOwnedIntegration(
 		UserId.make(integration.userId),
 		integration.provider,
 		integration.pluginInstallationId,
@@ -322,8 +320,8 @@ const startRun = Effect.fn(function* (
 	const pins = {
 		executionId: runId,
 		scriptId: resolved.script.id,
-		pluginRevisionId: resolved.provider.configContext.pluginRevisionId,
-		pluginConfigRevisionId: resolved.provider.configContext.pluginConfigRevisionId,
+		pluginRevisionId: resolved.source.configContext.pluginRevisionId,
+		pluginConfigRevisionId: resolved.source.configContext.pluginConfigRevisionId,
 	};
 	yield* session.run((db) =>
 		db
@@ -862,7 +860,7 @@ describe("OAuth connections", () => {
 				),
 			);
 			expect(
-				yield* (yield* IntegrationProviderCatalog).findOwnedForUser(
+				yield* (yield* SourceCatalog).resolveOwnedIntegration(
 					owner,
 					"oauth-yank",
 					installed.installation.id,

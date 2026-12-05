@@ -10,7 +10,6 @@ import { Effect, Schema } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { apiLifecycleCommand } from "#modules/automations/lifecycle/api-command";
-import { rejectKernelOwnedSchemas } from "#modules/changes/authority";
 import type { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
 
@@ -35,24 +34,29 @@ export const RelationshipsRoutesLive = HttpApiBuilder.group(
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;
 				const command = yield* apiLifecycleCommand(user, "relationship");
-				const changes = {
-					userId: user.id,
-					relationships: {
-						upserts: [
-							{
-								itemIdentity: "relationship",
-								propertiesMode: "replace" as const,
-								properties: payload.properties ?? {},
-								relationshipSchema: payload.relationshipSchema,
-								...(payload.key === undefined ? {} : { key: payload.key }),
-								source: { kind: "existing" as const, entityId: payload.sourceEntityId },
-								target: { kind: "existing" as const, entityId: payload.targetEntityId },
-							},
-						],
+				const { slug, owner } = payload.relationshipSchema;
+				if (owner.kind === "kernel") {
+					return yield* new RelationshipBadRequest({ reason: { code: "kernel-owned-schema" } });
+				}
+				const result = yield* (yield* ChangeSets).commit(
+					{
+						relationships: {
+							upserts: [
+								{
+									propertiesMode: "replace",
+									itemIdentity: "relationship",
+									relationshipSchemaSlug: slug,
+									properties: payload.properties ?? {},
+									...(payload.key === undefined ? {} : { key: payload.key }),
+									source: { kind: "existing", entityId: payload.sourceEntityId },
+									target: { kind: "existing", entityId: payload.targetEntityId },
+								},
+							],
+						},
 					},
-				};
-				yield* rejectKernelOwnedSchemas(changes);
-				const result = yield* (yield* ChangeSets).commit(changes, command);
+					command,
+					{ writer: { owner, kind: "kernel", userId: user.id } },
+				);
 				return { relationship: result.relationships[0]?.relationship ?? null };
 			}).pipe(
 				Effect.catchTag("CommitConflict", relationshipConflict),

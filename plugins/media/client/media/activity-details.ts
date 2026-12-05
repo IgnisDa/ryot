@@ -1,4 +1,4 @@
-import { Option, Schema } from "@ryot-app/plugin-client-sdk/effect";
+import { Option, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { mediaActivityDetails } from "../../shared/activity-details";
 import { consumedOnLabel } from "../../shared/consumed-on";

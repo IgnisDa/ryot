@@ -3,7 +3,6 @@ import { afterEach, describe, expect } from "bun:test";
 import type { KeyedCollectionField } from "@ryot-app/contract/modules/collections/fields";
 import { EntityId } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import type { Entitlement } from "@ryot-app/plugin-client-sdk";
 import type { mountPluginPage } from "@ryot-app/plugin-client-sdk/testing";
 import {
 	disposePluginBridges,
@@ -11,6 +10,7 @@ import {
 	kernelEntityPageContext,
 	testCatalog,
 } from "@ryot-app/plugin-client-sdk/testing";
+import type { Entitlement } from "@ryot-app/plugin-kit/schema";
 import { assert } from "@ryot-app/testing/assert";
 import { objectContaining } from "@ryot-app/testing/matchers";
 import { chooseMenuItem, openMenu } from "@ryot-app/testing/menus";

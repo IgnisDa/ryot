@@ -1,20 +1,15 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { recoverMediaApiTask } from "./api-collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
 import { collectPlex } from "./plex-collection";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
+export default defineOperation({
 	slug: "import.plex",
-	name: "Collect Plex history",
-});
-export default defineActivity({
-	manifest,
 	input: MediaSourceInput,
 	output: MediaSourceOutput,
+	name: "Collect Plex history",
 	run: (input, host) =>
 		collectPlex(input, host).pipe(
 			Effect.catch((error) => recoverMediaApiTask(input, error, "Plex")),

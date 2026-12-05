@@ -13,7 +13,7 @@ uses `@ryot-app/vite-compiler` for the complete Sandbox ESM build profile and sc
 | `./warm-up`                               | `SANDBOX_COMPILER_WARM_UP_SOURCE`, the script each worker compiles before accepting jobs   | The worker and the packaged-worker smoke test                   |
 | `./builtins`                              | `compileBuiltInSandboxEntry` and `compileSandboxPackageEntries`                            | Built-in compiler tests and backend tooling                     |
 | `./plugins`                               | `compilePluginSandboxEntries`, `compilePluginSandboxSourceEntries`, and entry-path helpers | Kernel source-zero generation and sandbox runner tests          |
-| `./plugin-manifest`                       | `derivePluginSandboxScripts` and `compilePluginManifestScripts`                            | Local `ryot plugin build` and compiler tests                    |
+| `./plugin-manifest`                       | `derivePluginSandboxScripts`, `compilePluginManifestScripts`, and `compiledPluginModules`  | Local `ryot plugin build` and compiler tests                    |
 | `./script-metadata`                       | `declaredScriptMetadata`, the compile-free metadata view of a declared plugin script       | Kernel plugin ingestion                                         |
 | `./protocol`, `./diagnostics`, `./limits` | Worker wire types, diagnostics, and shared limits                                          | Kernel supervisors, runtime services, and CLI code              |
 | `./runtime-build/*`                       | Trusted dependency registry, payload, source walking, and process capture                  | Kernel build and server runtime-image verification              |
@@ -53,9 +53,15 @@ configuration keys, OAuth connection fields, and executable dependencies. Child 
 add grants to their parent. Workflow replay has no local host capabilities; workflow metadata keeps
 its own analyzed configuration and executable-dependency facts.
 
-The authored `defineManifest` contains static identity and kind plus kind-specific fields such as an
-automation `inputProjection`, provider `searchOptionsSchema`, related-only `relatedInputs`, or translate-only `translationInputs`; capabilities and execution
-requirements are not authored there. Source-authored fields and compiler-derived execution metadata
+The default export is a direct call to one definition helper imported from its own module:
+`defineOperation`, `defineWorkflow`, `defineAutomation`, `defineAutomationPolicy`, `defineFold`, or
+`defineProvider`. The helper fixes the kind. Its `slug`, `name`, an automation's
+`trigger.inputProjection` and a provider's `operations` keys are read from the call as literals or
+module-level `const` literals. The `operations` keys become the provider's `providerOperations`; a
+provider declares `assetInputs` exactly when it has `assets` and `translationInputs` exactly when it
+has `translate`, and only `related` and `search` admit `relatedInputs` and `searchOptionsSchema`.
+Capabilities and execution
+requirements are never authored. Source-authored fields and compiler-derived execution metadata
 remain separate when local plugin builds derive and validate script records. Runtime installation
 validates archive metadata and hashes without recompiling or proving that metadata came from source.
 
@@ -64,11 +70,9 @@ lists. `activity`, `child`, and `executeWorkflow` calls must use direct typed re
 alternatives for their executable targets. Configuration, OAuth, and executable-reference method
 aliases are unsupported. Non-finite host indexing, reflection or type-erasure of host objects, and
 host escape to unresolved or external functions are rejected rather than guessed. Finite dependency
-targets and OAuth fields are checked from their call arguments. A `kind: "script"` manifest that
-declares `activity: true` must be defined with `defineActivity`, and `defineActivity` requires that
-flag (`RYOT_DEFINITION`); the compiled script manifest carries it. Plugin script derivation rejects an
-`activity` target in the same plugin whose manifest is not an activity (`RYOT_DEPENDENCY`), because
-the kernel requires activities to return `{ output, changes? }`.
+targets and OAuth fields are checked from their call arguments. Plugin script derivation rejects an
+`activity` target in the same plugin that is not an operation (`RYOT_DEPENDENCY`), because the kernel
+requires activities to return `{ output, changes? }`.
 
 Analysis is project-bounded; exhausting its 100,000-step limit fails with `RYOT_ANALYSIS_LIMIT`,
 never partial metadata.
@@ -79,9 +83,16 @@ that identity, forwarding, per-entry metadata, and analysis limits.
 
 A build acquires a scoped workspace through `@ryot-app/vite-compiler` and stages the package under
 `source/`. A workspace may use the supervisor's `parentPath` and `jobId`, and its scope removes the
-workspace. A standalone user script builds its single entry with `buildSandboxEsm`; built-ins and plugin
-manifests build every validated entry of one package with `buildSandboxEsmPackage`, which stages the
-package once and reuses that workspace for each entry.
+workspace. A standalone user script builds its single entry with `buildSandboxEsm`; built-ins and
+plugin manifests build every validated entry of one package with `buildSandboxEsmPackage`, which
+stages the package once and reuses that workspace for each entry. A provider entry builds once per
+declared operation: each build reads the entry with only that operation left in `operations` and
+with the imports only the other operations used blanked out, line breaks kept so source maps stay
+authored. Each module therefore evaluates only what its operation reaches, and its manifest declares
+that operation and its own runtime imports. An import with no value bindings, such as
+`import "./setup"`, is kept in every operation's module, so a module needed for its side effects is
+imported that way. The entry's manifest script declares every operation and the union of their runtime
+imports, and the archive stores one module per operation.
 
 The [Sandbox ESM profile](../vite-compiler/README.md) owns single-module ES2022 emission and output
 auditing. Plugin source maps retain relative authored paths/line mappings without `sourcesContent`;
@@ -95,7 +106,12 @@ does not depend on kernel modules.
 
 `SANDBOX_RUNTIME_REGISTRY` in the backend SDK is the authority for external runtime specifiers;
 `SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS` is derived from it. Other approved SDK entries are bundled via
-exact aliases. Effect/RyotQL aliases share module identity across SDK and Plugin Kit imports.
+exact aliases. Effect, RyotQL, languages and compression runtimes are built from their Plugin Kit
+entries; bare `effect` is an alias of the Plugin Kit Effect runtime. An `sdkInternal` runtime, such as
+`@ryot-app/plugin-backend-sdk/ryotql-execution` behind `executeRyotqlRecipe`, is external in compiled
+scripts but not importable by plugin sources: `/core` re-exports it, so scripts reach it through
+the shared runtime instead of bundling it. Plugin Kit and the backend SDK declare
+`sideEffects: false`, so a script bundles only the re-exported modules it uses.
 
 `@ryot-app/plugin-backend-sdk/markdown` is a data-tier runtime module. The dependency-free
 `@ryot-app/plugin-backend-sdk/markdown-text` entry point is compiler-bundled and does not raise the snapshot tier.
@@ -136,6 +152,7 @@ output. The native TypeScript server's `GOMEMLIMIT` is 256 MiB: lower budgets si
 heap and make the Go collector dominate warm compiles. This is a soft Go GC budget; the pool still
 kills the worker when the full process tree exceeds the hard memory limit.
 
-The agent SDK entry point is an allowed sandbox import and uses the same direct `defineScript` /
-`defineManifest` declaration analysis and compiler-derived host metadata. It does not create a separate
-compiler or capability policy; backend agent authority restricts the capabilities accepted for a run.
+The assistant's `@ryot-app/plugin-backend-sdk/agent` entry point is importable only by standalone
+sources, never by plugin packages. Its `defineAssistantProgram` uses the same direct-definition
+analysis and compiler-derived host metadata. It does not create a separate compiler or capability
+policy; backend agent authority restricts the capabilities accepted for a run.

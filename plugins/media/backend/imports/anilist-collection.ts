@@ -1,9 +1,9 @@
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	importRecordReader,
 	readImportCapture,
 	writeImportCapture,
 } from "@ryot-app/plugin-backend-sdk/imports";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { adaptAnilistExport } from "./anilist";
 import {
@@ -14,6 +14,7 @@ import {
 	serializeMediaRecords,
 	sourceOutput,
 	WINDOW_BYTES,
+	writeSortedRecords,
 } from "./collection";
 import {
 	MediaRawSourceRecord,
@@ -198,12 +199,7 @@ export const normalizeAnilist = Effect.fn(function* (input: MediaSourceInput) {
 		throw new Error("AniList custom list metadata exceeds 8 KiB");
 	}
 	return yield* sourceOutput({
-		...(yield* writeImportCapture([
-			{
-				name: "records.jsonl",
-				contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),
-			},
-		])),
+		...(yield* writeSortedRecords(records)),
 		done,
 		offset,
 		header,

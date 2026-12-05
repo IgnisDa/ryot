@@ -1,6 +1,4 @@
 import { isChangesConflict, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
-import { EntitySchemaSlug } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	createRyotMutation,
 	formatError,
@@ -12,6 +10,8 @@ import {
 	useRyotSubmission,
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import { EntitySchemaSlug } from "@ryot-app/plugin-kit/schema";
 import { DestructiveConfirmation, MenuButton } from "@ryot-app/plugin-ui-sdk";
 import { useEffect, useRef, useState } from "react";
 

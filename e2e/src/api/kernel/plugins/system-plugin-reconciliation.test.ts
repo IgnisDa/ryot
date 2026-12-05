@@ -72,7 +72,7 @@ const installShippedPlugin = (
 				slug,
 				entry,
 				capabilities: [],
-				kind: "script" as const,
+				kind: "operation" as const,
 				requiredPluginConfigKeys: [],
 			},
 		],

@@ -2,6 +2,7 @@ import { type PluginManifest, PluginScript } from "@ryot-app/contract/modules/pl
 import { manifestCatalogs } from "@ryot-app/contract/testing";
 import type { PluginArchiveCatalogs, PluginArchivePackage } from "@ryot-app/plugin-archive";
 import {
+	compiledPluginModules,
 	compilePluginManifestScripts,
 	derivePluginSandboxScripts,
 } from "@ryot-app/plugin-backend-compiler/plugin-manifest";
@@ -87,12 +88,8 @@ export const compilePluginPackage = (input: PluginPackageInput) =>
 		};
 		const compiledScripts =
 			input.compiledScripts ??
-			(yield* compilePluginManifestScripts(manifest, sandboxSources(input.files), catalog)).map(
-				({ script, compiled }) => ({
-					entry: script.entry,
-					format: compiled.format,
-					javascript: compiled.javascript,
-				}),
+			compiledPluginModules(
+				yield* compilePluginManifestScripts(manifest, sandboxSources(input.files), catalog),
 			);
 		const compiledClient =
 			input.compiledClient ?? (yield* compileClient(manifest, input.files, catalog));

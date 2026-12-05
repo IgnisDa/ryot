@@ -1,5 +1,5 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import type { ProviderTranslateInput } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { toMediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";

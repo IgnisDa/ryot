@@ -8,8 +8,6 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { eq, isNull } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
 
-import { BackupRestorePersistence } from "#modules/backups/restore/persistence";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 
@@ -390,12 +388,7 @@ describe("installation revision persistence", () => {
 		);
 	});
 
-	layer(
-		BackupRestorePersistence.layer.pipe(
-			Layer.provide(SavedViewsRepository.layer),
-			Layer.provideMerge(revisionDatabaseLayer),
-		),
-	)((test) => {
+	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
 			"restores portable private config as encrypted revisions and preserves destination config when requested",
 			() =>
@@ -419,18 +412,19 @@ describe("installation revision persistence", () => {
 						isInitialized: true,
 						createdAt: timestamp,
 						updatedAt: timestamp,
+						configuredSecretPaths: [],
 						id: "archive-installation",
 						pluginId: installed.pluginId,
 						health: "installing" as const,
 						config: { token: "archived" },
+						allowMissingRequiredSecrets: false,
 					};
-					const persistence = yield* BackupRestorePersistence;
-					yield* persistence.restoreInstallation({ ...input, preserveExistingConfig: true });
+					yield* repository.restoreState({ ...input, preserveExistingConfig: true });
 					const preserved = yield* repository.findByUserAndPlugin(owner, installed.pluginId);
 					expect(preserved?.activeConfigRevisionId).toBe(destination.activeConfigRevisionId);
 					expect(preserved?.config).toEqual({ token: "destination" });
 					yield* repository.remove(installed.installation.id);
-					yield* persistence.restoreInstallation({ ...input, preserveExistingConfig: false });
+					yield* repository.restoreState({ ...input, preserveExistingConfig: false });
 					const restored = yield* repository.findByUserAndPlugin(owner, installed.pluginId);
 					assert(restored?.activeConfigRevisionId);
 					expect(restored.id).toBe(installed.installation.id);
@@ -458,19 +452,13 @@ describe("installation revision persistence", () => {
 		);
 	});
 
-	layer(
-		BackupRestorePersistence.layer.pipe(
-			Layer.provide(SavedViewsRepository.layer),
-			Layer.provideMerge(revisionDatabaseLayer),
-		),
-	)((test) => {
+	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
 			"keeps system environment configuration separate from restored installation preferences",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					const repository = yield* PluginInstallationRepository;
-					const persistence = yield* BackupRestorePersistence;
 					const installed = yield* installRevisionPackage(revisionPackage());
 					const environmentRevisions = () =>
 						session.run((db) =>
@@ -480,7 +468,7 @@ describe("installation revision persistence", () => {
 								.where(isNull(tables.pluginConfigRevision.ownerUserId)),
 						);
 					const before = yield* environmentRevisions();
-					yield* persistence.restoreInstallation({
+					yield* repository.restoreState({
 						sortOrder: 3,
 						userId: owner,
 						isHidden: true,
@@ -489,8 +477,10 @@ describe("installation revision persistence", () => {
 						health: "installing",
 						createdAt: timestamp,
 						updatedAt: timestamp,
+						configuredSecretPaths: [],
 						pluginId: installed.pluginId,
 						preserveExistingConfig: true,
+						allowMissingRequiredSecrets: false,
 						config: { token: "archive-secret" },
 					});
 					const state = yield* repository.findByUserAndPlugin(owner, installed.pluginId);

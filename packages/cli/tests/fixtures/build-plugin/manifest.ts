@@ -1,16 +1,10 @@
 export default {
 	crons: [],
-	hooks: [],
-	workflows: [],
-	providers: [],
 	savedViews: [],
-	operations: [],
 	entitySchemas: [],
 	signalSchemas: [],
-	importSources: [],
 	userBootstrap: [],
 	relationshipSchemas: [],
-	integrationProviders: [],
 	configSchema: { fields: {}, unknownKeys: "strict" },
 	httpRateLimits: [
 		{ requests: 1, key: "test-api", intervalMs: 1000, origins: ["https://example.com/"] },

@@ -2,7 +2,11 @@ import { expect } from "bun:test";
 
 import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
 import { PluginRequestError } from "@ryot-app/contract/modules/plugins/schemas";
-import { fixtureManifest, manifestCatalogs } from "@ryot-app/contract/testing";
+import {
+	emptySandboxExecutionMetadata,
+	fixtureManifest,
+	manifestCatalogs,
+} from "@ryot-app/contract/testing";
 import {
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
@@ -18,7 +22,12 @@ import { Effect } from "effect";
 import { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-writes";
 import { withCatalogs } from "#modules/plugins/source.test-support";
 
-import { normalizePluginSource, pluginContentHash, structurePluginFailure } from "./pipeline";
+import {
+	normalizePluginSource,
+	pluginContentHash,
+	storedPluginScripts,
+	structurePluginFailure,
+} from "./pipeline";
 import type { PluginSource } from "./types";
 
 const encoder = new TextEncoder();
@@ -42,45 +51,64 @@ it.effect(
 	testTimeout,
 );
 
-it("hashes compiled scripts in canonical entry order", () => {
+it("stores asset inputs only on a provider's assets operation script", () => {
+	expect(
+		storedPluginScripts({
+			...emptySandboxExecutionMetadata,
+			slug: "record",
+			name: "Record",
+			kind: "provider",
+			assetInputs: { record: ["externalId"] },
+			providerOperations: ["details", "assets"],
+			entry: "backend/providers/record/provider.sandbox.ts",
+		}).map(({ slug, metadata }) => ({
+			slug,
+			assetInputs: "assetInputs" in metadata ? metadata.assetInputs : undefined,
+		})),
+	).toEqual([
+		{ slug: "record.details", assetInputs: undefined },
+		{ slug: "record.assets", assetInputs: { record: ["externalId"] } },
+	]);
+});
+
+const storedScript = (slug: string, compiledCode = "export {};") => ({
+	slug,
+	compiledCode,
+	compiledFormat: 1,
+	entry: `backend/${slug}.sandbox.ts`,
+	metadata: { ...emptySandboxExecutionMetadata, slug, name: slug, kind: "operation" as const },
+});
+
+it("hashes stored scripts in canonical slug order", () => {
 	const manifest = fixtureManifest();
-	const first = [
-		{ format: 1, entry: "backend/z.ts", javascript: "export const z = 1;" },
-		{ format: 1, entry: "backend/a.ts", javascript: "export const a = 1;" },
-	];
-	const reordered = first.toReversed();
+	const first = [storedScript("z"), storedScript("a")];
 
 	expect(pluginContentHash(manifest, manifestCatalogs(manifest), first)).toBe(
-		pluginContentHash(manifest, manifestCatalogs(manifest), reordered),
+		pluginContentHash(manifest, manifestCatalogs(manifest), first.toReversed()),
 	);
 });
 
-it("hashes manifest metadata, compiled JavaScript, entries, and format into package identity", () => {
+it("hashes the manifest and each stored script's slug, entry, format, JavaScript, and metadata into package identity", () => {
 	const manifest = fixtureManifest();
-	const entry = manifest.scripts[0]?.entry;
-	assert(entry);
-	const script = { entry, format: 1, javascript: "export {};" };
-	const scripts = [script];
-	const contentHash = pluginContentHash(manifest, manifestCatalogs(manifest), scripts);
+	const script = storedScript("main");
+	const contentHash = pluginContentHash(manifest, manifestCatalogs(manifest), [script]);
 
-	expect(
-		pluginContentHash(manifest, manifestCatalogs(manifest), [
-			{ ...script, javascript: "export const value = 1;" },
-		]),
-	).not.toBe(contentHash);
-	expect(
-		pluginContentHash(manifest, manifestCatalogs(manifest), [
-			{ ...script, entry: "backend/other.sandbox.ts" },
-		]),
-	).not.toBe(contentHash);
-	expect(
-		pluginContentHash(manifest, manifestCatalogs(manifest), [{ ...script, format: 2 }]),
-	).not.toBe(contentHash);
+	for (const changed of [
+		{ ...script, slug: "other" },
+		{ ...script, compiledFormat: 2 },
+		{ ...script, entry: "backend/other.sandbox.ts" },
+		{ ...script, compiledCode: "export const value = 1;" },
+		{ ...script, metadata: { ...script.metadata, requiredPluginConfigKeys: ["token"] } },
+	]) {
+		expect(pluginContentHash(manifest, manifestCatalogs(manifest), [changed])).not.toBe(
+			contentHash,
+		);
+	}
 	expect(
 		pluginContentHash(
 			{ ...manifest, metadata: { ...manifest.metadata, version: "changed" } },
 			manifestCatalogs(manifest),
-			scripts,
+			[script],
 		),
 	).not.toBe(contentHash);
 });
@@ -242,12 +270,11 @@ it.effect(
 
 			const { runtimeImports, ...scriptWithoutRuntimeImports } = script;
 			expect(runtimeImports).toEqual([]);
-			const missing = yield* normalizePluginSource(
-				withCatalogs({
-					manifest: { ...manifest, scripts: [scriptWithoutRuntimeImports] },
-					compiledScripts: [{ format: 1, entry: script.entry, javascript: "export {};" }],
-				}),
-			).pipe(Effect.flip);
+			const missing = yield* normalizePluginSource({
+				catalogs: manifestCatalogs(manifest),
+				manifest: { ...manifest, scripts: [scriptWithoutRuntimeImports] },
+				compiledScripts: [{ format: 1, entry: script.entry, javascript: "export {};" }],
+			}).pipe(Effect.flip);
 			expect(missing.issues.join("\n")).toContain("runtimeImports");
 		}),
 	testTimeout,

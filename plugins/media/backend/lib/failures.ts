@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { mediaFailureMessage } from "./error-message";
 

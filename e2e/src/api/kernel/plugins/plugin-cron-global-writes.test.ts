@@ -13,6 +13,7 @@ import {
 	installTestPluginBundle,
 	listAdminGlobalRelationships,
 	listAdminSandboxScripts,
+	providerSandboxScript,
 	providerSandboxSource,
 	testPluginEntitySchema,
 	trendingSandboxSource,
@@ -35,7 +36,6 @@ const TRENDING_SCHEMA_SLUG = "media-trending";
 const SCRIPT_SLUG = "movie.e2e-test-trending";
 const WORKFLOW_SLUG = "workflow.e2e-test-trending";
 const PROVIDER_SLUG = "movie.e2e-test-trending-provider";
-const DETAILS_SCRIPT_SLUG = `${PROVIDER_SLUG}.details`;
 const EXTERNAL_ID_ONE = "e2e-trending-1";
 const EXTERNAL_ID_TWO = "e2e-trending-2";
 
@@ -60,7 +60,17 @@ describe("plugin cron global writes", () => {
 				const { client } = yield* createAuthenticatedClient();
 				queryClient = client;
 
-				const detailsEntry = `backend/providers/${PROVIDER_SLUG}/details.sandbox.ts`;
+				const providerEntry = `backend/providers/${PROVIDER_SLUG}/provider.sandbox.ts`;
+				const providerSource = providerSandboxSource({
+					slug: PROVIDER_SLUG,
+					entitySchema: MOVIE_SCHEMA_SLUG,
+					operations: [
+						{
+							operation: "details",
+							result: fakeProviderDetailsResult({ name: "E2E Test Trending Provider" }),
+						},
+					],
+				});
 				const trendingEntry = `backend/providers/${PROVIDER_SLUG}/trending.sandbox.ts`;
 				const workflowEntry = "backend/workflows/e2e-test-trending.sandbox.ts";
 				const installed = yield* installTestPluginBundle({
@@ -84,17 +94,12 @@ describe("plugin cron global writes", () => {
 						},
 					],
 					files: {
+						[providerEntry]: providerSource,
 						[trendingEntry]: TRENDING_SOURCE,
 						[workflowEntry]: cronActivityWorkflowSandboxSource({
 							slug: WORKFLOW_SLUG,
 							activitySlug: SCRIPT_SLUG,
 							name: "E2E Test Trending refresh",
-						}),
-						[detailsEntry]: providerSandboxSource({
-							operation: "details",
-							slug: DETAILS_SCRIPT_SLUG,
-							name: "E2E Test Trending Provider details",
-							result: fakeProviderDetailsResult({ name: "E2E Test Trending Provider" }),
 						}),
 					},
 					relationshipSchemas: [
@@ -116,20 +121,10 @@ describe("plugin cron global writes", () => {
 						},
 					],
 					scripts: [
+						{ ...providerSandboxScript(providerSource), entry: providerEntry },
 						{
-							kind: "provider",
 							capabilities: [],
-							entry: detailsEntry,
-							slug: DETAILS_SCRIPT_SLUG,
-							providerSlug: PROVIDER_SLUG,
-							requiredPluginConfigKeys: [],
-							providerOperation: "details",
-							name: "E2E Test Trending Provider details",
-						},
-						{
-							activity: true,
-							kind: "script",
-							capabilities: [],
+							kind: "operation",
 							slug: SCRIPT_SLUG,
 							entry: trendingEntry,
 							name: "E2E Test Trending",

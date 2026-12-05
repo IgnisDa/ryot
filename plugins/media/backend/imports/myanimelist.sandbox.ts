@@ -1,20 +1,15 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { collectMediaXml } from "./collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
 import { adaptMyanimelistExports } from "./myanimelist";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	slug: "import.myanimelist",
-	name: "Collect MyAnimeList export",
-});
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: MediaSourceInput,
 	output: MediaSourceOutput,
+	slug: "import.myanimelist",
+	name: "Collect MyAnimeList export",
 	run: (input) =>
 		collectMediaXml(input, (xml) =>
 			adaptMyanimelistExports({

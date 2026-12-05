@@ -1,36 +1,26 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import resolve, { manifest as resolveManifest } from "./resolve.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
+import provider from "./provider.sandbox";
 
 type HardcoverBookHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const makeHost = (httpCall: HardcoverBookHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getPluginConfig: ({ required: keys = [] }) =>
 			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "hardcover-key"]))),
 	});
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("book.hardcover sandbox script", () => {
-	it("declares one script per operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-			[resolveManifest.slug, resolve.operation],
-		]).toEqual([
-			["book.hardcover.search", "search"],
-			["book.hardcover.details", "details"],
-			["book.hardcover.resolve", "resolve"],
-		]);
-	});
 	it("maps search hits and drops documents missing an id or title", () => {
 		const host = makeHost((_method, url) => {
 			expect(new URL(url).host).toBe("api.hardcover.app");
@@ -57,7 +47,12 @@ describe("book.hardcover sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "book" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "book" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
 						{
@@ -103,7 +98,12 @@ describe("book.hardcover sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "42" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "42" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("The Book");
 					expect(result.relatedEntityGroups).toEqual([

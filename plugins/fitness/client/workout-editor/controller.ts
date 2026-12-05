@@ -3,8 +3,8 @@ import {
 	isOperationRejected,
 	RyotClientError,
 } from "@ryot-app/plugin-client-sdk";
-import { Effect, Semaphore } from "@ryot-app/plugin-client-sdk/effect";
 import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
+import { Effect, Semaphore } from "@ryot-app/plugin-kit/effect";
 
 import {
 	decodeWorkoutEditorDraft,

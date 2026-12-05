@@ -15,7 +15,7 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
-import { Array as Arr, Effect, Layer, Schema } from "effect";
+import { Array as Arr, DateTime, Effect, Layer, Schema } from "effect";
 
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginRepository } from "#modules/plugins/packages/repository";
@@ -27,9 +27,9 @@ import {
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 
-import { AgentScriptRepository } from "../agent/repository";
 import { SandboxWorkflowPinning } from "../executions/workflow";
 import { ScriptExecutionWorkflowPayload } from "../executions/workflow-payload";
+import { ScriptRunRepository } from "../history/repository";
 import { SandboxPluginScriptResolver } from "../registry/plugin-script-resolver";
 import { SandboxRepository } from "../registry/repository";
 import { SandboxExecutionAuthorityLive } from "./authority";
@@ -88,10 +88,10 @@ const assertRejected = Effect.fnUntraced(function* (
 describe("sandbox execution authority", () => {
 	layer(SandboxExecutionAuthorityLive.pipe(Layer.provideMerge(revisionDatabaseLayer)))((test) => {
 		test.effect(
-			"requires an exact active user-owned agent history pin",
+			"accepts model-written code only while its exact assistant run is running",
 			() =>
 				Effect.gen(function* () {
-					const repository = yield* AgentScriptRepository.make;
+					const runs = yield* ScriptRunRepository.make;
 					const authority = yield* SandboxExecutionAuthority;
 					const session = yield* DatabaseSession;
 					yield* session.run((db) =>
@@ -103,11 +103,28 @@ describe("sandbox execution authority", () => {
 					const principal = makeUserPrincipal({
 						scriptId: SandboxScriptId.make("agent-authority"),
 						subject: { type: "agent", userId: owner, accessClass: "standard" },
-						metadata: { kind: "script", runtimeImports: [], capabilities: ["invokeCapability"] },
+						metadata: {
+							runtimeImports: [],
+							kind: "assistant-program",
+							capabilities: ["invokeCapability"],
+						},
 					});
 					assertExitFails(yield* Effect.exit(authority.resolve(principal)), missingArtifact());
-					yield* repository.create({ userId: owner, source: "source", id: principal.scriptId });
-					yield* repository.pin(owner, principal.scriptId, principal);
+					const now = yield* DateTime.nowAsDate;
+					yield* runs.startWorkflow(
+						{
+							pluginId: null,
+							kind: "assistant",
+							sandboxScriptId: null,
+							executionUserId: owner,
+							pluginRevisionId: null,
+							id: principal.scriptId,
+							pluginConfigRevisionId: null,
+							scriptSlug: principal.scriptSlug,
+							scriptContentHash: principal.contentHash,
+						},
+						now,
+					);
 					expect(yield* authority.resolve(principal)).toBe("user");
 					assertExitFails(
 						yield* Effect.exit(
@@ -124,15 +141,15 @@ describe("sandbox execution authority", () => {
 						missingArtifact(),
 					);
 					assertExitFails(
-						yield* Effect.exit(
-							authority.resolve({
-								...principal,
-								subject: { type: "agent", userId: owner, accessClass: "demo" },
-							}),
-						),
+						yield* Effect.exit(authority.resolve({ ...principal, contentHash: "changed" })),
 						missingArtifact(),
 					);
-					yield* repository.complete(owner, principal.scriptId, null);
+					yield* runs.finishWorkflow(
+						principal.scriptId,
+						"succeeded",
+						{ logs: [], error: null, timing: null, output: null, failureKind: null },
+						now,
+					);
 					assertExitFails(yield* Effect.exit(authority.resolve(principal)), missingArtifact());
 				}),
 			testTimeout,
@@ -232,9 +249,9 @@ describe("sandbox execution authority", () => {
 						configSchema: pluginPackage.manifest.configSchema,
 						packageId: pluginPackage.manifest.metadata.packageId,
 						scriptKinds: Object.fromEntries(
-							pluginPackage.manifest.scripts.map(({ kind, slug: scriptSlug }) => [
+							pluginPackage.scripts.map(({ metadata, slug: scriptSlug }) => [
 								scriptSlug,
-								kind,
+								metadata.kind,
 							]),
 						),
 						workflowScripts: Object.fromEntries(
@@ -271,13 +288,10 @@ describe("sandbox execution authority", () => {
 						db
 							.select()
 							.from(tables.sandboxScript)
-							.where(eq(tables.sandboxScript.slug, `${slug}.details`)),
+							.where(eq(tables.sandboxScript.slug, `${slug}-provider.details`)),
 					);
 					assert(row);
-					expect(row.metadata).toMatchObject({
-						providerOperation: "details",
-						providerSlug: `${slug}-provider`,
-					});
+					expect(row.metadata).toMatchObject({ kind: "provider", providerOperations: ["details"] });
 					const pin = yield* sandbox.getScriptPin(SandboxScriptId.make(row.id));
 					assert(pin?.pluginRevision);
 					expect(pin.pluginRevision.revisionId).toBe<unknown>(installed.revisionId);
@@ -567,7 +581,7 @@ describe("sandbox execution authority", () => {
 
 						const userSlug = `runtime-authority-user-${yield* randomUuid}`;
 						yield* installRevisionPackage(revisionPackage(userSlug), owner);
-						const userPin = yield* scriptPin(`${userSlug}.details`);
+						const userPin = yield* scriptPin(`${userSlug}-provider.details`);
 						assert(userPin.pluginRevision);
 						const userRevision = { ...userPin, subject: ownerSubject };
 						yield* locatesTo(userRevision, "user/core");
@@ -618,7 +632,7 @@ describe("sandbox execution authority", () => {
 								],
 							},
 						});
-						const firstPartyPin = yield* scriptPin(`${firstPartySlug}.details`);
+						const firstPartyPin = yield* scriptPin(`${firstPartySlug}-provider.details`);
 						expect(firstPartyPin.pluginRevision?.userBootstrapScriptSlugs).toEqual([
 							bootstrapScriptSlug,
 						]);
@@ -657,7 +671,7 @@ describe("sandbox execution authority", () => {
 							db
 								.select({ id: tables.sandboxScript.id })
 								.from(tables.sandboxScript)
-								.where(eq(tables.sandboxScript.slug, `${slug}.details`))
+								.where(eq(tables.sandboxScript.slug, `${slug}-provider.details`))
 								.limit(1),
 						);
 						assert(row);
@@ -671,7 +685,7 @@ describe("sandbox execution authority", () => {
 							scriptId: SandboxScriptId.make(row.id),
 						});
 						const { principal } = yield* pinning.establish(payload, executionId);
-						expect(principal.metadata).toHaveProperty("providerOperation", "details");
+						expect(principal.metadata).toHaveProperty("providerOperations", ["details"]);
 						expect(yield* supervisor.locate(principal)).toMatchObject({ instance: "user/core" });
 					}),
 				),

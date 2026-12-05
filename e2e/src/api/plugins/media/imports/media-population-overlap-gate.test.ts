@@ -87,10 +87,7 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("media population overlap gate", () => {
 						],
 					}),
 				});
-				const baseline = yield* sampleOperationalPressure(
-					[`overlap-baseline-${yield* randomUuid}`],
-					target,
-				);
+				const baseline = yield* sampleOperationalPressure(target);
 
 				for (const concurrency of CONCURRENCY_LEVELS) {
 					for (let repetition = 0; repetition < REPETITIONS; repetition += 1) {
@@ -145,10 +142,7 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("media population overlap gate", () => {
 					}
 				}
 
-				const finalPressure = yield* sampleOperationalPressure(
-					[`overlap-final-${yield* randomUuid}`],
-					target,
-				);
+				const finalPressure = yield* sampleOperationalPressure(target);
 				expect(finalPressure.database.deadlocks - baseline.database.deadlocks).toBe(0);
 				expect(finalPressure.database.lockWaitingConnections).toBe(0);
 				expect(finalPressure.locks.waitingAdvisoryLocks).toBe(0);

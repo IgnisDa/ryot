@@ -18,8 +18,10 @@ import {
 	type MediaEvent,
 	mediaPluginId,
 } from "../../tests/media-database";
-import definition, { manifest } from "../media-fold.sandbox";
+import definition from "../media-fold.sandbox";
 import type { MediaFoldValue } from "./history";
+
+const { manifest } = definition;
 
 const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute));
 const movies = Array.from({ length: 10 }, (_, index) => `movie-${index}`);

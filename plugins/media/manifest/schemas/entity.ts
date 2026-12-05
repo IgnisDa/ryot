@@ -1,7 +1,5 @@
-import type {
-	AuthoredAppSchema,
-	ManifestText,
-} from "@ryot-app/contract/modules/plugins/manifest-text";
+import type { ManifestText } from "@ryot-app/plugin-kit/manifest";
+import type { AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
 import { reviewPropertyFields } from "@ryot-app/plugin-kit/schema";
 
 import { mediaActivityDetailFields } from "../../shared/activity-details";

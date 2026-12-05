@@ -5,6 +5,7 @@ import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-app/contract/modules/scr
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { hostSuccess } from "@ryot-app/plugin-backend-sdk/wire";
 import { SandboxHostFunctions } from "@ryot-app/sandbox/host/host-functions";
+import { slotPlan } from "@ryot-app/sandbox/host/host.test-support";
 import {
 	automationRunSubject,
 	policyRunSubject,
@@ -154,7 +155,7 @@ const exhaustedApplicationPoolLayer = SandboxStateStoreLive.pipe(
 		Layer.unwrap(
 			Effect.map(IsolatedDatabase, ({ url }) =>
 				makeAppConfigLayer({
-					sandbox: { workerConcurrency: 1 },
+					sandbox: { plan: slotPlan(1094) },
 					database: { url: Redacted.make(url) },
 				}),
 			),

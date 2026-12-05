@@ -1,5 +1,4 @@
 import { csvRecordEnds } from "@ryot-app/plugin-backend-sdk/csv";
-import { DateTime, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import type { zipEntrySchema } from "@ryot-app/plugin-backend-sdk/fflate";
 import {
 	listZipEntries,
@@ -9,11 +8,13 @@ import {
 import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
 import {
 	IMPORT_RECORD_MAX_BYTES,
+	importRecordReader,
 	importRecordSerializer,
 	mergeImportRecords,
 	readImportCapture,
 	writeImportCapture,
 } from "@ryot-app/plugin-backend-sdk/imports";
+import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
 import { compareText } from "../fold/history";
@@ -67,6 +68,47 @@ export const compareMediaRecords = (left: MediaSourceRecord, right: MediaSourceR
 	);
 };
 export const serializeMediaRecords = importRecordSerializer(MediaSourceRecord);
+
+export const writeSortedRecords = Effect.fnUntraced(function* (records: MediaSourceRecord[]) {
+	return yield* writeImportCapture([
+		{
+			name: "records.jsonl",
+			contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),
+		},
+	]);
+});
+
+export const readRecordWindow = Effect.fnUntraced(function* <Type, Encoded, Failure, Requirements>(
+	schema: Schema.Codec<Type, Encoded>,
+	start: { readonly offset: number; readonly itemIndex: number },
+	map: (record: Type) => Effect.Effect<null | MediaSourceRecord, Failure, Requirements>,
+) {
+	const read = importRecordReader(schema, WINDOW_BYTES);
+	let offset = start.offset;
+	let itemIndex = start.itemIndex;
+	let done = false;
+	const records: MediaSourceRecord[] = [];
+	let bytes = 0;
+	for (let count = 0; count < 100; count++) {
+		const next = yield* read("records", offset);
+		if (!next) {
+			done = true;
+			break;
+		}
+		offset = next.next;
+		itemIndex++;
+		const record = yield* map(next.record);
+		if (record === null) {
+			continue;
+		}
+		records.push(record);
+		bytes += encoder.encode(yield* serializeMediaRecords([record])).length;
+		if (bytes >= WINDOW_BYTES) {
+			break;
+		}
+	}
+	return { done, offset, records, itemIndex };
+});
 
 export const normalizeMediaRecords = (
 	result: MediaIntegrationAdapterResult,

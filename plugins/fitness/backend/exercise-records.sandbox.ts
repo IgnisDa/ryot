@@ -1,16 +1,17 @@
-import { readAllPages, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
+	executeRyotqlRecipe,
+	readAllPages,
+	type ScriptHost,
+} from "@ryot-app/plugin-backend-sdk/core";
+import {
+	defineFold,
 	foldChangeImages,
 	type FoldEventImage,
-	FoldInput,
-	FoldOutput,
 	type FoldRun,
-	foldSubjects,
 	readFoldSubjects,
 } from "@ryot-app/plugin-backend-sdk/folds";
-import { executeRyotqlRecipe, foldSubjectRows } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { foldSubjectRows } from "@ryot-app/plugin-kit/ryotql";
 
 import { exerciseKindSchema } from "../shared/exercise-kinds";
 import {
@@ -22,17 +23,12 @@ import {
 	workoutRecordsRecipe,
 	workoutStartsRecipe,
 } from "../shared/workout-record-recipes";
+import { exerciseFoldEventSchemaSlugs } from "../shared/workout-records";
 import {
 	ExerciseRecordsValue,
 	replayExerciseRecords,
 	updateExerciseRecords,
 } from "./exercise-records";
-
-export const manifest = defineManifest({
-	kind: "script",
-	name: "Fold exercise records",
-	slug: "fold.exercise-records",
-});
 
 const SetProperties = Schema.Struct({
 	exerciseKind: exerciseKindSchema,
@@ -96,59 +92,58 @@ const replay = (exerciseId: string, host: ScriptHost) =>
 		Effect.map((sets) => replayed(foldSubjectRows([exerciseId], sets).get(exerciseId) ?? [])),
 	);
 
-export default defineScript({
-	manifest,
-	input: FoldInput,
-	output: FoldOutput,
-	run: foldSubjects({
-		load: loadSets,
-		value: ExerciseRecordsValue,
-		replay: ({ subjectEntityId }, _host, sets) =>
-			Effect.succeed(replayed(sets.get(subjectEntityId) ?? [])),
-		update: ({ value, changes, subjectEntityId }, host) =>
-			Effect.gen(function* () {
-				const { added, retracted } = foldChangeImages(changes);
-				// The records read joins each set to its workout, so a set outside one holds no record.
-				const performed = added.flatMap((image) =>
-					image.sessionEntityId === null ? [] : [{ image, sessionEntityId: image.sessionEntityId }],
-				);
-				const workoutIds = [...new Set(performed.map(({ sessionEntityId }) => sessionEntityId))];
-				const starts = new Map(
-					workoutIds.length === 0
-						? []
-						: (yield* readAllPages((after) =>
-								executeRyotqlRecipe(
-									host.executeRyotql,
-									workoutStartsRecipe,
-									{ workoutIds },
-									{ pages: { workouts: { after } } },
-								),
-							)).map(({ id, startedAt }) => [id, startedAt] as const),
-				);
-				if (workoutIds.some((workoutId) => !starts.has(workoutId))) {
-					return yield* replay(subjectEntityId, host);
-				}
-				const updated = yield* updateExerciseRecords({
-					value,
-					retracted: yield* Effect.forEach(retracted, setOf),
-					added: yield* Effect.forEach(performed, ({ image, sessionEntityId }) =>
-						Effect.map(setOf(image), (set) => ({
-							...set,
-							sessionEntityId,
-							startedAt: starts.get(sessionEntityId) ?? null,
-						})),
-					),
-					later: (range) =>
-						readAllPages((after) =>
+export default defineFold({
+	load: loadSets,
+	value: ExerciseRecordsValue,
+	name: "Fold exercise records",
+	slug: "fold.exercise-records",
+	events: exerciseFoldEventSchemaSlugs,
+	subject: { exercise: [{ properties: ["startedAt"], entitySchemaSlug: "workout" }] },
+	replay: ({ subjectEntityId }, _host, sets) =>
+		Effect.succeed(replayed(sets.get(subjectEntityId) ?? [])),
+	update: ({ value, changes, subjectEntityId }, host) =>
+		Effect.gen(function* () {
+			const { added, retracted } = foldChangeImages(changes);
+			// The records read joins each set to its workout, so a set outside one holds no record.
+			const performed = added.flatMap((image) =>
+				image.sessionEntityId === null ? [] : [{ image, sessionEntityId: image.sessionEntityId }],
+			);
+			const workoutIds = [...new Set(performed.map(({ sessionEntityId }) => sessionEntityId))];
+			const starts = new Map(
+				workoutIds.length === 0
+					? []
+					: (yield* readAllPages((after) =>
 							executeRyotqlRecipe(
 								host.executeRyotql,
-								workoutRecordRangeRecipe,
-								{ ...workoutRecordRangeArguments(range), exerciseId: subjectEntityId },
-								{ pages: { records: { after } } },
+								workoutStartsRecipe,
+								{ workoutIds },
+								{ pages: { workouts: { after } } },
 							),
+						)).map(({ id, startedAt }) => [id, startedAt] as const),
+			);
+			if (workoutIds.some((workoutId) => !starts.has(workoutId))) {
+				return yield* replay(subjectEntityId, host);
+			}
+			const updated = yield* updateExerciseRecords({
+				value,
+				retracted: yield* Effect.forEach(retracted, setOf),
+				added: yield* Effect.forEach(performed, ({ image, sessionEntityId }) =>
+					Effect.map(setOf(image), (set) => ({
+						...set,
+						sessionEntityId,
+						startedAt: starts.get(sessionEntityId) ?? null,
+					})),
+				),
+				later: (range) =>
+					readAllPages((after) =>
+						executeRyotqlRecipe(
+							host.executeRyotql,
+							workoutRecordRangeRecipe,
+							{ ...workoutRecordRangeArguments(range), exerciseId: subjectEntityId },
+							{ pages: { records: { after } } },
 						),
-				});
-				return { changes: [], relationships: [], value: updated.value, events: updated.events };
-			}),
-	}),
+					),
+			});
+			return { changes: [], relationships: [], value: updated.value, events: updated.events };
+		}),
 });

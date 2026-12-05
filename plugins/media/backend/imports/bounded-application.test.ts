@@ -1,15 +1,17 @@
 import { afterEach, expect } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { genericImportChunkSchema } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { serializeMediaRecords } from "./collection";
 import { mediaFilesystem, resetMediaFilesystem } from "./ingestion.test-support";
 import reader from "./read-batch.sandbox";
-import writer, { manifest } from "./write-chunks.sandbox";
+import writer from "./write-chunks.sandbox";
+
+const { manifest } = writer;
 
 const unexpected = () =>
 	Effect.die(new Error("Ordinary import used an integration host capability"));

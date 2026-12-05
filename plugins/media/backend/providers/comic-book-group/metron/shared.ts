@@ -1,7 +1,7 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord, strictStruct } from "@ryot-app/plugin-backend-sdk/wire";
+import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
+import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { strictStruct } from "@ryot-app/plugin-kit/schema";
 
 import { ComicBookFormat } from "../../../../shared/comic-book-format";
 import { MediaSandboxError } from "../../../lib/failures";
@@ -14,12 +14,6 @@ import {
 	metronSeriesName,
 	metronSeriesTypeIds,
 } from "../../../lib/vendors/metron";
-
-export const manifest = defineManifest({
-	name: "Metron",
-	kind: "provider",
-	slug: "comic-book-group.metron",
-});
 
 const METRON_BASE_URL = "https://metron.cloud/api";
 const METRON_ORIGIN = "https://metron.cloud";
@@ -175,114 +169,105 @@ const issueListCoverage = (issueList: {
 				continuation: { page: issueList.nextPage, offset: issueList.nextOffset },
 			};
 
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			const options = yield* Schema.decodeEffect(metronSeriesSearchOptionsSchema)(
-				input.options ?? {},
-			);
-			const params = new URLSearchParams({
-				name: input.query,
-				page: String(input.page),
-				page_size: String(input.pageSize),
+export const search = defineProviderOperation("search", (input, host) =>
+	Effect.gen(function* () {
+		const options = yield* Schema.decodeEffect(metronSeriesSearchOptionsSchema)(
+			input.options ?? {},
+		);
+		const params = new URLSearchParams({
+			name: input.query,
+			page: String(input.page),
+			page_size: String(input.pageSize),
+		});
+		if (options.format !== undefined) {
+			params.set("series_type_id", String(metronSeriesTypeIds[options.format]));
+		}
+		return yield* metronGet(host, `/series/?${params.toString()}`).pipe(
+			Effect.map((dataValue) => {
+				const data = asRecord(dataValue);
+				const resultsValue = data?.["results"];
+				const results = asArray(resultsValue);
+				const countValue = data?.["count"];
+				const totalItems = typeof countValue === "number" ? countValue : results.length;
+				const items = results.flatMap((series) => {
+					const record = asRecord(series);
+					const id = numericIdString(record?.["id"]);
+					const name = stringValue(record?.["series"]);
+					if (!record || !id || !name) {
+						return [];
+					}
+					const issueCount = record["issue_count"];
+					const parts = typeof issueCount === "number" ? issueCount : null;
+					return [
+						{
+							title: name,
+							externalId: id,
+							...(parts === null ? {} : { metadata: [parts] as const }),
+						},
+					];
+				});
+				const nextPage = data?.["next"] != null ? input.page + 1 : null;
+				return { items, details: { nextPage, totalItems } };
+			}),
+		);
+	}),
+);
+
+export const details = defineProviderOperation("details", (input, host) =>
+	Effect.gen(function* () {
+		if (!/^\d+$/.test(input.externalId)) {
+			return yield* new MediaSandboxError({
+				message: "externalId must be a numeric Metron series ID",
 			});
-			if (options.format !== undefined) {
-				params.set("series_type_id", String(metronSeriesTypeIds[options.format]));
-			}
-			return yield* metronGet(host, `/series/?${params.toString()}`).pipe(
-				Effect.map((dataValue) => {
-					const data = asRecord(dataValue);
-					const resultsValue = data?.["results"];
-					const results = asArray(resultsValue);
-					const countValue = data?.["count"];
-					const totalItems = typeof countValue === "number" ? countValue : results.length;
-					const items = results.flatMap((series) => {
-						const record = asRecord(series);
-						const id = numericIdString(record?.["id"]);
-						const name = stringValue(record?.["series"]);
-						if (!record || !id || !name) {
-							return [];
-						}
-						const issueCount = record["issue_count"];
-						const parts = typeof issueCount === "number" ? issueCount : null;
-						return [
-							{
-								title: name,
-								externalId: id,
-								...(parts === null ? {} : { metadata: [parts] as const }),
-							},
-						];
-					});
-					const nextPage = data?.["next"] != null ? input.page + 1 : null;
-					return { items, details: { nextPage, totalItems } };
-				}),
-			);
-		}),
-});
-
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			if (!/^\d+$/.test(input.externalId)) {
-				return yield* new MediaSandboxError({
-					message: "externalId must be a numeric Metron series ID",
-				});
-			}
-			const seriesValue = yield* metronGet(host, `/series/${input.externalId}/`);
-			const series = asRecord(seriesValue);
-			const title = series ? metronSeriesName(series) : null;
-			if (!title) {
-				return yield* new MediaSandboxError({ message: "Metron series is missing name" });
-			}
-			const description = yield* normalizeRichDescription(series?.["desc"], "https://metron.cloud");
-			const issueCount = series?.["issue_count"];
-			const parts = typeof issueCount === "number" ? issueCount : 0;
-			const issueList = yield* readIssueListPage(host, input.externalId, 1, 0);
-			return {
-				name: title,
-				properties: {
-					parts,
-					images: [],
-					description,
-					sourceUrl: `https://metron.cloud/series/${input.externalId}`,
+		}
+		const seriesValue = yield* metronGet(host, `/series/${input.externalId}/`);
+		const series = asRecord(seriesValue);
+		const title = series ? metronSeriesName(series) : null;
+		if (!title) {
+			return yield* new MediaSandboxError({ message: "Metron series is missing name" });
+		}
+		const description = yield* normalizeRichDescription(series?.["desc"], "https://metron.cloud");
+		const issueCount = series?.["issue_count"];
+		const parts = typeof issueCount === "number" ? issueCount : 0;
+		const issueList = yield* readIssueListPage(host, input.externalId, 1, 0);
+		return {
+			name: title,
+			properties: {
+				parts,
+				images: [],
+				description,
+				sourceUrl: `https://metron.cloud/series/${input.externalId}`,
+			},
+			relatedEntityGroups: [
+				{
+					entities: issueList.entities,
+					direction: "outgoing" as const,
+					coverage: issueListCoverage(issueList),
+					synchronization: "authoritative" as const,
+					relationshipSchemaSlug: "comic-book-group-to-comic-book",
 				},
-				relatedEntityGroups: [
-					{
-						entities: issueList.entities,
-						direction: "outgoing" as const,
-						coverage: issueListCoverage(issueList),
-						synchronization: "authoritative" as const,
-						relationshipSchemaSlug: "comic-book-group-to-comic-book",
-					},
-				],
-			};
-		}),
-});
+			],
+		};
+	}),
+);
 
-export const related = defineProvider({
-	manifest,
-	operation: "related",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			if (!/^\d+$/.test(input.externalId)) {
-				return yield* new MediaSandboxError({
-					message: "externalId must be a numeric Metron series ID",
-				});
-			}
-			if (
-				input.relationshipSchemaSlug !== "comic-book-group-to-comic-book" ||
-				input.direction !== "outgoing"
-			) {
-				return yield* new MediaSandboxError({
-					message: `Unsupported Metron series relationship: ${input.relationshipSchemaSlug}`,
-				});
-			}
-			const { page, offset } = yield* decodeIssueListContinuation(input.continuation);
-			const issueList = yield* readIssueListPage(host, input.externalId, page, offset);
-			return { entities: issueList.entities, coverage: issueListCoverage(issueList) };
-		}),
-});
+export const related = defineProviderOperation("related", (input, host) =>
+	Effect.gen(function* () {
+		if (!/^\d+$/.test(input.externalId)) {
+			return yield* new MediaSandboxError({
+				message: "externalId must be a numeric Metron series ID",
+			});
+		}
+		if (
+			input.relationshipSchemaSlug !== "comic-book-group-to-comic-book" ||
+			input.direction !== "outgoing"
+		) {
+			return yield* new MediaSandboxError({
+				message: `Unsupported Metron series relationship: ${input.relationshipSchemaSlug}`,
+			});
+		}
+		const { page, offset } = yield* decodeIssueListContinuation(input.continuation);
+		const issueList = yield* readIssueListPage(host, input.externalId, page, offset);
+		return { entities: issueList.entities, coverage: issueListCoverage(issueList) };
+	}),
+);

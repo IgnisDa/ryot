@@ -3,7 +3,7 @@ import {
 	entitlementRequiredReason,
 	Entitlements,
 } from "@ryot-app/contract/schema/entitlement";
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { hostResultSchema } from "../wire";
 

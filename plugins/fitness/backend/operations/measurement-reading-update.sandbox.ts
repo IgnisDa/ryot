@@ -2,17 +2,14 @@ import {
 	createEventChange,
 	deleteEventChange,
 	entityUpdateTarget,
+	executeRyotqlRecipe,
 	existingEntity,
 	rootEntity,
 	updateEventChange,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import {
-	entityEventScopeRevisionRecipe,
-	executeRyotqlRecipe,
-} from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import { entityEventScopeRevisionRecipe } from "@ryot-app/plugin-kit/ryotql";
 import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
 
 import {
@@ -29,16 +26,19 @@ import {
 	requireMeasurementMetrics,
 } from "./measurement-readings";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Update measurement readings",
-	slug: "operation.measurement-reading-update",
-});
-
 export default defineOperation({
-	manifest,
 	output: MeasurementReadingOutput,
+	slug: "measurement-reading-update",
+	name: "Update measurement readings",
 	input: MeasurementReadingUpdateInput,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Update measurement",
+		hints: { readOnly: false, destructive: true, idempotent: false },
+		description:
+			"Replace measurement values, comment, and timestamp on an existing entry. Returns the affected reading count.",
+	},
 	run: ({ values, comment, entryId, occurredAt }, host) =>
 		Effect.gen(function* () {
 			const entry = yield* requireMeasurementEntry(entryId, host.executeRyotql);

@@ -2,22 +2,18 @@ import {
 	genericImportActivityReference,
 	importActivityOperation,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineManifest, defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineWorkflow, Effect } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import { applyMediaSegment } from "../imports/application-segment";
 import { MediaApplicationInput, MediaApplicationOutput } from "../imports/process";
 import { appendMediaIssues } from "../imports/reports";
 
-export const manifest = defineManifest({
-	kind: "workflow",
-	name: "Apply captured media batches",
-	slug: "workflow.media-import-application",
-});
 export default defineWorkflow({
-	manifest,
 	input: MediaApplicationInput,
 	output: MediaApplicationOutput,
+	slug: "media-import-application",
 	checkpoint: MediaApplicationOutput,
+	name: "Apply captured media batches",
 	run: (input, step, checkpoint) =>
 		Effect.gen(function* () {
 			if (input.integrationScriptSlug !== null) {

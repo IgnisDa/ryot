@@ -49,7 +49,7 @@ export const declaredQueries = {
 
 ## Recipe helpers
 
-Shared recipes import their builders from `@ryot-app/plugin-kit/ryotql`. The shim exports query
+Shared recipes import their builders from `@ryot-app/plugin-kit/ryotql`. It exports query
 builders and helpers, not application recipes.
 
 | Helper                                                                              | Purpose                                                                                                                                                                                                                                                                                |
@@ -95,7 +95,7 @@ builders and helpers, not application recipes.
 - `defineOperationRecipe` pins the package ID, operation slug, and input/output Effect Schemas.
 - `invokeOperationRecipe` encodes the input, calls the supplied transport, and decodes the output.
 
-```ts title="shared/note-operations.ts"
+```ts title="backend/contracts/operation-recipes.ts"
 import { defineOperationRecipe } from "@ryot-app/plugin-kit/operations";
 
 export const deleteNoteRecipe = defineOperationRecipe({
@@ -105,9 +105,6 @@ export const deleteNoteRecipe = defineOperationRecipe({
   output: ExerciseNoteOutput,
 });
 ```
-
-The same module provides `operationJsonSchema` for operation declarations; see
-[Operations](/plugins/reference/data-contracts#input-and-output-schemas).
 
 ## Entity presentation sources
 

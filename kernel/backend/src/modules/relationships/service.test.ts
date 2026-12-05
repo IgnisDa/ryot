@@ -23,11 +23,10 @@ import {
 	decidingPolicies,
 	policyFixture,
 	withLifecycleBatchPlanning,
-	withLifecycleDispatch,
 } from "#modules/automations/lifecycle.test-support";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
+import { kernelWriter } from "#modules/changes/change-sets.test-support";
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
 import {
@@ -501,48 +500,24 @@ describe("Relationships lifecycle owner", () => {
 							),
 						);
 						assertExitFails(failed, new DbError({ message: "Fail after run insertion" }));
-						const execution = yield* LifecycleExecution;
 						const [rolledBackRelationships, rolledBackRuns] = yield* session.run((db) =>
 							Effect.all([
 								db.select().from(tables.relationship),
-								db.select().from(tables.automationRun),
+								db.select().from(tables.scriptRun),
 							]),
 						);
 						expect(rolledBackRelationships).toEqual([]);
 						expect(rolledBackRuns).toEqual([]);
-						const runCounts: number[] = [];
-						yield* writeRelationship(
-							"upsert",
-							input,
-							command("runs"),
-							yield* changeSetsWith({
-								execution: withLifecycleDispatch({
-									...execution,
-									after: ({ runs, triggerId }) =>
-										Effect.gen(function* () {
-											runCounts.push(runs.length);
-											if (runs.length === 0) {
-												return;
-											}
-											const rows = yield* Effect.promise(() =>
-												observer.query(
-													"select plugin_revision_id as revision from automation_run where trigger_id = $1",
-													[triggerId],
-												),
-											);
-											expect(rows.rows).toEqual([
-												{ revision: installed.revisionId },
-												{ revision: installed.revisionId },
-											]);
-										}),
-								}),
-							}),
-						);
-						expect(runCounts).toEqual([2]);
+						yield* writeRelationship("upsert", input, command("runs"), yield* changeSetsWith({}));
+						expect(
+							(yield* Effect.promise(() =>
+								observer.query("select plugin_revision_id as revision from script_run"),
+							)).rows,
+						).toEqual([{ revision: installed.revisionId }, { revision: installed.revisionId }]);
 						const [relationships, runs] = yield* session.run((db) =>
 							Effect.all([
 								db.select().from(tables.relationship),
-								db.select().from(tables.automationRun),
+								db.select().from(tables.scriptRun),
 							]),
 						);
 						expect(relationships).toHaveLength(1);
@@ -573,7 +548,7 @@ describe("Relationships lifecycle owner", () => {
 						const [limitedRelationships, limitedRuns] = yield* session.run((db) =>
 							Effect.all([
 								db.select().from(tables.relationship),
-								db.select().from(tables.automationRun),
+								db.select().from(tables.scriptRun),
 							]),
 						);
 						expect(limitedRelationships).toHaveLength(2);
@@ -829,9 +804,7 @@ describe("Relationships lifecycle owner", () => {
 								{ scope: "global" },
 							),
 						);
-						expect(reconciled.result).toEqual([
-							{ created: 1, updated: 0, deleted: 0, upserted: 1 },
-						]);
+						expect(reconciled).toEqual([{ created: 1, updated: 0, deleted: 0, upserted: 1 }]);
 						const relationships = yield* session.run((db) =>
 							db.select({ properties: tables.relationship.properties }).from(tables.relationship),
 						);
@@ -921,19 +894,15 @@ describe("Relationships lifecycle owner", () => {
 								}),
 						);
 
-						const entitySchema = {
-							owner: definitionOwner(installed.pluginId),
-							slug: EntitySchemaSlug.make("group-fixture"),
-						};
+						const entitySchemaSlug = EntitySchemaSlug.make("group-fixture");
 						const source = { kind: "existing" as const, entityId: ownedSourceEntityId };
 						const persistGroup = (id: string, rank: unknown) =>
 							changeSets.commit(
 								{
-									userId: null,
 									globalEntities: [
 										{
-											entitySchema,
 											externalId: id,
+											entitySchemaSlug,
 											populatedAt: null,
 											name: `Provider ${id}`,
 											properties: { title: id },
@@ -942,22 +911,25 @@ describe("Relationships lifecycle owner", () => {
 									],
 									globalRelationships: [
 										{
+											relationshipSchemaSlug: groupRelationshipSchemaSlug,
 											selector: { anchor: source, type: "anchored", direction: "outgoing" },
-											relationshipSchema: {
-												slug: groupRelationshipSchemaSlug,
-												owner: definitionOwner(installed.pluginId),
-											},
 											relationships: [
 												{
 													source,
 													properties: { rank },
-													target: { providerId, entitySchema, externalId: id, kind: "upserted" },
+													target: {
+														providerId,
+														externalId: id,
+														entitySchemaSlug,
+														kind: "upserted",
+													},
 												},
 											],
 										},
 									],
 								},
 								command(id),
+								{ writer: kernelWriter(null, definitionOwner(installed.pluginId)) },
 							);
 
 						expect(yield* persistGroup("rollback", "first").pipe(Effect.flip)).toMatchObject({
@@ -972,7 +944,7 @@ describe("Relationships lifecycle owner", () => {
 							Effect.all([
 								db.select().from(tables.relationship),
 								db.select().from(tables.automationTrigger),
-								db.select().from(tables.automationRun),
+								db.select().from(tables.scriptRun),
 								db.select().from(tables.entity),
 							]),
 						);
@@ -986,7 +958,7 @@ describe("Relationships lifecycle owner", () => {
 							catch: () => new DbError({ message: "Observer failed" }),
 							try: () =>
 								observer.query(
-									"select (select count(*)::int from entity) as entities, (select count(*)::int from relationship) as relationships, (select count(*)::int from automation_trigger) as triggers, (select count(*)::int from automation_run) as runs",
+									"select (select count(*)::int from entity) as entities, (select count(*)::int from relationship) as relationships, (select count(*)::int from automation_trigger) as triggers, (select count(*)::int from script_run) as runs",
 								),
 						});
 						expect(visible.rows).toEqual([
@@ -1108,7 +1080,7 @@ describe("Relationships lifecycle owner", () => {
 											{ userId, scope: "user" },
 										);
 										expect(yield* tx.select().from(tables.automationTrigger)).toHaveLength(1);
-										expect(yield* tx.select().from(tables.automationRun)).toHaveLength(1);
+										expect(yield* tx.select().from(tables.scriptRun)).toHaveLength(1);
 										return yield* new DbError({ message: "Rollback private reconciliation" });
 									}),
 								),
@@ -1119,7 +1091,7 @@ describe("Relationships lifecycle owner", () => {
 							(db) =>
 								Effect.all([
 									db.select().from(tables.automationTrigger),
-									db.select().from(tables.automationRun),
+									db.select().from(tables.scriptRun),
 									db.select().from(tables.relationship),
 								]),
 						);
@@ -1160,27 +1132,21 @@ describe("Relationships lifecycle owner", () => {
 								{ userId, scope: "user" },
 							),
 						);
-						expect(work.result).toEqual([{ created: 1, updated: 0, deleted: 0, upserted: 1 }]);
-						const triggers = yield* session.run((db) =>
-							db
-								.select({
-									id: tables.automationTrigger.id,
-									operation: tables.automationTrigger.operation,
-								})
-								.from(tables.automationTrigger),
-						);
+						expect(work).toEqual([{ created: 1, updated: 0, deleted: 0, upserted: 1 }]);
 						expect(
-							work.dispatch.map(
-								({ triggerId }) => triggers.find(({ id }) => id === triggerId)?.operation,
+							yield* session.run((db) =>
+								db
+									.select({ operation: tables.automationTrigger.operation })
+									.from(tables.automationTrigger),
 							),
-						).toEqual(["create"]);
+						).toEqual([{ operation: "create" }]);
 						expect(
 							(yield* session.run((db) => db.select().from(tables.automationTrigger))).map(
 								({ scopeUserId }) => scopeUserId,
 							),
 						).toEqual([userId]);
 						expect(
-							(yield* session.run((db) => db.select().from(tables.automationRun))).map(
+							(yield* session.run((db) => db.select().from(tables.scriptRun))).map(
 								({ executionUserId }) => executionUserId,
 							),
 						).toEqual([userId]);
@@ -1207,7 +1173,7 @@ describe("Relationships lifecycle owner", () => {
 									{ userId, scope: "user" },
 								),
 							),
-						).toMatchObject({ result: [{ created: 0, updated: 0, deleted: 1, upserted: 0 }] });
+						).toMatchObject([{ created: 0, updated: 0, deleted: 1, upserted: 0 }]);
 						expect(
 							(yield* session.run((db) => db.select().from(tables.relationship))).map(
 								({ userId: relationshipUserId }) => relationshipUserId,
@@ -1294,7 +1260,12 @@ describe("Relationships lifecycle owner", () => {
 							),
 						).toEqual([]);
 
-						expect((yield* persistPrepared(creation)).dispatch).toEqual([]);
+						yield* persistPrepared(creation);
+						expect(
+							(yield* session.run((db) => db.select().from(tables.automationTrigger))).filter(
+								({ category }) => category === "change",
+							),
+						).toEqual([]);
 
 						const rejectedInput = yield* installPolicyFixture();
 						yield* repository.createRelationship(new WriteTransaction(), rejectedInput);
@@ -1487,24 +1458,15 @@ describe("Relationships lifecycle owner", () => {
 						) => ({
 							properties,
 							itemIdentity,
-							relationshipSchema: input.relationshipSchema,
+							relationshipSchemaSlug: input.relationshipSchema.slug,
 							source: { kind: "existing" as const, entityId: input.sourceEntityId },
 							target: { kind: "existing" as const, entityId: input.targetEntityId },
 						});
 						const committed = yield* (yield* ChangeSets).commit(
 							{
-								userId,
 								relationships: {
-									deletes: [change("delete", deleted)],
 									updates: [change("update", updated, { rank: 5 })],
 									ensures: [change("ensure", ensured, { rank: 9 })],
-									deletesById: [
-										{ relationshipId: byId.id, itemIdentity: "delete-by-id" },
-										{
-											itemIdentity: "missing",
-											relationshipId: RelationshipId.make("missing-relationship"),
-										},
-									],
 									upserts: [
 										{
 											...change("upsert", between(sourceEntityId, targetEntityId), { rank: 2 }),
@@ -1512,9 +1474,18 @@ describe("Relationships lifecycle owner", () => {
 										},
 										{ ...change("merge", merged, { labels: ["b"] }), propertiesMode: "merge" },
 									],
+									deletes: [
+										change("delete", deleted),
+										{ relationshipId: byId.id, itemIdentity: "delete-by-id" },
+										{
+											itemIdentity: "missing",
+											relationshipId: RelationshipId.make("missing-relationship"),
+										},
+									],
 								},
 							},
 							command("every-mode"),
+							{ writer: kernelWriter(userId, deleted.relationshipSchema.owner) },
 						);
 						expect(
 							committed.relationships.map(({ operation, itemIdentity }) => [
@@ -1574,9 +1545,9 @@ describe("Relationships lifecycle owner", () => {
 						] as const;
 						const endpoints = pairs.map(([source, target], index) => ({
 							itemIdentity: `relationship:${index}`,
-							relationshipSchema: policyInput.relationshipSchema,
 							source: { entityId: source, kind: "existing" as const },
 							target: { entityId: target, kind: "existing" as const },
+							relationshipSchemaSlug: policyInput.relationshipSchema.slug,
 						}));
 						const upserts = endpoints.map((item) =>
 							Object.assign({ properties: { rank: 1 }, propertiesMode: "replace" as const }, item),
@@ -1594,9 +1565,11 @@ describe("Relationships lifecycle owner", () => {
 								),
 							),
 						});
+						const writer = kernelWriter(userId, policyInput.relationshipSchema.owner);
 						const committed = yield* transforming.commit(
-							{ userId, relationships: { upserts } },
+							{ relationships: { upserts } },
 							command("batch-policies"),
+							{ writer },
 						);
 						expect(calls).toHaveLength(1);
 						expect([...(calls[0] ?? [])].sort()).toEqual(
@@ -1619,7 +1592,9 @@ describe("Relationships lifecycle owner", () => {
 							),
 						});
 						const rejected = yield* rejecting
-							.commit({ userId, relationships: { deletes: endpoints } }, command("batch-rejection"))
+							.commit({ relationships: { deletes: endpoints } }, command("batch-rejection"), {
+								writer,
+							})
 							.pipe(Effect.flip);
 						expect(rejected).toMatchObject({ reason: { code: "policy-rejected" } });
 						expect(calls).toHaveLength(1);

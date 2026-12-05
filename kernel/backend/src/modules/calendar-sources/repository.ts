@@ -28,6 +28,24 @@ export class CalendarSourcesRepository extends Context.Service<CalendarSourcesRe
 				);
 				return row ? { slug: row.slug, pluginId: row.pluginId } : null;
 			});
+			const upsertOverride = Effect.fn("CalendarSourcesRepository.upsertOverride")(function* (
+				source: CalendarSourceIdentity,
+				isHidden: boolean,
+			) {
+				yield* session.run((db) =>
+					db
+						.insert(schema.calendarSourceOverride)
+						.values({ ...source, isHidden })
+						.onConflictDoUpdate({
+							set: { isHidden },
+							target: [
+								schema.calendarSourceOverride.userId,
+								schema.calendarSourceOverride.pluginId,
+								schema.calendarSourceOverride.slug,
+							],
+						}),
+				);
+			});
 			const setHidden = Effect.fn("CalendarSourcesRepository.setHidden")(function* (
 				source: CalendarSourceIdentity,
 				isHidden: boolean,
@@ -46,21 +64,9 @@ export class CalendarSourcesRepository extends Context.Service<CalendarSourcesRe
 					);
 					return;
 				}
-				yield* session.run((db) =>
-					db
-						.insert(schema.calendarSourceOverride)
-						.values({ ...source, isHidden })
-						.onConflictDoUpdate({
-							set: { isHidden },
-							target: [
-								schema.calendarSourceOverride.userId,
-								schema.calendarSourceOverride.pluginId,
-								schema.calendarSourceOverride.slug,
-							],
-						}),
-				);
+				yield* upsertOverride(source, isHidden);
 			});
-			return { setHidden, findEffective };
+			return { setHidden, findEffective, upsertOverride };
 		}),
 	},
 ) {

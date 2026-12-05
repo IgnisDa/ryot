@@ -1,7 +1,6 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
@@ -13,12 +12,6 @@ import {
 	mbGet,
 	mbOffsetCursor,
 } from "../../../lib/vendors/music-brainz";
-
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "MusicBrainz",
-	slug: "music-group.music-brainz",
-});
 
 const RELATED_BROWSE_PAGE_BATCH_SIZE = 10;
 
@@ -94,38 +87,34 @@ const chooseRelease = (best: null | ReleaseCandidate, releases: readonly Unknown
 	return candidateBest;
 };
 
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) => {
-		const luceneQuery = buildLuceneQuery(input.query, ["release-group", "artist"]);
-		return mbGet(host, "release-group", {
-			query: luceneQuery,
-			limit: String(input.pageSize),
-			offset: String((input.page - 1) * input.pageSize),
-		}).pipe(
-			Effect.flatMap((dataValue) => {
-				const data = asRecord(dataValue);
-				if (!data) {
-					return Effect.fail(
-						new MediaSandboxError({ message: "MusicBrainz release-group search returned no data" }),
-					);
+export const search = defineProviderOperation("search", (input, host) => {
+	const luceneQuery = buildLuceneQuery(input.query, ["release-group", "artist"]);
+	return mbGet(host, "release-group", {
+		query: luceneQuery,
+		limit: String(input.pageSize),
+		offset: String((input.page - 1) * input.pageSize),
+	}).pipe(
+		Effect.flatMap((dataValue) => {
+			const data = asRecord(dataValue);
+			if (!data) {
+				return Effect.fail(
+					new MediaSandboxError({ message: "MusicBrainz release-group search returned no data" }),
+				);
+			}
+			const totalItems = Math.max(0, numberValue(data["count"]) ?? 0);
+			const groups = data["release-groups"];
+			const items = asArray(groups).flatMap((group) => {
+				const record = asRecord(group);
+				const id = stringValue(record?.["id"]);
+				if (!id) {
+					return [];
 				}
-				const totalItems = Math.max(0, numberValue(data["count"]) ?? 0);
-				const groups = data["release-groups"];
-				const items = asArray(groups).flatMap((group) => {
-					const record = asRecord(group);
-					const id = stringValue(record?.["id"]);
-					if (!id) {
-						return [];
-					}
-					const title = stringValue(record?.["title"]) ?? id;
-					return [{ title, externalId: id }];
-				});
-				return Effect.succeed({ items, details: searchPageDetails(input, totalItems) });
-			}),
-		);
-	},
+				const title = stringValue(record?.["title"]) ?? id;
+				return [{ title, externalId: id }];
+			});
+			return Effect.succeed({ items, details: searchPageDetails(input, totalItems) });
+		}),
+	);
 });
 
 const collectTrackEntities = Effect.fnUntraced(function* (media: unknown) {
@@ -168,84 +157,81 @@ const collectTrackEntities = Effect.fnUntraced(function* (media: unknown) {
 	return entities;
 });
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			const releaseGroupValue = yield* mbGet(host, `release-group/${input.externalId}`, {
-				inc: "artist-credits",
+export const details = defineProviderOperation("details", (input, host) =>
+	Effect.gen(function* () {
+		const releaseGroupValue = yield* mbGet(host, `release-group/${input.externalId}`, {
+			inc: "artist-credits",
+		});
+		const releaseGroup = asRecord(releaseGroupValue);
+		if (!releaseGroup) {
+			return yield* new MediaSandboxError({
+				message: `MusicBrainz release-group not found: ${input.externalId}`,
 			});
-			const releaseGroup = asRecord(releaseGroupValue);
-			if (!releaseGroup) {
-				return yield* new MediaSandboxError({
-					message: `MusicBrainz release-group not found: ${input.externalId}`,
-				});
-			}
-			const title = stringValue(releaseGroup["title"]);
-			if (!title) {
-				return yield* new MediaSandboxError({
-					message: "MusicBrainz release-group is missing title",
-				});
-			}
-			const description = normalizePlainDescription(releaseGroupDescription(releaseGroup));
+		}
+		const title = stringValue(releaseGroup["title"]);
+		if (!title) {
+			return yield* new MediaSandboxError({
+				message: "MusicBrainz release-group is missing title",
+			});
+		}
+		const description = normalizePlainDescription(releaseGroupDescription(releaseGroup));
 
-			const coverUrl = yield* fetchCoverArtUrl(host, "release-group", input.externalId);
+		const coverUrl = yield* fetchCoverArtUrl(host, "release-group", input.externalId);
 
-			return {
-				name: title,
-				properties: {
-					description,
-					parts: null,
-					sourceUrl: `https://musicbrainz.org/release-group/${input.externalId}`,
-					images: coverUrl
-						? [{ url: coverUrl, type: "remote" as const, purpose: "cover" as const }]
-						: [],
+		return {
+			name: title,
+			properties: {
+				description,
+				parts: null,
+				sourceUrl: `https://musicbrainz.org/release-group/${input.externalId}`,
+				images: coverUrl
+					? [{ url: coverUrl, type: "remote" as const, purpose: "cover" as const }]
+					: [],
+			},
+			relatedEntityGroups: [
+				{
+					entities: [],
+					direction: "outgoing" as const,
+					synchronization: "authoritative" as const,
+					relationshipSchemaSlug: "music-group-to-music",
+					coverage: {
+						status: "more" as const,
+						continuation: { offset: 0, best: null, total: null },
+					},
 				},
-				relatedEntityGroups: [
-					{
-						entities: [],
-						direction: "outgoing" as const,
-						synchronization: "authoritative" as const,
-						relationshipSchemaSlug: "music-group-to-music",
-						coverage: {
-							status: "more" as const,
-							continuation: { offset: 0, best: null, total: null },
-						},
-					},
-					{
-						direction: "incoming" as const,
-						synchronization: "authoritative" as const,
-						relationshipSchemaSlug: "person-to-music-group",
-						coverage:
-							Array.isArray(releaseGroup["artist-credit"]) &&
-							releaseGroup["artist-credit"].every((credit) =>
-								stringValue(asRecord(asRecord(credit)?.["artist"])?.["id"]),
-							)
-								? { status: "complete" as const }
-								: {
-										status: "source-limited" as const,
-										reason: "MusicBrainz release group did not include artist credits",
+				{
+					direction: "incoming" as const,
+					synchronization: "authoritative" as const,
+					relationshipSchemaSlug: "person-to-music-group",
+					coverage:
+						Array.isArray(releaseGroup["artist-credit"]) &&
+						releaseGroup["artist-credit"].every((credit) =>
+							stringValue(asRecord(asRecord(credit)?.["artist"])?.["id"]),
+						)
+							? { status: "complete" as const }
+							: {
+									status: "source-limited" as const,
+									reason: "MusicBrainz release group did not include artist credits",
+								},
+					entities: asArray(releaseGroup["artist-credit"]).flatMap((credit) => {
+						const artist = asRecord(asRecord(credit)?.["artist"]);
+						const externalId = stringValue(artist?.["id"]);
+						return externalId
+							? [
+									{
+										externalId,
+										providerSlug: "person.music-brainz",
+										name: stringValue(artist?.["name"]) ?? externalId,
+										relationshipProperties: { roles: [], roleCodes: ["artist"] },
 									},
-						entities: asArray(releaseGroup["artist-credit"]).flatMap((credit) => {
-							const artist = asRecord(asRecord(credit)?.["artist"]);
-							const externalId = stringValue(artist?.["id"]);
-							return externalId
-								? [
-										{
-											externalId,
-											providerSlug: "person.music-brainz",
-											name: stringValue(artist?.["name"]) ?? externalId,
-											relationshipProperties: { roles: [], roleCodes: ["artist"] },
-										},
-									]
-								: [];
-						}),
-					},
-				],
-			};
-		}),
-});
+								]
+							: [];
+					}),
+				},
+			],
+		};
+	}),
+);
 
 const releaseCursor = Effect.fnUntraced(function* (value: unknown) {
 	const offset = yield* mbOffsetCursor(value);
@@ -271,42 +257,36 @@ const releaseCursor = Effect.fnUntraced(function* (value: unknown) {
 	return { ...offset, best: { id, date, official } };
 });
 
-export const related = defineProvider({
-	manifest,
-	operation: "related",
-	run: (input, host) =>
-		Effect.gen(function* () {
-			if (
-				input.relationshipSchemaSlug !== "music-group-to-music" ||
-				input.direction !== "outgoing"
-			) {
-				return yield* new MediaSandboxError({
-					message: "Unsupported MusicBrainz release-group inventory",
-				});
+export const related = defineProviderOperation("related", (input, host) =>
+	Effect.gen(function* () {
+		if (input.relationshipSchemaSlug !== "music-group-to-music" || input.direction !== "outgoing") {
+			return yield* new MediaSandboxError({
+				message: "Unsupported MusicBrainz release-group inventory",
+			});
+		}
+		let { best, total, offset } = yield* releaseCursor(input.continuation);
+		for (let calls = 0; calls < RELATED_BROWSE_PAGE_BATCH_SIZE; calls++) {
+			const page = yield* mbBrowsePage(
+				host,
+				"release",
+				{ "release-group": input.externalId },
+				offset,
+				total,
+			);
+			best = chooseRelease(best, page.items);
+			if (page.nextOffset === null) {
+				const release = best
+					? yield* mbGet(host, `release/${best.id}`, { inc: "recordings" })
+					: null;
+				const entities = best ? yield* collectTrackEntities(asRecord(release)?.["media"]) : [];
+				return { entities, coverage: { status: "complete" as const } };
 			}
-			let { best, total, offset } = yield* releaseCursor(input.continuation);
-			for (let calls = 0; calls < RELATED_BROWSE_PAGE_BATCH_SIZE; calls++) {
-				const page = yield* mbBrowsePage(
-					host,
-					"release",
-					{ "release-group": input.externalId },
-					offset,
-					total,
-				);
-				best = chooseRelease(best, page.items);
-				if (page.nextOffset === null) {
-					const release = best
-						? yield* mbGet(host, `release/${best.id}`, { inc: "recordings" })
-						: null;
-					const entities = best ? yield* collectTrackEntities(asRecord(release)?.["media"]) : [];
-					return { entities, coverage: { status: "complete" as const } };
-				}
-				offset = page.nextOffset;
-				total = page.total;
-			}
-			return {
-				entities: [],
-				coverage: { status: "more" as const, continuation: { best, total, offset } },
-			};
-		}),
-});
+			offset = page.nextOffset;
+			total = page.total;
+		}
+		return {
+			entities: [],
+			coverage: { status: "more" as const, continuation: { best, total, offset } },
+		};
+	}),
+);

@@ -15,12 +15,7 @@ import {
 } from "@ryot-app/contract/modules/collections/schemas";
 import type { EntityBadRequest, EntityNotFound } from "@ryot-app/contract/modules/entities/schemas";
 import type { RelationshipBadRequest } from "@ryot-app/contract/modules/relationships/schemas";
-import {
-	type EntityId,
-	EventSchemaSlug,
-	RelationshipSchemaSlug,
-	type UserId,
-} from "@ryot-app/contract/schema/brands";
+import { type EntityId, EventSchemaSlug, type UserId } from "@ryot-app/contract/schema/brands";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
@@ -182,10 +177,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 				getBuiltinCollectionEventSchema("remove-entity-from-collection"),
 			);
 
-			const memberOfReference = Effect.map(memberOfSchema, (schema) => ({
-				owner: { kind: "kernel" } as const,
-				slug: RelationshipSchemaSlug.make(schema.slug),
-			}));
+			const memberOfSlug = Effect.map(memberOfSchema, (schema) => schema.slug);
 
 			const assertNameAvailable = Effect.fnUntraced(function* (
 				userId: UserId,
@@ -211,7 +203,10 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 				) => Effect.Effect<A, E>,
 			) =>
 				changes
-					.commit({ entity, userId }, command, { entities: { verbatimIdentities: true } })
+					.commit({ entity }, command, {
+						writer: { userId, kind: "kernel" },
+						verbatimIdentities: { entities: true },
+					})
 					.pipe(
 						Effect.flatMap(savedEntity),
 						Effect.catch((error): Effect.Effect<A, E | DbError> => {
@@ -244,7 +239,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 						name,
 						target: { kind: "create" },
 						itemIdentity: lifecycle.itemIdentity,
-						entitySchema: entitySchema.entitySchema,
+						entitySchemaSlug: entitySchema.entitySchemaSlug,
 						properties: collectionProperties(payload.description, fields),
 					},
 					lifecycle,
@@ -281,7 +276,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 					{
 						name,
 						itemIdentity: lifecycle.itemIdentity,
-						entitySchema: entitySchema.entitySchema,
+						entitySchemaSlug: entitySchema.entitySchemaSlug,
 						properties: collectionProperties(payload.description, fields),
 						target: {
 							kind: "update",
@@ -322,14 +317,17 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 				const deleted = yield* changes
 					.commit(
 						{
-							userId: user.id,
 							entities: {
 								deletes: [
-									{ entityId: payload.collectionId, entitySchema: entitySchema.entitySchema },
+									{
+										entityId: payload.collectionId,
+										entitySchemaSlug: entitySchema.entitySchemaSlug,
+									},
 								],
 							},
 						},
 						kernelCollectionLifecycleCommand(command),
+						{ writer: { kind: "kernel", userId: user.id } },
 					)
 					.pipe(
 						Effect.catch(
@@ -394,7 +392,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 					target: input.collection,
 					kernelCollection: true as const,
 					itemIdentity: input.itemIdentity,
-					relationshipSchema: yield* memberOfReference,
+					relationshipSchemaSlug: yield* memberOfSlug,
 				};
 				const parts: NonNullable<Changes["relationships"]> = {
 					...(input.mode === "add-if-absent"
@@ -437,7 +435,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 					readonly memberSchemaSlug: string;
 				}>;
 			}) {
-				const { entitySchema } = yield* collectionEntitySchema;
+				const { entitySchemaSlug } = yield* collectionEntitySchema;
 				const creates = new Map<string, CollectionCreate>();
 				const upserts: Array<
 					NonNullable<NonNullable<Changes["relationships"]>["upserts"]>[number]
@@ -462,7 +460,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 						creates.set(name, {
 							key,
 							name,
-							entitySchema,
+							entitySchemaSlug,
 							kernelCollection: true,
 							properties: collectionProperties(undefined, []),
 							itemIdentity: `${membership.itemIdentity}:collection`,
@@ -498,9 +496,9 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 				relationships: NonNullable<Changes["relationships"]>,
 			) {
 				const committed = yield* changes
-					.commit({ relationships, userId: target.userId }, target.command, {
-						events: { verbatimIdentities: true },
-						relationships: { verbatimIdentities: true },
+					.commit({ relationships }, target.command, {
+						writer: { kind: "kernel", userId: target.userId },
+						verbatimIdentities: { events: true, relationships: true },
 					})
 					.pipe(
 						Effect.catch((error): Effect.Effect<never, DbError | CollectionBadRequest> => {
@@ -584,7 +582,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 				return yield* commitMembership(
 					{ ...input, change: "remove" },
 					{
-						deletesById: [{ itemIdentity, relationshipId: existing.id }],
+						deletes: [{ itemIdentity, relationshipId: existing.id }],
 						events: removeEvent
 							? [
 									membershipEvent({

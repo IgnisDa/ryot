@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
 import type { AutomationPopulationContext } from "@ryot-app/contract/modules/automations/lifecycle";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -12,7 +12,9 @@ import {
 	containmentRyotql,
 	entityRecord,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./media-entity-updated.sandbox";
+import definition from "./media-entity-updated.sandbox";
+
+const { manifest } = definition;
 
 type EntitySnapshot = ReturnType<typeof entityRecord>;
 type Population = typeof AutomationPopulationContext.Encoded;

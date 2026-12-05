@@ -20,7 +20,7 @@ const userBootstrapManifest = () => {
 	const script = {
 		...common,
 		name: "User bootstrap",
-		kind: "script" as const,
+		kind: "operation" as const,
 		slug: "fixture.user-bootstrap",
 	};
 	return {
@@ -76,7 +76,7 @@ it.effect(
 );
 
 it.effect(
-	"requires a compiled direct script",
+	"requires an operation script",
 	() => {
 		const manifest = userBootstrapManifest();
 		const entry = manifest.userBootstrap[0];
@@ -92,7 +92,7 @@ it.effect(
 			const failure = Cause.findErrorOption(exit.cause);
 			assert(Option.isSome(failure));
 			expect(failure.value._tag).toBe("PluginValidationError");
-			expect(failure.value.issues.join("; ")).toContain("must be a direct script");
+			expect(failure.value.issues.join("; ")).toContain("must be an operation");
 		});
 	},
 	testTimeout,

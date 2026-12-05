@@ -1,21 +1,25 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect, Option } from "@ryot-app/plugin-backend-sdk/effect";
 import type {
+	ProviderDetailsInput,
 	ProviderDetailsRelatedEntity,
 	ProviderSearchInput,
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
-import { numberValue, stringValue } from "../records";
+import { mediaGenreGroups } from "../media-genres";
+import { normalizePlainDescription } from "../plain-description";
+import { numberValue, scaledRating, stringValue, type UnknownRecord } from "../records";
+import { toTitleCase } from "../title-case-delimiters";
 import { fetchVendorJson } from "./http";
 
 export type MyAnimeListHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
 
 const MAL_API_BASE_URL = "https://api.myanimelist.net/v2";
 
-export const getMalClientId = (host: MyAnimeListHost) =>
+const getMalClientId = (host: MyAnimeListHost) =>
 	host.getPluginConfig({ required: ["malClientId"] }).pipe(
 		Effect.mapBoth({
 			onSuccess: ({ malClientId }) => malClientId,
@@ -33,7 +37,7 @@ export const getMalClientId = (host: MyAnimeListHost) =>
 		}),
 	);
 
-export const malGet = (
+const malGet = (
 	host: MyAnimeListHost,
 	clientId: string,
 	path: string,
@@ -66,7 +70,7 @@ export const parsePublishDate = (startDate: unknown) => {
 	return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 };
 
-export const parseIsNsfw = (nsfw: unknown) => {
+const parseIsNsfw = (nsfw: unknown) => {
 	const value = stringValue(nsfw);
 	return value === null ? null : value.toLowerCase() !== "white";
 };
@@ -111,7 +115,7 @@ export const collectGenres = Effect.fnUntraced(function* (genres: unknown) {
 	return [...genreSet];
 });
 
-export const collectSuggestionItems = (entries: unknown, providerSlug: string) => {
+const collectSuggestionItems = (entries: unknown, providerSlug: string) => {
 	if (!Array.isArray(entries)) {
 		return [];
 	}
@@ -186,3 +190,59 @@ export const searchMal = (
 			);
 		}),
 	);
+
+export const malMediaDetails = <Properties>(
+	host: MyAnimeListHost,
+	input: ProviderDetailsInput,
+	kind: "anime" | "manga",
+	fields: string,
+	properties: (payload: null | UnknownRecord) => Properties,
+) =>
+	Effect.gen(function* () {
+		const clientId = yield* getMalClientId(host);
+		const params = new URLSearchParams({ fields });
+		const payloadValue = yield* malGet(
+			host,
+			clientId,
+			`/${kind}/${encodeURIComponent(input.externalId)}`,
+			params,
+			`${kind} details`,
+		);
+		const payload = asRecord(payloadValue);
+		const idValue = numberValue(payload?.["id"]);
+		const payloadIdentifier = idValue === null ? input.externalId : String(Math.trunc(idValue));
+		const title = typeof payload?.["title"] === "string" ? payload["title"] : "";
+		if (!title) {
+			return yield* Effect.fail({ message: `MyAnimeList ${kind} payload is missing title` });
+		}
+		const statusValue = stringValue(payload?.["status"]);
+		const genres = yield* collectGenres(payload?.["genres"]);
+		return {
+			name: title,
+			relatedEntityGroups: [
+				{
+					direction: "outgoing" as const,
+					synchronization: "authoritative" as const,
+					coverage: { status: "complete" as const },
+					relationshipSchemaSlug: "media-suggestion",
+					entities: [
+						...collectSuggestionItems(payload?.["related_anime"], "anime.myanimelist"),
+						...collectSuggestionItems(payload?.["related_manga"], "manga.myanimelist"),
+						...collectSuggestionItems(payload?.["recommendations"], `${kind}.myanimelist`),
+					],
+				},
+				...mediaGenreGroups(kind, genres),
+			],
+			properties: {
+				...properties(payload),
+				isNsfw: parseIsNsfw(payload?.["nsfw"]),
+				images: collectImages(payload?.["main_picture"]),
+				publishDate: parsePublishDate(payload?.["start_date"]),
+				publishYear: parsePublishYear(payload?.["start_date"]),
+				description: normalizePlainDescription(payload?.["synopsis"]),
+				productionStatus: statusValue ? toTitleCase(statusValue) : null,
+				providerRating: scaledRating(numberValue(payload?.["mean"]), 10),
+				sourceUrl: `https://myanimelist.net/${kind}/${payloadIdentifier}/${title}`,
+			},
+		};
+	});

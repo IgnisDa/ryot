@@ -6,8 +6,6 @@ import type {
 	RyotQLResult,
 } from "@ryot-app/contract/modules/ryotql/language";
 import type { ClientPageContext } from "@ryot-app/plugin-client-contract";
-import { DateTime, Effect } from "@ryot-app/plugin-client-sdk/effect";
-import { PluginId, TimeZone } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
@@ -15,6 +13,8 @@ import {
 	pluginContributor,
 	routeLocation,
 } from "@ryot-app/plugin-client-sdk/testing";
+import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
+import { PluginId, TimeZone } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { fireEvent, waitFor, within } from "@testing-library/dom";

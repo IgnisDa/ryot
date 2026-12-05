@@ -5,7 +5,7 @@ entity IDs from its execution ID and item identity, so it finds its earlier rows
 new ones.
 
 The entity persistence operation builds change evidence in the source-write transaction.
-Matching hook plans, dispatch references, and batch evidence commit with the source. Result codecs do not contain universal before/after outcomes.
+Matching hook runs, their jobs, and batch evidence commit with the source. Result codecs do not contain universal before/after outcomes.
 Prepared policy inputs still retain the source snapshot needed to detect concurrent changes.
 
 Provider population commits its entities through `commitPopulation`, and each collection write
@@ -77,7 +77,7 @@ entity has any history or any user relationship other than its declared editor l
 must be removed first. Entity deletion re-checks history in its commit transaction and never cascades
 events. A delete carries its own key; an identical retry returns the stored result.
 
-Both actions commit through `ChangeSets.commitOnce` with the editor's idempotency key as the receipt:
+Both actions commit through `ChangeSets.commit` with the editor's idempotency key as the receipt:
 a save sends the entity and its relationship diff (`replace` upserts and deletes) as one change set,
 and a delete sends an entity delete with `preserveHistory` and deletes of its declared links, so their
 relationship hooks run as they do when a save removes a link. The key is recorded in the commit

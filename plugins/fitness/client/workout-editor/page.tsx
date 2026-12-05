@@ -1,7 +1,7 @@
-import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
 import { createUuid, usePluginLocation, usePluginParams } from "@ryot-app/plugin-client-sdk/plugin";
 import { useRyot, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 import { useCallback } from "react";
 
 import { catalogMessage } from "../../shared/messages.generated";

@@ -159,7 +159,7 @@ const makeInput = (
 		contentHash: "",
 		pluginRevision: null,
 		scriptId: SandboxScriptId.make("file-service-script"),
-		metadata: { kind: "script", runtimeImports: [], capabilities: [...capabilities] },
+		metadata: { kind: "operation", runtimeImports: [], capabilities: [...capabilities] },
 	},
 });
 

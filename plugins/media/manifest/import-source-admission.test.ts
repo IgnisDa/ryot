@@ -7,12 +7,12 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { mediaPlugin } from "./plugin";
+import { mediaImportSources } from "../backend/imports/sources";
 
 const uploadToken = "upload-1";
 
 const admit = Effect.fn(function* (slug: string, properties: Record<string, JsonValue>) {
-	const source = mediaPlugin.importSources.find((candidate) => candidate.slug === slug);
+	const source = mediaImportSources.find((candidate) => candidate.slug === slug);
 	if (!source) {
 		return yield* Effect.die(`Missing media import source: ${slug}`);
 	}
@@ -51,7 +51,7 @@ it.effect(
 	"admits each manifest source and rejects its unknown fields",
 	() =>
 		Effect.gen(function* () {
-			expect(mediaPlugin.importSources.map(({ slug }) => slug).sort()).toEqual<unknown>(
+			expect(mediaImportSources.map(({ slug }) => slug).sort()).toEqual<unknown>(
 				Object.keys(validInputs).sort(),
 			);
 			for (const [slug, properties] of Object.entries(validInputs)) {

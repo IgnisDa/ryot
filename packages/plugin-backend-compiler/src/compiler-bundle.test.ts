@@ -22,7 +22,7 @@ it.layer(compilerPlatformLayer)("bundleSandboxPackage", (test) => {
 					const dependencies = yield* resolveSandboxCompilerDependencies;
 					const modules = yield* bundleSandboxPackage(
 						{ "entry.ts": "export default 42;", "second.ts": "export default 7;" },
-						["entry.ts", "second.ts"],
+						[{ path: "entry.ts" }, { path: "second.ts" }],
 						dependencies.sdkEntries,
 						2,
 						{ jobId, parentPath },
@@ -42,7 +42,7 @@ it.layer(compilerPlatformLayer)("bundleSandboxPackage", (test) => {
 				const failure = yield* Effect.flip(
 					bundleSandboxPackage(
 						{ "entry.ts": "declare const Bun: { version: string }; export default Bun.version;" },
-						["entry.ts"],
+						[{ path: "entry.ts" }],
 						dependencies.sdkEntries,
 						1,
 					),

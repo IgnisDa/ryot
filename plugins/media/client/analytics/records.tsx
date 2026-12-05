@@ -1,19 +1,18 @@
-import { PluginLink, type TimeZone, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	paginationItems,
 	useFormatters,
 	useReportedPages,
 	useT,
 } from "@ryot-app/plugin-client-sdk/react";
+import type { TimeZone } from "@ryot-app/plugin-kit/schema";
 import {
 	Button,
 	Card,
 	Dialog,
-	EmptyState,
-	LoadMoreButton,
 	type MetricFormat,
+	PagedReport,
 	percentUnit,
-	StatusMessage,
 	useMetricFormat,
 } from "@ryot-app/plugin-ui-sdk";
 import { formatReportingDateTime } from "@ryot-app/plugin-ui-sdk/charts";
@@ -79,12 +78,6 @@ export function MediaAnalyticsRecords(props: {
 					count: items.length,
 					more: result.hasNextPage ? "more" : "all",
 				});
-	let errorMessage = text("analytics.records.load-failed");
-	if (result.errorOperation === "append") {
-		errorMessage = text("analytics.records.load-more-failed");
-	} else if (result.errorOperation === "refresh") {
-		errorMessage = text("analytics.records.refresh-failed");
-	}
 	const heading = text("analytics.charts.title-with-period", {
 		label: props.request.title,
 		period: props.request.periodCaption,
@@ -130,68 +123,27 @@ export function MediaAnalyticsRecords(props: {
 								period: props.request.periodCaption,
 							})}
 				</p>
-				<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
-					{loadedCaption === null ? null : (
-						<span className="text-label text-text-muted tabular-nums">{loadedCaption}</span>
+				<PagedReport
+					report={false}
+					result={result}
+					caption={loadedCaption}
+					empty={items.length === 0}
+					copy={{
+						empty: text("analytics.records.empty"),
+						tryAgain: text("common.action.try-again"),
+						refresh: text("analytics.records.refresh"),
+						loading: text("analytics.records.loading"),
+						showMore: text("analytics.records.show-more"),
+						refreshing: text("analytics.records.refreshing"),
+						loadFailed: text("analytics.records.load-failed"),
+						refreshFailed: text("analytics.records.refresh-failed"),
+						appendFailed: text("analytics.records.load-more-failed"),
+					}}
+				>
+					{firstPage === undefined ? null : (
+						<RecordTable items={items} timeZone={firstPage.reporting.resolved.timeZone} />
 					)}
-					<Button
-						size="sm"
-						variant="secondary"
-						onClick={result.refetch}
-						disabled={result.isFetching}
-					>
-						{text("analytics.records.refresh")}
-					</Button>
-				</div>
-				{result.pages.length === 0 && result.isError ? (
-					<StatusMessage
-						tone="error"
-						action={{
-							onClick: result.retry,
-							disabled: result.isFetching,
-							label: text("common.action.try-again"),
-						}}
-					>
-						{errorMessage}
-					</StatusMessage>
-				) : null}
-				{result.pages.length === 0 && !result.isError ? (
-					<StatusMessage tone="pending">{text("analytics.records.loading")}</StatusMessage>
-				) : null}
-				{firstPage !== undefined ? (
-					<>
-						{result.operation === "refresh" ? (
-							<StatusMessage tone="pending">{text("analytics.records.refreshing")}</StatusMessage>
-						) : null}
-						{result.isError ? (
-							<StatusMessage
-								tone="error"
-								action={{
-									onClick: result.retry,
-									disabled: result.isFetching,
-									label: text("common.action.try-again"),
-								}}
-							>
-								{errorMessage}
-							</StatusMessage>
-						) : null}
-						{items.length === 0 ? (
-							<EmptyState title={text("analytics.records.empty")} />
-						) : (
-							<RecordTable items={items} timeZone={firstPage.reporting.resolved.timeZone} />
-						)}
-						{result.hasNextPage && !result.isError ? (
-							<LoadMoreButton
-								variant="secondary"
-								className="self-center"
-								disabled={result.isFetching}
-								onClick={result.fetchNextPage}
-								label={text("analytics.records.show-more")}
-								isFetchingNextPage={result.isFetchingNextPage}
-							/>
-						) : null}
-					</>
-				) : null}
+				</PagedReport>
 			</section>
 		</Dialog>
 	);

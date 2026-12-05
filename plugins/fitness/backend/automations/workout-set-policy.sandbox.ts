@@ -1,30 +1,16 @@
 import {
 	type AutomationPolicyInput,
 	type AutomationPolicyResult,
+	decideEachPolicyItem,
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { IsoDateString } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { IsoDateString } from "@ryot-app/plugin-kit/ryotql";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";
 import { WorkoutSetMeasurementsSchema } from "../../shared/workout-records";
 import { workoutEventExercise } from "./workout-event-exercise";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "policy",
-	slug: "policy.workout-set",
-	name: "Validate workout sets",
-	inputProjection: {
-		event: {
-			entityProperties: ["kind"],
-			sessionEntityProperties: ["startedAt"],
-			properties: ["confirmedAt", "distance", "duration", "exerciseKind", "reps", "weight"],
-		},
-	},
-});
 
 const validate = ({ automation }: AutomationPolicyInput): AutomationPolicyResult => {
 	const payload = automation.payload;
@@ -96,12 +82,23 @@ const validate = ({ automation }: AutomationPolicyInput): AutomationPolicyResult
 };
 
 export default defineAutomationPolicy({
-	manifest,
-	run: ({ items, automation }) =>
-		Effect.succeed({
-			items: items.map(({ payload, itemIdentity }) => ({
-				itemIdentity,
-				decision: validate({ automation: { ...automation, payload } }),
-			})),
-		}),
+	slug: "fitness.workout-set",
+	name: "Normalize workout sets",
+	run: (input) => decideEachPolicyItem(input, (item) => Effect.succeed(validate(item))),
+	trigger: {
+		position: 110,
+		targets: (["create", "update"] as const).map((operation) => ({
+			operation,
+			resource: "event" as const,
+			entitySchemaSlug: "exercise",
+			eventSchemaSlug: "workout-set",
+		})),
+		inputProjection: {
+			event: {
+				entityProperties: ["kind"],
+				sessionEntityProperties: ["startedAt"],
+				properties: ["confirmedAt", "distance", "duration", "exerciseKind", "reps", "weight"],
+			},
+		},
+	},
 });

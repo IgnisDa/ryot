@@ -41,8 +41,7 @@ relationship identities (one sorted advisory-lock statement), then the schema ca
 validates once against its write check's pin. Planned reconciliation takes the catalog lock before the
 identity locks. Reads and source writes are one statement per phase. A later item whose identity an
 earlier item of the batch wrote fails with `concurrent-relationship-change`, unless it ensures a
-relationship that write left. Reconciliation counts population from its prepared requests, and
-replayed dispatch references keep their order.
+relationship that write left. Reconciliation counts population from its prepared requests.
 
 Relationship declarations with `keyed: true` use a bounded `key` unique within the user, source
 entity, and qualified schema; every write of one names its key, and a key on another declaration

@@ -1,6 +1,4 @@
-import type { LocalMessage, SelectCodes } from "@ryot-app/plugin-client-sdk";
 import {
-	type DisplayText,
 	type Formatters,
 	type Text,
 	useDisplayText,
@@ -9,6 +7,7 @@ import {
 	useMessages,
 	useStampedMessages,
 } from "@ryot-app/plugin-client-sdk/react";
+import type { DisplayText, LocalMessage, SelectCodes } from "@ryot-app/plugin-kit/messages";
 import { useMemo } from "react";
 
 import { type Catalog, catalogMessage } from "../shared/messages.generated";

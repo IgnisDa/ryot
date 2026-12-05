@@ -1,5 +1,5 @@
-import { definePluginConfig, integerField, stringField } from "@ryot-app/config";
-import type { AppNumberPropertyValidation } from "@ryot-app/contract/schema/property-schema";
+import { definePluginConfig, integerField, stringField } from "@ryot-app/plugin-kit/config";
+import type { AppNumberPropertyValidation } from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";

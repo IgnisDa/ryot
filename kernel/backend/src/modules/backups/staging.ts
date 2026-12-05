@@ -1,4 +1,4 @@
-import type { BackupRunId } from "@ryot-app/contract/schema/brands";
+import type { BackupRunId, UserId } from "@ryot-app/contract/schema/brands";
 import { and, eq, exists, inArray, lte, or, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
@@ -6,6 +6,7 @@ import { archiveError } from "#modules/backups/archive/error";
 import { isUniqueViolation } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/backups";
+import { entity } from "#schema/tables/entities";
 
 export const BACKUP_STAGE_BATCH_SIZE = 256;
 export const BACKUP_STAGE_PAGE_BYTES = 8 * 1024 * 1024;
@@ -21,6 +22,12 @@ const mappingSchema = Schema.Struct({
 const encodeMappings = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(mappingSchema)));
 
 const addRetention = (date: Date) => new Date(date.getTime() + 24 * 60 * 60 * 1000);
+
+const encodePluginMappings = Schema.encodeEffect(
+	Schema.fromJsonString(
+		Schema.Array(Schema.Struct({ key: Schema.String, plugin_id: Schema.String })),
+	),
+);
 
 export class BackupStaging extends Context.Service<BackupStaging>()(
 	"@ryot-app/kernel-backend/modules/backups/staging/BackupStaging",
@@ -335,6 +342,59 @@ export class BackupStaging extends Context.Service<BackupStaging>()(
 				return rows;
 			});
 
+			const assertBootstrapArchiveUnambiguous = Effect.fn(
+				"BackupStaging.assertBootstrapArchiveUnambiguous",
+			)(function* (userId: UserId, runId: BackupRunId, pluginIdByKey: ReadonlyMap<string, string>) {
+				const pluginMappings = yield* encodePluginMappings(
+					[...pluginIdByKey].map(([key, pluginId]) => ({ key, plugin_id: pluginId })),
+				).pipe(Effect.orDie);
+				const rows = yield* session.run((db) =>
+					db.execute<{ readonly ambiguous: boolean }>(
+						sql`
+						with plugin_mappings as (
+							select mapping.key, mapping.plugin_id
+							from jsonb_to_recordset(${pluginMappings}::jsonb) as mapping(key text, plugin_id text)
+						), archived as (
+							select
+								staging.value ->> 'entitySchemaSlug' as schema_slug,
+								staging.value ->> 'entitySchemaPluginKey' as plugin_key,
+								count(*)::integer as archive_count
+							from ${schema.backupStagingRecord} as staging
+							where staging.run_id = ${runId}
+								and staging.namespace = 'entity'
+								and staging.section = 'entities.ndjson'
+								and staging.value -> 'provider' = 'null'::jsonb
+								and staging.value ->> 'externalId' is null
+							group by staging.value ->> 'entitySchemaSlug', staging.value ->> 'entitySchemaPluginKey'
+						)
+						select archived.archive_count > 1 as ambiguous
+						from archived
+						left join plugin_mappings on plugin_mappings.key = archived.plugin_key
+						where archived.archive_count > 1
+							and exists (
+								select 1
+								from ${entity} as target
+								where target.user_id = ${userId}
+									and target.entity_schema_slug = archived.schema_slug
+									and target.entity_schema_plugin_id is not distinct from (
+										case when archived.plugin_key is null then null else plugin_mappings.plugin_id end
+									)
+									and target.provider_id is null
+									and target.external_id is null
+							)
+					`,
+						"objects",
+					),
+				);
+				if (rows.some(({ ambiguous }) => ambiguous)) {
+					return yield* archiveError(
+						"invalid_entry",
+						"Backup bootstrap entity identity is ambiguous",
+					);
+				}
+				return yield* Effect.void;
+			});
+
 			return {
 				begin,
 				cleanup,
@@ -347,6 +407,7 @@ export class BackupStaging extends Context.Service<BackupStaging>()(
 				recoverAbandoned,
 				validateReferences,
 				getEntityIdentities,
+				assertBootstrapArchiveUnambiguous,
 			};
 		}),
 	},

@@ -1,4 +1,3 @@
-import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
 import { isSandboxHostCapability } from "@ryot-app/contract/modules/scripts/wire";
 import { isJsonValue, JsonValue } from "@ryot-app/contract/schema/json";
 import { hostFailure } from "@ryot-app/plugin-backend-sdk/wire";
@@ -29,8 +28,8 @@ import {
 	type SidecarHostCallFrame,
 	type SidecarHostResultFrame,
 } from "../protocol/messages";
-import { SandboxSidecarAdmission } from "./admission";
 import { catchNonInterrupt } from "./catch-non-interrupt";
+import { SandboxHostConfig } from "./config";
 import type { SandboxFileAccess } from "./file-access";
 import { sandboxHostResultBytes, sandboxHostResultWireBytes } from "./host-execution-policy";
 import { SandboxInlineProgress } from "./inline-progress";
@@ -170,7 +169,7 @@ const makeTransientPool = (capacity: number) => {
 	};
 };
 
-// A lane holds few inline batches at once, each usually for milliseconds. Waiting out the holder is far
+// A run holds few inline batches at once, each usually for milliseconds. Waiting out the holder is far
 // cheaper than deferring, but waits stay short: a caller may hold database locks while it waits.
 const INLINE_PERMIT_WAIT_MS = 500;
 
@@ -218,6 +217,11 @@ export type SandboxHostCallGateRegistration = {
 	readonly scriptBudget: Effect.Effect<typeof scriptBudgetSchema.Type>;
 	readonly pendingEntries: Effect.Effect<ReadonlyArray<SandboxInlineProgress>>;
 	readonly inlineEntries: Effect.Effect<ReadonlyArray<WorkflowReplayJournalEntry>>;
+	readonly transientMemory: () => {
+		readonly used: number;
+		readonly waiting: number;
+		readonly capacity: number;
+	};
 	readonly dispatch: (
 		frame: SidecarHostCallFrameType,
 		deliver?: SandboxHostResultDelivery,
@@ -539,7 +543,7 @@ const journalRead: GateAction = (state, options, frame, frameArgs) =>
 		state.readBytes += chunkBytes;
 		const bytes = yield* journalSource.readChunk(index, chunk);
 		if (bytes === null) {
-			return frameFailure(frame, "Sandbox workflow journal projection is unavailable");
+			return frameFailure(frame, "Sandbox workflow journal chunk is unavailable");
 		}
 		if (bytes.byteLength !== chunkBytes) {
 			bytes.fill(0);
@@ -784,18 +788,13 @@ export class SandboxHostCallGate extends Context.Service<SandboxHostCallGate>()(
 	"@ryot-app/sandbox/host/host-call-gate/SandboxHostCallGate",
 	{
 		make: Effect.gen(function* () {
-			const { plan } = yield* SandboxSidecarAdmission;
+			const { plan } = yield* SandboxHostConfig;
 			const registrations = new Map<string, Effect.Effect<void>>();
-			const interactive = makeTransientPool(plan.pools.interactive);
-			const pools = {
-				interactive,
-				background: plan.mode === "lane" ? makeTransientPool(plan.pools.background) : interactive,
-			};
 
 			const register = Effect.fn("SandboxHostCallGate.register")(function* (
 				options: SandboxHostCallGateOptions,
 			): Effect.fn.Return<SandboxHostCallGateRegistration, GateError, Scope.Scope> {
-				const pool = pools[options.input.lane];
+				const pool = makeTransientPool(plan.slotBytes.hostCalls);
 				const journalSource = options.input.replayJournal;
 				const journal = journalSource === undefined ? undefined : pinJournal(journalSource);
 				if (journalSource !== undefined && journal === undefined) {
@@ -921,7 +920,7 @@ export class SandboxHostCallGate extends Context.Service<SandboxHostCallGate>()(
 												? hostResultFrame(frame, { defer: true })
 												: frameFailure(
 														frame,
-														"Sandbox host call exceeds its lane's transient memory",
+														"Sandbox host call exceeds its run's transient memory",
 													);
 										yield* deliver(reply, () => undefined);
 										return reply;
@@ -1040,10 +1039,19 @@ export class SandboxHostCallGate extends Context.Service<SandboxHostCallGate>()(
 											: Math.max(0, now - state.settlementStartedAt))),
 							),
 				}));
-				return { close, extend, journal, dispatch, scriptBudget, inlineEntries, pendingEntries };
+				return {
+					close,
+					extend,
+					journal,
+					dispatch,
+					scriptBudget,
+					inlineEntries,
+					pendingEntries,
+					transientMemory: pool.snapshot,
+				};
 			});
 
-			return { register, transientMemory: (lane: ExecutionLane) => pools[lane].snapshot() };
+			return { register };
 		}),
 	},
 ) {

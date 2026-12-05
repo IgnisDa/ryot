@@ -1,6 +1,6 @@
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
-import { Context, Deferred, Effect, FileSystem, Layer, Option, Queue } from "effect";
+import { Context, Deferred, Effect, FileSystem, Layer, Queue } from "effect";
 
 import {
 	base64DecodedLength,
@@ -15,7 +15,11 @@ import { ExecutionFiles } from "./file-access";
 import { decodedHostCallArgs } from "./host-call-args.test-support";
 import { SandboxHostCallGate, type SandboxHostCallGateRegistration } from "./host-call-gate";
 import { SandboxHostFunctions } from "./host-functions";
-import { makeSandboxHostConfigLayer, unusedSandboxHostFunctions } from "./host.test-support";
+import {
+	makeSandboxHostConfigLayer,
+	slotPlan,
+	unusedSandboxHostFunctions,
+} from "./host.test-support";
 import { SandboxSidecarQuarantine } from "./quarantine";
 import { SandboxRecoveryStore } from "./recovery-store";
 import {
@@ -167,7 +171,6 @@ const recordingGate = Layer.effect(
 		const real = yield* SandboxHostCallGate;
 		const evidence = yield* NativeMemoryEvidence;
 		return {
-			transientMemory: real.transientMemory,
 			register: Effect.fnUntraced(function* (options: Parameters<typeof real.register>[0]) {
 				const registration = yield* real.register(options);
 				evidence.registrations.set(options.handle, registration);
@@ -200,9 +203,9 @@ export const nativeMemoryLayer = Layer.unwrap(
 	Effect.gen(function* () {
 		const evidence = yield* NativeMemoryEvidence;
 		const config = makeSandboxHostConfigLayer({
+			plan: slotPlan(1536),
 			tempDirectory: evidence.root,
 			runId: "native-memory-disposal",
-			memoryBudgetMiB: Option.some(1536),
 		});
 		const dependencies = Layer.mergeAll(
 			recordingClient,

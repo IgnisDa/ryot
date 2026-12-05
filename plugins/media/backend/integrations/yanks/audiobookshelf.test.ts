@@ -2,8 +2,8 @@ import { describe, expect } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -17,7 +17,9 @@ import {
 } from "../../../tests/backend/automations/automation-test-utils";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { runIntegrationTestScript } from "../artifacts.test-support";
-import definition, { manifest } from "./audiobookshelf.sandbox";
+import definition from "./audiobookshelf.sandbox";
+
+const { manifest } = definition;
 
 const requestFailure = Symbol("request failure");
 type Route = JsonValue | typeof requestFailure;

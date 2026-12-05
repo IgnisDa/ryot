@@ -1,19 +1,18 @@
-import { toSandboxRunError, unknownToMessage } from "@ryot-app/contract/errors";
+import { unknownToMessage } from "@ryot-app/contract/errors";
 import { ListedEntity } from "@ryot-app/contract/modules/entities/schemas";
 import type { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
 import { and, eq } from "drizzle-orm";
-import { Cause, Clock, Duration, Effect, type Exit, Layer, Option, Schema } from "effect";
-import { DurableClock } from "effect/workflow";
+import { Cause, Clock, Duration, Effect, type Exit, Option, Schema } from "effect";
 
 import { childLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { eventCreateChanges } from "#modules/changes/changes";
 import { ChangeSets } from "#modules/changes/service";
 import { AccountAdmission } from "#modules/mutations/account-admission";
+import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
-import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
-import { JobQueue, makeJobKind } from "#platform/jobs/queue";
-import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
+import { makeJobKind } from "#platform/jobs/queue";
+import type { JobContext } from "#platform/jobs/worker";
 import {
 	type ProviderImportPhase,
 	recordProviderImportBodyOutcome,
@@ -22,13 +21,13 @@ import {
 	recordProviderImportPhaseAttempt,
 } from "#platform/observability/runtime-metrics";
 import { TransientValues } from "#platform/transient-values";
+import { awaitJob } from "#platform/workflow/await-job";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import { makeActivity } from "#platform/workflow/scope";
 import { job } from "#schema/tables/jobs";
 
 import { EntityImportWorkflowOperations } from "./operations-workflow";
-import { admitPopulation } from "./population-admission";
-import { readEntityPopulation } from "./population-await";
+import { awaitPopulationRequest } from "./population-await";
 import { ProviderEntityImportWorkflowPayload } from "./schemas";
 
 const EntityImportStage = Schema.Literals([
@@ -79,8 +78,12 @@ export const storeEntityImportOutcome = Effect.fnUntraced(function* (
 
 type EntityImportState = EntityImportOutcome | { readonly _tag: "queued" | "running" };
 
-const isSettled = (state: EntityImportState): state is EntityImportOutcome =>
-	state._tag !== "queued" && state._tag !== "running";
+const storedEntityImportOutcome = Effect.fnUntraced(function* (executionId: string) {
+	const stored = yield* (yield* TransientValues).get(outcomeKey(executionId));
+	return stored === null
+		? ({ _tag: "cancelled" } satisfies EntityImportOutcome)
+		: yield* Schema.decodeEffect(OutcomeJson)(stored).pipe(Effect.orDie);
+});
 
 /**
  * An import's state. The job row goes only after its outcome is stored, so reading the row first never
@@ -104,10 +107,7 @@ export const readEntityImport = Effect.fn("readEntityImport")(function* (executi
 	if (row) {
 		return { _tag: row.status } satisfies EntityImportState;
 	}
-	const stored = yield* (yield* TransientValues).get(outcomeKey(executionId));
-	return stored === null
-		? ({ _tag: "cancelled" } satisfies EntityImportState)
-		: yield* Schema.decodeEffect(OutcomeJson)(stored).pipe(Effect.orDie);
+	return yield* storedEntityImportOutcome(executionId);
 });
 
 const attemptOutcome = (exit: Exit.Exit<unknown, unknown>) => {
@@ -145,13 +145,14 @@ const recordEntryEvent = Effect.fnUntraced(function* (
 	context: JobContext,
 ) {
 	const result = yield* (yield* ChangeSets)
-		.commitEventsKeyed(
-			eventCreateChanges(payload.entityScope.userId, [
-				{ entityId, properties: {}, eventSchemaSlug },
-			]),
+		.commit(
+			eventCreateChanges([{ entityId, properties: {}, eventSchemaSlug }]),
 			{ ...childLifecycleCommand(payload.command, "entry-event"), writeContext: null },
-			context.id,
-			{ events: { independent: true } },
+			{
+				independentEvents: true,
+				idempotency: { key: context.id, kind: "event-creates" },
+				writer: { kind: "kernel", userId: payload.entityScope.userId },
+			},
 		)
 		.pipe(Effect.mapError((error) => entryEventFailure(unknownToMessage(error))));
 	if (result.failure !== null) {
@@ -160,32 +161,18 @@ const recordEntryEvent = Effect.fnUntraced(function* (
 	return yield* Effect.void;
 });
 
-const awaitPopulation = Effect.fnUntraced(function* (payload: ProviderEntityImportWorkflowPayload) {
-	const session = yield* DatabaseSession;
-	const requestId = `${payload.executionId}-provider-population`;
-	yield* session
-		.transaction(
-			admitPopulation({
-				level: "base",
-				mode: "ensure",
-				executionId: requestId,
-				command: payload.command,
-				pluginId: payload.pluginId,
-				providerId: payload.providerId,
-				externalId: payload.externalId,
-				entityScope: payload.entityScope,
-				entitySchemaSlug: payload.entitySchemaSlug,
-			}),
-		)
-		.pipe(Effect.mapError((error) => toSandboxRunError(error, "infrastructure")));
-	for (let observation = 0; ; observation += 1) {
-		const entity = yield* readEntityPopulation(requestId);
-		if (entity !== null) {
-			return entity;
-		}
-		yield* Effect.sleep(Duration.millis(Math.min(100 * 2 ** observation, 2_000)));
-	}
-});
+const awaitPopulation = (payload: ProviderEntityImportWorkflowPayload) =>
+	awaitPopulationRequest({
+		level: "base",
+		mode: "ensure",
+		command: payload.command,
+		pluginId: payload.pluginId,
+		providerId: payload.providerId,
+		externalId: payload.externalId,
+		entityScope: payload.entityScope,
+		entitySchemaSlug: payload.entitySchemaSlug,
+		executionId: `${payload.executionId}-provider-population`,
+	});
 
 const runImportPhases = Effect.fnUntraced(function* (
 	payload: ProviderEntityImportWorkflowPayload,
@@ -258,74 +245,37 @@ export const runEntityImportJob = Effect.fn("EntityImportJob")(function* (
 	yield* (yield* WorkflowExecutionNotifications).publish(entityImportIdentity(context.id));
 });
 
-export const EntityImportJobLive = Layer.unwrap(
-	Effect.map(AppConfig, (config) =>
-		registerJobHandler(
-			{ ...EntityImportJob, concurrency: config.sandbox.importConcurrency },
-			runEntityImportJob,
-		),
-	),
-);
+export const EntityImportJobLive = registerSandboxJobHandler(EntityImportJob, runEntityImportJob);
 
 /** Queues behind any import a person asked for, because a bulk import is not waiting on a screen. */
 const WORKFLOW_IMPORT_PRIORITY = 1_000;
 
-const MAX_WAIT_MS = 15_000;
-
-/** A workflow's durable wait for an import: it queues the job once, then reads the import's state. */
+/** A workflow's durable wait for an import: it queues the job once and wakes when the job settles. */
 export const awaitEntityImport = Effect.fn("awaitEntityImport")(function* (
 	payload: ProviderEntityImportWorkflowPayload,
 ) {
 	const failure = (error: { readonly message: string }) =>
 		new EntityImportError({ stage: "population", message: error.message });
-	const session = yield* DatabaseSession;
-	const jobs = yield* JobQueue;
 	const admission = yield* AccountAdmission.make;
 	const executionId = payload.executionId;
-	yield* makeActivity({
+	yield* awaitJob(EntityImportJob, payload, {
+		id: executionId,
+		priority: WORKFLOW_IMPORT_PRIORITY,
+		userId: payload.entityScope.userId,
+		admit: admission.admitAccount(payload.entityScope.userId),
+	}).pipe(Effect.mapError(failure));
+	const outcome = yield* makeActivity({
 		error: EntityImportError,
-		name: `queue-entity-import-${executionId}`,
-		execute: session
-			.transaction(
-				Effect.gen(function* () {
-					yield* admission.admitAccount(payload.entityScope.userId);
-					yield* jobs.enqueue(EntityImportJob, payload, {
-						id: executionId,
-						priority: WORKFLOW_IMPORT_PRIORITY,
-						userId: payload.entityScope.userId,
-					});
-				}),
-			)
-			.pipe(Effect.asVoid, Effect.mapError(failure)),
+		success: EntityImportOutcome,
+		name: `entity-import-outcome-${executionId}`,
+		execute: storedEntityImportOutcome(executionId).pipe(Effect.mapError(failure)),
 	});
-	for (let observation = 0; ; observation += 1) {
-		const state = yield* makeActivity({
-			error: EntityImportError,
-			name: `entity-import-state-${executionId}:${observation}`,
-			success: Schema.Union([EntityImportOutcome, Schema.TaggedStruct("pending", {})]),
-			execute: readEntityImport(executionId).pipe(
-				Effect.mapBoth({
-					onFailure: failure,
-					onSuccess: (read) => (isSettled(read) ? read : ({ _tag: "pending" } as const)),
-				}),
-			),
-		});
-		if (state._tag === "completed") {
-			return state.entity;
-		}
-		if (state._tag === "failed") {
-			return yield* new EntityImportError({ stage: state.stage, message: state.message });
-		}
-		if (state._tag === "cancelled") {
-			return yield* new EntityImportError({
-				stage: "population",
-				message: "Entity import was cancelled",
-			});
-		}
-		yield* DurableClock.sleep({
-			inMemoryThreshold: 0,
-			duration: Math.min(1000 * 2 ** observation, MAX_WAIT_MS),
-			name: `entity-import-wait-${executionId}:${observation}`,
-		});
+	if (outcome._tag === "completed") {
+		return outcome.entity;
 	}
+	return yield* new EntityImportError(
+		outcome._tag === "failed"
+			? { stage: outcome.stage, message: outcome.message }
+			: { stage: "population", message: "Entity import was cancelled" },
+	);
 });

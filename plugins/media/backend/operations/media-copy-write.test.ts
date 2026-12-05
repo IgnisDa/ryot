@@ -1,14 +1,16 @@
 import { expect } from "bun:test";
 
 import { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { it } from "@voila.dev/effect-bun-test";
 
 import type { MediaCopyRow } from "../../shared/media-copy-recipes";
 import { execution } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./media-copy-write.sandbox";
+import definition from "./media-copy-write.sandbox";
+
+const { manifest } = definition;
 
 const pageInfo = { limit: 50, hasMore: false, nextCursor: null };
 const hostFor = (copies: readonly MediaCopyRow[]) =>

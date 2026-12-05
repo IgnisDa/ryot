@@ -1,9 +1,7 @@
-import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { executeRyotqlRecipe, existingEntity } from "@ryot-app/plugin-backend-sdk/core";
 import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
-import { executeRyotqlRecipe, type JsonValue } from "@ryot-app/plugin-backend-sdk/ryotql";
-import { EntityId } from "@ryot-app/plugin-kit/schema";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import { EntityId, type JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import {
@@ -15,16 +13,19 @@ import {
 	workoutEditorMembershipRecipe,
 } from "../../shared/workout-editor-recipes";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Update exercise preferences",
-	slug: "operation.exercise-override-update",
-});
-
 export default defineOperation({
-	manifest,
+	slug: "exercise-override-update",
+	name: "Update exercise preferences",
 	input: ExerciseOverrideUpdateInputSchema,
 	output: ExerciseOverrideUpdateOutputSchema,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Update exercise preferences",
+		hints: { readOnly: false, idempotent: true, destructive: true },
+		description:
+			"Change personal exercise preferences on its fitness library membership. Returns whether the exercise was saved or missing.",
+	},
 	run: ({ overrides, exerciseId }, host) =>
 		Effect.gen(function* () {
 			const exercises = yield* executeRyotqlRecipe(

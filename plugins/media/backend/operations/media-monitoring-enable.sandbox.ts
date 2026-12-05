@@ -1,7 +1,6 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import {
 	MediaMonitoringEnableInput,
@@ -14,16 +13,19 @@ import {
 	queryMediaMonitoringTargets,
 } from "./media-monitoring-shared";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Enable media monitoring",
-	slug: "operation.media-monitoring-enable",
-});
-
 export default defineOperation({
-	manifest,
 	output: MediaMonitoringOutput,
+	name: "Enable media monitoring",
+	slug: "media-monitoring-enable",
 	input: MediaMonitoringEnableInput,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Monitor titles",
+		hints: { readOnly: false, idempotent: true, destructive: false },
+		description:
+			"Add provider-backed titles to the media library and enable monitoring. Existing membership and monitoring are preserved.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const [targets, mediaLibrary] = yield* Effect.all([

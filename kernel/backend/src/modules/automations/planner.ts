@@ -1,4 +1,5 @@
 import { DbError } from "@ryot-app/contract/errors";
+import type { AutomationRetryPolicy } from "@ryot-app/contract/modules/automations/lifecycle";
 import {
 	AutomationRun,
 	AutomationTrigger,
@@ -11,28 +12,30 @@ import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
 import { and, asc, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
-import { DateTime, Effect, Layer } from "effect";
+import { DateTime, Duration, Effect, Layer } from "effect";
 
 import { lifecycleBatchTriggers } from "#modules/automations/lifecycle/batch";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
 import {
 	type LifecycleBatchChange,
 	type LifecycleBatchInput,
-	type LifecycleDispatchPlan,
 	LifecyclePlanner,
 	type LifecyclePlanningResult,
 	lifecycleRunId,
 	LifecycleWork,
-	toLifecycleDispatchPlan,
 } from "#modules/automations/lifecycle/planning";
+import { AccountAdmission } from "#modules/mutations/account-admission";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { writeState, type WriteTransaction } from "#platform/db/write-transaction";
+import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
 
 import type { BatchHookPin } from "./batch-hook-pin";
 import { AutomationPlannerResolver, matchesTarget } from "./planner-resolver";
-import { AutomationRunRepository } from "./run-repository";
+import { recordQueuedRuns, toAutomationRun } from "./queued-runs";
+import { ScriptRunJob } from "./run-job";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 const compareText = (a: null | string, b: null | string) => {
@@ -54,9 +57,9 @@ const compareIdentity = (a: AutomationRun, b: AutomationRun) =>
 const orderedRuns = (values: ReadonlyArray<AutomationRun>) => [...values].sort(compareIdentity);
 
 type OpenBatch = {
+	sealed: boolean;
 	maxItems: number;
 	readonly candidates: ReadonlyArray<BatchHookPin>;
-	dispatch: null | ReadonlyArray<LifecycleDispatchPlan>;
 	readonly changes: Array<LifecycleBatchChange & { readonly index: number }>;
 };
 
@@ -79,7 +82,9 @@ export const LifecyclePlannerLive = Layer.effect(
 		const session = yield* DatabaseSession;
 		const resolver = yield* AutomationPlannerResolver;
 		const triggers = yield* AutomationTriggerRepository;
-		const runs = yield* AutomationRunRepository;
+		const scriptRuns = yield* ScriptRunRepository;
+		const jobs = yield* JobQueue;
+		const admission = yield* AccountAdmission.make;
 		const work = yield* LifecycleWork;
 		const { automations: limits } = yield* AppConfig;
 		const replayExisting = Effect.fn("LifecyclePlanner.replayExisting")(function* (
@@ -91,7 +96,10 @@ export const LifecyclePlannerLive = Layer.effect(
 				trigger.payload?.resource === "signal"
 					? yield* triggers.insert({ ...trigger, blockedReason: stored.blockedReason })
 					: stored;
-			const existing = yield* runs.listByTrigger(trigger.id);
+			const existing = yield* Effect.forEach(
+				yield* scriptRuns.listByTrigger(trigger.id),
+				toAutomationRun,
+			);
 			if (existing.some((run) => run.id !== lifecycleRunId(run))) {
 				return yield* new DbError({ message: `Automation run identity conflict: ${trigger.id}` });
 			}
@@ -185,6 +193,7 @@ export const LifecyclePlannerLive = Layer.effect(
 						resolver.resolve(trigger, userId, input.transaction),
 					)).flat();
 			const queuedAt = DateTime.formatIso(yield* DateTime.now);
+			const policies = new Map<string, AutomationRetryPolicy>();
 			const planned = yield* Effect.forEach(
 				matches,
 				({ hook, plugin, script, executionUserId }) => {
@@ -194,25 +203,27 @@ export const LifecyclePlannerLive = Layer.effect(
 						hookSlug: AutomationHookSlug.make(hook.slug),
 						pluginId: plugin === null ? null : PluginId.make(plugin.id),
 					};
+					policies.set(
+						lifecycleRunId(identity),
+						hook.stage === "after"
+							? (hook.retry ?? DEFAULT_AUTOMATION_RETRY_POLICY)
+							: DEFAULT_AUTOMATION_RETRY_POLICY,
+					);
 					return decodeStoredSchema(
 						{
 							...identity,
 							queuedAt,
-							attemptCount: 0,
 							startedAt: null,
 							status: "queued",
 							finishedAt: null,
 							skipReason: null,
 							hookName: hook.name,
-							nextAttemptAt: null,
 							scriptSlug: script.slug,
 							sandboxScriptId: script.id,
 							id: lifecycleRunId(identity),
 							scriptContentHash: script.contentHash,
 							pluginRevisionId: plugin?.pluginRevisionId ?? null,
 							pluginConfigRevisionId: plugin?.pluginConfigRevisionId ?? null,
-							retryPolicy:
-								hook.stage === "after" ? (hook.retry ?? DEFAULT_AUTOMATION_RETRY_POLICY) : null,
 							artifactsExpireAt: new Date(
 								Date.parse(trigger.createdAt) + limits.retryWindowDays * 86_400_000,
 							).toISOString(),
@@ -238,10 +249,10 @@ export const LifecyclePlannerLive = Layer.effect(
 			const [accepted] = yield* session.run((db) =>
 				db
 					.select({ count: count() })
-					.from(tables.automationRun)
+					.from(tables.scriptRun)
 					.innerJoin(
 						tables.automationTrigger,
-						eq(tables.automationTrigger.id, tables.automationRun.triggerId),
+						eq(tables.automationTrigger.id, tables.scriptRun.triggerId),
 					)
 					.where(
 						and(
@@ -269,11 +280,35 @@ export const LifecyclePlannerLive = Layer.effect(
 			if (blocked) {
 				return { runs: [], wasCreated: true, trigger: persistedTrigger };
 			}
-			return {
-				wasCreated: true,
-				trigger: persistedTrigger,
-				runs: yield* runs.insertQueued({ runs: ordered, triggerPayload: payload }),
-			};
+			const recorded = yield* recordQueuedRuns(ordered, payload).pipe(
+				Effect.provideService(DatabaseSession, session),
+				Effect.provideService(ScriptRunRepository, scriptRuns),
+			);
+			for (const userId of new Set(
+				recorded.flatMap(({ executionUserId }) => executionUserId ?? []),
+			)) {
+				yield* admission.admitAccount(userId, input.transaction);
+			}
+			for (const run of recorded) {
+				const policy = policies.get(run.id) ?? DEFAULT_AUTOMATION_RETRY_POLICY;
+				yield* jobs
+					.enqueue(
+						ScriptRunJob,
+						{ runId: run.id, externalIdempotency: policy.externalIdempotency },
+						{
+							id: run.id,
+							key: run.id,
+							priority: 1,
+							maxAttempts: policy.maxAttempts,
+							maxBackoff: Duration.millis(policy.maxDelayMs),
+							backoff: Duration.millis(policy.initialDelayMs),
+							retryUntil: DateTime.toDate(DateTime.makeUnsafe(run.artifactsExpireAt)),
+							...(run.executionUserId === null ? {} : { userId: run.executionUserId }),
+						},
+					)
+					.pipe(Effect.catchTag("SchemaError", Effect.die));
+			}
+			return { runs: recorded, wasCreated: true, trigger: persistedTrigger };
 		});
 		const prepareBatch = Effect.fn("LifecyclePlanner.prepareBatch")(function* (
 			transaction: WriteTransaction,
@@ -295,7 +330,7 @@ export const LifecyclePlannerLive = Layer.effect(
 					source: input.command.causation.source,
 				}),
 			)).flat();
-			batches.set(id, { candidates, changes: [], dispatch: null, maxItems: limits.batchMaxItems });
+			batches.set(id, { candidates, changes: [], sealed: false, maxItems: limits.batchMaxItems });
 			return { id, hasCandidates: candidates.length > 0 };
 		});
 		const recordBatchChange = Effect.fn("LifecyclePlanner.recordBatchChange")(function* (
@@ -321,8 +356,8 @@ export const LifecyclePlannerLive = Layer.effect(
 			if (!contents) {
 				return yield* new DbError({ message: `Missing batch decision ${id}` });
 			}
-			if (contents.dispatch) {
-				return contents.dispatch;
+			if (contents.sealed) {
+				return undefined;
 			}
 			const { candidates } = contents;
 			const changes = sortBy(contents.changes, (change) => change.index).flatMap(
@@ -355,39 +390,29 @@ export const LifecyclePlannerLive = Layer.effect(
 				);
 				return matchesCommittedItem ? Math.min(globalMaxItems, hook.batchMaxItems) : globalMaxItems;
 			}, contents.maxItems);
-			const planned = yield* Effect.forEach(
+			yield* Effect.forEach(
 				yield* lifecycleBatchTriggers(input, maxItems, changes),
 				(trigger) => plan({ trigger, transaction, pinnedBatchCandidates: candidates }),
+				{ discard: true },
 			);
-			const dispatch = planned.flatMap((item) =>
-				item.trigger === null ? [] : [toLifecycleDispatchPlan(item)],
-			);
-			contents.dispatch = dispatch;
-			return dispatch;
+			contents.sealed = true;
+			return undefined;
 		});
 		const planChanges = (
 			changes: ReadonlyArray<AutomationTrigger>,
 			transaction: WriteTransaction,
-		): Effect.Effect<ReadonlyArray<ReadonlyArray<LifecycleDispatchPlan>>, DbError> =>
+		): Effect.Effect<void, DbError> =>
 			Effect.gen(function* () {
-				const [first] = changes;
-				if (first === undefined) {
-					return [];
+				if (changes.length === 0) {
+					return;
 				}
-				const plans = yield* Effect.forEach(changes, (trigger) =>
-					Effect.map(plan({ trigger, transaction }), (planned) =>
-						planned.trigger === null ? [] : [toLifecycleDispatchPlan(planned)],
-					),
-				);
-				const derived = (yield* planChanges(
-					yield* work.derive(changes, transaction),
-					transaction,
-				)).flat();
-				const [leading = [], ...rest] = plans;
-				return [[...leading, ...derived], ...rest];
+				yield* Effect.forEach(changes, (trigger) => plan({ trigger, transaction }), {
+					discard: true,
+				});
+				yield* planChanges(yield* work.derive(changes, transaction), transaction);
 			});
 		const planChange = (input: { trigger: AutomationTrigger }, transaction: WriteTransaction) =>
-			Effect.map(planChanges([input.trigger], transaction), (plans) => plans.flat());
+			planChanges([input.trigger], transaction);
 		return {
 			plan,
 			planBatch,

@@ -2,8 +2,8 @@ import { describe, expect } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { LogEntry, ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
@@ -17,7 +17,9 @@ import {
 	integrationRecord,
 	toRecord,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./jellyfin-push.sandbox";
+import definition from "./jellyfin-push.sandbox";
+
+const { manifest } = definition;
 
 type HttpCall = { url: string; method: string; options: Record<string, unknown> };
 type JellyfinHost = Pick<

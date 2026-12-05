@@ -12,6 +12,7 @@ import { Effect, Schema } from "effect";
 
 import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";
 import { managedAssetLocators } from "#modules/assets/storage/locators";
+import { isJsonObject } from "#modules/data-records/references";
 import {
 	type CapturedClientPageComposition,
 	clientPageArtifactHashes,
@@ -22,7 +23,7 @@ import type { PublishedPage } from "#modules/pages/preparation/published-page";
 
 import type { ValidatedArchiveBinary } from "./archive/archive";
 import { archiveError } from "./archive/error";
-import { type ArchivePublication, isArchiveJsonObject } from "./archive/schemas";
+import type { ArchivePublication } from "./archive/schemas";
 import { describeClientArtifact, readClientArtifact, validatePageArtifact } from "./pages";
 import { savedArgumentSources } from "./saved-arguments";
 
@@ -71,7 +72,7 @@ export const rewritePublicationAssets = Effect.fn(function* (
 		if (Array.isArray(child)) {
 			return child.map(rewrite);
 		}
-		if (!isArchiveJsonObject(child)) {
+		if (!isJsonObject(child)) {
 			return child;
 		}
 		if (typeof child["type"] === "string" && typeof child["key"] === "string") {

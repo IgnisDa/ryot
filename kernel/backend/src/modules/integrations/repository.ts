@@ -14,8 +14,10 @@ import {
 } from "@ryot-app/contract/schema/brands";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
+import { chunksOf } from "effect/Array";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
+import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
@@ -225,6 +227,29 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				);
 			});
 
+			const insertMany = Effect.fn("IntegrationsRepository.insertMany")(function* (
+				rows: ReadonlyArray<
+					Omit<typeof schema.integration.$inferInsert, "clientProviderSpecifics"> & {
+						readonly provider: IntegrationProvider;
+						readonly pluginInstallationId: null | string;
+						readonly providerSpecifics: IntegrationProviderSettings;
+					}
+				>,
+			) {
+				const values = yield* Effect.forEach(rows, (row) =>
+					Effect.gen(function* () {
+						yield* lockInstallationPlugin(row.pluginInstallationId);
+						return { ...row, clientProviderSpecifics: yield* clientProviderSpecifics(row) };
+					}),
+				);
+				const inserted = yield* Effect.forEach(chunksOf(values, INSERT_BATCH_ROWS), (chunk) =>
+					database.run((db) =>
+						insertRows(db, schema.integration, chunk).returning({ id: schema.integration.id }),
+					),
+				);
+				return inserted.flat();
+			});
+
 			const createForUser = Effect.fn("IntegrationsRepository.createForUser")(function* (input: {
 				userId: UserId;
 				lot: IntegrationLot;
@@ -257,26 +282,21 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 						return yield* new DbError({ message: "Integration installation has retired" });
 					}
 				}
-				const clientSpecifics = yield* clientProviderSpecifics(input);
-				const [row] = yield* database.run((db) =>
-					db
-						.insert(schema.integration)
-						.values({
-							lot: input.lot,
-							userId: input.userId,
-							name: input.name ?? null,
-							provider: input.provider,
-							isDisabled: input.isDisabled,
-							extraSettings: input.extraSettings,
-							minimumProgress: input.minimumProgress,
-							maximumProgress: input.maximumProgress,
-							clientProviderSpecifics: clientSpecifics,
-							providerSpecifics: input.providerSpecifics,
-							webhookToken: webhookTokenForLot(input.lot),
-							pluginInstallationId: input.pluginInstallationId,
-						})
-						.returning({ id: schema.integration.id }),
-				);
+				const [row] = yield* insertMany([
+					{
+						lot: input.lot,
+						userId: input.userId,
+						name: input.name ?? null,
+						provider: input.provider,
+						isDisabled: input.isDisabled,
+						extraSettings: input.extraSettings,
+						minimumProgress: input.minimumProgress,
+						maximumProgress: input.maximumProgress,
+						providerSpecifics: input.providerSpecifics,
+						webhookToken: webhookTokenForLot(input.lot),
+						pluginInstallationId: input.pluginInstallationId,
+					},
+				]);
 				if (!row) {
 					return yield* Effect.die("Integration row missing after insert");
 				}
@@ -638,6 +658,7 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 
 			return {
 				getForUser,
+				insertMany,
 				listForBackup,
 				createForUser,
 				hasAnyForUser,

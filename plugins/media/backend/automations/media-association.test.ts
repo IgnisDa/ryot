@@ -2,11 +2,10 @@ import { expect, it } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { CHANGE_SET_LIMITS } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
-import { mediaPlugin } from "../../manifest/plugin";
 import {
 	automationContext,
 	entityRecord,
@@ -14,7 +13,10 @@ import {
 	returnedChanges,
 	ryotqlRows,
 } from "../../tests/backend/automations/automation-test-utils";
-import definition, { manifest } from "./media-association.sandbox";
+import { declaredManifest } from "../../tests/declared-manifest";
+import definition from "./media-association.sandbox";
+
+const { manifest } = definition;
 
 type InputOverrides = {
 	rootEntityId?: string;
@@ -325,7 +327,7 @@ it("gathers a subject's credits on several titles into one signal", () =>
 	));
 
 it("caps association batches so one signal per credit fits a change set", () => {
-	expect(mediaPlugin.hooks.find(({ slug }) => slug === "media.association")).toMatchObject({
+	expect(declaredManifest.hooks.find(({ slug }) => slug === "media.association")).toMatchObject({
 		batchMaxItems: CHANGE_SET_LIMITS.signals,
 	});
 });

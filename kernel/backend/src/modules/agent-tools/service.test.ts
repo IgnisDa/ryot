@@ -6,8 +6,13 @@ import { PageAuthoringError } from "@ryot-app/contract/modules/pages/schemas";
 import type { PluginManifest, PluginOperation } from "@ryot-app/contract/modules/plugins/manifest";
 import { RyotQLResponse } from "@ryot-app/contract/modules/ryotql/language";
 import { WriteAccess } from "@ryot-app/contract/oauth";
-import { EventId, PluginPackageId, UserId } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import {
+	EventId,
+	PluginPackageId,
+	SandboxScriptId,
+	UserId,
+} from "@ryot-app/contract/schema/brands";
+import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { UTC } from "@ryot-app/contract/schema/time-zone";
 import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
 import {
@@ -31,12 +36,15 @@ import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { arrayContaining, objectContaining, stringContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Layer, Ref, Result, Schema } from "effect";
+import { sql } from "drizzle-orm";
+import { Context, Effect, Exit, Layer, Ref, Result, Schema } from "effect";
 import { Headers as PlatformHeaders } from "effect/http";
+import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { AuthService, resolveTrustedAccount } from "#modules/accounts/auth/service";
+import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { PageAuthoringService } from "#modules/pages/authoring/service";
 import { PluginMessageRegistryLive } from "#modules/plugins/catalog/messages";
 import { OperationsService } from "#modules/plugins/operations/service";
@@ -47,15 +55,27 @@ import {
 import type { NormalizedPlugin } from "#modules/plugins/packages/types";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsService } from "#modules/saved-views/service";
-import { AgentRunSuspended, AgentScriptService } from "#modules/scripts/agent/service";
+import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
+import { AgentCapabilityCalls } from "#modules/scripts/host/agent-capabilities";
+import { SandboxCompiler } from "#modules/scripts/registry/compiler";
 import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
+import { DeferredCompletions } from "#platform/jobs/completion";
+import { TransientValues } from "#platform/transient-values";
+import { CompletionExpired } from "#platform/workflow/await-job";
+import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import * as tables from "#schema/tables/combined";
-import { makeAppConfigLayer } from "#testing/effect";
+import { makeAppConfigLayer, makeWorkflowActivityEngine } from "#testing/effect";
 
 import { CapabilityCatalog } from "./catalog";
 import { AgentDocs } from "./docs";
-import { changeDeclined, type WriteGate, type WriteRequest } from "./execute";
+import type { WriteGate } from "./execute";
+import {
+	AgentCapabilityCallsLive,
+	AgentWriteApprovals,
+	type AgentWrites,
+	declinedWrite,
+} from "./execution";
 import { KernelCapabilities } from "./kernel-capabilities";
 import { AgentToolsService } from "./service";
 
@@ -211,54 +231,66 @@ const servicesLayer = Layer.unwrap(
 				{ topic: "execute", content: "# execute" },
 				{ topic: "pages", content: "# Page authoring" },
 			]),
-			Layer.succeed(AgentScriptService, {
-				run: (input) =>
-					Effect.gen(function* () {
-						const code = input.source.slice(
-							input.source.indexOf("{") + 1,
-							input.source.indexOf("\n};"),
-						);
-						const requests = yield* Schema.decodeEffect(
-							Schema.fromJsonString(
-								Schema.Array(Schema.Struct({ input: JsonValue, id: Schema.String })),
-							),
-						)(code).pipe(Effect.orDie);
-						const outcomes: JsonValue[] = [];
-						for (const [index, call] of requests.entries()) {
-							const outcome = yield* input
-								.invokeCapability(
-									{ id: call.id, input: call.input },
-									{ index, key: `execution:${index}` },
-								)
-								.pipe(
-									Effect.map((value) => ({ value })),
-									Effect.catch((error) =>
-										error instanceof AgentRunSuspended
-											? Effect.succeed(null)
-											: Effect.succeed({ error: error.message }),
-									),
-								);
-							if (outcome === null) {
-								return { state: "suspended" as const };
-							}
-							outcomes.push(outcome);
-						}
-						return {
-							state: "completed" as const,
-							result: { value: outcomes, truncated: false as const },
-						};
-					}),
-			}),
 		);
 	}),
 ).pipe(Layer.provideMerge(Layer.effect(Recorded, Ref.make<readonly unknown[]>([]))));
 
+const executionInstance = WorkflowInstance.initial(ScriptExecutionWorkflow, "execution");
+/** How the next awaited write decision of an execution settles: approved, or refused with this error. */
+let refusal: null | string | CompletionExpired = null;
+/** The decision that stands for an assistant write once its confirmation expires. */
+let expiredDecision: "approve" | "decline" = "decline";
+
+const executionLayer = Layer.mergeAll(
+	AgentCapabilityCallsLive,
+	Layer.succeed(WorkflowInstance, executionInstance),
+	Layer.succeed(
+		WorkflowEngine,
+		makeWorkflowActivityEngine(executionInstance, {
+			deferredResult: () => Effect.succeedSome(refusal === null ? Exit.void : Exit.fail(refusal)),
+		}),
+	),
+).pipe(
+	Layer.provideMerge(
+		Layer.mergeAll(
+			Layer.mock(SandboxCompiler)({}),
+			Layer.mock(TransientValues)({}),
+			WorkflowExecutionNotifications.layer,
+			Layer.effect(
+				AgentWriteApprovals,
+				Effect.map(Recorded, (recorded) =>
+					AgentWriteApprovals.of({
+						request: () => Effect.die("unused"),
+						settle: (_owner, index, outcome) =>
+							Ref.update(recorded, (all) => [...all, { index, settled: outcome }]),
+						expire: (_owner, index) =>
+							Ref.update(recorded, (all) => [...all, { index, expired: true }]).pipe(
+								Effect.as(expiredDecision),
+							),
+					}),
+				),
+			),
+			Layer.succeed(
+				DeferredCompletions,
+				DeferredCompletions.of({ complete: () => Effect.die("unused") }),
+			),
+		),
+	),
+);
+
 const registryLayer = AgentToolsService.layer.pipe(
+	Layer.provideMerge(executionLayer),
 	Layer.provideMerge(CapabilityCatalog.layer),
 	Layer.provideMerge(KernelCapabilities.layer),
 	Layer.provideMerge(RyotQLService.layer),
 	Layer.provideMerge(
-		Layer.mergeAll(authLayer, servicesLayer, entitlementsLayer(["pro"]), PluginMessageRegistryLive),
+		Layer.mergeAll(
+			authLayer,
+			servicesLayer,
+			entitlementsLayer(["pro"]),
+			PluginMessageRegistryLive,
+			IdempotencyKeys.layer,
+		),
 	),
 	Layer.provideMerge(revisionDatabaseLayer),
 	Layer.provide(makeAppConfigLayer()),
@@ -350,19 +382,7 @@ const registryPackage = (name: string): NormalizedPlugin => {
 	};
 };
 
-const recordingGate = (
-	decide: (request: WriteRequest) => Effect.Effect<boolean, AgentRunSuspended>,
-) =>
-	Effect.map(Recorded, (calls): WriteGate => ({
-		settle: (request, outcome) =>
-			Ref.update(calls, (all) => [...all, { outcome, settled: request.capability.id }]),
-		authorize: (request) =>
-			decide(request).pipe(
-				Effect.map((approved) =>
-					approved ? { approved: true } : { approved: false, reason: changeDeclined },
-				),
-			),
-	}));
+const approvingGate: WriteGate = { authorize: () => Effect.succeed(true) };
 const call = (
 	name: string,
 	args: JsonValue,
@@ -372,27 +392,49 @@ const call = (
 	writeAccess: WriteAccess = "confirm",
 ) =>
 	Effect.flatMap(AgentToolsService, (registry) =>
-		registry
-			.call({ name, confirm, arguments: args, headers: headers(userId, demo, writeAccess) })
-			.pipe(
-				Effect.map((outcome) => {
-					assert(outcome.state === "completed");
-					return outcome;
-				}),
-			),
+		registry.call({ name, confirm, arguments: args, headers: headers(userId, demo, writeAccess) }),
 	);
-const Outcomes = Schema.decodeUnknownEffect(
-	Schema.Array(
-		Schema.Union([
-			Schema.Struct({ value: Schema.Unknown }),
-			Schema.Struct({ error: Schema.String }),
-		]),
-	),
-);
 const value = (result: AgentToolResult) => {
 	assert(!result.truncated);
 	return result.value;
 };
+/** Capability calls run under the trusted account, which exists once the user is bootstrapped. */
+const bootstrapped = Effect.flatMap(DatabaseSession, (session) =>
+	session.run((db) => db.update(tables.user).set({ bootstrapCompletedAt: sql`now()` })),
+);
+/** Runs each capability call as model-written code would, in order, and collects the outcomes. */
+const execute = (
+	calls: ReadonlyArray<{ readonly id: string; readonly input: JsonValue }>,
+	writes: AgentWrites,
+	accessClass: "demo" | "standard" = "standard",
+) =>
+	Effect.forEach(calls, (request, index) =>
+		Effect.flatMap(AgentCapabilityCalls, (capabilities) =>
+			capabilities.dispatch({
+				index,
+				request,
+				executionId: "execution",
+				caller: { writes, accessClass },
+				principal: {
+					providerId: null,
+					contentHash: "hash",
+					pluginRevision: null,
+					scriptSlug: "agent.execute",
+					scriptId: SandboxScriptId.make("execution"),
+					subject: { accessClass, userId: owner, type: "agent" },
+					metadata: {
+						runtimeImports: [],
+						kind: "assistant-program",
+						capabilities: ["invokeCapability"],
+					},
+				},
+			}),
+		).pipe(
+			Effect.map((result) =>
+				result.state === "success" ? { value: result.value } : { error: result.error.message },
+			),
+		),
+	);
 
 layer(registryLayer)("agent tools", (test) => {
 	test.effect(
@@ -400,7 +442,7 @@ layer(registryLayer)("agent tools", (test) => {
 		() =>
 			Effect.gen(function* () {
 				const registry = yield* AgentToolsService;
-				const gate = yield* recordingGate(() => Effect.succeed(true));
+				const gate = approvingGate;
 				expect((yield* registry.list(headers())).map(({ name }) => name)).toEqual([
 					"search",
 					"execute",
@@ -454,7 +496,7 @@ layer(registryLayer)("agent tools", (test) => {
 		"searches kernel and plugin capabilities under lossless IDs with per-user and demo visibility",
 		() =>
 			Effect.gen(function* () {
-				const gate = yield* recordingGate(() => Effect.succeed(true));
+				const gate = approvingGate;
 				yield* installRevisionPackage(registryPackage("search-owner"), owner);
 				expect(value((yield* call("search", {}, gate)).result)).toMatchObject({
 					namespaces: [
@@ -529,25 +571,19 @@ layer(registryLayer)("agent tools", (test) => {
 						(yield* call("search", { namespace: "testing/search-owner" }, gate, recipient)).result,
 					),
 				).toEqual({ total: 0, capabilities: [] });
-				const described = yield* Outcomes(
-					value(
-						(yield* call(
-							"execute",
-							{
-								code: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))([
-									{
-										id: "kernel:data.describe",
-										input: { query: "fixture link", namespace: "testing/search-owner" },
-									},
-									{
-										id: "kernel:data.describe",
-										input: { limit: 50, detail: "names", namespace: "kernel" },
-									},
-								]),
-							},
-							gate,
-						)).result,
-					),
+				yield* bootstrapped;
+				const described = yield* execute(
+					[
+						{
+							id: "kernel:data.describe",
+							input: { query: "fixture link", namespace: "testing/search-owner" },
+						},
+						{
+							id: "kernel:data.describe",
+							input: { limit: 50, detail: "names", namespace: "kernel" },
+						},
+					],
+					{ _tag: "approve" },
 				);
 				expect(described[0]).toEqual({
 					value: {
@@ -597,7 +633,7 @@ layer(registryLayer)("agent tools", (test) => {
 							})),
 						),
 				);
-				const calls = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))([
+				const calls = [
 					{ input: { value: "read" }, id: "testing/execute-owner:operations/read" },
 					{ input: {}, id: "testing/execute-owner:queries/search" },
 					{ input: { value: "write" }, id: "testing/execute-owner:operations/write" },
@@ -607,18 +643,11 @@ layer(registryLayer)("agent tools", (test) => {
 						id: "testing/execute-owner:queries/search",
 					},
 					{ input: { arguments: { prefix: 1 } }, id: "testing/execute-owner:queries/search" },
-				]);
-				let approve = true;
-				const recordedCalls = yield* Recorded;
-				const gate = yield* recordingGate((request) =>
-					Ref.update(recordedCalls, (all) => [
-						...all,
-						{ index: request.index, authorize: request.capability.id },
-					]).pipe(Effect.map(() => approve)),
-				);
-				const approved = yield* Outcomes(
-					value((yield* call("execute", { code: calls }, gate)).result),
-				);
+				];
+				yield* bootstrapped;
+				const writes = { turnId: "turn", callId: "call", _tag: "assistant" as const };
+				refusal = null;
+				const approved = yield* execute(calls, writes);
 				expect(approved[0]).toEqual({
 					value: { committed, result: { accepted: { value: "read" } } },
 				});
@@ -648,14 +677,7 @@ layer(registryLayer)("agent tools", (test) => {
 				const recorded = yield* Ref.get(yield* Recorded);
 				expect(recorded).toContainEqual({
 					index: 2,
-					authorize: "testing/execute-owner:operations/write",
-				});
-				expect(recorded).toContainEqual({
-					settled: "testing/execute-owner:operations/write",
-					outcome: {
-						state: "success",
-						value: { committed, result: { accepted: { value: "write" } } },
-					},
+					settled: { committed, result: { accepted: { value: "write" } } },
 				});
 				expect(recorded).toContainEqual(
 					objectContaining({
@@ -665,64 +687,66 @@ layer(registryLayer)("agent tools", (test) => {
 						sourcePin: objectContaining({ revisionId: installed.revisionId }),
 					}),
 				);
-				expect(
-					recorded.filter(
-						(entry) => typeof entry === "object" && entry !== null && "authorize" in entry,
-					),
-				).toHaveLength(1);
-				approve = false;
-				const declined = yield* Outcomes(
-					value((yield* call("execute", { code: calls }, gate)).result),
-				);
+				refusal = declinedWrite;
+				const declined = yield* execute(calls, writes);
 				expect(declined[2]).toEqual({ error: "The user declined this change." });
-				const suspended = yield* (yield* AgentToolsService).call({
-					name: "execute",
-					headers: headers(),
-					arguments: { code: calls },
-					confirm: yield* recordingGate(() => Effect.fail(new AgentRunSuspended())),
+				expect(yield* Ref.get(yield* Recorded)).toContainEqual({
+					index: 2,
+					settled: { declined: true },
 				});
-				expect(suspended).toEqual({ state: "suspended" });
+				expect(yield* Ref.get(yield* Recorded)).not.toContainEqual({ index: 2, expired: true });
+
+				yield* Ref.set(yield* Recorded, []);
+				refusal = new CompletionExpired();
+				const expired = yield* execute(calls, writes);
+				expect(expired[2]).toEqual({ error: "The user declined this change." });
+				const recordedExpiry = yield* Ref.get(yield* Recorded);
+				expect(recordedExpiry).toContainEqual({ index: 2, expired: true });
+				expect(recordedExpiry).toContainEqual({ index: 2, settled: { declined: true } });
+
+				expiredDecision = "approve";
+				const decidedBeforeExpiry = yield* execute(calls, writes);
+				expect(decidedBeforeExpiry[2]).toEqual({
+					value: { committed, result: { accepted: { value: "write" } } },
+				});
+				expiredDecision = "decline";
 			}),
 		testTimeout,
 	);
 
 	test.effect(
-		"applies the credential's write access to tools and execute writes",
+		"applies the caller's write policy and refusals to execute writes",
 		() =>
 			Effect.gen(function* () {
 				yield* installRevisionPackage(registryPackage("access-owner"), owner);
-				const code = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))([
-					{ input: { value: "write" }, id: "testing/access-owner:operations/write" },
-				]);
+				yield* bootstrapped;
+				const calls = [{ input: { value: "write" }, id: "testing/access-owner:operations/write" }];
 				const registry = yield* AgentToolsService;
 				expect(
 					(yield* registry.list(headers(owner, false, "none"))).map(({ name }) => name),
 				).toEqual(["search", "execute", "read_docs", "page_read"]);
-				const asked = yield* Ref.make(0);
-				const confirm = yield* recordingGate(() =>
-					Ref.update(asked, (count) => count + 1).pipe(Effect.as(true)),
-				);
-				const outcome = (writeAccess: WriteAccess, gate: null | WriteGate) =>
-					call("execute", { code }, gate, owner, false, writeAccess).pipe(
-						Effect.flatMap(({ result }) => Outcomes(value(result))),
-					);
-				expect(yield* outcome("none", confirm)).toEqual([
+				expect(yield* execute(calls, { _tag: "decline", reason: "read-only" })).toEqual([
 					{ error: "This connection is read-only." },
 				]);
-				expect(yield* outcome("confirm", null)).toEqual([
+				expect(yield* execute(calls, { _tag: "decline", reason: "unavailable" })).toEqual([
 					{
 						error:
 							"This client cannot ask the user to approve changes. Reconnect it with “Allow changes without asking” to let it write.",
 					},
 				]);
-				expect(yield* outcome("unattended", confirm)).toEqual([
+				expect(yield* execute(calls, { _tag: "approve" })).toEqual([
 					{ value: { committed, result: { accepted: { value: "write" } } } },
 				]);
-				expect(yield* Ref.get(asked)).toBe(0);
-				expect(yield* outcome("confirm", confirm)).toEqual([
+				refusal = null;
+				expect(yield* execute(calls, { _tag: "caller" })).toEqual([
 					{ value: { committed, result: { accepted: { value: "write" } } } },
 				]);
-				expect(yield* Ref.get(asked)).toBe(1);
+				yield* Ref.set(yield* Recorded, []);
+				refusal = "Authentication required.";
+				expect(yield* execute(calls, { _tag: "caller" })).toEqual([
+					{ error: "Authentication required." },
+				]);
+				expect(yield* Ref.get(yield* Recorded)).toEqual([]);
 			}),
 		testTimeout,
 	);
@@ -732,7 +756,7 @@ layer(registryLayer)("agent tools", (test) => {
 		() =>
 			Effect.gen(function* () {
 				yield* Ref.set(yield* Recorded, []);
-				const gate = yield* recordingGate(() => Effect.succeed(true));
+				const gate = approvingGate;
 				const definition = {
 					files: [],
 					pluginDependencies: {},
@@ -747,7 +771,6 @@ layer(registryLayer)("agent tools", (test) => {
 					arguments: { definition, name: "Page", slug: "page" },
 				});
 				expect(created).toEqual({
-					state: "completed",
 					preview: {
 						pageId: "page",
 						draftRevision: 1,
@@ -802,7 +825,7 @@ layer(registryLayer)("agent tools", (test) => {
 						edits: [{ oldText: "old", newText: "new", path: "client/page.tsx" }],
 					},
 				});
-				expect(edited.state === "completed" && edited.preview?.draftRevision).toBe(3);
+				expect(edited.preview?.draftRevision).toBe(3);
 				expect(yield* Ref.get(yield* Recorded)).toEqual([
 					{
 						key: "edit:draft",

@@ -9,10 +9,6 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Ref } from "effect";
 
-import { BackupRestorePersistence } from "#modules/backups/restore/persistence";
-import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
-import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
 import * as tables from "#schema/tables/combined";
@@ -21,10 +17,25 @@ import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { BACKUP_EVENT_PAGE_SIZE, EventsRepository } from "./repository";
 
-const restoreEventInput = (id: string) => ({
+const restoreEventInput = (
+	id: string,
+): {
+	readonly id: string;
+	readonly userId: string;
+	readonly createdAt: Date;
+	readonly updatedAt: Date;
+	readonly entityId: string;
+	readonly occurredAt: Date;
+	readonly sessionEntityId: null;
+	readonly eventSchemaSlug: string;
+	readonly eventSchemaPluginId: null;
+	readonly properties: Record<string, unknown>;
+	readonly references: ReadonlyArray<{ property: string; referencedEventId: string }>;
+} => ({
 	references: [],
 	id: EventId.make(id),
 	sessionEntityId: null,
+	eventSchemaPluginId: null,
 	properties: { rating: 80 },
 	userId: UserId.make("user-id"),
 	entityId: EntityId.make("entity-id"),
@@ -91,25 +102,26 @@ const backupRows = Array.from({ length: BACKUP_EVENT_PAGE_SIZE }, (_, index) => 
 	id: `event-${index.toString().padStart(4, "0")}`,
 }));
 
-const restorePersistenceLayer = BackupRestorePersistence.layer.pipe(
-	Layer.provideMerge(
-		PluginInstallationRepository.layer.pipe(
-			Layer.provideMerge(
-				PluginConfigRevisions.layer.pipe(Layer.provide(PluginConfigEncryptionKey.layer)),
+const insertEvents = (batch: ReadonlyArray<ReturnType<typeof restoreEventInput>>) =>
+	Effect.gen(function* () {
+		const events = yield* EventsRepository;
+		yield* events.insertMany(batch);
+		yield* events.insertReferences(
+			batch.flatMap((event) =>
+				event.references.map((reference) => ({ ...reference, referencingEventId: event.id })),
 			),
-		),
-	),
-	Layer.provideMerge(isolatedDatabaseLayer("event_restore_persistence")),
-);
+		);
+	});
 
-layer(restorePersistenceLayer)((test) => {
+layer(
+	EventsRepository.layer.pipe(Layer.provideMerge(isolatedDatabaseLayer("event_restore_inserts"))),
+)((test) => {
 	test.effect(
 		"restores source events without changing history",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
 				const batch = [restoreEventInput("event-1"), restoreEventInput("event-2")];
-				const persistence = yield* BackupRestorePersistence;
 				yield* session.run((db) =>
 					db
 						.insert(tables.user)
@@ -125,7 +137,7 @@ layer(restorePersistenceLayer)((test) => {
 							entitySchemaSlug: "record",
 						}),
 				);
-				yield* session.transaction(persistence.restoreEvents(batch));
+				yield* session.transaction(insertEvents(batch));
 
 				const listEvents = () =>
 					session.run((db) =>
@@ -168,7 +180,7 @@ layer(restorePersistenceLayer)((test) => {
 					},
 				]);
 
-				yield* session.transaction(persistence.restoreEvents([]));
+				yield* session.transaction(insertEvents([]));
 				const eventsAfterEmptyRestore = yield* listEvents();
 				expect(eventsAfterEmptyRestore).toHaveLength(2);
 				expect(eventsAfterEmptyRestore).toEqual(events);
@@ -181,7 +193,6 @@ layer(restorePersistenceLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const persistence = yield* BackupRestorePersistence;
 				const owner = {
 					userId: UserId.make("reference-user"),
 					entityId: EntityId.make("reference-entity"),
@@ -208,10 +219,7 @@ layer(restorePersistenceLayer)((test) => {
 					references: [{ property: "about", referencedEventId: "event-referenced" }],
 				};
 				yield* session.transaction(
-					persistence.restoreEvents([
-						referrer,
-						{ ...restoreEventInput("event-referenced"), ...owner },
-					]),
+					insertEvents([referrer, { ...restoreEventInput("event-referenced"), ...owner }]),
 				);
 				expect(
 					yield* session.run((db) =>

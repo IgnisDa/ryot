@@ -18,6 +18,7 @@ import * as automationSchema from "#schema/tables/automations";
 import * as backupSchema from "#schema/tables/backups";
 import * as coreSchema from "#schema/tables/core";
 import { idempotencyKey } from "#schema/tables/mutations";
+import * as scriptRunSchema from "#schema/tables/script-runs";
 import * as uploadSchema from "#schema/tables/uploads";
 import * as lifecycleSchema from "#schema/tables/user-lifecycle";
 import { workflowExecution } from "#schema/tables/workflow-executions";
@@ -106,8 +107,8 @@ export class UserLifecycleRepository extends Context.Service<UserLifecycleReposi
 							.from(coreSchema.plugin)
 							.where(eq(coreSchema.plugin.ownerId, userId));
 						const ownedRun = or(
-							eq(automationSchema.automationRun.executionUserId, userId),
-							inArray(automationSchema.automationRun.pluginId, privatePluginIds),
+							eq(scriptRunSchema.scriptRun.executionUserId, userId),
+							inArray(scriptRunSchema.scriptRun.pluginId, privatePluginIds),
 						);
 						const [scopedTriggers, recipientTriggers, runTriggers] = yield* Effect.all([
 							db
@@ -119,17 +120,19 @@ export class UserLifecycleRepository extends Context.Service<UserLifecycleReposi
 								.from(automationSchema.automationTriggerRecipient)
 								.where(eq(automationSchema.automationTriggerRecipient.userId, userId)),
 							db
-								.select({ id: automationSchema.automationRun.triggerId })
-								.from(automationSchema.automationRun)
+								.select({ id: scriptRunSchema.scriptRun.triggerId })
+								.from(scriptRunSchema.scriptRun)
 								.where(ownedRun),
 						]);
 						const triggerIds = [
 							...new Set(
-								[...scopedTriggers, ...recipientTriggers, ...runTriggers].map(({ id }) => id),
+								[...scopedTriggers, ...recipientTriggers, ...runTriggers].flatMap(({ id }) =>
+									id === null ? [] : [id],
+								),
 							),
 						];
 
-						yield* db.delete(automationSchema.automationRun).where(ownedRun);
+						yield* db.delete(scriptRunSchema.scriptRun).where(ownedRun);
 						yield* db
 							.delete(automationSchema.automationTriggerRecipient)
 							.where(eq(automationSchema.automationTriggerRecipient.userId, userId));
@@ -173,11 +176,11 @@ export class UserLifecycleRepository extends Context.Service<UserLifecycleReposi
 										inArray(automationSchema.automationTrigger.id, triggerIds),
 										notExists(
 											db
-												.select({ id: automationSchema.automationRun.id })
-												.from(automationSchema.automationRun)
+												.select({ id: scriptRunSchema.scriptRun.id })
+												.from(scriptRunSchema.scriptRun)
 												.where(
 													eq(
-														automationSchema.automationRun.triggerId,
+														scriptRunSchema.scriptRun.triggerId,
 														automationSchema.automationTrigger.id,
 													),
 												),

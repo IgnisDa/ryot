@@ -1,60 +1,57 @@
 import { expect } from "bun:test";
 
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
+	defineFold,
 	FoldInput,
-	FoldOutput,
 	type FoldRun,
-	foldSubjects,
 	readFoldSubjects,
 } from "@ryot-app/plugin-backend-sdk/folds";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-
-const manifest = defineManifest({ slug: "fold", name: "Fold", kind: "script" });
 
 const Value = Schema.Struct({ folds: Schema.Int });
 
 const loads: Array<FoldRun<typeof Value.Type>> = [];
 
-const definition = defineScript({
-	manifest,
-	input: FoldInput,
-	output: FoldOutput,
-	run: foldSubjects({
-		value: Value,
-		load: (run) =>
-			Effect.sync(() => {
-				loads.push(run);
-				return run.subjectEntityIds.length * 1000;
-			}),
-		update: ({ value, changes }, _host, loaded) =>
-			Effect.succeed({
-				events: [],
-				changes: [],
-				relationships: [],
-				value: { folds: loaded + value.folds + 100 + changes.length },
-			}),
-		replay: ({ value, absorbed }, _host, loaded) =>
-			Effect.succeed({
-				events: [],
-				changes: [],
-				relationships: [],
-				value: {
-					folds:
-						loaded +
-						(value?.folds ?? 0) +
-						absorbed.reduce((sum, absorbedValue) => sum + absorbedValue.value.folds, 0),
-				},
-			}),
-	}),
+const definition = defineFold({
+	slug: "fold",
+	name: "Fold",
+	value: Value,
+	events: ["progress"],
+	subject: { book: [] },
+	load: (run) =>
+		Effect.sync(() => {
+			loads.push(run);
+			return run.subjectEntityIds.length * 1000;
+		}),
+	update: ({ value, changes }, _host, loaded) =>
+		Effect.succeed({
+			events: [],
+			changes: [],
+			relationships: [],
+			value: { folds: loaded + value.folds + 100 + changes.length },
+		}),
+	replay: ({ value, absorbed }, _host, loaded) =>
+		Effect.succeed({
+			events: [],
+			changes: [],
+			relationships: [],
+			value: {
+				folds:
+					loaded +
+					(value?.folds ?? 0) +
+					absorbed.reduce((sum, absorbedValue) => sum + absorbedValue.value.folds, 0),
+			},
+		}),
 });
 
 const run = (subjects: ReadonlyArray<(typeof FoldInput.Encoded)["subjects"][number]>) =>
 	Schema.decodeEffect(FoldInput)({ subjects }).pipe(
-		Effect.flatMap((input) => definition.run(input, defineSandboxTestHost(manifest, {}))),
+		Effect.flatMap((input) =>
+			definition.run(input, defineSandboxTestHost(definition.manifest, {})),
+		),
 	);
 
 it.effect(

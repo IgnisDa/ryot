@@ -2,12 +2,12 @@ export type { PageInfo } from "./core/pages";
 export type { LogEntry, SpanEntry } from "./core/logging";
 export { EntitlementRequiredError } from "./core/entitlements";
 export { sandboxHostCapabilitySchema } from "./core/capabilities";
-export { isEntitled } from "@ryot-app/contract/schema/entitlement";
 export { MANAGED_ASSET_VERIFY_SANDBOX_LIMITS } from "./core/limits";
 export { executionStartedAt, ExecutionMetadataError } from "./core/execution";
 export type { ChangeSet } from "@ryot-app/contract/modules/changes/change-set";
 export { verifyManagedAssets, ManagedAssetForbiddenError } from "./core/assets";
 export { readAllPages, PaginationError, continuationCursor } from "./core/pages";
+export type { SandboxManifest, ExecutionMetadata } from "./core/script-manifest";
 export type { IntegrationRecord, ListIntegrationsOptions } from "./core/integrations";
 export { sandboxManifestSchema, executionMetadataSchema } from "./core/script-manifest";
 export type { SignalChange, RelationshipUpsert, GlobalRelationship } from "./core/changes";
@@ -17,6 +17,10 @@ export {
 	executeRyotqlDataSchema,
 	executeRyotqlResultSchema,
 } from "./core/ryotql";
+export {
+	executeRyotqlRecipe,
+	RyotqlRecipeDecodeError,
+} from "@ryot-app/plugin-backend-sdk/ryotql-execution";
 export type {
 	PolicyHost,
 	ScriptHost,
@@ -38,14 +42,6 @@ export {
 	CHANGE_SET_LIMITS,
 	ChangesOutput as changesOutputSchema,
 } from "@ryot-app/contract/modules/changes/change-set";
-export type {
-	ScriptManifest,
-	SandboxManifest,
-	ActivityManifest,
-	WorkflowManifest,
-	ExecutionMetadata,
-	OperationManifest,
-} from "./core/script-manifest";
 export {
 	httpCallArgsSchema,
 	httpFailureResponse,

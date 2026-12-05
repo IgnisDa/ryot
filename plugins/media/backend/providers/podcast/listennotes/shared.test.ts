@@ -1,13 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { mediaFailureMessage } from "../../../lib/error-message";
-import details, { manifest as detailsManifest } from "./details.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
-import { manifest } from "./shared";
+import provider from "./provider.sandbox";
 
 type ListennotesHost = Pick<
 	ScriptHost,
@@ -21,7 +23,7 @@ const makeHost = (
 	httpCall: ListennotesHost["httpCall"],
 	overrides: Partial<ListennotesHost> = {},
 ) =>
-	defineSandboxTestHost(manifest, {
+	defineSandboxTestHost(provider.manifest, {
 		httpCall,
 		getCachedValue: () => Effect.succeed(null),
 		setCachedValue: () => Effect.succeed(null),
@@ -60,7 +62,12 @@ describe("podcast.listennotes sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "p1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "p1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({ description: "Show **summary**" });
 					expect(result.childEntities).toMatchObject([
@@ -73,15 +80,6 @@ describe("podcast.listennotes sandbox script", () => {
 			),
 		);
 	});
-	it("declares a script for each operation", () => {
-		expect([
-			[searchManifest.slug, search.operation],
-			[detailsManifest.slug, details.operation],
-		]).toEqual([
-			["podcast.listennotes.search", "search"],
-			["podcast.listennotes.details", "details"],
-		]);
-	});
 
 	it("fails when the genre taxonomy is unavailable", () => {
 		const host = makeHost((_method, requestUrl) => {
@@ -89,7 +87,12 @@ describe("podcast.listennotes sandbox script", () => {
 			return httpSuccess({ genres: null });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "pod-1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "pod-1" },
+				host,
+				execution,
+			).pipe(
 				Effect.flip,
 				Effect.map((error) =>
 					expect(mediaFailureMessage(error)).toContain("Listen Notes genres must be an array"),
@@ -113,7 +116,12 @@ describe("podcast.listennotes sandbox script", () => {
 			{ getCachedValue: () => Effect.succeed({ "67": "Comedy" }) },
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { level: "base", externalId: "pod-1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ level: "base", externalId: "pod-1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Podcast");
 					expect(result.properties).toMatchObject({
@@ -148,7 +156,7 @@ describe("podcast.listennotes sandbox script", () => {
 
 	it("loads the API key and sends it in the Listen Notes auth header", () => {
 		const configKeys: string[] = [];
-		const host = defineSandboxTestHost(manifest, {
+		const host = defineSandboxTestHost(provider.manifest, {
 			getCachedValue: () => Effect.succeed(null),
 			setCachedValue: () => Effect.succeed(null),
 			getPluginConfig: ({ required: keys = [] }) => {
@@ -164,7 +172,12 @@ describe("podcast.listennotes sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "news" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "news" },
+				host,
+				execution,
+			).pipe(
 				Effect.map(() => {
 					expect(configKeys).toEqual(["listennotesApiKey"]);
 					return undefined;
@@ -190,7 +203,12 @@ describe("podcast.listennotes sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(search, { page: 1, pageSize: 20, query: "news" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "news" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
 						{
@@ -218,7 +236,12 @@ describe("podcast.listennotes sandbox script", () => {
 					}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "pod-1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "pod-1" },
+				host,
+				execution,
+			).pipe(
 				Effect.flip,
 				Effect.map((error) =>
 					expect(mediaFailureMessage(error)).toContain(
@@ -249,7 +272,12 @@ describe("podcast.listennotes sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "pod-1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "pod-1" },
+				host,
+				execution,
+			).pipe(
 				Effect.flip,
 				Effect.map((error) =>
 					expect(mediaFailureMessage(error)).toContain(
@@ -275,7 +303,12 @@ describe("podcast.listennotes sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "pod-1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "pod-1" },
+				host,
+				execution,
+			).pipe(
 				Effect.flip,
 				Effect.map((error) =>
 					expect(mediaFailureMessage(error)).toContain(
@@ -313,7 +346,12 @@ describe("podcast.listennotes sandbox script", () => {
 			{ getCachedValue: () => Effect.succeed({}) },
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "pod-1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "pod-1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(cursors).toEqual(["null", "2"]);
 					expect(result.childEntities?.map(({ externalId }) => externalId)).toEqual(["e1", "e2"]);
@@ -360,7 +398,12 @@ describe("podcast.listennotes sandbox script", () => {
 			{ getCachedValue: () => Effect.succeed({ "67": "Comedy" }) },
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(details, { externalId: "pod-1" }, host, execution).pipe(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "pod-1" },
+				host,
+				execution,
+			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("My Podcast");
 					expect(result.expectedChildEntitySchemaSlug).toBe("podcast-episode");

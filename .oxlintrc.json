@@ -302,7 +302,6 @@
 									"#modules/imports/**",
 									"../imports/**",
 									"!#modules/imports/data-admission",
-									"!#modules/imports/data-workflow",
 									"!#modules/imports/ingestion-lifecycle",
 									"!#modules/imports/integration-ingestion",
 									"!#modules/imports/layer",
@@ -311,7 +310,6 @@
 									"!#modules/imports/script-host",
 									"!#modules/imports/service",
 									"!../imports/data-admission",
-									"!../imports/data-workflow",
 									"!../imports/ingestion-lifecycle",
 									"!../imports/integration-ingestion",
 									"!../imports/layer",
@@ -374,6 +372,12 @@
 				"no-restricted-imports": [
 					"error",
 					{
+						"paths": [
+							{
+								"name": "effect",
+								"message": "Plugin sources import environment-neutral code only from @ryot-app/plugin-kit and environment code only from the plugin SDKs."
+							}
+						],
 						"patterns": [
 							{
 								"message": "Manifest code reaches backend source only through backend/contracts and never imports environment-specific implementations.",
@@ -392,6 +396,20 @@
 									"@ryot-app/plugin-ui-sdk",
 									"@ryot-app/plugin-ui-sdk/**"
 								]
+							},
+							{
+								"message": "Plugin sources import environment-neutral code only from @ryot-app/plugin-kit and environment code only from the plugin SDKs.",
+								"group": [
+									"@ryot-app/config",
+									"@ryot-app/config/**",
+									"@ryot-app/contract",
+									"@ryot-app/contract/**",
+									"@ryot-app/ryotql",
+									"@ryot-app/ryotql/**",
+									"@ryot-app/ryotql-recipes",
+									"@ryot-app/ryotql-recipes/**",
+									"effect/**"
+								]
 							}
 						]
 					}
@@ -405,6 +423,12 @@
 				"no-restricted-imports": [
 					"error",
 					{
+						"paths": [
+							{
+								"name": "effect",
+								"message": "Plugin sources import environment-neutral code only from @ryot-app/plugin-kit and environment code only from the plugin SDKs."
+							}
+						],
 						"patterns": [
 							{
 								"message": "Shared plugin code is environment-neutral and never imports environment-specific implementations.",
@@ -423,12 +447,65 @@
 									"@ryot-app/plugin-ui-sdk",
 									"@ryot-app/plugin-ui-sdk/**"
 								]
+							},
+							{
+								"message": "Plugin sources import environment-neutral code only from @ryot-app/plugin-kit and environment code only from the plugin SDKs.",
+								"group": [
+									"@ryot-app/config",
+									"@ryot-app/config/**",
+									"@ryot-app/contract",
+									"@ryot-app/contract/**",
+									"@ryot-app/ryotql",
+									"@ryot-app/ryotql/**",
+									"@ryot-app/ryotql-recipes",
+									"@ryot-app/ryotql-recipes/**",
+									"effect/**"
+								]
 							}
 						]
 					}
 				]
 			},
 			"excludeFiles": ["plugins/*/shared/**/*.test.ts"]
+		},
+		{
+			"files": ["plugins/*/backend/**", "plugins/*/client/**"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"paths": [
+							{
+								"name": "effect",
+								"message": "Plugin sources import environment-neutral code only from @ryot-app/plugin-kit and environment code only from the plugin SDKs."
+							}
+						],
+						"patterns": [
+							{
+								"message": "Plugin sources import environment-neutral code only from @ryot-app/plugin-kit and environment code only from the plugin SDKs.",
+								"group": [
+									"@ryot-app/config",
+									"@ryot-app/config/**",
+									"@ryot-app/contract",
+									"@ryot-app/contract/**",
+									"@ryot-app/ryotql",
+									"@ryot-app/ryotql/**",
+									"@ryot-app/ryotql-recipes",
+									"@ryot-app/ryotql-recipes/**",
+									"effect/**"
+								]
+							}
+						]
+					}
+				]
+			},
+			"excludeFiles": [
+				"plugins/*/backend/**/*.test.ts",
+				"plugins/*/client/**/*.test.ts",
+				"plugins/*/client/**/*.test.tsx",
+				"plugins/*/**/*test-support.ts",
+				"plugins/*/**/*test-support.tsx"
+			]
 		},
 		{
 			"files": ["packages/i18n/**", "apps/website/**"],

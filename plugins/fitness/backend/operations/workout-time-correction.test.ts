@@ -1,15 +1,17 @@
 import { expect, it } from "bun:test";
 
 import type { ChangeSet } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 
 import type { WorkoutEditorBaselineSchema } from "../../shared/workout-editor-recipes";
 import { encodeWorkoutEditorBaseline } from "../../shared/workout-editor-recipes";
 import { WorkoutTimeCorrectionInputSchema } from "../../shared/workout-time-operations";
-import definition, { manifest } from "./workout-time-correction.sandbox";
+import definition from "./workout-time-correction.sandbox";
+
+const { manifest } = definition;
 
 const time = "2026-10-01T10:00:00.000Z";
 const corrected = "2026-10-01T09:00:00.000Z";

@@ -14,11 +14,11 @@ import {
 	installSandboxTestFilesystem,
 	makeWorkflowReplayHost,
 } from "@ryot-app/plugin-backend-sdk/testing";
-import { type JsonValue, jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
 import type {
 	WorkflowReplayEnvelope,
 	WorkflowReplayJournalEntry,
 } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { assert } from "@ryot-app/testing/assert";
 import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
 import { Effect, Schema } from "effect";
@@ -339,7 +339,7 @@ const runImport = Effect.fn(function* (source: string, csv: string) {
 						expect.unreachable("Unexpected core operation");
 				}
 			}
-			return yield* Schema.decodeUnknownEffect(jsonValueSchema)(structuredClone(value));
+			return yield* Schema.decodeUnknownEffect(JsonValue)(structuredClone(value));
 		});
 	for (;;) {
 		const envelope = yield* workflow.run(

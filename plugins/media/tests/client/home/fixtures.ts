@@ -1,6 +1,6 @@
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
 import { Result } from "@ryot-app/plugin-kit/effect";
+import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import type { AppSchema } from "@ryot-app/plugin-kit/schema";
 
 import type { MediaPosition } from "../../../shared/consumption";
 import { rowsResult } from "../query-result-fixture";

@@ -10,7 +10,6 @@ import { interruptWorkflowAndWait } from "#platform/workflow/interruption";
 
 import { reconcileGenericIngestionBatch } from "./batch-results";
 import { IngestionCaptures } from "./capture-service";
-import { reconcileDataIngestionBatch } from "./data-workflow";
 import { IngestionExecution } from "./execution-service";
 import { ImportsRepository } from "./repository";
 import { ImportRunError } from "./runtime/workflow-errors";
@@ -66,10 +65,7 @@ export class IngestionRetirement extends Context.Service<IngestionRetirement>()(
 							scope,
 							status: "cancelled",
 							retirementPolicy: input.policy,
-							reconcile: (batch) =>
-								run.pluginInstallationId === null
-									? reconcileDataIngestionBatch(scope, batch)
-									: reconcileGenericIngestionBatch(scope, batch),
+							reconcile: (batch) => reconcileGenericIngestionBatch(scope, batch),
 						})
 						.pipe(
 							Effect.provideService(DatabaseSession, database),

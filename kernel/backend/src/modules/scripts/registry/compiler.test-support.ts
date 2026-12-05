@@ -5,19 +5,14 @@ import { Effect } from "effect";
 import { SandboxCompiler } from "./compiler";
 
 export const validSandboxSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: "Plain value",
   slug: "plain-value",
-});
-
-export default defineScript({
-	manifest,
   output: Schema.Number,
-  run: (input) => Effect.succeed(input.value),
+  run: (input) => Effect.succeed({ output: input.value }),
   input: Schema.Struct({ value: Schema.Number }),
 });
 `;

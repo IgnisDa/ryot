@@ -6,7 +6,7 @@ import { Effect, Schema } from "effect";
 
 import { DEFAULT_AUTOMATION_RETRY_POLICY } from "../automations/lifecycle";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES, SANDBOX_HOST_CAPABILITIES } from "../scripts/wire";
-import { AuthoredPluginManifest, PluginManifest } from "./manifest";
+import { PluginManifest } from "./manifest";
 
 const target = {
 	resource: "event",
@@ -44,7 +44,7 @@ const registeredScript = (
 	capabilities: ReadonlyArray<string> = [],
 	executableDependencies: ReadonlyArray<{
 		readonly slug: string;
-		readonly kind: "script" | "workflow";
+		readonly kind: "workflow" | "operation";
 	}> = [],
 ) => ({
 	slug,
@@ -52,8 +52,8 @@ const registeredScript = (
 	capabilities,
 	runtimeImports: [],
 	executableDependencies,
-	kind: "script" as const,
 	oauthConnectionFields: [],
+	kind: "operation" as const,
 	requiredPluginConfigKeys: [],
 	optionalPluginConfigKeys: [],
 	entry: `backend/${slug}.sandbox.ts`,
@@ -65,16 +65,10 @@ const afterInputProjection = {
 } as const;
 const authored = {
 	crons: [],
-	hooks: [hook],
-	workflows: [],
-	providers: [],
 	savedViews: [],
-	operations: [],
 	signalSchemas: [],
-	importSources: [],
 	userBootstrap: [],
 	httpRateLimits: [],
-	integrationProviders: [],
 	configSchema: { fields: {}, unknownKeys: "strict" },
 	metadata: {
 		icon: "box",
@@ -104,7 +98,16 @@ const authored = {
 		},
 	],
 } as const;
-const manifest = { ...authored, scripts: [script] };
+const manifest = {
+	...authored,
+	hooks: [hook],
+	workflows: [],
+	providers: [],
+	operations: [],
+	importSources: [],
+	scripts: [script],
+	integrationProviders: [],
+};
 
 describe("lifecycle hook declarations", () => {
 	it.effect(
@@ -142,12 +145,10 @@ describe("lifecycle hook declarations", () => {
 	);
 
 	it.effect(
-		"validates declared targets in both authored and archive manifests",
+		"validates declared targets",
 		() =>
 			Effect.gen(function* () {
-				expect((yield* Schema.decodeEffect(AuthoredPluginManifest)(authored)).hooks).toHaveLength(
-					1,
-				);
+				expect((yield* Schema.decodeEffect(PluginManifest)(manifest)).hooks).toHaveLength(1);
 				for (const targets of [
 					[],
 					[{ ...target, eventSchemaSlug: "absent" }],
@@ -156,12 +157,6 @@ describe("lifecycle hook declarations", () => {
 					[{ resource: "entity", operation: "create", entitySchemaSlug: "absent" }],
 					[{ operation: "update", resource: "relationship", relationshipSchemaSlug: "absent" }],
 				]) {
-					yield* Effect.flip(
-						Schema.decodeUnknownEffect(AuthoredPluginManifest)({
-							...authored,
-							hooks: [{ ...hook, targets }],
-						}),
-					);
 					yield* Effect.flip(
 						Schema.decodeUnknownEffect(PluginManifest)({
 							...manifest,
@@ -217,33 +212,28 @@ describe("lifecycle hook declarations", () => {
 					sourceEntitySchemaSlug: "collection",
 					targetEntitySchemaSlug: "collection",
 				};
-				for (const [schema, base] of [
-					[AuthoredPluginManifest, authored],
-					[PluginManifest, manifest],
-				] as const) {
-					const entitySchemas = [...base.entitySchemas, collection];
-					const candidate = {
-						...base,
-						entitySchemas,
-						hooks: [{ ...hook, targets }],
-						relationshipSchemas: [...base.relationshipSchemas, membership],
-					};
-					expect((yield* Schema.decodeUnknownEffect(schema)(candidate)).entitySchemas).toEqual(
-						entitySchemas,
+				const entitySchemas = [...manifest.entitySchemas, collection];
+				const candidate = {
+					...manifest,
+					entitySchemas,
+					hooks: [{ ...hook, targets }],
+					relationshipSchemas: [...manifest.relationshipSchemas, membership],
+				};
+				expect(
+					(yield* Schema.decodeUnknownEffect(PluginManifest)(candidate)).entitySchemas,
+				).toEqual(entitySchemas);
+				for (const invalidTarget of [
+					{ ...target, entitySchemaSlug: "absent" },
+					{ ...target, eventSchemaSlug: "absent" },
+					{ ...target, entitySchemaSlug: "item", eventSchemaSlug: "review" },
+					{ operation: "create", resource: "relationship", relationshipSchemaSlug: "absent" },
+				]) {
+					yield* Effect.flip(
+						Schema.decodeUnknownEffect(PluginManifest)({
+							...candidate,
+							hooks: [{ ...hook, targets: [invalidTarget] }],
+						}),
 					);
-					for (const invalidTarget of [
-						{ ...target, entitySchemaSlug: "absent" },
-						{ ...target, eventSchemaSlug: "absent" },
-						{ ...target, entitySchemaSlug: "item", eventSchemaSlug: "review" },
-						{ operation: "create", resource: "relationship", relationshipSchemaSlug: "absent" },
-					]) {
-						yield* Effect.flip(
-							Schema.decodeUnknownEffect(schema)({
-								...candidate,
-								hooks: [{ ...hook, targets: [invalidTarget] }],
-							}),
-						);
-					}
 				}
 			}),
 		testTimeout,
@@ -553,27 +543,24 @@ describe("lifecycle hook declarations", () => {
 								inputProjection: afterInputProjection,
 								executableDependencies: [
 									{
-										kind: "script",
 										slug: "delegate",
+										kind: "operation",
 										selection: { id: "path", key: "delegated", stage: "settings" },
 									},
 									{
 										slug: "safe",
-										kind: "script",
+										kind: "operation",
 										selection: { id: "path", key: "local", stage: "settings" },
 									},
 								],
 							},
+							registeredScript("delegate", [], [{ slug: "nested", kind: "workflow" }]),
+							registeredScript("safe"),
 							{
-								...registeredScript("delegate", [], [{ slug: "nested", kind: "workflow" }]),
-								activity: true,
-							},
-							{ ...registeredScript("safe"), activity: true },
-							{
-								...registeredScript("nested-workflow", [], [{ kind: "script", slug: "effect" }]),
+								...registeredScript("nested-workflow", [], [{ slug: "effect", kind: "operation" }]),
 								kind: "workflow" as const,
 							},
-							{ ...registeredScript("effect", [capability]), activity: true },
+							registeredScript("effect", [capability]),
 						],
 					};
 					yield* Effect.flip(Schema.decodeUnknownEffect(PluginManifest)(candidate));
@@ -592,7 +579,7 @@ describe("lifecycle hook declarations", () => {
 		() =>
 			Effect.gen(function* () {
 				for (const dependency of [
-					{ kind: "script", slug: "missing-script" },
+					{ kind: "operation", slug: "missing-script" },
 					{ kind: "workflow", slug: "missing-workflow" },
 				]) {
 					yield* Effect.flip(

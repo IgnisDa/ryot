@@ -1,7 +1,6 @@
 import { existingEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { EntityId } from "@ryot-app/plugin-kit/schema";
 
 import {
@@ -13,16 +12,19 @@ import {
 	queryMediaMonitoringTargets,
 } from "./media-monitoring-shared";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Disable media monitoring",
-	slug: "operation.media-monitoring-disable",
-});
-
 export default defineOperation({
-	manifest,
 	output: MediaMonitoringOutput,
+	name: "Disable media monitoring",
+	slug: "media-monitoring-disable",
 	input: MediaMonitoringDisableInput,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Stop monitoring titles",
+		hints: { readOnly: false, idempotent: true, destructive: true },
+		description:
+			"Remove monitoring from provider-backed titles while retaining their library membership and personal history.",
+	},
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const targets = yield* queryMediaMonitoringTargets(input.entityIds, host.executeRyotql);

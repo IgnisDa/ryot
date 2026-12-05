@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { TestClock } from "effect/testing";
@@ -17,7 +17,9 @@ import { mediaFilesystem } from "../../imports/ingestion.test-support";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
 import { integrationTestResult } from "../artifacts.test-support";
-import spotifyDefinition, { manifest as spotifyManifest } from "./spotify.sandbox";
+import spotifyDefinition from "./spotify.sandbox";
+
+const spotifyManifest = spotifyDefinition.manifest;
 
 const encodeClaimKey = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(Schema.String)));
 const accessToken = "spotify-access-token";

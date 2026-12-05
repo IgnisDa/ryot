@@ -1,13 +1,12 @@
 import {
-	type AutomationPolicyBatchInput,
 	type AutomationPolicyInput,
 	automationPolicyResultSchema,
+	decideEachPolicyItem,
 	defineAutomationPolicy,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	podcastEpisodicKindConfig,
@@ -18,14 +17,7 @@ import {
 	type EpisodeParentResolution,
 	resolveEpisodeParentRecipe,
 } from "../contracts/episode-parent-recipe";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "policy",
-	name: "Media Episodic Session Policy",
-	slug: "policy.media-episodic-session",
-	inputProjection: { event: { properties: [] } },
-});
+import { eventTarget } from "./triggers";
 
 type AutomationHost = Pick<ScriptHost, "executeRyotql">;
 
@@ -94,12 +86,30 @@ const runItem = (input: AutomationPolicyInput, host: AutomationHost) => {
 };
 
 export default defineAutomationPolicy({
-	manifest,
-	run: ({ items, automation }: AutomationPolicyBatchInput, host) =>
-		Effect.forEach(items, ({ payload, itemIdentity }) =>
-			Effect.gen(function* () {
-				const decision = yield* runItem({ automation: { ...automation, payload } }, host);
-				return { decision, itemIdentity };
-			}),
-		).pipe(Effect.map((decisions) => ({ items: decisions }))),
+	slug: "media.episodic-session",
+	name: "Assign episodic session",
+	run: (input, host) => decideEachPolicyItem(input, (item) => runItem(item, host)),
+	trigger: {
+		position: 200,
+		inputProjection: { event: { properties: [] } },
+		targets: [
+			"show:backlog",
+			"show:complete",
+			"show:dropped",
+			"show:on_hold",
+			"show-episode:progress",
+			"show-episode:complete",
+			"podcast:backlog",
+			"podcast:complete",
+			"podcast:dropped",
+			"podcast:on_hold",
+			"podcast-episode:progress",
+			"podcast-episode:complete",
+		].flatMap((slug) => {
+			const target = eventTarget(slug);
+			return slug.includes("-episode")
+				? [target, { ...target, operation: "update" as const }]
+				: [target];
+		}),
+	},
 });

@@ -1,12 +1,13 @@
-import { type LocalMessage, readCursorPages } from "@ryot-app/plugin-client-sdk";
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { readCursorPages } from "@ryot-app/plugin-client-sdk";
 import {
 	createRyotBackgroundSubmission,
 	createRyotQuery,
 	type RyotSubmission,
 	useBackgroundSubmission,
 } from "@ryot-app/plugin-client-sdk/react";
-import type { Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
 
 import {
 	type EpisodicEarlierUnwatched,

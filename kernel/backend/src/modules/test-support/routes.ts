@@ -9,8 +9,6 @@ import {
 import { Effect, Match } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { AutomationReconciliation } from "#modules/automations/reconciliation";
-
 import { OperationalGateService } from "./operational-gate-service";
 import { ReminderTestSupport } from "./reminders";
 import { TestSupportService } from "./service";
@@ -71,12 +69,6 @@ export const TestSupportRoutesLive = HttpApiBuilder.group(AppContract, "testSupp
 				return yield* svc.getSandboxResult(query.executingUserId, params.jobId);
 			}).pipe(mapTestSupportFailure),
 		)
-		.handle("deleteSandboxReplayProjection", ({ payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc.deleteSandboxReplayProjection(payload.executionId);
-			}).pipe(mapTestSupportFailure),
-		)
 		.handle("startWorkflowLoadGate", ({ payload }) =>
 			Effect.gen(function* () {
 				const svc = yield* OperationalGateService;
@@ -89,10 +81,10 @@ export const TestSupportRoutesLive = HttpApiBuilder.group(AppContract, "testSupp
 				return yield* svc.getWorkflowLoadResult(payload);
 			}).pipe(mapTestSupportFailure),
 		)
-		.handle("sampleOperationalPressure", ({ payload }) =>
+		.handle("sampleOperationalPressure", () =>
 			Effect.gen(function* () {
 				const svc = yield* OperationalGateService;
-				return yield* svc.samplePressure(payload.executionIds);
+				return yield* svc.samplePressure;
 			}).pipe(mapTestSupportFailure),
 		)
 		.handle("createGlobalEntity", ({ payload }) =>
@@ -145,12 +137,6 @@ export const TestSupportRoutesLive = HttpApiBuilder.group(AppContract, "testSupp
 				return yield* svc.triggerPluginCron(payload);
 			}).pipe(mapTestSupportFailure),
 		)
-		.handle("reconcileAutomations", () =>
-			Effect.gen(function* () {
-				const reconciliation = yield* AutomationReconciliation;
-				yield* reconciliation.reconcile();
-			}).pipe(mapTestSupportFailure),
-		)
 		.handle("listAutomationTriggers", ({ payload }) =>
 			Effect.flatMap(TestSupportService, (service) => service.listAutomationTriggers(payload)).pipe(
 				mapTestSupportFailure,
@@ -158,11 +144,6 @@ export const TestSupportRoutesLive = HttpApiBuilder.group(AppContract, "testSupp
 		)
 		.handle("listAutomationRuns", ({ payload }) =>
 			Effect.flatMap(TestSupportService, (service) => service.listAutomationRuns(payload)).pipe(
-				mapTestSupportFailure,
-			),
-		)
-		.handle("listAutomationAttempts", ({ payload }) =>
-			Effect.flatMap(TestSupportService, (service) => service.listAutomationAttempts(payload)).pipe(
 				mapTestSupportFailure,
 			),
 		)

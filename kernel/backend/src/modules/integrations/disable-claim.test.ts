@@ -13,9 +13,9 @@ import { ImportsRepository } from "#modules/imports/repository";
 import { IngestionRetirement } from "#modules/imports/retirement-service";
 import { ImportsService } from "#modules/imports/service";
 import { OAuthConnectionsService } from "#modules/oauth-connections/service";
-import { IntegrationProviderCatalog } from "#modules/plugins/catalog/integration-providers";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
+import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { JobQueue } from "#platform/jobs/queue";
 import { databaseLayer, makeWorkflowEngine, type MockOverrides } from "#testing/effect";
@@ -49,7 +49,7 @@ const makeLayer = (
 				Layer.mock(IngestionRetirement)({}),
 				Layer.mock(IngestionReadinessService)({}),
 				entitlementsLayer([]),
-				IntegrationProviderCatalog.layer.pipe(Layer.provide(databaseLayer)),
+				SourceCatalog.layer.pipe(Layer.provide(databaseLayer)),
 				Layer.mock(PluginRuntimeResolver)({}),
 				Layer.mock(ImportsService, {}),
 				Layer.mock(OAuthConnectionsService, {}),

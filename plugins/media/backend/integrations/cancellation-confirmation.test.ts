@@ -30,13 +30,13 @@ import { ScriptExecutionService } from "@ryot-app/kernel-backend/modules/scripts
 import { SandboxPluginScriptResolver } from "@ryot-app/kernel-backend/modules/scripts/registry/plugin-script-resolver";
 import { WorkflowExecutionNotifications } from "@ryot-app/kernel-backend/platform/workflow/execution-notifications";
 import { makeWorkflowEngine } from "@ryot-app/kernel-backend/testing/effect";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	defineSandboxTestHost,
 	makeWorkflowReplayHost,
 	runSandboxTestScript,
 } from "@ryot-app/plugin-backend-sdk/testing";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
@@ -55,8 +55,11 @@ import { createMediaImportChunk } from "../imports/chunks";
 import { mediaFilesystem, resetMediaFilesystem } from "../imports/ingestion.test-support";
 import root from "../imports/integration.sandbox";
 import { YankInput } from "./schemas";
-import spotify, { manifest as spotifyManifest } from "./yanks/spotify.sandbox";
-import { manifest as youtubeManifest, runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+import spotify from "./yanks/spotify.sandbox";
+import youtubeDefinition, { runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+
+const spotifyManifest = spotify.manifest;
+const youtubeManifest = youtubeDefinition.manifest;
 
 afterEach(resetMediaFilesystem);
 it.effect.each(["spotify", "youtube-music"] as const)(
@@ -180,7 +183,7 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 				executionKind: "integration",
 				integrationId: IntegrationId.make("integration-1"),
 				plan: {
-					operation: "workflow.media-integration",
+					operation: "integration",
 					selection: { "integration-adapter": `integration.${provider}` },
 				},
 			});
@@ -214,14 +217,14 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 							cleaned = true;
 						}),
 					read: () =>
-						Schema.encodeEffect(Schema.fromJsonString(jsonValueSchema))(chunk).pipe(
+						Schema.encodeEffect(Schema.fromJsonString(JsonValue))(chunk).pipe(
 							Effect.map((text) => Buffer.from(text)),
 							Effect.orDie,
 						),
 				}),
 				Layer.mock(ImportsRepository)({
-					getOutcome: () => Effect.succeed(null),
 					getBatchIssues: () => Effect.succeed([]),
+					getOutcomes: () => Effect.succeed(new Map()),
 					hasStartedBatch: () => Effect.succeed(false),
 					finishActivities: () => Effect.succeed("cancelled"),
 					getIngestionRunControl: () => Effect.sync(() => run),

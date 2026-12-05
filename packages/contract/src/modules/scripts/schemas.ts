@@ -19,7 +19,11 @@ import {
 import { PageOperationAuthority } from "../pages/identity";
 import { SandboxExecutionMetadata } from "../plugins/execution-metadata";
 import { AuthoredAppSchema } from "../plugins/manifest-text";
-import { ProviderEntityInputs, ProviderRelatedInputs } from "../plugins/provider-inputs";
+import {
+	PluginProviderOperation,
+	ProviderEntityInputs,
+	ProviderRelatedInputs,
+} from "../plugins/provider-inputs";
 import { SandboxBoundaryReason } from "./boundary-reason";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "./wire";
 
@@ -31,18 +35,18 @@ export const ProviderInformation = Schema.Struct({
 export type ProviderInformation = Schema.Schema.Type<typeof ProviderInformation>;
 
 export const SandboxScriptKind = Schema.Literals([
-	"script",
 	"operation",
 	"workflow",
 	"provider",
 	"automation",
+	"fold",
+	"assistant-program",
 ]);
 
 export const SandboxScriptMetadata = Schema.Struct({
 	name: Schema.optional(Schema.String),
 	slug: Schema.optional(Schema.String),
 	kind: Schema.optional(SandboxScriptKind),
-	activity: Schema.optional(Schema.Literal(true)),
 	assetInputs: Schema.optional(ProviderEntityInputs),
 	relatedInputs: Schema.optional(ProviderRelatedInputs),
 	translationInputs: Schema.optional(ProviderEntityInputs),
@@ -50,6 +54,7 @@ export const SandboxScriptMetadata = Schema.Struct({
 	runtimeImports: SandboxExecutionMetadata.fields.runtimeImports,
 	searchOptionsSchema: Schema.optional(Schema.toType(AuthoredAppSchema)),
 	requiredPluginConfigKeys: Schema.optional(Schema.Array(Schema.String)),
+	providerOperations: Schema.optional(Schema.Array(PluginProviderOperation)),
 	automationType: Schema.optional(Schema.Literals(["automation", "policy"])),
 	oauthConnectionFields: Schema.optional(SandboxExecutionMetadata.fields.oauthConnectionFields),
 	executableDependencies: Schema.optional(SandboxExecutionMetadata.fields.executableDependencies),
@@ -70,12 +75,9 @@ const SandboxScriptManifestFields = {
 };
 
 export const SandboxScriptManifest = Schema.Union([
-	Schema.Struct({
-		...SandboxScriptManifestFields,
-		kind: Schema.Literal("script"),
-		activity: Schema.optional(Schema.Literal(true)),
-	}),
 	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("operation") }),
+	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("fold") }),
+	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("assistant-program") }),
 	Schema.Struct({
 		...SandboxScriptManifestFields,
 		kind: Schema.Literal("automation"),
@@ -100,6 +102,7 @@ export const SandboxScriptManifest = Schema.Union([
 		assetInputs: Schema.optional(ProviderEntityInputs),
 		relatedInputs: Schema.optional(ProviderRelatedInputs),
 		translationInputs: Schema.optional(ProviderEntityInputs),
+		providerOperations: Schema.Array(PluginProviderOperation),
 		searchOptionsSchema: Schema.optional(Schema.toType(AuthoredAppSchema)),
 	}),
 ]);

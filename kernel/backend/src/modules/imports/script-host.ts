@@ -30,6 +30,7 @@ export const makeAdmittedExecutionStateLoader = Effect.gen(function* () {
 		const plugin = input.principal.pluginRevision;
 		if (
 			!plugin ||
+			!state.pluginRevision ||
 			state.pluginId !== plugin.id ||
 			state.pluginRevision.id !== plugin.id ||
 			!sameRevisionPin(state.pluginRevision, plugin)

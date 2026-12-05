@@ -1,3 +1,4 @@
+import type { DbError } from "@ryot-app/contract/errors";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { sql } from "drizzle-orm";
 import {
@@ -17,12 +18,15 @@ import { Broadcast } from "#platform/broadcast";
 import { DatabaseSession } from "#platform/db/session";
 import { job } from "#schema/tables/jobs";
 
+import { type DeferredCompletion, DeferredCompletions } from "./completion";
 import { type JobKind, type JobPayloadSchema, jobWakeTopic } from "./queue";
 
-export type JobContext = { readonly id: string; readonly attempt: number };
+/** `final`: a failure of this attempt fails the job for good instead of queueing another. */
+export type JobContext = { readonly id: string; readonly final: boolean; readonly attempt: number };
 
 type JobHandler = {
 	readonly kind: JobKind;
+	readonly failed?: (payload: unknown, error: string) => Effect.Effect<void, DbError>;
 	readonly run: (payload: unknown, context: JobContext) => Effect.Effect<void, unknown>;
 };
 
@@ -53,9 +57,11 @@ export class JobHandlers extends Context.Service<JobHandlers>()(
 	static readonly layer = Layer.effect(this, this.make);
 }
 
+/** `failed` runs in the transaction that fails a job for good, however its last attempt ended. */
 export const registerJobHandler = <Payload extends JobPayloadSchema, E, R>(
 	kind: JobKind<Payload>,
 	run: (payload: Payload["Type"], context: JobContext) => Effect.Effect<void, E, R>,
+	failed?: (payload: Payload["Type"], error: string) => Effect.Effect<void, DbError, R>,
 ) =>
 	Layer.effectDiscard(
 		Effect.gen(function* () {
@@ -69,6 +75,16 @@ export const registerJobHandler = <Payload extends JobPayloadSchema, E, R>(
 						Effect.flatMap((decoded) => run(decoded, context)),
 						Effect.provideContext(services),
 					),
+				...(failed === undefined
+					? {}
+					: {
+							failed: (payload, error) =>
+								decode(payload).pipe(
+									Effect.orDie,
+									Effect.flatMap((decoded) => failed(decoded, error)),
+									Effect.provideContext(services),
+								),
+						}),
 			});
 		}),
 	);
@@ -79,11 +95,21 @@ type KindState = {
 	readonly wait_ms: null | string;
 };
 
+type SettledJob = {
+	readonly kind: string;
+	readonly payload: JsonValue;
+	readonly error: null | string;
+	readonly status: "failed" | "queued";
+	readonly completes: null | DeferredCompletion;
+};
+
 type ClaimedJob = {
 	readonly id: string;
+	readonly final: boolean;
 	readonly attempts: number;
 	readonly payload: JsonValue;
 	readonly max_attempts: number;
+	readonly completes: null | DeferredCompletion;
 };
 
 class JobAttemptsExhausted extends Schema.TaggedError<
@@ -92,12 +118,10 @@ class JobAttemptsExhausted extends Schema.TaggedError<
 >()("JobAttemptsExhausted", {}) {}
 
 const IDLE_RECHECK = Duration.minutes(1);
+const MAX_CRASHES = 3;
 
-const backoffMs = (kind: JobKind, attempt: number) =>
-	Math.min(
-		Duration.toMillis(kind.backoff) * 2 ** (attempt - 1),
-		Duration.toMillis(Duration.hours(1)),
-	);
+const retryDelay = sql`least(backoff_ms * power(2, attempts - 1), max_backoff_ms) * interval '1 millisecond'`;
+const retries = sql`attempts < max_attempts and (retry_until is null or now() + ${retryDelay} <= retry_until)`;
 
 const fenced = (row: ClaimedJob) =>
 	sql`${job.id} = ${row.id} and ${job.attempts} = ${row.attempts} and ${job.status} = 'running'`;
@@ -110,26 +134,58 @@ export const JobWorkerLive = Layer.effectDiscard(
 		const session = yield* DatabaseSession;
 		const handlers = yield* JobHandlers;
 		const wake = yield* Queue.sliding<void>(1);
+		const completions = yield* DeferredCompletions;
 		const fibers = yield* FiberSet.make<void>();
 		const running = new Map<string, number>();
 		const signal = Queue.offer(wake, undefined);
 
+		const completeFailed = (rows: ReadonlyArray<SettledJob>) =>
+			Effect.forEach(
+				rows,
+				(row) =>
+					Effect.gen(function* () {
+						if (row.status !== "failed") {
+							return;
+						}
+						const error = row.error ?? "Job failed";
+						if (row.completes !== null) {
+							yield* completions.complete(row.completes, error);
+						}
+						const failed = handlers.get(row.kind)?.failed;
+						if (failed !== undefined) {
+							yield* failed(row.payload, error);
+						}
+					}),
+				{ discard: true },
+			);
+
 		yield* session.transaction(
-			session.run((db) =>
-				Effect.gen(function* () {
-					yield* db.execute(sql`delete from ${job} r where r.status = 'running' and r.key is not null
- and exists (select 1 from ${job} q where q.kind = r.kind and q.key = r.key and q.status = 'queued')`);
-					yield* db.execute(sql`update ${job} set status = case when attempts >= max_attempts then 'failed' else 'queued' end,
- error = 'Interrupted by backend shutdown', run_at = now(), updated_at = now() where status = 'running'`);
-				}),
-			),
+			Effect.gen(function* () {
+				yield* session.run((db) =>
+					db.execute(sql`delete from ${job} r where r.status = 'running' and r.key is not null
+ and exists (select 1 from ${job} q where q.kind = r.kind and q.key = r.key and q.status = 'queued')`),
+				);
+				// A crashed attempt is not spent; a job that stopped the backend MAX_CRASHES times fails.
+				yield* completeFailed(
+					yield* session.run((db) =>
+						db.execute<SettledJob>(
+							sql`update ${job} set attempts = attempts - 1, crashes = crashes + 1,
+ status = case when crashes + 1 >= ${MAX_CRASHES} then 'failed' else 'queued' end,
+ error = case when crashes + 1 >= ${MAX_CRASHES} then ${`Interrupted by backend shutdown ${MAX_CRASHES} times`}
+ else 'Interrupted by backend shutdown' end, run_at = now(), updated_at = now() where status = 'running'
+ returning kind, payload, status, error, completes`,
+							"objects",
+						),
+					),
+				);
+			}),
 		);
 
 		const states = session.run((db) =>
 			db.execute<KindState>(
 				sql`select kind,
 					bool_or(run_at <= now()) as ready,
-					greatest(0, ceil(extract(epoch from min(run_at) - now()) * 1000))::text as wait_ms
+					ceil(extract(epoch from min(run_at) filter (where run_at > now()) - now()) * 1000)::text as wait_ms
 				from ${job} where status = 'queued' group by kind`,
 				"objects",
 			),
@@ -139,27 +195,46 @@ export const JobWorkerLive = Layer.effectDiscard(
 			session.run((db) =>
 				db.execute<ClaimedJob>(
 					sql`with next as (
-						select id from ${job}
-						where kind = ${kind.name}
-							and status = 'queued' and run_at <= now()
-						order by priority, run_at, id
+						select id from ${job} q
+						where q.kind = ${kind.name}
+							and q.status = 'queued' and q.run_at <= now()
+							and (q.key is null or not exists (
+								select 1 from ${job} r where r.kind = q.kind and r.key = q.key and r.status = 'running'
+							))
+						order by q.priority, q.run_at, q.id
 						limit ${limit}
 						for update skip locked
 					)
 					update ${job} set status = 'running', attempts = ${job.attempts} + 1, error = null,
 						updated_at = now()
 					from next where ${job.id} = next.id
-					returning ${job.id}, ${job.attempts}, ${job.payload}, ${job.maxAttempts} as max_attempts`,
+					returning ${job.id}, ${job.attempts}, ${job.payload}, ${job.maxAttempts} as max_attempts,
+						${job.completes}, not (${retries}) as final`,
 					"objects",
 				),
 			);
 
 		const remove = (row: ClaimedJob) =>
-			session.run((db) => db.execute(sql`delete from ${job} where ${fenced(row)}`));
+			session.run((db) =>
+				db.execute<Pick<SettledJob, "completes">>(
+					sql`delete from ${job} where ${fenced(row)} returning ${job.completes}`,
+					"objects",
+				),
+			);
 
-		const settle = (kind: JobKind, row: ClaimedJob, exit: Exit.Exit<void, unknown>) => {
+		// A job settles for good, and completes its deferred, in the transaction that deletes or fails it.
+		const settle = (row: ClaimedJob, exit: Exit.Exit<void, unknown>) => {
 			if (Exit.isSuccess(exit)) {
-				return remove(row);
+				return session.transaction(
+					Effect.flatMap(remove(row), (rows) =>
+						Effect.forEach(
+							rows,
+							({ completes }) =>
+								completes === null ? Effect.void : completions.complete(completes, null),
+							{ discard: true },
+						),
+					),
+				);
 			}
 			if (Cause.hasInterruptsOnly(exit.cause)) {
 				return session
@@ -176,28 +251,33 @@ export const JobWorkerLive = Layer.effectDiscard(
 					);
 			}
 			const error = errorText(exit.cause);
-			return row.attempts < row.max_attempts
-				? session
-						.run((db) =>
-							db.execute(
-								sql`update ${job} set status = 'queued', error = ${error}, updated_at = now(),
-									run_at = now() + ${backoffMs(kind, row.attempts)} * interval '1 millisecond'
-								where ${fenced(row)}`,
+			// An attempt the claim made final never requeues, so its handler could settle for good; one that ran
+			// past its retry deadline does not either.
+			const requeue = row.final ? sql`false` : retries;
+			return session
+				.transaction(
+					Effect.flatMap(
+						session.run((db) =>
+							db.execute<SettledJob>(
+								sql`update ${job} set
+									status = case when ${requeue} then 'queued' else 'failed' end,
+									run_at = case when ${requeue} then now() + ${retryDelay} else run_at end,
+									error = ${error}, updated_at = now()
+								where ${fenced(row)}
+								returning kind, payload, status, error, completes`,
+								"objects",
 							),
-						)
-						.pipe(
-							// A job queued under this key while this one ran does the same work.
-							Effect.catchIf(
-								(failure) => failure.constraint === "job_queued_key_unique",
-								() => remove(row),
-							),
-						)
-				: session.run((db) =>
-						db.execute(
-							sql`update ${job} set status = 'failed', error = ${error}, updated_at = now()
-							where ${fenced(row)}`,
 						),
-					);
+						completeFailed,
+					),
+				)
+				.pipe(
+					// A job queued under this key while this one ran does the same work.
+					Effect.catchIf(
+						(failure) => failure.constraint === "job_queued_key_unique",
+						() => remove(row),
+					),
+				);
 		};
 
 		const execute = (handler: JobHandler, row: ClaimedJob) =>
@@ -206,7 +286,7 @@ export const JobWorkerLive = Layer.effectDiscard(
 					row.attempts > row.max_attempts
 						? Effect.fail(new JobAttemptsExhausted({}))
 						: handler
-								.run(row.payload, { id: row.id, attempt: row.attempts })
+								.run(row.payload, { id: row.id, final: row.final, attempt: row.attempts })
 								.pipe(Effect.provideService(CurrentJobId, row.id))
 				).pipe(Effect.exit);
 				if (Exit.isFailure(exit) && !Cause.hasInterruptsOnly(exit.cause)) {
@@ -214,12 +294,12 @@ export const JobWorkerLive = Layer.effectDiscard(
 						Effect.annotateLogs({ jobId: row.id, attempt: row.attempts, kind: handler.kind.name }),
 					);
 				}
-				yield* settle(handler.kind, row, exit).pipe(
+				yield* settle(row, exit).pipe(
 					Effect.tapError((error) => Effect.logWarning("job settlement failed", error)),
 					Effect.retry(Schedule.spaced(Duration.seconds(5))),
 				);
 			}).pipe(
-				Effect.onInterrupt(() => settle(handler.kind, row, Exit.interrupt()).pipe(Effect.ignore)),
+				Effect.onInterrupt(() => settle(row, Exit.interrupt()).pipe(Effect.ignore)),
 				Effect.ensuring(
 					Effect.sync(() => {
 						running.set(handler.kind.name, (running.get(handler.kind.name) ?? 1) - 1);
@@ -234,8 +314,10 @@ export const JobWorkerLive = Layer.effectDiscard(
 				if (handler === undefined) {
 					continue;
 				}
+				if (state.wait_ms !== null) {
+					nextWake = Math.min(nextWake, Number(state.wait_ms));
+				}
 				if (!state.ready) {
-					nextWake = Math.min(nextWake, Number(state.wait_ms ?? nextWake));
 					continue;
 				}
 				const free = handler.kind.concurrency - (running.get(state.kind) ?? 0);

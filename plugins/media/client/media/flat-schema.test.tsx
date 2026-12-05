@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
 import { type RyotClientAdapter, RyotClientError } from "@ryot-app/plugin-client-sdk";
-import { Effect, Result } from "@ryot-app/plugin-client-sdk/effect";
 import { ManagedAssetProvider } from "@ryot-app/plugin-client-sdk/react";
+import { Effect, Result } from "@ryot-app/plugin-kit/effect";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { fireEvent, getByRole, getByText, waitFor } from "@testing-library/dom";
@@ -121,14 +121,16 @@ const renderBody = (
 			refreshOverview={() => undefined}
 			refresh={options.refresh ?? (() => undefined)}
 			overview={mapMediaOverview(readyQueryResult(options.overview ?? overviewOf()))}
-			activity={
-				<fixtureSchema.Activity
-					compact
-					entityId="media-1"
-					refresh={() => undefined}
-					state={fixtureSchema.mapActivity(readyQueryResult(decodeFlatActivity()))}
-				/>
-			}
+			panels={{
+				activity: (
+					<fixtureSchema.Activity
+						compact
+						entityId="media-1"
+						refresh={() => undefined}
+						state={fixtureSchema.mapActivity(readyQueryResult(decodeFlatActivity()))}
+					/>
+				),
+			}}
 		/>,
 	);
 
@@ -471,10 +473,10 @@ describe("flat media detail screen", () => {
 			<fixtureSchema.ScreenBody
 				compact
 				safeAreaTop={0}
-				activity={null}
 				settled={undefined}
 				state={readyState()}
 				refresh={() => undefined}
+				panels={{ activity: null }}
 				refreshOverview={() => undefined}
 				overview={mapMediaOverview(pendingQueryResult())}
 			/>,
@@ -649,9 +651,9 @@ describe("flat media overview", () => {
 			<ungroupedFixtureSchema.ScreenBody
 				compact
 				safeAreaTop={0}
-				activity={null}
 				settled={undefined}
 				refresh={() => undefined}
+				panels={{ activity: null }}
 				state={ungroupedReadyState()}
 				refreshOverview={() => undefined}
 				overview={mapMediaOverview(readyQueryResult(overview))}
@@ -687,10 +689,10 @@ describe("flat media overview", () => {
 						<fixtureSchema.ScreenBody
 							compact
 							safeAreaTop={0}
-							activity={null}
 							settled={undefined}
 							state={readyState()}
 							refresh={() => undefined}
+							panels={{ activity: null }}
 							refreshOverview={() => undefined}
 							overview={mapMediaOverview(readyQueryResult(overview))}
 						/>
@@ -715,10 +717,10 @@ const railed = (overview: ReturnType<typeof overviewOf>) =>
 		<railedFixtureSchema.ScreenBody
 			compact
 			safeAreaTop={0}
-			activity={null}
 			settled={undefined}
 			state={readyState()}
 			refresh={() => undefined}
+			panels={{ activity: null }}
 			refreshOverview={() => undefined}
 			overview={mapMediaOverview(readyQueryResult(overview))}
 		/>,
@@ -775,9 +777,9 @@ describe("flat media artwork aspect", () => {
 			<ungroupedFixtureSchema.ScreenBody
 				compact
 				safeAreaTop={0}
-				activity={null}
 				settled={undefined}
 				refresh={() => undefined}
+				panels={{ activity: null }}
 				state={ungroupedReadyState()}
 				refreshOverview={() => undefined}
 				overview={mapMediaOverview(

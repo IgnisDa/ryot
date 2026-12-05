@@ -134,8 +134,8 @@ it.effect(
 					isUserBootstrapPrincipal,
 				);
 
-			expect(yield* bootstrap({ kind: "script" }, ["script"])).toBe(true);
-			expect(yield* bootstrap({ kind: "script" }, ["other"])).toBe(false);
+			expect(yield* bootstrap({ kind: "operation" }, ["script"])).toBe(true);
+			expect(yield* bootstrap({ kind: "operation" }, ["other"])).toBe(false);
 			expect(yield* bootstrap({ kind: "automation" }, ["script"])).toBe(false);
 		}),
 	testTimeout,

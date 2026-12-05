@@ -3,6 +3,7 @@ import {
 	PluginManifest as PluginManifestSchema,
 } from "@ryot-app/contract/modules/plugins/manifest";
 import { manifestTextIssues } from "@ryot-app/contract/modules/plugins/manifest-text-issues";
+import { duplicateStoredScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import type { PluginPackageReference } from "@ryot-app/contract/modules/plugins/references";
 import {
 	type DefinitionSetPlugin,
@@ -21,8 +22,8 @@ import {
 } from "@ryot-app/plugin-archive";
 import type { PluginBackendCompilerDiagnostic } from "@ryot-app/plugin-backend-compiler/diagnostics";
 import {
+	compiledPluginModules,
 	derivePluginSandboxScripts,
-	pluginScriptCompileMismatchIssue,
 } from "@ryot-app/plugin-backend-compiler/plugin-manifest";
 import { compileClientPluginModule } from "@ryot-app/plugin-client-compiler";
 import {
@@ -37,48 +38,36 @@ import {
 } from "@ryot-app/plugin-kit/messages-module";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import {
-	Clock,
 	Effect,
 	FileSystem,
 	Layer,
 	Option,
 	Path,
 	type PlatformError,
-	Random,
 	Result,
 	Schema,
 	Stream,
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import {
+	type AuthoredPluginManifest,
+	BuildError,
+	declareDefinitions,
+	type DeclaredPluginManifest,
+	declarePluginPackage,
+	decodeManifestModule,
+	importModule,
+	loadManifest,
+	readPackageJson,
+} from "./declare";
 import { buildPluginMessages, type PluginMessages, PluginMessagesError } from "./messages";
-
-class BuildError extends Schema.TaggedError<BuildError, { readonly brand: unique symbol }>()(
-	"BuildError",
-	{ message: Schema.String },
-) {}
-
-const PackageDependencies = Schema.optional(Schema.Record(Schema.String, Schema.String));
-
-const PackageJson = Schema.Struct({
-	dependencies: PackageDependencies,
-	devDependencies: PackageDependencies,
-	peerDependencies: PackageDependencies,
-	exports: Schema.optional(
-		Schema.Struct({
-			".": Schema.optional(Schema.Struct({ default: Schema.optional(Schema.String) })),
-		}),
-	),
-});
 
 type PluginManifest = Schema.Schema.Type<typeof PluginManifestSchema>;
 
 type SourceFile = { readonly path: string; readonly contents: Uint8Array };
 
 type BuildOptions = { readonly cwd: string; readonly output: string | undefined };
-
-type AuthoredPluginManifest = Schema.Schema.Type<typeof AuthoredPluginManifestSchema>;
-
 const isWithin = (path: Path.Path, root: string, candidate: string) => {
 	const relative = path.relative(root, candidate);
 	return (
@@ -86,39 +75,6 @@ const isWithin = (path: Path.Path, root: string, candidate: string) => {
 		(relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
 	);
 };
-
-const readPackageJson = Effect.fn("readPackageJson")(function* (directory: string) {
-	const path = yield* Path.Path;
-	const fs = yield* FileSystem.FileSystem;
-	const source = yield* fs.readFileString(path.join(directory, "package.json"));
-	return yield* Schema.decodeEffect(Schema.fromJsonString(PackageJson))(source).pipe(
-		Effect.mapError(
-			(error) => new BuildError({ message: `Invalid package.json: ${String(error)}` }),
-		),
-	);
-});
-
-const importModule = Effect.fn("importModule")(function* (directory: string, entry: string) {
-	const path = yield* Path.Path;
-	const moduleUrl = yield* path.toFileUrl(path.resolve(directory, entry));
-	const cacheBust = yield* Clock.currentTimeMillis;
-	const cacheBustNonce = yield* Random.nextInt;
-	return yield* Effect.tryPromise({
-		catch: (error) => new BuildError({ message: `Unable to load ${entry}: ${String(error)}` }),
-		try: (): Promise<unknown> =>
-			import(`${moduleUrl.href}?cacheBust=${cacheBust}-${cacheBustNonce}`),
-	});
-});
-
-const decodeManifestModule = (module: unknown, label: string) =>
-	Schema.decodeUnknownEffect(Schema.Struct({ default: AuthoredPluginManifestSchema }))(module).pipe(
-		Effect.mapBoth({
-			onSuccess: (decoded) => decoded.default,
-			onFailure: (error) =>
-				new BuildError({ message: `Invalid plugin manifest${label}: ${String(error)}` }),
-		}),
-	);
-
 const ManifestIdentity = Schema.Struct({
 	default: Schema.Struct({
 		metadata: Schema.Struct({
@@ -126,15 +82,6 @@ const ManifestIdentity = Schema.Struct({
 		}),
 	}),
 });
-
-const loadManifest = Effect.fn("loadManifest")(function* (cwd: string) {
-	const manifestEntry = (yield* readPackageJson(cwd)).exports?.["."]?.default;
-	if (manifestEntry === undefined) {
-		return yield* new BuildError({ message: 'package.json must define exports["."].default' });
-	}
-	return yield* decodeManifestModule(yield* importModule(cwd, manifestEntry), "");
-});
-
 const findInstalledPackage = Effect.fn("findInstalledPackage")(function* (
 	name: string,
 	from: string,
@@ -160,7 +107,7 @@ const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 ) {
 	const resolved = new Map<
 		string,
-		{ readonly manifest: AuthoredPluginManifest; readonly scope: PluginPackageReference["scope"] }
+		{ readonly manifest: DeclaredPluginManifest; readonly scope: PluginPackageReference["scope"] }
 	>();
 	const visit = Effect.fnUntraced(function* (
 		directory: string,
@@ -223,7 +170,7 @@ const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 			}
 			resolved.set(dependencyKey(reference), {
 				scope: reference.scope,
-				manifest: dependency.manifest,
+				manifest: yield* declarePluginPackage(dependency.directory, dependency.manifest),
 			});
 			yield* visit(dependency.directory, dependency.manifest);
 		}
@@ -236,7 +183,7 @@ const loadDependencyManifests = Effect.fn("loadDependencyManifests")(function* (
 const validateDefinitions = Effect.fn("validateDefinitions")(function* (
 	manifest: PluginManifest,
 	dependencies: ReadonlyArray<{
-		readonly manifest: AuthoredPluginManifest;
+		readonly manifest: DeclaredPluginManifest;
 		readonly scope: PluginPackageReference["scope"];
 	}>,
 ) {
@@ -327,22 +274,17 @@ const deriveManifestScripts = Effect.fn("deriveManifestScripts")(function* (
 			),
 	});
 	const derived = yield* derivePluginSandboxScripts(files, messages.source).pipe(
-		Effect.catchTags({
-			PluginScriptCompileMismatch: (error) =>
-				new BuildError({ message: pluginScriptCompileMismatchIssue(error) }),
-			PluginBackendCompilerFailure: (error) =>
+		Effect.catchTag(
+			"PluginBackendCompilerFailure",
+			(error) =>
 				new BuildError({
 					message: [`${error.message}:`, ...error.diagnostics.map(formatDiagnostic)].join("\n"),
 				}),
-		}),
+		),
 	);
 	return {
 		scripts: derived.map(({ script }) => script),
-		compiledScripts: derived.map(({ script, compiled }) => ({
-			entry: script.entry,
-			format: compiled.format,
-			javascript: compiled.javascript,
-		})),
+		compiledScripts: compiledPluginModules(derived),
 	};
 });
 
@@ -430,7 +372,12 @@ const buildPlugin = Effect.fn("buildPlugin")(function* ({ cwd, output }: BuildOp
 	const authored = yield* loadManifest(cwd);
 	const sources = yield* collectSources(cwd);
 	const { scripts, compiledScripts } = yield* deriveManifestScripts(sources, messages);
-	const diagnostics = manifestTextIssues({ ...authored, scripts }, messages.source);
+	const declared = yield* declareDefinitions(
+		cwd,
+		authored,
+		scripts.map(({ slug, entry }) => ({ slug, entry })),
+	);
+	const diagnostics = manifestTextIssues({ ...declared, scripts }, messages.source);
 	yield* logCatalogDiagnostics(diagnostics);
 	if (hasCatalogErrors(diagnostics)) {
 		return yield* new PluginMessagesError({
@@ -438,11 +385,15 @@ const buildPlugin = Effect.fn("buildPlugin")(function* ({ cwd, output }: BuildOp
 		});
 	}
 	const compiledClient = yield* compileClientArtifact(authored, sources, messages);
-	const manifest = yield* Schema.decodeEffect(PluginManifestSchema)({ ...authored, scripts }).pipe(
+	const manifest = yield* Schema.decodeEffect(PluginManifestSchema)({ ...declared, scripts }).pipe(
 		Effect.mapError(
 			(error) => new BuildError({ message: `Invalid plugin manifest: ${String(error)}` }),
 		),
 	);
+	const duplicateScript = duplicateStoredScriptSlug(manifest.scripts);
+	if (duplicateScript !== undefined) {
+		return yield* new BuildError({ message: `Duplicate script slug: ${duplicateScript}` });
+	}
 	yield* validateDefinitions(manifest, yield* loadDependencyManifests(cwd, authored));
 	return yield* writeOutput(
 		path.resolve(cwd, output ?? `dist/${manifest.metadata.packageId}.zip`),

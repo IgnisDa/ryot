@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { TestI18nProvider } from "@ryot-app/plugin-client-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { MarkdownContent, markdownPlainText } from "@ryot-app/plugin-ui-sdk/markdown";
 import { assert } from "@ryot-app/testing/assert";
 import { renderToStaticMarkup } from "react-dom/server";

@@ -9,7 +9,9 @@ import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer } from "effect";
+import { chunksOf } from "effect/Array";
 
+import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import { compareNullableText } from "#platform/order";
 import * as schema from "#schema/tables/combined";
@@ -117,7 +119,7 @@ const savedViewReference = (
 	return builtinSavedViewReference(row.pluginId, row.slug);
 };
 
-export const upsertSavedViewOverride = (
+const upsertSavedViewOverride = (
 	db: EffectPgDatabase,
 	values: readonly [OverrideInsert, ...OverrideInsert[]],
 	set: PgUpdateSetSource<typeof schema.savedViewOverride>,
@@ -522,13 +524,37 @@ export class SavedViewsRepository extends Context.Service<SavedViewsRepository>(
 				return row ? { id: SavedViewId.make(row.id) } : null;
 			});
 
+			const insertMany = Effect.fn("SavedViewsRepository.insertMany")(function* (
+				rows: ReadonlyArray<typeof schema.savedView.$inferInsert>,
+			) {
+				const inserted = yield* Effect.forEach(chunksOf(rows, INSERT_BATCH_ROWS), (chunk) =>
+					session.run((db) =>
+						insertRows(db, schema.savedView, chunk).returning({ id: schema.savedView.id }),
+					),
+				);
+				return inserted.flat();
+			});
+
+			const upsertOverride = Effect.fn("SavedViewsRepository.upsertOverride")(function* (
+				input: OverrideInsert,
+			) {
+				yield* session.run((db) =>
+					upsertSavedViewOverride(db, [input], {
+						isHidden: input.isHidden,
+						sortOrder: input.sortOrder,
+					}),
+				);
+			});
+
 			return {
 				create,
+				insertMany,
 				lockCustom,
 				listByUser,
 				updateCustom,
 				deleteCustom,
 				listForBackup,
+				upsertOverride,
 				persistReorder,
 				findByReference,
 				setBuiltinState,

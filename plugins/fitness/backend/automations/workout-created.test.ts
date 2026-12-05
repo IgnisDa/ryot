@@ -2,12 +2,13 @@ import { expect } from "bun:test";
 
 import { automationInputSchema } from "@ryot-app/plugin-backend-sdk/automation";
 import type { changesOutputSchema } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { fitnessPlugin } from "../../manifest/plugin";
-import definition, { manifest } from "./workout-created.sandbox";
+import definition from "./workout-created.sandbox";
+
+const { manifest } = definition;
 
 const timestamp = "2026-07-20T10:00:00.000Z";
 
@@ -65,8 +66,7 @@ it.effect(
 					properties: { workoutId: "workout-1", workoutName: "Morning Run" },
 				},
 			]);
-			const hook = fitnessPlugin.hooks.find(({ slug }) => slug === "fitness.workout-created");
-			expect(hook).toMatchObject({
+			expect(definition.trigger).toMatchObject({
 				causationSources: ["api"],
 				targets: [
 					{

@@ -53,25 +53,45 @@ export class SignalScheduleRepository extends Context.Service<SignalScheduleRepo
 				return row.snapshot;
 			});
 
-			const unseen = sql`${change.transactionId} >= pg_snapshot_xmin(${evaluation.snapshot})
+			const invisible = sql`${change.transactionId} >= pg_snapshot_xmin(${evaluation.snapshot})
 				and not pg_visible_in_snapshot(${change.transactionId}, ${evaluation.snapshot})`;
+
+			/**
+			 * Whether the evaluation's snapshot does not see a data change `key` selects: one by a
+			 * transaction at or after the snapshot's xmax, or by one in progress when it was taken. The
+			 * latest change orders by every index column, because `is null` does not fix a column's order
+			 * for the planner, so each probe reads one index entry instead of every change of `key`.
+			 */
+			const unseen = (key: SQL) => sql`(
+				exists (
+					select 1 from (
+						select ${change.transactionId} from ${change} where ${key}
+						order by ${change.userId} desc, ${change.schemaSlug} desc, ${change.transactionId} desc
+						limit 1
+					) latest
+					where latest.transaction_id >= pg_snapshot_xmax(${evaluation.snapshot})
+				)
+				or exists (
+					select 1 from ${change}
+					where ${key}
+						and ${change.transactionId} = any(array(select pg_snapshot_xip(${evaluation.snapshot})))
+				)
+			)`;
 
 			/**
 			 * Whether the evaluation's snapshot does not see a data change of the target's user, a global
 			 * change to a schema the schedule reads, or a global change without a schema.
 			 */
 			const changed = (userId: SQLWrapper, readSchemaSlugs: SQLWrapper) => sql`(
-				exists (
-					select 1 from ${change}
-					where ${change.userId} = ${userId} and ${change.schemaSlug} is null and ${unseen}
-				)
+				${unseen(sql`${change.userId} = ${userId} and ${change.schemaSlug} is null`)}
+				or ${unseen(sql`${change.userId} is null and ${change.schemaSlug} is null`)}
 				or exists (
-					select 1 from ${change}
-					where ${change.userId} is null
-						and (${change.schemaSlug} is null or ${readSchemaSlugs} is null
-							or ${change.schemaSlug} = any(${readSchemaSlugs}))
-						and ${unseen}
+					select 1 from unnest(${readSchemaSlugs}) as read(slug)
+					where ${unseen(sql`${change.userId} is null and ${change.schemaSlug} = read.slug`)}
 				)
+				or (${readSchemaSlugs} is null and exists (
+					select 1 from ${change} where ${change.userId} is null and ${invisible}
+				))
 			)`;
 
 			const sameSettings = (preferences: SQLWrapper) =>

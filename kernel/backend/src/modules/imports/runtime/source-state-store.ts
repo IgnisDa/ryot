@@ -54,16 +54,18 @@ export class ImportSourceStateStore extends Context.Service<ImportSourceStateSto
 				);
 				return yield* Schema.decodeEffect(Schema.fromJsonString(DurableSourceState))(plaintext);
 			});
+			/** Stores the state with its input files: those at local paths, and those already captured as `files`. */
 			const store = Effect.fn("ImportSourceStateStore.store")(function* (input: {
 				scope: IngestionScope;
 				state: ImportSourceState;
+				files?: Readonly<Record<string, IngestionPayload>>;
 			}) {
 				const { namedArtifactPaths, ...state } = input.state;
 				const entries = Object.entries(namedArtifactPaths).sort(([a], [b]) => a.localeCompare(b));
 				if (entries.length > 32) {
 					return yield* new ImportRunError({ message: "Too many ingestion input files" });
 				}
-				const files: Record<string, IngestionPayload> = {};
+				const files: Record<string, IngestionPayload> = { ...input.files };
 				for (const [index, [key, path]] of entries.entries()) {
 					const info = yield* fs.stat(path);
 					if (Number(info.size) > maximumFileBytes) {
@@ -122,7 +124,7 @@ export class ImportSourceStateStore extends Context.Service<ImportSourceStateSto
 				const { files, ...state } = yield* load(scope);
 				const namedArtifactPaths: Record<string, string> = {};
 				for (const [key, payload] of Object.entries(files)) {
-					namedArtifactPaths[key] = yield* payloads.materialize(payload, maximumFileBytes);
+					namedArtifactPaths[key] = yield* payloads.materialize(payload, payload.byteSize);
 				}
 				return { ...state, namedArtifactPaths };
 			});

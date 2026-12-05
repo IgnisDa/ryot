@@ -1,5 +1,5 @@
-import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
-import type { SelectedRow } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import type { SelectedRow } from "@ryot-app/plugin-kit/ryotql";
 
 import { consumedOnLabel, mergeConsumedOn } from "../../shared/consumed-on";
 import type { mediaReviewEventSelection } from "../../shared/media-recipes";

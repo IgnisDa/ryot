@@ -1,12 +1,12 @@
-import { Array, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
 import { sandboxScratchManifestSchema } from "@ryot-app/plugin-backend-sdk/filesystem";
 import {
 	genericImportChunkSchema,
 	readImportCapture,
 	writeImportCapture,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/ryotql";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Array, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { mediaImportedCopyKey } from "../../shared/media-copy";
 import { mediaCopiesRecipe, mediaCopyBatchSize } from "../../shared/media-copy-recipes";
@@ -14,15 +14,9 @@ import { createMediaImportChunk } from "./chunks";
 import { admitIntegrationProgress } from "./integration-progress";
 import { MediaImportAdapterBatch, MediaImportWriteChunkActivityInput } from "./schemas";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
+export default defineOperation({
 	slug: "import.write-chunks",
 	name: "Write media import chunks",
-});
-
-export default defineActivity({
-	manifest,
 	output: sandboxScratchManifestSchema,
 	input: MediaImportWriteChunkActivityInput,
 	run: (input, host) =>

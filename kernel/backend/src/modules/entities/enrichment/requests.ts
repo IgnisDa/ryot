@@ -5,12 +5,23 @@ import { Cause, Context, Effect, Layer } from "effect";
 import { publishEntityUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
+import { DeferredCompletions } from "#platform/jobs/completion";
+import { settledNotificationStatement } from "#platform/workflow/execution-notifications";
 
 import {
 	type EnrichmentRequestInput,
 	type EnrichmentRequestPatch,
 	EnrichmentRequestsRepository,
+	type SettledEnrichmentRequest,
 } from "./repository";
+
+/** Waiters outside a workflow listen under this identity for the request to settle. */
+export const enrichmentRequestIdentity = (id: string) => ({
+	executionId: id,
+	workflowName: "entity-enrichment-request",
+});
+
+const terminalStates: ReadonlySet<string> = new Set(["failed", "succeeded", "cancelled"]);
 
 export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 	"@ryot-app/kernel-backend/modules/entities/enrichment/requests/EnrichmentRequests",
@@ -19,6 +30,21 @@ export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 			const repository = yield* EnrichmentRequestsRepository;
 			const session = yield* DatabaseSession;
 			const admission = yield* AccountAdmission.make;
+			const completions = yield* DeferredCompletions;
+			// Waiters hear of a settlement in the transaction that records it: a waiting workflow's
+			// deferred completes, and other waiters are notified when it commits.
+			const settled = (rows: ReadonlyArray<SettledEnrichmentRequest>) =>
+				Effect.forEach(
+					rows,
+					(row) =>
+						Effect.andThen(
+							row.completes === null ? Effect.void : completions.complete(row.completes, null),
+							session.run((db) =>
+								db.execute(settledNotificationStatement(enrichmentRequestIdentity(row.id))),
+							),
+						),
+					{ discard: true },
+				);
 			const publish = Effect.fnUntraced(function* (
 				row: Effect.Success<ReturnType<typeof repository.get>>,
 			) {
@@ -40,7 +66,17 @@ export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 							yield* session.acquireUserWriteLock(input.requester);
 							yield* admission.admitAccount(input.requester);
 						}
-						return yield* repository.ensure(input);
+						const { row, cancelled } = yield* repository.ensure(input);
+						yield* settled(cancelled);
+						const owner = row?.joinedTo ? yield* repository.get(row.joinedTo) : row;
+						// A request that settled, or joined settled work, is settled for its waiter already.
+						if (
+							input.completes !== undefined &&
+							((row && terminalStates.has(row.state)) || (owner && terminalStates.has(owner.state)))
+						) {
+							yield* completions.complete(input.completes, null);
+						}
+						return row;
 					});
 					const row = yield* (yield* session.isTransactionActive)
 						? admit
@@ -75,10 +111,19 @@ export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 			);
 			const update = Effect.fn("EnrichmentRequests.update")(
 				function* (id: string, patch: EnrichmentRequestPatch) {
-					yield* publish(yield* repository.update(id, patch));
-					for (const follower of yield* repository.followers(id)) {
-						yield* publish(yield* repository.update(follower.id, patch));
-					}
+					const settle = Effect.gen(function* () {
+						const rows = [yield* repository.update(id, patch)];
+						for (const follower of yield* repository.followers(id)) {
+							rows.push(yield* repository.update(follower.id, patch));
+						}
+						for (const row of rows) {
+							yield* publish(row);
+						}
+						if (terminalStates.has(patch.state)) {
+							yield* settled(rows.filter((row) => row !== null));
+						}
+					});
+					yield* (yield* session.isTransactionActive) ? settle : session.transaction(settle);
 				},
 				Effect.mapError((error) => toSandboxRunError(error, "infrastructure")),
 			);
@@ -101,16 +146,28 @@ export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 				ownsPopulation: repository.ownsPopulation,
 				recordBaseCheck: repository.recordBaseCheck,
 				latestTranslation: repository.latestTranslation,
+				/** Runs in the transaction that deletes the account. */
+				cancelForAccount: (userId: UserId) =>
+					repository.cancelForAccount(userId).pipe(Effect.flatMap(settled)),
+				/** Runs in the transaction that deletes the entities. */
+				cancelForEntities: (entityIds: ReadonlyArray<EntityId>) =>
+					entityIds.length === 0
+						? Effect.void
+						: repository.cancelForEntities(entityIds).pipe(Effect.flatMap(settled)),
 				failOrphaned: (limit: number) =>
-					Effect.gen(function* () {
-						for (const row of yield* repository.failOrphaned(limit)) {
-							if (row.entity_id !== null && row.requester_user_id !== null) {
-								yield* publishEntityUpdated(EntityId.make(row.entity_id), "enrichment-updated", [
-									UserId.make(row.requester_user_id),
-								]);
+					session.transaction(
+						Effect.gen(function* () {
+							const rows = yield* repository.failOrphaned(limit);
+							yield* settled(rows);
+							for (const row of rows) {
+								if (row.entity_id !== null && row.requester_user_id !== null) {
+									yield* publishEntityUpdated(EntityId.make(row.entity_id), "enrichment-updated", [
+										UserId.make(row.requester_user_id),
+									]);
+								}
 							}
-						}
-					}),
+						}),
+					),
 			};
 		}),
 	},

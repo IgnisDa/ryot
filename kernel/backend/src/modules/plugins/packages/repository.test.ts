@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 
-import { DEFAULT_AUTOMATION_RETRY_POLICY } from "@ryot-app/contract/modules/automations/lifecycle";
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-app/contract/testing";
 import {
@@ -260,28 +259,28 @@ describe("plugin repository revisions", () => {
 					const entry = manifest.scripts[0]?.entry;
 					assert(entry);
 					const javascript = "export {};";
-					const compiledScripts = [{ entry, format: 1, javascript }];
+					const scripts = manifest.scripts.map((script) => {
+						const { entry: scriptEntry, ...metadata } = script;
+						return {
+							metadata,
+							slug: script.slug,
+							name: script.name,
+							compiledFormat: 1,
+							entry: scriptEntry,
+							compiledCode: javascript,
+							contentHash: sha256Hex(javascript),
+						};
+					});
 					const plugin = {
+						scripts,
 						manifest,
 						compiledClient,
 						contentHash: pluginContentHash(
 							manifest,
 							manifestCatalogs(manifest),
-							compiledScripts,
+							scripts,
 							compiledClient,
 						),
-						scripts: manifest.scripts.map((script) => {
-							const { entry: scriptEntry, ...metadata } = script;
-							return {
-								metadata,
-								slug: script.slug,
-								name: script.name,
-								compiledFormat: 1,
-								entry: scriptEntry,
-								compiledCode: javascript,
-								contentHash: sha256Hex(javascript),
-							};
-						}),
 					};
 					const pluginId = yield* session.transaction(
 						repository.persist(withCatalogs(plugin), { scope: "user", ownerId: owner }),
@@ -310,8 +309,8 @@ describe("plugin repository revisions", () => {
 
 					expect(yield* repository.listCompiledPackageArtifacts(pluginId)).toEqual({
 						compiledClient,
-						compiledScripts,
 						catalogs: manifestCatalogs(manifest),
+						compiledScripts: [{ entry, format: 1, javascript }],
 					});
 					const [revision] = yield* session.run((db) =>
 						db
@@ -409,10 +408,11 @@ describe("plugin repository revisions", () => {
 					);
 					yield* session.run((db) =>
 						db
-							.insert(tables.automationRun)
+							.insert(tables.scriptRun)
 							.values({
 								id: "kernel-run",
 								status: "failed",
+								kind: "after-hook",
 								scriptSlug: newer.slug,
 								artifactsExpireAt: expired,
 								triggerId: "kernel-trigger",
@@ -420,7 +420,6 @@ describe("plugin repository revisions", () => {
 								hookSlug: "kernel.notification",
 								hookName: "Kernel notification",
 								scriptContentHash: newer.contentHash,
-								retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 							}),
 					);
 					yield* repository.persistKernelScript(old);
@@ -442,9 +441,9 @@ describe("plugin repository revisions", () => {
 					);
 					yield* session.run((db) =>
 						db
-							.update(tables.automationRun)
+							.update(tables.scriptRun)
 							.set({ sandboxScriptId: null })
-							.where(eq(tables.automationRun.id, "kernel-run")),
+							.where(eq(tables.scriptRun.id, "kernel-run")),
 					);
 					yield* repository.deleteUnreferencedScripts(
 						new Set(yield* repository.listPersistedLivenessContentHashes(cleanupNow)),
@@ -632,7 +631,7 @@ describe("plugin repository revisions", () => {
 							contentHash: first.contentHash,
 							packageId: first.manifest.metadata.packageId,
 						}))?.scripts.map(({ contentHash }) => contentHash),
-					).toContain("fixture.details-v1");
+					).toContain("fixture-provider.search-v1");
 					yield* installRevisionPackage(
 						revisionPackage("fixture", "v2", "fixture-entity", first.manifest.metadata.packageId),
 					);
@@ -692,6 +691,59 @@ describe("plugin repository revisions", () => {
 								.where(eq(tables.sandboxScript.pluginRevisionId, first.revisionId)),
 						)).length,
 					).toBe(5);
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
+			"re-ingests a package whose only change is its stored script metadata",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const current = revisionPackage("reingest");
+					const stale = {
+						...current,
+						scripts: current.scripts.map((script) =>
+							script.metadata.kind === "provider"
+								? {
+										...script,
+										metadata: {
+											...script.metadata,
+											providerOperations: ["details", "search"] as const,
+										},
+									}
+								: script,
+						),
+					};
+					const staleHash = pluginContentHash(stale.manifest, stale.catalogs, stale.scripts);
+					const currentHash = pluginContentHash(
+						current.manifest,
+						current.catalogs,
+						current.scripts,
+					);
+					expect(currentHash).not.toBe(staleHash);
+					const first = yield* installRevisionPackage({ ...stale, contentHash: staleHash });
+					const second = yield* installRevisionPackage({ ...current, contentHash: currentHash });
+					expect(second.pluginId).toBe(first.pluginId);
+					expect(second.revisionId).not.toBe(first.revisionId);
+					const stored = yield* session.run((db) =>
+						db
+							.select({ slug: tables.sandboxScript.slug, metadata: tables.sandboxScript.metadata })
+							.from(tables.sandboxScript)
+							.where(eq(tables.sandboxScript.pluginRevisionId, second.revisionId)),
+					);
+					expect(
+						Object.fromEntries(
+							stored
+								.filter(({ metadata }) => metadata.kind === "provider")
+								.map(({ slug, metadata }) => [slug, metadata.providerOperations]),
+						),
+					).toEqual({
+						"reingest-provider.search": ["search"],
+						"reingest-provider.details": ["details"],
+					});
 				}),
 			testTimeout,
 		);
@@ -990,20 +1042,20 @@ describe("plugin repository revisions", () => {
 							}),
 					);
 					const run = (
-						overrides: Partial<typeof tables.automationRun.$inferInsert>,
-					): typeof tables.automationRun.$inferInsert => ({
+						overrides: Partial<typeof tables.scriptRun.$inferInsert>,
+					): typeof tables.scriptRun.$inferInsert => ({
 						status: "failed",
 						id: "liveness-run",
+						kind: "after-hook",
 						hookName: "Fixture",
 						artifactsExpireAt: expired,
 						scriptSlug: automation.slug,
 						triggerId: "liveness-trigger",
 						hookSlug: "fixture.automation",
 						scriptContentHash: automation.contentHash,
-						retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 						...overrides,
 					});
-					const revisionRun = (overrides: Partial<typeof tables.automationRun.$inferInsert>) =>
+					const revisionRun = (overrides: Partial<typeof tables.scriptRun.$inferInsert>) =>
 						run({
 							executionUserId: "owner",
 							pluginId: first.pluginId,
@@ -1056,10 +1108,10 @@ describe("plugin repository revisions", () => {
 						},
 					];
 					for (const { dead, alive, run: runValues, workflowReference } of cases) {
-						yield* session.run((db) => db.delete(tables.automationRun));
+						yield* session.run((db) => db.delete(tables.scriptRun));
 						yield* session.run((db) => db.delete(tables.sandboxWorkflowReference));
 						if (runValues) {
-							yield* session.run((db) => db.insert(tables.automationRun).values(runValues));
+							yield* session.run((db) => db.insert(tables.scriptRun).values(runValues));
 						}
 						if (workflowReference) {
 							yield* session.run((db) =>

@@ -1,4 +1,4 @@
-import type { AuthoredPluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
+import type { ManifestTextSource } from "@ryot-app/contract/modules/plugins/manifest";
 import type { ManifestText } from "@ryot-app/contract/modules/plugins/manifest-text";
 import { manifestCatalogs } from "@ryot-app/contract/testing";
 
@@ -29,7 +29,7 @@ export const manifestText = (text: string): ManifestText => {
 
 /** The catalogs of a fixture manifest, plus fixture text that only its client code renders. */
 export const fixtureCatalogs = (
-	manifest: AuthoredPluginManifest,
+	manifest: ManifestTextSource,
 	clientTexts: readonly ManifestText[],
 ) => {
 	const catalogs = manifestCatalogs(manifest, manifestEnglish);

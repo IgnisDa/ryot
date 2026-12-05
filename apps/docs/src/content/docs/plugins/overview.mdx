@@ -81,9 +81,8 @@ So install a private plugin only when you trust the person who made it, just as 
 browser extension.
 
 <Aside type="tip" title="Several people on one server?">
-  Each person's private plugins are visible only to them. If people who do not trust each other
-  share a server, the administrator can also run each person's plugin code in separate processes
-  with the `SANDBOX_PER_USER_SIDECARS` setting, see [Configuration](/self-hosting/configuration).
+  Each person's private plugins are visible only to them. Plugin code from everyone on the server
+  runs in the same shared processes, and every run starts in a fresh, isolated environment.
 </Aside>
 
 ## Plugin or page?

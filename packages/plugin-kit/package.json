@@ -1,7 +1,12 @@
 {
 	"name": "@ryot-app/plugin-kit",
 	"private": true,
+	"sideEffects": false,
 	"exports": {
+		"./config": {
+			"types": "./src/config.ts",
+			"default": "./src/config.ts"
+		},
 		"./compression": {
 			"types": "./src/compression.ts",
 			"default": "./src/compression.ts"
@@ -30,6 +35,10 @@
 			"types": "./src/languages.ts",
 			"default": "./src/languages.ts"
 		},
+		"./manifest": {
+			"types": "./src/manifest.ts",
+			"default": "./src/manifest.ts"
+		},
 		"./messages": {
 			"types": "./src/messages.ts",
 			"default": "./src/messages.ts"
@@ -48,6 +57,7 @@
 		"check": "bun --check && bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
+		"@ryot-app/config": "workspace:*",
 		"@ryot-app/contract": "workspace:*",
 		"@ryot-app/i18n": "workspace:*",
 		"@ryot-app/ryotql": "workspace:*",

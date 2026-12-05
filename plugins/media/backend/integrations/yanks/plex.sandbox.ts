@@ -1,7 +1,7 @@
-import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { ImportEntityRef, type MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { movieOrShowImportRef, sourceFetchFailure } from "../../imports/source-helpers";
@@ -11,12 +11,7 @@ import { technicalCopyDetails } from "../inventory/technical-details";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
 import { baseUrl, requestJson } from "../shared";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "Plex yank",
-	slug: "integration.plex-yank",
-});
+const definitionSlug = "integration.plex-yank";
 
 const StringOrNumber = Schema.Union([Schema.String, Schema.Finite]);
 
@@ -110,9 +105,10 @@ const refFor = (item: typeof Item.Type, lot: "show" | "movie"): null | ImportEnt
 	});
 };
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: YankInput,
+	name: "Plex yank",
+	slug: definitionSlug,
 	output: IntegrationWindowOutput,
 	run: (input, host) =>
 		Effect.gen(function* () {
@@ -429,7 +425,7 @@ export default defineActivity({
 				};
 			}
 			return yield* captureIntegrationWindow(
-				manifest.slug,
+				definitionSlug,
 				{ failures, entityGroups },
 				next ? yield* Schema.encodeEffect(cursorJson)(next) : null,
 				eventIndexBase,

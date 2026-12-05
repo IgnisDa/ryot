@@ -1,7 +1,6 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineProvider, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
+import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { numberValue, stringValue } from "../../../lib/records";
 import {
@@ -11,46 +10,37 @@ import {
 	searchTotalItems,
 } from "../../../lib/vendors/manga-updates";
 
-export const manifest = defineManifest({
-	kind: "provider",
-	name: "MangaUpdates",
-	slug: "person.manga-updates",
-});
-
-export const search = defineProvider({
-	manifest,
-	operation: "search",
-	run: (input, host) =>
-		mangaUpdatesPost(
-			host,
-			"/authors/search",
-			{ page: input.page, search: input.query, perpage: input.pageSize },
-			"person search",
-		).pipe(
-			Effect.map((payloadValue) => {
-				const payload = asRecord(payloadValue);
-				const totalItems = searchTotalItems(payload);
-				const results = payload?.["results"];
-				const items = asArray(results).flatMap((item) => {
-					const itemRecord = asRecord(item);
-					const record = asRecord(itemRecord?.["record"]);
-					if (!record) {
-						return [];
-					}
-					const idValue = numberValue(record["id"]);
-					if (idValue === null) {
-						return [];
-					}
-					const name = stringValue(itemRecord?.["hit_name"]);
-					if (!name) {
-						return [];
-					}
-					return [{ title: name, externalId: String(Math.trunc(idValue)) }];
-				});
-				return { items, details: searchPageDetails(input, totalItems) };
-			}),
-		),
-});
+export const search = defineProviderOperation("search", (input, host) =>
+	mangaUpdatesPost(
+		host,
+		"/authors/search",
+		{ page: input.page, search: input.query, perpage: input.pageSize },
+		"person search",
+	).pipe(
+		Effect.map((payloadValue) => {
+			const payload = asRecord(payloadValue);
+			const totalItems = searchTotalItems(payload);
+			const results = payload?.["results"];
+			const items = asArray(results).flatMap((item) => {
+				const itemRecord = asRecord(item);
+				const record = asRecord(itemRecord?.["record"]);
+				if (!record) {
+					return [];
+				}
+				const idValue = numberValue(record["id"]);
+				if (idValue === null) {
+					return [];
+				}
+				const name = stringValue(itemRecord?.["hit_name"]);
+				if (!name) {
+					return [];
+				}
+				return [{ title: name, externalId: String(Math.trunc(idValue)) }];
+			});
+			return { items, details: searchPageDetails(input, totalItems) };
+		}),
+	),
+);
 
 const formatBirthday = (birthday: unknown) => {
 	const record = asRecord(birthday);
@@ -72,74 +62,67 @@ const formatBirthday = (birthday: unknown) => {
 	return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 };
 
-export const details = defineProvider({
-	manifest,
-	operation: "details",
-	run: (input, host) =>
-		mangaUpdatesGet(
-			host,
-			`/authors/${encodeURIComponent(input.externalId)}`,
-			"person details",
-		).pipe(
-			Effect.flatMap((payloadValue) => {
-				const payload = asRecord(payloadValue);
-				if (!payload) {
-					throw new Error("MangaUpdates returned no person data");
-				}
-				const name = stringValue(payload["name"]);
-				if (!name) {
-					throw new Error("MangaUpdates person data is missing name");
-				}
-				const image = imageUrlValue(payload["image"]);
-				return mangaUpdatesPost(
-					host,
-					`/authors/${encodeURIComponent(input.externalId)}/series`,
-					{ orderby: "year" },
-					"person series",
-				).pipe(
-					Effect.map((seriesPayloadValue) => {
-						const seriesPayload = asRecord(seriesPayloadValue);
-						const seriesList = seriesPayload?.["series_list"];
-						const mediaEntities = asArray(seriesList).flatMap((series) => {
-							const record = asRecord(series);
-							const idValue = numberValue(record?.["series_id"]);
-							if (idValue === null) {
-								return [];
-							}
-							return [
-								{
-									providerSlug: "manga.manga-updates",
-									externalId: String(Math.trunc(idValue)),
-									name: stringValue(record?.["title"]) ?? "Loading...",
-									relationshipProperties: { roles: [], roleCodes: ["author"] },
-								},
-							];
-						});
-						return {
-							name,
-							relatedEntityGroups: [
-								{
-									entities: mediaEntities,
-									direction: "outgoing" as const,
-									synchronization: "additive" as const,
-									relationshipSchemaSlug: "person-to-manga",
-									coverage: { status: "complete" as const },
-								},
-							],
-							properties: {
-								description: null,
-								alternateNames: [],
-								gender: stringValue(payload["gender"]),
-								birthPlace: stringValue(payload["birthplace"]),
-								birthDate: formatBirthday(payload["birthday"]),
-								sourceUrl: `https://www.mangaupdates.com/authors/${encodeURIComponent(input.externalId)}`,
-								images: image
-									? [{ url: image, type: "remote" as const, purpose: "profile" as const }]
-									: [],
+export const details = defineProviderOperation("details", (input, host) =>
+	mangaUpdatesGet(host, `/authors/${encodeURIComponent(input.externalId)}`, "person details").pipe(
+		Effect.flatMap((payloadValue) => {
+			const payload = asRecord(payloadValue);
+			if (!payload) {
+				throw new Error("MangaUpdates returned no person data");
+			}
+			const name = stringValue(payload["name"]);
+			if (!name) {
+				throw new Error("MangaUpdates person data is missing name");
+			}
+			const image = imageUrlValue(payload["image"]);
+			return mangaUpdatesPost(
+				host,
+				`/authors/${encodeURIComponent(input.externalId)}/series`,
+				{ orderby: "year" },
+				"person series",
+			).pipe(
+				Effect.map((seriesPayloadValue) => {
+					const seriesPayload = asRecord(seriesPayloadValue);
+					const seriesList = seriesPayload?.["series_list"];
+					const mediaEntities = asArray(seriesList).flatMap((series) => {
+						const record = asRecord(series);
+						const idValue = numberValue(record?.["series_id"]);
+						if (idValue === null) {
+							return [];
+						}
+						return [
+							{
+								providerSlug: "manga.manga-updates",
+								externalId: String(Math.trunc(idValue)),
+								name: stringValue(record?.["title"]) ?? "Loading...",
+								relationshipProperties: { roles: [], roleCodes: ["author"] },
 							},
-						};
-					}),
-				);
-			}),
-		),
-});
+						];
+					});
+					return {
+						name,
+						relatedEntityGroups: [
+							{
+								entities: mediaEntities,
+								direction: "outgoing" as const,
+								synchronization: "additive" as const,
+								relationshipSchemaSlug: "person-to-manga",
+								coverage: { status: "complete" as const },
+							},
+						],
+						properties: {
+							description: null,
+							alternateNames: [],
+							gender: stringValue(payload["gender"]),
+							birthPlace: stringValue(payload["birthplace"]),
+							birthDate: formatBirthday(payload["birthday"]),
+							sourceUrl: `https://www.mangaupdates.com/authors/${encodeURIComponent(input.externalId)}`,
+							images: image
+								? [{ url: image, type: "remote" as const, purpose: "profile" as const }]
+								: [],
+						},
+					};
+				}),
+			);
+		}),
+	),
+);

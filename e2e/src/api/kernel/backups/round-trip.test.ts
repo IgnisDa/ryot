@@ -59,6 +59,7 @@ import {
 	literalSandboxSource,
 	pollImportRunUntilTerminal,
 	pollProviderEntityImportResult,
+	providerSandboxScript,
 	providerSandboxSource,
 	restoreBackup,
 	seedEntity,
@@ -608,9 +609,9 @@ describe("backup export and restore round trip", () => {
 					scripts: [
 						{
 							entry,
-							kind: "script",
 							slug: scriptSlug,
 							capabilities: [],
+							kind: "operation",
 							requiredPluginConfigKeys: [],
 							name: "Backup round trip fixture",
 						},
@@ -1027,22 +1028,23 @@ describe("backup export and restore round trip", () => {
 			const pluginSlug = `backup-provider-plugin-${suffix}`;
 			const entitySchemaSlug = `backup-provider-entity-${suffix}`;
 			const providerSlug = `${entitySchemaSlug}.provider`;
-			const detailsScriptSlug = `${providerSlug}.details`;
-			const detailsEntry = `backend/providers/${providerSlug}/details.sandbox.ts`;
+			const providerEntry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
 			const archivedProperties = { description: "Archived provider state" };
 			const shelfSchemaSlug = EntitySchemaSlug.make("shelf");
 			const onShelfSlug = RelationshipSchemaSlug.make("on-shelf");
 			const installProvider = (name: string, properties: { description: string }) => {
 				const scriptSource = providerSandboxSource({
-					operation: "details",
-					name: `${name} details`,
-					slug: detailsScriptSlug,
-					result: fakeProviderDetailsResult({ name, properties }),
+					slug: providerSlug,
+					entitySchema: entitySchemaSlug,
+					operations: [
+						{ operation: "details", result: fakeProviderDetailsResult({ name, properties }) },
+					],
 				});
 				return installTestPluginBundle({
 					pluginSlug,
 					scope: "system",
-					files: { [detailsEntry]: scriptSource },
+					files: { [providerEntry]: scriptSource },
+					scripts: [{ ...providerSandboxScript(scriptSource), entry: providerEntry }],
 					providers: [
 						{
 							slug: providerSlug,
@@ -1058,18 +1060,6 @@ describe("backup export and restore round trip", () => {
 							propertiesSchema: { fields: {} },
 							targetEntitySchemaSlug: shelfSchemaSlug,
 							sourceEntitySchemaSlug: entitySchemaSlug,
-						},
-					],
-					scripts: [
-						{
-							providerSlug,
-							capabilities: [],
-							entry: detailsEntry,
-							name: `${name} details`,
-							slug: detailsScriptSlug,
-							kind: "provider" as const,
-							requiredPluginConfigKeys: [],
-							providerOperation: "details" as const,
 						},
 					],
 					entitySchemas: [

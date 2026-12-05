@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
 import { EntitlementRequiredError } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { StaleBaselineError } from "@ryot-app/plugin-backend-sdk/operation";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { EntityId, EventId } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { assert } from "@ryot-app/testing/assert";
@@ -16,7 +16,9 @@ import {
 	type WorkoutEditorEvent,
 	type WorkoutEditorExercise,
 } from "../../shared/workout-editor-recipes";
-import definition, { manifest } from "./workout-editor-save.sandbox";
+import definition from "./workout-editor-save.sandbox";
+
+const { manifest } = definition;
 
 const time = "2026-10-01T10:00:00.000Z";
 const setTime = "2026-10-01T10:15:00.000Z";

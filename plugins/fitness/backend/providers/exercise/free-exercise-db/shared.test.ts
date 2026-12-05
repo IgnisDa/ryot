@@ -1,13 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
+import { defineSandboxTestHost, providerTestOperation } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { assert } from "@ryot-app/testing/assert";
 
-import details from "./details.sandbox";
-import resolve from "./resolve.sandbox";
-import search, { manifest as searchManifest } from "./search.sandbox";
+import provider from "./provider.sandbox";
 
 const CACHE_KEY = "free-exercise-db:normalized:v1";
 const IMAGES_PREFIX_URL =
@@ -57,7 +55,7 @@ const makeStatefulHost = (
 	const setCalls: SetCall[] = [];
 	let httpCallCount = 0;
 
-	const host = defineSandboxTestHost(searchManifest, {
+	const host = defineSandboxTestHost(provider.manifest, {
 		getCachedValue: (key) => Effect.succeed(cache.get(key) ?? null),
 		httpCall: (_method, url) => {
 			expect(new URL(url).host).toBe("raw.githubusercontent.com");
@@ -86,7 +84,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const result = yield* search.run(
+				const result = yield* providerTestOperation("search", provider.operations.search).run(
 					{ page: 1, pageSize: 20, query: "bench" },
 					host,
 					execution,
@@ -120,7 +118,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const result = yield* search.run(
+				const result = yield* providerTestOperation("search", provider.operations.search).run(
 					{ page: 1, pageSize: 20, query: "crunch" },
 					host,
 					execution,
@@ -136,14 +134,22 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const invalidError = yield* Effect.flip(
-					search.run({ page: 1, query: "", pageSize: 20 }, invalid.host, execution),
+					providerTestOperation("search", provider.operations.search).run(
+						{ page: 1, query: "", pageSize: 20 },
+						invalid.host,
+						execution,
+					),
 				);
 				expect(invalidError).toMatchObject({
 					_tag: "FitnessExerciseError",
 					message: "Exercise database returned invalid JSON",
 				});
 				const unexpectedError = yield* Effect.flip(
-					search.run({ page: 1, query: "", pageSize: 20 }, unexpected.host, execution),
+					providerTestOperation("search", provider.operations.search).run(
+						{ page: 1, query: "", pageSize: 20 },
+						unexpected.host,
+						execution,
+					),
 				);
 				expect(unexpectedError).toMatchObject({
 					_tag: "FitnessExerciseError",
@@ -157,8 +163,16 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		const { host, httpCallCount } = makeStatefulHost();
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				yield* search.run({ page: 1, pageSize: 20, query: "bench" }, host, execution);
-				const result = yield* details.run({ externalId: "Bench Press" }, host, execution);
+				yield* providerTestOperation("search", provider.operations.search).run(
+					{ page: 1, pageSize: 20, query: "bench" },
+					host,
+					execution,
+				);
+				const result = yield* providerTestOperation("details", provider.operations.details).run(
+					{ externalId: "Bench Press" },
+					host,
+					execution,
+				);
 				expect(httpCallCount()).toBe(1);
 				expect(result.name).toBe("Bench Press");
 				expect(result.properties).toEqual({
@@ -218,7 +232,11 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		);
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const result = yield* details.run({ externalId: "Bench Press" }, host, execution);
+				const result = yield* providerTestOperation("details", provider.operations.details).run(
+					{ externalId: "Bench Press" },
+					host,
+					execution,
+				);
 				expect(result.properties.kind).toBe("distance_and_duration");
 			}),
 		);
@@ -231,7 +249,11 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		const { host } = makeStatefulHost({}, duplicateMuscleDataset);
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const result = yield* details.run({ externalId: "Bench Press" }, host, execution);
+				const result = yield* providerTestOperation("details", provider.operations.details).run(
+					{ externalId: "Bench Press" },
+					host,
+					execution,
+				);
 				expect(result.relatedEntityGroups[0]?.entities).toEqual([
 					{
 						name: "Chest",
@@ -254,7 +276,11 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		const { host } = makeStatefulHost({}, emptyTaxonomyDataset);
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const result = yield* details.run({ externalId: "Bench Press" }, host, execution);
+				const result = yield* providerTestOperation("details", provider.operations.details).run(
+					{ externalId: "Bench Press" },
+					host,
+					execution,
+				);
 				expect(result.relatedEntityGroups).toEqual([
 					{
 						entities: [],
@@ -279,13 +305,13 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		const { host, httpCallCount } = makeStatefulHost();
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const exact = yield* resolve.run(
+				const exact = yield* providerTestOperation("resolve", provider.operations.resolve).run(
 					{ identifierType: "name", value: "  BENCH---press " },
 					host,
 					execution,
 				);
 				expect(exact).toEqual({ externalId: "Bench Press" });
-				const partial = yield* resolve.run(
+				const partial = yield* providerTestOperation("resolve", provider.operations.resolve).run(
 					{ value: "Bench", identifierType: "name" },
 					host,
 					execution,
@@ -300,17 +326,16 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		const { host } = makeStatefulHost({}, [...dataset, { ...dataset[1], name: "Bench-Press" }]);
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const ambiguous = yield* resolve.run(
+				const ambiguous = yield* providerTestOperation("resolve", provider.operations.resolve).run(
 					{ value: "bench press", identifierType: "name" },
 					host,
 					execution,
 				);
 				expect(ambiguous).toEqual({ externalId: null });
-				const unsupported = yield* resolve.run(
-					{ value: "Bench Press", identifierType: "external-id" },
-					host,
-					execution,
-				);
+				const unsupported = yield* providerTestOperation(
+					"resolve",
+					provider.operations.resolve,
+				).run({ value: "Bench Press", identifierType: "external-id" }, host, execution);
 				expect(unsupported).toEqual({ externalId: null });
 			}),
 		);
@@ -341,7 +366,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const result = yield* search.run(
+				const result = yield* providerTestOperation("search", provider.operations.search).run(
 					{ page: 1, pageSize: 20, query: "bench" },
 					host,
 					execution,
@@ -383,7 +408,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const result = yield* search.run(
+				const result = yield* providerTestOperation("search", provider.operations.search).run(
 					{ page: 1, pageSize: 20, query: "bench" },
 					host,
 					execution,

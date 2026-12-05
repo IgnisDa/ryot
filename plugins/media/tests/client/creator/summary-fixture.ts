@@ -1,5 +1,5 @@
-import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
-import type { Recipe } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import type { AppSchema } from "@ryot-app/plugin-kit/schema";
 import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 
 import { servedProviderName } from "../served-names";

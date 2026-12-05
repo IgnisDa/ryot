@@ -1,17 +1,11 @@
-import type {
-	AutomationRun,
-	AutomationRunAttempt,
-	AutomationTrigger,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+import type { AutomationTrigger } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { AutomationRuleMetadata } from "@ryot-app/contract/modules/automations/schemas";
 import { NotificationSubscriptionId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { generateId } from "better-auth";
 import { sql } from "drizzle-orm";
 import {
 	boolean,
 	check,
-	foreignKey,
 	index,
 	integer,
 	jsonb,
@@ -19,11 +13,10 @@ import {
 	snakeCase,
 	text,
 	unique,
-	uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
-import { plugin, pluginConfigRevision, pluginRevision, sandboxScript } from "./core";
+import { plugin } from "./core";
 import { timestamptz } from "./timestamps";
 
 export const automationTrigger = snakeCase.table(
@@ -98,125 +91,6 @@ export const automationTriggerRecipient = snakeCase.table(
 	(table) => [
 		primaryKey({ columns: [table.triggerId, table.userId] }),
 		index("automation_trigger_recipient_user_idx").on(table.userId, table.triggerId),
-	],
-);
-
-export const automationRun = snakeCase.table(
-	"automation_run",
-	{
-		id: text().primaryKey(),
-		startedAt: timestamptz(),
-		finishedAt: timestamptz(),
-		hookSlug: text().notNull(),
-		hookName: text().notNull(),
-		scriptSlug: text().notNull(),
-		nextAttemptAt: timestamptz(),
-		scriptContentHash: text().notNull(),
-		historyPayload: jsonb().$type<JsonValue>(),
-		artifactsExpireAt: timestamptz().notNull(),
-		attemptCount: integer().notNull().default(0),
-		queuedAt: timestamptz().defaultNow().notNull(),
-		skipReason: jsonb().$type<AutomationRun["skipReason"]>(),
-		sandboxScriptId: text().references(() => sandboxScript.id),
-		historyPayloadTruncated: boolean().notNull().default(false),
-		retryPolicy: jsonb().$type<AutomationRun["retryPolicy"]>().notNull(),
-		pluginId: text().references(() => plugin.id, { onDelete: "cascade" }),
-		executionUserId: text().references(() => user.id, { onDelete: "cascade" }),
-		status: text().$type<AutomationRun["status"]>().notNull().default("queued"),
-		pluginRevisionId: text().references(() => pluginRevision.id, { onDelete: "cascade" }),
-		triggerId: text()
-			.notNull()
-			.references(() => automationTrigger.id, { onDelete: "cascade" }),
-		pluginConfigRevisionId: text().references(() => pluginConfigRevision.id, {
-			onDelete: "cascade",
-		}),
-	},
-	(table) => [
-		unique("automation_run_hook_recipient_unique")
-			.on(table.triggerId, table.pluginId, table.hookSlug, table.executionUserId)
-			.nullsNotDistinct(),
-		foreignKey({
-			name: "automation_run_revision_owner_fk",
-			columns: [table.pluginRevisionId, table.pluginId],
-			foreignColumns: [pluginRevision.id, pluginRevision.pluginId],
-		}),
-		foreignKey({
-			name: "automation_run_config_revision_fk",
-			columns: [table.pluginConfigRevisionId, table.pluginRevisionId],
-			foreignColumns: [pluginConfigRevision.id, pluginConfigRevision.pluginRevisionId],
-		}),
-		foreignKey({
-			name: "automation_run_script_revision_fk",
-			columns: [table.sandboxScriptId, table.pluginRevisionId],
-			foreignColumns: [sandboxScript.id, sandboxScript.pluginRevisionId],
-		}),
-		index("automation_run_reconciliation_idx").on(
-			table.status,
-			table.nextAttemptAt,
-			table.queuedAt,
-			table.id,
-		),
-		index("automation_run_history_idx").on(
-			table.executionUserId,
-			table.queuedAt,
-			sql`${table.id} collate "C"`,
-		),
-		index("automation_run_trigger_idx").on(table.triggerId),
-		index("automation_run_plugin_idx").on(table.pluginId),
-		index("automation_run_revision_idx").on(table.pluginRevisionId),
-		index("automation_run_config_idx").on(table.pluginConfigRevisionId),
-		index("automation_run_script_idx").on(table.sandboxScriptId),
-		index("automation_run_artifact_retention_idx").on(table.artifactsExpireAt, table.id),
-		index("automation_run_history_retention_idx").on(table.queuedAt, table.id),
-		check(
-			"automation_run_owner_check",
-			sql`(${table.pluginId} is null and ${table.pluginRevisionId} is null and ${table.pluginConfigRevisionId} is null) or (${table.pluginId} is not null and ${table.pluginRevisionId} is not null and ${table.pluginConfigRevisionId} is not null)`,
-		),
-		check(
-			"automation_run_status_check",
-			sql`${table.status} in ('queued', 'running', 'succeeded', 'failed', 'skipped') and ${table.attemptCount} >= 0`,
-		),
-		check(
-			"automation_run_live_script_check",
-			sql`${table.status} not in ('queued', 'running') or ${table.sandboxScriptId} is not null`,
-		),
-	],
-);
-
-export const automationRunAttempt = snakeCase.table(
-	"automation_run_attempt",
-	{
-		id: text().primaryKey(),
-		finishedAt: timestamptz(),
-		executionId: text().notNull(),
-		retryable: boolean().notNull(),
-		artifactsPrunedAt: timestamptz(),
-		attemptNumber: integer().notNull(),
-		startedAt: timestamptz().notNull(),
-		logs: jsonb().$type<AutomationRunAttempt["logs"]>(),
-		error: jsonb().$type<AutomationRunAttempt["error"]>(),
-		timing: jsonb().$type<AutomationRunAttempt["timing"]>(),
-		historyLogs: jsonb().$type<AutomationRunAttempt["logs"]>(),
-		historyError: jsonb().$type<AutomationRunAttempt["error"]>(),
-		historyArtifactsTruncated: boolean().notNull().default(false),
-		status: text().$type<AutomationRunAttempt["status"]>().notNull(),
-		failureKind: text().$type<AutomationRunAttempt["failureKind"]>(),
-		returnedValue: jsonb().$type<AutomationRunAttempt["returnedValue"]>(),
-		runId: text()
-			.notNull()
-			.references(() => automationRun.id, { onDelete: "cascade" }),
-	},
-	(table) => [
-		unique("automation_run_attempt_number_unique").on(table.runId, table.attemptNumber),
-		unique("automation_run_attempt_execution_unique").on(table.executionId),
-		uniqueIndex("automation_run_attempt_one_running")
-			.on(table.runId)
-			.where(sql`${table.status} = 'running'`),
-		index("automation_run_attempt_retention_idx").on(table.startedAt, table.id),
-		check(
-			"automation_run_attempt_state_check",
-			sql`${table.attemptNumber} > 0 and ((${table.status} = 'running' and ${table.finishedAt} is null) or (${table.status} in ('succeeded', 'failed') and ${table.finishedAt} is not null))`,
-		),
 	],
 );
 

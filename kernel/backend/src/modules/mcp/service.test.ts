@@ -65,14 +65,17 @@ const writeAccessOf = (key: string): WriteAccess => {
 	return key.startsWith("confirm") ? "confirm" : "unattended";
 };
 
-const makeHarness = Effect.fn(function* (call?: AgentToolsService["Service"]["call"]) {
+type HarnessState = { disabled: boolean; retiring: boolean; entitlements: Entitlements };
+
+const makeHarness = Effect.fn(function* (
+	call?: (
+		input: Parameters<AgentToolsService["Service"]["call"]>[0],
+		state: HarnessState,
+	) => ReturnType<AgentToolsService["Service"]["call"]>,
+) {
 	const context = yield* Effect.context();
 	const calls: Parameters<AgentToolsService["Service"]["call"]>[0][] = [];
-	const state: { disabled: boolean; retiring: boolean; entitlements: Entitlements } = {
-		disabled: false,
-		retiring: false,
-		entitlements: ["pro"],
-	};
+	const state: HarnessState = { disabled: false, retiring: false, entitlements: ["pro"] };
 	const transport = yield* makeMcpTransport(
 		{
 			resolveRequestCredential: (headers, target) =>
@@ -107,31 +110,18 @@ const makeHarness = Effect.fn(function* (call?: AgentToolsService["Service"]["ca
 				}),
 		},
 		{
-			call:
-				call ??
-				((input) =>
-					Effect.gen(function* () {
-						calls.push(input);
-						if (input.confirm === null) {
-							return {
-								state: "completed",
-								result: { truncated: false, value: { decision: "unavailable" } },
-							} as const;
-						}
-						const decision = yield* input.confirm
-							.authorize(write)
-							.pipe(Effect.catchTag("AgentRunSuspended", () => Effect.succeed(null)));
-						if (decision === null) {
-							return { state: "suspended" } as const;
-						}
-						return {
-							state: "completed",
-							result: {
-								truncated: false,
-								value: { name: input.name, approved: decision.approved },
-							},
-						} as const;
-					})),
+			call: (input) =>
+				call?.(input, state) ??
+				Effect.gen(function* () {
+					calls.push(input);
+					if (input.confirm === null) {
+						return { result: { truncated: false, value: { decision: "unavailable" } } } as const;
+					}
+					const decision = yield* input.confirm.authorize(write);
+					return {
+						result: { truncated: false, value: { name: input.name, approved: decision } },
+					} as const;
+				}),
 		},
 		origin,
 		{ isActive: () => Effect.succeed(state.retiring) },
@@ -426,13 +416,43 @@ it.live(
 		}).pipe(Effect.scoped),
 );
 
+it.live("refuses an approved write whose credential was revoked while it waited", () =>
+	Effect.gen(function* () {
+		const { request } = yield* makeHarness((input, state) =>
+			Effect.gen(function* () {
+				assert(input.confirm !== null);
+				state.disabled = true;
+				const approved = yield* input.confirm.authorize(write).pipe(
+					Effect.ensuring(
+						Effect.sync(() => {
+							state.disabled = false;
+						}),
+					),
+				);
+				return { result: { truncated: false, value: { approved } } } as const;
+			}),
+		);
+		const tool = { name: "execute", arguments: { code: "return 1;" } };
+		const capabilities = { elicitation: { form: {} } };
+		const { result } = yield* Schema.decodeEffect(Schema.fromJsonString(InputRequired))(
+			yield* callSessionless(request, tool, capabilities),
+		).pipe(Effect.orDie);
+		const resumed = yield* callSessionless(request, tool, capabilities, {
+			requestState: result.requestState,
+			inputResponses: { "write-0": { content: {}, action: "accept" } },
+		});
+		expect(resumed).toContain('"isError":true');
+		expect(resumed).not.toContain("approved");
+	}).pipe(Effect.scoped),
+);
+
 it.live("waits for sessionless approval before publishing a page", () =>
 	Effect.gen(function* () {
 		const published: (string | undefined)[] = [];
 		const { request } = yield* makeHarness(({ idempotencyKey }) =>
 			Effect.sync(() => {
 				published.push(idempotencyKey);
-				return { state: "completed", result: { truncated: false, value: "published" } };
+				return { result: { truncated: false, value: "published" } };
 			}),
 		);
 		const tool = { name: "page_publish", arguments: { pageId: "page", expectedDraftRevision: 8 } };

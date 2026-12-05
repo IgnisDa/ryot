@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { PluginPackageId } from "@ryot-app/contract/schema/brands";
-import { fixtureManifest } from "@ryot-app/contract/testing";
+import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-app/contract/testing";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -56,6 +56,45 @@ it.effect(
 );
 
 it.effect(
+	"rejects a script slug that a provider operation's script uses and references to operation scripts",
+	() =>
+		Effect.gen(function* () {
+			const manifest = fixtureManifest();
+			const [automation] = manifest.scripts;
+			const [hook] = manifest.hooks;
+			assert(automation?.kind === "automation" && hook);
+			const provider = {
+				...emptySandboxExecutionMetadata,
+				slug: "fixture",
+				name: "Fixture",
+				kind: "provider" as const,
+				providerOperations: ["details" as const],
+				entry: "backend/providers/fixture/provider.sandbox.ts",
+			};
+			expect(
+				yield* Effect.flip(
+					validatePluginManifestReferences({
+						...manifest,
+						scripts: [provider, automation, { ...automation, slug: "fixture.details" }],
+					}),
+				),
+			).toMatchObject({ issues: ["Duplicate script slug: fixture.details"] });
+			expect(
+				yield* Effect.flip(
+					validatePluginManifestReferences({
+						...manifest,
+						scripts: [provider, automation],
+						hooks: [{ ...hook, scriptSlug: "fixture.details" }],
+					}),
+				),
+			).toMatchObject({
+				issues: ["Automation hook references missing definition: fixture.details"],
+			});
+		}),
+	testTimeout,
+);
+
+it.effect(
 	"permits private bootstrap and local data-json names without deployment capabilities",
 	() =>
 		Effect.gen(function* () {
@@ -82,8 +121,8 @@ it.effect(
 						slug: "init",
 						capabilities: [],
 						runtimeImports: [],
-						kind: "script" as const,
 						oauthConnectionFields: [],
+						kind: "operation" as const,
 						executableDependencies: [],
 						requiredPluginConfigKeys: [],
 						optionalPluginConfigKeys: [],

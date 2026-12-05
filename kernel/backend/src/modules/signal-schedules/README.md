@@ -64,9 +64,12 @@ through `eq` and `in` with text literals, `and` and `or`; the declared subject s
 subject. An unbounded table, or a `readsEverySchema` field such as `relatedPopulationStatus`, leaves
 the schedule unbounded (null). Event rows are never global.
 
-A data change is one the evaluation's snapshot does not see: an indexed probe of the user's rows and
-the global rows of its schemas (every global row when unbounded) at or above the snapshot's `xmin`. A
-transaction still running at the snapshot is found once it commits, whatever its ID order.
+A data change is one the evaluation's snapshot does not see: a change by a transaction at or after the
+snapshot's `xmax`, or by one still running when it was taken, which is found once it commits whatever
+its ID order. Each of the user's key, the global key without a schema, and the global key of each schema
+the schedule reads is checked with two index probes, its latest change and its changes by those running
+transactions, so a check never reads the changes the snapshot already saw. An unbounded schedule checks
+every global row at or above the snapshot's `xmin`.
 
 One query per page of 50 targets, ten pages per run, lists the targets to evaluate: those without a
 current evaluation (none, another time zone or content language, or an unseen data change) and those

@@ -26,10 +26,9 @@ const activity = {
 } satisfies WorkflowDurableCallRequest;
 
 describe("workflow call script resolution", () => {
-	it("dispatches activity requests only to activity scripts", () => {
-		expect(isWorkflowCallTarget(activity, { kind: "script", activity: true })).toBe(true);
-		expect(isWorkflowCallTarget(activity, { kind: "script" })).toBe(false);
-		for (const kind of ["operation", "workflow", "provider", "automation"] as const) {
+	it("dispatches activity requests only to operations", () => {
+		expect(isWorkflowCallTarget(activity, { kind: "operation" })).toBe(true);
+		for (const kind of ["fold", "workflow", "provider", "automation"] as const) {
 			expect(isWorkflowCallTarget(activity, { kind })).toBe(false);
 		}
 	});
@@ -42,7 +41,7 @@ describe("workflow call script resolution", () => {
 			args: { input: {}, workflowSlug: "workflow.test" },
 		} satisfies WorkflowDurableCallRequest;
 		expect(isWorkflowCallTarget(child, { kind: "workflow" })).toBe(true);
-		expect(isWorkflowCallTarget(child, { kind: "script", activity: true })).toBe(false);
+		expect(isWorkflowCallTarget(child, { kind: "operation" })).toBe(false);
 	});
 });
 
@@ -58,7 +57,7 @@ const manifest = {
 	entitySchemas: [],
 	relationshipSchemas: [],
 	workflows: [{ slug: "plugin-workflow", scriptSlug: "plugin.workflow" }],
-	scripts: [{ kind: "script", runtimeImports: [], slug: "plugin.script" }],
+	scripts: [{ kind: "operation", runtimeImports: [], slug: "plugin.script" }],
 	userBootstrap: [{ slug: "bootstrap", description: "Bootstrap", scriptSlug: "plugin.script" }],
 };
 
@@ -69,7 +68,7 @@ const sandboxAuthority = {
 	configSchema: manifest.configSchema,
 	userBootstrapScriptSlugs: ["plugin.script"],
 	workflowScripts: { "plugin-workflow": "plugin.workflow" },
-	scriptKinds: { "plugin.job": "workflow", "plugin.script": "script" },
+	scriptKinds: { "plugin.job": "workflow", "plugin.script": "operation" },
 	schemaScope: {
 		eventSchemas: [],
 		entitySchemaSlugs: [],
@@ -91,8 +90,8 @@ const pluginPinRow = {
 	providerPluginId: "plugin-id",
 	pluginRevisionId: "revision-1",
 	activeRevisionId: "revision-1",
-	metadata: { runtimeImports: [], kind: "script" as const },
 	environmentConfigRevisionId: environmentConfigRevisionId(),
+	metadata: { runtimeImports: [], kind: "operation" as const },
 	scriptsDigest: scriptsDigestOf({ "plugin.script": "current-hash" }),
 };
 
@@ -566,12 +565,15 @@ layer(SandboxRepository.layer.pipe(Layer.provideMerge(pinDatabaseLayer(workflowR
 					).toEqual(["original-entity"]);
 
 					expect(
-						yield* repository.resolveWorkflowCallScript(pin?.pluginRevision ?? null, {
-							index: 0,
-							name: "child",
-							kind: "child",
-							args: { input: {}, workflowSlug: "child" },
-						}),
+						yield* repository.resolveWorkflowCallScript(
+							{ pluginRevision: pin?.pluginRevision ?? null },
+							{
+								index: 0,
+								name: "child",
+								kind: "child",
+								args: { input: {}, workflowSlug: "child" },
+							},
+						),
 					).toEqual<unknown>({
 						kind: "workflow",
 						contentHash: "child-v1",

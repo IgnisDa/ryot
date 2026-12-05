@@ -1,17 +1,21 @@
 import { SandboxRunError } from "@ryot-app/contract/errors";
 import { JsonValue } from "@ryot-app/contract/schema/json";
+import { sandboxHostContracts } from "@ryot-app/plugin-backend-sdk/core";
 import {
 	type WorkflowDurableResult,
 	workflowDurableResultSchema,
 } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
 import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
+import { decodeSandboxHostArguments } from "@ryot-app/sandbox/host/bridge-adapter";
 import { sandboxDurableHostDispatchStrategy } from "@ryot-app/sandbox/host/host-execution-policy";
 import { recordSandboxHostCall } from "@ryot-app/sandbox/host/metrics";
 import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
 import { Effect, Layer, Schema } from "effect";
 
+import { AgentCapabilityCalls } from "#modules/scripts/host/agent-capabilities";
 import {
 	dispatchSandboxHostActivity,
+	durableHostFailure,
 	hostCallScopeOf,
 	SandboxDurableHostDispatcher,
 } from "#modules/scripts/host/durable-dispatcher";
@@ -43,6 +47,7 @@ export const SandboxDurableHostDispatcherLive = Layer.effect(
 		const authority = yield* SandboxExecutionAuthority;
 		const httpDispatcher = yield* SandboxHttpDispatcher;
 		const implementations = yield* ScriptHostImplementations;
+		const agentCapabilities = yield* AgentCapabilityCalls;
 
 		const dispatchDurableHostCall: SandboxDurableHostDispatcher["Service"]["dispatch"] = (
 			request,
@@ -65,6 +70,31 @@ export const SandboxDurableHostDispatcherLive = Layer.effect(
 				);
 			}
 			const resolved = authority.resolve(principal);
+			if (request.args.capability === "invokeCapability") {
+				const { agent } = payload;
+				if (agent === undefined) {
+					return Effect.succeed(durableHostFailure("Capability calls require model-written code"));
+				}
+				return Effect.andThen(
+					resolved,
+					decodeSandboxHostArguments(
+						"invokeCapability",
+						sandboxHostContracts.invokeCapability,
+					)(request.args.args).pipe(
+						Effect.matchEffect({
+							onFailure: (error) => Effect.succeed(durableHostFailure(error.message)),
+							onSuccess: ([capability]) =>
+								agentCapabilities.dispatch({
+									principal,
+									executionId,
+									request: capability,
+									caller: agent.caller,
+									index: request.index,
+								}),
+						}),
+					),
+				);
+			}
 			if (request.args.capability === "httpCall") {
 				return Effect.andThen(
 					resolved,

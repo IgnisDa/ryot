@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { inMemoryRyotql, type StoredTables } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -10,9 +10,13 @@ import {
 	ExerciseNoteCreateInput,
 	type ExerciseNoteUpdateInput,
 } from "../../shared/exercise-note-operations";
-import createDefinition, { manifest as createManifest } from "./exercise-note-create.sandbox";
-import deleteDefinition, { manifest as deleteManifest } from "./exercise-note-delete.sandbox";
-import updateDefinition, { manifest as updateManifest } from "./exercise-note-update.sandbox";
+import createDefinition from "./exercise-note-create.sandbox";
+import deleteDefinition from "./exercise-note-delete.sandbox";
+import updateDefinition from "./exercise-note-update.sandbox";
+
+const createManifest = createDefinition.manifest;
+const deleteManifest = deleteDefinition.manifest;
+const updateManifest = updateDefinition.manifest;
 
 const execution = { metadata: {}, sandboxScriptId: "script-test" };
 

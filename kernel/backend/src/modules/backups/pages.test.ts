@@ -19,6 +19,7 @@ import { CLIENT_PLUGIN_COMPILER_LIMITS } from "@ryot-app/plugin-client-compiler/
 import {
 	clientArtifactFile,
 	clientRuntimeArtifactMetadata,
+	type PageClientArtifact,
 	pageClientArtifactMetadata,
 	pageDeclarationHash,
 } from "@ryot-app/plugin-client-contract";
@@ -41,6 +42,7 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import { EventsRepository } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { preparePageDefinition } from "#modules/pages/authoring/definition";
+import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
@@ -56,6 +58,7 @@ import { createArchiveStream, validateArchiveStream } from "./archive/archive";
 import { archiveError } from "./archive/error";
 import { BackupExportRepository } from "./export/repository";
 import { BackupExportSnapshot } from "./export/snapshot";
+import { BackupRestoreWriterLive } from "./layer";
 import {
 	exportPageDefinition,
 	importPageDefinition,
@@ -63,7 +66,6 @@ import {
 	readPageArtifact,
 } from "./pages";
 import { BackupAccountCleanliness } from "./restore/account-cleanliness";
-import { BackupRestorePersistence } from "./restore/persistence";
 import { BackupRestoreWriter } from "./restore/writer";
 import { BackupStaging } from "./staging";
 
@@ -199,8 +201,9 @@ const dependencies = Layer.mergeAll(
 const services = Layer.mergeAll(
 	BackupAccountCleanliness.layer,
 	BackupExportSnapshot.layer,
-	BackupRestoreWriter.layer,
-	BackupRestorePersistence.layer,
+	BackupRestoreWriterLive,
+	PageAuthoringRepository.layer,
+	ClientArtifactsRepository.layer,
 	BackupExportRepository.layer,
 ).pipe(
 	Layer.provideMerge(dependencies),
@@ -245,6 +248,14 @@ const retainedResult = {
 	outputId: "assistant-call-retained",
 } as const;
 
+const insertPage = (row: typeof page.$inferInsert, artifact: null | PageClientArtifact) =>
+	Effect.gen(function* () {
+		if (artifact) {
+			yield* (yield* ClientArtifactsRepository).persistClientArtifact(artifact);
+		}
+		yield* (yield* PageAuthoringRepository).insertMany([row]);
+	});
+
 layer(services)((test) => {
 	test.effect(
 		"treats a draft-only account as nonempty",
@@ -259,7 +270,7 @@ layer(services)((test) => {
 				);
 				const prepared = yield* preparePageDefinition(definition);
 				yield* session.transaction(
-					(yield* BackupRestorePersistence).restorePage(
+					insertPage(
 						{
 							userId,
 							slug: "draft",
@@ -285,7 +296,6 @@ layer(services)((test) => {
 				const session = yield* DatabaseSession;
 				const fs = yield* FileSystem.FileSystem;
 				const definitions = yield* DefinitionRepository;
-				const persistence = yield* BackupRestorePersistence;
 				const artifacts = yield* ClientArtifactsRepository;
 				yield* session.transaction(definitions.replaceKernelDefinitions(kernelDefinitionSource()));
 				const file = clientArtifactFile({
@@ -331,7 +341,7 @@ layer(services)((test) => {
 				yield* session.transaction(
 					Effect.gen(function* () {
 						yield* artifacts.persistClientArtifact(preview);
-						yield* persistence.restorePage(
+						yield* insertPage(
 							{
 								slug: "static",
 								origin: "user",
@@ -347,7 +357,7 @@ layer(services)((test) => {
 							},
 							artifact,
 						);
-						yield* persistence.restorePage(
+						yield* insertPage(
 							{
 								createdAt: now,
 								updatedAt: now,
@@ -370,7 +380,7 @@ layer(services)((test) => {
 							},
 							artifact,
 						);
-						yield* persistence.restorePage(
+						yield* insertPage(
 							{
 								slug: "draft",
 								origin: "user",
@@ -633,7 +643,7 @@ layer(services)((test) => {
 				const prepared = yield* preparePageDefinition(definition);
 				yield* session.transaction(
 					Effect.gen(function* () {
-						yield* (yield* BackupRestorePersistence).restorePage(
+						yield* insertPage(
 							{
 								userId: source,
 								origin: "assistant",

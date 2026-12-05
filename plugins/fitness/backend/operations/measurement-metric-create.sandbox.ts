@@ -1,7 +1,6 @@
 import { rootEntity } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import {
 	MeasurementMetricCreateInput,
@@ -13,16 +12,19 @@ import { measurementMetricIds, measurementMetricPinChanges } from "./measurement
 
 const AUTO_PINNED_METRICS = 2;
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Create measurement metric",
-	slug: "operation.measurement-metric-create",
-});
-
 export default defineOperation({
-	manifest,
+	name: "Create measurement metric",
+	slug: "measurement-metric-create",
 	input: MeasurementMetricCreateInput,
 	output: MeasurementMetricCreateOutput,
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Create measurement metric",
+		hints: { readOnly: false, idempotent: false, destructive: false },
+		description:
+			"Create a personal measurement metric with its unit and display settings. Returns the created metric ID and automatically pins it when space is available.",
+	},
 	run: ({ name, unit }, host) =>
 		Effect.gen(function* () {
 			const key = measurementMetricKey(name);

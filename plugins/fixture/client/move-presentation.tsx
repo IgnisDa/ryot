@@ -1,4 +1,3 @@
-import { Result } from "@ryot-app/plugin-client-sdk/effect";
 import {
 	defineEntityPresentation,
 	type EntityPresentationComponentProps,
@@ -8,6 +7,7 @@ import {
 	useRyotViewport,
 } from "@ryot-app/plugin-client-sdk/plugin";
 import { useMessages } from "@ryot-app/plugin-client-sdk/react";
+import { Result } from "@ryot-app/plugin-kit/effect";
 import { Badge, Eyebrow } from "@ryot-app/plugin-ui-sdk";
 import { isTitleProvisional, SyncPip } from "@ryot-app/plugin-ui-sdk/sync";
 import clsx from "clsx";

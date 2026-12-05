@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
 import type { LogEntry } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost } from "@ryot-app/plugin-backend-sdk/testing";
-import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
+import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -18,7 +18,9 @@ import { ryotqlDocumentNodes } from "../../tests/ryotql-test-utils";
 import { createMediaImportChunk } from "./chunks";
 import { admitIntegrationProgress } from "./integration-progress";
 import type { MediaImportWriteChunkInput } from "./schemas";
-import { manifest } from "./write-chunks.sandbox";
+import definition from "./write-chunks.sandbox";
+
+const { manifest } = definition;
 
 const input = (
 	properties: Readonly<Record<string, JsonValue>> = { progressPercent: 50, consumedOn: ["Plex"] },

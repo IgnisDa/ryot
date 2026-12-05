@@ -21,7 +21,6 @@ import {
 	listAutomationRuns,
 	listAutomationTriggers,
 	listEventsForEntity,
-	pollTerminalAutomationRunAttempts,
 	pollTerminalAutomationRuns,
 	postApiJson,
 	startDataJsonImport,
@@ -105,16 +104,7 @@ import {
   type AutomationPolicyInput,
   type AutomationPolicyResult,
 } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-
-export const manifest = defineManifest({
-  kind: "automation",
-  automationType: "policy",
-  slug: ${JSON.stringify(slugs.policyScript)},
-  name: "E2E lifecycle policy",
-  inputProjection: { event: { properties: ["marker"] } },
-});
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 const decide = Effect.fn(function* (automation: AutomationPolicyInput["automation"]): Effect.fn.Return<AutomationPolicyResult, Error> {
   const payload = automation.payload;
@@ -141,7 +131,12 @@ const decide = Effect.fn(function* (automation: AutomationPolicyInput["automatio
 });
 
 export default defineAutomationPolicy({
-  manifest,
+  slug: ${JSON.stringify(slugs.policyScript)},
+  name: "E2E lifecycle policy",
+  trigger: {
+    targets: [{ resource: "event", operation: "create", entitySchemaSlug: ${JSON.stringify(slugs.entity)}, eventSchemaSlug: ${JSON.stringify(slugs.policyEvent)} }],
+    inputProjection: { event: { properties: ["marker"] } },
+  },
   run: ({ automation, items }) => Effect.forEach(items, ({ itemIdentity, payload }) => Effect.gen(function* () {
     return { itemIdentity, decision: yield* decide({ ...automation, payload }) };
   })).pipe(Effect.map((items) => ({ items }))),
@@ -154,23 +149,19 @@ const afterSource = (input: {
 	readonly body: string;
 }) => `
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-
-export const manifest = defineManifest({
-  kind: "automation",
-  automationType: "automation",
-  slug: ${JSON.stringify(input.slug)},
-  name: ${JSON.stringify(input.name)},
-  inputProjection: {
-    entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
-    event: { properties: [], compareProperties: [] },
-    relationship: { properties: [], compareProperties: [], parentEntityProperties: [] },
-  },
-});
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 export default defineAutomation({
-  manifest,
+  slug: ${JSON.stringify(input.slug)},
+  name: ${JSON.stringify(input.name)},
+  trigger: {
+    targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(slugs.entity)} }],
+    inputProjection: {
+      entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
+      event: { properties: [], compareProperties: [] },
+      relationship: { properties: [], compareProperties: [], parentEntityProperties: [] },
+    },
+  },
   run: () => ${input.body},
 });
 `;
@@ -700,8 +691,6 @@ describe("automation lifecycle triggers", () => {
 			expect(elapsedMs).toBeLessThan(5_000);
 			const terminalRuns = yield* pollTerminalAutomationRuns({ triggerId: trigger.id });
 			expect(terminalRuns).toMatchObject([{ status: "succeeded" }]);
-			const run = requirePresent(terminalRuns[0], "Expected terminal async run");
-			expect(yield* pollTerminalAutomationRunAttempts({ runId: run.id })).toHaveLength(1);
 		}),
 	);
 });

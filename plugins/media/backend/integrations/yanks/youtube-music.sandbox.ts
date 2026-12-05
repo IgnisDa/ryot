@@ -3,9 +3,9 @@ import {
 	executionStartedAt,
 	type ScriptHost,
 } from "@ryot-app/plugin-backend-sdk/core";
-import { DateTime, Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
 	createYoutubeHistoryClient,
@@ -18,12 +18,7 @@ import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
 import { confirmIntegrationSource, integrationSourceAttribution } from "../source-state";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "YouTube Music yank",
-	slug: "integration.youtube-music",
-});
+const definitionSlug = "integration.youtube-music";
 
 type HistoryClientFactory = (
 	host: YoutubeMusicHost,
@@ -192,15 +187,16 @@ export const runYoutubeMusicYank = (
 				? { ...cursor, offset: cursor.offset + songs.length }
 				: null;
 		return yield* captureIntegrationWindow(
-			manifest.slug,
+			definitionSlug,
 			{ failures: [], entityGroups },
 			next ? yield* Schema.encodeEffect(cursorJson)(next) : null,
 		);
 	});
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: YankInput,
+	slug: definitionSlug,
+	name: "YouTube Music yank",
 	output: IntegrationWindowOutput,
 	run: (input, host, execution) =>
 		runYoutubeMusicYank(input, host, execution).pipe(Effect.map((output) => ({ output }))),

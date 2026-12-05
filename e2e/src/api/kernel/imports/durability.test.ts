@@ -50,30 +50,26 @@ import {
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { Effect, Schema, defineManifest, defineScriptReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, defineOperationReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
-export const manifest = defineManifest({
-  kind: "workflow",
-  name: "E2E durable import",
-  slug: ${JSON.stringify(workflowScriptSlug)},
-});
-
-const checkConfig = defineScriptReference({
+const checkConfig = defineOperationReference({
   output: Schema.Null,
   input: Schema.Struct({ expectedValue: Schema.String }),
-  scriptSlug: ${JSON.stringify(activityScriptSlug)},
+  operationSlug: ${JSON.stringify(activityScriptSlug)},
 });
 
-const readSource = defineScriptReference({
+const readSource = defineOperationReference({
   input: Schema.Struct({ artifactHandle: Schema.String }),
   output: Schema.Struct({ expectedValue: Schema.String, delayMs: Schema.Int }),
-  scriptSlug: ${JSON.stringify(`${activityScriptSlug}-read`)},
+  operationSlug: ${JSON.stringify(`${activityScriptSlug}-read`)},
 });
 
-const wait = defineScriptReference({ input: Schema.Int, output: Schema.Null, scriptSlug: ${JSON.stringify(`${activityScriptSlug}-wait`)} });
+const wait = defineOperationReference({ input: Schema.Int, output: Schema.Null, operationSlug: ${JSON.stringify(`${activityScriptSlug}-wait`)} });
 
 export default defineWorkflow({
-  manifest,
+  name: "E2E durable import",
+  slug: ${JSON.stringify(workflowScriptSlug)},
   input: genericImportWorkflowInputSchema,
   output: genericImportWorkflowResultSchema,
   checkpoint: Schema.Struct({ expectedValue: Schema.String, remainingMs: Schema.Int }),
@@ -148,18 +144,12 @@ export default defineWorkflow({
 `;
 
 const configActivitySource = (activityScriptSlug: string) => `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "script",
-  activity: true,
+export default defineOperation({
   name: "E2E durable import config check",
   slug: ${JSON.stringify(activityScriptSlug)},
-});
-
-export default defineActivity({
-  manifest,
   output: Schema.Null,
   input: Schema.Struct({ expectedValue: Schema.String }),
   run: (input, host) =>
@@ -174,19 +164,14 @@ export default defineActivity({
 `;
 
 const readSourceActivity = (activityScriptSlug: string) => `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { readArtifact } from "@ryot-app/plugin-backend-sdk/filesystem";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "script",
-  activity: true,
+const sourceSchema = Schema.Struct({ expectedValue: Schema.String, delayMs: Schema.Int });
+export default defineOperation({
   name: "E2E durable import source read",
   slug: ${JSON.stringify(`${activityScriptSlug}-read`)},
-});
-const sourceSchema = Schema.Struct({ expectedValue: Schema.String, delayMs: Schema.Int });
-export default defineActivity({
-  manifest,
   input: Schema.Struct({ artifactHandle: Schema.String }),
   output: sourceSchema,
   run: () => Effect.gen(function* () {
@@ -284,17 +269,15 @@ describe("isolated import durability", () => {
 				],
 				scripts: [
 					{
-						kind: "script",
-						activity: true,
 						capabilities: [],
+						kind: "operation",
 						name: "Checkpoint wait",
 						requiredPluginConfigKeys: [],
 						slug: `${activityScriptSlug}-wait`,
 						entry: "backend/scripts/wait.sandbox.ts",
 					},
 					{
-						kind: "script",
-						activity: true,
+						kind: "operation",
 						requiredPluginConfigKeys: [],
 						capabilities: ["artifact-read"],
 						slug: `${activityScriptSlug}-read`,
@@ -310,8 +293,7 @@ describe("isolated import durability", () => {
 						requiredPluginConfigKeys: [],
 					},
 					{
-						kind: "script",
-						activity: true,
+						kind: "operation",
 						entry: activityEntry,
 						slug: activityScriptSlug,
 						capabilities: ["getPluginConfig"],

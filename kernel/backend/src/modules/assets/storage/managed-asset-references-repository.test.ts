@@ -1,10 +1,7 @@
 import { expect } from "bun:test";
 
 import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import {
-	type AutomationSignalPayload,
-	DEFAULT_AUTOMATION_RETRY_POLICY,
-} from "@ryot-app/contract/modules/automations/lifecycle";
+import type { AutomationSignalPayload } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
 import { SignalSchemaSlug, UserId } from "@ryot-app/contract/schema/brands";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
@@ -141,17 +138,17 @@ const insertRun = Effect.fn(function* (input: {
 	const id = yield* randomUuid;
 	yield* (yield* DatabaseSession).run((db) =>
 		db
-			.insert(tables.automationRun)
+			.insert(tables.scriptRun)
 			.values({
 				...input,
 				id,
 				hookSlug: id,
 				hookName: id,
+				kind: "after-hook",
 				status: "succeeded",
 				scriptContentHash: "hash",
 				scriptSlug: "kernel.fixture",
 				artifactsExpireAt: new Date(),
-				retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 			}),
 	);
 });

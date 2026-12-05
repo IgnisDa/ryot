@@ -1,8 +1,8 @@
 import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { sourceFetchFailure } from "../../imports/source-helpers";
@@ -12,12 +12,7 @@ import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
 import { baseUrl, requestJson } from "../shared";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	name: "Audiobookshelf yank",
-	slug: "integration.audiobookshelf",
-});
+const definitionSlug = "integration.audiobookshelf";
 
 const Metadata = Schema.Struct({
 	title: Schema.String,
@@ -112,9 +107,10 @@ const itemRef = (item: typeof Item.Type, ownership: boolean): null | ImportEntit
 		: null;
 };
 
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: YankInput,
+	slug: definitionSlug,
+	name: "Audiobookshelf yank",
 	output: IntegrationWindowOutput,
 	run: (input, host, execution) =>
 		Effect.gen(function* () {
@@ -306,7 +302,7 @@ export default defineActivity({
 				}
 			}
 			return yield* captureIntegrationWindow(
-				manifest.slug,
+				definitionSlug,
 				{ failures, entityGroups },
 				next ? yield* Schema.encodeEffect(cursorJson)(next) : null,
 			);

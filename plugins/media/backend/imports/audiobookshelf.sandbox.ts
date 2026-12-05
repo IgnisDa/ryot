@@ -1,20 +1,15 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { recoverMediaApiTask } from "./api-collection";
 import { collectAudiobookshelf } from "./audiobookshelf-collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
 
-export const manifest = defineManifest({
-	kind: "script",
-	activity: true,
-	slug: "import.audiobookshelf",
-	name: "Collect Audiobookshelf history",
-});
-export default defineActivity({
-	manifest,
+export default defineOperation({
 	input: MediaSourceInput,
 	output: MediaSourceOutput,
+	slug: "import.audiobookshelf",
+	name: "Collect Audiobookshelf history",
 	run: (input, host) =>
 		collectAudiobookshelf(input, host).pipe(
 			Effect.catch((error) => recoverMediaApiTask(input, error, "Audiobookshelf")),

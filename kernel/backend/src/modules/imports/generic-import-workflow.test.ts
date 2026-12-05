@@ -19,7 +19,7 @@ import { Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
+import { fakeCommit } from "#modules/changes/change-sets.test-support";
 import { ChangeSets } from "#modules/changes/service";
 import { CollectionsService } from "#modules/collections/service";
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -84,10 +84,10 @@ const applyCase = (
 			ingestionTestDatabase(),
 			Layer.mock(JobQueue)({}),
 			Layer.mock(TransientValues)({}),
-			Layer.mock(LifecycleExecution)({}),
 			Layer.mock(ChangeSets)({
-				commitOnce: () =>
+				commit: fakeCommit(() =>
 					Effect.fail(new EntityBadRequest({ reason: { code: "mutation-conflict" } })),
+				),
 			}),
 			Layer.mock(PluginRuntimeResolver)({
 				findPluginAvailableToUser: () =>
@@ -130,7 +130,6 @@ const applyCase = (
 			}),
 			Layer.mock(ImportsRepository)({
 				getBatch: (_scope, id) => Effect.sync(() => batches.get(id) ?? null),
-				getOutcome: (_scope, id) => Effect.sync(() => outcomes.get(id) ?? null),
 				getBatchIssues: () => Effect.sync(() => [...issues.values()].map((data) => ({ data }))),
 				startBatch: (...input) =>
 					Effect.sync(() => {
@@ -171,6 +170,16 @@ const applyCase = (
 						phase: "application",
 						payload: { byteSize: 0, locator: "owned", checksum: "fingerprint" },
 					}),
+				getOutcomes: (_scope, ids) =>
+					Effect.sync(
+						() =>
+							new Map(
+								ids.flatMap((id) => {
+									const outcome = outcomes.get(id);
+									return outcome === undefined ? [] : [[id, outcome] as const];
+								}),
+							),
+					),
 			}),
 			Layer.mock(DefinitionRepository)({
 				getSnapshotForContext: () =>

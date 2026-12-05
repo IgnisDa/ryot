@@ -1,16 +1,13 @@
 import { ChangeSet } from "@ryot-app/contract/modules/changes/change-set";
 import { SandboxBoundaryReason } from "@ryot-app/contract/modules/scripts/boundary-reason";
 import { SANDBOX_FAILURE_KINDS } from "@ryot-app/contract/modules/scripts/wire";
-import type { Effect as RuntimeEffect } from "@ryot-app/plugin-backend-sdk/effect";
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { JsonValue } from "@ryot-app/contract/schema/json";
+import { strictStruct } from "@ryot-app/contract/schema/utils";
+import type { Effect as RuntimeEffect } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { sandboxHostCapabilitySchema } from "../core/capabilities";
-import {
-	jsonValueSchema,
-	type SandboxHostError,
-	sandboxHostErrorSchema,
-	strictStruct,
-} from "../wire";
+import { type SandboxHostError, sandboxHostErrorSchema } from "../wire";
 
 const durableCallFields = {
 	name: Schema.String.pipe(Schema.check(Schema.isMinLength(1))),
@@ -24,7 +21,7 @@ export const workflowActivityRequestSchema = strictStruct({
 	...durableCallFields,
 	kind: Schema.Literal("activity"),
 	args: strictStruct({
-		input: jsonValueSchema,
+		input: JsonValue,
 		scriptSlug: Schema.String.pipe(Schema.check(Schema.isMinLength(1))),
 	}),
 });
@@ -32,24 +29,21 @@ export const workflowChildRequestSchema = strictStruct({
 	...durableCallFields,
 	kind: Schema.Literal("child"),
 	args: strictStruct({
-		input: jsonValueSchema,
+		input: JsonValue,
 		workflowSlug: Schema.String.pipe(Schema.check(Schema.isMinLength(1))),
 	}),
 });
 export const workflowHostRequestSchema = strictStruct({
 	...durableCallFields,
 	kind: Schema.Literal("host"),
-	args: strictStruct({
-		args: Schema.Array(jsonValueSchema),
-		capability: sandboxHostCapabilitySchema,
-	}),
+	args: strictStruct({ args: Schema.Array(JsonValue), capability: sandboxHostCapabilitySchema }),
 });
 export type WorkflowHostRequest = Schema.Schema.Type<typeof workflowHostRequestSchema>;
 export const workflowNestedChildRequestSchema = strictStruct({
 	...durableCallFields,
 	kind: Schema.Literal("workflow-child"),
 	args: strictStruct({
-		input: jsonValueSchema,
+		input: JsonValue,
 		workflowSlug: Schema.String.pipe(Schema.check(Schema.isMinLength(1))),
 	}),
 });
@@ -64,7 +58,7 @@ export type WorkflowDurableCallRequest = Schema.Schema.Type<
 >;
 
 export const workflowReplayJournalEntrySchema = strictStruct({
-	value: jsonValueSchema,
+	value: JsonValue,
 	request: workflowDurableCallRequestSchema,
 });
 export type WorkflowReplayJournalEntry = Schema.Schema.Type<
@@ -73,7 +67,7 @@ export type WorkflowReplayJournalEntry = Schema.Schema.Type<
 
 export const workflowReplayEnvelopeSchema = Schema.Union([
 	strictStruct({
-		checkpoint: jsonValueSchema,
+		checkpoint: JsonValue,
 		state: Schema.Literal("checkpoint"),
 		changes: Schema.optionalKey(ChangeSet),
 		journalLength: durableCallFields.index,
@@ -85,7 +79,7 @@ export const workflowReplayEnvelopeSchema = Schema.Union([
 		requests: Schema.Array(workflowDurableCallRequestSchema),
 	}),
 	strictStruct({
-		output: jsonValueSchema,
+		output: JsonValue,
 		state: Schema.Literal("completed"),
 		changes: Schema.optionalKey(ChangeSet),
 		journalLength: durableCallFields.index,
@@ -103,7 +97,7 @@ export const workflowReplayEnvelopeSchema = Schema.Union([
 export type WorkflowReplayEnvelope = Schema.Schema.Type<typeof workflowReplayEnvelopeSchema>;
 
 export type WorkflowReplayHost = {
-	readonly checkpoint?: jsonValueSchema;
+	readonly checkpoint?: JsonValue;
 	readonly replayJournal: () => RuntimeEffect.Effect<WorkflowReplayJournal, SandboxHostError>;
 };
 
@@ -115,7 +109,7 @@ export type WorkflowReplayJournal = {
 };
 
 export const workflowDurableResultSchema = Schema.Union([
-	strictStruct({ value: jsonValueSchema, state: Schema.Literal("success") }),
+	strictStruct({ value: JsonValue, state: Schema.Literal("success") }),
 	strictStruct({ error: sandboxHostErrorSchema, state: Schema.Literal("failure") }),
 ]);
 export type WorkflowDurableResult = Schema.Schema.Type<typeof workflowDurableResultSchema>;

@@ -1003,18 +1003,6 @@ const assistantToolCall: TableBinding<"assistantToolCall"> = {
 		conversationId: column("conversation_id"),
 	},
 };
-const agentScriptExecution: TableBinding<"agentScriptExecution"> = {
-	relation: "agent_script_execution",
-	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
-	fields: {
-		id: column("id"),
-		source: column("source"),
-		result: column("result"),
-		createdAt: column("created_at"),
-		completedAt: column("completed_at"),
-	},
-};
-
 const page: TableBinding<"page"> = {
 	relation: "page",
 	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
@@ -1525,7 +1513,6 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	entityProviderAsset,
 	integrationProvider,
 	notificationChannel,
-	agentScriptExecution,
 	notificationDelivery,
 	assistantConversation,
 	migrationReportDetail,

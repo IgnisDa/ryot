@@ -27,8 +27,6 @@ import { and, eq } from "drizzle-orm";
 import { DateTime, Effect, Layer, Ref } from "effect";
 
 import { decidingPolicies } from "#modules/automations/lifecycle.test-support";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
-import type { LifecycleDispatchPlan } from "#modules/automations/lifecycle/planning";
 import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
 import { ChangeSets } from "#modules/changes/service";
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -222,7 +220,7 @@ const setup = Effect.fnUntraced(function* (options: { readonly policy?: boolean 
 	const entities = yield* EntitiesRepository;
 	const insert = (id: string, slug: EntitySchemaSlug, ownerUserId: null | UserId, name = id) =>
 		entities
-			.insertEntities([
+			.insertMany([
 				{
 					name,
 					populatedAt: null,
@@ -244,12 +242,10 @@ const makeEditor = Effect.fnUntraced(function* (
 		readonly policies?: LifecyclePolicies["Service"];
 		readonly keys?: Partial<IdempotencyKeys["Service"]>;
 		readonly entities?: Partial<EntitiesService["Service"]>;
-		readonly execution?: Partial<LifecycleExecution["Service"]>;
 		readonly relationships?: Partial<RelationshipsService["Service"]>;
 		readonly relationshipsRepository?: Partial<RelationshipsRepository["Service"]>;
 	} = {},
 ) {
-	const execution = { ...(yield* LifecycleExecution), ...overrides.execution };
 	const policies = overrides.policies ?? (yield* LifecyclePolicies);
 	const entities = { ...(yield* EntitiesService), ...overrides.entities };
 	const relationships = { ...(yield* RelationshipsService), ...overrides.relationships };
@@ -257,7 +253,6 @@ const makeEditor = Effect.fnUntraced(function* (
 	const keys = { ...(yield* IdempotencyKeys), ...overrides.keys };
 	const changeSets = yield* ChangeSets.make.pipe(
 		Effect.provideService(LifecyclePolicies, policies),
-		Effect.provideService(LifecycleExecution, execution),
 		Effect.provideService(EntitiesService, entities),
 		Effect.provideService(RelationshipsService, relationships),
 	);
@@ -375,13 +370,12 @@ const expectedOf = (
 	properties: entity.properties,
 });
 
-const dispatched = Effect.gen(function* () {
-	const calls = yield* Ref.make<ReadonlyArray<ReadonlyArray<LifecycleDispatchPlan>>>([]);
-	return {
-		calls: Ref.get(calls),
-		dispatch: (plans: ReadonlyArray<LifecycleDispatchPlan>) =>
-			Ref.update(calls, (all) => [...all, plans]).pipe(Effect.as([])),
-	};
+const triggerIds = Effect.gen(function* () {
+	const session = yield* DatabaseSession;
+	const triggers = yield* session.run((db) =>
+		db.select({ id: tables.automationTrigger.id }).from(tables.automationTrigger),
+	);
+	return triggers.map(({ id }) => id).sort();
 });
 
 const editorCase = (
@@ -401,8 +395,7 @@ describe("EntityEditorService", () => {
 			const { owner, insert } = yield* setup();
 			yield* insert("part-a", part, userId);
 			yield* insert("part-b", part, userId);
-			const log = yield* dispatched;
-			const editor = yield* makeEditor({ execution: { dispatch: log.dispatch } });
+			const editor = yield* makeEditor();
 			const input = submission(owner, {
 				target: { kind: "create" },
 				relationships: [
@@ -429,15 +422,15 @@ describe("EntityEditorService", () => {
 				{ targetEntityId: "part-b", properties: { role: "side" } },
 			]);
 			expect(state.editorKeys).toHaveLength(1);
+			const planned = yield* triggerIds;
+			expect(planned.length).toBeGreaterThan(0);
 
 			const replay = yield* submitEdit(editor, "create-with-relationships", input);
 			expect(replay.output).toEqual(first.output);
 			const after = yield* tablesState;
 			expect(after.entityRows).toHaveLength(state.entityRows.length);
 			expect(after.relationshipRows).toHaveLength(state.relationshipRows.length);
-			const calls = yield* log.calls;
-			expect(calls).toHaveLength(1);
-			expect(calls[0]?.length).toBeGreaterThan(0);
+			expect(yield* triggerIds).toEqual(planned);
 
 			const conflict = yield* submitEdit(editor, "create-with-relationships", {
 				...input,
@@ -452,11 +445,7 @@ describe("EntityEditorService", () => {
 		Effect.gen(function* () {
 			const { owner, insert } = yield* setup();
 			yield* insert("once-parent", item, userId);
-			const log = yield* dispatched;
-			const editor = yield* makeEditor({
-				execution: { dispatch: log.dispatch },
-				keys: { read: () => Effect.succeed(null) },
-			});
+			const editor = yield* makeEditor({ keys: { read: () => Effect.succeed(null) } });
 			const input = partSubmission(owner, {
 				target: { kind: "create" },
 				relationships: [childGroup("once-parent")],
@@ -464,11 +453,12 @@ describe("EntityEditorService", () => {
 			const first = yield* submitEdit(editor, "once-save", input);
 			assert(first.output.kind === "saved");
 			const saved = yield* tablesState;
+			const savedTriggers = yield* triggerIds;
 			expect(yield* submitEdit(editor, "once-save", input)).toEqual(first);
 			const replayed = yield* tablesState;
 			expect(replayed.entityRows).toEqual(saved.entityRows);
 			expect(replayed.relationshipRows).toEqual(saved.relationshipRows);
-			expect(yield* log.calls).toHaveLength(1);
+			expect(yield* triggerIds).toEqual(savedTriggers);
 
 			const { entityId } = first.output;
 			const removal = {
@@ -479,10 +469,11 @@ describe("EntityEditorService", () => {
 			expect((yield* submitDelete(editor, "once-delete", removal)).output).toEqual({
 				kind: "deleted",
 			});
+			const deletedTriggers = yield* triggerIds;
 			expect((yield* submitDelete(editor, "once-delete", removal)).output).toEqual({
 				kind: "deleted",
 			});
-			expect(yield* log.calls).toHaveLength(2);
+			expect(yield* triggerIds).toEqual(deletedTriggers);
 			expect((yield* tablesState).entityRows.some(({ id }) => id === entityId)).toBe(false);
 		}),
 	);
@@ -864,14 +855,13 @@ describe("EntityEditorService", () => {
 						relationshipSchemaPluginId: entity.entitySchemaPluginId,
 					}),
 			);
-			const log = yield* dispatched;
 			const failing = yield* makeEditor({
-				execution: { dispatch: log.dispatch },
 				relationships: {
 					persistPrepared: () => new DbError({ message: "injected create failure" }),
 				},
 			});
 			const before = yield* tablesState;
+			const triggersBefore = yield* triggerIds;
 			const create = submission(owner, {
 				name: "Created",
 				target: { kind: "create" },
@@ -899,7 +889,7 @@ describe("EntityEditorService", () => {
 			expect(after.entityRows).toEqual(before.entityRows);
 			expect(after.relationshipRows).toEqual(before.relationshipRows);
 			expect(after.editorKeys).toEqual([]);
-			expect(yield* log.calls).toEqual([]);
+			expect(yield* triggerIds).toEqual(triggersBefore);
 		}),
 	);
 
@@ -1202,7 +1192,7 @@ describe("EntityEditorService", () => {
 						),
 				},
 			});
-			yield* (yield* EntitiesRepository).insertEntities([
+			yield* (yield* EntitiesRepository).insertMany([
 				{
 					userId,
 					name: "Late",
@@ -1442,8 +1432,7 @@ describe("EntityEditorService", () => {
 		Effect.gen(function* () {
 			const { owner, insert } = yield* setup();
 			yield* insert("hooked-parent", item, userId);
-			const log = yield* dispatched;
-			const editor = yield* makeEditor({ execution: { dispatch: log.dispatch } });
+			const editor = yield* makeEditor();
 			const created = yield* submitEdit(
 				editor,
 				"hooked-child",
@@ -1462,8 +1451,17 @@ describe("EntityEditorService", () => {
 			expect((yield* submitDelete(editor, "hooked-delete", removal)).output).toEqual({
 				kind: "deleted",
 			});
-			const [, deleted] = yield* log.calls;
-			expect(deleted?.flatMap(({ runs }) => runs.map(({ hookSlug }) => hookSlug))).toEqual([
+			const deleted = yield* (yield* DatabaseSession).run((db) =>
+				db
+					.select({ hookSlug: tables.scriptRun.hookSlug })
+					.from(tables.scriptRun)
+					.innerJoin(
+						tables.automationTrigger,
+						eq(tables.automationTrigger.id, tables.scriptRun.triggerId),
+					)
+					.where(eq(tables.automationTrigger.operation, "delete")),
+			);
+			expect(deleted.map(({ hookSlug }) => hookSlug)).toEqual([
 				AutomationHookSlug.make("editor.notify"),
 			]);
 			expect(

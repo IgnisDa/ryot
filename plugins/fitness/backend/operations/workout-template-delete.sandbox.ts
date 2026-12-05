@@ -1,20 +1,14 @@
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import {
 	WorkoutDeleteInputSchema,
 	WorkoutDeleteOutputSchema,
 } from "../../shared/workout-delete-operations";
 
-export const manifest = defineManifest({
-	kind: "operation",
-	name: "Delete workout template",
-	slug: "operation.workout-template-delete",
-});
-
 export default defineOperation({
-	manifest,
+	name: "Delete workout template",
+	slug: "workout-template-delete",
 	input: WorkoutDeleteInputSchema,
 	output: WorkoutDeleteOutputSchema,
 	run: (input) =>
@@ -24,4 +18,12 @@ export default defineOperation({
 				entities: { deletes: [{ entityId: input.entityId, entitySchemaSlug: "workout-template" }] },
 			},
 		}),
+	public: {
+		auth: "user",
+		demoAccess: "protected",
+		title: "Delete workout template",
+		hints: { readOnly: false, destructive: true, idempotent: false },
+		description:
+			"Permanently delete a workout template and its composed exercise and set data. Returns the deleted template ID.",
+	},
 });

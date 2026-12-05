@@ -1,8 +1,4 @@
-import type {
-	AuthoredAppSchema,
-	AuthoredSchemaText,
-	ManifestText,
-} from "@ryot-app/contract/modules/plugins/manifest-text";
+import type { AuthoredSchemaText, ManifestText } from "@ryot-app/plugin-kit/manifest";
 import {
 	integerField,
 	managedAssetItemSchema,
@@ -10,8 +6,8 @@ import {
 	stringArrayField,
 	stringField,
 	translatableStringField,
-} from "@ryot-app/contract/schema/core";
-import type { AppPropertyDefinition } from "@ryot-app/contract/schema/property-schema";
+} from "@ryot-app/plugin-kit/manifest";
+import type { AppPropertyDefinition, AuthoredAppSchema } from "@ryot-app/plugin-kit/schema";
 import { staticChoices } from "@ryot-app/plugin-kit/schema";
 
 import { comicBookFormatMessage, comicBookFormats } from "../../shared/comic-book-format";

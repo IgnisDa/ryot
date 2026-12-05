@@ -8,7 +8,7 @@ export const isDeclaredExecutableCall = (
 	if (request.kind === "host") {
 		return true;
 	}
-	const kind = request.kind === "activity" ? "script" : "workflow";
+	const kind = request.kind === "activity" ? "operation" : "workflow";
 	const slug = request.kind === "activity" ? request.args.scriptSlug : request.args.workflowSlug;
 	return (
 		metadata.executableDependencies?.some(

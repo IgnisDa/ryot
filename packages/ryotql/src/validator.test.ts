@@ -950,9 +950,8 @@ it("rejects removed automation history tables in every execution scope", () => {
 	] as const;
 
 	for (const tableName of [
-		"automationRun",
+		"scriptRun",
 		"automationTrigger",
-		"automationRunAttempt",
 		"automationTriggerRecipient",
 	] as const) {
 		const source = table(tableName, "source");

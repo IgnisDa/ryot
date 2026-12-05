@@ -245,35 +245,8 @@
 				"variable": "SANDBOX_MEMORY_BUDGET_MIB",
 				"label": "Memory budget (MiB)",
 				"secret": false,
-				"description": "Aggregate memory reservation budget for sandbox processes and execution buffers; derived as the smaller of 1536 MiB and half of effective memory when unset",
+				"description": "Memory reserved for sandbox processes and runs, at most half of effective memory; derived as the smaller of 1536 MiB and that half when unset. It decides how many sandbox runs, background jobs and database connections run at once",
 				"required": false
-			},
-			{
-				"key": "sandbox.perUserSidecars",
-				"variable": "SANDBOX_PER_USER_SIDECARS",
-				"label": "Per-user sidecars",
-				"secret": false,
-				"description": "Run each plugin owner's user-tier scripts in their own sidecar processes instead of shared ones; use when mutually untrusted users share an instance",
-				"required": false,
-				"defaultValue": "false"
-			},
-			{
-				"key": "sandbox.importConcurrency",
-				"variable": "SANDBOX_IMPORT_CONCURRENCY",
-				"label": "Import concurrency",
-				"secret": false,
-				"description": "Maximum provider imports running at once across all instances; the rest wait in a queue. Keep it equal to the total SANDBOX_WORKER_CONCURRENCY of all instances",
-				"required": false,
-				"defaultValue": "2"
-			},
-			{
-				"key": "sandbox.workerConcurrency",
-				"variable": "SANDBOX_WORKER_CONCURRENCY",
-				"label": "Worker concurrency",
-				"secret": false,
-				"description": "Global sandbox execution concurrency across trust and snapshot tiers; each process opens up to 5 + 3 × this many PostgreSQL connections, so keep it within available database and memory headroom",
-				"required": false,
-				"defaultValue": "2"
 			}
 		]
 	},

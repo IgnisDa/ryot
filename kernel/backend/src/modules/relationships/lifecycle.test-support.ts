@@ -27,17 +27,16 @@ import { LifecyclePlannerServiceLive } from "#modules/automations/layer";
 import {
 	decidedPoliciesLayer,
 	noLifecycleWorkLayer,
-	withLifecycleDispatch,
 } from "#modules/automations/lifecycle.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
-import { changeSetsTestLayer } from "#modules/changes/change-sets.test-support";
+import { changeSetsTestLayer, kernelWriter } from "#modules/changes/change-sets.test-support";
 import { ChangeSets } from "#modules/changes/service";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntitiesService } from "#modules/entities/service";
 import { recordingDatabaseLayer } from "#modules/entities/statement-recording.test-support";
@@ -66,6 +65,7 @@ import { WritePreparation, WriteTransaction } from "#platform/db/write-transacti
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import * as tables from "#schema/tables/combined";
 import {
+	deferredCompletionsTestLayer,
 	makeAppConfigLayer,
 	makeConfigProviderLayer,
 	makeWorkflowEngine,
@@ -129,7 +129,7 @@ export const ownedEndpoints = Effect.fnUntraced(function* (
 		entitySchemaSlug: EntitySchemaSlug.make(slug),
 		...(scope === "global" ? { scope: "global" as const } : { userId, scope: "user" as const }),
 	};
-	const [source, target] = yield* entities.insertEntities([
+	const [source, target] = yield* entities.insertMany([
 		{ ...identity, name: "Source", id: EntityId.make(`${installed.pluginId}-source`) },
 		{ ...identity, name: "Target", id: EntityId.make(`${installed.pluginId}-target`) },
 	]);
@@ -245,15 +245,12 @@ export class RelationshipFixture extends Context.Service<
 export const changeSetsWith = Effect.fnUntraced(function* (lifecycle: {
 	readonly planner?: LifecyclePlanner["Service"];
 	readonly policies?: LifecyclePolicies["Service"];
-	readonly execution?: LifecycleExecution["Service"];
 }) {
 	const planner = lifecycle.planner ?? (yield* LifecyclePlanner);
-	const execution = lifecycle.execution ?? (yield* LifecycleExecution);
 	const policies = lifecycle.policies ?? (yield* LifecyclePolicies);
 	const provideLifecycle = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 		effect.pipe(
 			Effect.provideService(LifecyclePlanner, planner),
-			Effect.provideService(LifecycleExecution, execution),
 			Effect.provideService(LifecyclePolicies, policies),
 		);
 	const relationships = yield* provideLifecycle(RelationshipsService.make);
@@ -282,7 +279,7 @@ export const writeRelationship = (
 	Effect.gen(function* () {
 		const endpoints = {
 			itemIdentity: "relationship",
-			relationshipSchema: input.relationshipSchema,
+			relationshipSchemaSlug: input.relationshipSchema.slug,
 			source: { kind: "existing" as const, entityId: input.sourceEntityId },
 			target: { kind: "existing" as const, entityId: input.targetEntityId },
 		};
@@ -295,8 +292,9 @@ export const writeRelationship = (
 			upsert: { upserts: [{ ...write, propertiesMode: "replace" as const }] },
 		}[mode];
 		const committed = yield* (changeSets ?? (yield* ChangeSets)).commit(
-			{ relationships, userId: input.userId },
+			{ relationships },
 			lifecycle,
+			{ writer: kernelWriter(input.userId, input.relationshipSchema.owner) },
 		);
 		const [result] = committed.relationships;
 		assert(result);
@@ -311,11 +309,10 @@ export const upsertGlobalRelationship = (
 		const source = { kind: "existing" as const, entityId: input.sourceEntityId };
 		yield* (yield* ChangeSets).commit(
 			{
-				userId: null,
 				globalRelationships: [
 					{
 						paging: { kind: "page" },
-						relationshipSchema: input.relationshipSchema,
+						relationshipSchemaSlug: input.relationshipSchema.slug,
 						selector: { anchor: source, type: "anchored", direction: "outgoing" },
 						relationships: [
 							{
@@ -328,6 +325,7 @@ export const upsertGlobalRelationship = (
 				],
 			},
 			lifecycle,
+			{ writer: kernelWriter(null, input.relationshipSchema.owner) },
 		);
 		const [row] = yield* (yield* DatabaseSession).run((db) =>
 			db
@@ -352,11 +350,9 @@ export const deleteRelationshipById = (
 ) =>
 	Effect.gen(function* () {
 		const committed = yield* (yield* ChangeSets).commit(
-			{
-				userId: owner,
-				relationships: { deletesById: [{ relationshipId, itemIdentity: "relationship" }] },
-			},
+			{ relationships: { deletes: [{ relationshipId, itemIdentity: "relationship" }] } },
 			lifecycle,
+			{ writer: kernelWriter(owner) },
 		);
 		const [result] = committed.relationships;
 		assert(result);
@@ -515,17 +511,7 @@ export const relationshipDatabaseLayer = (
 				DomainWriteChecksLive,
 				LifecyclePlannerServiceLive.pipe(Layer.provide(noLifecycleWorkLayer)),
 				decidedPoliciesLayer(options.decidePolicy),
-			).pipe(
-				Layer.provideMerge(runtime),
-				Layer.provideMerge(
-					Layer.effect(
-						LifecycleExecution,
-						Effect.map(DatabaseSession, (session) =>
-							withLifecycleDispatch({ after: () => Effect.void }, session),
-						),
-					),
-				),
-			);
+			).pipe(Layer.provideMerge(runtime));
 			const eventsRepository = EventsRepository.layer;
 			const eventSchemasRepository = EventSchemaReader.layer.pipe(Layer.provide(runtime));
 			const eventEngine = Layer.succeed(
@@ -547,7 +533,12 @@ export const relationshipDatabaseLayer = (
 					),
 				),
 			);
-			const services = Layer.mergeAll(RelationshipsService.layer, EntitiesService.layer).pipe(
+			const services = Layer.mergeAll(
+				RelationshipsService.layer,
+				EntitiesService.layer.pipe(
+					Layer.provide(EnrichmentRequests.layer.pipe(Layer.provide(deferredCompletionsTestLayer))),
+				),
+			).pipe(
 				Layer.provideMerge(emptyEntityUserDataAttachments),
 				Layer.provideMerge(Layer.mergeAll(ownerDependencies, eventsRepository, eventMutations)),
 				Layer.provideMerge(

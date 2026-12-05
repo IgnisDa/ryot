@@ -24,6 +24,7 @@ import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
+	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
 import { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
@@ -45,34 +46,19 @@ const accountUserId = userId;
 
 const providerPackage = (version: string, packageId?: Parameters<typeof revisionPackage>[3]) => {
 	const source = revisionPackage("retained", version, undefined, packageId);
-	const details = source.scripts.find(
-		({ metadata }) => metadata.kind === "provider" && metadata.providerOperation === "details",
-	);
-	assert(details?.metadata.kind === "provider");
-	const extra = (version === "v1" ? (["related", "resolve"] as const) : (["resolve"] as const)).map(
-		(operation) =>
-			Object.assign({}, details, {
-				slug: `custom.${operation}-${version}`,
-				entry: `backend/${operation}.sandbox.ts`,
-				contentHash: `custom.${operation}-${version}`,
-				metadata: {
-					...details.metadata,
-					kind: "provider" as const,
-					providerOperation: operation,
-					providerSlug: "retained-provider",
-					slug: `custom.${operation}-${version}`,
-				},
-			}),
-	);
-	const scripts = [...source.scripts, ...extra];
-	return {
-		...source,
-		scripts,
-		manifest: {
-			...source.manifest,
-			scripts: scripts.map(({ entry, metadata }) => Object.assign({}, metadata, { entry })),
-		},
+	const operations = {
+		providerOperations:
+			version === "v1"
+				? (["details", "search", "related", "resolve"] as const)
+				: (["details", "search", "resolve"] as const),
 	};
+	const manifest = {
+		...source.manifest,
+		scripts: source.manifest.scripts.map((script) =>
+			script.kind === "provider" ? Object.assign({}, script, operations) : script,
+		),
+	};
+	return { ...source, manifest, scripts: revisionScripts(manifest, version) };
 };
 
 for (const scope of ["system", "user"] as const) {
@@ -163,9 +149,10 @@ for (const scope of ["system", "user"] as const) {
 						...activePin,
 						subject,
 					});
-					expect((yield* runtime.resolveUserResolveScript(userId, provider.id)).slug).toBe(
-						"custom.resolve-v2",
-					);
+					expect(yield* runtime.resolveUserResolveScript(userId, provider.id)).toMatchObject({
+						slug: "retained-provider.resolve",
+						pluginRevisionId: upgraded.revisionId,
+					});
 					const reads = makeProviderExecutionReads(session);
 					expect(yield* reads.findPinnedProvider(reference, installed.revisionId)).toEqual({
 						id: provider.id,
@@ -214,13 +201,15 @@ for (const scope of ["system", "user"] as const) {
 							"resolve",
 						);
 						expect(recorded).toHaveLength(3);
-						expect(recorded[0]?.input).toEqual({ level: "base", externalId: "remote-record" });
-						for (const [index, slug] of [
-							"retained.details",
-							"custom.related-v1",
-							"custom.resolve-v1",
-						].entries()) {
-							const script = yield* reads.findRevisionScript(installed.revisionId, slug);
+						expect(recorded[0]?.input).toEqual({
+							operation: "details",
+							input: { level: "base", externalId: "remote-record" },
+						});
+						for (const [index, operation] of ["details", "related", "resolve"].entries()) {
+							const script = yield* reads.findRevisionScript(
+								installed.revisionId,
+								`retained-provider.${operation}`,
+							);
 							assert(script);
 							expect(recorded[index]?.scriptId).toBe(script.id);
 							expect(recorded[index]?.pluginRevision?.revisionId).toBe<unknown>(

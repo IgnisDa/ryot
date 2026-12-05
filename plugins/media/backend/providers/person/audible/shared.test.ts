@@ -1,10 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-app/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
-import { details, manifest, search } from "./shared";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
 
 type AudiblePersonHost = Pick<ScriptHost, "httpCall">;
 
@@ -12,7 +17,7 @@ const httpSuccess = (body: unknown) =>
 	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (httpCall: AudiblePersonHost["httpCall"]) =>
-	defineSandboxTestHost(manifest, { httpCall });
+	defineSandboxTestHost(provider.manifest, { httpCall });
 
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
@@ -28,7 +33,7 @@ describe("person.audible sandbox script", () => {
 		);
 
 		return runSandboxTestScript(
-			search,
+			providerTestOperation("search", provider.operations.search),
 			{ page: 1, pageSize: 2, query: "author" },
 			host,
 			execution,
@@ -51,7 +56,12 @@ describe("person.audible sandbox script", () => {
 			}),
 		);
 
-		return runSandboxTestScript(details, { externalId: "a1" }, host, execution).pipe(
+		return runSandboxTestScript(
+			providerTestOperation("details", details),
+			{ externalId: "a1" },
+			host,
+			execution,
+		).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Author Name");
 				expect(result.properties).toEqual({
@@ -70,7 +80,14 @@ describe("person.audible sandbox script", () => {
 		const host = makeHost(() => httpSuccess({ description: "Bio." }));
 
 		return expect(
-			Effect.runPromise(runSandboxTestScript(details, { externalId: "a1" }, host, execution)),
+			Effect.runPromise(
+				runSandboxTestScript(
+					providerTestOperation("details", details),
+					{ externalId: "a1" },
+					host,
+					execution,
+				),
+			),
 		).rejects.toThrow("Audnex returned no author name");
 	});
 });

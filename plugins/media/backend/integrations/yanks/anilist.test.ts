@@ -2,9 +2,9 @@ import { afterEach, describe, expect } from "bun:test";
 
 import type { RyotQLDocument } from "@ryot-app/contract/modules/ryotql/language";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-app/plugin-backend-sdk/testing";
 import { selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { bindTestRequest, rowsResult } from "@ryot-app/ryotql-recipes/test-utils";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
@@ -23,7 +23,9 @@ import { mediaFilesystem, resetMediaFilesystem } from "../../imports/ingestion.t
 import { mediaIntegrations } from "../../imports/references";
 import { MediaSandboxError } from "../../lib/failures";
 import type { YankInput } from "../schemas";
-import definition, { manifest } from "./anilist.sandbox";
+import definition from "./anilist.sandbox";
+
+const { manifest } = definition;
 
 const ACCESS_TOKEN = "anilist-private-access-token";
 const PRIVATE_RESPONSE_BODY = "private response body";
@@ -221,7 +223,7 @@ afterEach(resetMediaFilesystem);
 
 describe("AniList yank", () => {
 	it("registers the AniList integration adapter", () => {
-		expect(selectExecutable(mediaIntegrations, "integration.anilist").scriptSlug).toBe(
+		expect(selectExecutable(mediaIntegrations, "integration.anilist").operationSlug).toBe(
 			"integration.anilist",
 		);
 	});

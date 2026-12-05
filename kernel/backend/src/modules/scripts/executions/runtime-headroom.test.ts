@@ -9,6 +9,7 @@ import { SandboxSidecarAdmission } from "@ryot-app/sandbox/host/admission";
 import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
 import { SandboxHostCallScope } from "@ryot-app/sandbox/host/config";
 import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
+import { slotPlan } from "@ryot-app/sandbox/host/host.test-support";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
@@ -60,7 +61,7 @@ import {
 	compiledArtifactsLayer,
 	unusedKernelWorkflowReferencesLayer,
 } from "./fixtures.test-support";
-import { processSandboxExecutionQueue, SandboxReplayJobsLive } from "./queues";
+import { recordedSandboxReplay } from "./replay";
 import { ScriptExecutionWorkflowPayload } from "./workflow-payload";
 
 type CompiledFixture = Effect.Success<ReturnType<SandboxCompiler["Service"]["compile"]>>;
@@ -96,17 +97,12 @@ const SandboxHeadroomReplayWorkflow = Workflow.make("SandboxHeadroomReplayWorkfl
 });
 
 const headroomSource = `
-import { defineManifest, defineScript } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
-export const manifest = defineManifest({
-  kind: "script",
+export default defineOperation({
   name: "Sandbox runtime headroom",
   slug: "sandbox-runtime-headroom",
-});
-
-export default defineScript({
-  manifest,
   input: Schema.Struct({}),
   output: Schema.Array(Schema.Number),
   run: (_input, host) => Effect.all(
@@ -114,7 +110,7 @@ export default defineScript({
       host.getCachedValue(key).pipe(Effect.map(Number)),
     ),
     { concurrency: 4 },
-  ),
+  ).pipe(Effect.map((output) => ({ output }))),
 });
 `;
 
@@ -144,7 +140,7 @@ const makeHeadroomLayer = Layer.provideMerge(
 				fourCallbacksStarted: yield* Deferred.make<void>(),
 			};
 			const appConfig = makeAppConfigLayer({
-				sandbox: { workerConcurrency: 2 },
+				sandbox: { plan: slotPlan(1536) },
 				fileStorage: { localTempDir: root },
 				database: { url: Redacted.make(applicationUrl.toString()) },
 			});
@@ -201,7 +197,9 @@ const makeHeadroomLayer = Layer.provideMerge(
 			const sandboxRuntime = Layer.mergeAll(SandboxExecutor.layer, SandboxCompiler.layer).pipe(
 				Layer.provide(infrastructure),
 			);
-			const workflowInfrastructure = WorkflowEngineLive.pipe(Layer.provide(infrastructure));
+			const workflowInfrastructure = WorkflowEngineLive.pipe(
+				Layer.provide(Layer.merge(infrastructure, JobHandlers.layer)),
+			);
 			const repository: SandboxRepository["Service"] = {
 				isPluginScript: () => Effect.succeed(false),
 				resolveWorkflowCallScript: () => Effect.succeed(null),
@@ -287,7 +285,6 @@ const makeHeadroomLayer = Layer.provideMerge(
 				dispatcher.pipe(Layer.provide(Layer.merge(sandboxRuntime, infrastructure))),
 			);
 			const worker = JobWorkerLive.pipe(
-				Layer.provide(SandboxReplayJobsLive),
 				Layer.provide(JobHandlers.layer),
 				Layer.provideMerge(executionServices),
 			);
@@ -302,9 +299,9 @@ const makeHeadroomLayer = Layer.provideMerge(
 					yield* Effect.forEach(
 						[0, 1],
 						(slot) =>
-							processSandboxExecutionQueue({
+							recordedSandboxReplay({
 								startedAt,
-								journalLength: 0,
+								journal: [],
 								lane: "background",
 								context: payload.input,
 								principal: fixture.principal,

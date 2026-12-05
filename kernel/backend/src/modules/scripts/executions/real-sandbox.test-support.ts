@@ -4,9 +4,10 @@ import type { WorkflowDurableResult } from "@ryot-app/plugin-backend-sdk/workflo
 import { SandboxExecutionAuthority } from "@ryot-app/sandbox/host/authority";
 import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
 import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
+import { slotPlan } from "@ryot-app/sandbox/host/host.test-support";
 import { SandboxStateStore } from "@ryot-app/sandbox/host/state-store";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { Context, Effect, FileSystem, Layer, Option, Ref } from "effect";
+import { Context, Effect, FileSystem, Layer, Ref } from "effect";
 import { Reactivity } from "effect/reactivity";
 
 import {
@@ -24,13 +25,13 @@ import { SandboxCompiler } from "#modules/scripts/registry/compiler";
 import { Broadcast } from "#platform/broadcast";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
-import { JobHandlers, JobWorkerLive } from "#platform/jobs/worker";
 import { ServerRun } from "#platform/server-run";
 import { implementWorkflow } from "#platform/workflow/scope";
 import { user } from "#schema/tables/auth";
 import { makeAppConfigLayer, testExecutionId, workflowEngineTestLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
+import { recordedScriptRunsLayer } from "../history/repository.test-support";
 import { SandboxDurableHostDispatcher } from "../host/durable-dispatcher";
 import { SandboxPluginScriptResolver } from "../registry/plugin-script-resolver";
 import { SandboxRepository } from "../registry/repository";
@@ -40,7 +41,6 @@ import {
 	compiledArtifactsLayer,
 	unusedKernelWorkflowReferencesLayer,
 } from "./fixtures.test-support";
-import { SandboxReplayJobsLive } from "./queues";
 import { ScriptChanges } from "./script-changes";
 import { ScriptExecutionService } from "./service";
 import {
@@ -72,8 +72,6 @@ export class RealSandboxScripts extends Context.Service<
 export const realSandboxLayer = (
 	options: {
 		readonly memoryBudgetMiB?: number;
-		readonly perUserSidecars?: boolean;
-		readonly workerConcurrency?: number;
 		readonly hostResult?: WorkflowDurableResult;
 		readonly scriptChanges?: Layer.Layer<ScriptChanges, never, ScriptCalls | RealSandboxScripts>;
 	} = {},
@@ -94,11 +92,7 @@ export const realSandboxLayer = (
 			);
 			const appConfig = makeAppConfigLayer({
 				fileStorage: { localTempDir: root },
-				sandbox: {
-					workerConcurrency: options.workerConcurrency ?? 2,
-					perUserSidecars: options.perUserSidecars ?? false,
-					memoryBudgetMiB: Option.fromUndefinedOr(options.memoryBudgetMiB),
-				},
+				sandbox: { plan: slotPlan(options.memoryBudgetMiB ?? 1536) },
 			});
 			const infrastructure = Layer.mergeAll(
 				Layer.succeed(SandboxExecutionAuthority, {
@@ -239,15 +233,10 @@ export const realSandboxLayer = (
 					registerInTransaction: () => Effect.succeed({ status: "registered" as const }),
 				}),
 				scriptChanges,
+				recordedScriptRunsLayer,
 			);
 			const execution = implementWorkflow(ScriptExecutionWorkflow, runScriptExecutionWorkflow).pipe(
-				Layer.provideMerge(
-					JobWorkerLive.pipe(
-						Layer.provideMerge(SandboxReplayJobsLive),
-						Layer.provideMerge(JobHandlers.layer),
-						Layer.provideMerge(artifacts),
-					),
-				),
+				Layer.provideMerge(artifacts),
 				Layer.provideMerge(
 					Layer.mergeAll(
 						dispatcher,

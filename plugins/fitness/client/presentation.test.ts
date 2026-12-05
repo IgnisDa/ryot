@@ -2,7 +2,7 @@ import { expect, it } from "bun:test";
 
 import { UTC } from "@ryot-app/contract/schema/time-zone";
 import { testFormatters } from "@ryot-app/kernel-messages/testing";
-import { Result } from "@ryot-app/plugin-client-sdk/effect";
+import { Result } from "@ryot-app/plugin-kit/effect";
 
 import { preferenceSettings } from "../tests/client/draft-fixtures";
 import { fitnessEntityCardPresentation, prepareFitnessPresentations } from "./entity-presentation";

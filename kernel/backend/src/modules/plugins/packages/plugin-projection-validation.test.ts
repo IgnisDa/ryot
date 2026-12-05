@@ -46,7 +46,7 @@ const manifestWithFold = (input: {
 	const fold = {
 		...common,
 		slug: "fixture.fold",
-		kind: "script" as const,
+		kind: "fold" as const,
 		capabilities: [...(input.capabilities ?? ["executeRyotql"])],
 	};
 	return {

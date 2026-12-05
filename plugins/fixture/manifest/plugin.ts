@@ -1,15 +1,14 @@
-import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/contract/modules/plugins/manifest";
 import {
+	CLIENT_API_VERSION,
+	definePlugin,
 	integerField,
 	managedAssetItemSchema,
 	stringArrayField,
 	stringField,
-} from "@ryot-app/contract/schema/core";
-import { operationJsonSchema } from "@ryot-app/plugin-kit/operations";
-import { castNumber, column, jsonPath, table } from "@ryot-app/ryotql";
+} from "@ryot-app/plugin-kit/manifest";
+import { castNumber, column, jsonPath, table } from "@ryot-app/plugin-kit/ryotql";
 
 import { movePresentationSource, pokemonPresentationSource } from "../shared/entity-presentations";
-import { GreetInput, GreetOutput } from "../shared/greet";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import { allFieldControlsSchema } from "./all-field-controls";
@@ -18,14 +17,10 @@ import { fixtureSavedViews } from "./saved-views";
 
 export const fixturePlugin = definePlugin({
 	crons: [],
-	hooks: [],
-	workflows: [],
 	signalSchemas: [],
-	importSources: [],
 	userBootstrap: [],
 	httpRateLimits: [],
 	relationshipSchemas: [],
-	integrationProviders: [],
 	savedViews: fixtureSavedViews,
 	calendarSources: fixtureCalendarSources,
 	configSchema: { fields: {}, unknownKeys: "strict" },
@@ -36,34 +31,6 @@ export const fixturePlugin = definePlugin({
 		name: catalogMessage("plugin.name"),
 		description: catalogMessage("plugin.description"),
 	},
-	providers: [
-		{
-			slug: "pokemon.pokeapi",
-			rootEntitySchemaSlug: "pokemon",
-			information: { source: "pokeapi" },
-			name: catalogMessage("provider.pokeapi.name"),
-		},
-		{
-			slug: "move.pokeapi",
-			rootEntitySchemaSlug: "move",
-			information: { source: "pokeapi" },
-			name: catalogMessage("provider.pokeapi.name"),
-		},
-	],
-	operations: [
-		{
-			auth: "user",
-			slug: "greet",
-			title: "Greet",
-			demoAccess: "allowed",
-			scriptSlug: "operation.greet",
-			input: operationJsonSchema(GreetInput),
-			output: operationJsonSchema(GreetOutput),
-			hints: { readOnly: true, idempotent: true, destructive: false },
-			description:
-				"Return a greeting for the supplied nonempty name without reading or changing stored data.",
-		},
-	],
 	client: {
 		homeView: null,
 		apiVersion: CLIENT_API_VERSION,

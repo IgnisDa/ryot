@@ -1,4 +1,4 @@
-import { Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import { type ExerciseKind, exerciseKinds } from "../../shared/exercise-kinds";
 import { WorkoutSetLotSchema } from "../../shared/workout-set";

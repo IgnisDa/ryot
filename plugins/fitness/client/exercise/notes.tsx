@@ -1,9 +1,9 @@
-import type { RatingScale } from "@ryot-app/plugin-client-sdk";
 import {
 	createRyotBackgroundSubmission,
 	useBackgroundSubmission,
 	useFormatters,
 } from "@ryot-app/plugin-client-sdk/react";
+import type { RatingScale } from "@ryot-app/plugin-kit/schema";
 import {
 	Button,
 	DestructiveConfirmation,

@@ -2,7 +2,6 @@ import { Schema } from "effect";
 
 import {
 	AutomationHookSlug,
-	AutomationRunId,
 	AutomationTriggerId,
 	EntityId,
 	EntitySchemaSlug,
@@ -19,12 +18,12 @@ import {
 import { JsonValue } from "../../schema/json";
 import { strictStruct } from "../../schema/utils";
 import {
-	AutomationRunAttempt,
 	AutomationRunStatus,
 	AutomationTriggerPayload,
 	ExecutionLane,
 } from "../automations/lifecycle";
 import { PluginManifest } from "../plugins/manifest";
+import { PluginProviderOperation } from "../plugins/provider-inputs";
 import { PluginMessageCatalogs } from "../plugins/schemas";
 import { EnqueueSandboxBody } from "../scripts/schemas";
 
@@ -55,6 +54,7 @@ export class TestSupportOperationFailure extends Schema.TaggedError<
 export const TestSupportPluginCompiledScript = strictStruct({
 	entry: Schema.String,
 	javascript: Schema.String,
+	operation: Schema.optionalKey(PluginProviderOperation),
 	format: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(1))),
 });
 
@@ -124,19 +124,11 @@ export const TestSupportAutomationRunFilter = strictStruct({
 	executionUserId: Schema.optional(Schema.NullOr(UserId)),
 });
 
-export const TestSupportAutomationAttemptFilter = strictStruct({
-	runId: AutomationRunId,
-	offset: automationInspectionOffset,
-	status: Schema.optional(AutomationRunAttempt.fields.status),
-});
-
 export const TestSupportAutomationRecipientFilter = strictStruct({
 	triggerId: AutomationTriggerId,
 	userId: Schema.optional(UserId),
 	offset: automationInspectionOffset,
 });
-
-export const TestSupportSandboxReplayProjectionBody = Schema.Struct({ executionId: Schema.String });
 
 export const TestSupportTriggerPluginCronBody = strictStruct({
 	pluginId: PluginId,
@@ -199,9 +191,4 @@ export const TestSupportOperationalPressure = Schema.Struct({
 	locks: Schema.Struct({ waitingAdvisoryLocks: Schema.Finite }),
 	sandbox: Schema.Struct({ totalExecutions: Schema.Finite, activeExecutions: Schema.Finite }),
 	database: Schema.Struct({ deadlocks: Schema.Finite, lockWaitingConnections: Schema.Finite }),
-	journal: Schema.Struct({
-		projectionCount: Schema.Finite,
-		projectionErrors: Schema.Finite,
-		maxJournalEntries: Schema.Finite,
-	}),
 });

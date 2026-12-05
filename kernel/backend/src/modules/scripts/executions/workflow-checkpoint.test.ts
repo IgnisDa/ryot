@@ -44,12 +44,16 @@ import { implementWorkflow } from "#platform/workflow/scope";
 import { fakeDatabaseSession, workflowAccountsTestService } from "#testing/effect";
 import { postgresWorkflowEngineTestLayer } from "#testing/workflow-engine";
 
+import { ScriptRunRepository } from "../history/repository";
+import type { RecordedScriptRunCall } from "../history/repository.test-support";
 import { SandboxDurableHostDispatcher } from "../host/durable-dispatcher";
 import type { ScriptInlineProgress } from "../host/http-progress";
 import { httpProgressPhases } from "../host/http-progress.test-support";
+import { ExecutableArtifacts } from "../registry/executable-artifacts";
 import { KernelWorkflowReferences } from "../registry/kernel-workflow-references";
 import { SandboxRepository } from "../registry/repository";
 import { SandboxWorkflowReferenceRepository } from "../registry/workflow-references";
+import type { SandboxReplayInput } from "./replay";
 import { ScriptChanges, type ScriptChangesInput } from "./script-changes";
 import {
 	runScriptExecutionWorkflow,
@@ -135,10 +139,11 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 	const dispatches: number[] = [];
 	const mutations: number[] = [];
 	const committed: ScriptChangesInput[] = [];
+	const scriptRuns: RecordedScriptRunCall[] = [];
 	const interrupted: string[] = [];
 	const reads: string[] = [];
-	const appends: string[] = [];
 	const replays: string[] = [];
+	const journals: Array<SandboxReplayInput["journal"]> = [];
 	const clockSchedules: Array<ReturnType<typeof DurableClock.make>> = [];
 	const state: {
 		value: unknown;
@@ -151,11 +156,13 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 		forceCacheMiss: boolean;
 		afterStoreCrash: boolean;
 		beforeStoreCrash: boolean;
+		replayLogs: ReadonlyArray<string>;
 	} = {
 		value: null,
 		hideReads: 0,
 		blocked: true,
 		retired: false,
+		replayLogs: [],
 		waitInChild: false,
 		childFailure: false,
 		suspendReplay: false,
@@ -177,7 +184,7 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 			kind: "workflow" as const,
 			capabilities: harnessOptions.capabilities ?? [],
 			executableDependencies: [
-				{ slug: "activity", kind: "script" as const },
+				{ slug: "activity", kind: "operation" as const },
 				{ kind: "workflow" as const, slug: firstRequest.args.workflowSlug },
 			],
 		},
@@ -204,10 +211,21 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 		}),
 		Layer.mock(ExecutionFileStore)({ retain: () => Effect.void, release: () => Effect.void }),
 		Layer.mock(SandboxWorkflowReferenceRepository)({ release: () => Effect.die("unused") }),
+		Layer.mock(ScriptRunRepository)({
+			startWorkflow: (run) =>
+				Effect.sync(() => {
+					scriptRuns.push({ run, type: "start" });
+				}),
+			finishWorkflow: (id, status, outcome) =>
+				Effect.sync(() => {
+					scriptRuns.push({ id, status, outcome, type: "finish" });
+				}),
+		}),
 		harnessOptions.dispatcher
 			? Layer.succeed(SandboxDurableHostDispatcher, harnessOptions.dispatcher)
 			: Layer.mock(SandboxDurableHostDispatcher)({ dispatch: () => Effect.die("unused") }),
 		Layer.mock(SandboxRepository)({ resolveWorkflowCallScript: () => Effect.succeed(null) }),
+		Layer.mock(ExecutableArtifacts)({ get: () => Effect.die("Sandbox must not start") }),
 		Layer.mock(KernelWorkflowReferences)({
 			execute: (_slug, input, _lane, childId) =>
 				Effect.gen(function* () {
@@ -230,14 +248,6 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 						const rows = Effect.succeed([]);
 						return Object.assign(rows, { for: () => rows, limit: () => rows });
 					},
-				}),
-			}),
-			insert: () => ({
-				values: (entries: ReadonlyArray<{ readonly entryIndex: number }>) => ({
-					onConflictDoNothing: () =>
-						Effect.sync(() => {
-							appends.push(`${entries[0]?.entryIndex}:${entries.length}`);
-						}),
 				}),
 			}),
 		}),
@@ -352,13 +362,18 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 		});
 		const body = runScriptExecutionWorkflowBody(parentPayload, executionId, (replay) =>
 			(state.suspendReplay ? Workflow.suspend(instance) : Effect.void).pipe(
-				Effect.andThen(Effect.sync(() => replays.push(replay.executionId))),
+				Effect.andThen(
+					Effect.sync(() => {
+						replays.push(replay.executionId);
+						journals.push(replay.journal);
+					}),
+				),
 				Effect.as({
-					logs: [],
 					inline: [],
 					error: null,
 					harvest: null,
 					status: "completed" as const,
+					logs: replay.executionId.endsWith("-replay-0") ? state.replayLogs : [],
 					pendingInline: replay.executionId.endsWith("-replay-0") ? pendingInline : [],
 					value: replay.executionId.endsWith("-replay-0")
 						? envelope
@@ -366,7 +381,7 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 								output: "done",
 								state: "completed" as const,
 								requests: envelope.requests,
-								journalLength: replay.journalLength,
+								journalLength: replay.journal.length,
 							},
 				}),
 			),
@@ -395,10 +410,11 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 		fresh,
 		slots,
 		reads,
-		appends,
 		replays,
+		journals,
 		committed,
 		mutations,
+		scriptRuns,
 		activities,
 		dispatches,
 		interrupted,
@@ -457,7 +473,19 @@ it.effect.each(invalidInlineProgressCases)(
 			expect(h.clockSchedules).toEqual([]);
 			expect(h.dispatches).toEqual([]);
 			expect(h.slots.size).toBe(0);
-			expect(h.appends).toEqual([]);
+			expect(h.scriptRuns.map(({ type }) => type)).toEqual(["start", "finish"]);
+			expect(h.scriptRuns[1]).toMatchObject({
+				id: executionId,
+				status: "failed",
+				outcome: {
+					output: null,
+					failureKind: "business-failure",
+					error: {
+						code: "business-failure",
+						message: "Sandbox inline progress does not match the pending replay",
+					},
+				},
+			});
 		}),
 	testTimeout,
 );
@@ -494,7 +522,6 @@ it.effect.each(retainedHttpPhases)(
 				targetScriptId: null,
 				entry: { value: httpResult, request: httpRequest },
 			});
-			expect(h.appends).toEqual(["0:1"]);
 
 			const resumed = yield* h.fresh(envelope).body;
 			assert(resumed._tag === "Complete");
@@ -505,7 +532,7 @@ it.effect.each(retainedHttpPhases)(
 );
 
 it.effect(
-	"reuses a completed request after its sibling suspends while preserving ordered journal append",
+	"reuses a completed request after its sibling suspends and replays the journal in request order",
 	() =>
 		Effect.gen(function* () {
 			const h = makeHarness();
@@ -513,14 +540,37 @@ it.effect(
 			expect(first._tag).toBe("Suspended");
 			expect(h.dispatches).toEqual([0, 1]);
 			expect([...h.slots.keys()]).toEqual(["checkpoint-0/sandbox-request-0"]);
-			expect(h.appends).toEqual([]);
+			expect(h.scriptRuns).toEqual([
+				{
+					type: "start",
+					run: {
+						pluginId: null,
+						id: executionId,
+						kind: "workflow",
+						executionUserId: null,
+						pluginRevisionId: null,
+						sandboxScriptId: scriptId,
+						pluginConfigRevisionId: null,
+						scriptSlug: "workflow.checkpoint",
+						scriptContentHash: "checkpoint-content",
+					},
+				},
+			]);
 			h.state.blocked = false;
 			const resumed = yield* h.fresh().body;
 			assert(resumed._tag === "Complete");
 			expect(yield* resumed.exit).toBe("done");
+			expect(h.scriptRuns.slice(1)).toEqual([
+				{
+					type: "finish",
+					id: executionId,
+					status: "succeeded",
+					outcome: { logs: [], error: null, timing: null, output: "done", failureKind: null },
+				},
+			]);
 			expect(h.dispatches).toEqual([0, 1, 1]);
 			expect(h.mutations).toEqual([0, 1]);
-			expect(h.appends).toEqual(["0:2"]);
+			expect(h.journals.at(-1)?.map(({ request }) => request.index)).toEqual([0, 1]);
 		}),
 	testTimeout,
 );
@@ -712,39 +762,7 @@ it.effect(
 	testTimeout,
 );
 
-it.effect(
-	"reads a settled replay's stored result instead of replaying it again",
-	() =>
-		Effect.gen(function* () {
-			const h = makeHarness();
-			yield* h.fresh().body;
-			const queued = h.reads.find((name) => name.startsWith("checkpoint-0/sandbox-replay/"));
-			assert(queued !== undefined);
-			h.slots.set(
-				queued,
-				Exit.succeed({
-					logs: [],
-					inline: [],
-					error: null,
-					harvest: null,
-					pendingInline: [],
-					status: "completed",
-					value: { requests, journalLength: 0, state: "pending" },
-				}),
-			);
-			h.state.blocked = false;
-			const result = yield* h.fresh().body;
-			assert(result._tag === "Complete");
-			expect(yield* result.exit).toBe("done");
-			expect(h.replays).toEqual([
-				`${executionId}-checkpoint-0-replay-0`,
-				`${executionId}-checkpoint-0-replay-1`,
-			]);
-		}),
-	testTimeout,
-);
-
-it.effect("logs a step's output once when the workflow resumes on its stored result", () =>
+it.effect("logs a step's output once across the activations that observe it", () =>
 	Effect.gen(function* () {
 		const logs: Array<{ step: unknown; message: unknown }> = [];
 		const logger = Logger.make<unknown, void>((entry) => {
@@ -759,62 +777,15 @@ it.effect("logs a step's output once when the workflow resumes on its stored res
 				Effect.provideService(References.MinimumLogLevel, "Trace"),
 			);
 		const h = makeHarness();
-		h.state.suspendReplay = true;
-		const suspended = yield* h.fresh().body;
+		h.state.replayLogs = ["replay zero output"];
+		const suspended = yield* h.fresh().body.pipe(logging);
 		expect(suspended._tag).toBe("Suspended");
-		const queued = h.reads.find((name) => name.startsWith("checkpoint-0/sandbox-replay/"));
-		assert(queued !== undefined);
-		h.slots.set(
-			queued,
-			Exit.succeed({
-				inline: [],
-				error: null,
-				harvest: null,
-				pendingInline: [],
-				status: "completed",
-				logs: ["replay zero output"],
-				value: { requests, journalLength: 0, state: "pending" },
-			}),
-		);
-		h.state.suspendReplay = false;
 		yield* h.fresh().body.pipe(logging);
 		h.state.blocked = false;
 		const result = yield* h.fresh().body.pipe(logging);
 		assert(result._tag === "Complete");
 		expect(logs).toEqual([{ step: 0, message: ["replay zero output"] }]);
 	}),
-);
-
-it.effect(
-	"replays a settled step again while its result holds recovery state to clear",
-	() =>
-		Effect.gen(function* () {
-			const h = makeHarness();
-			yield* h.fresh().body;
-			const queued = h.reads.find((name) => name.startsWith("checkpoint-0/sandbox-replay/"));
-			assert(queued !== undefined);
-			h.slots.set(
-				queued,
-				Exit.succeed({
-					logs: [],
-					inline: [],
-					error: null,
-					harvest: null,
-					pendingInline: [],
-					status: "completed",
-					value: { requests, journalLength: 0, state: "pending" },
-					recovery: { instance: "user/core", pinHash: "a".repeat(64), executionId: "recovered" },
-				}),
-			);
-			h.state.blocked = false;
-			yield* h.fresh().body;
-			expect(h.replays).toEqual([
-				`${executionId}-checkpoint-0-replay-0`,
-				`${executionId}-checkpoint-0-replay-0`,
-				`${executionId}-checkpoint-0-replay-1`,
-			]);
-		}),
-	testTimeout,
 );
 
 it.effect(
@@ -905,7 +876,6 @@ it.effect(
 					message: `Sandbox workflow durable journal entry exceeds ${SANDBOX_LIMITS.bridge.durableResponseBytes} UTF-8 bytes`,
 				}),
 			);
-			expect(h.appends).toEqual([]);
 			expect(h.dispatches).toEqual([1]);
 		}),
 	testTimeout,
@@ -1036,7 +1006,7 @@ it.layer(
 												requests,
 												output: "done",
 												state: "completed",
-												journalLength: replay.journalLength,
+												journalLength: replay.journal.length,
 											},
 								}),
 							),
@@ -1163,7 +1133,7 @@ it.layer(
 											output: "done",
 											requests: calls,
 											state: "completed",
-											journalLength: replay.journalLength,
+											journalLength: replay.journal.length,
 										},
 							}),
 						);

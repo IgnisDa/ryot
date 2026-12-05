@@ -2,8 +2,8 @@ import type { CompiledMessage } from "@ryot-app/i18n/catalog";
 
 import type { SandboxExecutionMetadata } from "./modules/plugins/execution-metadata";
 import {
-	type AuthoredPluginManifest,
 	manifestTexts,
+	type ManifestTextSource,
 	type PluginManifest,
 } from "./modules/plugins/manifest";
 import { PluginPackageId } from "./schema/brands";
@@ -22,7 +22,7 @@ export const emptySandboxExecutionMetadata = {
  * the key itself, then its declared arguments.
  */
 export const manifestCatalogs = (
-	manifest: AuthoredPluginManifest,
+	manifest: ManifestTextSource,
 	texts: Readonly<Record<string, string>> = {},
 ) => ({
 	en: Object.fromEntries(

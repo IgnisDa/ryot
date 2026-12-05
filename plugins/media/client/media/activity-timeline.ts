@@ -1,6 +1,6 @@
-import type { LocalMessage } from "@ryot-app/plugin-client-sdk";
 import type { Formatters, RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
-import type { SelectedRow } from "@ryot-app/plugin-client-sdk/ryotql";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import type { SelectedRow } from "@ryot-app/plugin-kit/ryotql";
 import { formatDuration } from "@ryot-app/plugin-ui-sdk";
 import { formatDateLabel } from "@ryot-app/plugin-ui-sdk/datetime";
 

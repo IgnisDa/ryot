@@ -1,5 +1,4 @@
-import type { EntitySyncState, ManagedAssetLocator } from "@ryot-app/plugin-client-sdk";
-import { Result } from "@ryot-app/plugin-client-sdk/effect";
+import type { ManagedAssetLocator } from "@ryot-app/plugin-client-sdk";
 import {
 	defineEntityPresentation,
 	type EntityPresentationComponentProps,
@@ -12,7 +11,9 @@ import {
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
 } from "@ryot-app/plugin-client-sdk/react";
-import type { SelectedRowsSource } from "@ryot-app/plugin-client-sdk/ryotql";
+import { Result } from "@ryot-app/plugin-kit/effect";
+import type { SelectedRowsSource } from "@ryot-app/plugin-kit/ryotql";
+import type { EntitySyncState } from "@ryot-app/plugin-kit/schema";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-app/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ReactNode } from "react";
@@ -136,6 +137,29 @@ export function MediaEntityArtwork(props: {
 	);
 }
 
+export function MediaTitleFacts(props: {
+	readonly status: string;
+	readonly compact: boolean;
+	readonly facts: readonly string[];
+	readonly detail: string | undefined;
+	readonly release: string | undefined;
+}) {
+	return (
+		<div className={clsx("flex min-w-0 flex-col", props.compact ? "gap-1" : "gap-1.5")}>
+			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-[12px] text-text-muted">
+				{props.release === undefined ? null : <span>{props.release}</span>}
+				{props.facts.map((fact) => (
+					<span key={fact}>{fact}</span>
+				))}
+				<span className="font-medium text-accent-text">{props.status}</span>
+			</div>
+			{props.detail === undefined ? null : (
+				<p className="font-ui text-[12px] leading-5 text-text-subtle">{props.detail}</p>
+			)}
+		</div>
+	);
+}
+
 export function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
@@ -253,37 +277,57 @@ export const defineMediaPresentationPair = <Data extends MediaSavedViewPresentat
 }) => {
 	const { Facts } = input;
 	const prepare = createMediaPresentationPrepare(input.source);
+	function CardContent(props: {
+		readonly compact: boolean;
+		readonly entityId: string;
+		readonly data: MediaPresentationViewData<Data>;
+	}) {
+		return (
+			<MediaCardContent
+				data={props.data}
+				aspect={input.aspect}
+				compact={props.compact}
+				entityId={props.entityId}
+				facts={<Facts data={props.data} compact={props.compact} />}
+			/>
+		);
+	}
+	function RowContent(props: {
+		readonly compact: boolean;
+		readonly entityId: string;
+		readonly position?: string | undefined;
+		readonly data: MediaPresentationViewData<Data>;
+		readonly isInMediaLibrary?: boolean | undefined;
+	}) {
+		return (
+			<MediaRowContent
+				data={props.data}
+				aspect={input.aspect}
+				compact={props.compact}
+				entityId={props.entityId}
+				position={props.position}
+				isInMediaLibrary={props.isInMediaLibrary}
+				facts={<Facts data={props.data} compact={props.compact} />}
+			/>
+		);
+	}
 	const Card = ({
 		data,
 		reference,
 	}: EntityPresentationComponentProps<MediaPresentationViewData<Data>>) => {
 		const { compact } = useRyotViewport();
-		return (
-			<MediaCardContent
-				data={data}
-				compact={compact}
-				aspect={input.aspect}
-				entityId={reference.entityId}
-				facts={<Facts data={data} compact={compact} />}
-			/>
-		);
+		return <CardContent data={data} compact={compact} entityId={reference.entityId} />;
 	};
 	const Row = ({
 		data,
 		reference,
 	}: EntityPresentationComponentProps<MediaPresentationViewData<Data>>) => {
 		const { compact } = useRyotViewport();
-		return (
-			<MediaRowContent
-				data={data}
-				compact={compact}
-				aspect={input.aspect}
-				entityId={reference.entityId}
-				facts={<Facts data={data} compact={compact} />}
-			/>
-		);
+		return <RowContent data={data} compact={compact} entityId={reference.entityId} />;
 	};
 	return {
+		RowContent,
+		CardContent,
 		rowPresentation: defineEntityPresentation({
 			prepare,
 			component: Row,

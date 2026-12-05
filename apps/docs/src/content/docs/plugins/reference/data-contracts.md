@@ -11,7 +11,9 @@ covers the schemas you declare in the manifest and the change sets your scripts 
 
 ## Configuration schema
 
-`configSchema` is strict top-level `AppSchema` data.
+`configSchema` is strict top-level `AppSchema` data. `definePluginConfig(packageId, fields)` from
+`@ryot-app/plugin-kit/config` builds it from `stringField` and `integerField` entries; its `schema`
+is the manifest's `configSchema`.
 
 | Supported                                                  | Not supported                   |
 | ---------------------------------------------------------- | ------------------------------- |
@@ -129,7 +131,7 @@ recipe its backend or client runs inline, is a `PluginRyotQLDocument`.
 - Inline documents are stamped where they enter the kernel: by the sandbox host with the run's
   plugin, and by the kernel client bridge with the requesting document's plugin.
 - Shared recipe factories that accept parameter schemas constrain them with `AuthoredAppSchema`
-  (from `@ryot-app/plugin-kit/schema` or `@ryot-app/plugin-client-sdk/ryotql`).
+  (from `@ryot-app/plugin-kit/schema`).
 - Tests that bind or execute a plugin document directly stamp it first with `stampRyotQLDocument`.
 
 ## Entity schema contracts
@@ -141,7 +143,7 @@ recipe its backend or client runs inline, is a `PluginRyotQLDocument`.
 | `editor`                  | Opts the schema into the kernel entity editor (see below)                                                                                                  |
 | `refreshIntervalDays`     | Provider refresh interval; see [Population levels](/plugins/reference/package-layout#population-levels)                                                    |
 | `browse`                  | Filters and sorts; see [Browse fields](/plugins/reference/manifest#browse-fields)                                                                          |
-| `fold`                    | Derived values; see [Folds](/plugins/reference/execution#folds)                                                                                            |
+| `fold`                    | Derived by the build from the plugin's `defineFold` definitions; see [Folds](/plugins/reference/execution#folds)                                           |
 
 ### Entity dates
 
@@ -177,43 +179,42 @@ Crons target one script or workflow script by `scriptSlug` and use either `{ cro
 
 ## Operations
 
-Operations map a public slug and `user` or `integration` auth to an `operation`-kind script.
+An operation definition with `public` is callable by clients and the assistant; one without is
+internal and only workflows, crons and user bootstrap run it. `ryot plugin build` lists each public
+operation in the archive manifest's `operations`, under the definition's `slug`, with JSON Schema
+documents derived from its `input` and `output`. `operations` is never authored.
 
-| Field         | Required         | Meaning                                                                                             |
-| ------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
-| `slug`        | Yes              | Public operation slug                                                                               |
-| `auth`        | Yes              | `user` or `integration`                                                                             |
-| `scriptSlug`  | Yes              | An `operation`-kind script                                                                          |
-| `title`       | Yes              | A short imperative phrase, such as "Log entry", that Ryo shows when a person approves the operation |
-| `description` | Yes              | Behavior, including writes, deletes, conflicts and per-item misses                                  |
-| `input`       | Yes              | JSON Schema document                                                                                |
-| `output`      | Yes              | JSON Schema document                                                                                |
-| `hints`       | Yes              | `{ readOnly, destructive, idempotent }`                                                             |
-| `demoAccess`  | `user` auth only | `allowed` or `protected`                                                                            |
-| `entitlement` | No               | Entitlement required to invoke it                                                                   |
+| `public` field | Required         | Meaning                                                                                             |
+| -------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
+| `auth`         | Yes              | `user` or `integration`                                                                             |
+| `title`        | Yes              | A short imperative phrase, such as "Log entry", that Ryo shows when a person approves the operation |
+| `description`  | Yes              | Behavior, including writes, deletes, conflicts and per-item misses                                  |
+| `hints`        | Yes              | `{ readOnly, destructive, idempotent }`                                                             |
+| `demoAccess`   | `user` auth only | `allowed` or `protected`                                                                            |
+| `entitlement`  | No               | Entitlement required to invoke it                                                                   |
 
-```ts title="manifest/plugin.ts"
-import { operationJsonSchema } from "@ryot-app/plugin-kit/operations";
-
-operations: [
-  {
+```ts title="backend/operations/exercise-note-delete.sandbox.ts"
+export default defineOperation({
+  name: "Delete exercise note",
+  slug: "exercise-note-delete",
+  public: {
     auth: "user",
     demoAccess: "protected",
     title: "Delete exercise note",
-    slug: exerciseNoteOperationSlugs.delete,
-    scriptSlug: "operation.exercise-note-delete",
-    output: operationJsonSchema(ExerciseNoteOutput),
-    input: operationJsonSchema(ExerciseNoteDeleteInput),
     hints: { readOnly: false, destructive: true, idempotent: false },
-    description: "Permanently delete an existing private exercise note and return the deleted count.",
+    description:
+      "Permanently delete an existing private exercise note and return the deleted count.",
   },
-],
+  output: ExerciseNoteOutput,
+  input: ExerciseNoteDeleteInput,
+  run: (input, host) => deleteNote(input, host),
+});
 ```
 
 ### Input and output schemas
 
-Generate each document with `operationJsonSchema(sharedEffectSchema)` from
-`@ryot-app/plugin-kit/operations`, importing the same shared schemas that the script uses.
+The build generates each document with `operationJsonSchema` from `@ryot-app/plugin-kit/operations`,
+from the definition's own schemas.
 
 - The helper rejects opaque declarations and non-JSON types, retains referenced definitions, and
   describes the encoded wire values as draft 2020-12 JSON Schema.
@@ -271,21 +272,21 @@ item types, plus these helpers:
 
 Every part names the writing plugin's own schemas by slug, each declared by its revision.
 
-| Part                  | Writes                                                                                                                      | Writer                                                                     |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `entity`              | A root user entity create, or an update with its expected name, properties and `updatedAt`                                  | User executions                                                            |
-| `entities.deletes`    | User entities, cascading their events                                                                                       | User executions                                                            |
-| `entities.clears`     | An entity's user data: its events and relationships                                                                         | User executions                                                            |
-| `entities.merges`     | One entity's user data into another of the same plugin schema                                                               | User executions                                                            |
-| `entities.ensures`    | One user entity per schema, created only when absent                                                                        | The plugin's user bootstrap script                                         |
-| `relationships`       | `upserts` (`merge` or `replace` properties, optionally `expected`) and `deletes` between root or existing entities          | User executions and user automation runs                                   |
-| `events`              | One `changes` list of `create`, `update` and `delete` items, with `expected` session events and `baselines`                 | User executions and user automation runs                                   |
-| `settings`            | A patch of the plugin's settings for the execution user                                                                     | User executions, except integrations, imports and bootstraps               |
-| `signals`             | Signal emissions with a discriminator and optional subject entity                                                           | Automation runs; system ones need a system plugin automation               |
-| `notifications`       | Messages from the plugin catalog for the run's account                                                                      | User automation runs                                                       |
-| `globalEntities`      | Provider-owned global entities by external ID                                                                               | System executions of a system plugin's provider                            |
-| `globalRelationships` | Groups with a `self` selector (one entity schema's self relationships) or `anchored` one; existing or upserted endpoints    | System executions of a system plugin                                       |
-| `folds`               | Requests to fold entities again with no change, for the execution user (`user`) or every user who folded them (`all-users`) | User executions; `all-users` from a system execution needs a system plugin |
+| Part                  | Writes                                                                                                                       | Writer                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `entity`              | A root user entity create, or an update with its expected name, properties and `updatedAt`                                   | User executions                                                            |
+| `entities.deletes`    | User entities, cascading their events                                                                                        | User executions                                                            |
+| `entities.clears`     | An entity's user data: its events and relationships                                                                          | User executions                                                            |
+| `entities.merges`     | One entity's user data into another of the same plugin schema                                                                | User executions                                                            |
+| `entities.ensures`    | One user entity per schema, created only when absent                                                                         | The plugin's user bootstrap script                                         |
+| `relationships`       | `upserts` (`merge`/`replace`, optionally `expected`) and `deletes` between root or existing entities, or by `relationshipId` | User executions and user automation runs                                   |
+| `events`              | One `changes` list of `create`, `update` and `delete` items, with `expected` session events and `baselines`                  | User executions and user automation runs                                   |
+| `settings`            | A patch of the plugin's settings for the execution user                                                                      | User executions, except integrations, imports and bootstraps               |
+| `signals`             | Signal emissions with a discriminator and optional subject entity                                                            | Automation runs; system ones need a system plugin automation               |
+| `notifications`       | Messages from the plugin catalog for the run's account                                                                       | User automation runs                                                       |
+| `globalEntities`      | Provider-owned global entities by external ID                                                                                | System executions of a system plugin's provider                            |
+| `globalRelationships` | Groups with a `self` selector (one entity schema's self relationships) or `anchored` one; existing or upserted endpoints     | System executions of a system plugin                                       |
+| `folds`               | Requests to fold entities again with no change, for the execution user (`user`) or every user who folded them (`all-users`)  | User executions; `all-users` from a system execution needs a system plugin |
 
 - A `{ kind: "root" }` reference requires `entity`.
 - User entities never carry provenance, global scope, ownership or `populatedAt`.
@@ -307,7 +308,12 @@ change-set notification, and undecodable properties fail with `SignalNotificatio
 
 ```ts title="backend/automations/notification.sandbox.ts"
 export default defineAutomation({
-  manifest,
+  slug: "notification",
+  name: "Notification",
+  trigger: {
+    inputProjection: { signal: { properties: ["message"] } },
+    targets: [{ resource: "signal", operation: "emit", signalSchemaSlug: "reminder.due" }],
+  },
   run: notifySignals({
     "reminder.due": {
       properties: Schema.Struct({ message: Schema.String }),

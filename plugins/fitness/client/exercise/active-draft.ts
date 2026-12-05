@@ -1,6 +1,5 @@
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
-import { usePageRefresh } from "@ryot-app/plugin-client-sdk/plugin";
-import { useRyot, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
+import { usePageRefresh, useRyot, useRyotSchedule } from "@ryot-app/plugin-client-sdk/react";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 import { useEffect, useMemo, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";

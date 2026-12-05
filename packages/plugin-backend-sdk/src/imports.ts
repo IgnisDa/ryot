@@ -10,21 +10,24 @@ import {
 	IngestionSummary,
 } from "@ryot-app/contract/modules/imports/ingestion";
 import { KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW } from "@ryot-app/contract/modules/plugins/execution";
+import { DefinitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import { SANDBOX_SCRATCH_MAX_BYTES } from "@ryot-app/contract/modules/scripts/wire";
 import { RelationshipKey } from "@ryot-app/contract/schema/brands";
+import { JsonValue } from "@ryot-app/contract/schema/json";
+import { strictStruct } from "@ryot-app/contract/schema/utils";
 import { LocalMessage } from "@ryot-app/i18n/message";
-import { DateTime, Effect, Option, Result, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import {
 	readArtifactRange,
 	type SandboxScratchChunk,
 	writeScratchChunks,
 } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { DateTime, Effect, Option, Result, Schema } from "@ryot-app/plugin-kit/effect";
 
 import {
-	PLUGIN_KIT_COMPRESSION_IMPORT,
+	PLUGIN_KIT_IMPORT_INPUTS_IMPORT,
 	PLUGIN_KIT_MESSAGES_IMPORT,
 	PLUGIN_KIT_SCHEMA_IMPORT,
-	SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS,
+	SANDBOX_RUNTIME_PLUGIN_SPECIFIERS,
 	SANDBOX_SDK_AUTOMATION_IMPORT,
 	SANDBOX_SDK_FILESYSTEM_IMPORT,
 	SANDBOX_SDK_IMPORT_WIRE_IMPORT,
@@ -32,14 +35,15 @@ import {
 	SANDBOX_SDK_ROOT_IMPORT,
 	SANDBOX_SDK_WORKFLOW_IMPORT,
 } from "./runtime-registry";
-import { jsonValueSchema, strictStruct } from "./wire";
 import { defineWorkflowReference } from "./workflow/references";
 
 export { LifecycleCommand };
 export * from "./runtime-registry";
 
+/** The entry point of the assistant's program wrapper, which only assistant code may import. */
+export const SANDBOX_ASSISTANT_PROGRAM_IMPORT = "@ryot-app/plugin-backend-sdk/agent";
+
 export const SANDBOX_SDK_IMPORTS = [
-	"@ryot-app/plugin-backend-sdk/agent",
 	SANDBOX_SDK_ROOT_IMPORT,
 	SANDBOX_SDK_AUTOMATION_IMPORT,
 	"@ryot-app/plugin-backend-sdk/folds",
@@ -54,11 +58,11 @@ export const SANDBOX_SDK_IMPORTS = [
 	"@ryot-app/plugin-backend-sdk/wire",
 	PLUGIN_KIT_SCHEMA_IMPORT,
 	PLUGIN_KIT_MESSAGES_IMPORT,
-	PLUGIN_KIT_COMPRESSION_IMPORT,
-	...SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS,
+	PLUGIN_KIT_IMPORT_INPUTS_IMPORT,
+	...SANDBOX_RUNTIME_PLUGIN_SPECIFIERS,
 ] as const;
 
-const importRecordSchema = Schema.Record(Schema.String, jsonValueSchema);
+const importRecordSchema = Schema.Record(Schema.String, JsonValue);
 
 export const ingestionArtifactsSchema = strictStruct({
 	runId: Schema.NonEmptyString,
@@ -114,6 +118,7 @@ export const genericImportFailureSchema = strictStruct({
 	recordKind: Schema.NonEmptyString,
 	operationId: Schema.NonEmptyString,
 	detail: Schema.optionalKey(LocalMessage),
+	recordId: Schema.optional(Schema.NonEmptyString),
 	entitySchemaSlug: Schema.optional(Schema.String),
 	stage: Schema.optional(
 		Schema.Literals([
@@ -127,6 +132,15 @@ export const genericImportFailureSchema = strictStruct({
 	),
 });
 
+/** An entity named by its alias within the item, or by the run key an earlier item of the run committed it under. */
+export const genericImportEntityReferenceSchema = Schema.Union([
+	Schema.String,
+	strictStruct({ runKey: Schema.NonEmptyString }),
+]);
+export type GenericImportEntityReference = Schema.Schema.Type<
+	typeof genericImportEntityReferenceSchema
+>;
+
 export const genericImportEntityIntentSchema = strictStruct({
 	...ingestionIntentFields,
 	name: Schema.String,
@@ -135,6 +149,7 @@ export const genericImportEntityIntentSchema = strictStruct({
 	entitySchemaSlug: Schema.String,
 	entityId: Schema.optional(Schema.String),
 	existingOnly: Schema.optional(Schema.Boolean),
+	runKey: Schema.optional(Schema.NonEmptyString),
 	scope: Schema.optional(Schema.Literals(["global", "user"])),
 	providerResolution: Schema.optional(
 		strictStruct({
@@ -164,27 +179,28 @@ const eventCoalescing = Schema.Union([
 export const genericImportEventIntentSchema = strictStruct({
 	...ingestionIntentFields,
 	occurredAt: Schema.String,
-	entityAlias: Schema.String,
 	properties: importRecordSchema,
 	eventSchemaSlug: Schema.String,
 	coalescing: Schema.optional(eventCoalescing),
-	sessionEntityAlias: Schema.optional(Schema.String),
+	entityAlias: genericImportEntityReferenceSchema,
 	subjectEntityId: Schema.optional(Schema.NonEmptyString),
+	sessionEntityAlias: Schema.optional(genericImportEntityReferenceSchema),
 });
 
 export const genericImportCollectionMembershipIntentSchema = strictStruct({
 	...ingestionIntentFields,
-	entityAlias: Schema.String,
 	collectionName: Schema.String,
+	entityAlias: genericImportEntityReferenceSchema,
 });
 
 export const genericImportRelationshipIntentSchema = strictStruct({
 	key: Schema.optionalKey(RelationshipKey),
 	...ingestionIntentFields,
-	sourceAlias: Schema.String,
-	targetAlias: Schema.String,
 	properties: importRecordSchema,
 	relationshipSchemaSlug: Schema.String,
+	runKey: Schema.optional(Schema.NonEmptyString),
+	sourceAlias: genericImportEntityReferenceSchema,
+	targetAlias: genericImportEntityReferenceSchema,
 	propertiesMode: Schema.optional(Schema.Literals(["merge", "replace"])),
 });
 
@@ -193,8 +209,9 @@ export const genericImportWriteItemSchema = strictStruct({
 	sourceLabel: Schema.String,
 	recordId: Schema.NonEmptyString,
 	sourceIdentifier: Schema.String,
-	subjectEntityAlias: Schema.String,
+	owner: Schema.optional(DefinitionOwner),
 	events: Schema.Array(genericImportEventIntentSchema),
+	subjectEntityAlias: genericImportEntityReferenceSchema,
 	entities: Schema.Array(genericImportEntityIntentSchema),
 	relationships: Schema.Array(genericImportRelationshipIntentSchema),
 	collectionMemberships: Schema.optional(
@@ -203,8 +220,8 @@ export const genericImportWriteItemSchema = strictStruct({
 });
 
 const genericImportChunkShape = strictStruct({
-	items: Schema.Array(genericImportWriteItemSchema).pipe(Schema.check(Schema.isMaxLength(100))),
-	failures: Schema.Array(genericImportFailureSchema).pipe(Schema.check(Schema.isMaxLength(100))),
+	items: Schema.Array(genericImportWriteItemSchema).pipe(Schema.check(Schema.isMaxLength(1000))),
+	failures: Schema.Array(genericImportFailureSchema).pipe(Schema.check(Schema.isMaxLength(1000))),
 });
 
 export const genericImportItemIntents = (item: GenericImportWriteItem) => [
@@ -278,7 +295,7 @@ export const genericImportCapturesResultSchema = strictStruct({
 	captures: Schema.Array(
 		strictStruct({
 			ordinal: Schema.Int,
-			checkpoint: jsonValueSchema,
+			checkpoint: JsonValue,
 			captureId: Schema.NonEmptyString,
 			inputFingerprint: Schema.NonEmptyString,
 		}),
@@ -306,7 +323,7 @@ export const integrationConfirmationSchema = strictStruct({
 });
 export const integrationConfirmationWorkflowInputSchema = strictStruct({
 	plan: IngestionPlan,
-	integrationContext: jsonValueSchema,
+	integrationContext: JsonValue,
 	ingestionConfirmation: integrationConfirmationSchema,
 });
 export const integrationConfirmationWorkflowResultSchema = strictStruct({
@@ -314,14 +331,14 @@ export const integrationConfirmationWorkflowResultSchema = strictStruct({
 });
 
 const ordinalSchema = Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0)));
-const encodeCheckpoint = Schema.encodeResult(Schema.fromJsonString(jsonValueSchema));
+const encodeCheckpoint = Schema.encodeResult(Schema.fromJsonString(JsonValue));
 const captureOperation = strictStruct({
 	ordinal: ordinalSchema,
 	handle: Schema.NonEmptyString,
 	captureId: Schema.NonEmptyString,
 	action: Schema.Literal("capture"),
 	phase: Schema.Literals(["collection", "application"]),
-	checkpoint: jsonValueSchema.pipe(
+	checkpoint: JsonValue.pipe(
 		Schema.check(
 			Schema.makeFilter((value) => {
 				const encoded = encodeCheckpoint(value);
@@ -602,24 +619,42 @@ const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 export const importSortedRunSchema = Schema.Struct({ pages: count, prefix: Schema.String });
 export type ImportSortedRun = typeof importSortedRunSchema.Type;
 
+/** A merge of two sorted runs into `prefix`, from the first page of each. */
+export type SortedRunMerge = Pick<
+	SortedRunMergeInput,
+	"left" | "page" | "right" | "prefix" | "leftPage" | "rightPage" | "leftOffset" | "rightOffset"
+>;
+
+const sortedRunMerge = (
+	left: ImportSortedRun,
+	right: ImportSortedRun,
+	prefix: string,
+): SortedRunMerge => ({
+	left,
+	right,
+	prefix,
+	page: 0,
+	leftPage: 0,
+	rightPage: 0,
+	leftOffset: 0,
+	rightOffset: 0,
+});
+
 /**
  * Accumulates sorted runs like a binary counter over `runs`: `add` merges equal levels upward, and
- * `finish` merges the remaining levels into one run and empties `runs`.
+ * `finish` merges the remaining levels into one run and empties `runs`. `merge` starts the plugin's
+ * merge workflow with the merge's fields and answers the merged run.
  */
 export const sortedImportRuns = <Failure, Requirements>(
 	runs: Array<null | ImportSortedRun>,
-	merge: (
-		left: ImportSortedRun,
-		right: ImportSortedRun,
-		prefix: string,
-	) => Effect.Effect<ImportSortedRun, Failure, Requirements>,
+	merge: (merge: SortedRunMerge) => Effect.Effect<ImportSortedRun, Failure, Requirements>,
 ) => ({
 	finish: (prefix: string) =>
 		Effect.gen(function* () {
 			let result: null | ImportSortedRun = null;
 			for (const [level, run] of runs.entries()) {
 				if (run) {
-					result = result ? yield* merge(result, run, `${prefix}-${level}`) : run;
+					result = result ? yield* merge(sortedRunMerge(result, run, `${prefix}-${level}`)) : run;
 				}
 			}
 			runs.length = 0;
@@ -634,7 +669,7 @@ export const sortedImportRuns = <Failure, Requirements>(
 					runs[level] = incoming;
 					return;
 				}
-				incoming = yield* merge(prior, incoming, `${prefix}-${level}`);
+				incoming = yield* merge(sortedRunMerge(prior, incoming, `${prefix}-${level}`));
 				runs[level] = null;
 			}
 		}),

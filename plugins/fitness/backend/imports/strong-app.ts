@@ -1,5 +1,5 @@
-import { DateTime, Duration, Option, Result } from "@ryot-app/plugin-backend-sdk/effect";
 import { zonedWallClockToUtc } from "@ryot-app/plugin-backend-sdk/imports";
+import { DateTime, Duration, Option, Result } from "@ryot-app/plugin-kit/effect";
 
 import { milesToKilometers, poundsToKilograms } from "../../shared/workout-units";
 import { readCsvCell, readOptionalCsvNumber, readRequiredCsvCell } from "./csv";

@@ -601,7 +601,7 @@ layer(services)((test) => {
 				assertExitFails(
 					yield* runNotificationDelivery(
 						{ accountUserId: account, notificationId: admitted.id },
-						{ id: "job", attempt: 1 },
+						{ id: "job", attempt: 1, final: false },
 					).pipe(Effect.exit),
 					new DbError({ message: "Notification has an unsettled Sending claim" }),
 				);
@@ -609,7 +609,7 @@ layer(services)((test) => {
 				yield* TestClock.adjust("61 seconds");
 				yield* runNotificationDelivery(
 					{ accountUserId: account, notificationId: admitted.id },
-					{ id: "job", attempt: 1 },
+					{ id: "job", attempt: 1, final: false },
 				);
 				expect((yield* ledger.find(admitted.id))?.outcome).toBe("unknown");
 				yield* deliverEnabledChannels({ accountUserId: account, notificationId: admitted.id });

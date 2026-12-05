@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import { DemoOperationProtected, WriteAccessDenied } from "@ryot-app/contract/auth-middleware";
-import type { ChangeSet, CommittedChanges } from "@ryot-app/contract/modules/changes/change-set";
 import { PolicyRejected } from "@ryot-app/contract/modules/changes/policies";
 import { EntityUserDataBadRequest } from "@ryot-app/contract/modules/entity-user-data/schemas";
 import { EventBadRequest } from "@ryot-app/contract/modules/events/schemas";
@@ -42,19 +41,16 @@ import { Cause, Context, Effect, Exit, Layer, Option, Ref } from "effect";
 import { Headers } from "effect/http";
 
 import { AuthService } from "#modules/accounts/auth/service";
+import { fakeCommit } from "#modules/changes/change-sets.test-support";
 import { CommitConflict } from "#modules/changes/conflict";
+import { emptyCommitResult } from "#modules/changes/receipts";
 import { ScriptChangesLayer } from "#modules/changes/script-changes";
-import {
-	type ChangeSetFailure,
-	ChangeSets,
-	type ScriptLifecycleCommand,
-} from "#modules/changes/service";
+import { type ChangeSetFailure, ChangeSets } from "#modules/changes/service";
 import { IntegrationOperationScopeResolverLive } from "#modules/integrations/operation-scope-resolver-live";
 import type { IntegrationRecord } from "#modules/integrations/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { makeIntegration as integrationRecord } from "#modules/integrations/test-support";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
-import type { CommitReceipt } from "#modules/mutations/idempotency";
 import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { PluginUserSettingsPatchError } from "#modules/plugins/preferences/user-settings-writer";
 import { scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
@@ -69,8 +65,6 @@ import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import type { PluginInstallationHydratedState } from "../installations/repository";
 import { PluginRepository } from "../packages/repository";
 import { OperationsService } from "./service";
-
-const kernelWriter = () => Effect.die("Operations commit through ScriptChanges");
 
 const SYSTEM_ID = PluginId.make("fixture-plugin-id");
 const PRIVATE_ID = PluginId.make("private-plugin-id");
@@ -436,50 +430,41 @@ const makeLayer = (input: {
 					Layer.provide(
 						Layer.effect(
 							ChangeSets,
-							Effect.map(DatabaseSession, (database) => {
-								const inTransaction = <A, E>(effect: Effect.Effect<A, E>) =>
-									database.transaction(effect);
-								const commitScript = <A>(
-									changes: undefined | ChangeSet,
-									command: ScriptLifecycleCommand,
-									receipt: CommitReceipt<CommittedChanges, A>,
-								) =>
-									Effect.gen(function* () {
-										const stored = yield* inTransaction(receipt.load);
-										if (stored !== null) {
-											return stored;
-										}
-										if (changes === undefined) {
-											return yield* inTransaction(receipt.record({ events: [] }));
-										}
-										yield* recordEvent("commit");
-										yield* Ref.update(state.commits, (all) => [
-											...all,
-											{
-												changes,
-												causation: command.causation,
-												subject: command.writeContext.subject,
-											},
-										]);
-										if (input.commitFailure) {
-											return yield* input.commitFailure;
-										}
-										return yield* inTransaction(
-											receipt.record({
-												events: (changes.events?.changes ?? []).map((create) => ({
-													itemIdentity: create.itemIdentity,
-													eventId: EventId.make(`event-${create.itemIdentity}`),
-												})),
-											}),
-										);
-									});
-								return {
-									commitScript,
-									commit: kernelWriter,
-									commitOnce: kernelWriter,
-									commitEventsKeyed: kernelWriter,
-								};
-							}),
+							Effect.map(DatabaseSession, (database) => ({
+								commit: fakeCommit(
+									({ changes, command, options: { writer } }) =>
+										Effect.gen(function* () {
+											if (writer.kind !== "script") {
+												return yield* Effect.die("Operations commit through ScriptChanges");
+											}
+											if (Object.keys(changes).length === 0) {
+												return emptyCommitResult;
+											}
+											yield* recordEvent("commit");
+											yield* Ref.update(state.commits, (all) => [
+												...all,
+												{
+													changes,
+													causation: command.causation,
+													subject: writer.principal.subject,
+												},
+											]);
+											if (input.commitFailure) {
+												return yield* input.commitFailure;
+											}
+											return {
+												...emptyCommitResult,
+												committed: {
+													events: (changes.events?.changes ?? []).map((create) => ({
+														itemIdentity: create.itemIdentity,
+														eventId: EventId.make(`event-${create.itemIdentity}`),
+													})),
+												},
+											};
+										}),
+									{ inTransaction: (effect) => database.transaction(effect) },
+								),
+							})),
 						),
 					),
 				),

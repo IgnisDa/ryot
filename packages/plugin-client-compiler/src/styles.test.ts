@@ -96,9 +96,7 @@ layer(TypeScriptSession.layer)((test) => {
 				expect(yield* diagnose({ [script]: 'import "react";' })).toEqual(
 					shared ? [["RYOT_CLIENT_IMPORT", script]] : [],
 				);
-				expect(yield* diagnose({ [script]: 'import "@ryot-app/plugin-kit/effect";' })).toEqual(
-					shared ? [] : [["RYOT_CLIENT_IMPORT", script]],
-				);
+				expect(yield* diagnose({ [script]: 'import "@ryot-app/plugin-kit/effect";' })).toEqual([]);
 				expect(yield* diagnose({ [script]: 'import "../../client/value";' })).toEqual(
 					shared ? [["RYOT_CLIENT_IMPORT", script]] : [],
 				);

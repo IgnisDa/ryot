@@ -11,9 +11,11 @@ property enumeration order with one trailing newline. Readers accept valid JSON 
 metadata remains tab-indented JSON. ZIP entries use epoch mtime, OS 0, and deflate level 6.
 
 Compiled script entry labels remain canonical `backend/**` or `shared/**` `.sandbox.ts` paths;
-they identify authored entries, not source files stored in the archive. Raw `backend/**`,
-`shared/**`, and `client/**` entries, including raw assets, are rejected. Canonical client file policy
-comes from `@ryot-app/plugin-client-contract`.
+they identify authored entries, not source files stored in the archive. `compiled-backend/metadata.json`
+lists one module per manifest script, except a provider script, which has one module per declared
+operation, each labeled with its entry and `operation`; entries are sorted by entry, then operation.
+Raw `backend/**`, `shared/**`, and `client/**` entries, including raw assets, are rejected. Canonical
+client file policy comes from `@ryot-app/plugin-client-contract`.
 
 Compiled message catalogs (`CompiledCatalog` from `@ryot-app/i18n/catalog`) are stored as
 `messages/<locale>.json`, one compact JSON file per canonical BCP 47 locale, and the source locale

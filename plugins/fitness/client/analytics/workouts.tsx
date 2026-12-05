@@ -1,14 +1,14 @@
-import {
-	REPORTING_BUCKET_LIMIT,
-	type ReportingPeriod,
-	selectionForPeriod,
-	usePeriodCaption,
-} from "@ryot-app/plugin-client-sdk/plugin";
+import { usePeriodCaption } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	type Compared,
 	type RyotQueryResult,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
+import {
+	REPORTING_BUCKET_LIMIT,
+	type ReportingPeriod,
+	selectionForPeriod,
+} from "@ryot-app/plugin-kit/schema";
 import { ChartCard, QueryStatus, Select } from "@ryot-app/plugin-ui-sdk";
 import {
 	CalendarHeatmap,

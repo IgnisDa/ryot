@@ -26,8 +26,8 @@ import { MiB, SANDBOX_LIMITS } from "../protocol/limits";
 import { SandboxSidecarAdmission } from "./admission";
 import { compileTestScript } from "./compile.test-support";
 import { SandboxExecutor } from "./executor";
+import { idleBytes } from "./gate.test-support";
 import { encodeJson, hostCallFrame } from "./host-call-args.test-support";
-import { SandboxHostCallGate } from "./host-call-gate";
 import { testExecutionId } from "./host.test-support";
 import { NativeMemoryEvidence, nativeMemoryLayer } from "./native-memory-disposal.test-support";
 import { emptyPinnedJournal, memoryPinnedJournal } from "./pinned-journal.test-support";
@@ -179,17 +179,8 @@ const assertDisposed = Effect.fnUntraced(function* (executionId: string) {
 		const closedRead = yield* Effect.exit(files.artifactReadRange({ offset: 0, length: 1 }));
 		assert(Exit.isFailure(closedRead));
 	}
-	expect(admission.snapshot()).toMatchObject({
-		runs: 0,
-		waiting: 0,
-		bytes: admission.plan.budget - admission.plan.dynamicBytes,
-	});
-	for (const lane of ["interactive", "background"] as const) {
-		expect((yield* SandboxHostCallGate).transientMemory(lane)).toMatchObject({
-			used: 0,
-			waiting: 0,
-		});
-	}
+	expect(admission.snapshot()).toMatchObject({ runs: 0, waiting: 0, bytes: idleBytes });
+	expect(gate.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 	expect(supervisor.snapshot()).toMatchObject({ activeExecutions: 0 });
 	expect(
 		(yield* fs.readDirectory(evidence.root)).filter(
@@ -293,7 +284,11 @@ layer(Layer.provideMerge(nativeMemoryLayer, BunCrypto.layerSecureRandom), {
 							inline: [],
 							error: null,
 							success: true,
-							value: { output: expected, state: "completed", journalLength: journalEntries },
+							value: {
+								state: "completed",
+								output: { output: expected },
+								journalLength: journalEntries,
+							},
 						});
 						const input = inputs[index];
 						assert(input !== undefined);
@@ -315,9 +310,9 @@ layer(Layer.provideMerge(nativeMemoryLayer, BunCrypto.layerSecureRandom), {
 						yield* assertDisposed(input.executionId);
 					}
 					expect(evidence.reservations.some((snapshot) => snapshot.runs === 2)).toBe(true);
-					expect(evidence.reservations.every((snapshot) => snapshot.bytes <= snapshot.budget)).toBe(
-						true,
-					);
+					expect(
+						evidence.reservations.every((snapshot) => snapshot.bytes <= snapshot.capacity),
+					).toBe(true);
 				}),
 			),
 		testTimeout,
@@ -395,7 +390,10 @@ layer(Layer.provideMerge(nativeMemoryLayer, BunCrypto.layerSecureRandom), {
 							{ executionId: testExecutionId(`native-memory-fresh-${label}`) },
 						);
 						yield* track(neighbour);
-						expect(yield* service.run(neighbour)).toMatchObject({ success: true, value: "fresh" });
+						expect(yield* service.run(neighbour)).toMatchObject({
+							success: true,
+							value: { output: "fresh" },
+						});
 						yield* assertDisposed(neighbour.executionId);
 					}
 				}),
@@ -458,7 +456,7 @@ layer(Layer.provideMerge(nativeMemoryLayer, BunCrypto.layerSecureRandom), {
 							expect(result).toMatchObject({
 								error: null,
 								success: true,
-								value: { length: size, chunks: Math.ceil(size / MiB) },
+								value: { output: { length: size, chunks: Math.ceil(size / MiB) } },
 							});
 							const handle = evidence.runs.get(input.executionId)?.handle;
 							const calls = evidence.calls.filter((call) => call.handle === handle);
@@ -479,7 +477,9 @@ layer(Layer.provideMerge(nativeMemoryLayer, BunCrypto.layerSecureRandom), {
 					yield* track(parallel);
 					expect(yield* service.run(parallel)).toMatchObject({
 						success: true,
-						value: Array.from({ length: 2 }, () => ({ chunks: 7, length: 6 * MiB + 1 })),
+						value: {
+							output: Array.from({ length: 2 }, () => ({ chunks: 7, length: 6 * MiB + 1 })),
+						},
 					});
 					const parallelCalls = evidence.calls.filter(
 						(call) => call.handle === evidence.runs.get(parallel.executionId)?.handle,
@@ -526,7 +526,10 @@ layer(Layer.provideMerge(nativeMemoryLayer, BunCrypto.layerSecureRandom), {
 						{ executionId: testExecutionId("native-memory-fresh-artifact") },
 					);
 					yield* track(neighbour);
-					expect(yield* service.run(neighbour)).toMatchObject({ success: true, value: "fresh" });
+					expect(yield* service.run(neighbour)).toMatchObject({
+						success: true,
+						value: { output: "fresh" },
+					});
 					yield* assertDisposed(neighbour.executionId);
 				}),
 			),
@@ -614,7 +617,12 @@ layer(Layer.provideMerge(nativeMemoryLayer, BunCrypto.layerSecureRandom), {
 							if (mode === "success") {
 								expect(result).toMatchObject({
 									success: true,
-									value: { requests: [], journalLength: 0, state: "completed", output: "finished" },
+									value: {
+										requests: [],
+										journalLength: 0,
+										state: "completed",
+										output: { output: "finished" },
+									},
 								});
 							}
 							if (mode === "pending") {
@@ -653,7 +661,10 @@ layer(Layer.provideMerge(nativeMemoryLayer, BunCrypto.layerSecureRandom), {
 							{ executionId: testExecutionId(`native-disposal-fresh-${mode}`) },
 						);
 						yield* track(neighbour);
-						expect(yield* service.run(neighbour)).toMatchObject({ success: true, value: "fresh" });
+						expect(yield* service.run(neighbour)).toMatchObject({
+							success: true,
+							value: { output: "fresh" },
+						});
 						yield* assertDisposed(neighbour.executionId);
 					}
 				}),
@@ -690,7 +701,10 @@ layer(Layer.provideMerge(nativeMemoryLayer, BunCrypto.layerSecureRandom), {
 						{ executionId: testExecutionId("native-memory-fresh-scratch-failure") },
 					);
 					yield* track(neighbour);
-					expect(yield* service.run(neighbour)).toMatchObject({ success: true, value: "fresh" });
+					expect(yield* service.run(neighbour)).toMatchObject({
+						success: true,
+						value: { output: "fresh" },
+					});
 					yield* assertDisposed(neighbour.executionId);
 					expect(result).toEqual<unknown>(
 						objectContaining({

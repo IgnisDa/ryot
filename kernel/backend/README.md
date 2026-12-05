@@ -17,8 +17,10 @@ transaction, such as the locks it holds or a catalog reading, is keyed on the tr
 Runtime writes from imports, collections, provider population, reminders, signal schedules, jobs,
 the change sets scripts return, bootstrap, the entity editor, and HTTP commit
 through [`ChangeSets`](src/modules/changes/README.md), whose owning services prepare and persist each
-part. Historical backup restore instead uses the
-[backup-owned persistence path](src/modules/backups/README.md). Schema-backed entity,
+part. [Backup restore](src/modules/backups/README.md) is a separate command over the same repository
+writes. Batch inserts go through the repository's `insertMany`, built on `insertRows`
+(`src/platform/db/insert-many.ts`): one statement per batch of `INSERT_BATCH_ROWS`, binding one array
+per column and `unnest`ing them, so a statement's parameters do not grow with its rows. Schema-backed entity,
 event, and relationship properties are validated before persistence. Account preferences use the
 canonical user-row schema and atomic validated patches; Better Auth sessions neither own nor expose
 those preferences.
@@ -45,21 +47,25 @@ its replacement. Multiple backend processes require additional engineering.
 
 Feature Layers compose dependencies; boot composes features. Upward effects use generic durable
 queue hooks or transaction-scoped ports rather than reverse module dependencies. A write's
-transaction admits its pinned [after-hook runs](src/modules/automations/README.md) and queues its
-[fold jobs](src/modules/derived-values/README.md); runs dispatch after commit, and the frequent cron
-recovers admitted runs.
+transaction admits its pinned [after-hook runs](src/modules/automations/README.md) and queues a
+`script-run` job for each, along with its [fold jobs](src/modules/derived-values/README.md); the job
+queue runs and retries them after commit.
 `LifecyclePlanner` persists source-write planning, immutable triggers, recipients, and pinned runs in
 the caller's transaction. It executes neither sandbox code nor workflows; execution starts after
 commit. Provider population composes the import workflow, and external event creation runs
 before-stage policies before committing pinned after hooks.
 
-Background work that needs no replay is a row in the [job queue](src/platform/jobs/README.md),
-queued in the transaction that causes it. The frequent cron is one such job and queues its own next
-occurrence.
+The [job queue](src/platform/jobs/README.md) is the only dispatcher: it claims, retries, delays and
+recovers all background work. Work that needs no replay is a job queued in the transaction that causes
+it. The frequent cron is one such job and queues its own next occurrence.
 
 Activities and workflows use `makeActivity` and `implementWorkflow` from
 `src/platform/workflow/scope.ts` and run on the kernel's
-[PostgreSQL workflow engine](src/platform/workflow/README.md). Kernel and script writes commit
+[PostgreSQL workflow engine](src/platform/workflow/README.md), which journals steps and runs each
+execution in activation jobs. A workflow waits on a job with `awaitJob`. A script-execution workflow
+runs its sandbox replays inside its activation, over the `workflow_step` journal it already holds, and
+each background script run, after hook, workflow or model-written `execute` code, keeps one `script_run` history row for
+`AUTOMATIONS_HISTORY_RETENTION_DAYS` (see [script execution](src/modules/scripts/README.md)). Kernel and script writes commit
 synchronously through [`ChangeSets`](src/modules/changes/README.md); durable callers run the commit
 inside an activity, where policies run through `LifecyclePolicies` as request work rather than
 journaling them, and after hooks are dispatched as jobs.

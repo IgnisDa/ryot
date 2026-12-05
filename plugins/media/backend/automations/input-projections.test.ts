@@ -1,15 +1,26 @@
 import { expect, it } from "bun:test";
 
-import { manifest as customPublishYear } from "./custom-publish-year-policy.sandbox";
-import { manifest as episodicPolicy } from "./episodic-session-policy.sandbox";
-import { manifest as jellyfin } from "./jellyfin-push.sandbox";
-import { manifest as association } from "./media-association.sandbox";
-import { manifest as entityUpdated } from "./media-entity-updated.sandbox";
-import { manifest as relationshipSync } from "./media-relationship-sync.sandbox";
-import { manifest as notification } from "./notification.sandbox";
-import { manifest as radarr } from "./radarr-push.sandbox";
-import { manifest as reviewCreated } from "./review-created.sandbox";
-import { manifest as sonarr } from "./sonarr-push.sandbox";
+import customPublishYearDefinition from "./custom-publish-year-policy.sandbox";
+import episodicPolicyDefinition from "./episodic-session-policy.sandbox";
+import jellyfinDefinition from "./jellyfin-push.sandbox";
+import associationDefinition from "./media-association.sandbox";
+import entityUpdatedDefinition from "./media-entity-updated.sandbox";
+import relationshipSyncDefinition from "./media-relationship-sync.sandbox";
+import notificationDefinition from "./notification.sandbox";
+import radarrDefinition from "./radarr-push.sandbox";
+import reviewCreatedDefinition from "./review-created.sandbox";
+import sonarrDefinition from "./sonarr-push.sandbox";
+
+const customPublishYear = customPublishYearDefinition.manifest;
+const episodicPolicy = episodicPolicyDefinition.manifest;
+const jellyfin = jellyfinDefinition.manifest;
+const association = associationDefinition.manifest;
+const entityUpdated = entityUpdatedDefinition.manifest;
+const relationshipSync = relationshipSyncDefinition.manifest;
+const notification = notificationDefinition.manifest;
+const radarr = radarrDefinition.manifest;
+const reviewCreated = reviewCreatedDefinition.manifest;
+const sonarr = sonarrDefinition.manifest;
 
 it("declares the media automation input projections", () => {
 	expect({
@@ -24,31 +35,31 @@ it("declares the media automation input projections", () => {
 		[relationshipSync.slug]: relationshipSync.inputProjection,
 		[customPublishYear.slug]: customPublishYear.inputProjection,
 	}).toEqual({
-		"policy.media-episodic-session": { event: { properties: [] } },
-		"automation.review-created": { event: { properties: [], compareProperties: [] } },
-		"policy.media-custom-publish-year": { entity: { properties: ["publishDate", "publishYear"] } },
-		"trigger.jellyfin-push": { event: { compareProperties: [], properties: ["completionSilent"] } },
-		"trigger.sonarr-push": {
+		"media.episodic-session": { event: { properties: [] } },
+		"media.review-created": { event: { properties: [], compareProperties: [] } },
+		"media.custom-publish-year": { entity: { properties: ["publishDate", "publishYear"] } },
+		"media.jellyfin-push": { event: { compareProperties: [], properties: ["completionSilent"] } },
+		"media.sonarr-push": {
 			event: { compareProperties: [], properties: ["entitySchemaSlug", "entityId"] },
 		},
-		"trigger.radarr-push": {
+		"media.radarr-push": {
 			event: { compareProperties: [], properties: ["entitySchemaSlug", "entityId"] },
 		},
-		"automation.media-association": {
+		"media.association": {
 			relationship: {
 				compareProperties: [],
 				parentEntityProperties: [],
 				properties: ["roles", "roleCodes"],
 			},
 		},
-		"automation.media-relationship-sync": {
+		"media.relationship-sync": {
 			relationship: {
 				properties: [],
 				compareProperties: [],
 				parentEntityProperties: ["seasonNumber"],
 			},
 		},
-		"automation.media-notification": {
+		"media.notification": {
 			signal: {
 				properties: [
 					"entityName",
@@ -74,7 +85,7 @@ it("declares the media automation input projections", () => {
 				],
 			},
 		},
-		"automation.media-entity-updated": {
+		"media.entity-updated": {
 			entity: {
 				parentEntityProperties: ["seasonNumber"],
 				properties: [

@@ -1,10 +1,15 @@
 # Change sets
 
-Every kernel write commits through `ChangeSets`. Kernel writers build `Changes` (`changes.ts`), whose
-schema references are owner-qualified, and call `commit` or `commitOnce`. Plugin writers return one
-`ChangeSet` (`@ryot-app/contract/modules/changes/change-set`); `commitScript` translates it with
-`fromScriptChangeSet`, which qualifies every schema with the writing plugin, and commits it atomically
-under the writer's principal (`command.writeContext`).
+Every write commits through `ChangeSets.commit(changes, command, options)`. `Changes` (`changes.ts`)
+takes the part names and shapes of the wire `ChangeSet` (`@ryot-app/contract/modules/changes/change-set`)
+and adds kernel-only parts and fields, so a decoded change set already is one. Parts name schemas by
+slug; `options.writer` decides whose they are and in which scope they write:
+
+- a kernel writer (`{ kind: "kernel", userId, owner? }`) writes in `userId`'s scope, or the global
+  scope for `null`, and names `owner`'s schemas, the kernel's without one;
+- a script writer (`{ kind: "script", principal }`) writes as its principal: its plugin revision's
+  schemas, its execution user and its provider. Its changes must decode as a `ChangeSet`; a kernel-only
+  part or field fails the commit with `ChangeSetRejected`.
 
 ## Parts
 
@@ -22,18 +27,20 @@ under the writer's principal (`command.writeContext`).
     schema accepts the entity's own.
   - `updates` of existing entities, checked like a root update, at most once per entity, and bootstrap
     `ensures`.
-- `relationships`: user `upserts` (`merge` or `replace` properties) and `deletes` between the root,
-  existing or keyed entities; a keyed schema names the relationship's `key`. Kernel writers may also
-  send `updates`, `ensures`, `deletesById`, and `events` a change records from what it wrote. See
+- `relationships`: user `upserts` (`merge` or `replace` properties) between the root, existing or
+  keyed entities, and `deletes` naming a relationship by `relationshipId` or by its endpoints, schema
+  and `key`; a keyed schema names the relationship's `key`. Kernel writers may also send `updates`,
+  `ensures`, and `events` a change records from what it wrote. See
   [relationships](../relationships/README.md).
 - `events`: tagged `create`, `update` and `delete` items, with optional `expected` session event IDs
   and scope `baselines`. `eventMutation` translates each item, for change sets and fold outputs alike.
 - `settings`: a patch of the writing plugin's user settings.
-- `signals`: emissions planned through `SignalEmissionService.planSignal`. A script's signals take its
-  plugin, its execution user (or the system principal) and `signal:<discriminator>`.
+- `signals`: emissions planned through `SignalEmissionService.planSignal`, under the writer's schemas,
+  its user (or the system principal) and `signal:<discriminator>`.
 - `notifications`: messages for the run's account; admission queues delivery.
 - `globalEntities` and `globalRelationships`: provider-owned upserts in the user's scope, or the global
-  scope for `userId: null`. A script's upserts take its provider and never update existing entities.
+  scope for `userId: null`. A kernel writer's upserts name their `provider`; a script's take its
+  provider and never update existing entities.
   Endpoints and selector anchors name existing or upserted entities by schema, external ID and
   provider. Kernel writers may page a group (`paging: { kind: "page" }`), sweep it
   (`{ kind: "sweep", kept }`) or `preserveExisting`.
@@ -43,19 +50,19 @@ under the writer's principal (`command.writeContext`).
   `scope: "all-users"`, every user with events on them.
 
 A part `CollectionsService` builds carries `kernelCollection`, so a plugin writer commits it under the
-kernel collection and `member-of` schemas. Entity parts write in the change set user's scope; a kernel
-writer may send `userId: null` for global entity `creates`, `updates` and `deletes`, and every part that
+kernel collection and `member-of` schemas. Entity parts write in the writer's scope; a kernel writer
+with `userId: null` may send global entity `creates`, `updates` and `deletes`, and every part that
 needs a user fails such a commit with `ChangeSetRejected`. The entity and relationship HTTP routes
 refuse kernel-owned schemas with `kernel-owned-schema` before committing.
 
-`CHANGE_SET_LIMITS` holds every per-part bound. Each part has one descriptor in `changes.ts`:
-`scriptChangeSetParts` for the script wire shape (name, writers, schemas, references, translation) and
-`changesParts` for kernel `Changes` (whether it needs a user or a script writer, and its schemas).
-Authority, declared-schema, reference and empty-change-set checks derive from them.
+`CHANGE_SET_LIMITS` holds every per-part bound. Each part has one descriptor in `changesParts`
+(`changes.ts`): its script writers, whether it needs a user or only a script principal resolves it,
+its schemas and its references. Authority, declared-schema, reference, writer and empty-change-set
+checks derive from them.
 
 ## Authority
 
-Script authority applies only to `commitScript`. `authorizeChangeSet` resolves what the principal may
+Script authority applies only to script writers. `authorizeChangeSet` resolves what the principal may
 write once, before preparation, and `undeclaredSchema` rejects a schema the pinned revision does not
 declare. A violation fails with `ChangeSetRejected`, naming the part:
 
@@ -79,7 +86,7 @@ projection executions and before-stage runs write nothing.
 Kernel writers skip script authority and rely on the services' own checks (`DomainWriteChecks`,
 `EntityUserDataService`, `PluginUserSettingsWriter`). Scripts reach `ChangeSets` only through
 `ScriptChanges`. Parts only a script principal resolves (`settings`, `folds`, event `expected` and
-`baselines`) fail a kernel commit.
+`baselines`, `notifications`) fail a kernel commit.
 
 ## Preparation and commit
 
@@ -105,7 +112,11 @@ and merge's admission, locks and recheck; entity saves as one set; relationships
 record; events; baselines), ensures, entity deletes, the rest of each clear and merge, global upserts
 and reconciliation, population, triggers, signals, notifications, fold requests, the precondition's
 `written`, and the receipt's `record`. A failure anywhere rolls everything back; lifecycle dispatch
-starts after commit, and durable callers run the commit inside one activity.
+starts after commit, and durable callers run the commit inside one activity. Entity, relationship,
+event and event-reference rows are inserted through their repositories' `insertMany`, the same
+inserts [backup restore](../backups/README.md#export-and-restore) uses; the owning services'
+write steps (`EntitiesService.writeSaves`, `writeEnsures`, `writeDeletes` and the relationship and
+event persistence steps) are called only from this pipeline.
 
 Each attempt has one `WritePreparation` and each transaction one `WriteTransaction`, handed to every
 step; features keep per-scope state through `writeState`. Every commit stores its fold change lists and
@@ -120,7 +131,7 @@ the commit.
 durable state decides whether to write:
 
 - `lock` runs first in each transaction that runs `check`, before the catalog lock.
-- `check` runs before preparation (in `commitOnce`), in the events transaction after the catalog lock,
+- `check` runs before preparation in a durable commit, in the events transaction after the catalog lock,
   and again in the commit transaction when policies ran. False records an empty result; any failure
   other than `DbError` refuses the commit with that error.
 - `written` runs after every other write when the commit wrote anything, so a writer records its own
@@ -134,7 +145,7 @@ durable state decides whether to write:
 
 ### Independent event creates
 
-`CommitOptions.events.independent` gives each event create its own outcome; every other part stays
+`CommitOptions.independentEvents` gives each event create its own outcome; every other part stays
 all-or-nothing. `outcomes` lists every create by position, and `toCreateEventsResponse` builds the HTTP
 response from them:
 
@@ -144,16 +155,17 @@ response from them:
 - a commit conflict writes nothing and fails every unsettled item with `mutation-conflict`, or
   `asset-forbidden` when an asset changed after preparation.
 
-`commitEventsKeyed` commits independent creates once per key in the account's idempotency key: the
-integration sample and coalesced import event under the sample's operation identity (verbatim
-identities), and the provider entry event under its import job's ID.
+`idempotency: { key, kind }` commits once per key in the account's idempotency key and answers the
+recorded `CreateEventsResponse`: the integration sample and coalesced import event under the sample's
+operation identity (verbatim identities), and the provider entry event under its import job's ID.
 
 The result also lists `cleared` and `merged` responses, user relationship changes (`relationships`),
 saved entities (`entities`), planned `signals` and `deleted` entity IDs, each under its item identity.
-`verbatimIdentities` on events, relationships or entities keeps the caller's item identities as write
-identities, so imports and collections keep their keys. The entity editor commits through `commitOnce`
-with its idempotency key; generic and data imports through `commitImportItem` (see
-[imports](../imports/README.md)).
+`verbatimIdentities` (`events`, `relationships`, `entities`) keeps the caller's item identities as
+write identities, so imports and collections keep their keys. The entity editor commits with its
+idempotency key as the `receipt`. Generic and data imports pass `importItem`: the result is held in the
+account's idempotency key under the command's item identity, the import's `lock` runs first in each
+transaction, and `recorded` runs with the result it records (see [imports](../imports/README.md)).
 
 ## Script changes
 
@@ -172,7 +184,7 @@ Failures become `ScriptChangesRejected`, and `scriptChangesFailure` reports them
 | `refused`            | user-data refusals the user's choice of entities causes                   | `script-failure` with a kernel message        |
 | `invalid`            | anything else                                                             | `invalid-output`                              |
 
-`commitOnce` and `commitScript` commit exactly once against a `CommitReceipt`
+A commit with a `receipt` commits exactly once against that `CommitReceipt`
 ([mutation admission](../mutations/README.md#idempotency-keys)). `load` runs before preparation (or
 `peek`, without a transaction) and first in the commit transaction, where a stored result ends the
 commit; `record` runs after every write.
@@ -180,7 +192,7 @@ commit; `record` runs after every write.
 | Caller                        | Receipt                                                                      |
 | ----------------------------- | ---------------------------------------------------------------------------- |
 | Operations                    | The operation's idempotency key, when the caller passed one                  |
-| After hooks                   | The attempt row: `load` locks the run, `record` finalizes it as succeeded    |
+| After hooks                   | The `script_run` row: `load` locks it, `record` finalizes it as succeeded    |
 | Workflow steps and activities | `commitKeyed` under the step's or activity's execution ID                    |
 | User bootstrap scripts        | `commitKeyed` under the bootstrap execution ID and the script's content hash |
 
@@ -217,7 +229,7 @@ expected references, occurrence time, property values and absent property names,
 carry the expected session event IDs. A kernel commit whose event went stale outside its `expected`
 fields is retried at most twice while the snapshot still matches; script commits are not retried.
 
-Every `ChangeSets` method fails with `CommitConflict` (`conflict.ts`) when a baseline changed or
+`commit` fails with `CommitConflict` (`conflict.ts`) when a baseline changed or
 vanished, or the user data a clear or merge acts on no longer allows it. Its `CommitConflictCode` is
 `event-stale`, `entity-stale`, `event-not-found`, `entity-not-found`, `mutation-conflict`,
 `concurrent-relationship-change`, `state-conflict` or `child-mapping-conflict`, with the IDs involved.

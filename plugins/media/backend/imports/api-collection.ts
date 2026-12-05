@@ -1,6 +1,6 @@
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
 import { readImportCapture, writeImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { toMediaSandboxError } from "../lib/failures";
 import {
@@ -18,7 +18,7 @@ export const MediaApiTask = Schema.Struct({
 	kind: Schema.String,
 	page: Schema.Finite,
 	name: Schema.String,
-	context: Schema.Record(Schema.String, jsonValueSchema),
+	context: Schema.Record(Schema.String, JsonValue),
 });
 export type MediaApiTask = typeof MediaApiTask.Type;
 export const MediaApiState = Schema.Struct({

@@ -1,27 +1,31 @@
 import { defineAutomation } from "@ryot-app/plugin-backend-sdk/automation";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
-import type { JsonValue } from "@ryot-app/plugin-backend-sdk/wire";
+import { FOLD_LIMITS } from "@ryot-app/plugin-backend-sdk/folds";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { libraryTitleFolds } from "../lib/library-titles";
 import { getSeasonContext, isSpecialSeason } from "./season-context";
-
-export const manifest = defineManifest({
-	kind: "automation",
-	automationType: "automation",
-	name: "Media Relationship Sync Detector",
-	slug: "automation.media-relationship-sync",
-	inputProjection: {
-		relationship: {
-			properties: [],
-			compareProperties: [],
-			parentEntityProperties: ["seasonNumber"],
-		},
-	},
-});
+import { relationshipTargets } from "./triggers";
 
 export default defineAutomation({
-	manifest,
+	slug: "media.relationship-sync",
+	name: "Media relationship sync",
+	trigger: {
+		frequency: "batch",
+		batchMaxItems: FOLD_LIMITS.requestEntities,
+		targets: relationshipTargets([
+			"show-to-show-season",
+			"show-season-to-show-episode",
+			"podcast-to-podcast-episode",
+		]),
+		inputProjection: {
+			relationship: {
+				properties: [],
+				compareProperties: [],
+				parentEntityProperties: ["seasonNumber"],
+			},
+		},
+	},
 	run: ({ automation }, host) =>
 		Effect.gen(function* () {
 			const source = automation.payload;

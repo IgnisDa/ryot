@@ -32,13 +32,14 @@ import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
+	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
 import { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
-import { workflowAccountsTestLayer } from "#testing/effect";
+import { deferredCompletionsTestLayer, workflowAccountsTestLayer } from "#testing/effect";
 
 import { EntityImportWorkflowOperations } from "./operations-workflow";
 import {
@@ -159,46 +160,43 @@ const populationLayer = () =>
 					.values({ id: userId, name: "Population", email: "population@example.test" }),
 			);
 			const source = revisionPackage("population", "v1", rootSchemaSlug);
-			const details = source.scripts.find(
-				({ metadata }) => metadata.kind === "provider" && metadata.providerOperation === "details",
-			);
-			assert(details?.metadata.kind === "provider");
-			const relatedScript = {
-				...details,
-				slug: "person.details",
-				contentHash: "person-details",
-				entry: "backend/person-details.sandbox.ts",
-				metadata: { ...details.metadata, slug: "person.details", providerSlug: "person.provider" },
+			const providerScript = source.manifest.scripts.find(({ kind }) => kind === "provider");
+			assert(providerScript);
+			const manifest = {
+				...source.manifest,
+				relationshipSchemas: Object.values(definitions.relationshipSchemas).map(
+					({ pluginId: _owner, ...definition }) => definition,
+				),
+				scripts: [
+					...source.manifest.scripts,
+					{
+						...providerScript,
+						slug: "person.provider",
+						name: "person.provider",
+						entry: "backend/person-provider.sandbox.ts",
+					},
+				],
+				entitySchemas: Object.values(definitions.entitySchemas).map(({ slug }) => ({
+					slug,
+					icon: "box",
+					eventSchemas: [],
+					name: { key: `test.${slug}` },
+					propertiesSchema: { fields: {} },
+				})),
+				providers: [
+					...source.manifest.providers,
+					{
+						slug: "person.provider",
+						name: { key: "test.person" },
+						information: { source: "fixture" },
+						rootEntitySchemaSlug: relatedSchemaSlug,
+					},
+				],
 			};
 			const installed = yield* installRevisionPackage({
 				...source,
-				scripts: [...source.scripts, relatedScript],
-				manifest: {
-					...source.manifest,
-					scripts: [
-						...source.manifest.scripts,
-						{ ...relatedScript.metadata, entry: relatedScript.entry },
-					],
-					relationshipSchemas: Object.values(definitions.relationshipSchemas).map(
-						({ pluginId: _owner, ...definition }) => definition,
-					),
-					entitySchemas: Object.values(definitions.entitySchemas).map(({ slug }) => ({
-						slug,
-						icon: "box",
-						eventSchemas: [],
-						name: { key: `test.${slug}` },
-						propertiesSchema: { fields: {} },
-					})),
-					providers: [
-						...source.manifest.providers,
-						{
-							slug: "person.provider",
-							name: { key: "test.person" },
-							information: { source: "fixture" },
-							rootEntitySchemaSlug: relatedSchemaSlug,
-						},
-					],
-				},
+				manifest,
+				scripts: revisionScripts(manifest, "v1"),
 			});
 			yield* (yield* PluginInstallationRepository).upsertState({
 				userId,
@@ -235,6 +233,7 @@ const populationLayer = () =>
 			const record = (entry: string) => Ref.update(recorded, (all) => [...all, entry]);
 			return Layer.mergeAll(
 				workflowAccountsTestLayer,
+				deferredCompletionsTestLayer,
 				Layer.mock(EnrichmentRequests)({
 					attachEntity: () => Effect.void,
 					requesterIds: () => Effect.succeed([]),
@@ -407,7 +406,7 @@ layer(populationLayer())((test) => {
 				const failure = new SandboxRunError({ kind: "script-failure", message: "Details failed" });
 				yield* runEntityPopulationJob(
 					{ requestId: fixture.payload.requestId },
-					{ attempt: 1, id: "job-1" },
+					{ attempt: 1, id: "job-1", final: false },
 				).pipe(
 					Effect.provideService(EnrichmentRequests, fixture.requests),
 					Effect.provideService(EntitiesRepository, fixture.repository),
@@ -465,7 +464,10 @@ const runFailing = (
 	attempt: number,
 ) =>
 	Effect.flatMap(EntityImportWorkflowOperations, (operations) =>
-		runEntityPopulationJob({ requestId: fixture.payload.requestId }, { attempt, id: "job-1" }).pipe(
+		runEntityPopulationJob(
+			{ requestId: fixture.payload.requestId },
+			{ attempt, id: "job-1", final: false },
+		).pipe(
 			Effect.provideService(EnrichmentRequests, fixture.requests),
 			Effect.provideService(EntitiesRepository, fixture.repository),
 			Effect.provideService(EntityImportWorkflowOperations, {

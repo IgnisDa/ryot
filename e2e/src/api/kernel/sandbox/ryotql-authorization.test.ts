@@ -41,6 +41,7 @@ import {
 	installTestPluginBundle,
 	literalSandboxSource,
 	pollUntil,
+	providerSandboxScript,
 	providerSandboxSource,
 	requireRows,
 	requireRyotQLValue,
@@ -81,17 +82,10 @@ type AuthorizationProbe = {
 const authorizationProbeSource = (
 	input: AuthorizationProbe & { readonly markerSchemaSlug: string },
 ) => `
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
-import { jsonValueSchema } from "@ryot-app/plugin-backend-sdk/wire";
-import type { PluginRyotQLDocument } from "@ryot-app/plugin-backend-sdk/ryotql";
-import { defineActivity, defineManifest } from "@ryot-app/plugin-backend-sdk/workflow";
-
-export const manifest = defineManifest({
-  kind: "script",
-	activity: true,
-  name: ${JSON.stringify(input.name)},
-  slug: ${JSON.stringify(input.slug)},
-});
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { JsonValue } from "@ryot-app/plugin-kit/schema";
+import type { PluginRyotQLDocument } from "@ryot-app/plugin-kit/ryotql";
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 
 const query: PluginRyotQLDocument = ${JSON.stringify(input.query)};
 
@@ -102,13 +96,14 @@ const errorReasonCode = (error: unknown) => {
   return typeof reason.code === "string" ? reason.code : null;
 };
 
-export default defineActivity({
-  manifest,
+export default defineOperation({
+  name: ${JSON.stringify(input.name)},
+  slug: ${JSON.stringify(input.slug)},
   input: Schema.Struct({}),
   output: Schema.Struct({ ok: Schema.Boolean }),
   run: (_input, host) => Effect.gen(function* () {
     const outcome = yield* host.executeRyotql({ source: { kind: "inline", document: query } }).pipe(
-      Effect.flatMap((value) => Schema.decodeUnknownEffect(jsonValueSchema)(value)),
+      Effect.flatMap((value) => Schema.decodeUnknownEffect(JsonValue)(value)),
       Effect.map((result) => ({ error: null, ok: true as const, result })),
       Effect.catch((error) => Effect.succeed({ error: errorReasonCode(error), ok: false as const, result: null })),
     );
@@ -255,8 +250,8 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 					},
 					scripts: [
 						{
-							kind: "script",
 							capabilities: [],
+							kind: "operation",
 							slug: foreignScriptSlug,
 							oauthConnectionFields: [],
 							executableDependencies: [],
@@ -272,8 +267,7 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 
 			const pluginSlug = `e2e-ryotql-auth-owned-${suffix}`;
 			const providerSlug = `e2e-ryotql-auth-provider-${suffix}`;
-			const providerScriptSlug = `${providerSlug}.details`;
-			const providerEntry = `backend/providers/${providerSlug}/details.sandbox.ts`;
+			const providerEntry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
 			const rootSlug = `e2e-ryotql-auth-root-${suffix}`;
 			const targetSlug = `e2e-ryotql-auth-target-${suffix}`;
 			const eventSlug = `e2e-ryotql-auth-event-${suffix}`;
@@ -523,6 +517,16 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 				});
 			}) satisfies readonly AuthorizationProbe[];
 
+			const providerSource = providerSandboxSource({
+				slug: providerSlug,
+				entitySchema: rootSlug,
+				operations: [
+					{
+						operation: "details",
+						result: fakeProviderDetailsResult({ name: "RyotQL authorization provider" }),
+					},
+				],
+			});
 			const installed = yield* Effect.acquireRelease(
 				installTestPluginBundle({
 					pluginSlug,
@@ -560,35 +564,23 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 								}),
 							]),
 						),
-						[providerEntry]: providerSandboxSource({
-							operation: "details",
-							slug: providerScriptSlug,
-							name: "RyotQL authorization provider details",
-							result: fakeProviderDetailsResult({ name: "RyotQL authorization provider" }),
-						}),
+						[providerEntry]: providerSource,
 					},
 					scripts: [
 						{
-							providerSlug,
-							kind: "provider",
-							capabilities: [],
+							...providerSandboxScript(providerSource),
 							entry: providerEntry,
-							slug: providerScriptSlug,
 							oauthConnectionFields: [],
 							executableDependencies: [],
-							providerOperation: "details",
-							requiredPluginConfigKeys: [],
 							optionalPluginConfigKeys: [],
-							name: "RyotQL authorization provider details",
 						} satisfies PluginScript,
 						...probes.map(
 							(probe) =>
 								({
 									providerSlug,
-									kind: "script",
-									activity: true,
 									slug: probe.slug,
 									name: probe.name,
+									kind: "operation",
 									oauthConnectionFields: [],
 									executableDependencies: [],
 									requiredPluginConfigKeys: [],

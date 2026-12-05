@@ -234,7 +234,7 @@ export const importItem = snakeCase.table(
 		captureReleased: boolean().notNull().default(false),
 		captureId: text().generatedAlwaysAs(sql`data->>'captureId'`),
 		ordinal: integer().generatedAlwaysAs(sql`(data->>'ordinal')::integer`),
-		kind: text().$type<"batch" | "result" | "outcome" | "payload">().notNull(),
+		kind: text().$type<"key" | "batch" | "result" | "outcome" | "payload">().notNull(),
 		runId: text()
 			.notNull()
 			.references(() => importRun.id, { onDelete: "cascade" }),
@@ -252,7 +252,7 @@ export const importItem = snakeCase.table(
 			.where(sql`${table.kind} = 'batch'`),
 		check(
 			"import_item_kind_check",
-			sql`${table.kind} in ('payload', 'batch', 'outcome', 'result')`,
+			sql`${table.kind} in ('payload', 'batch', 'outcome', 'result', 'key')`,
 		),
 		check("import_item_ordinal_check", sql`${table.ordinal} >= 0`),
 		check(

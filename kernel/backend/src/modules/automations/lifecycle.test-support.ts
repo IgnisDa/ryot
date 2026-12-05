@@ -3,7 +3,6 @@ import {
 	type AutomationPolicyOutput,
 	AutomationRun,
 	AutomationTrigger,
-	DEFAULT_AUTOMATION_RETRY_POLICY,
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import {
 	AutomationExecutionId,
@@ -23,14 +22,10 @@ import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Effect, Layer, Schema } from "effect";
 
 import { lifecycleBatchTriggers } from "#modules/automations/lifecycle/batch";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
 import {
-	type LifecycleDispatchPlan,
-	LifecyclePersistenceError,
 	type LifecyclePlanner,
 	type LifecyclePlanningResult,
 	LifecycleWork,
-	toLifecycleDispatchPlan,
 } from "#modules/automations/lifecycle/planning";
 import {
 	AutomationPolicyExecutionError,
@@ -39,7 +34,6 @@ import {
 	type PolicyRequest,
 } from "#modules/automations/lifecycle/policies";
 import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
-import type { DatabaseSession } from "#platform/db/session";
 
 import { LifecyclePoliciesServiceLive } from "./layer";
 
@@ -64,7 +58,7 @@ export const withLifecycleBatchPlanning = (
 		executionId: AutomationTrigger["causation"]["executionId"];
 		payload: Parameters<typeof lifecycleBatchTriggers>[2][number]["payload"];
 	}> = [];
-	const sealed = new Map<string, ReadonlyArray<ReturnType<typeof toLifecycleDispatchPlan>>>();
+	const sealed = new Set<string>();
 	const recordPlan = (input: Parameters<LifecyclePlanner["Service"]["plan"]>[0]) =>
 		planner.plan(input).pipe(
 			Effect.tap((result) => {
@@ -88,21 +82,16 @@ export const withLifecycleBatchPlanning = (
 		plan: recordPlan,
 		lockCatalog: () => Effect.void,
 		recordBatchChange: () => Effect.void,
+		planChange: (input, transaction) => Effect.asVoid(recordPlan({ ...input, transaction })),
+		planChanges: (triggers, transaction) =>
+			Effect.forEach(triggers, (trigger) => recordPlan({ trigger, transaction }), {
+				discard: true,
+			}),
 		prepareBatch: (_transaction, input) =>
 			Effect.succeed({
 				hasCandidates,
 				id: stableStringify([input.command.itemIdentity, ...input.identity]),
 			}),
-		planChange: (input, transaction) =>
-			Effect.map(recordPlan({ ...input, transaction }), (result) =>
-				result.trigger === null ? [] : [toLifecycleDispatchPlan(result)],
-			),
-		planChanges: (triggers, transaction) =>
-			Effect.forEach(triggers, (trigger) =>
-				Effect.map(recordPlan({ trigger, transaction }), (result) =>
-					result.trigger === null ? [] : [toLifecycleDispatchPlan(result)],
-				),
-			),
 		planBatch: (transaction, input) =>
 			Effect.gen(function* () {
 				const identity = stableStringify([
@@ -111,57 +100,21 @@ export const withLifecycleBatchPlanning = (
 					input.resource,
 					input.identity,
 				]);
-				const previous = sealed.get(identity);
-				if (previous) {
-					return previous;
+				if (sealed.has(identity)) {
+					return;
 				}
 				const relevant = changes
 					.splice(0)
 					.filter(({ executionId }) => executionId === input.command.causation.executionId);
-				const planned = yield* Effect.forEach(
+				yield* Effect.forEach(
 					yield* lifecycleBatchTriggers(input, maxItems, relevant),
-					(trigger) =>
-						planner
-							.plan({ trigger, transaction })
-							.pipe(
-								Effect.map((result) =>
-									result.trigger === null ? [] : [toLifecycleDispatchPlan(result)],
-								),
-							),
+					(trigger) => planner.plan({ trigger, transaction }),
+					{ discard: true },
 				);
-				const dispatch = planned.flat();
-				sealed.set(identity, dispatch);
-				return dispatch;
+				sealed.add(identity);
 			}),
 	};
 };
-
-export const withLifecycleDispatch = (
-	observer: {
-		readonly after: (plan: {
-			readonly runs: LifecycleDispatchPlan["runs"];
-			readonly triggerId: LifecycleDispatchPlan["triggerId"];
-		}) => Effect.Effect<unknown>;
-	},
-	session?: DatabaseSession["Service"],
-): LifecycleExecution["Service"] =>
-	LifecycleExecution.of({
-		dispatch: (plans) =>
-			Effect.gen(function* () {
-				if (session !== undefined) {
-					yield* session.requireRoot.pipe(
-						Effect.mapError(
-							() => new LifecyclePersistenceError({ code: "postcommit-requires-root" }),
-						),
-					);
-				}
-				yield* Effect.forEach(
-					plans,
-					(plan) => observer.after({ runs: plan.runs, triggerId: plan.triggerId }),
-					{ discard: true },
-				);
-			}),
-	});
 
 export const noPoliciesLayer = Layer.succeed(LifecyclePolicies, {
 	match: () => Effect.succeed([]),
@@ -244,13 +197,11 @@ export const policyRequestFixture = (
 export const queuedRunFixture = (id: string) =>
 	AutomationRun.make({
 		pluginId: null,
-		attemptCount: 0,
 		startedAt: null,
 		status: "queued",
 		finishedAt: null,
 		skipReason: null,
 		hookName: "Fixture",
-		nextAttemptAt: null,
 		executionUserId: null,
 		scriptSlug: "fixture",
 		pluginRevisionId: null,
@@ -259,7 +210,6 @@ export const queuedRunFixture = (id: string) =>
 		scriptContentHash: "fixture-hash",
 		queuedAt: "2026-09-15T00:00:00.000Z",
 		hookSlug: AutomationHookSlug.make("fixture"),
-		retryPolicy: DEFAULT_AUTOMATION_RETRY_POLICY,
 		artifactsExpireAt: "2026-09-22T00:00:00.000Z",
 		triggerId: AutomationTriggerId.make("trigger-test"),
 		sandboxScriptId: SandboxScriptId.make("fixture-script"),

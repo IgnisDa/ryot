@@ -1,3 +1,4 @@
+import { providerOperationScriptSlug } from "@ryot-app/contract/modules/plugins/provider-inputs";
 import { startFakeHttpServerScoped } from "@ryot-app/testing/fake-http-server";
 import { randomUuid } from "@ryot-app/testing/random";
 import { Effect } from "effect";
@@ -7,11 +8,11 @@ import {
 	enqueueSandboxScript,
 	installTestPluginBundle,
 	pollSandboxResult,
-	providerSandboxSource,
 	requireCompletedSandboxValue,
 	uninstallTestPlugin,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
+import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
 const text = (value: string) => ({ runs: [{ text: value }] });
@@ -85,22 +86,15 @@ const songSearchResponse = {
 	},
 };
 
-const searchSource = (input: {
-	readonly name: string;
+const providerSource = (input: {
 	readonly slug: string;
 	readonly baseUrl: string;
+	readonly entitySchema: string;
 }) => `
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { defineManifest } from "@ryot-app/plugin-backend-sdk/driver";
-import { Effect, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineProvider } from "@ryot-app/plugin-backend-sdk/provider";
 import { createYoutubeMusicClient } from "@ryot-app/plugin-backend-sdk/youtubei";
-
-export const manifest = defineManifest({
-  kind: "provider",
-  name: ${JSON.stringify(input.name)},
-  slug: ${JSON.stringify(input.slug)},
-});
 
 const SearchShelves = Schema.Struct({
   contents: Schema.optional(Schema.Array(Schema.Struct({
@@ -112,9 +106,13 @@ const SearchShelves = Schema.Struct({
 });
 
 export default defineProvider({
-  manifest,
-  operation: "search",
-  run: (input, host) => Effect.gen(function* () {
+  slug: ${JSON.stringify(input.slug)},
+  entitySchema: ${JSON.stringify(input.entitySchema)},
+  name: { key: "youtube-music.name" },
+  information: { source: "e2e" },
+  operations: {
+  details: () => Effect.succeed({ name: "Track", properties: {} }),
+  search: (input, host) => Effect.gen(function* () {
     const clientHost: Pick<ScriptHost, "httpCall"> = {
       httpCall: (method, url, options) =>
         host.httpCall(method, ${JSON.stringify(input.baseUrl)} + new URL(url).pathname, options),
@@ -130,6 +128,7 @@ export default defineProvider({
       .flatMap((track) => (track.id ? [{ externalId: track.id, title: track.title ?? track.id }] : []));
     return { items, details: { nextPage: null, totalItems: items.length } };
   }),
+  },
 });
 `;
 
@@ -139,13 +138,17 @@ describe("YouTube Music on the full sidecar", () => {
 			const http = yield* startFakeHttpServerScoped(() => Response.json(songSearchResponse));
 			const providerSlug = `e2e-youtube-music-${yield* randomUuid}`;
 			const schemaSlug = `e2e-youtube-music-${yield* randomUuid}`;
-			const searchEntry = `backend/providers/${providerSlug}/search.sandbox.ts`;
-			const detailsEntry = `backend/providers/${providerSlug}/details.sandbox.ts`;
-			const searchSlug = `${providerSlug}.search`;
-			const detailsSlug = `${providerSlug}.details`;
+			const entry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
 			const plugin = yield* Effect.acquireRelease(
 				installTestPluginBundle({
 					scope: "system",
+					files: {
+						[entry]: providerSource({
+							baseUrl: http.url,
+							slug: providerSlug,
+							entitySchema: schemaSlug,
+						}),
+					},
 					httpRateLimits: [
 						{
 							requests: 10,
@@ -171,39 +174,15 @@ describe("YouTube Music on the full sidecar", () => {
 							propertiesSchema: { fields: {} },
 						},
 					],
-					files: {
-						[searchEntry]: searchSource({
-							slug: searchSlug,
-							baseUrl: http.url,
-							name: "YouTube Music search",
-						}),
-						[detailsEntry]: providerSandboxSource({
-							slug: detailsSlug,
-							operation: "details",
-							name: "YouTube Music details",
-							result: { name: "Track", properties: {} },
-						}),
-					},
 					scripts: [
 						{
-							providerSlug,
-							capabilities: [],
+							entry,
 							kind: "provider",
-							slug: detailsSlug,
-							entry: detailsEntry,
-							providerOperation: "details",
-							requiredPluginConfigKeys: [],
-							name: "YouTube Music details",
-						},
-						{
-							providerSlug,
-							slug: searchSlug,
-							kind: "provider",
-							entry: searchEntry,
+							slug: providerSlug,
+							name: providerSlug,
 							capabilities: ["httpCall"],
-							providerOperation: "search",
 							requiredPluginConfigKeys: [],
-							name: "YouTube Music search",
+							providerOperations: ["details", "search"],
 						},
 					],
 				}),
@@ -212,8 +191,11 @@ describe("YouTube Music on the full sidecar", () => {
 			const { userId } = yield* createAuthenticatedClient();
 			const { jobId } = yield* enqueueSandboxScript(userId, {
 				lane: "interactive",
-				context: { page: 1, pageSize: 20, query: "track" },
-				scriptId: plugin.scriptIds[searchSlug] ?? plugin.scriptId,
+				context: { operation: "search", input: { page: 1, pageSize: 20, query: "track" } },
+				scriptId: requirePresent(
+					plugin.scriptIds[providerOperationScriptSlug(providerSlug, "search")],
+					"provider search script",
+				),
 			});
 
 			const value = requireCompletedSandboxValue(

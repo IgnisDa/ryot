@@ -39,11 +39,7 @@ import {
 } from "#modules/automations/lifecycle.test-support";
 import { lifecycleBatchTriggers } from "#modules/automations/lifecycle/batch";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import {
-	type LifecyclePlan,
-	LifecyclePlanner,
-	toLifecycleDispatchPlan,
-} from "#modules/automations/lifecycle/planning";
+import { type LifecyclePlan, LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
@@ -95,7 +91,7 @@ const command = {
 
 type PersistedRelationship = Effect.Success<
 	ReturnType<RelationshipsService["Service"]["persistPrepared"]>
->["results"][number];
+>[number];
 
 const persistedRelationship = partialFake<PersistedRelationship>({});
 const preparedRelationshipCreate = partialFake<PreparedUserRelationship>({ request: null });
@@ -261,7 +257,7 @@ const clear = (entityId: EntityId, lifecycle: DomainLifecycleCommand = command) 
 				);
 			}),
 		);
-		return { ...written, events: prepared.events };
+		return { result: written, events: prepared.events };
 	});
 
 const merge = (
@@ -286,7 +282,7 @@ const merge = (
 				);
 			}),
 		);
-		return { ...written, events: prepared.events };
+		return { result: written, events: prepared.events };
 	});
 
 const makeMergeScope = (overrides: {
@@ -612,10 +608,7 @@ const clearPhases = recordingServiceLayer<ClearObservation>(({ record, session, 
 				Effect.gen(function* () {
 					expect(yield* session.isTransactionActive).toBe(true);
 					yield* call("persist:relationship");
-					return {
-						results: prepared.map(() => persistedRelationship),
-						dispatch: [toLifecycleDispatchPlan(yield* relationshipPlan)],
-					};
+					return prepared.map(() => persistedRelationship);
 				}),
 		}),
 		relationshipsRepository: makeRelationshipsRepository({
@@ -649,12 +642,10 @@ const clearPhases = recordingServiceLayer<ClearObservation>(({ record, session, 
 							? [{ payload, scopeUserId: trigger.scopeUserId }]
 							: [];
 					});
-					return yield* Effect.forEach(
+					yield* Effect.forEach(
 						yield* lifecycleBatchTriggers(input, 200, changes),
-						(trigger) =>
-							record({ trigger, kind: "batch" }).pipe(
-								Effect.as(toLifecycleDispatchPlan({ trigger, runs: [], wasCreated: true })),
-							),
+						(trigger) => record({ trigger, kind: "batch" }),
+						{ discard: true },
 					);
 				}),
 		}),
@@ -681,10 +672,6 @@ layer(clearPhases.layer)((test) => {
 				).toEqual([["relationship", 1]]);
 				expect(callsOf(observations)).toEqual(["prepare:relationship", "persist:relationship"]);
 				expect(cleared.events).toHaveLength(2);
-				expect(cleared.dispatch.map(({ triggerId }) => triggerId)).toEqual<unknown>([
-					"relationship-trigger",
-					...batches.map(({ id }) => id),
-				]);
 			}),
 		testTimeout,
 	);
@@ -693,23 +680,8 @@ layer(clearPhases.layer)((test) => {
 const failedPreparation = recordingServiceLayer<string>(({ record }) => ({
 	entitiesRepository: makeEntitiesRepository({ getEntityScopeForUser: recordEntityScope }),
 	eventsRepository: makeEventsRepository({ listUserDataEventReferences: () => Effect.succeed([]) }),
-	relationshipsRepository: makeRelationshipsRepository({
-		listUserRelationshipsForEntitiesWithProvenance: () =>
-			Effect.succeed(
-				["relationship-1", "relationship-2"].map((id) => ({
-					properties: {},
-					id: RelationshipId.make(id),
-					relationshipSchemaPluginId: null,
-					createdAt: "2026-01-01T00:00:00.000Z",
-					updatedAt: "2026-01-01T00:00:00.000Z",
-					sourceEntityId: EntityId.make("entity-1"),
-					targetEntityId: EntityId.make(`target-${id}`),
-					relationshipSchemaSlug: RelationshipSchemaSlug.make("relationship-schema"),
-				})),
-			),
-	}),
 	relationshipsService: makeRelationshipsService({
-		persistPrepared: () => record("persist").pipe(Effect.as({ results: [], dispatch: [] })),
+		persistPrepared: () => record("persist").pipe(Effect.as([])),
 		prepareUserChanges: (_preparation, changes) =>
 			Effect.forEach(changes, ({ input }) =>
 				record(`prepare:${input.targetEntityId}`).pipe(
@@ -723,6 +695,21 @@ const failedPreparation = recordingServiceLayer<string>(({ record }) => ({
 								),
 					),
 				),
+			),
+	}),
+	relationshipsRepository: makeRelationshipsRepository({
+		listUserRelationshipsForEntitiesWithProvenance: () =>
+			Effect.succeed(
+				["relationship-1", "relationship-2"].map((id) => ({
+					properties: {},
+					id: RelationshipId.make(id),
+					relationshipSchemaPluginId: null,
+					createdAt: "2026-01-01T00:00:00.000Z",
+					updatedAt: "2026-01-01T00:00:00.000Z",
+					sourceEntityId: EntityId.make("entity-1"),
+					targetEntityId: EntityId.make(`target-${id}`),
+					relationshipSchemaSlug: RelationshipSchemaSlug.make("relationship-schema"),
+				})),
 			),
 	}),
 }));
@@ -988,7 +975,7 @@ const mergeMoves = recordingServiceLayer<string>(({ record }) => ({
 						? "persist:relationship:create"
 						: "persist:relationship:delete",
 				),
-			).pipe(Effect.as({ dispatch: [], results: prepared.map(() => persistedRelationship) })),
+			).pipe(Effect.as(prepared.map(() => persistedRelationship))),
 		prepareUserChanges: (_preparation, changes) =>
 			Effect.forEach(changes, ({ mode, input, command: item }) => {
 				const created = mode !== "delete";
@@ -1160,7 +1147,7 @@ const commandRecordings = recordingServiceLayer<DomainLifecycleCommand>(({ recor
 	}),
 	relationshipsService: makeRelationshipsService({
 		persistPrepared: (_transaction, prepared) =>
-			Effect.succeed({ dispatch: [], results: prepared.map(() => persistedRelationship) }),
+			Effect.succeed(prepared.map(() => persistedRelationship)),
 		prepareUserChanges: (_preparation, changes) =>
 			Effect.forEach(changes, ({ mode, command: item }) =>
 				record(item).pipe(

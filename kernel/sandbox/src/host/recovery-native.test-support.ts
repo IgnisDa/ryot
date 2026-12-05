@@ -2,7 +2,7 @@ import { assert } from "@ryot-app/testing/assert";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
-import { Context, Effect, Layer, Option, Queue, Schema } from "effect";
+import { Context, Effect, Layer, Queue, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { MiB } from "../protocol/limits";
@@ -18,7 +18,11 @@ import { ExecutionFiles } from "./file-access";
 import { encodeJson } from "./host-call-args.test-support";
 import { SandboxHostCallGate } from "./host-call-gate";
 import { SandboxHostFunctions } from "./host-functions";
-import { makeSandboxHostConfigLayer, unusedSandboxHostFunctions } from "./host.test-support";
+import {
+	makeSandboxHostConfigLayer,
+	slotPlan,
+	unusedSandboxHostFunctions,
+} from "./host.test-support";
 import type { SandboxRunInput } from "./invocation";
 import { SandboxSidecarQuarantine } from "./quarantine";
 import { SandboxRecoveryStore } from "./recovery-store";
@@ -152,7 +156,7 @@ export const nativeRecoveryLayer = Layer.mergeAll(
 			}),
 		),
 	),
-	Layer.provideMerge(makeSandboxHostConfigLayer({ memoryBudgetMiB: Option.some(2048) })),
+	Layer.provideMerge(makeSandboxHostConfigLayer({ plan: slotPlan(2048) })),
 	Layer.provideMerge(nativePlatformLayer),
 );
 

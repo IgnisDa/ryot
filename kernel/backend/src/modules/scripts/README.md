@@ -13,7 +13,8 @@ generates source-zero kernel scripts. Root scripts pin before execution; childre
 exact pinned plugin revision when first observed and retain that target for their durable step.
 
 Kernel scripts are one sandbox package rooted at `src/modules/definitions/kernel-scripts`, with
-entries registered in `builtin-scripts.ts`. Its catalog is the kernel's English catalog from
+entries registered in `builtin-scripts.ts`. A kernel workflow's `step.activity` calls resolve among
+the kernel scripts. Its catalog is the kernel's English catalog from
 `@ryot-app/kernel-messages`: `tooling/kernel-script-messages.ts` writes the reserved
 `shared/messages.generated.ts` with `catalogMessagesModule` for editors and type checks, and
 `tooling/kernel-scripts.ts` passes the same catalog to the compiler, which regenerates that module.
@@ -63,20 +64,19 @@ other operation failure stays HTTP 502 `PluginInvocationError`, an automation ru
 reading; `OperationsService` answers it as the commit of stale changes is answered.
 
 Plugin workflow activations load their current checkpoint. A checkpoint commit stores the next
-revision and discards the completed scope's activities and deferreds atomically. In-memory caches and
-journal projections are discarded after the commit. A persisted final output prevents rerunning the
+revision and discards the completed scope's activities and deferreds atomically. In-memory caches are
+discarded after the commit. A persisted final output prevents rerunning the
 last step if the process stops while releasing its execution references. All steps retain the same
 input, code/configuration pin, start time, artifact owner, and cancellation owner.
 
-The current step's private call driver runs from the start on each activation. A step whose first replay attempt has a
-stored success without recovery state to clear reuses that result: the body neither projects its
-journal nor offers the replay to the queue again. Other steps take the queue path: the body queues
-one replay job for the step on its lane, keyed by the step so a re-activation does not queue it twice,
-and waits on a durable deferred that the job completes. Each process runs as many replays as
-`sandbox.workerConcurrency`, of which at most half are background. The job clears recovery state after
-the result is stored. A step's script logs and replay metric are recorded once,
-by the activation that first observes its result, usually the one resumed when the result arrives;
-the metric's duration is the run's own.
+The current step's private call driver runs from the start on each activation. Each replay runs
+inside the activation: it reserves a sandbox lease on the step's lane, runs over the journal the
+execution has recorded so far, and records its outcome as a `workflow_step` deferred, so a later
+activation reuses the outcome instead of running the script again. A defect or interruption records
+nothing, and the next activation runs the replay again. Sandbox admission decides which run goes
+first. Recovery state is cleared once the outcome is recorded. A step's script logs and replay metric
+are recorded once, by the activation that first observes its result; the metric's duration is the
+run's own.
 
 Dispatch uses the original workflow owner so cancellation remains attached. Failure, interruption,
 suspension, and defects do not complete a slot. Delayed completions or concurrent misses may repeat
@@ -85,7 +85,7 @@ idempotent dispatch: durable ownership is not a single-flight guarantee.
 ### Script calls
 
 `ScriptCalls` is the one executor for scripts that run once: operations, policies, folds, after-hook
-attempts, and bootstrap scripts. It runs a pinned script on the plain host, with no workflow, journal,
+runs, and bootstrap scripts. It runs a pinned script on the plain host, with no workflow, journal,
 durable host, or workflow reference, and never inside a database transaction.
 `ScriptExecutionWorkflow` remains only for plugin workflows with steps, HTTP parking, and workflow
 children. Every host read declares a result bound that its producer enforces (see the
@@ -99,23 +99,14 @@ deadlock on admission. A host call never starts a script: the plain host binds o
 start no run. Boot provides `ScriptCalls` to the runtime only; the migration graph builds nothing that
 calls scripts.
 
-### Journal projection
+### Journal
 
-PostgreSQL workflow persistence is authoritative; `sandbox_journal_entry` is a reconstructible,
-append-only projection of it. Each row holds one entry's body and its pin (encoded length, chunk
-count, SHA-256). Append accepts identical existing entries but rejects divergent ones without writing.
-Entries are pruned 24 hours after they are written.
-
-Admission pins metadata for the enqueued journal length and ignores later entries without decoding
-the prefix. Each permitted chunk read rechecks pinned metadata/length and retains its permit through
-cancellation. The isolate reassembles entries in external memory, validates schema/index, and must
-report the same journal length. Bounds are in the
+`workflow_step` is the only journal. A replay's journal is the step's settled requests and the inline
+entries of its earlier replays, all of which the activation already holds; the sandbox receives them
+from memory, each entry pinned by encoded length, chunk count and SHA-256 before the run starts. Each
+permitted chunk read retains its permit through cancellation. The isolate reassembles entries in
+external memory, validates schema/index, and must report the same journal length. Bounds are in the
 [runtime limits](../../../../sandbox/README.md#limits).
-
-Missing projections fail with `SandboxProjectionMissing`; changed/unreadable projections fail as
-infrastructure faults. A read fault overrides script outcome and cannot be caught by the script.
-The workflow reconstructs the full projection from persistence and retries under the next step ID,
-at most twice before `resource-unavailable`; replay outcome metrics label projection loss `missing`.
 
 ### Inline durable calls
 
@@ -144,7 +135,7 @@ continuations cannot fit, its lane cannot reserve the whole batch within 500 ms,
 bounds cannot exceed 80 MiB. Settled evidence stays charged at three times encoded size until run
 end; deferred calls may already have executed and must tolerate replay. A batch keeps its run's lease and
 its lane's pool until its host calls settle, so it offers only activity capabilities, which run no
-script. A replay's changes commit in the workflow body after its job has released both, so the
+script. A replay's changes commit in the workflow body after the replay has released both, so the
 policies and folds of that commit take admission like any other phase, in every budget.
 
 Only validated inline waits pause the script timeout/extend session expiry. Settlement is bounded to
@@ -153,13 +144,13 @@ be disposed within two seconds before its reservation is refunded.
 
 ## Durable Ownership
 
-- PostgreSQL owns execution, completed requests, child/activity results, and terminal output. A
-  missing journal projection rebuilds from the workflow journal; identity/argument hashes detect nondeterminism.
+- PostgreSQL owns execution, completed requests, child/activity results, replay outcomes, and terminal
+  output; identity/argument hashes detect nondeterminism.
 - Idempotent service operations run as activities; workflow-owning services compose deterministic
   children. Workflow code uses neither ambient time/randomness nor ordinary host functions.
 - `Effect.fail` is expected workflow failure; a throw is an execute-phase defect.
 - Each HTTP network attempt is durable, but external mutations remain at-least-once across the
-  crash-before-result-persistence window. Inline results persist with the replay queue result.
+  crash-before-result-persistence window. Inline results persist with the replay's recorded outcome.
 - Input artifacts remain pinned until completion/cancellation. Generated handles are workflow-scoped;
   TTL is leak cleanup, not normal ownership. Logs/spans/console output are diagnostics, not journal.
 - Trusted subjects override input user IDs; relayed ingestion/automation attribution is owner-validated.
@@ -213,19 +204,19 @@ kernel commits it through the `ScriptChanges` port (`executions/script-changes.t
 script's principal and the durable identity of its execution:
 
 - An operation returns `{ output, changes? }`; `OperationsService` runs it through `ScriptCalls`.
-- An after hook returns `{ changes? }`; its attempt's finalize commits them (see
+- An after hook returns `{ changes? }`; the transaction that settles its run commits them (see
   [automations](../automations/README.md)).
 - A plugin workflow step returns `{ output, changes? }` or saves `(checkpoint, changes?)`; the
-  replay envelope carries `changes`. A script called with `step.activity` runs with `activity: true`
-  on its payload and returns `{ output, changes? }`; only `output` reaches the parent's journal, and
+  replay envelope carries `changes`. An operation called with `step.activity` runs with
+  `activity: true` on its payload and returns `{ output, changes? }`; only `output` reaches the parent's journal, and
   its replay names `output` as the sandbox's harvest root, so scratch files are harvested from it. The
   body commits a step's or activity's changes in the `commit-sandbox-workflow-changes` activity,
   before saving the checkpoint or returning the output, with `commitKeyed` under the step's
   execution ID (`<executionId>-checkpoint-<revision>` for checkpointed workflows). The journaled
   activity result covers replays; the account's idempotency key covers a stop between the commit and
   that result.
-- A user bootstrap script receives `{ userId }`, the bootstrapped user's ID, and returns
-  `{ changes? }`, usually `entities.ensures`. `runUserBootstrapScript` serves both the system user
+- A user bootstrap operation receives `{ userId }`, the bootstrapped user's ID, and returns
+  `{ output, changes? }`, usually `entities.ensures`. `runUserBootstrapScript` serves both the system user
   bootstrap and the private installation job: it pins the script, runs it through `ScriptCalls`, and
   commits with `commitKeyed` under `<bootstrap execution ID>-<script content hash>`, so a rerun of the
   same script reuses the commit and a new script version commits its own ensures.
@@ -283,7 +274,13 @@ diagnostics belong only to explicit author/admin/test surfaces; unexpected cause
 The [garbage collector](../garbage-collection/README.md) uses persisted liveness under the ingestion
 fence. Current revisions, source-zero scripts, active workflows, and retained automation pins protect
 their artifacts. Completion/cancellation releases workflow references. Pruning deletes unreferenced
-database rows transactionally, not compiled caches/files.
+database rows transactionally, not compiled caches/files. Every `ScriptExecutionWorkflow` execution,
+children and activities included, has a `workflow` row in the `script_run` history (`assistant` for
+model-written code): pinning records
+it running, and releasing its reference settles it with its output or error and the logs and timing of
+its last replay. Its `output` column is `json`, not `jsonb`, so an output keeps its exact text, a NUL
+character included, as the workflow journal's result does. The row expires as it is queued, so it
+never extends artifact retention.
 
 Pinning a workflow (`SandboxWorkflowPinning.establish`) runs no script: it admits the account,
 resolves the exact pin and registers the workflow reference. It joins the caller's active transaction,
@@ -298,34 +295,21 @@ the sandbox continues to own only isolation and its generic host boundary.
 
 ## Agent scripts
 
-`agent/` compiles submitted TypeScript with `SandboxCompiler` and executes it as an `agent` subject.
-The principal carries the authenticated user and access class; it has no plugin revision, provider
-or kernel identity. Only `log`, `span` and `invokeCapability` are available. Compiler-derived
-metadata requesting HTTP, queries, files, configuration, cache or other host capabilities is
-rejected before execution.
+Model-written code runs as a `ScriptExecutionWorkflow` execution whose payload's `agent` field carries
+the source, its compiled JavaScript and metadata, and the caller's opaque `caller` description, in
+place of a stored script. The [agent tools](../agent-tools/README.md) compile it before starting the
+execution. Its principal is an `agent` subject with the user and access class, no plugin revision,
+provider or kernel identity, and the execution ID as its script ID. Only `log`, `span` and
+`invokeCapability` are available; compiler-derived metadata requesting any other host capability is
+rejected before the execution starts.
 
-The caller supplies the `invokeCapability` port, bound to its authenticated credential; the
-[agent tools](../agent-tools/README.md) registry resolves capabilities, owns write authorization and
-dispatches through each capability's owner. Each call receives its host-call index and the key
-`<execution ID>:<index>`. A port may fail with `AgentRunSuspended`: the run persists the journal of
-settled calls and returns `{ state: "suspended" }` without completing.
-
-Agent execution uses the sandbox host-call deferral and receipt protocol: each unrecorded call ends
-the invocation, the backend settles it, appends the receipt to the journal and runs the script again
-from the start, replaying recorded results. The journal is persisted after every settled batch with a
-length fence, so a concurrent runner cannot fork it. Running the same execution again resumes from
-the persisted journal; the start time stays the row's creation time and the compiled content hash
-must match the pinned principal. Each run attempt has one sandbox execution timeout, the existing
-memory/call/journal limits, bounded diagnostics/logs, and the shared tool-result byte budget.
-
-`AgentScriptRepository` alone writes `agent_script_execution`. It records source, journal, exact
-principal and bounded final results, including compiler diagnostics and logs. Completed executions
-with the same caller idempotency key replay the retained result; changed inputs or authority
-conflict. An unavailable compiler worker is not a result: the run fails with a `resource-unavailable`
-`SandboxRunError` and leaves the execution incomplete, so the same request runs once the compiler
-recovers. History rows cascade with the user. The kernel-audience `agentScriptExecution` RyotQL table
-exposes only that user's history, without the private principal or journal.
+The execution replays like any workflow, over its `workflow_step` journal, and records an `assistant`
+row in the `script_run` history. While that row is running it is the code's pin: authority accepts
+the principal only for a running `assistant` run of the same ID, user, slug and content hash. Each
+`invokeCapability` host call is dispatched in the workflow body through the `AgentCapabilityCalls`
+port (`host/agent-capabilities.ts`), which the agent tools implement; the code's host-call index
+keys each call.
 
 The bounded JSON envelope is defined once in the client-safe
-`@ryot-app/contract/schema/tool-result` module as `AgentToolResult`. Script history and assistant
+`@ryot-app/contract/schema/tool-result` module as `AgentToolResult`. Agent tool results and assistant
 conversation tool-result parts share this schema; byte budgeting remains in `platform/tool-result`.

@@ -3,7 +3,8 @@ import {
 	genericImportCaptureReference,
 	importActivityOperation,
 } from "@ryot-app/plugin-backend-sdk/imports";
-import { Schema, selectExecutable, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { selectExecutable, type WorkflowStep } from "@ryot-app/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 
 import type {
 	MediaIntegrationCollectionInput,

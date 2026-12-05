@@ -1,8 +1,11 @@
 import { expect } from "bun:test";
 
 import type { IngestionCapture, IngestionRun } from "@ryot-app/contract/modules/imports/ingestion";
-import type { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
-import { IntegrationId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
+import {
+	ImportConflictError,
+	type ImportRunFailureReason,
+} from "@ryot-app/contract/modules/imports/schemas";
+import { type ImportRunId, IntegrationId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { anyOf, objectContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
@@ -66,6 +69,7 @@ const runCase = (
 		let interrupted = false;
 		let envelopeCapture: null | IngestionCapture = null;
 		let envelopeValue: null | IntegrationWebhookDelivery = null;
+		const submissions = new Map<string, { readonly digest: string; readonly runId: ImportRunId }>();
 		const calls: { method: string; input: unknown }[] = [];
 		const record = (method: string, input: unknown) =>
 			Effect.sync(() => {
@@ -95,6 +99,14 @@ const runCase = (
 							}),
 						),
 					),
+				claimSubmission: (input) =>
+					Effect.sync(() => {
+						const claimed = submissions.get(input.key) ?? null;
+						if (claimed === null) {
+							submissions.set(input.key, { runId: input.runId, digest: input.digest });
+						}
+						return claimed;
+					}),
 				releaseBlocked: (input) =>
 					record("release", input).pipe(
 						Effect.andThen(
@@ -229,11 +241,11 @@ const runCase = (
 									slug: "workflow.example-integration",
 								},
 							},
-							provider: {
+							source: {
 								slug: "fixture",
 								entitlement: null,
-								lot: "sink" as const,
 								pluginId: "plugin-1",
+								capability: "webhook" as const,
 								pluginScope: "system" as const,
 								settingsSchema: { fields: {} },
 								installationId: "installation-1",
@@ -313,6 +325,36 @@ it.effect.each([
 );
 
 it.effect(
+	"answers a repeated delivery with the run its submission key claimed and refuses another body under that key",
+	() =>
+		Effect.gen(function* () {
+			const test = yield* runCase({ lot: "sink" });
+			const service = yield* Effect.provideContext(IntegrationIngestion, test.context);
+			const delivery = {
+				rawBody: "{}",
+				submissionKey: "delivery-1",
+				contentType: "application/json",
+			};
+			const blocked = { ...ingestionTestScope, release: true };
+			expect(yield* service.admitWebhook(integration, delivery)).toEqual(blocked);
+			expect(yield* service.admitWebhook(integration, delivery)).toEqual(blocked);
+			expect(test.calls.filter((call) => call.method === "envelope")).toHaveLength(1);
+			expect(yield* service.release(ingestionTestScope, integration)).toBe(true);
+			expect(yield* service.admitWebhook(integration, delivery)).toEqual({
+				...ingestionTestScope,
+				release: false,
+			});
+			assertExitFails(
+				yield* Effect.exit(service.admitWebhook(integration, { ...delivery, rawBody: "[]" })),
+				new ImportConflictError({
+					reason: { runId: ingestionTestScope.runId, code: "submission-key-conflict" },
+				}),
+			);
+		}),
+	testTimeout,
+);
+
+it.effect(
 	"does not release or recover a sink while its admitted envelope write is deferred, then recovers the exact transport",
 	() =>
 		Effect.gen(function* () {
@@ -339,7 +381,7 @@ it.effect(
 			);
 			expect(test.calls.map((call) => call.method)).toEqual(["evaluate", "admit", "envelope"]);
 			yield* Deferred.succeed(durable, undefined);
-			expect(yield* Fiber.join(admission)).toEqual(ingestionTestScope);
+			expect(yield* Fiber.join(admission)).toEqual({ ...ingestionTestScope, release: true });
 			expect(yield* service.release(ingestionTestScope, integration)).toBe(true);
 			const recovered = yield* service.recoverInput(ingestionTestScope);
 			expect(recovered.sourcePayload["integrationContext"]).toEqual(envelope);

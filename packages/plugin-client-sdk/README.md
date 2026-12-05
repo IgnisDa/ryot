@@ -82,9 +82,9 @@ Capability failures use the canonical `RyotClientError.reason` values in the
 message text.
 
 Asynchronous client capabilities and `RyotClientAdapter` operations return `Effect` with
-`RyotClientError` in the failure channel. Client-only plugin code imports `Effect` from
-`@ryot-app/plugin-client-sdk/effect`; the neutral shared-code `@ryot-app/plugin-kit/effect` surface
-does not export it. Interruption cancels an in-flight RyotQL or asset request over its existing
+`RyotClientError` in the failure channel. Plugin code imports `Effect` from
+`@ryot-app/plugin-kit/effect`; this package exports only client-only code, and environment-neutral
+RyotQL, schemas and messages also come from `@ryot-app/plugin-kit`. Interruption cancels an in-flight RyotQL or asset request over its existing
 bridge cancel message. Other capability requests have no per-request cancel message; interruption
 still removes their local pending completion.
 React query/mutation definitions return Effects that Atom runs directly;
@@ -469,15 +469,16 @@ pages. `EntityBrowserController` owns search, layout, sort, filters and their UR
 and sync count line, Count all, pagination, empty and error states, and the screen chrome. Callers
 supply an infinite query whose pages contain `items` with `entityId`, `name`, and optional `sync`,
 and render results for every layout; `EntityBrowserResults` renders entity presentations and the
-declared table columns for saved-view items. `count` reads the total for the current search and
-filter on demand. An `add` action names its button and states whether it searches online; only
-online-search actions offer "Search online" from empty and no-match states.
+declared table columns for saved-view items. `EntityCard` is the default grid and list card: artwork
+well, eyebrow, linked title and an optional detail line. `count` reads the total for the current
+search and filter on demand. An `add` action names its button and states whether it searches
+online; only online-search actions offer "Search online" from empty and no-match states.
 
 Caller `menuActions` and **Select** share the frame's **More actions** menu. Passing `selection` adds **Select**. Items become toggles that block their own links and actions,
 and a selection bar offers the caller's bulk actions. A selection holds explicit IDs, or every match
 of the current search and filter minus exclusions; changing search, sort, or filters clears it.
-Before an action runs, `readIds` pages through matching IDs (`ENTITY_IDS_PAGE_SIZE` per page from
-`@ryot-app/ryotql-recipes/browse`) and exclusions are removed. An action returns whether it
+Before an action runs, `readIds` pages through matching IDs (`ENTITY_IDS_PAGE_SIZE` per page, exported from
+`@ryot-app/plugin-client-sdk/browser`) and exclusions are removed. An action returns whether it
 completed, which ends selection mode. `addToCollectionAction` and `removeFromCollectionAction` open
 the kernel collection members screen.
 

@@ -1,9 +1,6 @@
-import {
-	PluginLink,
-	type ReportingCalendar,
-	type TimeZone,
-} from "@ryot-app/plugin-client-sdk/plugin";
+import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
 import { useFormatters, useRyot, useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
+import type { ReportingCalendar, TimeZone } from "@ryot-app/plugin-kit/schema";
 import { Button, Card } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";

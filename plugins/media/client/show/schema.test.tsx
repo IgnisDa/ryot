@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { Effect } from "@ryot-app/plugin-client-sdk/effect";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { showRecipes } from "../../shared/show-recipes";
@@ -84,12 +84,11 @@ describe("show schema", () => {
 			{ ...noopAdapter, readUserSettings: () => Effect.succeed({ viewingRegion: "auto" }) },
 			<showSchema.ScreenBody
 				compact
-				episodes={null}
-				activity={null}
 				safeAreaTop={0}
 				settled={undefined}
 				refresh={() => undefined}
 				refreshOverview={() => undefined}
+				panels={{ episodes: null, activity: null }}
 				overview={mapMediaOverview(readyQueryResult(decodeShowOverview()))}
 				state={{
 					status: "ready",

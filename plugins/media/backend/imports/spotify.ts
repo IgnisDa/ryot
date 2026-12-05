@@ -1,4 +1,4 @@
-import { DateTime, Option, Schema } from "@ryot-app/plugin-backend-sdk/effect";
+import { DateTime, Option, Schema } from "@ryot-app/plugin-kit/effect";
 
 import type { ImportMediaEntityGroupBuilder } from "./groups";
 import type { MediaImportAdapterFailure } from "./schemas";

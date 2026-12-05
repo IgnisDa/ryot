@@ -1276,7 +1276,7 @@ describe("executeRyotql", () => {
 						principal: {
 							...runInput({ type: "system" }).principal,
 							pluginRevision: systemPluginRevision,
-							metadata: { kind: "script", runtimeImports: [], capabilities: ["executeRyotql"] },
+							metadata: { kind: "operation", runtimeImports: [], capabilities: ["executeRyotql"] },
 						},
 					});
 
@@ -1317,7 +1317,11 @@ describe("executeRyotql", () => {
 							principal: {
 								...runInput({ type: "system" }).principal,
 								pluginRevision: systemPluginRevision,
-								metadata: { kind: "script", runtimeImports: [], capabilities: ["executeRyotql"] },
+								metadata: {
+									kind: "operation",
+									runtimeImports: [],
+									capabilities: ["executeRyotql"],
+								},
 							},
 						},
 						{ ...ryotqlDocument, parameters },
@@ -1381,7 +1385,7 @@ describe("executeRyotql", () => {
 						...runInput({ type: "system" }),
 						principal: {
 							...runInput({ type: "system" }).principal,
-							metadata: { kind: "script", runtimeImports: [], capabilities: ["executeRyotql"] },
+							metadata: { kind: "operation", runtimeImports: [], capabilities: ["executeRyotql"] },
 						},
 					});
 

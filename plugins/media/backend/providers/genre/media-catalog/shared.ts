@@ -1,9 +1,9 @@
-import { Effect } from "@ryot-app/plugin-backend-sdk/effect";
 import type {
 	ProviderDetailsInput,
 	ProviderResolveInput,
 	ProviderSearchInput,
 } from "@ryot-app/plugin-backend-sdk/provider";
+import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { mediaGenre, mediaGenreCatalog } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";

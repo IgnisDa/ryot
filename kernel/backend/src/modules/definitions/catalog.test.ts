@@ -259,7 +259,7 @@ const insertDefinitions = Effect.fn(function* (
 			yield* db.execute(sql`insert into definition_calendar_source (id, slug, position, name, icon, start_at, query, subject, precision, plugin_revision_id)
 				values (${id("calendar")}, 'calendar', 0, ${sql.raw(name)}, 'box', 'start', '{}', '{}', 'date', ${revisionId})`);
 			yield* db.execute(sql`insert into sandbox_script (id, slug, name, content_hash, compiled_code, metadata, provider_id, plugin_revision_id)
-				values (${id("script")}, 'search', 'search', ${id("script")}, '', '{"kind":"provider","providerOperation":"search"}', ${provider.id}, ${revisionId})`);
+				values (${id("script")}, 'search', 'search', ${id("script")}, '', '{"kind":"provider","providerOperations":["details","search"]}', ${provider.id}, ${revisionId})`);
 			yield* db.execute(sql`insert into definition_provider_operation (plugin_revision_id, provider_slug, operation, script_slug, options_schema)
 				values (${revisionId}, 'provider', 'search', 'search', '{"fields":{}}')`);
 			yield* db.execute(sql`insert into definition_import_source (id, slug, position, name, description, workflow_slug, workflow_script_slug, input_schema, required_plugin_config_keys, plugin_revision_id)

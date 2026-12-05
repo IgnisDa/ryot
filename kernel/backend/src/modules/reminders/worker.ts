@@ -3,7 +3,6 @@ import type { NotificationOutcome } from "@ryot-app/contract/modules/notificatio
 import type { ReminderReason } from "@ryot-app/contract/modules/reminders/schemas";
 import {
 	AutomationExecutionId,
-	AutomationRunId,
 	EntityId,
 	SignalSchemaSlug,
 	UserId,
@@ -12,14 +11,12 @@ import { Context, DateTime, Effect, Layer } from "effect";
 
 import { KernelSignals } from "#modules/automations/kernel-signals";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { LifecycleExecution } from "#modules/automations/lifecycle/execution";
-import { toLifecycleDispatchPlan } from "#modules/automations/lifecycle/planning";
-import { AutomationRunRepository } from "#modules/automations/run-repository";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { PluginRepository } from "#modules/plugins/packages/repository";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
@@ -42,9 +39,8 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 			const plugins = yield* PluginRepository;
 			const definitions = yield* DefinitionRepository;
 			const kernelSignals = yield* KernelSignals.make;
-			const execution = yield* LifecycleExecution;
 			const notifications = yield* NotificationRunLedger;
-			const runs = yield* AutomationRunRepository;
+			const runs = yield* ScriptRunRepository;
 			const config = yield* AppConfig;
 			const lockCandidate = Effect.fnUntraced(function* (
 				captured: ReminderRecord,
@@ -74,7 +70,6 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 					outcome,
 					settledAt: now,
 					updatedAt: now,
-					dispatch: null,
 					state: "settled",
 					revision: row.revision + 1,
 				});
@@ -142,7 +137,6 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 								state: "processing",
 								formatterRunId: formatter.id,
 								revision: captured.revision + 1,
-								dispatch: toLifecycleDispatchPlan(plan),
 							});
 						}),
 					},
@@ -170,7 +164,7 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 						if (notified.kind !== "none") {
 							return null;
 						}
-						const formatter = yield* runs.findById(AutomationRunId.make(row.formatterRunId));
+						const formatter = yield* runs.findById(row.formatterRunId);
 						if (
 							!formatter ||
 							DateTime.isLessThanOrEqualTo(
@@ -181,13 +175,8 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 							yield* settle(row, now, "failed", "formatter-expired");
 						} else if (formatter.status === "succeeded") {
 							yield* settle(row, now, "failed", "admission-missing");
-						} else if (
-							(formatter.status === "failed" || formatter.status === "skipped") &&
-							formatter.nextAttemptAt === null
-						) {
+						} else if (formatter.status === "failed" || formatter.status === "skipped") {
 							yield* settle(row, now, "failed", "formatter-failed");
-						} else {
-							return row.dispatch;
 						}
 						return null;
 					}),
@@ -227,10 +216,7 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 						for (const row of rows) {
 							yield* Effect.gen(function* () {
 								if (processing) {
-									const dispatch = yield* reconcile(row, now);
-									if (dispatch !== null) {
-										yield* execution.dispatch([dispatch]);
-									}
+									yield* reconcile(row, now);
 								} else {
 									yield* admitDue(row, now);
 								}

@@ -4,7 +4,6 @@ import { Schema } from "effect";
 import {
 	AutomationExecutionId,
 	AutomationHookSlug,
-	AutomationRunAttemptId,
 	AutomationRunId,
 	AutomationTriggerId,
 	EntityId,
@@ -565,7 +564,6 @@ export type AutomationRunSkipReason = typeof AutomationRunSkipReason.Type;
 const runFields = {
 	id: AutomationRunId,
 	scriptSlug: nonEmpty,
-	attemptCount: natural,
 	queuedAt: IsoUtcString,
 	hookName: Schema.String,
 	scriptContentHash: nonEmpty,
@@ -576,12 +574,11 @@ const runFields = {
 	executionUserId: Schema.NullOr(UserId),
 	startedAt: Schema.NullOr(IsoUtcString),
 	finishedAt: Schema.NullOr(IsoUtcString),
-	nextAttemptAt: Schema.NullOr(IsoUtcString),
 	sandboxScriptId: Schema.NullOr(SandboxScriptId),
 	skipReason: Schema.NullOr(AutomationRunSkipReason),
 };
 const runVariant = <Ownership extends Schema.Struct.Fields>(ownership: Ownership) =>
-	strictStruct({ ...runFields, ...ownership, retryPolicy: AutomationRetryPolicy });
+	strictStruct({ ...runFields, ...ownership });
 export const AutomationPluginAfterRun = runVariant({
 	pluginId: PluginId,
 	pluginRevisionId: PluginRevisionId,
@@ -597,37 +594,50 @@ export const AutomationRun = Schema.Union([AutomationPluginAfterRun, kernelRun])
 		Schema.makeFilter(
 			(run) =>
 				run.sandboxScriptId !== null ||
-				(run.status !== "queued" && run.status !== "running" && run.nextAttemptAt === null) ||
+				(run.status !== "queued" && run.status !== "running") ||
 				"Pending execution requires the exact script artifact",
 		),
 	),
 );
 export type AutomationRun = typeof AutomationRun.Type;
-export const AutomationRunAttempt = strictStruct({
-	runId: AutomationRunId,
-	attemptNumber: positive,
-	startedAt: IsoUtcString,
-	retryable: Schema.Boolean,
-	id: AutomationRunAttemptId,
-	executionId: AutomationExecutionId,
-	returnedValue: Schema.NullOr(JsonValue),
+
+const ScriptRunKind = Schema.Literals(["after-hook", "workflow", "assistant"]);
+type ScriptRunKind = typeof ScriptRunKind.Type;
+export const ScriptRunLog = strictStruct({
+	message: Schema.String,
+	attributes: Schema.optional(properties),
+	level: Schema.Literals(["debug", "info", "warning", "error"]),
+});
+export type ScriptRunLog = typeof ScriptRunLog.Type;
+const ScriptRunError = strictStruct({ code: nonEmpty, message: Schema.String });
+type ScriptRunError = typeof ScriptRunError.Type;
+/** One background script run's history: its pins, status, timing and bounded outcome. */
+export const ScriptRun = strictStruct({
+	id: Schema.String,
+	kind: ScriptRunKind,
+	scriptSlug: nonEmpty,
+	queuedAt: IsoUtcString,
+	scriptContentHash: nonEmpty,
+	status: AutomationRunStatus,
+	artifactsExpireAt: IsoUtcString,
+	output: Schema.NullOr(JsonValue),
+	pluginId: Schema.NullOr(PluginId),
+	error: Schema.NullOr(ScriptRunError),
+	hookName: Schema.NullOr(Schema.String),
+	executionUserId: Schema.NullOr(UserId),
+	startedAt: Schema.NullOr(IsoUtcString),
 	finishedAt: Schema.NullOr(IsoUtcString),
 	timing: Schema.NullOr(AutomationRunTiming),
-	artifactsPrunedAt: Schema.NullOr(IsoUtcString),
+	hookSlug: Schema.NullOr(AutomationHookSlug),
+	triggerId: Schema.NullOr(AutomationTriggerId),
+	logs: Schema.NullOr(Schema.Array(ScriptRunLog)),
+	sandboxScriptId: Schema.NullOr(SandboxScriptId),
+	pluginRevisionId: Schema.NullOr(PluginRevisionId),
 	failureKind: Schema.NullOr(AutomationFailureKind),
-	status: Schema.Literals(["running", "succeeded", "failed"]),
-	error: Schema.NullOr(strictStruct({ code: nonEmpty, message: Schema.String })),
-	logs: Schema.NullOr(
-		Schema.Array(
-			strictStruct({
-				message: Schema.String,
-				attributes: Schema.optional(properties),
-				level: Schema.Literals(["debug", "info", "warning", "error"]),
-			}),
-		),
-	),
+	skipReason: Schema.NullOr(AutomationRunSkipReason),
+	pluginConfigRevisionId: Schema.NullOr(PluginConfigRevisionId),
 });
-export type AutomationRunAttempt = typeof AutomationRunAttempt.Type;
+export type ScriptRun = typeof ScriptRun.Type;
 
 const policyInvocationFields = {
 	occurredAt: IsoUtcString,

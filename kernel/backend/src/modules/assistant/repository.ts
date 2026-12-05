@@ -13,9 +13,11 @@ import { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
 import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
 import { generateId } from "better-auth";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, type InferInsertModel, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
+import { chunksOf } from "effect/Array";
 
+import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import { truncateJsonResult } from "#platform/tool-result";
 import {
@@ -109,6 +111,31 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 					return yield* fail("turn-not-active");
 				}
 				return row;
+			});
+			const insertRowsOf =
+				<
+					T extends
+						typeof turns | typeof calls | typeof outputs | typeof messages | typeof conversations,
+				>(
+					table: T,
+				) =>
+				(rows: ReadonlyArray<InferInsertModel<T>>) =>
+					Effect.forEach(
+						chunksOf(rows, INSERT_BATCH_ROWS),
+						(chunk) => session.run((db) => insertRows(db, table, chunk)),
+						{ discard: true },
+					);
+			const reserveSequence = Effect.fn("AssistantRepository.reserveSequence")(function* (
+				conversationId: string,
+			) {
+				const [conversation] = yield* session.run((db) =>
+					db
+						.update(conversations)
+						.set({ nextSequence: sql`${conversations.nextSequence} + 1` })
+						.where(eq(conversations.id, conversationId))
+						.returning({ sequence: conversations.nextSequence }),
+				);
+				return conversation ? conversation.sequence - 1 : null;
 			});
 			const appendMessage = Effect.fn("AssistantRepository.appendMessage")(function* (
 				userId: UserId,
@@ -959,6 +986,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				deliverInbox,
 				setRoundText,
 				recordResult,
+				reserveSequence,
 				recoverableTurns,
 				appendTurnMessage,
 				recordPromptUsage,
@@ -966,6 +994,11 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				deleteConversation,
 				recordCapabilityCall,
 				settleCapabilityCall,
+				insertTurns: insertRowsOf(turns),
+				insertToolCalls: insertRowsOf(calls),
+				insertMessages: insertRowsOf(messages),
+				insertToolOutputs: insertRowsOf(outputs),
+				insertConversations: insertRowsOf(conversations),
 			};
 		}),
 	},

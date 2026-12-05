@@ -3,8 +3,6 @@ import { expect } from "bun:test";
 import { SandboxRunError } from "@ryot-app/contract/errors";
 import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import { EntityId, UserId } from "@ryot-app/contract/schema/brands";
-import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
-import { declaredScriptMetadata } from "@ryot-app/plugin-backend-compiler/script-metadata";
 import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { randomUuid } from "@ryot-app/testing/random";
@@ -20,6 +18,7 @@ import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
+	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxWorkflowPinning } from "#modules/scripts/executions/workflow";
@@ -28,6 +27,7 @@ import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/wo
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
+import { deferredCompletionsTestLayer } from "#testing/effect";
 
 import { TranslationsRepository } from "./repository";
 import { type RequestFillInput, TranslationsService } from "./service";
@@ -39,7 +39,7 @@ const dependencies = Layer.mergeAll(
 	EnrichmentRequests.layer,
 	JobQueue.layer,
 	SandboxWorkflowPinning.layer.pipe(Layer.provide(Layer.mock(SandboxPluginScriptResolver)({}))),
-).pipe(Layer.provideMerge(revisionDatabaseLayer));
+).pipe(Layer.provideMerge(revisionDatabaseLayer), Layer.provide(deferredCompletionsTestLayer));
 
 const harness = Effect.fnUntraced(function* (
 	options: { interleave?: boolean; failAfterRetain?: boolean } = {},
@@ -51,31 +51,20 @@ const harness = Effect.fnUntraced(function* (
 	const runtime = yield* PluginRuntimeResolver;
 	const slug = `translation-admission-${yield* randomUuid}`;
 	const original = revisionPackage(slug, "one", "record");
-	const declaration = {
-		...emptySandboxExecutionMetadata,
-		name: "Translate",
-		kind: "provider" as const,
-		slug: `${slug}.translate`,
-		providerSlug: `${slug}-provider`,
+	const translated = {
 		translationInputs: { record: [] },
-		entry: "backend/translate.sandbox.ts",
-		providerOperation: "translate" as const,
+		providerOperations: ["details", "search", "translate"] as const,
+	};
+	const manifest = {
+		...original.manifest,
+		scripts: original.manifest.scripts.map((script) =>
+			script.kind === "provider" ? Object.assign({}, script, translated) : script,
+		),
 	};
 	const installed = yield* installRevisionPackage({
 		...original,
-		manifest: { ...original.manifest, scripts: [...original.manifest.scripts, declaration] },
-		scripts: [
-			...original.scripts,
-			{
-				compiledFormat: 1,
-				name: declaration.name,
-				slug: declaration.slug,
-				entry: declaration.entry,
-				contentHash: "translation",
-				compiledCode: "translation",
-				metadata: declaredScriptMetadata(declaration),
-			},
-		],
+		manifest,
+		scripts: revisionScripts(manifest, "one"),
 	});
 	const userId = UserId.make("owner");
 	const account = yield* requests.account(userId);
