@@ -771,44 +771,113 @@ owner, median-user and four-user probes passed. Other tenants, base rerun / head
   yet explained.
 - **Guard:** the run needed the 5 GB disk line: free disk reached 5,712 MB. The guard stays at 5 GB.
 
-## Paired run with the archive hash fix (incomplete)
+## Paired run with the archive hash fix
 
-Measured on 4–5 Dec, 19:05–00:36 UTC: base `8f95f1b979`, then head `b6c9fce21c`, which adds the
-`e059bf09e1` backfill fix and a package content hash that covers each stored script's metadata. Both
-sides restored `file2`. The base side completed; the disk guard stopped head during its drain.
+Measured on 4–5 Dec: base `8f95f1b979` (19:32–22:41 UTC), then head `b6c9fce21c` (02:03–04:48 UTC). Head
+adds the `e059bf09e1` backfill fix and a package content hash that covers each stored script's metadata.
+Both sides restored `file2` and ran the full campaign; the head side ran a second time because the disk
+guard stopped its first attempt (below).
 
-### What stopped the run
+### Verdict
 
-The host has 38 GB of disk, shared with other tenants whose volumes grew about 0.8 GB during the run. The
-guard stops the measurement under 5 GB free.
+**Pass.** Every gate metric is faster than base, no new failure, timeout or refusal appeared, and the four
+four-user scenarios over +10% are within the base-to-base spread.
 
-| Attempt                         | Free disk before restore | Lowest free disk            | Outcome  |
-| ------------------------------- | -----------------------: | --------------------------- | -------- |
-| Base, both sides' images loaded |                10,117 MB | 5,065 MB, migration         | Stopped  |
-| Base, head images removed       |                10,754 MB | 5,675 MB                    | Complete |
-| Head, base images removed       |                10,396 MB | 5,119 MB, drain at +4,743 s | Stopped  |
+| Gate metric                              |    Base |    Head |             Change | Verdict                      |
+| ---------------------------------------- | ------: | ------: | -----------------: | ---------------------------- |
+| Warm-write p50, owner (geomean, 5)       |       – |       – |              −7.3% | Pass; no scenario > +5%      |
+| Warm-write p50, median user (geomean, 5) |       – |       – |              −6.3% | Pass; no scenario > +5%      |
+| Warm-write p50, four users (geomean, 23) |       – |       – |              −5.2% | Pass; 4 of 23 > +10% (below) |
+| Fold drain (last successful fold)        | 4,958 s | 3,958 s |             −20.2% | Pass                         |
+| Migration until listening                | 1,370 s | 1,245 s |              −9.1% | Pass                         |
+| Failed jobs at stop                      |       2 |       2 | same cause (below) | Pass                         |
 
-A head rerun would start at about 10.1 GB free and use 4.9–5.2 GB at its lowest point, so it needs either
-more free disk on the host or a lower guard line.
+Library-check (118 reads) p50 +1.0%, p95 +0.9%; page load 2,654 against 2,361 ms. Sanity, library-check, owner, median-user and four-user probes
+passed on both sides.
 
-### Base side
+### Four users per scenario
 
-Sanity, library-check, owner, median-user and four-user probes passed. Migration until listening took
-1,370 s, the drain 5,007 s, the steady window 252 statements in 1,231 ms, and 2 jobs had failed at stop.
+| Scenario                     | Rank | Base p50 | Head p50 | Change |
+| ---------------------------- | ---: | -------: | -------: | -----: |
+| `progress-log:movie-short`   |    2 |    2,651 |    3,185 | +20.1% |
+| `progress-log:music-long`    |    3 |    5,206 |    6,061 | +16.4% |
+| `workout-save:repeat-latest` |    1 |    6,975 |    7,836 | +12.3% |
+| `progress-log:movie-short`   |    3 |    2,625 |    2,947 | +12.3% |
+| `progress-log:show-short`    |    2 |    6,205 |    6,754 |  +8.8% |
 
-### Head side, up to the stop
+The other 18 range from −32.3% to +4.1%, and 9 are faster by more than 10%. Between this base and the base
+rerun of the same commit, per-scenario p50 moved from −47.4% to +36.2%, with 5 of 23 over +10%; on these
+scenarios it moved +17.4% (`progress-log:movie-short` rank 1), −18.0% (`workout-save:repeat-latest`) and
+−19.6% (`progress-log:music-long`). Fold guest time per attempt is lower on head in this window (p50 140
+against 151 ms). Single-user scenarios are all at most +4.9% (`progress-log:show-short`, owner).
 
-- **Migration until listening: 1,802 s, confounded by host load.** The legacy phases were faster than
-  base (648 against 720 s). The extra time was all Postgres work after the legacy tables were dropped:
-  6.6 min before the deferred index restore (base 4.1 min) and 11.1 min restoring indexes (base 4.8
-  min). Other tenants used 1.18 of the host's 2 cores in that window, against 0.39 at base and 0.37 on
-  the `b8fdc57115` run, whose same code took 8.6 min there. No migration or platform code changed since
-  `b8fdc57115`.
-- **The 102 failed asset-sync jobs are explained, and they don't recur.** Every asset-sync attempt fails because the
-  measurement copy has no `tmdbAccessToken` (`SandboxRunError: Plugin config key "tmdbAccessToken" is
-not configured`), so the campaign parks the backfill at listening + about 3,530 s by deleting queued and
-  failed asset-sync jobs. On `b8fdc57115`, 98 jobs were queued 33 s after the park beside the 2 that were
-  running: a backfill transaction (100 entities, one call about 54 s on that code) had read its targets
-  before the park and inserted their jobs after it. All 100 then failed their 3 attempts. With
-  `e059bf09e1` no call spans the park: head ended the drain with 2 failed jobs, the 2 running at park
-  time, the same as base (2 here and in the base rerun).
+### Drain, guest time and backfill
+
+| Metric                                                        |               Base |               Head |
+| ------------------------------------------------------------- | -----------------: | -----------------: |
+| Last successful fold after listening                          |            4,958 s |            3,958 s |
+| Fold guest time per attempt, p50, drain                       |             317 ms |             303 ms |
+| Asset-sync guest time per attempt, p50                        |             133 ms |             122 ms |
+| Fold guest time per attempt, p50, owner / median / four users | 139 / 136 / 151 ms | 134 / 129 / 140 ms |
+| Backfill query calls, total time                              |        17, 948.8 s |         13, 0.82 s |
+| App CPU, drain mean                                           |         0.94 cores |         1.08 cores |
+| Other tenants, drain                                          |         0.39 cores |         0.29 cores |
+
+The `e059bf09e1` backfill plan holds on the host: 63 ms per call against 55.8 s on base, whose single
+script row per provider takes the slow plan under drain statistics too.
+
+### Cron window (15 min steady)
+
+| Metric                                | Base          | Head          |
+| ------------------------------------- | ------------- | ------------- |
+| All statements                        | 246, 1,228 ms | 246, 1,435 ms |
+| Signal target read (3 calls)          | 174.9 ms      | 141.8 ms      |
+| Evaluation snapshot advance (3 calls) | 145.0 ms      | 85.9 ms       |
+| `sandbox_script` content-hash read    | 34.9 ms       | 609.3 ms      |
+
+The content-hash read is the whole difference, and one call of three took 590 ms. The other two took
+19 ms together, and the read takes 12 ms on head's stopped database: a sequential scan of `script_run`
+for the script-run retention check and one probe per script, over 263 scripts. It recurs after the head
+drains, at 2,405 ms on the `b8fdc57115` run, but this run doesn't show its cause, so it stays open.
+
+### Fairness and memory
+
+| Metric                                     | Base                   | Head                    |
+| ------------------------------------------ | ---------------------- | ----------------------- |
+| Longest background sandbox admission wait  | 635.0 s (four users)   | 62.4 s (four users)     |
+| Background fold claim wait p95 / max       | 621 / 628 s            | 219 / 224 s             |
+| `script-run` claim wait p50 / p95 / max    | 949 / 1,000 / 1,020 s  | 886 / 922 / 943 s       |
+| After-hook runs queued at probe end / stop | 309 / 270              | 285 / 244               |
+| Interactive `reserveRun` p50 / p95 / max   | 594 / 2,557 / 9,604 ms | 568 / 2,601 / 14,204 ms |
+| App container peak (cgroup, at stop)       | 878 MiB                | 842 MiB                 |
+| Sandbox RSS max, drain / four users        | 153 / 118 MiB          | 168 / 127 MiB           |
+
+Other tenants, base / head, in cores: migration 0.39 / 0.29, drain 0.39 / 0.29, steady 0.41 / 0.31,
+owner 0.42 / 0.26, median user 0.41 / 0.34, four users 0.35 / 0.23.
+
+### Failures
+
+- **Both sides ended with 2 failed `provider-asset-sync` jobs, and no other job failed.** Every asset-sync
+  attempt fails because the measurement copy has no `tmdbAccessToken` (`SandboxRunError: Plugin config key
+"tmdbAccessToken" is not configured`), so the campaign parks the backfill at listening + about 3,530 s by
+  deleting queued and failed asset-sync jobs. The 2 failed jobs are the ones running at park time, which
+  exhaust their 3 attempts afterwards. Every `job failed` line in both sides' app logs has this cause.
+- **The 102 failures of the `b8fdc57115` run.** There, 98 jobs were queued 33 s after the park beside the 2
+  running: a backfill transaction (100 entities, about 54 s per call on that code) had read its targets
+  before the park and inserted their jobs after it, and all 100 then failed their 3 attempts. With
+  `e059bf09e1` no call spans the park.
+
+### Disk and the first head attempt
+
+The host has 38 GB of disk, shared with other tenants whose volumes grew about 0.8 GB during the base side.
+The guard stops the measurement under 5 GB free.
+
+| Attempt                                        | Free disk before restore | Lowest free disk            | Outcome  |
+| ---------------------------------------------- | -----------------------: | --------------------------- | -------- |
+| Base, both sides' images loaded                |                10,117 MB | 5,065 MB, migration         | Stopped  |
+| Base, head images removed                      |                10,754 MB | 5,624 MB                    | Complete |
+| Head, base images removed                      |                10,396 MB | 5,119 MB, drain at +4,743 s | Stopped  |
+| Head, after `apt-get clean` and journal vacuum |                10,628 MB | 5,162 MB, four users        | Complete |
+
+The guard line stays at 5 GB. The first head attempt's migration took 1,802 s: its index restore ran while
+other tenants used 1.18 of the host's 2 cores (0.39 at base). The rerun took 1,245 s with the same code.
