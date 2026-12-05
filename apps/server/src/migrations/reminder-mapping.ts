@@ -39,12 +39,12 @@ BEGIN
 				owner.id IS NULL OR target.id IS NULL
 				OR (target.user_id IS NOT NULL AND target.user_id <> membership.user_id)
 				OR (jsonb_typeof(membership.information) = 'object'
-					AND jsonb_typeof(membership.information -> 'text') = 'string'
-					AND length(btrim(membership.information ->> 'text')) > 0
-					AND jsonb_typeof(membership.information -> 'reminder') = 'string'
-					AND CASE WHEN membership.information ->> 'reminder' ~ '^\\d{4}-\\d{2}-\\d{2}$'
-						AND pg_input_is_valid(membership.information ->> 'reminder', 'date')
-						THEN to_char((membership.information ->> 'reminder')::date, 'YYYY-MM-DD') = membership.information ->> 'reminder'
+					AND jsonb_typeof(membership.information -> 'Text') = 'string'
+					AND length(btrim(membership.information ->> 'Text')) > 0
+					AND jsonb_typeof(membership.information -> 'Reminder') = 'string'
+					AND CASE WHEN membership.information ->> 'Reminder' ~ '^\\d{4}-\\d{2}-\\d{2}$'
+						AND pg_input_is_valid(membership.information ->> 'Reminder', 'date')
+						THEN to_char((membership.information ->> 'Reminder')::date, 'YYYY-MM-DD') = membership.information ->> 'Reminder'
 						ELSE false END) IS NOT TRUE
 			)`,
 	})}
@@ -63,8 +63,8 @@ BEGIN
 		state, original_schedule, created_at, updated_at
 	)
 	SELECT 'reminder_' || md5(membership.id::text || ':entity-reminder'), membership.user_id,
-		target.id, target.name, membership.information ->> 'text',
-		'needs-scheduling', jsonb_build_object('date', membership.information ->> 'reminder',
+		target.id, target.name, membership.information ->> 'Text',
+		'needs-scheduling', jsonb_build_object('date', membership.information ->> 'Reminder',
 			'dueAt', NULL, 'timezone', NULL, 'mayHaveSent', false), membership.created_on, membership.last_updated_on
 	FROM (${memberships}) membership
 	JOIN "entity" target ON target.id = membership.entity_id
