@@ -10,7 +10,7 @@ import { Effect, Layer } from "effect";
 
 import { BackupArchiveError } from "#modules/backups/archive/error";
 import { BackupsRepository } from "#modules/backups/runs/repository";
-import { BackupStaging } from "#modules/backups/staging";
+import { BACKUP_STAGE_PAGE_BYTES, BackupStaging } from "#modules/backups/staging";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
@@ -123,7 +123,7 @@ layer(stagingLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const { runId, staging } = yield* createStage();
-				const value = { payload: "x".repeat(3 * 1024 * 1024) };
+				const value = { payload: "x".repeat((BACKUP_STAGE_PAGE_BYTES * 3) / 8) };
 				yield* staging.putRecords(
 					runId,
 					"entity",

@@ -33,8 +33,9 @@ account preferences still make the target unclean.
 Every usage-sized NDJSON section is disk-backed: entities, dependencies, relationships, events,
 pages, saved views, calendar overrides, integrations, subscriptions, reminders, publications and assistant history. Export uses stable
 keyset pages and incrementally counts and hashes each spool. ZIP entry streams open on demand and
-advance under storage backpressure. Profile, private packages, installations, and the manifest retain
-strict metadata limits.
+advance under storage backpressure. Extraction inflates at most 16 KiB of compressed input at a time,
+so a highly compressible entry never inflates into one large buffer. Profile, private packages,
+installations, and the manifest retain strict metadata limits.
 
 Dependency discovery uses set-based, owner-bound queries and schema-declared reference paths,
 including nested object/array fields. Decrypted installation configuration and preferences are
@@ -45,7 +46,7 @@ Run-scoped PostgreSQL staging tables own growing ID sets, duplicate detection, r
 and destination mappings. Restore validates all streamed sections before account writes, allocates
 mappings before rewriting forward references or cycles, and retains only the current page and its
 referenced identities in application memory. Staged record pages are bounded by both count and
-uncompressed JSON bytes; PostgreSQL compression cannot bypass the byte bound. Scope finalizers clean
+1 MiB of uncompressed JSON; PostgreSQL compression cannot bypass the byte bound. Scope finalizers clean
 staging on success, failure, and interruption. Retried runs replace their staging, and recovery
 removes expired or terminal-run staging.
 

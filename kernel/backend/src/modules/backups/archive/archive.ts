@@ -36,6 +36,9 @@ const ZIP_EOCD_BYTES = 22;
 const MAX_ZIP_PATH_BYTES = 71;
 const ZIP_MAX_COMMENT_BYTES = 65_535;
 const ZIP_CENTRAL_HEADER_BYTES = 46;
+// fflate inflates each push whole into a doubling buffer, so a highly compressible entry fed in large
+// chunks allocates up to about 1,000 times the chunk at once.
+const UNZIP_PUSH_BYTES = 16 * 1024;
 const DETERMINISTIC_MTIME = new Date("1980-01-01T00:00:00.000Z");
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -1372,7 +1375,9 @@ const extractArchive = Effect.fn(function* <E>(
 			try: () => {
 				archiveBytes += chunk.byteLength;
 				tail.update(chunk);
-				unzip.push(chunk);
+				for (let offset = 0; offset < chunk.byteLength; offset += UNZIP_PUSH_BYTES) {
+					unzip.push(chunk.subarray(offset, offset + UNZIP_PUSH_BYTES));
+				}
 			},
 		}).pipe(
 			Effect.andThen(Effect.suspend(flushWrites)),

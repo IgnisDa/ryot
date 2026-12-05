@@ -20,7 +20,8 @@ through [`ChangeSets`](src/modules/changes/README.md), whose owning services pre
 part. [Backup restore](src/modules/backups/README.md) is a separate command over the same repository
 writes. Batch inserts go through the repository's `insertMany`, built on `insertRows`
 (`src/platform/db/insert-many.ts`): one statement per batch of `INSERT_BATCH_ROWS`, binding one array
-per column and `unnest`ing them, so a statement's parameters do not grow with its rows. Schema-backed entity,
+per column and `unnest`ing them, so a statement's parameters do not grow with its rows. A JSON column binds
+as one JSON array document rather than escaped array text. Schema-backed entity,
 event, and relationship properties are validated before persistence. Account preferences use the
 canonical user-row schema and atomic validated patches; Better Auth sessions neither own nor expose
 those preferences.

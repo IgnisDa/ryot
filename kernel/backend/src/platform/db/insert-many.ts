@@ -13,13 +13,6 @@ const driverValue = (column: PgColumn, value: unknown) => {
 	if (value === null) {
 		return null;
 	}
-	if (is(value, SQL)) {
-		throw new Error(`insertRows cannot bind SQL for column '${column.name}'`);
-	}
-	const type = column.getSQLType();
-	if (type === "jsonb" || type === "json") {
-		return JSON.stringify(value);
-	}
 	const mapped: unknown = column.mapToDriverValue(value);
 	return mapped instanceof Date ? mapped.toISOString() : String(mapped);
 };
@@ -53,16 +46,25 @@ const columnSource = (
 			return sql`null`;
 		}
 	}
-	// The driver cannot type an array whose elements are all null, so each column binds as array text.
-	const literal = values.map((value) => {
-		if (value !== undefined) {
-			return arrayElement(driverValue(column, value));
-		}
-		if (generate === undefined) {
+	const resolved = values.map((value) => {
+		if (value === undefined && generate === undefined) {
 			throw new Error(`insertRows rows disagree on column '${column.name}'`);
 		}
-		return arrayElement(driverValue(column, generate()));
+		const bound: unknown = value === undefined ? generate?.() : value;
+		if (is(bound, SQL)) {
+			throw new Error(`insertRows cannot bind SQL for column '${column.name}'`);
+		}
+		return bound;
 	});
+	if (type === "jsonb" || type === "json") {
+		// One JSON document per column, rather than array text, keeps a wide column to one transient string.
+		params.push(
+			sql`(select array_agg(case when ${sql.raw(type)}_typeof(e.value) = 'null' then null else e.value end order by e.position) from ${sql.raw(type)}_array_elements(${JSON.stringify(resolved)}::${sql.raw(type)}) with ordinality as e(value, position))`,
+		);
+		return sql.raw(`u.c${index}`);
+	}
+	// The driver cannot type an array whose elements are all null, so each column binds as array text.
+	const literal = resolved.map((value) => arrayElement(driverValue(column, value)));
 	params.push(sql`${`{${literal.join(",")}}`}::${sql.raw(type)}[]`);
 	return sql.raw(`u.c${index}`);
 };

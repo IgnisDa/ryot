@@ -9,7 +9,7 @@ import * as schema from "#schema/tables/backups";
 import { entity } from "#schema/tables/entities";
 
 export const BACKUP_STAGE_BATCH_SIZE = 256;
-export const BACKUP_STAGE_PAGE_BYTES = 8 * 1024 * 1024;
+export const BACKUP_STAGE_PAGE_BYTES = 1024 * 1024;
 
 type BackupStagingReferenceInput = Omit<typeof schema.backupStagingReference.$inferInsert, "runId">;
 

@@ -1379,9 +1379,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										path,
 									);
 								}
-								const valueBytes = new TextEncoder().encode(
-									yield* encodeStagedValue(value),
-								).byteLength;
+								const valueBytes = Buffer.byteLength(yield* encodeStagedValue(value));
 								if (batchBytes + valueBytes > BACKUP_STAGE_PAGE_BYTES) {
 									yield* flush;
 								}
@@ -2557,7 +2555,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						entitySchemaById.set(destinationId, EntitySchemaSlug.make(dependency.entitySchemaSlug));
 					}
 				}
-				const currentEntityRows = yield* staging.getRecords(runId, "entity", [
+				const currentEntityRows = yield* staging.getEntityIdentities(runId, [
 					...records.entities.map(({ id }) => id),
 					...records.entityDependencies.map(({ id }) => id),
 				]);
