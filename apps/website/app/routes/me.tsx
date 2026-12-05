@@ -1,378 +1,353 @@
 import { CheckoutEventNames, type Paddle } from "@paddle/paddle-js";
-import PurchaseCompleteEmail from "@ryot/transactional/emails/purchase-complete";
-import { changeCase, getActionIntent } from "@ryot/ts-utils";
-import dayjs from "dayjs";
-import { eq } from "drizzle-orm";
+import { Effect } from "effect";
 import { useEffect, useState } from "react";
-import { data, Form, redirect, useFetcher, useLoaderData } from "react-router";
-import { match } from "ts-pattern";
+import { Form, Link, useFetcher, useLoaderData, useRevalidator } from "react-router";
+import { $path } from "safe-routes";
 import { withQuery } from "ufo";
-import {
-	customers,
-	type TPlanTypes,
-	type TProductTypes,
-} from "~/drizzle/schema.server";
-import {
-	getCancellation,
-	getPurchaseInProgress,
-	setCancellation,
-	setPurchaseInProgress,
-} from "~/lib/caches.server";
-import Pricing from "~/lib/components/Pricing";
-import { Button } from "~/lib/components/ui/button";
-import { Card } from "~/lib/components/ui/card";
-import { Label } from "~/lib/components/ui/label";
-import {
-	findPolarProductId,
-	GRACE_PERIOD,
-	getDb,
-	getPolarClient,
-	getPrices,
-	getServerVariables,
-	getUnkeyClient,
-	type PaddleCustomData,
-	websiteAuthCookie,
-} from "~/lib/config.server";
-import { initializePaddleForApplication, startUrl } from "~/lib/general";
-import {
-	createUnkeyKey,
-	getCustomerWithActivePurchase,
-	getPaddleServerClient,
-	sendEmail,
-} from "~/lib/utilities.server";
+
+import { CardStack, IndexCard, type IndexCardRow } from "~/components/IndexCard";
+import { loadAccount, updateAccount } from "~/features/account/account.server";
+import { planLabels, PriceList, productLabels } from "~/features/billing/Pricing";
+import { initializePaddleForApplication } from "~/lib/general";
+import type { PaddleCustomData } from "~/server/config.server";
+import { runPromise } from "~/server/runtime.server";
+
 import type { Route } from "./+types/me";
 
-export const loader = async ({ request }: Route.LoaderArgs) => {
-	const customerDetails = await getCustomerWithActivePurchase(request);
-	if (!customerDetails) return redirect(startUrl);
-
-	const serverVariables = getServerVariables();
-	const isCancelling = getCancellation(customerDetails.id);
-	const isPurchaseInProgress = getPurchaseInProgress(customerDetails.id);
-	return {
-		isCancelling,
-		isPurchaseInProgress,
-		customerDetails,
-		prices: getPrices(),
-		renewOn: customerDetails.renewOn,
-		isSandbox: !!serverVariables.PADDLE_SANDBOX,
-		clientToken: serverVariables.PADDLE_CLIENT_TOKEN,
-		paymentProvider: customerDetails.paymentProvider,
-	};
-};
+export const loader = ({ request }: Route.LoaderArgs) => runPromise(loadAccount(request));
+export const action = ({ request }: Route.ActionArgs) => runPromise(updateAccount(request));
 
 export const meta = () => {
-	return [{ title: "My account | Ryot" }];
+	return [{ title: "Your account | Ryot" }];
 };
 
-const getAllSubscriptionsForCustomer = async (customerId: string) => {
-	const paddleClient = getPaddleServerClient();
-	const allSubscriptions = [];
-	const subscriptionsQuery = paddleClient.subscriptions.list({
-		customerId: [customerId],
-	});
+type AccountData = Route.ComponentProps["loaderData"];
 
-	for await (const subscription of subscriptionsQuery) {
-		allSubscriptions.push(subscription);
-	}
+const formatDate = (date: string) =>
+	new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "long" }).format(
+		new Date(`${date}T00:00:00Z`),
+	);
 
-	return allSubscriptions;
+const Notice = (props: { body: string; title: string }) => {
+	const revalidator = useRevalidator();
+	return (
+		<div role="status" className="notice">
+			<p>
+				<b>{props.title}</b> {props.body}
+			</p>
+			<button
+				type="button"
+				className="btn btn-ink"
+				disabled={revalidator.state !== "idle"}
+				onClick={() => void revalidator.revalidate()}
+			>
+				Refresh
+			</button>
+		</div>
+	);
 };
 
-const getAllPolarSubscriptionsForCustomer = async (customerId: string) => {
-	const allSubscriptions = [];
-	const polar = getPolarClient();
-	const subscriptionsIterator = polar.subscriptions.iterList({
-		external_customer_id: customerId,
-	});
+const AccountNotices = (props: { account: AccountData }) => (
+	<>
+		{props.account.isPurchaseInProgress ? (
+			<Notice
+				title="We're confirming your purchase."
+				body="This can take a minute. Refresh to see your plan."
+			/>
+		) : null}
+		{props.account.isCancelling ? (
+			<Notice
+				title="We're processing your cancellation."
+				body="This can take a minute. Refresh to see the change."
+			/>
+		) : null}
+	</>
+);
 
-	for await (const subscription of subscriptionsIterator)
-		allSubscriptions.push(subscription);
+const SignOut = () => (
+	<Form method="POST" action={withQuery(".", { intent: "logout" })}>
+		<button type="submit" className="btn btn-line">
+			Sign out
+		</button>
+	</Form>
+);
 
-	return allSubscriptions;
-};
-
-export const action = async ({ request }: Route.ActionArgs) => {
-	const intent = getActionIntent(request);
-	const customer = await getCustomerWithActivePurchase(request);
-	const serverVariables = getServerVariables();
-	return await match(intent)
-		.with("regenerateUnkeyKey", async () => {
-			if (!customer || !customer.planType) throw new Error("No customer found");
-			if (!customer.unkeyKeyId) throw new Error("No unkey key found");
-			const unkey = getUnkeyClient();
-			await unkey.keys.updateKey({
-				enabled: false,
-				keyId: customer.unkeyKeyId,
-			});
-			const renewOnDayjs = customer.renewOn
-				? dayjs(customer.renewOn)
-				: undefined;
-			const created = await createUnkeyKey(
-				customer,
-				renewOnDayjs ? renewOnDayjs.add(GRACE_PERIOD, "days") : undefined,
-			);
-			await getDb()
-				.update(customers)
-				.set({ unkeyKeyId: created.keyId })
-				.where(eq(customers.id, customer.id));
-			const emailElement = PurchaseCompleteEmail({
-				planType: customer.planType,
-				renewOn: customer.renewOn || undefined,
-				details: { __typename: "self_hosted", key: created.key },
-			});
-			if (!emailElement) throw new Error("Failed to create email element");
-			await sendEmail({
-				element: emailElement,
-				recipient: customer.email,
-				subject: PurchaseCompleteEmail.subject,
-			});
-			return data({});
-		})
-		.with("cancelSubscription", async () => {
-			if (!customer) throw new Error("No customer found");
-
-			if (customer.paymentProvider === "polar") {
-				if (!customer.polarCustomerId)
-					throw new Error("No Polar customer ID found");
-
-				const subscriptionsResponse = await getAllPolarSubscriptionsForCustomer(
-					customer.id,
-				);
-
-				const activeSubscription = subscriptionsResponse.find((sub) =>
-					["active", "trialing"].includes(sub.status),
-				);
-
-				if (!activeSubscription)
-					throw new Error("No active subscription found");
-
-				console.log("Active Polar Subscription:", {
-					customerId: customer.id,
-					activeSubscription: activeSubscription.id,
-				});
-
-				const polar = getPolarClient();
-				await polar.subscriptions.revoke(activeSubscription.id);
-				setCancellation(customer.id);
-
-				return data({
-					success: true,
-					message: "Subscription cancelled successfully",
-				});
-			}
-
-			if (!customer.paddleCustomerId)
-				throw new Error("No Paddle customer ID found");
-			const paddleClient = getPaddleServerClient();
-
-			const subscriptionsResponse = await getAllSubscriptionsForCustomer(
-				customer.paddleCustomerId,
-			);
-
-			const activeSubscription = subscriptionsResponse.find((sub) =>
-				["active", "trialing"].includes(sub.status),
-			);
-
-			if (!activeSubscription) throw new Error("No active subscription found");
-
-			console.log("Active Paddle Subscription:", {
-				customerId: customer.id,
-				activeSubscription: activeSubscription.id,
-			});
-
-			await paddleClient.subscriptions.cancel(activeSubscription.id, {
-				effectiveFrom: "immediately",
-			});
-			setCancellation(customer.id);
-
-			return data({
-				success: true,
-				message: "Subscription cancelled successfully",
-			});
-		})
-		.with("checkoutPolar", async () => {
-			if (!customer) throw new Error("No customer found");
-			if (customer.paymentProvider !== "polar")
-				throw new Error("Customer is not on Polar");
-
-			const formData = await request.formData();
-			const productType = formData
-				.get("productType")
-				?.toString() as TProductTypes;
-			const planType = formData.get("planType")?.toString() as TPlanTypes;
-
-			if (!productType || !planType)
-				throw new Error("Product type and plan type are required");
-
-			const productId = findPolarProductId(productType, planType);
-
-			if (!productId) throw new Error("Polar product not found");
-
-			setPurchaseInProgress(customer.id);
-
-			const polar = getPolarClient();
-			const frontendUrl = serverVariables.FRONTEND_URL;
-			const checkout = await polar.checkouts.create({
-				products: [productId],
-				customer_email: customer.email,
-				external_customer_id: customer.id,
-				success_url: `${frontendUrl}/me`,
-			});
-
-			return redirect(checkout.url);
-		})
-		.with("checkoutPaddle", async () => {
-			if (!customer) throw new Error("No customer found");
-			setPurchaseInProgress(customer.id);
-			return data({});
-		})
-		.with("logout", async () => {
-			const cookies = await websiteAuthCookie.serialize("", {
-				expires: new Date(0),
-			});
-			return data({}, { headers: { "set-cookie": cookies } });
-		})
-		.run();
-};
-
-export default function Index() {
-	const fetcher = useFetcher();
-	const [paddle, setPaddle] = useState<Paddle>();
-	const loaderData = useLoaderData<typeof loader>();
-
-	const isCancelLoading = fetcher.state !== "idle";
-	const paddleCustomerId = loaderData.customerDetails.paddleCustomerId;
-
-	useEffect(() => {
-		if (!paddle)
-			initializePaddleForApplication(
-				loaderData.clientToken,
-				loaderData.isSandbox,
-				loaderData.customerDetails.paddleCustomerId,
-			).then((paddleInstance) => {
-				if (paddleInstance) {
-					paddleInstance.Update({
-						eventCallback: (data) => {
-							if (data.name === CheckoutEventNames.CHECKOUT_COMPLETED) {
-								paddleInstance.Checkout.close();
-								const formData = new FormData();
-								fetcher.submit(formData, {
-									method: "POST",
-									action: withQuery(".", { intent: "checkoutPaddle" }),
-								});
-							}
-						},
-					});
-					setPaddle(paddleInstance);
-				}
-			});
-	}, [
-		paddle,
-		loaderData.isSandbox,
-		loaderData.clientToken,
-		loaderData.customerDetails.paddleCustomerId,
-	]);
+const PasswordReset = () => {
+	const resetFetcher = useFetcher<typeof action>();
+	const [isCopied, setIsCopied] = useState(false);
+	const resetError =
+		resetFetcher.data && "error" in resetFetcher.data ? resetFetcher.data.error : null;
+	const resetLink = resetFetcher.data && "resetUrl" in resetFetcher.data ? resetFetcher.data : null;
 
 	return (
-		<>
-			{loaderData.isCancelling ? (
-				<div
-					role="alert"
-					className="mx-auto mt-6 w-full max-w-md rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-				>
-					Cancellation in progress. This can take a minute to sync. Please refresh the page after a minute to see the updated status.
-				</div>
-			) : null}
-			{loaderData.isPurchaseInProgress ? (
-				<div
-					role="alert"
-					className="mx-auto mt-6 w-full max-w-md rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900"
-				>
-					Purchase in progress. This can take a minute to sync. Please refresh the page after a minute to see the updated status.
-				</div>
-			) : null}
-			{!loaderData.customerDetails.hasCancelled &&
-			loaderData.customerDetails.planType &&
-			loaderData.customerDetails.productType ? (
-				<Card className="w-full max-w-md p-6 grid gap-6 m-auto mt-40">
-					<div className="grid grid-cols-2 gap-4">
-						<div className="col-span-2">
-							<Label>Email</Label>
-							<p className="text-muted-foreground">
-								{loaderData.customerDetails.email}
-							</p>
-						</div>
-						<div>
-							<Label>Product Type</Label>
-							<p className="text-muted-foreground">
-								{changeCase(loaderData.customerDetails.productType)}
-							</p>
-						</div>
-						<div>
-							<Label>Plan Type</Label>
-							<p className="text-muted-foreground">
-								{changeCase(loaderData.customerDetails.planType)}
-							</p>
-						</div>
-						{loaderData.renewOn ? (
-							<div>
-								<Label>Renewal Status</Label>
-								<p className="text-muted-foreground">
-									Renews on {loaderData.renewOn}
-								</p>
-							</div>
-						) : null}
-						{loaderData.customerDetails.ryotUserId ? (
-							<div>
-								<Label>User ID</Label>
-								<p className="text-muted-foreground">
-									{loaderData.customerDetails.ryotUserId}
-								</p>
-							</div>
-						) : null}
-						{loaderData.customerDetails.unkeyKeyId ? (
-							<div className="col-span-2">
-								<div className="flex items-center justify-between">
-									<Label>Key ID</Label>
-									<Form
-										method="POST"
-										action={withQuery(".", { intent: "regenerateUnkeyKey" })}
-									>
-										<button
-											type="submit"
-											className="text-xs underline text-right cursor-pointer"
-											onClick={(e) => {
-												const yes = confirm(
-													"Are you sure you want to regenerate the unkey key? All old unkey keys will be invalidated.",
-												);
-												if (!yes) e.preventDefault();
-											}}
-										>
-											Regenerate
-										</button>
-									</Form>
-								</div>
-								<p className="text-muted-foreground">
-									{loaderData.customerDetails.unkeyKeyId}
-								</p>
-								<p className="text-xs text-gray-500">
-									(This is the key ID; the pro key has been sent to your email)
-								</p>
-							</div>
-						) : null}
+		<div>
+			<h3>Password</h3>
+			<p>Create a one-time link to set a new password for your Ryot Cloud sign-in.</p>
+			{resetLink ? (
+				<>
+					<div className="linkbox">
+						<span>{resetLink.resetUrl}</span>
+						<button
+							type="button"
+							className="btn btn-ink"
+							onClick={() => {
+								void navigator.clipboard.writeText(resetLink.resetUrl);
+								setIsCopied(true);
+							}}
+						>
+							{isCopied ? "Copied" : "Copy"}
+						</button>
 					</div>
-				</Card>
+					<p className="small">Open it to set a new password for {resetLink.email}.</p>
+				</>
 			) : (
-				<Pricing
+				<resetFetcher.Form
+					method="POST"
+					className="row-btns"
+					action={withQuery(".", { intent: "generateResetLink" })}
+				>
+					<button type="submit" className="btn btn-line" disabled={resetFetcher.state !== "idle"}>
+						{resetFetcher.state === "idle" ? "Create reset link" : "Creating…"}
+					</button>
+				</resetFetcher.Form>
+			)}
+			{resetError ? (
+				<p role="alert" className="error">
+					{resetError}
+				</p>
+			) : null}
+		</div>
+	);
+};
+
+const ProKey = (props: { email: string }) => {
+	const keyFetcher = useFetcher<typeof action>();
+	const [isConfirming, setIsConfirming] = useState(false);
+	const isRegenerated = keyFetcher.state === "idle" && keyFetcher.data !== undefined;
+
+	return (
+		<div>
+			<h3>Pro key</h3>
+			<p>Your key was emailed to you. Make a new one if the old key was shared or lost.</p>
+			{isConfirming ? (
+				<>
+					<p>
+						<b>Regenerate your key?</b> The current key stops working straight away, and the new one
+						is emailed to you.
+					</p>
+					<keyFetcher.Form
+						method="POST"
+						className="row-btns"
+						onSubmit={() => setIsConfirming(false)}
+						action={withQuery(".", { intent: "regenerateUnkeyKey" })}
+					>
+						<button type="submit" className="btn btn-ink">
+							Regenerate key
+						</button>
+						<button type="button" className="btn btn-line" onClick={() => setIsConfirming(false)}>
+							Keep current key
+						</button>
+					</keyFetcher.Form>
+				</>
+			) : (
+				<div className="row-btns">
+					<button
+						type="button"
+						className="btn btn-line"
+						onClick={() => setIsConfirming(true)}
+						disabled={keyFetcher.state !== "idle"}
+					>
+						{keyFetcher.state === "idle" ? "Regenerate key" : "Regenerating…"}
+					</button>
+				</div>
+			)}
+			{isRegenerated ? (
+				<p className="small">
+					A new key is on its way to {props.email}. The old one no longer works.
+				</p>
+			) : null}
+		</div>
+	);
+};
+
+const CancelSubscription = () => {
+	const cancelFetcher = useFetcher();
+	const [isConfirming, setIsConfirming] = useState(false);
+
+	return (
+		<div>
+			<h3>Subscription</h3>
+			<p>Cancel any time. Pro features stop once the cancellation goes through.</p>
+			{isConfirming || cancelFetcher.state !== "idle" ? (
+				<>
+					<p>
+						<b>Cancel your subscription?</b> You'll lose Pro features straight away.
+					</p>
+					<cancelFetcher.Form
+						method="POST"
+						className="row-btns"
+						action={withQuery(".", { intent: "cancelSubscription" })}
+					>
+						<button type="submit" className="btn btn-ink" disabled={cancelFetcher.state !== "idle"}>
+							{cancelFetcher.state === "idle" ? "Cancel subscription" : "Cancelling…"}
+						</button>
+						<button
+							type="button"
+							className="btn btn-line"
+							onClick={() => setIsConfirming(false)}
+							disabled={cancelFetcher.state !== "idle"}
+						>
+							Keep my plan
+						</button>
+					</cancelFetcher.Form>
+				</>
+			) : (
+				<div className="row-btns">
+					<button type="button" className="btn btn-line" onClick={() => setIsConfirming(true)}>
+						Cancel subscription
+					</button>
+				</div>
+			)}
+		</div>
+	);
+};
+
+const getPlanRows = (account: AccountData) => {
+	const { customerDetails } = account;
+	const rows: IndexCardRow[] = [];
+	if (customerDetails.planType) {
+		rows.push(["Plan", planLabels[customerDetails.planType]]);
+	}
+	if (customerDetails.productType === "cloud") {
+		rows.push(["Includes", "Hosting, backups and every Pro feature"]);
+	}
+	if (account.renewOn) {
+		rows.push(["Renews", formatDate(account.renewOn)]);
+	} else if (customerDetails.planType === "lifetime") {
+		rows.push(["Renews", "Never, it's a lifetime key"]);
+	}
+	if (customerDetails.ryotUserId) {
+		rows.push(["User ID", customerDetails.ryotUserId]);
+	}
+	if (customerDetails.unkeyKeyId) {
+		rows.push(["Key ID", customerDetails.unkeyKeyId], ["Key", "Emailed to you"]);
+	}
+	return rows;
+};
+
+const AccountDetails = (props: { account: AccountData }) => {
+	const { customerDetails } = props.account;
+	const canCancel =
+		!props.account.isCancelling &&
+		(customerDetails.planType === "monthly" || customerDetails.planType === "yearly");
+
+	return (
+		<section className="page">
+			<div className="wrap">
+				<div className="page-head">
+					<h1 className="page-title">Your account</h1>
+					<p className="lede">
+						Signed in as <b>{customerDetails.email}</b>.
+					</p>
+				</div>
+				<AccountNotices account={props.account} />
+				<div className="split">
+					<CardStack variant="on-page">
+						<IndexCard
+							label="Your plan"
+							call={"005.3\nRYO"}
+							title={customerDetails.email}
+							rows={getPlanRows(props.account)}
+							kind={customerDetails.productType ? productLabels[customerDetails.productType] : ""}
+						/>
+					</CardStack>
+					<div className="acts-list">
+						{customerDetails.ryotUserId && !customerDetails.oidcIssuerId ? <PasswordReset /> : null}
+						{customerDetails.unkeyKeyId ? <ProKey email={customerDetails.email} /> : null}
+						{canCancel ? <CancelSubscription /> : null}
+						<div>
+							<SignOut />
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+	);
+};
+
+export default function Page() {
+	const checkoutFetcher = useFetcher();
+	const [paddle, setPaddle] = useState<Paddle>();
+	const account = useLoaderData<typeof loader>();
+	const { customerDetails } = account;
+	const paddleCustomerId = customerDetails.paddleCustomerId;
+
+	useEffect(() => {
+		if (!paddle && account.paymentProvider === "paddle") {
+			Effect.runFork(
+				Effect.promise(() =>
+					initializePaddleForApplication(
+						account.clientToken,
+						account.isSandbox,
+						account.customerDetails.paddleCustomerId,
+					),
+				).pipe(
+					Effect.map((paddleInstance) => {
+						if (paddleInstance) {
+							paddleInstance.Update({
+								eventCallback: (event) => {
+									if (event.name === CheckoutEventNames.CHECKOUT_COMPLETED) {
+										paddleInstance.Checkout.close();
+										const formData = new FormData();
+										void checkoutFetcher.submit(formData, {
+											method: "POST",
+											action: withQuery(".", { intent: "checkoutPaddle" }),
+										});
+									}
+								},
+							});
+							setPaddle(paddleInstance);
+						}
+					}),
+				),
+			);
+		}
+	}, [
+		paddle,
+		checkoutFetcher,
+		account.isSandbox,
+		account.clientToken,
+		account.paymentProvider,
+		account.customerDetails.paddleCustomerId,
+	]);
+
+	if (customerDetails.planType && customerDetails.productType) {
+		return <AccountDetails account={account} />;
+	}
+
+	const isCheckoutReady = account.paymentProvider === "polar" || paddle !== undefined;
+
+	return (
+		<section className="page">
+			<div className="wrap">
+				<div className="page-head">
+					<h1 className="page-title">Choose a plan</h1>
+					<p className="lede">
+						You're signed in as <b>{customerDetails.email}</b>. Cloud plans include hosting and
+						every Pro feature. A self-hosted key turns on Pro on your own server.
+					</p>
+				</div>
+				<AccountNotices account={account} />
+				<PriceList
 					isLoggedIn
-					prices={loaderData.prices}
-					onClick={(priceId, productType, planType) => {
-						if (loaderData.paymentProvider === "polar") {
+					prices={account.prices}
+					checkoutDisabled={!isCheckoutReady || Boolean(account.isPurchaseInProgress)}
+					onChoose={(priceId, productType, planType) => {
+						if (account.paymentProvider === "polar") {
 							const formData = new FormData();
 							formData.append("planType", planType);
 							formData.append("productType", productType);
-							fetcher.submit(formData, {
+							void checkoutFetcher.submit(formData, {
 								method: "POST",
 								action: withQuery(".", { intent: "checkoutPolar" }),
 							});
@@ -382,45 +357,21 @@ export default function Index() {
 						paddle?.Checkout.open({
 							items: [{ priceId, quantity: 1 }],
 							settings: paddleCustomerId ? { allowLogout: false } : undefined,
-							customData: {
-								customerId: loaderData.customerDetails.id,
-							} as PaddleCustomData,
+							customData: { customerId: customerDetails.id } satisfies PaddleCustomData,
 							customer: paddleCustomerId
 								? { id: paddleCustomerId }
-								: { email: loaderData.customerDetails.email },
+								: { email: customerDetails.email },
 						});
 					}}
 				/>
-			)}
-			<div className="mt-4 md:px-10 flex gap-4 justify-end items-center w-full">
-				{!loaderData.customerDetails.hasCancelled &&
-					!(["free", "lifetime", null] as unknown[]).includes(
-						loaderData.customerDetails.planType,
-					) && (
-						<fetcher.Form
-							method="POST"
-							className="pb-6"
-							action={withQuery(".", { intent: "cancelSubscription" })}
-							onSubmit={(e) => {
-								const yes = confirm(
-									"Are you sure you want to cancel your subscription? You will lose access to the pro features immediately.",
-								);
-								if (!yes) e.preventDefault();
-							}}
-						>
-							<Button variant="outline" type="submit">
-								{isCancelLoading ? "Cancelling..." : "Cancel Subscription"}
-							</Button>
-						</fetcher.Form>
-					)}
-				<Form
-					method="POST"
-					className="pb-6"
-					action={withQuery(".", { intent: "logout" })}
-				>
-					<Button type="submit">Sign out</Button>
-				</Form>
+				<p className="small after-prices">
+					Prices are in US dollars, before tax, and your rate is covered by the{" "}
+					<Link to={$path("/pricing-promise")}>pricing promise</Link>.
+				</p>
+				<div className="sign-out">
+					<SignOut />
+				</div>
 			</div>
-		</>
+		</section>
 	);
 }

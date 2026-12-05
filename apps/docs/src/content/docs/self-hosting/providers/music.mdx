@@ -1,0 +1,41 @@
+---
+title: Music
+description: Set up Spotify for music searches, Spotify imports and the Spotify integration.
+sidebar:
+  order: 7
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+[MusicBrainz](https://musicbrainz.org) and YouTube Music work without any setup. Add Spotify to search
+its catalogue, to import your Spotify listening history, or to use the Spotify integration.
+
+## Spotify
+
+<Steps>
+
+1. Create a [Spotify](https://www.spotify.com) account and sign in.
+2. Open the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and create an app.
+3. Accept Spotify's terms and save the app.
+4. Open the app's settings and copy its **Client ID** and **Client secret**.
+5. Add them to your server and restart Ryot:
+
+   ```yaml title="docker-compose.yml"
+   environment:
+     - RYOT_PLUGIN__RYOT__MEDIA__SPOTIFY_CLIENT_ID=your-client-id
+     - RYOT_PLUGIN__RYOT__MEDIA__SPOTIFY_CLIENT_SECRET=your-client-secret
+   ```
+
+</Steps>
+
+<Aside type="note" title="Using the Spotify integration too?">
+  The same app also powers the Pro [Spotify integration](/integrations/spotify), which records what
+  you play. That needs a specific redirect URI on the app, described on the integration's page. For
+  searching and imports alone, the redirect URI can be any valid URL.
+</Aside>
+
+### Without Spotify
+
+- Tracks, albums and artists cannot be searched on Spotify.
+- [Spotify imports](/importing/spotify) cannot match your listening history.
+- The [Spotify integration](/integrations/spotify) cannot connect.

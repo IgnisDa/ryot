@@ -1,0 +1,85 @@
+---
+title: Spotify
+description: Have Ryot record every song you finish on Spotify, with when you played it.
+sidebar:
+  badge:
+    text: Pro
+    variant: caution
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+The Spotify integration has Ryot check your Spotify
+[recently played tracks](https://developer.spotify.com/documentation/web-api/reference/get-recently-played)
+regularly and record each new play as a completed song, with when you played it and the track's
+length. This integration needs [Ryot Pro](/self-hosting/pro-key).
+
+To bring over your listening history from before, use the [Spotify import](/importing/spotify).
+
+## Before you start
+
+Your server administrator needs to register Ryot with Spotify once:
+
+<Steps>
+
+1. Open the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and create an app
+   that uses the **Web API**.
+2. Add this redirect URI to the app exactly:
+
+   ```txt
+   <FRONTEND_URL>/api/oauth-connections/providers/ryot/media/spotify/callback
+   ```
+
+   Replace `<FRONTEND_URL>` with the value of `FRONTEND_URL` on your Ryot server. Spotify only
+   accepts `https://` addresses, or `http://127.0.0.1` and `http://[::1]` for local testing, so
+   `FRONTEND_URL` must be one of those.
+
+3. Set `RYOT_PLUGIN__RYOT__MEDIA__SPOTIFY_CLIENT_ID` and
+   `RYOT_PLUGIN__RYOT__MEDIA__SPOTIFY_CLIENT_SECRET` on the Ryot server to the app's client ID and
+   secret, and restart Ryot. The same keys also let Ryot look up music on Spotify.
+
+</Steps>
+
+A Spotify app in development mode only works for up to five Spotify accounts, which you add in the
+dashboard under **User Management**. The app owner needs Spotify Premium. Other accounts get an
+error when they try to connect.
+
+The server also needs Ryot Pro and a TMDB access token. See
+[Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Spotify**.
+2. Under **Spotify account**, select **Connect** and approve Ryot in the Spotify window that opens.
+   If nothing opens, allow pop-ups for Ryot.
+3. Select **Continue**, then **Connect**.
+
+</Steps>
+
+## What gets synced
+
+- Each song you played, recorded as completed at the time you played it, with Spotify as the source.
+- The first check brings in up to your 50 most recent plays.
+- Podcasts and other episodes are not recorded.
+
+### Limits to know about
+
+- Spotify returns at most the last 50 plays. If you play more than 50 songs between two checks, the
+  older ones are missed.
+- Two Spotify integrations for the same Spotify account record every play twice.
+- [Importing a Spotify download](/importing/spotify) for days this integration already covered
+  records those plays twice.
+
+## Troubleshooting
+
+**Every check fails.** The connection has expired or was revoked in Spotify. Open the integration and
+select **Connect again** under **Spotify account**. Turn on **Disable on continuous errors** if you
+want Ryot to switch the integration off and notify you when this happens.
+
+**"This service isn't set up for connecting on this server."** The Spotify client ID or secret is
+missing on the server. See [Before you start](#before-you-start).
+
+**Connecting fails with an error from Spotify.** Your Spotify account is not on the app's
+**User Management** list, or the redirect URI does not match exactly.

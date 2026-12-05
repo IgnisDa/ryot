@@ -1,0 +1,114 @@
+---
+title: Ryot Pro
+description: What Ryot Pro unlocks on a self-hosted server, how to activate it with a Pro key, and how to fix activation problems.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Ryot Pro unlocks extra features on your self-hosted server. You buy a Pro key, add it to your
+server's configuration, and every account on that server gets the Pro features. Without a key,
+your server runs the free Community edition. Both use the same data, so you can switch at any time.
+
+## What Pro unlocks
+
+Features that need Pro show a **Ryot Pro required** note in the app when Pro is not active.
+
+**Assistant and automation**
+
+- Chatting with Ryo, the built-in assistant.
+- Connecting AI apps over [MCP](/concepts/mcp).
+- Running custom queries with [API keys](/self-hosting/authentication#api-keys).
+
+**Sharing and customizing**
+
+- Publishing collections and views as read-only pages others can open without an account.
+- Authoring and publishing your own pages.
+- Installing and updating private plugins.
+
+**Media**
+
+- These integrations: AniList, Spotify, YouTube Music, Jellyfin push and the Ryot browser
+  extension.
+- Recommendations based on a collection or on what you finished last.
+- Notifications when something has been in progress or on hold for a while without activity.
+
+**Fitness**
+
+- Creating and editing workout templates.
+- Adding notes to sets.
+- Replacing an exercise with a different one in a workout or template.
+- Adding images and videos to workouts.
+
+## Activate Pro
+
+<Steps>
+
+1. Buy a Pro key from the [Ryot website](https://ryot.io).
+
+2. Add it to the `ryot` service as `SERVER_PRO_KEY`:
+
+   ```yaml title="docker-compose.yml" ins={6}
+   services:
+     ryot:
+       environment:
+         - FRONTEND_URL=https://ryot.example.com
+         # ...your other settings
+         - SERVER_PRO_KEY=<your-pro-key>
+   ```
+
+   On Kubernetes, set `secret.proKey.value` or `secret.proKey.existingSecret` in the
+   [Helm chart](/self-hosting/deployment#kubernetes-helm).
+
+3. Restart Ryot.
+
+4. Check that Pro is active. A small crown appears on your avatar at the bottom of the sidebar
+   (in the menu on phones). You can also open `<FRONTEND_URL>/api/system/config`: it lists
+   `"pro"` under `entitlements` when your key is accepted.
+
+</Steps>
+
+## How verification works
+
+The first time Ryot needs to know whether Pro is active, it checks your key with the Ryot verification service at
+`https://ryot.io/api/pro-key/verify`. The result is remembered for one hour, then checked again.
+Restarting Ryot clears the remembered result.
+
+If the key cannot be confirmed, your server falls back to the Community edition. Nothing is
+deleted, and Pro features come back as soon as a check succeeds.
+
+| Situation                                      | What happens                                   |
+| ---------------------------------------------- | ---------------------------------------------- |
+| No `SERVER_PRO_KEY` set                        | Community edition.                             |
+| Key is not valid                               | Community edition.                             |
+| Subscription has expired                       | Community edition, with a warning in the logs. |
+| Verification service unreachable or slow       | Community edition, with a warning in the logs. |
+| Verification service sends an unreadable reply | Community edition, with a warning in the logs. |
+
+Because results are remembered for an hour, Pro features can keep working for up to an hour after
+a subscription ends. In the same way, after a failed check, Pro can stay off for up to an hour
+unless you restart Ryot.
+
+### What happens to your data without Pro
+
+Data you created with Pro features stays in your account. You can still see it, but changes that
+need Pro are refused until Pro is active again. For example, Pro integrations stop syncing, and
+editing a workout template tells you the change requires Ryot Pro.
+
+## Troubleshooting
+
+<Steps>
+
+1. Check `SERVER_PRO_KEY` for extra spaces or quotation marks.
+2. Check that your subscription is active on the [Ryot website](https://ryot.io).
+3. Check that your server can reach `https://ryot.io` over HTTPS.
+4. Restart Ryot to check the key again right away, for example after renewing.
+5. For more detail, set `SERVER_LOG_LEVEL=debug`, restart, and look at the log file. You can
+   download it from **Instance Admin → Server logs**. Debug logs say whether the key verified or
+   is no longer valid.
+
+</Steps>
+
+## Privacy
+
+To check your key, Ryot sends only the key itself to Ryot's verification service, which checks it
+with the licensing provider Unkey. No account data or usage information is sent.

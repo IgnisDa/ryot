@@ -1,0 +1,80 @@
+---
+title: Movies and shows
+description: Set up TMDB and TVDB so Ryot can search for movies, shows and their cast.
+sidebar:
+  order: 1
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Ryot can find movies and shows on [TMDB](https://www.themoviedb.org) and
+[TVDB](https://www.thetvdb.com). Both need a free key. Set up TMDB at least: most people use it, and
+much of Ryot relies on it.
+
+## TMDB
+
+<Steps>
+
+1. Create a [TMDB](https://www.themoviedb.org) account and sign in.
+2. Open [API settings](https://www.themoviedb.org/settings/api) and request API access. For personal
+   use, the application URL can be any valid URL.
+3. Copy the **API Read Access Token**. This is the long token, not the shorter **API Key**.
+4. Add it to your server and restart Ryot:
+
+   ```yaml title="docker-compose.yml"
+   environment:
+     - RYOT_PLUGIN__RYOT__MEDIA__TMDB_ACCESS_TOKEN=your-read-access-token
+   ```
+
+</Steps>
+
+### Without TMDB
+
+- Movies, shows, movie collections, people and companies cannot be searched on TMDB.
+- The **Trending in films & shows** section on the Media home page stays empty.
+- Movies and shows do not show **Where to watch**.
+- Imports and integrations that identify what you watched through TMDB cannot match it. This
+  includes Plex, Jellyfin, Emby, Kodi, the browser extension, and imports from Trakt, IMDb, Netflix,
+  Watcharr, Movary and MediaTracker.
+- Titles already added from TMDB stay, but cannot be refreshed.
+
+## TVDB
+
+<Steps>
+
+1. Create a [TVDB](https://www.thetvdb.com) account and sign in.
+2. Open [API information](https://www.thetvdb.com/api-information) and select **Get Started**.
+3. Follow the prompts and copy your **API Key**.
+4. Add it to your server and restart Ryot:
+
+   ```yaml title="docker-compose.yml"
+   environment:
+     - RYOT_PLUGIN__RYOT__MEDIA__TVDB_API_KEY=your-api-key
+   ```
+
+</Steps>
+
+### Without TVDB
+
+Movies, shows, movie collections, people and companies cannot be searched on TVDB. Everything else
+keeps working with TMDB.
+
+<Aside type="note" title="Episode air times">
+  For shows from either provider, Ryot also fetches episode air times from
+  [TVmaze](https://www.tvmaze.com/api). This needs no key and happens automatically.
+</Aside>
+
+## Check it works
+
+Open the Media home page, select **Add a title**, choose **Movie** and pick **TMDB** or **TVDB**.
+Search for any film.
+
+## Troubleshooting
+
+**"TMDB isn't configured on this server"**
+Ryot cannot see the variable. Check its spelling, make sure it is on the `ryot` service, and restart
+Ryot.
+
+**"TMDB couldn't complete the search"**
+The variable is set but TMDB rejected it. Make sure you used the **API Read Access Token**, not the
+**API Key**. The token is much longer.

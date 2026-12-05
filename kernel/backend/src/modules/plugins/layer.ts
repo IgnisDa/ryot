@@ -1,0 +1,150 @@
+import { DbError } from "@ryot-app/contract/errors";
+import { PluginId } from "@ryot-app/contract/schema/brands";
+import { Effect, Layer } from "effect";
+
+import { ObjectStorageServiceLive, UploadServicesLive } from "#modules/assets/layer";
+import { DefinitionRepository } from "#modules/definitions/repository";
+import { FoldMarks } from "#modules/derived-values/marks";
+import { ScriptGarbageCollectorLive } from "#modules/garbage-collection/layer";
+import { IngestionRetirementLive } from "#modules/imports/layer";
+import { IngestionRetirement } from "#modules/imports/retirement-service";
+import { IntegrationsRepository } from "#modules/integrations/repository";
+import { SavedViewPluginReferencesProvidedLive } from "#modules/saved-views/layer";
+import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
+
+import {
+	PluginCatalogHub,
+	PluginCatalogInvalidator,
+	PluginCatalogInvalidatorLive,
+	PluginInvalidationSubscriber,
+} from "./catalog/events";
+import { PluginCatalogVersions } from "./catalog/version";
+import {
+	PluginInstallationLifecycleDispatcher,
+	PluginInstallationLifecycleDispatcherLive,
+} from "./installations/job";
+import { PluginInstallationRepository } from "./installations/repository";
+import { PluginInstallationService } from "./installations/service";
+import { PluginBackupRestore } from "./packages/backup-restore";
+import { PluginIngestionLock } from "./packages/ingestion-lock";
+import { PluginIngestionRetirement } from "./packages/ingestion-retirement";
+import { PluginIngestionService } from "./packages/ingestion-service";
+import { PluginRepository } from "./packages/repository";
+import { PluginRevisionActivation } from "./packages/revision-activation";
+import { SystemPlugins } from "./packages/system";
+import { SystemPluginBootstrap } from "./packages/system-bootstrap";
+import { PluginValidationWorker } from "./packages/validation-worker";
+
+export const PluginRevisionActivationLive = Layer.effect(
+	PluginRevisionActivation,
+	Effect.gen(function* () {
+		const integrations = yield* IntegrationsRepository;
+		const folds = yield* FoldMarks;
+		return {
+			activated: (pluginId: string) =>
+				integrations
+					.refreshClientProviderSpecificsForPlugin(pluginId)
+					.pipe(Effect.andThen(folds.queueRevisionReplays(PluginId.make(pluginId)))),
+		};
+	}),
+).pipe(Layer.provide(Layer.merge(IntegrationsRepository.layer, FoldMarks.layer)));
+
+export const PluginIngestionLockLive = PluginIngestionLock.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			PluginRepository.layer,
+			PluginInstallationRepository.layer,
+			PluginRevisionActivationLive,
+			SystemPlugins.layer,
+		),
+	),
+);
+
+export const PluginCatalogHubLive = PluginCatalogHub.layer.pipe(
+	Layer.provide(PluginCatalogVersions.layer),
+);
+
+export const PluginInvalidationSubscriberLive = PluginInvalidationSubscriber.layer.pipe(
+	Layer.provide(PluginCatalogHubLive),
+);
+
+const pluginIngestionRetirement = Layer.effect(
+	PluginIngestionRetirement,
+	Effect.map(IngestionRetirement, (retirement) => ({
+		retire: (input: Parameters<PluginIngestionRetirement["Service"]["retire"]>[0]) =>
+			retirement
+				.retire(input)
+				.pipe(Effect.mapError((error) => new DbError({ message: String(error) }))),
+	})),
+).pipe(Layer.provide(IngestionRetirementLive));
+
+export const PluginIngestionServiceLive = PluginIngestionService.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			PluginRevisionActivationLive,
+			PluginRepository.layer,
+			PluginInstallationRepository.layer,
+			DefinitionRepository.layer,
+			SystemPlugins.layer,
+			PluginCatalogInvalidatorLive,
+			pluginIngestionRetirement,
+			PluginValidationWorker.layer,
+		),
+	),
+);
+
+const installationRepositories = Layer.mergeAll(
+	DefinitionRepository.layer,
+	PluginIngestionLockLive,
+	PluginRepository.layer,
+	PluginInstallationRepository.layer,
+	SandboxWorkflowReferenceRepository.layer,
+	SystemPlugins.layer,
+);
+
+export const PluginInstallationMigrationLive = PluginInstallationService.layerMigration.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			installationRepositories,
+			pluginIngestionRetirement,
+			PluginCatalogInvalidator.layer,
+			PluginInstallationLifecycleDispatcher.layer,
+			UploadServicesLive,
+			ObjectStorageServiceLive,
+			SavedViewPluginReferencesProvidedLive,
+		),
+	),
+);
+
+export const PluginInstallationRuntimeLive = PluginInstallationService.layerRuntime.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			installationRepositories,
+			pluginIngestionRetirement,
+			PluginInstallationLifecycleDispatcherLive,
+			UploadServicesLive,
+			ObjectStorageServiceLive,
+			SavedViewPluginReferencesProvidedLive,
+			PluginCatalogInvalidatorLive,
+		),
+	),
+);
+
+export const PluginBackupRestoreLive = PluginBackupRestore.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(PluginRepository.layer, DefinitionRepository.layer, PluginIngestionLockLive),
+	),
+);
+
+export const SystemPluginIngestionLive = SystemPluginBootstrap.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			PluginIngestionServiceLive,
+			PluginRepository.layer,
+			DefinitionRepository.layer,
+			ScriptGarbageCollectorLive,
+			PluginInstallationMigrationLive,
+			SystemPlugins.layer,
+		),
+	),
+);

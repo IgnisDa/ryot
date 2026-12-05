@@ -1,0 +1,1421 @@
+{
+	"type": "diff",
+	"version": "9",
+	"dialect": "postgres",
+	"id": "af5a5b2e-ce66-42ae-9269-01eee0bcdd05",
+	"prevIds": ["c6d2f43a-adbe-486d-b5b4-7ca29b7844e0"],
+	"footprints": [
+		{
+			"statementType": "drop_fk",
+			"statementTarget": ["table", "public", "automation_run_attempt"],
+			"writes": [
+				"s|fk|public.automation_run_attempt.automation_run_attempt_run_id_automation_run_id_fkey",
+				"n|fk|public.automation_run_attempt.automation_run_attempt_run_id_automation_run_id_fkey",
+				"e|fk|public.automation_run_attempt.automation_run_attempt_run_id_automation_run_id_fkey",
+				"n|con|public.automation_run_attempt.automation_run_attempt_run_id_automation_run_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.automation_run_attempt",
+				"n|sch|public",
+				"e|col|public.automation_run_attempt.run_id"
+			]
+		},
+		{
+			"statementType": "drop_table",
+			"statementTarget": ["table", "public", "automation_run"],
+			"writes": [
+				"s|tbl|public.automation_run",
+				"n|tbl|public.automation_run",
+				"e|tbl|public.automation_run",
+				"n|rel|public.automation_run",
+				"n|type|public.automation_run"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "drop_table",
+			"statementTarget": ["table", "public", "automation_run_attempt"],
+			"writes": [
+				"s|tbl|public.automation_run_attempt",
+				"n|tbl|public.automation_run_attempt",
+				"e|tbl|public.automation_run_attempt",
+				"n|rel|public.automation_run_attempt",
+				"n|type|public.automation_run_attempt"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "drop_table",
+			"statementTarget": ["table", "public", "sandbox_journal_entry"],
+			"writes": [
+				"s|tbl|public.sandbox_journal_entry",
+				"n|tbl|public.sandbox_journal_entry",
+				"e|tbl|public.sandbox_journal_entry",
+				"n|rel|public.sandbox_journal_entry",
+				"n|type|public.sandbox_journal_entry"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "job", "max_backoff_ms"],
+			"writes": [
+				"s|col|public.job.max_backoff_ms",
+				"n|col|public.job.max_backoff_ms",
+				"e|col|public.job.max_backoff_ms"
+			],
+			"reads": ["n|tbl|public.job", "n|sch|public"]
+		},
+		{
+			"statementType": "drop_column",
+			"statementTarget": ["column", "public", "reminder", "dispatch"],
+			"writes": [
+				"s|col|public.reminder.dispatch",
+				"n|col|public.reminder.dispatch",
+				"e|col|public.reminder.dispatch"
+			],
+			"reads": ["n|tbl|public.reminder", "n|sch|public"]
+		},
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "reminder"],
+			"writes": ["s|ck|public.reminder.reminder_processing_check"],
+			"reads": [
+				"n|tbl|public.reminder",
+				"n|sch|public",
+				"n|col|public.reminder.state",
+				"n|col|public.reminder.processing_at",
+				"n|col|public.reminder.formatter_run_id",
+				"n|col|public.reminder.trigger_id",
+				"n|col|public.reminder.reconcile_at",
+				"e|col|public.reminder.state",
+				"e|col|public.reminder.processing_at",
+				"e|col|public.reminder.formatter_run_id",
+				"e|col|public.reminder.trigger_id",
+				"e|col|public.reminder.reconcile_at"
+			],
+			"sqlHash": "3f79e950d1f688f6"
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "script_run"],
+			"writes": [
+				"s|tbl|public.script_run",
+				"n|tbl|public.script_run",
+				"e|tbl|public.script_run",
+				"n|rel|public.script_run",
+				"n|type|public.script_run",
+				"n|rel|public.script_run_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "script_run", "script_run_history_idx"],
+			"writes": [
+				"s|idx|public.script_run_history_idx",
+				"n|idx|public.script_run_history_idx",
+				"e|idx|public.script_run_history_idx",
+				"n|rel|public.script_run_history_idx"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|col|public.script_run.execution_user_id",
+				"n|col|public.script_run.queued_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "script_run", "script_run_trigger_idx"],
+			"writes": [
+				"s|idx|public.script_run_trigger_idx",
+				"n|idx|public.script_run_trigger_idx",
+				"e|idx|public.script_run_trigger_idx",
+				"n|rel|public.script_run_trigger_idx"
+			],
+			"reads": ["n|tbl|public.script_run", "n|sch|public", "n|col|public.script_run.trigger_id"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "script_run", "script_run_plugin_idx"],
+			"writes": [
+				"s|idx|public.script_run_plugin_idx",
+				"n|idx|public.script_run_plugin_idx",
+				"e|idx|public.script_run_plugin_idx",
+				"n|rel|public.script_run_plugin_idx"
+			],
+			"reads": ["n|tbl|public.script_run", "n|sch|public", "n|col|public.script_run.plugin_id"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "script_run", "script_run_revision_idx"],
+			"writes": [
+				"s|idx|public.script_run_revision_idx",
+				"n|idx|public.script_run_revision_idx",
+				"e|idx|public.script_run_revision_idx",
+				"n|rel|public.script_run_revision_idx"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|col|public.script_run.plugin_revision_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "script_run", "script_run_config_idx"],
+			"writes": [
+				"s|idx|public.script_run_config_idx",
+				"n|idx|public.script_run_config_idx",
+				"e|idx|public.script_run_config_idx",
+				"n|rel|public.script_run_config_idx"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|col|public.script_run.plugin_config_revision_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "script_run", "script_run_script_idx"],
+			"writes": [
+				"s|idx|public.script_run_script_idx",
+				"n|idx|public.script_run_script_idx",
+				"e|idx|public.script_run_script_idx",
+				"n|rel|public.script_run_script_idx"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|col|public.script_run.sandbox_script_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "script_run", "script_run_artifact_retention_idx"],
+			"writes": [
+				"s|idx|public.script_run_artifact_retention_idx",
+				"n|idx|public.script_run_artifact_retention_idx",
+				"e|idx|public.script_run_artifact_retention_idx",
+				"n|rel|public.script_run_artifact_retention_idx"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|col|public.script_run.artifacts_expire_at",
+				"n|col|public.script_run.id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "script_run", "script_run_history_retention_idx"],
+			"writes": [
+				"s|idx|public.script_run_history_retention_idx",
+				"n|idx|public.script_run_history_retention_idx",
+				"e|idx|public.script_run_history_retention_idx",
+				"n|rel|public.script_run_history_retention_idx"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|col|public.script_run.queued_at",
+				"n|col|public.script_run.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "script_run"],
+			"writes": [
+				"s|fk|public.script_run.script_run_sandbox_script_id_sandbox_script_id_fkey",
+				"n|fk|public.script_run.script_run_sandbox_script_id_sandbox_script_id_fkey",
+				"e|fk|public.script_run.script_run_sandbox_script_id_sandbox_script_id_fkey",
+				"n|con|public.script_run.script_run_sandbox_script_id_sandbox_script_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|tbl|public.sandbox_script",
+				"n|sch|public",
+				"n|col|public.script_run.sandbox_script_id",
+				"n|col|public.sandbox_script.id",
+				"e|uniqueness|public.sandbox_script.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "script_run"],
+			"writes": [
+				"s|fk|public.script_run.script_run_plugin_id_plugin_id_fkey",
+				"n|fk|public.script_run.script_run_plugin_id_plugin_id_fkey",
+				"e|fk|public.script_run.script_run_plugin_id_plugin_id_fkey",
+				"n|con|public.script_run.script_run_plugin_id_plugin_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|tbl|public.plugin",
+				"n|sch|public",
+				"n|col|public.script_run.plugin_id",
+				"n|col|public.plugin.id",
+				"e|uniqueness|public.plugin.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "script_run"],
+			"writes": [
+				"s|fk|public.script_run.script_run_execution_user_id_user_id_fkey",
+				"n|fk|public.script_run.script_run_execution_user_id_user_id_fkey",
+				"e|fk|public.script_run.script_run_execution_user_id_user_id_fkey",
+				"n|con|public.script_run.script_run_execution_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.script_run.execution_user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "script_run"],
+			"writes": [
+				"s|fk|public.script_run.script_run_trigger_id_automation_trigger_id_fkey",
+				"n|fk|public.script_run.script_run_trigger_id_automation_trigger_id_fkey",
+				"e|fk|public.script_run.script_run_trigger_id_automation_trigger_id_fkey",
+				"n|con|public.script_run.script_run_trigger_id_automation_trigger_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|tbl|public.automation_trigger",
+				"n|sch|public",
+				"n|col|public.script_run.trigger_id",
+				"n|col|public.automation_trigger.id",
+				"e|uniqueness|public.automation_trigger.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "script_run"],
+			"writes": [
+				"s|fk|public.script_run.script_run_plugin_revision_id_plugin_revision_id_fkey",
+				"n|fk|public.script_run.script_run_plugin_revision_id_plugin_revision_id_fkey",
+				"e|fk|public.script_run.script_run_plugin_revision_id_plugin_revision_id_fkey",
+				"n|con|public.script_run.script_run_plugin_revision_id_plugin_revision_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|tbl|public.plugin_revision",
+				"n|sch|public",
+				"n|col|public.script_run.plugin_revision_id",
+				"n|col|public.plugin_revision.id",
+				"e|uniqueness|public.plugin_revision.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "script_run"],
+			"writes": [
+				"s|fk|public.script_run.script_run_P22mpJAonMkl_fkey",
+				"n|fk|public.script_run.script_run_P22mpJAonMkl_fkey",
+				"e|fk|public.script_run.script_run_P22mpJAonMkl_fkey",
+				"n|con|public.script_run.script_run_P22mpJAonMkl_fkey"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|tbl|public.plugin_config_revision",
+				"n|sch|public",
+				"n|col|public.script_run.plugin_config_revision_id",
+				"n|col|public.plugin_config_revision.id",
+				"e|uniqueness|public.plugin_config_revision.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "script_run"],
+			"writes": [
+				"s|fk|public.script_run.script_run_revision_owner_fk",
+				"n|fk|public.script_run.script_run_revision_owner_fk",
+				"e|fk|public.script_run.script_run_revision_owner_fk",
+				"n|con|public.script_run.script_run_revision_owner_fk"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|tbl|public.plugin_revision",
+				"n|sch|public",
+				"n|col|public.script_run.plugin_revision_id",
+				"n|col|public.script_run.plugin_id",
+				"n|col|public.plugin_revision.id",
+				"n|col|public.plugin_revision.plugin_id",
+				"e|uniqueness|public.plugin_revision.id.plugin_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "script_run"],
+			"writes": [
+				"s|fk|public.script_run.script_run_config_revision_fk",
+				"n|fk|public.script_run.script_run_config_revision_fk",
+				"e|fk|public.script_run.script_run_config_revision_fk",
+				"n|con|public.script_run.script_run_config_revision_fk"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|tbl|public.plugin_config_revision",
+				"n|sch|public",
+				"n|col|public.script_run.plugin_config_revision_id",
+				"n|col|public.script_run.plugin_revision_id",
+				"n|col|public.plugin_config_revision.id",
+				"n|col|public.plugin_config_revision.plugin_revision_id",
+				"e|uniqueness|public.plugin_config_revision.id.plugin_revision_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "script_run"],
+			"writes": [
+				"s|fk|public.script_run.script_run_script_revision_fk",
+				"n|fk|public.script_run.script_run_script_revision_fk",
+				"e|fk|public.script_run.script_run_script_revision_fk",
+				"n|con|public.script_run.script_run_script_revision_fk"
+			],
+			"reads": [
+				"n|tbl|public.script_run",
+				"n|sch|public",
+				"n|tbl|public.sandbox_script",
+				"n|sch|public",
+				"n|col|public.script_run.sandbox_script_id",
+				"n|col|public.script_run.plugin_revision_id",
+				"n|col|public.sandbox_script.id",
+				"n|col|public.sandbox_script.plugin_revision_id",
+				"e|uniqueness|public.sandbox_script.id.plugin_revision_id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "job",
+				"name": "max_backoff_ms",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{ "op": "drop", "key": "tables\u0000[\"public\",\"automation_run\"]" },
+		{ "op": "drop", "key": "tables\u0000[\"public\",\"automation_run_attempt\"]" },
+		{ "op": "drop", "key": "tables\u0000[\"public\",\"sandbox_journal_entry\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"started_at\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"finished_at\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"hook_slug\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"hook_name\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"script_slug\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"next_attempt_at\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"script_content_hash\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"history_payload\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"artifacts_expire_at\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"attempt_count\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"queued_at\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"skip_reason\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"sandbox_script_id\"]" },
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"automation_run\",\"history_payload_truncated\"]"
+		},
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"retry_policy\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"plugin_id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"execution_user_id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"status\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"plugin_revision_id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run\",\"trigger_id\"]" },
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"automation_run\",\"plugin_config_revision_id\"]"
+		},
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run_attempt\",\"id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run_attempt\",\"finished_at\"]" },
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"automation_run_attempt\",\"execution_id\"]"
+		},
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run_attempt\",\"retryable\"]" },
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"automation_run_attempt\",\"artifacts_pruned_at\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"automation_run_attempt\",\"attempt_number\"]"
+		},
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run_attempt\",\"started_at\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run_attempt\",\"logs\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run_attempt\",\"error\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run_attempt\",\"timing\"]" },
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"automation_run_attempt\",\"history_logs\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"automation_run_attempt\",\"history_error\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"automation_run_attempt\",\"history_artifacts_truncated\"]"
+		},
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run_attempt\",\"status\"]" },
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"automation_run_attempt\",\"failure_kind\"]"
+		},
+		{
+			"op": "drop",
+			"key": "columns\u0000[\"public\",\"automation_run_attempt\",\"returned_value\"]"
+		},
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"automation_run_attempt\",\"run_id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"reminder\",\"dispatch\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"sandbox_journal_entry\",\"pin\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"sandbox_journal_entry\",\"body\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"sandbox_journal_entry\",\"execution_id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"sandbox_journal_entry\",\"entry_index\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"sandbox_journal_entry\",\"created_at\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"automation_run_reconciliation_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"automation_run_history_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"automation_run_trigger_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"automation_run_plugin_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"automation_run_revision_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"automation_run_config_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"automation_run_script_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"automation_run_artifact_retention_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"automation_run_history_retention_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"automation_run_attempt_one_running\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"automation_run_attempt_retention_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"sandbox_journal_entry_created_at_idx\"]" },
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"automation_run\",\"automation_run_sandbox_script_id_sandbox_script_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"automation_run\",\"automation_run_plugin_id_plugin_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"automation_run\",\"automation_run_execution_user_id_user_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"automation_run\",\"automation_run_plugin_revision_id_plugin_revision_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"automation_run\",\"automation_run_trigger_id_automation_trigger_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"automation_run\",\"automation_run_u6uLQTBn0kdP_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"automation_run\",\"automation_run_revision_owner_fk\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"automation_run\",\"automation_run_config_revision_fk\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"automation_run\",\"automation_run_script_revision_fk\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"automation_run_attempt\",\"automation_run_attempt_run_id_automation_run_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "pks\u0000[\"public\",\"sandbox_journal_entry\",\"sandbox_journal_entry_pkey\"]"
+		},
+		{ "op": "drop", "key": "pks\u0000[\"public\",\"automation_run\",\"automation_run_pkey\"]" },
+		{
+			"op": "drop",
+			"key": "pks\u0000[\"public\",\"automation_run_attempt\",\"automation_run_attempt_pkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "uniques\u0000[\"public\",\"automation_run\",\"automation_run_hook_recipient_unique\"]"
+		},
+		{
+			"op": "drop",
+			"key": "uniques\u0000[\"public\",\"automation_run_attempt\",\"automation_run_attempt_number_unique\"]"
+		},
+		{
+			"op": "drop",
+			"key": "uniques\u0000[\"public\",\"automation_run_attempt\",\"automation_run_attempt_execution_unique\"]"
+		},
+		{
+			"op": "drop",
+			"key": "checks\u0000[\"public\",\"automation_run\",\"automation_run_owner_check\"]"
+		},
+		{
+			"op": "drop",
+			"key": "checks\u0000[\"public\",\"automation_run\",\"automation_run_status_check\"]"
+		},
+		{
+			"op": "drop",
+			"key": "checks\u0000[\"public\",\"automation_run\",\"automation_run_live_script_check\"]"
+		},
+		{
+			"op": "drop",
+			"key": "checks\u0000[\"public\",\"automation_run_attempt\",\"automation_run_attempt_state_check\"]"
+		},
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"reminder\",\"reminder_processing_check\"]",
+			"set": {
+				"value": "\"state\" <> 'processing' or (\"processing_at\" is not null and \"formatter_run_id\" is not null and \"trigger_id\" is not null and \"reconcile_at\" is not null)"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "script_run",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "hook_slug",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "hook_name",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "started_at",
+				"type": "timestamp(3) with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "finished_at",
+				"type": "timestamp(3) with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_slug",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "output",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_content_hash",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "logs",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "history_payload",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "artifacts_expire_at",
+				"type": "timestamp(3) with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "error",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "timing",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "queued_at",
+				"type": "timestamp(3) with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "kind",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "skip_reason",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "failure_kind",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "sandbox_script_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "history_payload_truncated",
+				"type": "boolean",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "false",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "plugin_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "status",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "'queued'",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "execution_user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "trigger_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "plugin_revision_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "plugin_config_revision_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_history_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "execution_user_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "queued_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"id\" collate \"C\"",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_trigger_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "trigger_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_plugin_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "plugin_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_revision_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "plugin_revision_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_config_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "plugin_config_revision_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_script_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "sandbox_script_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_artifact_retention_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "artifacts_expire_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_history_retention_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "queued_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"concurrently": false,
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_sandbox_script_id_sandbox_script_id_fkey",
+				"nameExplicit": false,
+				"columns": ["sandbox_script_id"],
+				"schemaTo": "public",
+				"tableTo": "sandbox_script",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "NO ACTION",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_plugin_id_plugin_id_fkey",
+				"nameExplicit": false,
+				"columns": ["plugin_id"],
+				"schemaTo": "public",
+				"tableTo": "plugin",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_execution_user_id_user_id_fkey",
+				"nameExplicit": false,
+				"columns": ["execution_user_id"],
+				"schemaTo": "public",
+				"tableTo": "user",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_trigger_id_automation_trigger_id_fkey",
+				"nameExplicit": false,
+				"columns": ["trigger_id"],
+				"schemaTo": "public",
+				"tableTo": "automation_trigger",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_plugin_revision_id_plugin_revision_id_fkey",
+				"nameExplicit": false,
+				"columns": ["plugin_revision_id"],
+				"schemaTo": "public",
+				"tableTo": "plugin_revision",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_P22mpJAonMkl_fkey",
+				"nameExplicit": false,
+				"columns": ["plugin_config_revision_id"],
+				"schemaTo": "public",
+				"tableTo": "plugin_config_revision",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_revision_owner_fk",
+				"nameExplicit": true,
+				"columns": ["plugin_revision_id", "plugin_id"],
+				"schemaTo": "public",
+				"tableTo": "plugin_revision",
+				"columnsTo": ["id", "plugin_id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "NO ACTION",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_config_revision_fk",
+				"nameExplicit": true,
+				"columns": ["plugin_config_revision_id", "plugin_revision_id"],
+				"schemaTo": "public",
+				"tableTo": "plugin_config_revision",
+				"columnsTo": ["id", "plugin_revision_id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "NO ACTION",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_script_revision_fk",
+				"nameExplicit": true,
+				"columns": ["sandbox_script_id", "plugin_revision_id"],
+				"schemaTo": "public",
+				"tableTo": "sandbox_script",
+				"columnsTo": ["id", "plugin_revision_id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "NO ACTION",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_pkey",
+				"columns": ["id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_owner_check",
+				"value": "(\"plugin_id\" is null and \"plugin_revision_id\" is null and \"plugin_config_revision_id\" is null) or (\"plugin_id\" is not null and \"plugin_revision_id\" is not null and \"plugin_config_revision_id\" is not null)",
+				"entityType": "checks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_kind_check",
+				"value": "(\"kind\" = 'after-hook' and \"trigger_id\" is not null and \"hook_slug\" is not null and \"hook_name\" is not null) or (\"kind\" = 'workflow' and \"trigger_id\" is null and \"hook_slug\" is null and \"hook_name\" is null)",
+				"entityType": "checks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_status_check",
+				"value": "\"status\" in ('queued', 'running', 'succeeded', 'failed', 'skipped')",
+				"entityType": "checks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "script_run",
+				"name": "script_run_live_script_check",
+				"value": "\"status\" not in ('queued', 'running') or \"sandbox_script_id\" is not null",
+				"entityType": "checks"
+			}
+		}
+	]
+}

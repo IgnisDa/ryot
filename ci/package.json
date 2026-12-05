@@ -1,0 +1,12 @@
+{
+	"name": "@ryot-app/ci",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"check": "bun --check && bun fmt . --write && oxlint . --ignore-pattern '**/*.mjs' --ignore-pattern '**/*.cjs' --fix"
+	},
+	"devDependencies": {
+		"bun-types": "1.4.4",
+		"oxc-parser": "0.120.0"
+	}
+}

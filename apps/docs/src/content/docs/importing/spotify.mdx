@@ -1,0 +1,53 @@
+---
+title: Spotify
+description: Import every song you finished on Spotify from your extended streaming history.
+sidebar:
+  order: 10
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Bring over your full Spotify listening history. Ryot records every song you played to the end as a
+completed listen, with the time it ended and how long you listened. Songs you skipped or stopped
+early are left out, and so are podcast episodes, audiobooks and videos. Plays from private sessions
+are included.
+
+## Before you start
+
+- You need Spotify's **Extended streaming history** download. The basic **Account data** download
+  does not contain every play, and Ryot does not accept it.
+- Your Ryot server needs a Spotify client ID and secret so it can look up each track. See
+  [Music](/self-hosting/providers/music).
+- Your Ryot server also needs a TMDB access token, like every media import. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your history
+
+<Steps>
+
+1. Open Spotify's [privacy settings](https://www.spotify.com/account/privacy/). Under
+   **Download your data**, select only **Extended streaming history** and request it.
+2. Confirm the request from the email Spotify sends you. Spotify can take up to 30 days to prepare
+   the download, and emails you a link when it is ready.
+3. Download the ZIP. Do not unzip, rename or change it.
+4. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Spotify**.
+5. Upload the ZIP under **Spotify export**, select **Continue**, then **Start import**.
+
+</Steps>
+
+Ryot reads every `Streaming_History_Audio_….json` and `Streaming_History_Video_….json` file in the
+ZIP.
+
+<Aside type="caution" title="Avoid double counting">
+  If you also use the [Spotify integration](/integrations/spotify), importing a period it has
+  already synced records those listens twice. Import first, then set up the integration, or remove
+  the overlap afterwards.
+</Aside>
+
+## Troubleshooting
+
+**"Import archive contains no recognized source files".** You uploaded the **Account data**
+download, or a ZIP that was unzipped and zipped again. Request **Extended streaming history**.
+
+**The import takes hours.** Ryot looks up every distinct track on Spotify, and Spotify limits how
+fast it can ask. A long history takes a while; you can close Ryot in the meantime.

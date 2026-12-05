@@ -1,0 +1,177 @@
+---
+title: Configuration
+description: Configure your Ryot server with environment variables, from the required basics to Ryo, notifications and health checks.
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+import ConfigReference from "../../../components/ConfigReference.astro";
+
+You configure a Ryot server with environment variables. Set them on the `ryot` service in your
+Docker Compose file (or your platform's equivalent), then restart Ryot so it picks them up. Every
+variable Ryot understands is listed under [All parameters](#all-parameters) at the bottom of this
+page.
+
+## How configuration works
+
+- Ryot reads its settings once, when it starts. After you change a variable, restart Ryot.
+- Ryot checks your settings at startup. If a value is invalid, or a group of settings is only
+  partly filled in, Ryot stops and its logs say which variable to fix.
+- Some groups must be set all together or not at all, for example the three OpenID Connect
+  variables or the three SMTP variables.
+- Variables marked **Secret** in the reference below hold passwords and keys. Keep them out of
+  screenshots and shared files.
+
+## The essentials
+
+You need three variables to start Ryot. The others are optional.
+
+| Variable                    | What it does                                                                                                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | **Required.** The PostgreSQL connection string, such as `postgres://postgres:postgres@ryot-db:5432/postgres`.                                                                   |
+| `FRONTEND_URL`              | **Required.** The exact address you open Ryot at, such as `https://ryot.example.com`. Nothing after the domain or port. Sign-in and trusted browser origins depend on it.       |
+| `SERVER_ADMIN_ACCESS_TOKEN` | **Required.** A long random secret that unlocks Instance Admin at `<FRONTEND_URL>/instance-admin`. Generate one with `openssl rand -hex 16`. Do not change it later; see below. |
+| `TZ`                        | The time zone used for scheduled plugin jobs, as an IANA name such as `Europe/Amsterdam`. Default: `Etc/GMT`.                                                                   |
+| `USERS_ALLOW_REGISTRATION`  | Set to `false` to stop new people from creating accounts. Default: `true`.                                                                                                      |
+| `DISABLE_TELEMETRY`         | Set to `true` to turn off anonymous usage analytics. See [Telemetry](/self-hosting/telemetry).                                                                                  |
+
+<Aside type="caution" title="Keep your admin access token">
+  Changing `SERVER_ADMIN_ACCESS_TOKEN` after setup signs everyone out, can lock out users with
+  two-factor authentication, stops the server from issuing new sign-in tokens, and breaks existing
+  file links and job status links. Stored files and plugin settings are not affected. Changing the
+  variable on its own is not a safe way to rotate the token.
+</Aside>
+
+Other topics have their own pages:
+
+- Where uploaded files are kept: [File storage](/self-hosting/file-storage).
+- Sign-in with an external provider: [Authentication](/self-hosting/authentication).
+- Running behind a reverse proxy, memory and logs: [Deployment](/self-hosting/deployment).
+- Unlocking Pro features: [Ryot Pro](/self-hosting/pro-key).
+
+## Metadata providers and plugin settings
+
+Some metadata providers, such as TMDB for movies and shows, need credentials before Ryot can search
+them. Each provider has a step-by-step guide under **Metadata providers**, starting with
+[Movies and shows](/self-hosting/providers/movies-and-shows).
+
+Settings for built-in plugins follow one naming pattern:
+
+```text
+RYOT_PLUGIN__<PUBLISHER>__<NAME>__<SETTING>
+```
+
+The publisher and name come from the plugin's package ID, uppercased, with `-` replaced by `_`. For
+the Media plugin (`ryot/media`), every variable starts with `RYOT_PLUGIN__RYOT__MEDIA__`, for
+example `RYOT_PLUGIN__RYOT__MEDIA__TMDB_ACCESS_TOKEN`. These names do not change if a plugin's
+display name changes.
+
+Plugins that you install yourself (private plugins) never read these environment variables. You
+configure them in their installation settings instead.
+
+## Ryo providers
+
+Ryo, Ryot's built-in assistant, needs an AI model provider. You can set a default
+provider for everyone on the server, and each person can choose their own. Chatting with Ryo
+requires [Ryot Pro](/self-hosting/pro-key).
+
+The provider must offer an OpenAI-compatible Chat Completions API with streaming and tool calling.
+
+### Set a server-wide default
+
+| Variable                             | What to set                                                                                                              |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `SERVER_ASSISTANT_BASE_URL`          | The API address including its prefix, such as `https://api.openai.com/v1`. No credentials, query or fragment.            |
+| `SERVER_ASSISTANT_MODEL`             | The model name your provider uses.                                                                                       |
+| `SERVER_ASSISTANT_API_KEY`           | Optional. The API key, if your provider needs one.                                                                       |
+| `SERVER_ASSISTANT_CONTEXT_WINDOW`    | Optional. The model's context window in tokens. Default: 496,000.                                                        |
+| `SERVER_ASSISTANT_MAX_OUTPUT_TOKENS` | Optional. The most tokens the model may write in one reply. Default: 32,000. It must be smaller than the context window. |
+
+Set the base URL and the model together, or neither. Before a conversation outgrows the context
+window, Ryo summarizes older messages. It also does this when the provider reports that a request
+is too long.
+
+### Let people use their own provider
+
+Each person can add a provider under **Settings → Ryo**. Their provider replaces the server default
+completely, including its context window and output limit, so a personal provider without a key
+never borrows the server's key.
+
+- Saving without entering a new API key keeps the key saved before.
+- **Remove my provider** deletes the personal provider and its key, and switches back to the
+  server default.
+- To switch to a personal provider without a key, remove the provider and add it again without a
+  key.
+- Demo sessions cannot change provider settings.
+
+### Use a model running on your own network
+
+Unauthenticated local model servers work. Ryot blocks requests to private and local addresses by
+default, so allow the model server's network with `SERVER_EGRESS_ALLOWED_NETWORKS` (see
+[below](#private-network-access)) and use its API address:
+
+```yaml title="docker-compose.yml"
+services:
+  ryot:
+    environment:
+      - SERVER_ASSISTANT_BASE_URL=http://127.0.0.1:11434/v1
+      - SERVER_ASSISTANT_MODEL=your-model
+      - SERVER_EGRESS_ALLOWED_NETWORKS=127.0.0.0/8
+```
+
+<Aside>
+  Personal provider keys are encrypted with a key stored in Ryot's database. Keep it by backing up
+  the whole database. If that key is lost, Ryot cannot decrypt saved provider keys, and it refuses
+  to quietly replace the key.
+</Aside>
+
+## Notification destinations
+
+By default, Ryot only sends web notifications to public HTTPS addresses. Enter the destination's
+final URL, because redirects are not followed. The same rules apply to test notifications,
+automatic notifications and channels you saved earlier.
+
+To send notifications to a Gotify, ntfy or Apprise server on your own network, allow its network
+as described next and restart Ryot. Destinations on an allowed private network can use HTTP or
+HTTPS.
+
+## Private network access
+
+`SERVER_EGRESS_ALLOWED_NETWORKS` lets Ryot reach addresses it normally refuses, such as your home
+network or `localhost`. It takes a comma-separated list of networks in CIDR notation:
+
+```yaml title="docker-compose.yml"
+services:
+  ryot:
+    environment:
+      - SERVER_EGRESS_ALLOWED_NETWORKS=192.168.1.20/32,127.0.0.0/8
+```
+
+- Use the smallest range that includes your destination.
+- This setting applies to everything that makes outgoing requests through Ryot: plugins,
+  notifications, OAuth connections and Ryo providers.
+- Link-local, cloud metadata, multicast and unspecified addresses are always blocked. Ryot refuses
+  to start if you try to allow them.
+
+## Health endpoint
+
+Point your uptime monitor or container health check at:
+
+```text
+<FRONTEND_URL>/api/system/health
+```
+
+It answers successfully when Ryot is running and can reach its database. It does not answer while
+Ryot is still starting up or applying an upgrade.
+
+## Run one server per database
+
+Run exactly one Ryot server process against a database. A second process fails to start while the
+first one is running. When you replace or upgrade Ryot, stop the old process before starting the
+new one.
+
+## All parameters
+
+This list is generated from the Ryot source code. Use the filter to find a variable.
+
+<ConfigReference />

@@ -1,0 +1,62 @@
+---
+title: Calendar
+description: See upcoming episodes, releases and your past workouts on one calendar.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+The **Calendar** brings dates from all your apps together: new episodes of shows you follow,
+releases of titles in your library and the workouts you finished. Open it from **Saved Views** in
+the sidebar.
+
+## What appears on the calendar
+
+Each app adds one or more **sources**. The apps that ship with Ryot add these:
+
+| Source               | App     | Shows                                                                   |
+| -------------------- | ------- | ----------------------------------------------------------------------- |
+| **Show episodes**    | Media   | Episodes of shows in your library, by air date.                         |
+| **Anime airings**    | Media   | Episodes of anime in your library.                                      |
+| **Podcast episodes** | Media   | Episodes of podcasts in your library.                                   |
+| **Releases**         | Media   | Release dates of movies, books, games and other titles in your library. |
+| **Workouts**         | Fitness | Workouts you logged, with the number of exercises.                      |
+
+Only items in your library appear. To see a show's episodes, add the show to your library first.
+
+## Month and agenda
+
+Use the switch at the top to choose a layout:
+
+- **Agenda** lists every day that has something on it, in order. This is the default.
+- **Month** shows a classic month grid. When a day has too many entries, select **+N more** to
+  see them all.
+
+Use the arrows to move to the previous or next month, and **Today** to jump back.
+
+Dates follow the **Reporting time zone** and **First day of the week** in
+[Preferences](/concepts/preferences).
+
+## Show or hide sources
+
+<Steps>
+
+1. Open **Sources** at the top of the calendar.
+2. Turn a source on or off.
+
+</Steps>
+
+Hidden sources are saved to your account, so they stay hidden on every device.
+
+## Troubleshooting
+
+**"No installed plugin adds calendar sources yet."**
+None of the apps on your account add dates to the calendar. Check that Media or Fitness is shown in
+**Settings → Plugins**.
+
+**A show's new episodes are missing.**
+Check that the show is in your library and that its details are current. Media can keep a title's
+details up to date for you when you turn on monitoring for it; see [Media](/apps/media).
+
+**"Showing the first … items from …"**
+That source has more entries in this month than the calendar can load, so only the first ones
+are shown.

@@ -1,10 +1,18 @@
 {
-	"include": ["**/*"],
+	"include": [".astro/types.d.ts", "**/*"],
+	"exclude": ["dist"],
 	"extends": "../../tsconfig.options.json",
 	"compilerOptions": {
 		"noEmit": true,
+		"composite": false,
+		"declaration": false,
+		"declarationMap": false,
+		"emitDeclarationOnly": false,
 		"outDir": "dist",
-		"module": "NodeNext",
-		"moduleResolution": "nodenext"
+		"module": "ESNext",
+		"types": ["bun-types"],
+		"lib": ["ESNext", "DOM"],
+		"resolveJsonModule": true,
+		"moduleResolution": "bundler"
 	}
 }

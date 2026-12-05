@@ -1,0 +1,49 @@
+---
+title: Jellyfin
+description: Import the movies and episodes you have watched on Jellyfin, plus your favorites, into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over what one Jellyfin user has already watched: every played movie and episode, dated to the
+last time it was played, and that user's favorites. Unplayed items are not imported.
+
+To record what you watch from now on, set up [Jellyfin Sink](/integrations/jellyfin-sink).
+
+## Before you start
+
+- You need your Jellyfin server's address, reachable from your Ryot server.
+- You need the username and password of the Jellyfin user whose history you want.
+- Your Ryot server needs a TMDB access token. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your watch history
+
+<Steps>
+
+1. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Jellyfin**.
+2. Enter your Jellyfin address under **Server URL**, then the **Username** and **Password**. Leave
+   **Password** empty if that user has none.
+3. If your server uses a self-signed certificate, turn on **Allow insecure connections**.
+4. Select **Continue**, then **Start import**.
+
+</Steps>
+
+## What gets imported
+
+| In Jellyfin              | In Ryot                                 |
+| ------------------------ | --------------------------------------- |
+| Played movie             | Watched, on the date it was last played |
+| Played episode           | That episode marked watched             |
+| Played item with no date | Watched, with an unknown date           |
+| Favorite                 | A **Favorites** collection              |
+
+## Troubleshooting
+
+**"Jellyfin item has no TMDB, TVDB, or IMDb identifier".** Jellyfin has no metadata match for that
+item. Use **Identify** on it in Jellyfin, then add it in Ryot by hand.
+
+**"Source unavailable".** Ryot could not sign in or reach the server. Check the address, username and
+password.

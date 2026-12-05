@@ -1,0 +1,72 @@
+---
+title: Ryot Browser Extension
+description: Record movies and shows you watch on streaming websites in Ryot, using the Ryot browser extension.
+sidebar:
+  badge:
+    text: Pro
+    variant: caution
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+The Ryot browser extension notices when you watch a movie or episode on a streaming website, works
+out which title it is, and sends your progress to Ryot as you watch. This integration needs
+[Ryot Pro](/self-hosting/pro-key).
+
+<Aside type="caution" title="Beta">
+  The extension reads titles from web pages, and every site is different, so it does not work
+  everywhere. Report sites where it fails on [GitHub](https://github.com/ignisda/ryot/issues).
+</Aside>
+
+## Before you start
+
+- Your Ryot server needs Ryot Pro and a TMDB access token. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+- You need Chrome, Edge, Brave or another Chromium browser, or Firefox.
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose
+   **Ryot browser extension**.
+2. Select **Continue**, then **Connect**.
+3. Open the new integration from the list and copy its **Webhook URL**.
+4. From the latest [Ryot release on GitHub](https://github.com/ignisda/ryot/releases), download the
+   browser extension ZIP whose name ends in `-chrome.zip` or `-firefox.zip`.
+5. Install it:
+   - **Chrome, Edge or Brave:** unzip the file. Open `chrome://extensions`, turn on
+     **Developer mode**, select **Load unpacked** and choose the unzipped folder.
+   - **Firefox:** open `about:debugging`, select **This Firefox**, then **Load Temporary Add-on**,
+     and choose the ZIP file. Firefox removes temporary add-ons when it restarts, so repeat this
+     after each restart.
+6. Open the extension from your browser's toolbar, paste the webhook URL and select **Submit**.
+
+</Steps>
+
+Start a video. The extension's popup shows its status, from "Idle, please watch a video to start"
+to "Tracking active".
+
+## What gets synced
+
+- Your progress through movies and episodes that the extension can match to TMDB, sent every few
+  seconds while the video plays and whenever you pause or resume.
+- Videos shorter than 10 minutes are ignored, so trailers and clips are not recorded.
+- The website's name is recorded as where you watched, such as `netflix` or `youtube`.
+
+To stop tracking on certain websites, open the integration in Ryot and add them under
+**Disabled sites**, such as `youtube.com`. Subdomains of a site are skipped too.
+
+## Troubleshooting
+
+**The popup says "Metadata lookup failed - extension inactive".** The extension could not match the
+page's title to a movie or show on TMDB. This page will not be tracked.
+
+**The popup stays on "Idle, please watch a video to start".** The extension has not found a video
+player on the page, or the video is shorter than 10 minutes.
+
+**"URL must start with http:// or https://".** Paste the full webhook URL, exactly as Ryot shows
+it.
+
+For more detail, open the extension's **Settings** and turn on **Debug Mode**, then check the
+browser's developer console.

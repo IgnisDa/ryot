@@ -1,0 +1,52 @@
+---
+title: Goodreads
+description: Import your Goodreads books, read dates, ratings, reviews and shelves into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over every book on your Goodreads shelves, with how many times you read it, the date you last
+finished it, your star rating, your review and your custom shelves. Books without an ISBN-13 in the
+export cannot be matched and are skipped.
+
+## Before you start
+
+- You need the library export file from Goodreads (a `.csv` file).
+- Your Ryot server needs a TMDB access token, like every media import. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+- Ryot finds each book by its ISBN using your server's book providers. See
+  [Books](/self-hosting/providers/books).
+
+## Import your library
+
+<Steps>
+
+1. Sign in to [Goodreads](https://www.goodreads.com) and open **My Books**.
+2. Select **Import and export**, then **Export Library**. Download the `.csv` file when it is ready.
+3. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Goodreads**.
+4. Upload the file under **Goodreads export**, select **Continue**, then **Start import**.
+
+</Steps>
+
+## What gets imported
+
+| In Goodreads                                          | In Ryot                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------ |
+| Read count and **Date Read**                          | One completed read per read count; the last one gets the date read |
+| **read** shelf with no read count                     | Completed, with an unknown date                                    |
+| **currently-reading** shelf                           | In progress                                                        |
+| **to-read** shelf                                     | Backlog                                                            |
+| **dnf**, **dropped**, **paused** or **on-hold** shelf | Dropped or On hold                                                 |
+| Other shelves                                         | Collections with the same name, created if needed                  |
+| Star rating and review                                | A review; 5 stars become 100                                       |
+
+## Troubleshooting
+
+**"ISBN13 is empty" or "ISBN13 is invalid".** Goodreads left the ISBN-13 column empty for that book,
+often for ebooks or older editions. Add the book in Ryot by hand, or fill in the ISBN in the CSV
+before importing.
+
+**A book matched the wrong edition.** Ryot uses whatever edition your book providers return for that
+ISBN. Fix it in Ryot after the import.

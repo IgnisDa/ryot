@@ -1,0 +1,43 @@
+---
+title: Anime and manga
+description: Set up MyAnimeList for anime and manga searches and MyAnimeList imports.
+sidebar:
+  order: 4
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+[AniList](https://anilist.co) and [MangaUpdates](https://www.mangaupdates.com) work without any
+setup. Add MyAnimeList if you prefer its catalogue, or to import your MyAnimeList lists.
+
+## MyAnimeList
+
+<Steps>
+
+1. Create a [MyAnimeList](https://myanimelist.net) account and sign in.
+2. Open the [API page](https://myanimelist.net/apiconfig) in your account settings and select
+   **Create ID**.
+3. Choose the **web** app type. The redirect and homepage URLs can be any valid URLs; Ryot does not
+   use them.
+4. Submit the form and copy the **Client ID**.
+5. Add it to your server and restart Ryot:
+
+   ```yaml title="docker-compose.yml"
+   environment:
+     - RYOT_PLUGIN__RYOT__MEDIA__MAL_CLIENT_ID=your-client-id
+   ```
+
+</Steps>
+
+Ryot only needs the client ID, not the client secret.
+
+### Without MyAnimeList
+
+- Anime and manga cannot be searched on MyAnimeList.
+- [MyAnimeList imports](/importing/myanimelist) cannot match your titles.
+
+## AniList account sync
+
+Searching AniList needs no setup. Syncing a person's AniList lists into Ryot is a separate,
+Pro-only [AniList integration](/integrations/anilist) that needs its own AniList app. Follow that
+page to set it up.

@@ -1,193 +1,82 @@
-import ContactSubmissionEmail from "@ryot/transactional/emails/contact-submission";
-import LoginCodeEmail from "@ryot/transactional/emails/login-code";
-import { getActionIntent, processSubmission } from "@ryot/ts-utils";
-import { sql } from "drizzle-orm";
-import * as openidClient from "openid-client";
-import { useState } from "react";
-import { data, redirect, useSearchParams } from "react-router";
-import { $path } from "safe-routes";
+import { Effect } from "effect";
+import { useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "react-router";
 import { match } from "ts-pattern";
-import { withFragment, withQuery } from "ufo";
-import { z } from "zod";
-import { contactSubmissions, customers } from "~/drizzle/schema.server";
-import { getOtpCode, revokeOtpCode, setOtpCode } from "~/lib/caches.server";
-import { CommunitySection } from "~/lib/components/CommunitySection";
-import { ContactSection } from "~/lib/components/ContactSection";
-import { FeaturesSection } from "~/lib/components/FeaturesSection";
-import { HeroSection } from "~/lib/components/HeroSection";
-import Pricing from "~/lib/components/Pricing";
-import { RegistrationSection } from "~/lib/components/RegistrationSection";
-import { TestimonialsSection } from "~/lib/components/TestimonialsSection";
-import { LoadingSpinner } from "~/lib/components/ui/loading-spinner";
-import {
-	assignPaymentProvider,
-	getDb,
-	getOauthCallbackUrl,
-	websiteAuthCookie,
-} from "~/lib/config.server";
-import { contactEmail, startUrl } from "~/lib/general";
-import { usePaddleInitialization } from "~/lib/hooks/usePaddleInitialization";
-import {
-	oauthConfig,
-	sendEmail,
-	validateTurnstile,
-} from "~/lib/utilities.server";
+
+import { RegistrationSection } from "~/features/account/RegistrationSection";
+import { beginOidcSignIn, sendLoginCode, verifyLoginCode } from "~/features/account/sign-in.server";
+import { PricingSection } from "~/features/billing/Pricing";
+import { ContactSection } from "~/features/contact/ContactSection";
+import { submitContact } from "~/features/contact/submission.server";
+import { HeroSection } from "~/features/marketing/HeroSection";
+import { HistorySection, HostingSection } from "~/features/marketing/HostingSections";
+import { FitnessSection, MediaSection, PluginsSection } from "~/features/marketing/ProductSections";
+import { QuestionsSection } from "~/features/marketing/QuestionsSection";
+import { RyoSection } from "~/features/marketing/RyoSection";
+import { useConfigData } from "~/lib/general";
+import { fromPromise } from "~/server/effect.server";
+import { getActionIntent } from "~/server/forms.server";
+import { runPromise } from "~/server/runtime.server";
+
 import type { Route } from "./+types/_index";
 
-export const action = async ({ request }: Route.ActionArgs) => {
-	const formData = await request.clone().formData();
-	const intent = getActionIntent(request);
-	return await match(intent)
-		.with("sendLoginCode", async () => {
-			const submission = processSubmission(formData, sendLoginCodeSchema);
-			await validateTurnstile(request, submission.turnstileToken);
+export const action = ({ request }: Route.ActionArgs) =>
+	runPromise(
+		Effect.gen(function* () {
+			const form = yield* fromPromise(() => request.formData());
+			return yield* match(getActionIntent(request))
+				.with("sendLoginCode", () => sendLoginCode(request, form))
+				.with("registerWithEmail", () => verifyLoginCode(form))
+				.with("registerWithOidc", beginOidcSignIn)
+				.with("contactSubmission", () => submitContact(request, form))
+				.otherwise(() => Effect.succeed(new Response(null, { status: 400 })));
+		}).pipe(
+			Effect.catchIf((error): error is Response => error instanceof Response, Effect.succeed),
+		),
+	);
 
-			const otpCode = setOtpCode(submission.email);
-			await sendEmail({
-				recipient: submission.email,
-				subject: LoginCodeEmail.subject,
-				element: LoginCodeEmail({ code: otpCode }),
-			});
-			return redirect(withQuery(startUrl, { email: submission.email }));
-		})
-		.with("registerWithEmail", async () => {
-			const submission = processSubmission(formData, registerSchema);
-			const otpCode = getOtpCode(submission.email);
-			if (otpCode !== submission.otpCode)
-				throw data({ message: "Invalid OTP code." }, { status: 400 });
-
-			revokeOtpCode(submission.email);
-			const paymentProvider = assignPaymentProvider(submission.email);
-			const dbCustomer = await getDb()
-				.insert(customers)
-				.values({ paymentProvider, email: submission.email })
-				.returning({ id: customers.id })
-				.onConflictDoUpdate({
-					target: customers.email,
-					set: { email: submission.email },
-				});
-			const customerId = dbCustomer.at(0)?.id;
-			if (!customerId)
-				throw new Error("There was an error registering the user.");
-			console.log("Customer login successful:", { customerId });
-			return redirect($path("/me"), {
-				headers: {
-					"set-cookie": await websiteAuthCookie.serialize(customerId),
-				},
-			});
-		})
-		.with("registerWithOidc", async () => {
-			const config = await oauthConfig();
-			const redirectUrl = openidClient.buildAuthorizationUrl(config, {
-				scope: "openid email",
-				redirect_uri: getOauthCallbackUrl(),
-			});
-			return redirect(redirectUrl.href);
-		})
-		.with("contactSubmission", async () => {
-			// DEV: https://github.com/edmundhung/conform/issues/854
-			const submission = contactSubmissionSchema.parse(
-				Object.fromEntries(formData.entries()),
-			);
-
-			await validateTurnstile(request, submission.turnstileToken);
-
-			const result = await getDb()
-				.insert(contactSubmissions)
-				.values({
-					isSpam: false,
-					email: submission.email,
-					message: submission.message,
-					ticketNumber: sql`nextval('ticket_number_seq')`,
-				})
-				.returning({
-					email: contactSubmissions.email,
-					message: contactSubmissions.message,
-					ticketNumber: contactSubmissions.ticketNumber,
-				});
-
-			if (result[0]?.ticketNumber) {
-				const insertedSubmission = result[0];
-				await sendEmail({
-					cc: contactEmail,
-					recipient: insertedSubmission.email,
-					subject: ContactSubmissionEmail.subject,
-					element: ContactSubmissionEmail({
-						message: insertedSubmission.message,
-						ticketNumber: Number(insertedSubmission.ticketNumber),
-					}),
-				});
-			}
-			return redirect(
-				withQuery(withFragment(".", "contact"), { contactSubmission: true }),
-			);
-		})
-		.run();
-};
-
-const turnstileTokenSchema = z.object({
-	turnstileToken: z.string(),
-});
-
-const emailSchema = z.object({ email: z.email() });
-
-const sendLoginCodeSchema = emailSchema.extend(turnstileTokenSchema.shape);
-
-const registerSchema = z
-	.object({ otpCode: z.string().length(6) })
-	.extend(emailSchema.shape);
-
-const contactSubmissionSchema = z
-	.object({ message: z.string() })
-	.extend(emailSchema.shape)
-	.extend(turnstileTokenSchema.shape);
+const subscribeToNothing = () => () => {};
 
 export default function Page() {
 	const [searchParams] = useSearchParams();
-	const { configData, isLoading } = usePaddleInitialization();
+	// "/" is prerendered without a query string, so query-driven states must wait for hydration.
+	const isHydrated = useSyncExternalStore(
+		subscribeToNothing,
+		() => true,
+		() => false,
+	);
+	const { data: configData } = useConfigData();
+	const [loginOtpTurnstileToken, setLoginOtpTurnstileToken] = useState("");
+	const [contactTurnstileToken, setContactTurnstileToken] = useState("");
 
-	const query = {
-		email: searchParams.get("email") ?? undefined,
-		contactSubmission: searchParams.get("contactSubmission") === "true",
-	};
-
-	const [loginOtpTurnstileToken, setLoginOtpTurnstileToken] =
-		useState<string>("");
-	const [contactSubmissionTurnstileToken, setContactSubmissionTurnstileToken] =
-		useState<string>("");
+	const query = { email: isHydrated ? (searchParams.get("email") ?? undefined) : undefined };
 
 	return (
 		<>
 			<HeroSection />
-			<FeaturesSection />
-			<TestimonialsSection />
+			<MediaSection />
+			<FitnessSection />
+			<PluginsSection />
+			<RyoSection />
+			<HistorySection />
+			<HostingSection />
+			<PricingSection configData={configData} />
+			<QuestionsSection
+				contact={
+					<ContactSection
+						turnstileToken={contactTurnstileToken}
+						setTurnstileToken={setContactTurnstileToken}
+						turnstileSiteKey={configData?.turnstileSiteKey}
+						submitted={isHydrated && searchParams.get("contactSubmission") === "true"}
+					/>
+				}
+			/>
 			<RegistrationSection
 				query={query}
-				isLoading={isLoading}
 				configData={configData}
 				loginOtpTurnstileToken={loginOtpTurnstileToken}
 				setLoginOtpTurnstileToken={setLoginOtpTurnstileToken}
 			/>
-			{isLoading || !configData ? (
-				<section className="py-20">
-					<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-						<LoadingSpinner size="lg" message="Loading pricing..." />
-					</div>
-				</section>
-			) : (
-				<Pricing
-					prices={configData.prices}
-					isLoggedIn={configData.isLoggedIn}
-				/>
-			)}
-			<ContactSection
-				query={query}
-				isLoading={isLoading}
-				configData={configData}
-				contactSubmissionTurnstileToken={contactSubmissionTurnstileToken}
-				setContactSubmissionTurnstileToken={setContactSubmissionTurnstileToken}
-			/>
-			<CommunitySection />
 		</>
 	);
 }

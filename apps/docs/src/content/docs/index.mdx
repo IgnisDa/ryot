@@ -1,0 +1,94 @@
+---
+title: Track everything you watch, read, play and lift.
+description: Learn how to use, self-host and extend Ryot.
+template: splash
+hero:
+  tagline: Guides for using Ryot every day, running it on your own server and building plugins that make it yours.
+  actions:
+    - text: Get started
+      link: /getting-started/introduction
+      icon: right-arrow
+      variant: primary
+    - text: Install Ryot
+      link: /getting-started/installation
+      variant: secondary
+---
+
+import { Aside, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+import PathGrid from "../../components/PathGrid.astro";
+
+<PathGrid
+  paths={[
+    {
+      call: "Use",
+      title: "Track your life",
+      description: "Learn how Ryot is organized, then log what you watch, read, play and lift.",
+      links: [
+        { text: "How Ryot works", href: "/concepts/how-ryot-works" },
+        { text: "Track media progress", href: "/apps/media/tracking" },
+        { text: "Log a workout", href: "/apps/fitness/workouts" },
+        { text: "Ask Ryo", href: "/concepts/ryo" },
+      ],
+    },
+    {
+      call: "Run",
+      title: "Self-host Ryot",
+      description: "Install it with Docker, configure providers and keep your data safe.",
+      links: [
+        { text: "Install Ryot", href: "/getting-started/installation" },
+        { text: "Set up metadata providers", href: "/self-hosting/providers" },
+        { text: "Configuration reference", href: "/self-hosting/configuration" },
+        { text: "Back up your server", href: "/self-hosting/backups" },
+      ],
+    },
+    {
+      call: "Extend",
+      title: "Make it yours",
+      description: "Add custom pages, install plugins or build your own app on top of Ryot.",
+      links: [
+        { text: "What are plugins?", href: "/plugins/overview" },
+        { text: "Build custom pages", href: "/concepts/pages" },
+        { text: "Build your first plugin", href: "/plugins/authoring/quick-start" },
+        { text: "Plugin reference", href: "/plugins/reference" },
+      ],
+    },
+  ]}
+/>
+
+<Aside type="caution" title="Coming from Ryot v10?">
+  Version 11 is a rewrite. Your data is converted automatically, but the upgrade needs a few extra
+  steps. Read the [upgrade guide](/self-hosting/upgrading) before you change your image tag.
+</Aside>
+
+## Bring your data with you
+
+Move your history over from other apps, or let your media server report what you watch as it happens.
+
+<CardGrid>
+  <LinkCard
+    title="Import from another app"
+    description="Trakt, Goodreads, IMDb, Strong, Hevy and many more."
+    href="/importing/overview"
+  />
+  <LinkCard
+    title="Connect your services"
+    description="Plex, Jellyfin, Emby, Kodi, Audiobookshelf, Spotify and others."
+    href="/integrations/overview"
+  />
+</CardGrid>
+
+## Need a hand?
+
+<CardGrid>
+  <LinkCard
+    title="Get help"
+    description="Ask questions on Discord or report a bug on GitHub."
+    href="/community"
+  />
+  <LinkCard
+    title="Contribute"
+    description="Set up the project locally and send your first change."
+    href="/community/contributing"
+  />
+</CardGrid>

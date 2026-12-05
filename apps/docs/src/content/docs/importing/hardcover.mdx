@@ -1,0 +1,51 @@
+---
+title: Hardcover
+description: Import your Hardcover books, reading dates, ratings, reviews, lists and owned books into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over your Hardcover library: reading status, start and finish dates, ratings, reviews, your
+lists and which books you own. Reading progress within a book (pages or percent) is not part of the
+export, so it does not come across.
+
+## Before you start
+
+- You need the CSV export from Hardcover.
+- Your Ryot server needs a Hardcover API key, because Ryot looks each book up on Hardcover. See
+  [Books](/self-hosting/providers/books).
+- Your Ryot server also needs a TMDB access token, like every media import. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your library
+
+<Steps>
+
+1. In Hardcover, open your settings and go to **Export Your Data**.
+2. Select **CSV Export**, then **Generate Export**, and wait for it to finish.
+3. Download the `.csv` file.
+4. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Hardcover**.
+5. Upload the file under **Hardcover export**, select **Continue**, then **Start import**.
+
+</Steps>
+
+## What gets imported
+
+| In Hardcover                       | In Ryot                                           |
+| ---------------------------------- | ------------------------------------------------- |
+| **Read** or a finish date          | Completed, with the start and finish dates        |
+| **Currently Reading**              | In progress                                       |
+| **Want to Read**                   | Backlog                                           |
+| **Did Not Finish** or paused books | Dropped or On hold                                |
+| Rating, review and spoiler flag    | A review on its review date; 5 stars become 100   |
+| Lists                              | Collections with the same name, created if needed |
+| **Owned**                          | An owned copy                                     |
+
+## Troubleshooting
+
+**"Hardcover Book ID must be numeric" or "Empty Hardcover Book ID".** The row is damaged or was
+edited by hand. Download a fresh export from Hardcover.
+
+**Many books fail to load details.** Check that the Hardcover API key on your server is valid.

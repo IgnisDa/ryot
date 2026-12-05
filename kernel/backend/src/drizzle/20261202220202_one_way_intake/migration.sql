@@ -1,0 +1,2 @@
+ALTER TABLE "import_item" DROP CONSTRAINT "import_item_kind_check", ADD CONSTRAINT "import_item_kind_check" CHECK ("kind" in ('payload', 'batch', 'outcome', 'result', 'key'));--> statement-breakpoint
+UPDATE "idempotency_key" SET "key" = 'import-submission:' || substr("key", 13) WHERE "key" LIKE 'data-import:%';

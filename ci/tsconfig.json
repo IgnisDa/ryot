@@ -1,0 +1,14 @@
+{
+	"extends": "../tsconfig.options.json",
+	"compilerOptions": {
+		"strict": true,
+		"noEmit": true,
+		"module": "nodenext",
+		"types": ["bun-types"],
+		"lib": ["ESNext"],
+		"resolveJsonModule": true,
+		"moduleResolution": "nodenext",
+		"noUncheckedIndexedAccess": true
+	},
+	"include": ["*.ts"]
+}

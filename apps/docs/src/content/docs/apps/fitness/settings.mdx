@@ -1,0 +1,41 @@
+---
+title: Fitness settings
+description: Choose your units, rest timer defaults, sounds and weekly workout goal.
+sidebar:
+  label: Settings
+  order: 7
+---
+
+Fitness settings decide how numbers are shown and how the workout logger behaves. Open
+**Settings → Plugin preferences** and choose **Fitness**.
+
+## Settings
+
+| Setting                     | What it does                                                              | Default |
+| --------------------------- | ------------------------------------------------------------------------- | ------- |
+| **Display units**           | Show weights and distances in metric (kg, km) or imperial (lb, mi) units. | Metric  |
+| **Energy unit**             | Show energy in kcal or kJ.                                                | kcal    |
+| **Weekly workout goal**     | How many workouts you aim for each week. The Fitness home page tracks it. | Not set |
+| **Normal set rest**         | Rest after a working set, in seconds. 0 turns rest off.                   | 60      |
+| **Warm-up set rest**        | Rest after a warm-up set, in seconds.                                     | 0 (off) |
+| **Drop set rest**           | Rest after a drop set, in seconds.                                        | 0 (off) |
+| **Failure set rest**        | Rest after a set to failure, in seconds.                                  | 0 (off) |
+| **Prompt for rest timer**   | Ask before starting a rest timer when you complete a set.                 | Off     |
+| **Use duration countdowns** | Offer a countdown for duration sets that have a planned time.             | On      |
+| **Mute sounds**             | Turn off workout and timer sounds.                                        | Off     |
+
+Units only change how values are shown. Ryot always stores weights in kilograms, distances in
+kilometres and energy in kcal, so switching back and forth never changes your data.
+
+You can also set your weekly goal from the Fitness home page with **Choose goal** or **Edit goal**.
+
+## Override settings for one exercise or one workout
+
+- **One exercise:** open the exercise and choose **Preferences** from **More exercise actions**, or
+  **Units and rest defaults** from the exercise's menu in a workout. Set its units and rest times;
+  leave a field blank to use the settings above. See
+  [Exercises](/apps/fitness/exercises#set-per-exercise-defaults).
+- **One workout:** choose **Workout preferences** from the workout's menu while logging. Changes
+  there apply to that workout only.
+
+A rest time you set on an individual set always wins over all of these.

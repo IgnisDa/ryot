@@ -2,7 +2,11 @@ app = "ryot"
 primary_region = "ord"
 
 [build]
-image = "ignisda/ryot:latest"
+image = "ignisda/ryot:v11"
+
+[mounts]
+source = "ryot_storage"
+destination = "/home/ryot/storage"
 
 [http_service]
 internal_port = 8000
@@ -14,4 +18,4 @@ grace_period = "5s"
 interval = "5s"
 method = "GET"
 timeout = "5s"
-path = "/health"
+path = "/api/system/health"

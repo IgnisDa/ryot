@@ -1,0 +1,112 @@
+---
+title: Media
+description: Track movies, shows, books, comics, anime, manga, audiobooks, podcasts, video games, music and visual novels in one place.
+sidebar:
+  label: Overview
+  order: 1
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+The Media app keeps a record of everything you watch, read, play and listen to. Add a title once,
+log each time you finish it or make progress, rate it, and Ryot builds your history, stats and a
+list of what is coming up next.
+
+Media ships with Ryot. Open it from the workspace switcher at the top of the sidebar.
+
+## What you can track
+
+Each kind of title has its own view in the sidebar, such as **All Movies** or **All Podcasts**, and
+its own way of logging progress.
+
+| Type         | Search providers                     | Log progress as           | Grouped into           |
+| ------------ | ------------------------------------ | ------------------------- | ---------------------- |
+| Movie        | TMDB, TVDB                           | Minutes or percent        | Movie collections      |
+| Show         | TMDB, TVDB                           | Episodes                  | –                      |
+| Book         | OpenLibrary, Google Books, Hardcover | Pages or percent          | Book series            |
+| Comic Book   | Metron                               | Percent                   | Comic book series      |
+| Anime        | AniList, MyAnimeList                 | Episodes                  | –                      |
+| Manga        | AniList, MyAnimeList, MangaUpdates   | Chapters or volumes       | –                      |
+| Audiobook    | Audible                              | Minutes or percent        | Audiobook series       |
+| Podcast      | iTunes, Listen Notes                 | Episodes                  | –                      |
+| Video Game   | IGDB, GiantBomb                      | Percent, plus time played | Video game collections |
+| Music        | MusicBrainz, Spotify, YouTube Music  | Percent                   | Music albums           |
+| Visual Novel | VNDB                                 | Percent                   | –                      |
+
+Media also keeps pages for the **people** and **companies** credited on your titles, such as
+actors, authors, studios and publishers. See [People, companies and groups](/apps/media/people-and-groups).
+
+## Where the details come from
+
+Titles come from online databases called **providers**. When you add a title, Ryot copies its
+description, artwork, cast, genres, episodes and recommendations so you do not have to type them.
+Shows also get episode air times from [TVmaze](https://www.tvmaze.com), and movies and shows list
+where you can stream or buy them, using data from JustWatch.
+
+Some providers work out of the box. Others, such as TMDB, need a free API key that the person
+running your server adds once. If a provider says it "isn't configured on this server", see
+[Metadata providers](/self-hosting/providers).
+
+If no provider has what you want, you can [create a custom title](/apps/media/custom-media).
+
+## The Media home page
+
+The Media home page collects what matters right now:
+
+- **Continue**: titles you are part-way through, with the next episode or your current progress.
+- **Upcoming**: new episodes and releases for titles you are watching or following.
+- **From your backlog**: titles you saved for later.
+- **Because you finished**: suggestions based on the last title you completed. This needs
+  [Pro](/self-hosting/pro-key).
+- **Trending in films & shows**: movies and shows trending on TMDB, refreshed once a day.
+- **Your activity**: your streak, hours and a year-long activity chart, with a link to
+  [Analytics](/concepts/analytics).
+
+Use **Add a title** at the top to search for something new.
+
+## Learn more
+
+<CardGrid>
+  <LinkCard
+    title="Track what you watch, read and play"
+    description="Add titles, mark them finished, log progress and episodes."
+    href="/apps/media/tracking"
+  />
+  <LinkCard
+    title="Fix your history"
+    description="Edit or delete activity records when something was logged wrong."
+    href="/apps/media/history-correction"
+  />
+  <LinkCard
+    title="Rate and review"
+    description="Give titles, seasons and episodes a rating or a written review."
+    href="/apps/media/reviews"
+  />
+  <LinkCard
+    title="Your media library"
+    description="Statuses, owned copies, removing titles and Media settings."
+    href="/apps/media/library"
+  />
+  <LinkCard
+    title="People, companies and groups"
+    description="Cast and crew pages, studios, series and collections."
+    href="/apps/media/people-and-groups"
+  />
+  <LinkCard
+    title="Follow releases and changes"
+    description="Monitor titles and people to hear about new episodes and releases."
+    href="/apps/media/monitoring"
+  />
+  <LinkCard
+    title="Custom media"
+    description="Create and edit titles that no provider has."
+    href="/apps/media/custom-media"
+  />
+</CardGrid>
+
+## Bring your history
+
+You do not have to start from scratch. Ryot can [import](/importing/overview) your history from
+services such as Trakt, IMDb, Goodreads, MyAnimeList and Netflix, and
+[integrations](/integrations/overview) such as Plex, Jellyfin and Audiobookshelf keep logging for
+you as you watch and listen.

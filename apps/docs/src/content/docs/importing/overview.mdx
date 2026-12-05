@@ -1,0 +1,260 @@
+---
+title: Importing
+description: Bring your history over from another app or service, check what came across, and fix what did not.
+sidebar:
+  order: 1
+  label: Overview
+---
+
+import { Aside, CardGrid, LinkCard, Steps } from "@astrojs/starlight/components";
+
+An import copies your history from another app into Ryot in one go: what you watched, read,
+played or lifted, plus ratings, reviews and lists where the other app exports them. Use it once,
+when you move to Ryot. To keep Ryot up to date from now on, set up an
+[integration](/integrations/overview) instead.
+
+## What an import does
+
+- **It only adds.** An import never edits or deletes anything already in your library. It adds
+  history, reviews, collections and statuses next to what is there.
+- **It runs on your server.** Files you upload go to your own Ryot server, are read once and are
+  deleted when the import finishes. You can close Ryot while it runs; it also carries on after a
+  server restart.
+- **It matches items for you.** Ryot looks up each movie, book or game with a metadata provider,
+  such as TMDB for movies and shows. Items it cannot match are listed in the import report so you
+  can add them by hand.
+- **It uses the setup it started with.** An import keeps the plugin version and server settings
+  that were active when it started. If your administrator changes a setting, start a new import to
+  use it.
+
+## Is it safe to run again?
+
+Usually not. Ryot does not check whether you imported the same history before.
+
+| You do this                                                              | What happens                                                          |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Import the same file twice                                               | Plays, reads and reviews are added a second time.                     |
+| Import a period an integration already synced                            | That period is recorded twice.                                        |
+| Re-run an import that failed or was cancelled                            | Whatever the first run already added is added again.                  |
+| Cancel an import                                                         | Safe. Work stops; what was already added stays.                       |
+| Delete an import report                                                  | Safe. Only the report goes; your library is untouched.                |
+| Retry a [Data import](/importing/data-json) with the same submission key | Safe. Ryot returns the original import instead of starting a new one. |
+
+<Aside type="caution" title="Back up first">
+  An import cannot be undone in one click. Before a large import, make a
+  [backup](/self-hosting/backups) so you can roll back if the result is not what you expected.
+</Aside>
+
+## Start an import
+
+<Steps>
+
+1. Open **Settings → Import data** and select **Start an import**.
+2. Under **Choose a service**, pick the app you are coming from. Type in **Search services** to
+   filter the list.
+3. Under **Provide the details**, upload your export file or enter your server details. Open
+   **Where do I find this file?** and then **Open the export guide** to jump to that service's
+   page in these docs.
+4. Select **Continue**, check the summary under **Review and start**, then select **Start import**.
+
+</Steps>
+
+The import appears at the top of **Import data** while it runs. Select it to follow its progress.
+
+### "Setup required"
+
+Some services need something set up on your server first. Ryot then shows the service with a
+message such as "Set tmdbAccessToken on your server.", and **Start import** stays disabled until it
+is fixed. Every media import needs a TMDB access token; a few need more. The page for each service
+lists what it needs, and [Configuration](/self-hosting/configuration) explains how to set it. After
+the administrator has set it and restarted Ryot, select **Check setup again**.
+
+## Read the import report
+
+Open an import from **Settings → Import data** to see its report.
+
+- **While it runs**, the report shows the current step (**Reading input**, **Finding matches**,
+  **Adding records** and so on) and how many records it has handled. A progress bar appears only
+  when Ryot knows the total.
+- **When it finishes**, the status reads **Completed**, **Completed with issues**, **Failed** or
+  **Cancelled**. Below it, each kind of record (for example workouts or media) has a count of what
+  was **added**, **updated**, **unchanged**, **skipped** or **failed**. "Nothing was added or
+  updated" means the import ran but saved nothing.
+- **Record issues** lists each record that failed or produced a warning, with the item's name and
+  the reason, such as "Could not find a match for this record."
+- **Download issues** saves the full list of issues, including why the import stopped. The file
+  does not contain your uploaded data or any credentials.
+- **Technical details** shows each step and its last activity. It helps when you ask for support.
+
+Finding a match or loading details from a provider does not mean an item was saved. Only the
+**added** and **updated** counts are in your library.
+
+### Cancel or delete an import
+
+Open the import and select **Import actions**:
+
+- **Cancel import** stops a queued or running import. Type the phrase Ryot shows to confirm. The
+  status shows **Cancelling** for a moment while Ryot tidies up. Items already added stay in your
+  library, and the report keeps its counts so far.
+- **Delete record** removes a finished report. Everything the import added stays in your library.
+
+## Choose your source
+
+### Movies and shows
+
+<CardGrid>
+  <LinkCard
+    title="Trakt"
+    description="History, ratings, watchlist, lists and your Trakt collection."
+    href="/importing/trakt"
+  />
+  <LinkCard title="IMDb" description="Your watchlist or ratings list." href="/importing/imdb" />
+  <LinkCard
+    title="Netflix"
+    description="Viewing activity, ratings and My List."
+    href="/importing/netflix"
+  />
+  <LinkCard
+    title="Plex"
+    description="Movies and episodes you have watched on your Plex server."
+    href="/importing/plex"
+  />
+  <LinkCard
+    title="Jellyfin"
+    description="Watched movies and episodes, and favorites."
+    href="/importing/jellyfin"
+  />
+  <LinkCard
+    title="Movary"
+    description="Movie history, ratings and watchlist."
+    href="/importing/movary"
+  />
+  <LinkCard
+    title="Watcharr"
+    description="Movies, shows, episode history and reviews."
+    href="/importing/watcharr"
+  />
+  <LinkCard
+    title="MediaTracker"
+    description="Movies, shows, books, audiobooks and games, with history and lists."
+    href="/importing/mediatracker"
+  />
+</CardGrid>
+
+### Books and audiobooks
+
+<CardGrid>
+  <LinkCard
+    title="Goodreads"
+    description="Books, read dates, ratings, reviews and shelves."
+    href="/importing/goodreads"
+  />
+  <LinkCard
+    title="StoryGraph"
+    description="Books, read dates, ratings, reviews and tags."
+    href="/importing/storygraph"
+  />
+  <LinkCard
+    title="Hardcover"
+    description="Books, reading dates, reviews, lists and owned books."
+    href="/importing/hardcover"
+  />
+  <LinkCard
+    title="Audiobookshelf"
+    description="Finished audiobooks, ebooks and podcast episodes."
+    href="/importing/audiobookshelf"
+  />
+</CardGrid>
+
+### Anime and manga
+
+<CardGrid>
+  <LinkCard
+    title="AniList"
+    description="Anime and manga progress, scores, reviews, favorites and custom lists."
+    href="/importing/anilist"
+  />
+  <LinkCard
+    title="MyAnimeList"
+    description="Anime and manga progress, scores and status."
+    href="/importing/myanimelist"
+  />
+</CardGrid>
+
+### Music
+
+<CardGrid>
+  <LinkCard
+    title="Spotify"
+    description="Every song you finished, from your extended streaming history."
+    href="/importing/spotify"
+  />
+</CardGrid>
+
+### Video games
+
+<CardGrid>
+  <LinkCard
+    title="Grouvee"
+    description="Games, play dates, reviews, ratings and shelves."
+    href="/importing/grouvee"
+  />
+  <LinkCard
+    title="IGDB"
+    description="One IGDB list at a time, into a collection."
+    href="/importing/igdb"
+  />
+</CardGrid>
+
+### Fitness
+
+<CardGrid>
+  <LinkCard
+    title="Strong"
+    description="Completed workouts and their sets."
+    href="/importing/strong-app"
+  />
+  <LinkCard title="Hevy" description="Completed workouts and their sets." href="/importing/hevy" />
+  <LinkCard
+    title="OpenScale"
+    description="Body measurements such as weight."
+    href="/importing/open-scale"
+  />
+</CardGrid>
+
+### Ryot's own formats
+
+<CardGrid>
+  <LinkCard
+    title="Media history (JSON)"
+    description="Write watch history and reviews yourself, or from a script."
+    href="/importing/media-history"
+  />
+  <LinkCard
+    title="Data import (JSON)"
+    description="Ryot's general format for any app's records."
+    href="/importing/data-json"
+  />
+  <LinkCard
+    title="Community importers"
+    description="Tools other Ryot users built for more services."
+    href="/importing/community"
+  />
+</CardGrid>
+
+## Troubleshooting
+
+**Many items failed with "Could not find a match for this record."** Ryot could not find the item
+with the metadata provider. Check that your server has that provider set up (see
+[Metadata providers](/self-hosting/providers/movies-and-shows)), then add the missing items by hand.
+Re-running the whole import would duplicate everything that did succeed.
+
+**The import is slow.** Ryot fetches details for every new title from its provider, and providers
+limit how fast Ryot may ask. Large libraries can take a long time. You can close Ryot; the import
+keeps going.
+
+**"That file is not a format this service can read."** You picked a file of the wrong type. Each
+upload field lists what it accepts, such as "Accepts .csv".
+
+**The service I use is not listed.** Check [community importers](/importing/community), or convert
+your data into the [Media history](/importing/media-history) format.

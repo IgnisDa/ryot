@@ -1,0 +1,490 @@
+import { DbError } from "@ryot-app/contract/errors";
+import type { ApiKeyId, ConnectedAppId, UserId } from "@ryot-app/contract/schema/brands";
+import {
+	UserPreferences,
+	type UserPreferencesPatch,
+} from "@ryot-app/contract/schema/user-preferences";
+import { and, asc, eq, inArray, isNotNull, isNull, like, type SQL, sql } from "drizzle-orm";
+import { Context, DateTime, Effect, Layer, Schema } from "effect";
+
+import { DatabaseSession } from "#platform/db/session";
+import * as schema from "#schema/tables/combined";
+
+export type PortableUserProfile = Pick<
+	typeof schema.user.$inferSelect,
+	"name" | "image" | "preferences"
+>;
+
+export type InternalOAuthClientResource = Pick<
+	typeof schema.oauthClientResource.$inferInsert,
+	"id" | "clientId" | "createdAt" | "resourceId"
+>;
+
+export type InternalOAuthResource = Pick<
+	typeof schema.oauthResource.$inferInsert,
+	| "id"
+	| "name"
+	| "disabled"
+	| "createdAt"
+	| "updatedAt"
+	| "identifier"
+	| "allowedScopes"
+	| "accessTokenTtl"
+	| "refreshTokenTtl"
+>;
+
+export type InternalOAuthClient = Pick<
+	typeof schema.oauthClient.$inferInsert,
+	| "id"
+	| "scopes"
+	| "clientId"
+	| "disabled"
+	| "createdAt"
+	| "updatedAt"
+	| "grantTypes"
+	| "requirePKCE"
+	| "skipConsent"
+	| "redirectUris"
+	| "clientSecret"
+	| "responseTypes"
+	| "applicationType"
+	| "enableEndSession"
+	| "postLogoutRedirectUris"
+	| "tokenEndpointAuthMethod"
+	| "clientCredentialsScopes"
+>;
+
+type OAuthTokenTable = typeof schema.oauthAccessToken | typeof schema.oauthRefreshToken;
+
+export const PASSWORD_RESET_IDENTIFIER_PREFIX = "reset-password:";
+
+export class AuthRepository extends Context.Service<AuthRepository>()(
+	"@ryot-app/kernel-backend/modules/accounts/auth/repository/AuthRepository",
+	{
+		make: Effect.gen(function* () {
+			const database = yield* DatabaseSession;
+			const getUserPreferences = Effect.fn("AuthRepository.getUserPreferences")(function* (
+				userId: UserId,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ preferences: schema.user.preferences })
+						.from(schema.user)
+						.where(eq(schema.user.id, userId))
+						.limit(1),
+				);
+				return row
+					? yield* Schema.decodeEffect(UserPreferences)(row.preferences).pipe(
+							Effect.mapError(
+								(error) =>
+									new DbError({ message: `Invalid stored user preferences: ${error.message}` }),
+							),
+						)
+					: null;
+			});
+			const upsertInternalOAuthClient = Effect.fn("AuthRepository.upsertInternalOAuthClient")(
+				function* (client: InternalOAuthClient) {
+					yield* database.run((db) =>
+						db
+							.insert(schema.oauthClient)
+							.values(client)
+							.onConflictDoUpdate({
+								target: schema.oauthClient.clientId,
+								set: {
+									scopes: client.scopes,
+									disabled: client.disabled,
+									updatedAt: client.updatedAt,
+									grantTypes: client.grantTypes,
+									requirePKCE: client.requirePKCE,
+									skipConsent: client.skipConsent,
+									redirectUris: client.redirectUris,
+									clientSecret: client.clientSecret,
+									responseTypes: client.responseTypes,
+									applicationType: client.applicationType,
+									enableEndSession: client.enableEndSession,
+									postLogoutRedirectUris: client.postLogoutRedirectUris,
+									tokenEndpointAuthMethod: client.tokenEndpointAuthMethod,
+									clientCredentialsScopes: client.clientCredentialsScopes,
+								},
+							}),
+					);
+				},
+			);
+
+			const upsertInternalOAuthResource = Effect.fn("AuthRepository.upsertInternalOAuthResource")(
+				function* (resource: InternalOAuthResource) {
+					yield* database.run((db) =>
+						db
+							.insert(schema.oauthResource)
+							.values(resource)
+							.onConflictDoUpdate({
+								target: schema.oauthResource.id,
+								set: {
+									name: resource.name,
+									disabled: resource.disabled,
+									updatedAt: resource.updatedAt,
+									identifier: resource.identifier,
+									allowedScopes: resource.allowedScopes,
+									accessTokenTtl: resource.accessTokenTtl,
+									refreshTokenTtl: resource.refreshTokenTtl,
+								},
+							}),
+					);
+				},
+			);
+
+			const upsertInternalOAuthClientResource = Effect.fn(
+				"AuthRepository.upsertInternalOAuthClientResource",
+			)(function* (link: InternalOAuthClientResource) {
+				yield* database.run((db) =>
+					db
+						.insert(schema.oauthClientResource)
+						.values(link)
+						.onConflictDoUpdate({
+							set: { id: link.id },
+							target: [schema.oauthClientResource.clientId, schema.oauthClientResource.resourceId],
+						}),
+				);
+			});
+
+			const deleteInternalOAuthClientResources = Effect.fn(
+				"AuthRepository.deleteInternalOAuthClientResources",
+			)(function* (clientIds: readonly string[]) {
+				yield* database.run((db) =>
+					db
+						.delete(schema.oauthClientResource)
+						.where(inArray(schema.oauthClientResource.clientId, [...clientIds])),
+				);
+			});
+
+			const getPortableProfile = Effect.fn("AuthRepository.getPortableProfile")(function* (
+				userId: UserId,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({
+							name: schema.user.name,
+							image: schema.user.image,
+							preferences: schema.user.preferences,
+						})
+						.from(schema.user)
+						.where(eq(schema.user.id, userId))
+						.limit(1),
+				);
+				return row
+					? {
+							...row,
+							preferences: yield* Schema.decodeEffect(UserPreferences)(row.preferences).pipe(
+								Effect.mapError(
+									(error) =>
+										new DbError({ message: `Invalid stored user preferences: ${error.message}` }),
+								),
+							),
+						}
+					: null;
+			});
+			const setPortableProfile = Effect.fn("AuthRepository.setPortableProfile")(function* (
+				userId: UserId,
+				profile: PortableUserProfile,
+			) {
+				const preferences = yield* Schema.decodeEffect(UserPreferences)(profile.preferences).pipe(
+					Effect.mapError(
+						(error) => new DbError({ message: `Invalid backup preferences: ${error.message}` }),
+					),
+				);
+				const [row] = yield* database.run((db) =>
+					db
+						.update(schema.user)
+						.set({ ...profile, preferences })
+						.where(eq(schema.user.id, userId))
+						.returning({ id: schema.user.id }),
+				);
+				return row !== undefined;
+			});
+			const writeUserPreferences = (userId: UserId, patch: UserPreferencesPatch, condition?: SQL) =>
+				database.run((db) =>
+					db
+						.update(schema.user)
+						.set({
+							updatedAt: sql`CURRENT_TIMESTAMP`,
+							preferences: sql`${schema.user.preferences} || ${JSON.stringify(patch)}::jsonb`,
+						})
+						.where(and(eq(schema.user.id, userId), condition))
+						.returning({ preferences: schema.user.preferences }),
+				);
+			const initializeInterfaceLocale = (userId: UserId, locale: string) =>
+				writeUserPreferences(
+					userId,
+					{ interfaceLocale: locale },
+					isNull(sql`${schema.user.preferences}->>'interfaceLocale'`),
+				).pipe(Effect.asVoid);
+			const patchUserPreferences = Effect.fn("AuthRepository.patchUserPreferences")(function* (
+				userId: UserId,
+				patch: UserPreferencesPatch,
+			) {
+				const [row] = yield* Object.keys(patch).length === 0
+					? database.run((db) =>
+							db
+								.select({ preferences: schema.user.preferences })
+								.from(schema.user)
+								.where(eq(schema.user.id, userId))
+								.limit(1),
+						)
+					: writeUserPreferences(userId, patch);
+				if (!row) {
+					return yield* new DbError({ message: "User not found while patching preferences" });
+				}
+				return yield* Schema.decodeEffect(UserPreferences)(row.preferences).pipe(
+					Effect.mapError(
+						(error) =>
+							new DbError({ message: `Invalid stored user preferences: ${error.message}` }),
+					),
+				);
+			});
+			const revokeOAuthTokens = Effect.fn("AuthRepository.revokeOAuthTokens")(function* (
+				matches: (token: OAuthTokenTable) => SQL | undefined,
+			) {
+				const revoked = yield* DateTime.nowAsDate;
+				const tokens = [schema.oauthRefreshToken, schema.oauthAccessToken] as const;
+				yield* database.run((db) =>
+					Effect.all(
+						tokens.map((token) =>
+							db
+								.update(token)
+								.set({ revoked })
+								.where(and(matches(token), isNull(token.revoked))),
+						),
+						{ discard: true },
+					),
+				);
+			});
+
+			const revokeUserOAuthTokens = Effect.fn("AuthRepository.revokeUserOAuthTokens")(function* (
+				userId: UserId,
+			) {
+				yield* revokeOAuthTokens((token) => eq(token.userId, userId));
+			});
+
+			const deleteUserSessions = Effect.fn("AuthRepository.deleteUserSessions")(function* (
+				userId: UserId,
+			) {
+				const impersonations = yield* database.run((db) =>
+					db
+						.select({ id: schema.session.id })
+						.from(schema.session)
+						.where(
+							and(
+								eq(schema.session.userId, userId),
+								isNotNull(schema.session.impersonationExpiresAt),
+							),
+						),
+				);
+				const impersonationSessionIds = impersonations.map(({ id }) => id);
+				// Deleting a session clears its tokens' session ID, so an impersonation's tokens are revoked first.
+				if (impersonationSessionIds.length > 0) {
+					yield* revokeOAuthTokens((token) => inArray(token.sessionId, impersonationSessionIds));
+				}
+				yield* database.run((db) =>
+					db.delete(schema.session).where(eq(schema.session.userId, userId)),
+				);
+				return impersonationSessionIds;
+			});
+
+			const revokeUserPasswordResetLinks = Effect.fn("AuthRepository.revokeUserPasswordResetLinks")(
+				function* (userId: UserId) {
+					yield* database.run((db) =>
+						db
+							.delete(schema.verification)
+							.where(
+								and(
+									eq(schema.verification.value, userId),
+									like(schema.verification.identifier, `${PASSWORD_RESET_IDENTIFIER_PREFIX}%`),
+								),
+							),
+					);
+				},
+			);
+
+			const revokeUserOAuthConsent = Effect.fn("AuthRepository.revokeUserOAuthConsent")(function* (
+				userId: UserId,
+				consentId: ConnectedAppId,
+			) {
+				const [consent] = yield* database.run((db) =>
+					db
+						.delete(schema.oauthConsent)
+						.where(
+							and(eq(schema.oauthConsent.id, consentId), eq(schema.oauthConsent.userId, userId)),
+						)
+						.returning({ clientId: schema.oauthConsent.clientId }),
+				);
+				if (consent) {
+					yield* revokeOAuthTokens((token) =>
+						and(eq(token.userId, userId), eq(token.clientId, consent.clientId)),
+					);
+				}
+			});
+
+			const listUserApiKeys = Effect.fn("AuthRepository.listUserApiKeys")(function* (
+				userId: UserId,
+			) {
+				return yield* database.run((db) =>
+					db
+						.select({ id: schema.apikey.id, key: schema.apikey.key })
+						.from(schema.apikey)
+						.where(eq(schema.apikey.referenceId, userId)),
+				);
+			});
+
+			const deleteUserApiKeys = Effect.fn("AuthRepository.deleteUserApiKeys")(function* (
+				userId: UserId,
+			) {
+				return yield* database.run((db) =>
+					db
+						.delete(schema.apikey)
+						.where(eq(schema.apikey.referenceId, userId))
+						.returning({ id: schema.apikey.id, key: schema.apikey.key }),
+				);
+			});
+
+			const deleteUserApiKey = Effect.fn("AuthRepository.deleteUserApiKey")(function* (
+				userId: UserId,
+				apiKeyId: ApiKeyId,
+			) {
+				return yield* database.run((db) =>
+					db
+						.delete(schema.apikey)
+						.where(and(eq(schema.apikey.id, apiKeyId), eq(schema.apikey.referenceId, userId)))
+						.returning({ id: schema.apikey.id, key: schema.apikey.key }),
+				);
+			});
+
+			const findSession = Effect.fn("AuthRepository.findSession")(function* (sessionId: string) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({
+							id: schema.session.id,
+							userId: schema.session.userId,
+							disabledAt: schema.user.disabledAt,
+							expiresAt: schema.session.expiresAt,
+							bootstrapCompletedAt: schema.user.bootstrapCompletedAt,
+							impersonationExpiresAt: schema.session.impersonationExpiresAt,
+						})
+						.from(schema.session)
+						.innerJoin(schema.user, eq(schema.user.id, schema.session.userId))
+						.where(eq(schema.session.id, sessionId))
+						.limit(1),
+				);
+				return row ?? null;
+			});
+
+			const findUserById = Effect.fn("AuthRepository.findUserById")(function* (userId: string) {
+				const [user] = yield* database.run((db) =>
+					db
+						.select({
+							id: schema.user.id,
+							name: schema.user.name,
+							email: schema.user.email,
+							image: schema.user.image,
+							disabledAt: schema.user.disabledAt,
+							preferences: schema.user.preferences,
+							bootstrapCompletedAt: schema.user.bootstrapCompletedAt,
+						})
+						.from(schema.user)
+						.where(eq(schema.user.id, userId))
+						.limit(1),
+				);
+				return user ?? null;
+			});
+
+			const revokeSessionOAuthTokens = Effect.fn("AuthRepository.revokeSessionOAuthTokens")(
+				function* (sessionId: string) {
+					yield* revokeOAuthTokens((token) => eq(token.sessionId, sessionId));
+				},
+			);
+
+			const lockBootstrapState = Effect.fn("AuthRepository.lockBootstrapState")(function* (
+				userId: string,
+			) {
+				yield* database.run((db) =>
+					db.execute(sql`select pg_advisory_xact_lock(hashtext(${`user:bootstrap:${userId}`}))`),
+				);
+				const [row] = yield* database.run((db) =>
+					db
+						.select({
+							image: schema.user.image,
+							bootstrapCompletedAt: schema.user.bootstrapCompletedAt,
+						})
+						.from(schema.user)
+						.where(eq(schema.user.id, userId))
+						.for("update"),
+				);
+				return row ? { image: row.image, bootstrapCompletedAt: row.bootstrapCompletedAt } : null;
+			});
+			const listIncompleteBootstraps = Effect.fn("AuthRepository.listIncompleteBootstraps")(
+				function* (limit: number) {
+					return yield* database.run((db) =>
+						db
+							.select({ id: schema.user.id })
+							.from(schema.user)
+							.where(isNull(schema.user.bootstrapCompletedAt))
+							.orderBy(asc(schema.user.createdAt))
+							.limit(limit),
+					);
+				},
+			);
+			const markBootstrapComplete = Effect.fn("AuthRepository.markBootstrapComplete")(function* (
+				userId: string,
+				image: null | string,
+			) {
+				const completedAt = yield* DateTime.nowAsDate;
+				yield* database.run((db) =>
+					db
+						.update(schema.user)
+						.set(
+							image === null
+								? { bootstrapCompletedAt: completedAt }
+								: { image, bootstrapCompletedAt: completedAt },
+						)
+						.where(eq(schema.user.id, userId)),
+				);
+			});
+
+			const updateUserDisabled = Effect.fn("AuthRepository.updateUserDisabled")(function* (
+				userId: UserId,
+				data: { updatedAt: Date; disabledAt: Date | null },
+			) {
+				yield* database.run((db) =>
+					db.update(schema.user).set(data).where(eq(schema.user.id, userId)),
+				);
+			});
+
+			return {
+				findSession,
+				findUserById,
+				listUserApiKeys,
+				deleteUserApiKey,
+				deleteUserApiKeys,
+				deleteUserSessions,
+				updateUserDisabled,
+				getUserPreferences,
+				getPortableProfile,
+				setPortableProfile,
+				lockBootstrapState,
+				patchUserPreferences,
+				markBootstrapComplete,
+				revokeUserOAuthTokens,
+				revokeUserOAuthConsent,
+				listIncompleteBootstraps,
+				revokeSessionOAuthTokens,
+				initializeInterfaceLocale,
+				upsertInternalOAuthClient,
+				upsertInternalOAuthResource,
+				revokeUserPasswordResetLinks,
+				upsertInternalOAuthClientResource,
+				deleteInternalOAuthClientResources,
+			};
+		}),
+	},
+) {
+	static readonly layer = Layer.effect(this, this.make);
+}

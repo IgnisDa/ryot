@@ -1,0 +1,198 @@
+import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/plugin-kit/manifest";
+
+import {
+	fitnessEntityPresentationSource,
+	fitnessPresentationSource,
+} from "../shared/entity-presentations";
+import { catalogMessage } from "../shared/messages.generated";
+import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+import { fitnessClientRoutes } from "../shared/workout-editor-routes";
+import { workoutPresentationSource } from "../shared/workout-list-recipes";
+import { fitnessBrowse } from "./browse";
+import { fitnessCalendarSources } from "./calendar-sources";
+import { fitnessConfigSchema } from "./config";
+import { fitnessDeclaredQueries } from "./queries";
+import { fitnessSavedViews } from "./saved-views";
+import { fitnessEntitySchemas } from "./schemas/entity";
+import { fitnessRelationshipSchemas } from "./schemas/relationship";
+import { fitnessSignalSchemas } from "./schemas/signal";
+import { fitnessUserSettingsSchema } from "./schemas/user-settings";
+
+export const fitnessPlugin = definePlugin({
+	crons: [],
+	httpRateLimits: [],
+	savedViews: fitnessSavedViews(),
+	queries: fitnessDeclaredQueries,
+	configSchema: fitnessConfigSchema,
+	signalSchemas: fitnessSignalSchemas(),
+	calendarSources: fitnessCalendarSources(),
+	userSettingsSchema: fitnessUserSettingsSchema,
+	relationshipSchemas: fitnessRelationshipSchemas(),
+	metadata: {
+		version: "1.0.0",
+		icon: "heart-pulse",
+		packageId: PLUGIN_PACKAGE_ID,
+		name: catalogMessage("plugin.name"),
+		description: catalogMessage("plugin.description"),
+	},
+	entitySchemas: fitnessEntitySchemas.map((schema) => {
+		const browse = fitnessBrowse(schema.slug);
+		return browse === undefined ? schema : Object.assign({}, schema, { browse });
+	}),
+	userBootstrap: [
+		{
+			slug: "initialize-workspace",
+			description: "Initialize the user's fitness workspace",
+			entities: [{ properties: {}, name: "Fitness Library", entitySchemaSlug: "fitness-library" }],
+		},
+	],
+	memberships: [
+		{
+			slug: "fitness-library",
+			memberEntitySchemaSlugs: ["exercise"],
+			targetEntitySchemaSlug: "fitness-library",
+			relationshipSchemaSlug: "in-fitness-library",
+			join: {
+				events: false,
+				providerImport: true,
+				entityCreate: ["exercise"],
+				kernelCollectionAdd: false,
+			},
+		},
+	],
+	client: {
+		homeView: null,
+		routes: fitnessClientRoutes,
+		apiVersion: CLIENT_API_VERSION,
+		analyticsSections: {
+			fitness: {
+				sortOrder: 20,
+				icon: "dumbbell",
+				exportName: "fitness-analytics",
+				name: catalogMessage("analytics-section.fitness.name"),
+			},
+		},
+		assistantStarters: [
+			catalogMessage("assistant-starter.summarize-workouts"),
+			catalogMessage("assistant-starter.strongest-lift-progress"),
+			catalogMessage("assistant-starter.log-bodyweight"),
+		],
+		entities: {
+			"measurement-metric": {
+				listPresentation: "entity-row",
+				gridPresentation: "entity-card",
+				presentation: {
+					owner: fitnessPresentationSource("measurement-metric").fields,
+					entity: fitnessEntityPresentationSource("measurement-metric").fields,
+				},
+			},
+			"workout-template": {
+				listPresentation: "entity-row",
+				gridPresentation: "entity-card",
+				detailPage: "workout-template-detail",
+				presentation: {
+					owner: fitnessPresentationSource("workout-template").fields,
+					entity: fitnessEntityPresentationSource("workout-template").fields,
+				},
+			},
+			exercise: {
+				createRoute: "/exercises/new",
+				detailPage: "exercise-detail",
+				listPresentation: "entity-row",
+				gridPresentation: "entity-card",
+				presentation: {
+					owner: fitnessPresentationSource("exercise").fields,
+					entity: fitnessEntityPresentationSource("exercise").fields,
+				},
+			},
+			workout: {
+				detailPage: "workout-detail",
+				listPresentation: "workout-row",
+				gridPresentation: "workout-card",
+				presentation: {
+					settings: true,
+					owner: workoutPresentationSource().fields,
+					ownerIncludes: workoutPresentationSource().include,
+					entity: fitnessEntityPresentationSource("workout").fields,
+				},
+			},
+		},
+		exports: {
+			"entity-row": {
+				kind: "presentation",
+				entry: "client/entity-row.ts",
+				automaticEntityPresentations: false,
+			},
+			"workout-row": {
+				kind: "presentation",
+				entry: "client/workout-row.ts",
+				automaticEntityPresentations: false,
+			},
+			"entity-card": {
+				kind: "presentation",
+				entry: "client/entity-card.ts",
+				automaticEntityPresentations: false,
+			},
+			"workout-card": {
+				kind: "presentation",
+				entry: "client/workout-card.ts",
+				automaticEntityPresentations: false,
+			},
+			"fitness-analytics": {
+				kind: "analytics-section",
+				automaticEntityPresentations: false,
+				entry: "client/analytics/section.tsx",
+			},
+			workouts: {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/workouts/screen.tsx",
+			},
+			"fitness-home": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				entry: "client/home/screen.tsx",
+				automaticEntityPresentations: false,
+			},
+			"workout-detail": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				entry: "client/workout/screen.tsx",
+				automaticEntityPresentations: false,
+			},
+			measurements: {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/measurements/screen.tsx",
+			},
+			"exercise-detail": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				entry: "client/exercise/screen.tsx",
+				automaticEntityPresentations: false,
+			},
+			"workout-editor": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/workout-editor/page.tsx",
+			},
+			"exercise-editor": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/exercise-editor/page.tsx",
+			},
+			"workout-template-detail": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/workout-template/screen.tsx",
+			},
+		},
+	},
+});
+
+export default fitnessPlugin;

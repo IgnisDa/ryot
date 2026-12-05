@@ -1,0 +1,463 @@
+---
+title: Build your first plugin
+description: Create, build and install a small Houseplants plugin with its own item type and screens.
+sidebar:
+  label: Quick start
+  order: 1
+---
+
+import { Aside, FileTree, Steps } from "@astrojs/starlight/components";
+
+In this guide you build **Houseplants**, a small plugin that adds a new kind of item, a Plant, with
+a home screen that lists your plants, a form to add one and a page for each plant. It takes about
+fifteen minutes, and at the end you install it on your own Ryot server.
+
+You need to be comfortable with TypeScript and React. Everything else is explained as you go, and
+[How plugins work](/plugins/authoring/how-plugins-work) covers the ideas in more depth.
+
+## Before you start
+
+You need:
+
+- [Bun](https://bun.sh).
+- A Ryot server with [Ryot Pro](/self-hosting/pro-key), because installing private plugins needs
+  Pro.
+
+## 1. Create the project
+
+A plugin is an ordinary package in a folder of its own. When you are done, yours looks like this:
+
+<FileTree>
+
+- houseplants/
+  - package.json
+  - tsconfig.json
+  - manifest/
+    - plugin.ts describes the plugin to Ryot
+  - shared/
+    - plugin-identity.ts
+    - messages/
+      - en.json every piece of text the plugin shows
+  - client/ the screens
+    - home.tsx
+    - new-plant.tsx
+    - plant-page.tsx
+    - plants-recipe.ts
+
+</FileTree>
+
+<Steps>
+
+1. Create the folder:
+
+   ```sh
+   mkdir houseplants
+   cd houseplants
+   ```
+
+2. Create `package.json`. Its `exports` entry tells the build where the manifest is, and the
+   `build` script runs the `ryot` command-line tool:
+
+   ```json title="package.json"
+   {
+     "name": "houseplants",
+     "private": true,
+     "type": "module",
+     "exports": { ".": { "default": "./manifest/plugin.ts" } },
+     "scripts": { "build": "ryot plugin build" }
+   }
+   ```
+
+3. Install the plugin SDK and the `ryot` command-line tool:
+
+   ```sh
+   bun add @ryot-app/plugin-client-sdk @ryot-app/plugin-kit @ryot-app/plugin-ui-sdk
+   bun add --dev @ryot-app/cli
+   ```
+
+4. Add a `tsconfig.json` so your editor checks your code the way the build does. The build uses its
+   own settings, so this file only affects your editor:
+
+   ```json title="tsconfig.json"
+   {
+     "compilerOptions": {
+       "strict": true,
+       "noEmit": true,
+       "jsx": "react-jsx",
+       "target": "ES2022",
+       "module": "ESNext",
+       "skipLibCheck": true,
+       "moduleResolution": "bundler",
+       "verbatimModuleSyntax": true,
+       "noUncheckedIndexedAccess": true,
+       "exactOptionalPropertyTypes": true,
+       "lib": ["ES2022", "DOM", "DOM.Iterable"]
+     }
+   }
+   ```
+
+</Steps>
+
+<Aside type="note" title="Match your server's version">
+  Install the `@ryot-app/*` packages at the version of Ryot your server runs, for example
+  `bun add @ryot-app/cli@<version>`, and keep all of them on the same version. Ryot can refuse a
+  plugin built with packages from a different version, with "This archive was not built for this
+  version of Ryot."
+</Aside>
+
+## 2. Give it an identity
+
+Every plugin has a permanent **package ID** in the form `publisher/name`. Pick your own publisher
+name: lowercase letters, numbers and dashes. `ryot` is reserved for the built-in plugins.
+
+```ts title="shared/plugin-identity.ts"
+import { PluginPackageId } from "@ryot-app/plugin-kit/schema";
+
+export const PLUGIN_PACKAGE_ID = PluginPackageId.make("yourname/houseplants");
+```
+
+## 3. Write its text
+
+Plugins never hard-code text that people see. Every label, title and message lives in a catalog,
+so it can be translated later. English is required:
+
+```json title="shared/messages/en.json"
+{
+  "plugin.name": "Houseplants",
+  "plugin.description": "Keep track of your houseplants.",
+  "entity-schema.plant.name": "Plant",
+  "property.species": "Species",
+  "property.watering-interval": "Water every (days)",
+  "home.title": "My plants",
+  "home.add": "Add plant",
+  "home.empty": "No plants yet.",
+  "home.plant": {
+    "message": "{name} ({species})",
+    "description": "One plant in the list. {name} is the plant's name and {species} its species."
+  }
+}
+```
+
+The build turns this file into a typed `catalogMessage` function in
+`shared/messages.generated.ts`, so a typo in a key is a build error. See
+[Messages](/plugins/reference/messages) for the full rules.
+
+## 4. Write the manifest
+
+The manifest is the plugin's description: its name, the kinds of items it adds and its screens.
+Sections the plugin does not use are still listed, as empty arrays.
+
+```ts title="manifest/plugin.ts"
+import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/plugin-kit/manifest";
+
+import { catalogMessage } from "../shared/messages.generated";
+import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+
+const page = (entry: string) => ({
+  entry,
+  kind: "page" as const,
+  settingsSchema: { fields: {} },
+  automaticEntityPresentations: false,
+});
+
+export default definePlugin({
+  crons: [],
+  savedViews: [],
+  signalSchemas: [],
+  userBootstrap: [],
+  httpRateLimits: [],
+  relationshipSchemas: [],
+  configSchema: { fields: {}, unknownKeys: "strict" },
+  metadata: {
+    icon: "sun",
+    version: "0.1.0",
+    packageId: PLUGIN_PACKAGE_ID,
+    name: catalogMessage("plugin.name"),
+    description: catalogMessage("plugin.description"),
+  },
+  entitySchemas: [
+    {
+      slug: "plant",
+      icon: "sun",
+      eventSchemas: [],
+      editor: { deletable: true, relationships: [] },
+      name: catalogMessage("entity-schema.plant.name"),
+      propertiesSchema: {
+        fields: {
+          species: {
+            type: "string",
+            description: "The plant's species",
+            label: catalogMessage("property.species"),
+          },
+          wateringIntervalDays: {
+            type: "integer",
+            description: "How many days to wait between waterings",
+            label: catalogMessage("property.watering-interval"),
+          },
+        },
+      },
+    },
+  ],
+  client: {
+    homeView: null,
+    apiVersion: CLIENT_API_VERSION,
+    routes: { "/": "home", "/new": "new-plant" },
+    entities: { plant: { detailPage: "plant-page" } },
+    exports: {
+      home: page("client/home.tsx"),
+      "new-plant": page("client/new-plant.tsx"),
+      "plant-page": page("client/plant-page.tsx"),
+    },
+  },
+});
+```
+
+The important parts:
+
+- **`entitySchemas`** adds the Plant item type. Ryot calls items **entities** and their types
+  **entity schemas**. Each plant has a name plus the two `properties` listed here.
+- **`editor`** lets people create, edit and delete plants with Ryot's built-in form, so you do not
+  have to write one.
+- **`client`** lists the screens. `routes` maps addresses inside the plugin to screens, and
+  `entities` says which screen to show when someone opens a plant.
+- Each `label` is shown in forms. Each `description` is plain English for developers and AI tools,
+  and is never shown in forms.
+
+## 5. Build the screens
+
+Plugin screens are React components. Each one is the default export of the file the manifest
+points to.
+
+First, a **recipe**: a typed query that reads your plants. Queries are written in RyotQL, Ryot's
+query language, with TypeScript helpers:
+
+```ts title="client/plants-recipe.ts"
+import { Result, Schema } from "@ryot-app/plugin-kit/effect";
+import {
+  ascending,
+  column,
+  defineRecipe,
+  entitySchemaPredicate,
+  jsonPath,
+  selectedField,
+  selectedRows,
+  table,
+} from "@ryot-app/plugin-kit/ryotql";
+import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+
+export const plantsRecipe = (plugin: PluginIdentityReference) => {
+  const plant = table("entity", "plant");
+  return defineRecipe({
+    map: ({ plants }) => Result.succeed(plants.items),
+    queries: {
+      plants: selectedRows(plant, {
+        limit: 100,
+        where: entitySchemaPredicate(plant, "plant", plugin),
+        orderBy: [ascending(column(plant, "name")), ascending(column(plant, "id"))],
+        selection: {
+          id: selectedField(column(plant, "id"), Schema.String),
+          name: selectedField(column(plant, "name"), Schema.String),
+          species: selectedField(
+            jsonPath(column(plant, "properties"), "species"),
+            Schema.NullOr(Schema.String),
+          ),
+        },
+      }),
+    },
+  });
+};
+```
+
+The home screen runs that query, lists each plant with a link to its page and has an **Add plant**
+button:
+
+```tsx title="client/home.tsx"
+import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
+import {
+  createRyotQuery,
+  useMessages,
+  useRyot,
+  useRyotQuery,
+  useStampedMessages,
+} from "@ryot-app/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
+import { Button, QueryStatus } from "@ryot-app/plugin-ui-sdk";
+
+import { catalogMessage } from "../shared/messages.generated";
+import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+import { plantsRecipe } from "./plants-recipe";
+
+const plantsQuery = createRyotQuery(({ client }) =>
+  client.data.query(plantsRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)), {}),
+);
+
+export default function Home() {
+  const ryot = useRyot();
+  const plants = useRyotQuery(plantsQuery);
+  const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);
+  const message = useStampedMessages(PLUGIN_PACKAGE_ID, catalogMessage);
+
+  return (
+    <PluginScreenFrame
+      title={message("home.title")}
+      primaryAction={
+        <Button
+          onClick={() =>
+            ryot.navigation.push({
+              kind: "plugin-route",
+              packageId: PLUGIN_PACKAGE_ID,
+              path: "/new",
+            })
+          }
+        >
+          {text("home.add")}
+        </Button>
+      }
+    >
+      <QueryStatus query={plants} onRetry={plants.refetch}>
+        {(items) =>
+          items.length === 0 ? (
+            <p className="text-text-muted">{text("home.empty")}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {items.map((plant) => (
+                <li key={plant.id}>
+                  <PluginLink to={{ kind: "entity", entityId: plant.id }}>
+                    {text("home.plant", { name: plant.name, species: plant.species ?? "" })}
+                  </PluginLink>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </QueryStatus>
+    </PluginScreenFrame>
+  );
+}
+```
+
+The other two screens reuse Ryot's built-in entity editor. One creates a plant:
+
+```tsx title="client/new-plant.tsx"
+import { EntityEditorScreen } from "@ryot-app/plugin-client-sdk/entity-editor";
+
+import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+
+export default function NewPlant() {
+  return (
+    <EntityEditorScreen
+      packageId={PLUGIN_PACKAGE_ID}
+      entitySchemaSlug="plant"
+      mode={{ kind: "create" }}
+    />
+  );
+}
+```
+
+The other is the plant's own page, where you can edit or delete it:
+
+```tsx title="client/plant-page.tsx"
+import { EntityEditorScreen } from "@ryot-app/plugin-client-sdk/entity-editor";
+import { usePluginLocation } from "@ryot-app/plugin-client-sdk/plugin";
+
+import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+
+export default function PlantPage() {
+  const location = usePluginLocation();
+  if (location.kind !== "entity") {
+    return null;
+  }
+  return (
+    <EntityEditorScreen
+      packageId={PLUGIN_PACKAGE_ID}
+      entitySchemaSlug="plant"
+      mode={{ kind: "edit", entityId: location.entityId }}
+    />
+  );
+}
+```
+
+Class names such as `text-text-muted` are [Tailwind](https://tailwindcss.com) utilities that use
+Ryot's colors, so your screens match the app in light and dark mode.
+
+## 6. Build the archive
+
+From the `houseplants` folder, run:
+
+```sh
+bun run build
+```
+
+The build checks the manifest, type-checks and compiles your code, validates your queries and
+messages, and writes the archive to `dist/yourname/houseplants.zip`.
+
+If something is wrong, the build stops and prints the file, line and reason.
+
+## 7. Install and try it
+
+<Steps>
+
+1. In Ryot, open **Settings → Plugins**, choose **Install plugin** and pick
+   `houseplants.zip`. See [Install a private plugin](/plugins/installing) for every step.
+
+2. Wait until the plugin shows **Ready**. Choose **Refresh** to check.
+
+3. Open the workspace switcher at the top of the sidebar and choose **Houseplants**. You see
+   **My plants** and "No plants yet."
+
+4. Choose **Add plant**, fill in **Name**, **Species** and **Water every (days)**, and choose
+   **Save**. Ryot opens the new plant's page.
+
+5. Go back to **My plants**. Your plant is in the list.
+
+</Steps>
+
+## Make a change
+
+<Steps>
+
+1. Edit your code.
+
+2. Raise `version` in the manifest, for example to `0.1.1`.
+
+3. Run `bun run build`.
+
+4. In **Settings → Plugins**, select **Houseplants**, choose **Update package** and pick the new
+   archive. Your plants are kept.
+
+</Steps>
+
+<Aside type="caution" title="Data types can only grow">
+  Once a plugin is installed, an update can add item types, properties and history types, but it
+  cannot remove or change the ones that exist. Ryot refuses an update that does, with "The update
+  cannot migrate this plugin's existing schemas."
+</Aside>
+
+## Troubleshooting
+
+**`ryot: command not found` or "Could not resolve" errors.**
+Run `bun install` in the plugin folder after you change `package.json`, and check that every
+`@ryot-app/*` package is installed at the same version.
+
+**"Invalid package.json" or `package.json must define exports["."].default`.**
+The `exports` entry must be an object with a `default` key, exactly as in step 1.
+
+**"Invalid plugin manifest" with `Missing key`.**
+Every manifest section must be present, even when empty. Copy the manifest above and change only
+what you need. The [manifest reference](/plugins/reference/manifest) lists every section.
+
+**A message key error.**
+Every `catalogMessage("...")` and `text("...")` key must exist in `en.json`, and every key in
+`en.json` must be used somewhere.
+
+**"Entity page not registered" when you open a plant.**
+The manifest's `client.entities` must name a detail page for the schema, as `plant-page` does here.
+
+## Next steps
+
+- Add an action that records when you water a plant: [Backend code](/plugins/authoring/backend).
+- Learn the parts of a plugin: [How plugins work](/plugins/authoring/how-plugins-work).
+- Read real plugins in the Ryot repository:
+  [`fixture`](https://github.com/IgnisDa/ryot/tree/main/plugins/fixture) (Ryot's test plugin,
+  which touches most features), [`fitness`](https://github.com/IgnisDa/ryot/tree/main/plugins/fitness)
+  and [`media`](https://github.com/IgnisDa/ryot/tree/main/plugins/media).

@@ -1,0 +1,1 @@
+ALTER TABLE "script_run" ALTER COLUMN "output" SET DATA TYPE json USING "output"::json;

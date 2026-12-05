@@ -5,37 +5,21 @@ publishedAt: 2026-05-06
 properties:
   labels:
     - ryot
-    - open source
+    - source available
     - rewrite
     - self hosting
 ---
 
 export const tableOfContents = [
   { id: "how-it-started", label: "How it started", depth: 2 },
-  {
-    id: "the-app-stopped-feeling-like-mine",
-    label: "The app stopped feeling like mine",
-    depth: 2,
-  },
-  {
-    id: "the-same-request-again-and-again",
-    label: "The same request, again and again",
-    depth: 2,
-  },
-  {
-    id: "the-ui-was-not-where-i-wanted-it",
-    label: "The UI was not where I wanted it",
-    depth: 2,
-  },
+  { id: "the-app-stopped-feeling-like-mine", label: "The app stopped feeling like mine", depth: 2 },
+  { id: "the-same-request-again-and-again", label: "The same request, again and again", depth: 2 },
+  { id: "the-ui-was-not-where-i-wanted-it", label: "The UI was not where I wanted it", depth: 2 },
   { id: "i-want-to-bet-on-this", label: "I want to bet on this", depth: 2 },
   { id: "the-technical-decisions", label: "The technical decisions", depth: 2 },
   { id: "everything-is-an-entity", label: "Everything is an entity", depth: 3 },
   { id: "typescript-over-rust", label: "TypeScript over Rust", depth: 3 },
-  {
-    id: "bullmq-for-background-work",
-    label: "BullMQ for background work",
-    depth: 3,
-  },
+  { id: "bullmq-for-background-work", label: "BullMQ for background work", depth: 3 },
   { id: "fixing-the-data-model", label: "Fixing the data model", depth: 3 },
   { id: "native-mobile", label: "Native mobile", depth: 3 },
   { id: "where-things-stand", label: "Where things stand", depth: 2 },
@@ -198,7 +182,7 @@ derives state from them, rather than pretending they are user-curated buckets.
 
 ### Native mobile
 
-Anonymous application analytics - opt-out, and [disclosed in the docs](https://docs.ryot.io/#telemetry) - showed 65% of cloud users and 43% of self-hosted users (who skew desktop, as expected) accessing Ryot on mobile. The features they asked for most - rest timers that survive the screen
+Anonymous application analytics - opt-out, and [disclosed in the docs](https://docs.ryot.io/self-hosting/telemetry.html) - showed 65% of cloud users and 43% of self-hosted users (who skew desktop, as expected) accessing Ryot on mobile. The features they asked for most - rest timers that survive the screen
 locking, workout notifications, home screen widgets - are impossible in a PWA. These are
 platform-level capabilities that require a native app.
 

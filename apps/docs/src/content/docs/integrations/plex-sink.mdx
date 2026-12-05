@@ -1,0 +1,57 @@
+---
+title: Plex Sink
+description: Record the movies and episodes you watch on Plex in Ryot as you watch them, using a Plex webhook.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Plex Sink records what you watch on your Plex server while you watch it. Plex sends Ryot a message
+when you start, pause, resume or stop a movie or episode, and Ryot updates your progress. When Plex
+marks something as watched, Ryot records it as finished.
+
+This only covers what you watch from now on. To bring over your past watches, use the
+[Plex import](/importing/plex). To mirror which titles you own, use [Plex Yank](/integrations/plex-yank).
+
+## Before you start
+
+- Plex webhooks need an active Plex Pass on the Plex account that owns the server.
+- Your Ryot server needs a TMDB access token. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+- Plex must have matched your movies and shows to TMDB, TVDB or IMDb. Unmatched items cannot be
+  recorded.
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Plex sink**.
+2. Optional: under **Username**, enter your Plex username to record only your own plays. Leave it
+   empty to record everyone who watches on this server.
+3. Select **Continue**, then **Connect**.
+4. Open the new integration from the list and copy its **Webhook URL**.
+5. In Plex, open **Settings → Webhooks**, select **Add Webhook**, paste the URL and save.
+
+</Steps>
+
+## What gets synced
+
+| In Plex                               | In Ryot                                    |
+| ------------------------------------- | ------------------------------------------ |
+| Starting, pausing, resuming, stopping | Your progress through the movie or episode |
+| Plex marks it watched (scrobble)      | Finished                                   |
+
+Ryot finds the show for each episode on TMDB by itself, so the show does not need to be in your
+library first. The **Minimum progress** and **Maximum progress** settings decide when progress is
+too small to keep and when it counts as finished; see
+[Common settings](/integrations/overview#common-settings).
+
+## Troubleshooting
+
+**Plays from other people show up.** Fill in **Username**. It must exactly match the name Plex sends
+for your account, which is usually your Plex username.
+
+**Nothing arrives.** Check that the webhook is saved in Plex under the account that owns the server,
+and that the Plex server can reach your Ryot address.
+
+**Runs fail with a lookup error.** Plex has not matched that item, or it matched it to an ID Ryot
+cannot find on TMDB. Fix the match in Plex.

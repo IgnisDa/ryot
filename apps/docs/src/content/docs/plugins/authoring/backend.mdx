@@ -1,0 +1,195 @@
+---
+title: Write backend code
+description: Add actions, automations, imports and other server-side behavior to your plugin with sandbox scripts.
+sidebar:
+  label: Backend code
+  order: 5
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Backend code runs on the Ryot server, inside the plugin sandbox. It is how a plugin records history,
+reacts to changes, imports files, talks to other services and searches online sources. This page
+adds an action to the Houseplants plugin from the [quick start](/plugins/authoring/quick-start)
+that records when you water a plant, then tours the other kinds of backend code.
+
+## Add an action
+
+An **operation** is a named action that your screens, [Ryo](/concepts/ryo) and connected AI tools
+can run. You will add `water-plant`, which records a `watered` event on a plant.
+
+<Steps>
+
+1. Install the backend SDK, at the same version as your other `@ryot-app/*` packages:
+
+   ```sh
+   bun add @ryot-app/plugin-backend-sdk
+   ```
+
+2. Describe the input and output in `shared/`, so the manifest, the backend and your screens all
+   use the same schemas:
+
+   ```ts title="shared/water-plant.ts"
+   import { Schema } from "@ryot-app/plugin-kit/effect";
+   import { IsoTimestamp } from "@ryot-app/plugin-kit/schema";
+
+   export const WaterPlantInput = Schema.Struct({
+     plantId: Schema.NonEmptyString,
+     wateredAt: IsoTimestamp,
+   });
+
+   export const WaterPlantOutput = Schema.Struct({ plantId: Schema.String });
+   ```
+
+3. Write the operation. Any file under `backend/` whose name ends in `.sandbox.ts` becomes a
+   sandbox script. Its `slug` is how screens and the manifest refer to it, and `public` makes it
+   callable by your screens, Ryo and AI tools:
+
+   ```ts title="backend/operations/water-plant.sandbox.ts"
+   import { createEventChange, existingEntity } from "@ryot-app/plugin-backend-sdk/core";
+   import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+   import { Effect } from "@ryot-app/plugin-kit/effect";
+   import { EntityId } from "@ryot-app/plugin-kit/schema";
+
+   import { WaterPlantInput, WaterPlantOutput } from "../../shared/water-plant";
+
+   export default defineOperation({
+     slug: "water-plant",
+     name: "Water a plant",
+     input: WaterPlantInput,
+     output: WaterPlantOutput,
+     public: {
+       auth: "user",
+       title: "Water plant",
+       demoAccess: "protected",
+       hints: { readOnly: false, idempotent: false, destructive: false },
+       description: "Record that one of your plants was watered at the given time.",
+     },
+     run: ({ plantId, wateredAt }) =>
+       Effect.succeed({
+         output: { plantId },
+         changes: {
+           events: {
+             changes: [
+               createEventChange("watered", {
+                 properties: {},
+                 occurredAt: wateredAt,
+                 eventSchemaSlug: "watered",
+                 entity: existingEntity(EntityId.make(plantId)),
+               }),
+             ],
+           },
+         },
+       }),
+   });
+   ```
+
+4. Declare the event type in `manifest/plugin.ts`. `ryot plugin build` adds the operation to the
+   package's manifest from its definition:
+
+   ```ts title="manifest/plugin.ts" ins={9-15}
+   import { CLIENT_API_VERSION, definePlugin } from "@ryot-app/plugin-kit/manifest";
+
+   import { catalogMessage } from "../shared/messages.generated";
+   import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+
+   export default definePlugin({
+     // ...
+     entitySchemas: [
+       {
+         slug: "plant",
+         icon: "sun",
+         eventSchemas: [
+           {
+             slug: "watered",
+             propertiesSchema: { fields: {} },
+             name: catalogMessage("event-schema.watered.name"),
+           },
+         ],
+         // ...
+       },
+     ],
+     // ...
+   });
+   ```
+
+5. Add the new text to `shared/messages/en.json`:
+
+   ```json
+   "event-schema.watered.name": "Watered",
+   "home.water": "Water now",
+   ```
+
+6. Add a button that calls the operation, as shown in [Run an action](/plugins/authoring/screens#run-an-action),
+   and put `<WaterButton plantId={plant.id} />` next to each plant on the home screen.
+
+7. Raise the manifest `version`, run `bun run build`, and use **Update package** in
+   **Settings → Plugins**. The review screen now lists **Water plant** marked **Changes data**.
+
+</Steps>
+
+## How an operation works
+
+- **The script never writes to the database.** `run` returns an `output` for the caller and a set
+  of `changes`. When the run ends, Ryot checks the changes and commits them in one transaction, or
+  none at all. The same applies to every kind of backend script that writes.
+- **Reading goes through the host.** `run` receives a second argument, `host`, for reading data
+  (`host.executeRyotql`, usually through `executeRyotqlRecipe`), calling URLs (`host.httpCall`),
+  reading the plugin's configuration (`host.getPluginConfig`) and more. The compiler sees which ones
+  you use; you never declare permissions.
+- **Refuse bad requests with a message.** Fail with `reject(catalogMessage("..."))` from
+  `@ryot-app/plugin-backend-sdk/operation` when a request cannot succeed as sent. The caller gets
+  your message, translated.
+- **`public` is what callers see.** `title` is what Ryo shows when it asks someone to approve the
+  action. `description` explains it to people and AI tools. `hints` drives the **Read-only**,
+  **Changes data** and **Can delete data** labels on the install screen, so keep it honest.
+  `auth: "user"` means a signed-in person runs it. `demoAccess` (`allowed` or `protected`) decides
+  whether a server's demo account may run it. An operation without `public` is internal: only
+  workflows, crons and user bootstrap run it.
+
+Changes can create, update and delete entities, events and relationships, write the user's plugin
+preferences and more. See [Data contracts](/plugins/reference/data-contracts) for every part of a
+change set and its limits.
+
+:::tip[Deleting entities that have history]
+Ryot's built-in editor refuses to delete an entity that has events or links, with "Items with
+history or linked items cannot be deleted." If your plugin needs that, add an operation that returns
+`changes: { entities: { deletes: [{ entityId, entitySchemaSlug: "plant" }] } }`, which deletes the
+entity together with its events.
+:::
+
+## Kinds of backend code
+
+Each `.sandbox.ts` file default-exports one definition. Group them in folders by purpose:
+`operations/`, `automations/`, `workflows/`, `imports/`, `integrations/`, `providers/` and
+`bootstrap/`, with shared helpers in `backend/lib/`.
+
+| Definition               | Use it for                                                                                                                                          | Learn more                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `defineOperation`        | Actions that screens, Ryo and other clients call (with `public`), and internal steps that workflows, crons and per-user setup (`userBootstrap`) run | [Data contracts](/plugins/reference/data-contracts)           |
+| `defineAutomation`       | Reacting after something changes, with a `trigger` naming what it reacts to                                                                         | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)         |
+| `defineAutomationPolicy` | Checking a change before it is saved, and allowing or rejecting it                                                                                  | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)         |
+| `defineWorkflow`         | Long jobs split into saved steps, such as imports                                                                                                   | [Execution](/plugins/reference/execution)                     |
+| `defineFold`             | State derived from an entity's events, such as totals and progress, kept current as events change                                                   | [Execution](/plugins/reference/execution)                     |
+| `defineProvider`         | Searching an online source and fetching item details, with one `run` per operation                                                                  | [Package layout](/plugins/reference/package-layout#providers) |
+
+Imports and integrations are built from these pieces: a workflow's `importSources` start it with
+the uploaded file, and its `integrationProviders` connect services such as media servers. See [Imports and ingestion](/plugins/reference/imports-and-ingestion).
+
+Workflows use a smaller toolkit from `@ryot-app/plugin-backend-sdk/workflow`, because they must
+replay the same way if the server restarts mid-job.
+
+## Limits
+
+Every run has limits, including 30 seconds of CPU time, 64 MiB of memory and 1,000 host calls, with
+at most four in flight at once. Prefer one batched query over many small ones. The full table of
+limits is in the [sandbox README](https://github.com/IgnisDa/ryot/blob/main/kernel/sandbox/README.md), and the
+[execution reference](/plugins/reference/execution) explains the host-call budget.
+
+## Expected errors
+
+`run` returns an Effect, and its failure type is inferred from your code. Use tagged errors for
+failures you expect, and `reject` for requests a person needs to fix. Anything else reaches the
+caller as a generic failure.
+
+See [Test your plugin](/plugins/authoring/testing) to run scripts without a server.

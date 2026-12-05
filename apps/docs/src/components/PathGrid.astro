@@ -1,0 +1,110 @@
+---
+interface Props {
+	readonly paths: ReadonlyArray<{
+		readonly call: string;
+		readonly title: string;
+		readonly description: string;
+		readonly links: ReadonlyArray<{ readonly text: string; readonly href: string }>;
+	}>;
+}
+
+const { paths } = Astro.props;
+---
+
+<div class="paths not-content">
+	{
+		paths.map((path) => (
+			<section class="path">
+				<p class="call">{path.call}</p>
+				<h2>{path.title}</h2>
+				<p class="description">{path.description}</p>
+				<ul>
+					{path.links.map((link) => (
+						<li>
+							<a href={link.href}>{link.text}</a>
+						</li>
+					))}
+				</ul>
+			</section>
+		))
+	}
+</div>
+
+<style>
+	.paths {
+		display: grid;
+		gap: 1rem;
+		margin-block: 2.5rem 1rem;
+	}
+
+	.path {
+		display: flex;
+		flex-direction: column;
+		gap: 0.625rem;
+		padding: 1.5rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-top: 4px solid var(--sl-color-accent);
+		border-radius: 6px;
+		background: var(--sl-color-black);
+	}
+
+	:root[data-theme="light"] .path {
+		background: var(--ryot-card);
+	}
+
+	.path:nth-child(2) {
+		border-top-color: var(--ryot-manila);
+	}
+
+	.path:nth-child(3) {
+		border-top-color: var(--ryot-flame);
+	}
+
+	.call {
+		margin: 0;
+		font: 700 0.8125rem/1 var(--ryot-type);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sl-color-gray-3);
+	}
+
+	h2 {
+		margin: 0;
+		font: 800 1.75rem/1.1 var(--ryot-cond);
+		color: var(--sl-color-white);
+	}
+
+	.description {
+		margin: 0;
+		color: var(--sl-color-gray-2);
+	}
+
+	ul {
+		display: grid;
+		gap: 0.375rem;
+		margin: 0.5rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li a {
+		color: var(--sl-color-text-accent);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	li a::after {
+		content: " →";
+	}
+
+	li a:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.18em;
+	}
+
+	@media (min-width: 50rem) {
+		.paths {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+</style>

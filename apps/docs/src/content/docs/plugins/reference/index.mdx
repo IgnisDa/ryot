@@ -1,0 +1,77 @@
+---
+title: Plugin authoring reference
+description: The complete rules, limits and contracts for building Ryot plugins, organized by topic.
+sidebar:
+  label: Overview
+  order: 0
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+This reference is the canonical specification for plugin authors and for the tools and agents that
+build plugins. Each page lists the rules, limits and contracts for one area. If you are new to
+plugins, start with the [quick start](/plugins/authoring/quick-start) and come back here when you
+need the exact rules.
+
+<CardGrid>
+  <LinkCard
+    title="Package layout"
+    description="Package identity, source roots, provider scripts, script discovery and shared sources."
+    href="/plugins/reference/package-layout"
+  />
+  <LinkCard
+    title="Manifest"
+    description="Every manifest section, relationship schemas, client entry, browse fields, calendar sources and signal schedules."
+    href="/plugins/reference/manifest"
+  />
+  <LinkCard
+    title="Data contracts"
+    description="Configuration and user settings, property schemas, operations, change sets and review content."
+    href="/plugins/reference/data-contracts"
+  />
+  <LinkCard
+    title="Queries and recipes"
+    description="Declared queries, recipe helpers, operation recipes and entity presentation sources."
+    href="/plugins/reference/queries"
+  />
+  <LinkCard
+    title="Execution and authority"
+    description="Execution subjects, user bootstrap, memberships, folds, HTTP rate limits and checkpoint workflows."
+    href="/plugins/reference/execution"
+  />
+  <LinkCard
+    title="Lifecycle hooks"
+    description="Before-policies and after-hooks, input projections, retries, causation and installation."
+    href="/plugins/reference/lifecycle-hooks"
+  />
+  <LinkCard
+    title="Imports and ingestion"
+    description="Submissions, import sources, configuration and integration access, setup readiness and run reports."
+    href="/plugins/reference/imports-and-ingestion"
+  />
+  <LinkCard
+    title="Messages and languages"
+    description="Message catalogs, keys, the generated builder, manifest text and client rendering."
+    href="/plugins/reference/messages"
+  />
+  <LinkCard
+    title="CLI"
+    description="ryot plugin build and ryot plugin messages: flags, validation steps and archive output."
+    href="/plugins/reference/cli"
+  />
+</CardGrid>
+
+## Packages
+
+Plugins are written against these packages:
+
+| Package                        | Provides                                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `@ryot-app/plugin-kit`         | Environment-neutral code: Effect, RyotQL, schemas, messages and `definePlugin` (`/manifest`) |
+| `@ryot-app/plugin-backend-sdk` | Sandbox script definitions, host contracts, change-set helpers                               |
+| `@ryot-app/plugin-client-sdk`  | Client bridge, hooks, presentations and messages                                             |
+| `@ryot-app/plugin-ui-sdk`      | Shared UI components                                                                         |
+| `@ryot-app/cli`                | The `ryot` command                                                                           |
+
+The SDK packages document their own APIs in their READMEs in the
+[Ryot repository](https://github.com/IgnisDa/ryot/tree/main/packages).

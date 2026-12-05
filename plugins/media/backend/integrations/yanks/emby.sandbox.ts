@@ -1,0 +1,14 @@
+import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-app/plugin-kit/effect";
+
+import { scanMediaServer } from "../inventory/media-server";
+import { IntegrationWindowOutput, YankInput } from "../schemas";
+
+export default defineOperation({
+	input: YankInput,
+	name: "emby inventory yank",
+	output: IntegrationWindowOutput,
+	slug: "integration.emby-inventory",
+	run: (input, host) =>
+		scanMediaServer("emby", input, host).pipe(Effect.map((output) => ({ output }))),
+});

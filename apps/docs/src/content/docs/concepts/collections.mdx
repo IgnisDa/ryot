@@ -1,0 +1,133 @@
+---
+title: Collections
+description: Group anything in your library into your own lists, add details to each item, and share them.
+---
+
+import { Badge, Steps } from "@astrojs/starlight/components";
+
+A collection is a list you make yourself, such as "Comfort movies", "Leg day exercises" or "Books to
+gift". It can hold items from any app, side by side. Collections are private unless you
+[share one](#share-a-collection).
+
+Your collections are always listed under **Collections** in the sidebar.
+
+## Create a collection
+
+<Steps>
+
+1. Open **Collections** in the sidebar and choose **New collection**.
+2. Enter a **Name** and, if you like, a **Description**.
+3. Optionally add **Member fields** (see below).
+4. Choose **Create collection**.
+
+</Steps>
+
+You can also create a collection while adding an item: type a new name in the collection picker and
+choose **Create "…" and add**.
+
+### Record details for each item
+
+**Member fields** are extra details you record for every item in the collection, for example a
+"Why I picked it" note or a "Priority" choice. Choose **Add field**, give it a **Label** and pick a
+**Type**:
+
+- **Text**, **List of text**, **Number**, **Yes / No**
+- **Date**, **Date and time**
+- **Choice** or **Multiple choice** (enter one choice per line)
+
+**Text** and **List of text** fields can list **Suggestions**, one per line. Ryot offers them while
+you type, and you can still enter anything else.
+
+A field can be **Required** and can have a **Default value**. To change fields later, open the
+collection's menu and choose **Edit collection**.
+
+## Add and remove items
+
+- **From an item's page:** choose **Add to collection**, then pick one or more collections. If a
+  collection has member fields, Ryot asks you to fill them in.
+- **Many at once:** in a list or collection, open its menu and choose **Select**, pick items, then choose
+  **Add to collection**. Inside a collection, the same selection also offers
+  **Remove from collection**.
+- **Edit an item's details:** in the collection, open the item's **⋯** button to change its member
+  fields or remove it.
+
+Removing an item from a collection only removes it from that list. It stays in your library, and its
+history is kept.
+
+## Sort and filter
+
+Open **Filters** (**View options** on a phone) and pick a field under **Sort by**. Use the arrow
+beside it to flip the direction. Choose **Collection order** to go back to your own manual order.
+
+Two dates are easy to mix up:
+
+- **Date added to collection** is when the item joined this collection.
+- **Date added to library** is when the item first entered your library.
+
+Use **Also in collection** in the filters to find items that are in this collection and another one.
+
+## Reorder a collection <Badge text="Pro" variant="caution" />
+
+With [Ryot Pro](/self-hosting/pro-key) you can arrange items in your own order.
+
+<Steps>
+
+1. Open the collection, open its menu and choose **Reorder**.
+2. Drag an item by its handle, or focus the handle and use the arrow keys.
+3. To jump an item to the very top or bottom of the whole collection, use its **Move to start** or
+   **Move to end** button.
+4. Choose **Done**.
+
+</Steps>
+
+Every move saves straight away. Reorder mode shows the plain list without search or filters; choose
+**Load more** to reach items further down.
+
+## Review a collection
+
+Open the collection's menu and choose **Reviews** to rate and write about the collection as a whole.
+
+## Get recommendations <Badge text="Pro" variant="caution" />
+
+If a collection contains media such as movies, shows or books, its menu offers **Recommendations**.
+It lists titles that the collection's items suggest, with titles suggested by more of them first.
+Titles already in the collection are left out, and titles already in your library show a check mark.
+
+Suggestions come from each title's data provider. If you see **No suggestions yet**, add titles that
+come from a provider, or refresh a title to fetch its suggestions.
+
+## Share a collection
+
+You can publish a collection as a read-only web page that anyone with the link can open, without an
+account. Sharing needs [Ryot Pro](/self-hosting/pro-key).
+
+<Steps>
+
+1. Open the collection, open its menu and choose **Share**.
+2. Check the **Title**, and turn on **Show my name to visitors** if you want.
+3. Pick a **Mode**: **Live** stays up to date, **Snapshot** freezes what is there now.
+4. Choose **Publish and create link**, then copy the link. It is shown only once.
+
+</Steps>
+
+Visitors see the items, but not your activity, ratings or other collections. To add more links, set
+an expiry or stop sharing, see [Sharing](/concepts/sharing).
+
+## Delete a collection
+
+Open the collection's menu, choose **Edit collection**, then **Delete collection**. The collection,
+its member details and its history are deleted. The items themselves stay in your library.
+
+## Questions
+
+**Is my watchlist a collection?**
+No. In Media, lists such as your backlog, what you own and what you monitor are tracked separately
+from collections. Logging progress never moves items between collections.
+
+**I imported collections from Ryot V1. Are they special?**
+They keep their names and order, but they are ordinary collections now. A collection called
+"Watchlist" or "Monitoring" does not control anything.
+
+**A collection says it changed elsewhere.**
+Another tab or device edited it. Choose **Reload collection** and try again. If a reorder move could
+not be confirmed because of a connection problem, choose **Retry move**; it is safe to repeat.

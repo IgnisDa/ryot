@@ -1,0 +1,46 @@
+---
+title: Audiobookshelf
+description: Import the audiobooks, ebooks and podcast episodes you have finished in Audiobookshelf.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over everything you have finished in Audiobookshelf: audiobooks, EPUB ebooks and podcast
+episodes. Each item is also added to a Ryot collection named after the Audiobookshelf library it
+came from. Audiobookshelf does not report when you finished, so completions come across without a
+date. Items you are still listening to are not imported.
+
+To keep in-progress books and podcasts in step from now on, set up the
+[Audiobookshelf integration](/integrations/audiobookshelf).
+
+## Before you start
+
+- You need your Audiobookshelf server's address, reachable from your Ryot server.
+- You need an API token for your Audiobookshelf user. The
+  [Audiobookshelf API docs](https://api.audiobookshelf.org/#authentication) explain where to find it.
+- Ryot can only match items that have an Audible ASIN (audiobooks), an ISBN (EPUB ebooks) or an
+  iTunes ID (podcasts). Fill these in with Audiobookshelf's **Match** feature first.
+- Your Ryot server needs a TMDB access token, like every media import. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your finished items
+
+<Steps>
+
+1. In Ryot, open **Settings → Import data**, select **Start an import** and choose
+   **Audiobookshelf**.
+2. Enter your Audiobookshelf address under **Server URL** and your token under **API key**.
+3. If your server uses a self-signed certificate, turn on **Allow insecure connections**.
+4. Select **Continue**, then **Start import**.
+
+</Steps>
+
+## Troubleshooting
+
+**"Audiobookshelf item has no Audible, valid ISBN, or iTunes identifier".** Match the item in
+Audiobookshelf so it has one of these IDs, then add it in Ryot by hand.
+
+**Some finished podcast episodes are missing.** If Audiobookshelf deleted an episode automatically,
+it is no longer in the podcast and cannot be imported. Mark it as finished in Ryot by hand.
