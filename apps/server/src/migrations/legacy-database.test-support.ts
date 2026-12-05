@@ -82,9 +82,9 @@ const legacySchemaStatements = [
 	)`,
 	`CREATE TABLE "collection_to_entity" (
 		"id" text PRIMARY KEY, "collection_id" text NOT NULL,
-		"created_on" timestamptz NOT NULL DEFAULT now(), "rank" numeric NOT NULL DEFAULT 0,
-		"information" jsonb, "metadata_id" text, "person_id" text, "metadata_group_id" text,
-		"exercise_id" text, "workout_id" text, "workout_template_id" text,
+		"created_on" timestamptz NOT NULL DEFAULT now(), "last_updated_on" timestamptz NOT NULL DEFAULT now(),
+		"rank" numeric NOT NULL DEFAULT 0, "information" jsonb, "metadata_id" text, "person_id" text,
+		"metadata_group_id" text, "exercise_id" text, "workout_id" text, "workout_template_id" text,
 		"entity_id" text GENERATED ALWAYS AS (
 			COALESCE("metadata_id", "person_id", "metadata_group_id", "exercise_id", "workout_id", "workout_template_id")
 		) STORED,

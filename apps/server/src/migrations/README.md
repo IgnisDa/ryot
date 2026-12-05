@@ -120,10 +120,10 @@ Shows and podcasts use the title itself as their session. Collection membership 
 non-title members receive no backlog event.
 
 Memberships in the exact V1 `Reminders` collection with non-null `information` create independent
-`needs-scheduling` reminder records. Deterministic IDs derive from membership identity. The message
-and date-only `reminder` value are preserved exactly, with no active UTC instant or timezone. No
-notification work is created. Missing owners/targets, ownership conflicts, malformed dates, and
-invalid messages abort with membership IDs and a recovery instruction. Memberships whose information
+`needs-scheduling` reminder records. Deterministic IDs derive from membership identity. The payload
+is keyed by the collection's template field names, so the `Text` message and date-only `Reminder`
+value are preserved exactly, with no active UTC instant or timezone. No notification work is
+created. Missing owners/targets, ownership conflicts, malformed dates, and invalid messages abort with membership IDs and a recovery instruction. Memberships whose information
 is SQL NULL remain inert collection data: the V1 worker also skipped them because they contained no
 reminder payload. Both counts are reported. Collection metadata and memberships remain unchanged.
 The inserts and completion reports commit atomically; an interrupted restart repeats the whole
