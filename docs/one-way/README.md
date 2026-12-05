@@ -106,8 +106,8 @@ Technical decisions, in summary:
 | [1. Sandbox resources](01-sandbox-resources.md)          | `[one-way-sandbox]`    | 0          | 6a                             | Done; host gate passed ([phase-1](measurements/phase-1.md)) |
 | [2. Background execution](02-background-execution.md)    | `[one-way-execution]`  | 1          | 6a                             | Done; host gate passed ([phase-2](measurements/phase-2.md), [local](measurements/phase-2-local.md)) |
 | [3. Writes](03-writes.md)                                | `[one-way-writes]`     | 2          | 6a                             | Done; host gate passed ([phase-3](measurements/phase-3.md), [local](measurements/phase-3-local.md)) |
-| [4. Data intake and formats](04-data-intake.md)          | `[one-way-intake]`     | 3          | 6a                             | Done; local gate passed ([local](measurements/phase-4-local.md)); host in the final paired run ([phase-4](measurements/phase-4.md)) |
-| [5. Plugin backend API](05-plugin-api.md)                | `[one-way-plugin-api]` | 4          | 6a                             | Done; local gate passed ([local](measurements/phase-5-local.md)); host in the final paired run |
+| [4. Data intake and formats](04-data-intake.md)          | `[one-way-intake]`     | 3          | 6a                             | Done; local gate passed ([local](measurements/phase-4-local.md)); host gate passed in the final paired run ([phase-4](measurements/phase-4.md), [final](measurements/final.md)) |
+| [5. Plugin backend API](05-plugin-api.md)                | `[one-way-plugin-api]` | 4          | 6a                             | Done; local gate passed ([local](measurements/phase-5-local.md)); host gate passed in the final paired run ([final](measurements/final.md)) |
 | [6a. Client and RyotQL DRY](06-dry-and-settings.md#6a-can-start-after-phase-0) | `[one-way-dry]`        | 0          | 1–5                            | Done |
 | [6b. Plugin backend DRY](06-dry-and-settings.md#6b-after-phase-5)              | `[one-way-dry]`        | 5          | –                              | Done |
 
