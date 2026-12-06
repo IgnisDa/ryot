@@ -154,22 +154,6 @@ const runImpersonationClientFlow = (
 			reportingTimeZone: TimeZone.make("UTC"),
 		});
 
-		const regularClientId =
-			clientId === OAUTH_IMPERSONATION_NATIVE_CLIENT_ID
-				? OAUTH_NATIVE_CLIENT_ID
-				: OAUTH_WEB_CLIENT_ID;
-		const regularRedirectUri =
-			clientId === OAUTH_IMPERSONATION_NATIVE_CLIENT_ID
-				? requirePresent(OAUTH_NATIVE_CALLBACK_URIS[0], "Native OAuth callback is not configured")
-				: impersonation.pending.redirectUri;
-		const regularAuthorization = yield* authorizeWithClient(
-			impersonation.pending.authorizationUrl,
-			impersonation.cookie,
-			regularClientId,
-			regularRedirectUri,
-		);
-		expect(regularAuthorization.status).toBe(403);
-
 		const specialClientId =
 			clientId === OAUTH_IMPERSONATION_NATIVE_CLIENT_ID
 				? OAUTH_IMPERSONATION_NATIVE_CLIENT_ID
@@ -207,6 +191,43 @@ const runImpersonationClientFlow = (
 			disableIntegrations: true,
 			reportingTimeZone: TimeZone.make("UTC"),
 		});
+
+		const regularClientId =
+			clientId === OAUTH_IMPERSONATION_NATIVE_CLIENT_ID
+				? OAUTH_NATIVE_CLIENT_ID
+				: OAUTH_WEB_CLIENT_ID;
+		const regularRedirectUri =
+			clientId === OAUTH_IMPERSONATION_NATIVE_CLIENT_ID
+				? requirePresent(OAUTH_NATIVE_CALLBACK_URIS[0], "Native OAuth callback is not configured")
+				: impersonation.pending.redirectUri;
+		const regularAuthorization = yield* authorizeWithClient(
+			impersonation.pending.authorizationUrl,
+			impersonation.cookie,
+			regularClientId,
+			regularRedirectUri,
+		);
+		expect(regularAuthorization.status).toBe(302);
+		expect(
+			new URL(
+				requirePresent(
+					regularAuthorization.headers.get("location"),
+					"Authorization did not redirect",
+				),
+				impersonation.pending.serverOrigin,
+			).pathname,
+		).toBe("/oauth/login");
+		expect(
+			regularAuthorization.headers
+				.getSetCookie()
+				.some((cookie) => /(?:max-age=0|expires=thu, 01 jan 1970)/i.test(cookie)),
+		).toBe(true);
+		const endedSession = yield* webRequest(
+			getOAuthEndpoint(impersonation.pending.serverOrigin, "/api/auth/get-session"),
+			{ headers: { Cookie: impersonation.cookie } },
+		);
+		expect(yield* Effect.promise(() => endedSession.json())).toBeNull();
+		assertTaggedError(yield* Effect.flip(getUserSettings(refreshedClient)), "AuthUnauthorized");
+		expect((yield* getUserSettings(target.client)).id).toBe<unknown>(target.userId);
 	});
 
 describe("Instance Admin impersonation", () => {

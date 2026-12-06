@@ -44,6 +44,7 @@ import {
 import { createSha256Hasher } from "@ryot-app/ts-utils/crypto";
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, getOAuthState, getSessionFromCtx } from "better-auth/api";
+import { deleteSessionCookie } from "better-auth/cookies";
 import { verifyBearerToken } from "better-auth/oauth2";
 import { genericOAuth, jwt, twoFactor } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
@@ -464,6 +465,15 @@ const makeAuthInstance = (args: {
 						const marked =
 							Reflect.get(session.session, "impersonationExpiresAt") !== null &&
 							Reflect.get(session.session, "impersonationExpiresAt") !== undefined;
+						const impersonationClient = isImpersonationClient(requestClientId(ctx) ?? "");
+						if (marked && ctx.path === "/oauth2/authorize" && !impersonationClient) {
+							yield* Effect.promise(() =>
+								ctx.context.internalAdapter.deleteSession(session.session.token),
+							);
+							deleteSessionCookie(ctx);
+							ctx.context.session = null;
+							return undefined;
+						}
 						if (
 							marked &&
 							!(yield* args.impersonationSessions.getActive(session.session.id, session.user.id))
@@ -475,10 +485,7 @@ const makeAuthInstance = (args: {
 								}),
 							);
 						}
-						if (
-							ctx.path === "/oauth2/authorize" &&
-							marked !== isImpersonationClient(requestClientId(ctx) ?? "")
-						) {
+						if (ctx.path === "/oauth2/authorize" && !marked && impersonationClient) {
 							return yield* Effect.fail(
 								APIError.from("FORBIDDEN", {
 									code: "IMPERSONATION_CLIENT_MISMATCH",
