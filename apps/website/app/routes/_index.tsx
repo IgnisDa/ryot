@@ -13,7 +13,7 @@ import { HistorySection, HostingSection } from "~/features/marketing/HostingSect
 import { FitnessSection, MediaSection, PluginsSection } from "~/features/marketing/ProductSections";
 import { QuestionsSection } from "~/features/marketing/QuestionsSection";
 import { RyoSection } from "~/features/marketing/RyoSection";
-import { useConfigData } from "~/lib/general";
+import { getSafeRedirectPath, useConfigData } from "~/lib/general";
 import { fromPromise } from "~/server/effect.server";
 import { getActionIntent } from "~/server/forms.server";
 import { runPromise } from "~/server/runtime.server";
@@ -27,7 +27,7 @@ export const action = ({ request }: Route.ActionArgs) =>
 			return yield* match(getActionIntent(request))
 				.with("sendLoginCode", () => sendLoginCode(request, form))
 				.with("registerWithEmail", () => verifyLoginCode(form))
-				.with("registerWithOidc", beginOidcSignIn)
+				.with("registerWithOidc", () => beginOidcSignIn(form))
 				.with("contactSubmission", () => submitContact(request, form))
 				.otherwise(() => Effect.succeed(new Response(null, { status: 400 })));
 		}).pipe(
@@ -49,7 +49,12 @@ export default function Page() {
 	const [loginOtpTurnstileToken, setLoginOtpTurnstileToken] = useState("");
 	const [contactTurnstileToken, setContactTurnstileToken] = useState("");
 
-	const query = { email: isHydrated ? (searchParams.get("email") ?? undefined) : undefined };
+	const query = isHydrated
+		? {
+				email: searchParams.get("email") ?? undefined,
+				redirectTo: getSafeRedirectPath(searchParams.get("redirectTo")),
+			}
+		: {};
 
 	return (
 		<>

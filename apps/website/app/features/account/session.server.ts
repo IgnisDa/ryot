@@ -1,7 +1,7 @@
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Effect } from "effect";
-import { createCookie, redirect, redirectDocument } from "react-router";
+import { createCookie, redirectDocument } from "react-router";
 import { $path } from "safe-routes";
 import { z } from "zod";
 
@@ -21,7 +21,11 @@ const sessionCookie = () =>
 		secrets: [sha256Hex("ryot-website-session\0" + getServerVariables().SERVER_ADMIN_ACCESS_TOKEN)],
 	});
 
-export const signInCustomer = Effect.fn(function* (email: string, oidcIssuerId?: string) {
+export const signInCustomer = Effect.fn(function* (
+	email: string,
+	options: { redirectTo?: string; oidcIssuerId?: string } = {},
+) {
+	const { oidcIssuerId } = options;
 	const db = getDb();
 	const created = (yield* fromPromise(() =>
 		db
@@ -41,7 +45,9 @@ export const signInCustomer = Effect.fn(function* (email: string, oidcIssuerId?:
 		return yield* new WebsiteFailure({ cause: "Customer registration failed" });
 	}
 	const cookie = yield* fromPromise(() => sessionCookie().serialize(account.id));
-	return redirect($path("/me"), { headers: { "Set-Cookie": cookie } });
+	return redirectDocument(options.redirectTo ?? $path("/me"), {
+		headers: { "Set-Cookie": cookie },
+	});
 });
 
 export const signOutCustomer = Effect.fn(function* () {

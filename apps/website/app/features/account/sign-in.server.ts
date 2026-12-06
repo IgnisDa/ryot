@@ -2,11 +2,11 @@ import { TTLCache } from "@isaacs/ttlcache";
 import LoginCodeEmail from "@ryot-app/email-templates/emails/login-code";
 import { Effect } from "effect";
 import * as openidClient from "openid-client";
-import { redirect } from "react-router";
+import { createCookie, redirect } from "react-router";
 import { withQuery } from "ufo";
 import { z } from "zod";
 
-import { startUrl } from "~/lib/general";
+import { getSafeRedirectPath, startUrl } from "~/lib/general";
 import { getServerVariables, IS_DEVELOPMENT_ENV } from "~/server/config.server";
 import { fromPromise } from "~/server/effect.server";
 import { processSubmission } from "~/server/forms.server";
@@ -36,9 +36,16 @@ const getOtpCode = (email: string) => otpCodesCache.get(email);
 
 const revokeOtpCode = (email: string) => otpCodesCache.delete(email);
 
-const emailSchema = z.object({ email: z.email() });
+const emailSchema = z.object({ email: z.email(), redirectTo: z.string().optional() });
 const requestCodeSchema = emailSchema.extend({ turnstileToken: z.string() });
 const verifyCodeSchema = emailSchema.extend({ otpCode: z.string().length(6) });
+
+const postSignInRedirectCookie = createCookie("WebsitePostLoginRedirect", {
+	path: "/",
+	httpOnly: true,
+	maxAge: 60 * 10,
+	sameSite: "lax",
+});
 
 const oauthConfig = fromPromise(() => {
 	const config = getServerVariables();
@@ -52,7 +59,7 @@ const oauthConfig = fromPromise(() => {
 const callbackUrl = () => new URL("/callback", getServerVariables().FRONTEND_URL);
 
 export const sendLoginCode = Effect.fn(function* (request: Request, form: FormData) {
-	const { email, turnstileToken } = yield* processSubmission(form, requestCodeSchema);
+	const { email, redirectTo, turnstileToken } = yield* processSubmission(form, requestCodeSchema);
 	yield* validateTurnstile(request, turnstileToken);
 	const otpCode = setOtpCode(email);
 	if (IS_DEVELOPMENT_ENV) {
@@ -63,25 +70,32 @@ export const sendLoginCode = Effect.fn(function* (request: Request, form: FormDa
 		subject: LoginCodeEmail.subject,
 		element: LoginCodeEmail({ code: otpCode }),
 	});
-	return redirect(withQuery(startUrl, { email }));
+	return redirect(withQuery(startUrl, { email, redirectTo: getSafeRedirectPath(redirectTo) }));
 });
 
 export const verifyLoginCode = Effect.fn(function* (form: FormData) {
-	const { email, otpCode } = yield* processSubmission(form, verifyCodeSchema);
+	const { email, otpCode, redirectTo } = yield* processSubmission(form, verifyCodeSchema);
 	if (getOtpCode(email) !== otpCode) {
 		return new Response(null, { status: 422 });
 	}
 	revokeOtpCode(email);
-	return yield* signInCustomer(email);
+	return yield* signInCustomer(email, { redirectTo: getSafeRedirectPath(redirectTo) });
 });
 
-export const beginOidcSignIn = Effect.fn(function* () {
+export const beginOidcSignIn = Effect.fn(function* (form: FormData) {
 	const config = yield* oauthConfig;
+	const redirectTo = getSafeRedirectPath(form.get("redirectTo"));
+	const cookie = yield* fromPromise(() =>
+		redirectTo
+			? postSignInRedirectCookie.serialize(redirectTo)
+			: postSignInRedirectCookie.serialize("", { maxAge: 0 }),
+	);
 	return redirect(
 		openidClient.buildAuthorizationUrl(config, {
 			scope: "openid email",
 			redirect_uri: callbackUrl().href,
 		}).href,
+		{ headers: { "Set-Cookie": cookie } },
 	);
 });
 
@@ -94,5 +108,13 @@ export const finishOidcSignIn = Effect.fn(function* (request: Request) {
 	if (typeof claims?.email !== "string" || !claims.sub) {
 		return new Response(null, { status: 400 });
 	}
-	return yield* signInCustomer(claims.email, claims.sub);
+	const redirectTo = getSafeRedirectPath(
+		yield* fromPromise((): Promise<unknown> =>
+			postSignInRedirectCookie.parse(request.headers.get("cookie")),
+		),
+	);
+	const response = yield* signInCustomer(claims.email, { redirectTo, oidcIssuerId: claims.sub });
+	const cleared = yield* fromPromise(() => postSignInRedirectCookie.serialize("", { maxAge: 0 }));
+	response.headers.append("Set-Cookie", cleared);
+	return response;
 });

@@ -13,6 +13,16 @@ export const demoUrl = "https://demo.ryot.io/demo";
 export const discordUrl = "https://discord.gg/D9XTg2a7R8";
 export const githubUrl = "https://github.com/IgnisDa/ryot";
 
+export const getSafeRedirectPath = (value: unknown, prefix = "/") => {
+	if (typeof value !== "string") {
+		return undefined;
+	}
+	if (!value.startsWith(prefix) || value.startsWith("//") || value.includes("\\")) {
+		return undefined;
+	}
+	return /[\t\n\r]/.test(value) ? undefined : value;
+};
+
 export const initializePaddleForApplication = (
 	clientToken: string,
 	isSandbox: boolean,

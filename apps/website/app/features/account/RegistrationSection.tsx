@@ -11,8 +11,8 @@ import { demoUrl } from "~/lib/general";
 
 type RegistrationSectionProps = {
 	configData?: ConfigData;
-	query: { email?: string };
 	loginOtpTurnstileToken: string;
+	query: { email?: string; redirectTo?: string };
 	setLoginOtpTurnstileToken: (token: string) => void;
 };
 
@@ -28,13 +28,17 @@ const OtpSlot = (props: { index: number }) => {
 	);
 };
 
-const CodeForm = (props: { email: string }) => (
+const RedirectToInput = (props: { value?: string }) =>
+	props.value ? <input type="hidden" name="redirectTo" value={props.value} /> : null;
+
+const CodeForm = (props: { email: string; redirectTo?: string }) => (
 	<Form
 		method="POST"
 		className="join-body"
 		action={withQuery(".?index", { intent: "registerWithEmail" })}
 	>
 		<input readOnly name="email" type="hidden" value={props.email} />
+		<RedirectToInput value={props.redirectTo} />
 		<label htmlFor="signup-code">Code sent to {props.email}</label>
 		<OTPInput
 			name="otpCode"
@@ -63,6 +67,7 @@ const EmailForm = (props: RegistrationSectionProps) => (
 			action={withQuery(".?index", { intent: "sendLoginCode" })}
 		>
 			<input type="hidden" name="turnstileToken" value={props.loginOtpTurnstileToken} />
+			<RedirectToInput value={props.query.redirectTo} />
 			<label htmlFor="signup-email">Email</label>
 			<input
 				required
@@ -96,16 +101,18 @@ const EmailForm = (props: RegistrationSectionProps) => (
 			method="POST"
 			id="google-sign-in"
 			action={withQuery(".?index", { intent: "registerWithOidc" })}
-		/>
+		>
+			<RedirectToInput value={props.query.redirectTo} />
+		</Form>
 	</>
 );
 
-const SignedIn = () => (
+const SignedIn = (props: { redirectTo?: string }) => (
 	<div className="join-body">
 		<p>You're signed in.</p>
 		<div className="acts">
-			<Link to={$path("/me")} className="btn btn-ink">
-				Go to your account
+			<Link className="btn btn-ink" to={props.redirectTo ?? $path("/me")}>
+				{props.redirectTo ? "Continue" : "Go to your account"}
 			</Link>
 		</div>
 	</div>
@@ -113,10 +120,10 @@ const SignedIn = () => (
 
 const RegistrationCard = (props: RegistrationSectionProps) => {
 	if (props.configData?.isLoggedIn) {
-		return <SignedIn />;
+		return <SignedIn redirectTo={props.query.redirectTo} />;
 	}
 	if (props.query.email) {
-		return <CodeForm email={props.query.email} />;
+		return <CodeForm email={props.query.email} redirectTo={props.query.redirectTo} />;
 	}
 	return <EmailForm {...props} />;
 };
@@ -125,16 +132,25 @@ export const RegistrationSection = (props: RegistrationSectionProps) => (
 	<section id="start-here" className="closing">
 		<div className="wrap">
 			<div className="start">
-				<div className="hero-copy">
-					<h2>Start your free trial</h2>
-					<p className="lede">
-						Sign in with an email code or Google, then choose a Cloud plan or a self-hosted key.
-						Cancel any time.
-					</p>
-					<p className="small">
-						Prefer to look around first? <a href={demoUrl}>Try the demo</a>.
-					</p>
-				</div>
+				{props.query.redirectTo ? (
+					<div className="hero-copy">
+						<h2>Sign in to continue</h2>
+						<p className="lede">
+							Sign in with an email code or Google. You'll go straight back to the page you were on.
+						</p>
+					</div>
+				) : (
+					<div className="hero-copy">
+						<h2>Start your free trial</h2>
+						<p className="lede">
+							Sign in with an email code or Google, then choose a Cloud plan or a self-hosted key.
+							Cancel any time.
+						</p>
+						<p className="small">
+							Prefer to look around first? <a href={demoUrl}>Try the demo</a>.
+						</p>
+					</div>
+				)}
 				<CardStack variant="join">
 					<article className="card" aria-label="Sign-up card">
 						<IndexCardHead
