@@ -313,3 +313,10 @@ keys each call.
 The bounded JSON envelope is defined once in the client-safe
 `@ryot-app/contract/schema/tool-result` module as `AgentToolResult`. Agent tool results and assistant
 conversation tool-result parts share this schema; byte budgeting remains in `platform/tool-result`.
+
+## Module Surface
+
+Other modules use the public files listed for `backend-scripts` in `.fallowrc.json`. `ScriptRunRepository`,
+`SandboxRepository`, and `SandboxWorkflowReferenceRepository` are public because automations, reminders,
+changes, and plugin ingestion read and write runs, script pins, and workflow references inside their own
+transactions.

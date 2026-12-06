@@ -7,8 +7,8 @@ normalization, provider scripts, and lifecycle behavior; `apps/server` assembles
 
 Each directory under `src/modules` is a module. Other modules, boot code, and other modules' tests
 reach it only through its `layer.ts` and `service.ts`, at the module root or one feature folder down,
-and its `*test-support.ts` files. The imports module documents a wider surface in its
-[README](src/modules/imports/README.md). The fallow boundary zones in the root `.fallowrc.json`
+its `*test-support.ts` files, and the ports and shared types its zone names as public files. A
+repository is public only when other modules write its table inside their own transactions. The fallow boundary zones in the root `.fallowrc.json`
 enforce this; `ci/fallow-baseline.json` lists the reach-ins that predate the rule, and each change
 that removes one prunes its entry with `fallow baselines prune`.
 
