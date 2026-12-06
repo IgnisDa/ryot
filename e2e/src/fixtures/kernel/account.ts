@@ -1,7 +1,11 @@
 import type { ContractPayload } from "@ryot-app/contract/client";
 import { apiKeysRecipe } from "@ryot-app/ryotql-recipes/api-keys";
 import { connectedAppsRecipe } from "@ryot-app/ryotql-recipes/connected-apps";
-import { twoFactorStatusRecipe, userSettingsRecipe } from "@ryot-app/ryotql-recipes/user-settings";
+import {
+	passkeyCountRecipe,
+	twoFactorStatusRecipe,
+	userSettingsRecipe,
+} from "@ryot-app/ryotql-recipes/user-settings";
 
 import type { Client } from "./auth";
 import { executeRyotQLRecipe } from "./ryotql";
@@ -15,6 +19,9 @@ export const refreshUserAvatar = (client: Client) => client.call((c) => c.accoun
 
 export const getTwoFactorStatus = (client: Client) =>
 	executeRyotQLRecipe(client, twoFactorStatusRecipe, {});
+
+export const getPasskeyCount = (client: Client) =>
+	executeRyotQLRecipe(client, passkeyCountRecipe, {});
 
 export const getApiKeys = (client: Client) => executeRyotQLRecipe(client, apiKeysRecipe, {});
 
