@@ -92,7 +92,7 @@ jobs:
         env:
           AFFECTED: ${{ needs.plan.outputs.affected }}
         run: >-
-          bun turbo run test --filter="$AFFECTED" --filter='!@ryot-app/kernel-backend'
+          bun turbo run test --concurrency=100% --filter="$AFFECTED" --filter='!@ryot-app/kernel-backend'
           --filter='!@ryot-app/sandbox' --filter='!@ryot-app/e2e'
 
   validate-chart:
