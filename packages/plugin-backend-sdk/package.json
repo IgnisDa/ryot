@@ -47,6 +47,10 @@
 			"types": "./src/testing.ts",
 			"default": "./src/testing.ts"
 		},
+		"./import-source": {
+			"types": "./src/import-source.ts",
+			"default": "./src/import-source.ts"
+		},
 		"./imports": {
 			"types": "./src/imports.ts",
 			"default": "./src/imports.ts"

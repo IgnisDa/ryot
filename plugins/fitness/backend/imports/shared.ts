@@ -1,11 +1,16 @@
-import { csvRecordEnds, parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
-import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
+import {
+	collectImportPage,
+	csvFraming,
+	importSourceBytes,
+} from "@ryot-app/plugin-backend-sdk/import-source";
 import {
 	genericImportChunkSchema,
 	type genericImportFailureSchema,
 	genericImportItemIntents,
 	genericImportWriteItemSchema,
 	IMPORT_RECORD_MAX_BYTES,
+	ImportPipelineError,
 	importRecordReader,
 	importRecordSerializer,
 	mergeImportRecords,
@@ -13,6 +18,7 @@ import {
 	writeImportCapture,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 
 import { adaptHevyRows, hevyWorkoutKey } from "./hevy";
 import { fitnessFailureOperationId } from "./identity";
@@ -45,125 +51,75 @@ const output = Effect.fn(function* (fields: Partial<typeof FitnessStageOutput.Ty
 	};
 });
 
-const compare = (left: FitnessRecord, right: FitnessRecord) => {
-	if (left.key < right.key) {
-		return -1;
-	}
-	if (left.key > right.key) {
-		return 1;
-	}
-	return left.itemIndex - right.itemIndex;
-};
+const compare = (left: FitnessRecord, right: FitnessRecord) =>
+	compareCodeUnits(left.key, right.key) || left.itemIndex - right.itemIndex;
+
+const fitnessImportFailure = (message: string) => new ImportPipelineError({ message });
 const groupJson = Schema.fromJsonString(Schema.Array(FitnessRecord));
 const encodeGroup = Schema.encodeEffect(groupJson);
 const encodeItem = Schema.encodeEffect(Schema.fromJsonString(genericImportWriteItemSchema));
 const encodeChunk = Schema.encodeEffect(Schema.fromJsonString(genericImportChunkSchema));
 const serialize = importRecordSerializer(FitnessRecord);
 
-const readCsvPage = Effect.fn(function* (
-	offset: number,
-	buffered: Uint8Array,
-	sourceSize: null | number,
-) {
-	let bytes = buffered;
-	let next = offset;
-	let size = sourceSize;
-	for (;;) {
-		const eof = size !== null && next === size;
-		const ends = csvRecordEnds(bytes, eof);
-		let end = ends[0];
-		for (const boundary of ends) {
-			if (boundary > PAGE_BYTES) {
-				break;
-			}
-			end = boundary;
-		}
-		if (end !== undefined) {
-			if (end > IMPORT_RECORD_MAX_BYTES) {
-				throw new Error("Fitness CSV record exceeds 3 MiB");
-			}
-			return { size, next, bytes, ends: ends.filter((value) => value <= end) };
-		}
-		if (bytes.length > IMPORT_RECORD_MAX_BYTES) {
-			throw new Error("Fitness CSV record exceeds 3 MiB");
-		}
-		const range = yield* readArtifactRange(next, PAGE_BYTES, "uploadToken");
-		size = range.size;
-		next += range.bytes.length;
-		const joined = new Uint8Array(bytes.length + range.bytes.length);
-		joined.set(bytes);
-		joined.set(range.bytes, bytes.length);
-		bytes = joined;
-	}
-});
-
 const collect = Effect.fn(function* (
 	source: string,
 	input: Extract<typeof FitnessStageInput.Type, { action: "collect" }>,
 ) {
-	const buffered =
-		input.carry === null ? new Uint8Array() : yield* readImportCapture("sourceCarry");
-	const page = yield* readCsvPage(input.offset, buffered, input.size);
-	let header = input.header;
-	const ends = page.ends;
-	let consumed = 0;
-	if (input.offset === 0) {
-		const end = ends.shift() ?? 0;
-		header = decoder.decode(page.bytes.slice(0, end)).trim();
-		if (encoder.encode(header).length > 8192) {
-			throw new Error("Fitness CSV header exceeds 8 KiB");
-		}
-		if (!header) {
-			throw new Error("Fitness CSV is empty or has no header row");
-		}
-		consumed = end;
+	const page = yield* collectImportPage({
+		serialize,
+		frame: csvFraming,
+		offset: input.offset,
+		pageBytes: PAGE_BYTES,
+		eof: input.size !== null && input.offset === input.size,
+		read: importSourceBytes({ key: "uploadToken", length: PAGE_BYTES }),
+		carry: input.carry === null ? new Uint8Array() : yield* readImportCapture("sourceCarry"),
+		state: { header: input.header, itemIndex: input.itemIndex, headerPending: input.offset === 0 },
+		take: (frame, state) => {
+			const text = decoder.decode(frame);
+			if (state.headerPending) {
+				const header = text.trim();
+				if (encoder.encode(header).length > 8192) {
+					return Effect.fail(fitnessImportFailure("Fitness CSV header exceeds 8 KiB"));
+				}
+				return header
+					? Effect.succeed({ records: [], state: { ...state, header, headerPending: false } })
+					: Effect.fail(fitnessImportFailure("Fitness CSV is empty or has no header row"));
+			}
+			const row = parseCsvText(`${state.header}\n${text}`).rows[0];
+			if (!row) {
+				return Effect.succeed({ state, records: [] });
+			}
+			let key = String(state.itemIndex).padStart(12, "0");
+			if (source === "hevy") {
+				key = hevyWorkoutKey(row);
+			}
+			if (source === "strong_app") {
+				key = strongAppWorkoutKey(row);
+			}
+			return Effect.succeed({
+				state: { ...state, itemIndex: state.itemIndex + 1 },
+				records: [{ key, row, failures: [], itemIndex: state.itemIndex }],
+			});
+		},
+	});
+	if (page.state.headerPending) {
+		return yield* fitnessImportFailure("Fitness CSV is empty or has no header row");
 	}
-	const records: FitnessRecord[] = [];
-	let encodedBytes = 0;
-	for (const end of ends) {
-		const text = decoder.decode(page.bytes.slice(consumed, end));
-		consumed = end;
-		const row = parseCsvText(`${header}\n${text}`).rows[0];
-		if (!row) {
-			continue;
-		}
-		const itemIndex = input.itemIndex + records.length;
-		let key = String(itemIndex).padStart(12, "0");
-		if (source === "hevy") {
-			key = hevyWorkoutKey(row);
-		}
-		if (source === "strong_app") {
-			key = strongAppWorkoutKey(row);
-		}
-		const record = { key, row, itemIndex, failures: [] };
-		const bytes = encoder.encode(yield* serialize([record])).length;
-		if (bytes > IMPORT_RECORD_MAX_BYTES) {
-			throw new Error("Fitness CSV record exceeds 3 MiB when captured");
-		}
-		records.push(record);
-		encodedBytes += bytes;
-		if (encodedBytes >= PAGE_BYTES) {
-			break;
-		}
-	}
-	records.sort(compare);
-	const tail = page.bytes.slice(consumed);
-	const carryFile = tail.length ? "source-carry.bin" : null;
+	const carryFile = page.tail.length ? "source-carry.bin" : null;
 	const chunks: Array<{ name: string; contents: string | Uint8Array }> = [
-		{ name: "records.jsonl", contents: yield* serialize(records) },
+		{ name: "records.jsonl", contents: yield* serialize(page.records.sort(compare)) },
 	];
 	if (carryFile) {
-		chunks.push({ contents: tail, name: carryFile });
+		chunks.push({ name: carryFile, contents: page.tail });
 	}
-	const manifest = yield* writeImportCapture(chunks);
 	return yield* output({
-		...manifest,
-		header,
+		...(yield* writeImportCapture(chunks)),
 		carryFile,
-		offset: page.next,
-		totalSize: page.size ?? 0,
-		itemIndex: input.itemIndex + records.length,
-		done: page.next === page.size && !tail.length,
+		offset: page.offset,
+		header: page.state.header,
+		itemIndex: page.state.itemIndex,
+		done: page.eof && !page.tail.length,
+		totalSize: page.size ?? input.size ?? 0,
 	});
 });
 

@@ -54,11 +54,23 @@ an uncertain external action safe to retry. See the [authoring reference](../../
 normalizes line endings, skips empty lines, and trims cell values. Omitting the delimiter uses
 Papa Parse's detection. Source-specific header aliases and field validation belong in the plugin.
 The compiler bundles the helper and uses the existing Papa Parse runtime import.
-`csvRecordEnds(bytes, eof)` frames complete records in a byte window, honoring quoted newlines,
-so a source activity can parse a bounded window and carry the remainder.
+`csvRecordEnds(bytes, eof)` finds complete records in a byte window, honoring quoted newlines.
 `zonedWallClockToUtc(wallClock, timeZone)` from `imports` converts a source's local
 `YYYY-MM-DD[THH:mm[:ss]]` time to UTC, answering `Option.none()` for an invalid date or a time the
 zone skips; a repeated time resolves to its earlier instant.
+
+## Import sources
+
+`@ryot-app/plugin-backend-sdk/import-source` reads an uploaded source one page at a time.
+`importSourceBytes({ key, length, entry?, gzip? })` reads an upload, a ZIP entry or a gzip stream
+in windows of decoded bytes. `csvFraming`, `jsonArrayFrames` and `xmlElementFraming(tag, root)`
+find complete records in a window. `collectImportPage` reads windows after the previous page's
+carried bytes until records are framed, folds each frame through the plugin's `take(frame, state)`
+while the serialized records fit `pageBytes`, and returns the accepted records and state with the
+bytes to carry. A `take` may `resume` to return to the same frame on the next page. A record over
+`IMPORT_RECORD_MAX_BYTES`, raw or serialized, fails with `ImportPipelineError`, as does a framer's
+rejection of the document. `importByteReader` is the underlying carry, offset and limit owner for
+sources that frame their own records, and `frameImportBytes` gives such sources the same failures.
 
 ## Sorted-run imports
 

@@ -218,3 +218,29 @@ new clusters are resolved by moving each body to one owner:
   back to the host default, which is why ordering moved to the edge rather than a pinned locale);
   `turbo check` for the 13 affected workspaces; `turbo test` for i18n, contract, plugin UI and
   client SDKs, kernel renderers, kernel client, kernel backend, Fitness, and Media.
+
+## Batch 13: One SDK owner for reading import sources
+
+- New SDK entry `@ryot-app/plugin-backend-sdk/import-source`:
+  - `importSourceBytes` reads an upload, ZIP entry, or gzip stream in windows (lifted from Media's
+    `readMediaSourceRange`);
+  - `csvFraming`, `jsonArrayFrames` (lifted from Media), and `xmlElementFraming(tag, root)` (lifted
+    from Media's MyAnimeList framer) find complete records;
+  - `importByteReader` owns the carried bytes, offset, end of source, and the record limit;
+  - `collectImportPage` reads until records are framed, folds frames through the plugin's
+    `take(frame, state)` within the page budget, supports resuming a partially emitted record, and
+    returns the accepted records, state, and carry;
+  - `frameImportBytes` turns a framer's rejection into `ImportPipelineError`.
+- Fitness CSV collection and Media CSV, JSON, and XML collection are now configurations of
+  `collectImportPage`; AniList uses `importByteReader`. Media shares one page writer and carry
+  reader across its collectors. Failures in the rewritten collectors are typed
+  `ImportPipelineError`s instead of thrown errors.
+- A record over 3 MiB fails whether it is still unframed or framed, and the serialized-record limit
+  applies to every collector. Fitness pages now stop before exceeding the page budget, as Media's
+  did.
+- Deleted: Media's `joinBytes`, `readMediaSourceRange`, `xmlRecordFrames`, and three copies of the
+  read/append/limit loop; Fitness's `readCsvPage`; the duplicate-function exemption for the byte
+  join.
+- Verified: both plugins build through the real plugin compiler with the new entry; new SDK tests
+  cover framing, page budget, resume, carry at the end of a source, and both limits; `turbo check`
+  and `turbo test` for the SDK, Fitness, and Media; e2e for the Fitness and Media imports.

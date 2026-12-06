@@ -1,19 +1,21 @@
 import {
-	importRecordReader,
-	readImportCapture,
-	writeImportCapture,
-} from "@ryot-app/plugin-backend-sdk/imports";
+	frameImportBytes,
+	importByteReader,
+	importSourceBytes,
+	jsonArrayFrames,
+} from "@ryot-app/plugin-backend-sdk/import-source";
+import { ImportPipelineError, importRecordReader } from "@ryot-app/plugin-backend-sdk/imports";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { adaptAnilistExport } from "./anilist";
 import {
-	compareMediaRecords,
-	jsonArrayFrames,
+	decodeUnknownJson,
 	normalizeMediaRecords,
-	readMediaSourceRange,
+	readMediaCarry,
 	serializeMediaRecords,
 	sourceOutput,
 	WINDOW_BYTES,
+	writeMediaSourcePage,
 	writeSortedRecords,
 } from "./collection";
 import {
@@ -25,48 +27,42 @@ import {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const NormalizationState = Schema.Struct({ user: Schema.optional(Schema.Unknown) });
+const anilistFailure = (message: string) => new ImportPipelineError({ message });
+
 export const collectAnilist = Effect.fn(function* (input: MediaSourceInput) {
-	let bytes: Uint8Array = input.ingestionArtifacts?.captures["carry"]
-		? yield* readImportCapture("carry")
-		: new Uint8Array();
-	let offset = input.offset;
+	const reader = importByteReader({
+		offset: input.offset,
+		carry: yield* readMediaCarry(input),
+		read: importSourceBytes({ key: "uploadToken", length: WINDOW_BYTES }),
+	});
 	let itemIndex = input.itemIndex;
 	let section = input.header;
-	let eof = false;
 	let done = false;
 	let arraySeparator = section.endsWith("|separator");
 	section = section.split("|")[0] ?? "";
 	const records: MediaSourceRecord[] = [];
-	const readMore = Effect.fn(function* () {
-		const range = yield* readMediaSourceRange({ offset, key: "uploadToken" });
-		offset += range.bytes.length;
-		const atEndOfFile = range.next === null;
-		const joined = new Uint8Array(bytes.length + range.bytes.length);
-		joined.set(bytes);
-		joined.set(range.bytes, bytes.length);
-		bytes = joined;
-		if (bytes.length > 3 * 1024 * 1024) {
-			throw new Error("AniList JSON record exceeds 3 MiB");
-		}
-		return atEndOfFile;
-	});
 	while (encoder.encode(yield* serializeMediaRecords(records)).length < WINDOW_BYTES) {
-		if (!bytes.length) {
-			if (eof) {
-				throw new Error("AniList JSON document is not closed");
+		if (!reader.bytes.length) {
+			if (reader.eof) {
+				return yield* anilistFailure("AniList JSON document is not closed");
 			}
-			eof = yield* readMore();
+			yield* reader.more();
 		}
 		if (section) {
-			const framed = jsonArrayFrames(bytes, eof, true, true, arraySeparator);
+			const separated = arraySeparator;
+			const framed = yield* frameImportBytes(
+				(bytes, eof) => jsonArrayFrames(bytes, eof, true, true, separated),
+				reader.bytes,
+				reader.eof,
+			);
 			if (!framed.frames.length && !framed.closed) {
-				eof = yield* readMore();
+				yield* reader.more();
 				continue;
 			}
 			const first = framed.frames[0];
 			if (first) {
-				const raw = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(
-					decoder.decode(bytes.subarray(first.start, first.end)),
+				const raw = yield* decodeUnknownJson(
+					decoder.decode(reader.bytes.subarray(first.start, first.end)),
 				);
 				records.push({
 					raw,
@@ -76,78 +72,69 @@ export const collectAnilist = Effect.fn(function* (input: MediaSourceInput) {
 					key: String(itemIndex).padStart(16, "0"),
 				});
 				itemIndex++;
-				bytes = bytes.slice(first.end);
+				reader.drop(first.end);
 				arraySeparator = true;
 			} else {
-				bytes = bytes.slice(framed.consumed);
+				reader.drop(framed.consumed);
 				section = "";
 				arraySeparator = false;
 			}
 			continue;
 		}
-		const ascii = new TextDecoder().decode(bytes);
+		const ascii = new TextDecoder().decode(reader.bytes);
 		const prefix = ascii.match(/^[\s,{]*(?:"([^"\\]+)"\s*:\s*|\})/);
 		if (!prefix) {
-			if (eof) {
-				throw new Error("Invalid AniList JSON object");
+			if (reader.eof) {
+				return yield* anilistFailure("Invalid AniList JSON object");
 			}
-			eof = yield* readMore();
+			yield* reader.more();
 			continue;
 		}
 		if (!prefix[1]) {
-			bytes = bytes.slice(encoder.encode(prefix[0]).length);
+			reader.drop(encoder.encode(prefix[0]).length);
 			done = true;
 			break;
 		}
 		const name = prefix[1];
 		const prefixBytes = encoder.encode(prefix[0]).length;
 		if (["lists", "reviews", "favourites"].includes(name)) {
-			if (bytes[prefixBytes] !== 91) {
-				throw new Error(`AniList ${name} must be an array`);
+			if (reader.bytes[prefixBytes] !== 91) {
+				return yield* anilistFailure(`AniList ${name} must be an array`);
 			}
-			bytes = bytes.slice(prefixBytes + 1);
+			reader.drop(prefixBytes + 1);
 			section = name;
 			arraySeparator = false;
 			continue;
 		}
-		const wrapped = new Uint8Array(bytes.length - prefixBytes + 1);
+		const wrapped = new Uint8Array(reader.bytes.length - prefixBytes + 1);
 		wrapped[0] = 91;
-		wrapped.set(bytes.subarray(prefixBytes), 1);
-		const framed = jsonArrayFrames(wrapped, false, false, true, false, 1);
+		wrapped.set(reader.bytes.subarray(prefixBytes), 1);
+		const framed = yield* frameImportBytes(
+			(bytes, eof) => jsonArrayFrames(bytes, eof, false, true, false, 1),
+			wrapped,
+			false,
+		);
 		const first = framed.frames[0];
 		if (!first) {
-			if (eof) {
-				throw new Error("Incomplete AniList metadata");
+			if (reader.eof) {
+				return yield* anilistFailure("Incomplete AniList metadata");
 			}
-			eof = yield* readMore();
+			yield* reader.more();
 			continue;
 		}
-		const raw = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(
-			decoder.decode(wrapped.subarray(first.start, first.end)),
-		);
+		const raw = yield* decodeUnknownJson(decoder.decode(wrapped.subarray(first.start, first.end)));
 		if (name === "user") {
 			records.push({ raw, itemIndex: 0, eventIndex: 0, section: "user", key: "!metadata" });
 		}
-		bytes = bytes.slice(prefixBytes + first.end - 1);
+		reader.drop(prefixBytes + first.end - 1);
 	}
-	if (done && decoder.decode(bytes).trim()) {
-		throw new Error("Unexpected data after AniList JSON");
+	if (done && decoder.decode(reader.bytes).trim()) {
+		return yield* anilistFailure("Unexpected data after AniList JSON");
 	}
-	const chunks: Array<{ name: string; contents: string | Uint8Array }> = [
-		{
-			name: "records.jsonl",
-			contents: yield* serializeMediaRecords(records.sort(compareMediaRecords)),
-		},
-	];
-	if (bytes.length) {
-		chunks.push({ contents: bytes, name: "carry.bin" });
-	}
-	return yield* sourceOutput({
-		...(yield* writeImportCapture(chunks)),
+	return yield* writeMediaSourcePage(records, reader.bytes, {
 		done,
-		offset,
 		itemIndex,
-		carryFile: bytes.length ? "carry.bin" : null,
+		offset: reader.offset,
 		header: section && arraySeparator ? `${section}|separator` : section,
 	});
 });
