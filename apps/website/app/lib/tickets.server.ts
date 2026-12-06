@@ -186,26 +186,49 @@ const notifyRecipient = async (input: {
 	}
 };
 
-export const createTicket = async (input: {
-	body: string;
-	subject: string;
-	customer: { id: string; email: string };
-}) => {
-	const db = getDb();
-	const [openTickets] = await db
+type Transaction = Parameters<
+	Parameters<ReturnType<typeof getDb>["transaction"]>[0]
+>[0];
+
+const assertCanOpenTicket = async (tx: Transaction, customerId: string) => {
+	await tx
+		.select({ id: customers.id })
+		.from(customers)
+		.where(eq(customers.id, customerId))
+		.for("update");
+	const [openTickets] = await tx
 		.select({ count: sql<number>`count(*)::int` })
 		.from(tickets)
 		.where(
-			and(
-				ne(tickets.status, "closed"),
-				eq(tickets.customerId, input.customer.id),
-			),
+			and(ne(tickets.status, "closed"), eq(tickets.customerId, customerId)),
 		);
 	if ((openTickets?.count ?? 0) >= MAX_OPEN_TICKETS_PER_CUSTOMER)
 		throw new TicketActionError(
 			`You can have at most ${MAX_OPEN_TICKETS_PER_CUSTOMER} open tickets. Please reply on an existing ticket or close one first.`,
 		);
-	const ticket = await db.transaction(async (tx) => {
+};
+
+const lockTicketForReopen = async (input: {
+	tx: Transaction;
+	ticket: TicketSummary;
+	author: TTicketMessageAuthors;
+}) => {
+	const [current] = await input.tx
+		.select({ status: tickets.status })
+		.from(tickets)
+		.where(eq(tickets.id, input.ticket.id))
+		.for("update");
+	if (input.author === "customer" && current?.status === "closed")
+		await assertCanOpenTicket(input.tx, input.ticket.customerId);
+};
+
+export const createTicket = async (input: {
+	body: string;
+	subject: string;
+	customer: { id: string; email: string };
+}) => {
+	const ticket = await getDb().transaction(async (tx) => {
+		await assertCanOpenTicket(tx, input.customer.id);
 		const [created] = await tx
 			.insert(tickets)
 			.values({ subject: input.subject, customerId: input.customer.id })
@@ -240,6 +263,7 @@ export const addTicketMessage = async (input: {
 		.with("support", () => "awaiting_customer")
 		.exhaustive();
 	await getDb().transaction(async (tx) => {
+		await lockTicketForReopen({ ...input, tx });
 		await tx.insert(ticketMessages).values({
 			body: input.body,
 			author: input.author,
@@ -256,14 +280,18 @@ export const addTicketMessage = async (input: {
 export const setTicketClosed = async (input: {
 	closed: boolean;
 	ticket: TicketSummary;
+	author: TTicketMessageAuthors;
 }) => {
-	await getDb()
-		.update(tickets)
-		.set({
-			updatedOn: new Date(),
-			status: input.closed ? "closed" : "awaiting_support",
-		})
-		.where(eq(tickets.id, input.ticket.id));
+	await getDb().transaction(async (tx) => {
+		if (!input.closed) await lockTicketForReopen({ ...input, tx });
+		await tx
+			.update(tickets)
+			.set({
+				updatedOn: new Date(),
+				status: input.closed ? "closed" : "awaiting_support",
+			})
+			.where(eq(tickets.id, input.ticket.id));
+	});
 };
 
 export const requireCustomer = async (request: Request) => {
@@ -288,7 +316,7 @@ export const handleTicketThreadAction = (input: {
 			})
 			.with("close", "reopen", async (value) => {
 				const closed = value === "close";
-				await setTicketClosed({ closed, ticket: input.ticket });
+				await setTicketClosed({ ...input, closed });
 			})
 			.otherwise(() => {
 				throw new TicketActionError("Unknown action.");
