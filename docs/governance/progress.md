@@ -63,3 +63,11 @@ tracked code, manifest, and MDX file and fails when an exported `const`, `let`, 
 - Verified: `turbo check` on 21 workspaces (41/41) and both CI gates pass. Tests for ryotql,
   ryotql-recipes, contract, i18n, config, and definitions pass (15/15). The type check covers test
   files, and dropping `export` cannot change runtime behaviour.
+
+## Batch 4: Complete ownership map
+
+- The root `AGENTS.md` ownership map omitted 11 workspaces: website, browser extension, Kodi add-on,
+  e2e, ci, config, instance contract, email templates, languages, ts-utils, testing, and assets.
+  Each now has a one-line responsibility.
+- `ci/workspace-coverage.ts` now also fails when a workspace package is missing from the map. A
+  deliberate removal confirmed that it fails.
