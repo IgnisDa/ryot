@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptMediaHistoryBatch } from "./media-history";
 
 const show = {
@@ -98,7 +99,7 @@ describe("adaptMediaHistoryBatch", () => {
 			totalItems: 1,
 			entityGroups: [],
 			nextEventOffset: 0,
-			failures: [{ itemIndex: 0, message: "Media history item is malformed" }],
+			failures: [{ itemIndex: 0, detail: catalogMessage("import-failure.malformed-item") }],
 		});
 	});
 });

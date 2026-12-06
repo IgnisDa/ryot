@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { anyOf } from "@ryot-app/testing/matchers";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptImdbCsv } from "./imdb";
 
 const IMDB_HEADERS = "Const,Title,Title Type";
@@ -115,7 +116,7 @@ describe("adaptImdbCsv", () => {
 				itemIndex: 0,
 				sourceLabel: "Invalid Movie",
 				sourceIdentifier: "tt0111161",
-				message: `Invalid rating '${rating}', must be between 1 and 10`,
+				detail: catalogMessage("import-failure.invalid-value", { field: "Your Rating" }),
 			},
 		]);
 	});
@@ -133,7 +134,7 @@ describe("adaptImdbCsv", () => {
 					itemIndex: 0,
 					sourceLabel: "Invalid Movie",
 					sourceIdentifier: "tt0111161",
-					message: `Invalid date rated '${date}'`,
+					detail: catalogMessage("import-failure.invalid-value", { field: "Date Rated" }),
 				},
 			]);
 		},
@@ -146,12 +147,16 @@ describe("adaptImdbCsv", () => {
 
 		expect(result.entityGroups).toEqual([]);
 		expect(result.failures).toEqual([
-			{ itemIndex: 0, message: "Const is empty", sourceLabel: "Broken Movie" },
+			{
+				itemIndex: 0,
+				sourceLabel: "Broken Movie",
+				detail: catalogMessage("import-failure.missing-value", { field: "Const" }),
+			},
 			{
 				itemIndex: 1,
 				sourceLabel: "Odd Item",
 				sourceIdentifier: "tt1234567",
-				message: "Unknown title type: Podcast",
+				detail: catalogMessage("import-failure.unsupported-type", { type: "Podcast" }),
 			},
 		]);
 	});

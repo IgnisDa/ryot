@@ -1097,5 +1097,14 @@
 	"saved-view.all-workout-templates.name": "所有训练模板",
 	"saved-view.all-workouts.name": "所有训练",
 	"signal-schema.workout-created.name": "训练已创建",
-	"table-column.created-at": "创建时间"
+	"table-column.created-at": "创建时间",
+	"import-failure.missing-value": "该行缺少 {field} 的值。",
+	"import-failure.invalid-value": "无法读取 {field} 的值。",
+	"import-failure.weight-unit": "重量值需要单位。请使用“Weight (kg)”或“Weight (lbs)”列。",
+	"import-failure.distance-unit": "距离值需要单位。请使用“Distance (m)”“Distance (km)”或“Distance (mi)”列。",
+	"import-failure.no-date-column": "该文件没有日期或时间列。",
+	"import-failure.no-measurements": "该行没有测量值。",
+	"import-failure.exercise-kind": "无法根据组数据确定动作类型。",
+	"import-failure.no-exercises": "该训练没有可导入的动作。",
+	"import-failure.too-large": "该记录过大，无法导入。"
 }

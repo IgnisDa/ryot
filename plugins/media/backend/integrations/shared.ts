@@ -18,18 +18,12 @@ export const emptyResult = (): MediaIntegrationAdapterResult => ({
 });
 
 export const failureResult = (
-	message: string | LocalMessage,
+	detail: LocalMessage,
 	stage: MediaIntegrationAdapterResult["failures"][number]["stage"] = "input_transformation",
 ): MediaIntegrationAdapterResult => ({
 	entityGroups: [],
+	failures: [{ stage, detail, itemIndex: 0 }],
 	sourceFailure: stage === "source_fetch" ? "source-fetch-failed" : "input-transformation-failed",
-	failures: [
-		{
-			stage,
-			itemIndex: 0,
-			...(typeof message === "string" ? { message } : { detail: message, message: message.key }),
-		},
-	],
 });
 
 export const progressResult = (input: {

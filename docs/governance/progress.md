@@ -289,3 +289,20 @@ new clusters are resolved by moving each body to one owner:
   are deleted.
 - Verified: `turbo check` and `turbo test` for the SDK, Fixture, and Media; duplicate and unused
   export gates.
+
+## Batch 18: Import failures explain themselves with catalog messages
+
+- `genericImportFailureSchema` no longer has `message`: the kernel recorded only a failure's stage
+  code and optional `detail`, so about 80 English failure strings never reached anyone. Failures now
+  carry `detail` messages from the plugin catalogs.
+- Fitness and Media gained parameterized `import-failure.*` messages (missing or unreadable value,
+  unsupported type, unreadable item, no identifier, fetch failure, unresolved season or episode,
+  oversized record, and Fitness unit and exercise rules) in all seven locales. Webhook sinks share
+  `integration.webhook.*` messages parameterized by provider.
+- Fitness CSV readers and the Strong, Hevy, and Movary row parsers return `Result`s; Netflix and
+  MyAnimeList row adapters return their failure detail. OpenScale reports a missing date column per
+  row instead of crashing the run. Fitness pipeline invariants fail with `ImportPipelineError`.
+- MediaTracker no longer carries a failure string in its detail-state capture.
+- Verified: `turbo check` for the SDK, Fitness, Media, kernel-backend, and e2e; `turbo test` for the
+  SDK, Fitness, and Media; the two edited kernel-backend test files; e2e for Fitness and Media imports,
+  Media integrations, and kernel imports.

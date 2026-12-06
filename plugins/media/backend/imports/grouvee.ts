@@ -1,6 +1,7 @@
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 import { Option, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { consumptionDatePrecision, nowIso, parseDateTime, parseDateWithFormat } from "./dates";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
@@ -90,7 +91,11 @@ export const adaptGrouveeCsv = (
 		const sourceName = row["name"]?.trim();
 		const sourceLabel = sourceName?.length ? sourceName : `Grouvee row ${itemIndex + 1}`;
 		if (!giantbombId) {
-			failures.push({ itemIndex, sourceLabel, message: "giantbomb_id is empty" });
+			failures.push({
+				itemIndex,
+				sourceLabel,
+				detail: catalogMessage("import-failure.missing-value", { field: "giantbomb_id" }),
+			});
 			continue;
 		}
 		const group = getOrCreateMediaEntityGroup(

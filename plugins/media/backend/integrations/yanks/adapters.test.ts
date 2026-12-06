@@ -10,6 +10,7 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { TestClock } from "effect/testing";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import {
 	execution,
 	hostFailure,
@@ -220,7 +221,7 @@ describe("Plex yank", () => {
 					itemIndex: 0,
 					sourceLabel: "No Ids",
 					stage: "input_transformation",
-					message: "Plex item has no TMDB, TVDB, or IMDb identifier",
+					detail: catalogMessage("import-failure.no-identifier"),
 				});
 			}),
 		testTimeout,
@@ -431,7 +432,7 @@ describe("Plex yank", () => {
 				expect(result.failures[0]).toMatchObject({
 					itemIndex: 0,
 					stage: "source_fetch",
-					message: "Failed to fetch watched episodes from Plex",
+					detail: catalogMessage("import-failure.fetch-failed"),
 				});
 				expect(result.entityGroups[0]?.entityRef).toMatchObject({ externalId: "2" });
 			}),

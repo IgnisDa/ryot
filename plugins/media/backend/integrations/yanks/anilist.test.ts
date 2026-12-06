@@ -12,6 +12,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { TestClock } from "effect/testing";
 
 import type { ListStateProperties } from "../../../shared/list-state";
+import { catalogMessage } from "../../../shared/messages.generated";
 import {
 	execution,
 	hostSuccess,
@@ -584,7 +585,7 @@ describe("AniList yank", () => {
 					sourceIdentifier: "40",
 					entitySchemaSlug: "anime",
 					stage: "input_transformation",
-					message: "AniList list entry is malformed",
+					detail: catalogMessage("import-failure.malformed-item"),
 				});
 				expect(failure?.operationId).toBeTruthy();
 			}),

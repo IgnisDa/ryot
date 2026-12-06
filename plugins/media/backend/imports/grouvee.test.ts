@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptGrouveeCsv } from "./grouvee";
 
 const GROUVEE_HEADERS = "id,name,dates,shelves,statuses,review,rating,giantbomb_id";
@@ -101,7 +102,11 @@ describe("adaptGrouveeCsv", () => {
 
 		expect(result.entityGroups).toEqual([]);
 		expect(result.failures).toEqual([
-			{ itemIndex: 0, sourceLabel: "Broken Game", message: "giantbomb_id is empty" },
+			{
+				itemIndex: 0,
+				sourceLabel: "Broken Game",
+				detail: catalogMessage("import-failure.missing-value", { field: "giantbomb_id" }),
+			},
 		]);
 	});
 });

@@ -1,5 +1,6 @@
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { isValidIsbn } from "../lib/isbn";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
@@ -21,7 +22,7 @@ import type { MediaImportAdapterFailure } from "./schemas";
 
 export type IsbnBookCsvSource = {
 	readonly label: string;
-	readonly invalidIsbnMessage: string;
+	readonly isbnColumn: string;
 	readonly requiredHeaders: Array<string>;
 	readonly isbn: (row: CsvRow) => string | IsbnFailure;
 	readonly book: (row: CsvRow) => {
@@ -66,7 +67,7 @@ export const adaptIsbnBookCsv = (
 				sourceLabel,
 				context: { isbn },
 				sourceIdentifier: isbn,
-				message: source.invalidIsbnMessage,
+				detail: catalogMessage("import-failure.invalid-value", { field: source.isbnColumn }),
 			});
 			continue;
 		}

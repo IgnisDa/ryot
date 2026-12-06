@@ -229,7 +229,6 @@ it.effect(
 						recordKind: "entry",
 						sourceLabel: "Export",
 						operationId: "entry-4",
-						message: "invalid input",
 						sourceIdentifier: "record-4",
 					},
 					{
@@ -237,7 +236,6 @@ it.effect(
 						unit: "entries",
 						recordKind: "entry",
 						sourceLabel: "Export",
-						message: "invalid input",
 						operationId: "entry-4-again",
 						sourceIdentifier: "record-4",
 					},

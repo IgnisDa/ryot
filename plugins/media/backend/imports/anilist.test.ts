@@ -4,6 +4,7 @@ import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptAnilistExport } from "./anilist";
 
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
@@ -354,17 +355,17 @@ describe("adaptAnilistExport", () => {
 				expect(result.failures[0]).toMatchObject({
 					itemIndex: 0,
 					context: { issues: ["series_id"] },
-					message: "Anilist list item is malformed",
+					detail: catalogMessage("import-failure.malformed-item"),
 				});
 				expect(result.failures[1]).toMatchObject({
 					itemIndex: 1,
 					sourceIdentifier: "2",
-					message: "Unsupported AniList series type: 9",
+					detail: catalogMessage("import-failure.unsupported-type", { type: "9" }),
 				});
 				expect(result.failures[2]).toMatchObject({
 					itemIndex: 2,
 					sourceIdentifier: "10",
-					message: "Unsupported AniList favorite type: 9",
+					detail: catalogMessage("import-failure.unsupported-type", { type: "9" }),
 				});
 			}),
 		testTimeout,

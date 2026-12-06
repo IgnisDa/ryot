@@ -7,6 +7,7 @@ import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import {
 	execution,
 	hostFailure,
@@ -408,7 +409,7 @@ describe("Komga collection", () => {
 						itemIndex: 0,
 						stage: "source_fetch",
 						sourceIdentifier: "broken",
-						message: "Failed to resolve Komga metadata-provider link",
+						detail: catalogMessage("import-failure.fetch-failed"),
 					},
 				]);
 				expect(result.entityGroups).toMatchObject([

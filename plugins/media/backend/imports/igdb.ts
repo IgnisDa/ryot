@@ -1,5 +1,6 @@
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import { addCollectionMembership, assertRequiredHeaders, finalizeEntityGroups } from "./helpers";
 import type { MediaImportAdapterFailure } from "./schemas";
@@ -18,7 +19,11 @@ export const adaptIgdbCsv = (csvText: string, input: { collection: string }) => 
 		const sourceName = row["game"]?.trim();
 		const sourceLabel = sourceName?.length ? sourceName : `IGDB row ${itemIndex + 1}`;
 		if (!externalId) {
-			failures.push({ itemIndex, sourceLabel, message: "id is empty" });
+			failures.push({
+				itemIndex,
+				sourceLabel,
+				detail: catalogMessage("import-failure.missing-value", { field: "id" }),
+			});
 			continue;
 		}
 		const group = getOrCreateMediaEntityGroup(

@@ -1,5 +1,6 @@
 import { expect, it } from "bun:test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptNetflixCsv } from "./netflix";
 
 const importedAt = "2026-01-01T00:00:00.000Z";
@@ -40,7 +41,12 @@ it("keeps malformed rows out of entity groups and preserves their source indices
 		text: "Title,Start Time,Profile Name\nBad,not a date,Main\nGood,2026-01-03 12:00:00,Main",
 	});
 	expect(result.failures).toEqual([
-		{ itemIndex: 0, sourceLabel: "Bad", sourceIdentifier: "Bad", message: "Start Time is invalid" },
+		{
+			itemIndex: 0,
+			sourceLabel: "Bad",
+			sourceIdentifier: "Bad",
+			detail: catalogMessage("import-failure.invalid-value", { field: "Start Time" }),
+		},
 	]);
 	expect(result.entityGroups.map((group) => group.itemIndex)).toEqual([1]);
 });

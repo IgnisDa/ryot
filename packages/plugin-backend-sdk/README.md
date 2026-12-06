@@ -97,8 +97,9 @@ operation.
 `genericImportEntityReferenceSchema`: an alias within the item, or `{ runKey }` naming the entity an
 earlier item of the run committed under that entity intent's `runKey`. Relationship intents may
 declare a `runKey` too, and a property's reference field may hold `{ runKey }`. An item's optional
-`owner` names the owner of the definitions it writes, which for a plugin is the plugin itself. The
-kernel's issues, batching of event-only items and replay rules are in the plugin reference's import
+`owner` names the owner of the definitions it writes, which for a plugin is the plugin itself. A
+failure records its `stage`, which the kernel reports as the issue's reason, and may explain itself
+with a `detail` message from the plugin's catalog; failures carry no other text. The kernel's issues, batching of event-only items and replay rules are in the plugin reference's import
 writes section.
 
 ## Provider Paging

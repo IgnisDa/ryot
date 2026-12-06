@@ -4,6 +4,7 @@ import { Effect } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import type { MediaSourceRecord } from "./collection-schemas";
 import { mediaFilesystem, mediaStageInput, resetMediaFilesystem } from "./ingestion.test-support";
 import { collectJellyfin } from "./jellyfin-collection";
@@ -219,12 +220,12 @@ it.live(
 				{
 					itemIndex: 0,
 					sourceIdentifier: "bad-movie",
-					message: "Jellyfin item has an invalid played timestamp",
+					detail: catalogMessage("import-failure.invalid-value", { field: "LastPlayedDate" }),
 				},
 				{
 					itemIndex: 3,
 					sourceIdentifier: "bad-episode",
-					message: "Jellyfin item has an invalid played timestamp",
+					detail: catalogMessage("import-failure.invalid-value", { field: "LastPlayedDate" }),
 				},
 			]);
 			expect(records.flatMap((record) => record.group?.events ?? [])).toHaveLength(1);

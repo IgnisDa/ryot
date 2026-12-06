@@ -207,7 +207,6 @@ export default defineOperation({
 						sourceIdentifier: key,
 						unit: units[recordKind],
 						stage: "input_transformation",
-						message: "The record failed validation",
 						operationId: `data-plan:${failures}:${key}`,
 					});
 					failures++;

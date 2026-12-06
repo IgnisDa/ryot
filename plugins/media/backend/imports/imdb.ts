@@ -1,5 +1,6 @@
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { nowIso, parseDateWithFormat } from "./dates";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
@@ -35,7 +36,11 @@ export const adaptImdbCsv = (csvText: string, importedAt = nowIso()) => {
 		const title = row["Title"]?.trim();
 		const sourceLabel = title?.length ? title : `IMDb row ${itemIndex + 1}`;
 		if (!imdbId) {
-			failures.push({ itemIndex, sourceLabel, message: "Const is empty" });
+			failures.push({
+				itemIndex,
+				sourceLabel,
+				detail: catalogMessage("import-failure.missing-value", { field: "Const" }),
+			});
 			continue;
 		}
 		const entitySchemaSlug = getEntitySchemaSlug(row["Title Type"]?.trim() ?? "");
@@ -44,7 +49,9 @@ export const adaptImdbCsv = (csvText: string, importedAt = nowIso()) => {
 				itemIndex,
 				sourceLabel,
 				sourceIdentifier: imdbId,
-				message: `Unknown title type: ${row["Title Type"]?.trim() ?? ""}`,
+				detail: catalogMessage("import-failure.unsupported-type", {
+					type: row["Title Type"]?.trim() ?? "",
+				}),
 			});
 			continue;
 		}
@@ -58,7 +65,7 @@ export const adaptImdbCsv = (csvText: string, importedAt = nowIso()) => {
 				itemIndex,
 				sourceLabel,
 				sourceIdentifier: imdbId,
-				message: `Invalid rating '${ratingText}', must be between 1 and 10`,
+				detail: catalogMessage("import-failure.invalid-value", { field: "Your Rating" }),
 			});
 			continue;
 		}
@@ -75,7 +82,7 @@ export const adaptImdbCsv = (csvText: string, importedAt = nowIso()) => {
 				itemIndex,
 				sourceLabel,
 				sourceIdentifier: imdbId,
-				message: `Invalid date rated '${dateRated}'`,
+				detail: catalogMessage("import-failure.invalid-value", { field: "Date Rated" }),
 			});
 			continue;
 		}

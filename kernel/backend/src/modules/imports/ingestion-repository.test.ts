@@ -912,7 +912,6 @@ layer(
 						{
 							itemIndex: 1,
 							unit: "entries",
-							message: "invalid",
 							recordKind: "entry",
 							sourceLabel: "Record",
 							operationId: "failed-entry",

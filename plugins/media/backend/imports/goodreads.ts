@@ -1,3 +1,4 @@
+import { catalogMessage } from "../../shared/messages.generated";
 import { normalizeIsbn } from "../lib/isbn";
 import { nowIso, parseDateWithFormat } from "./dates";
 import {
@@ -40,16 +41,8 @@ const parseDateRead = (dateRead: string) => {
 
 const goodreads: IsbnBookCsvSource = {
 	label: "Goodreads",
-	invalidIsbnMessage: "ISBN13 is invalid",
+	isbnColumn: "ISBN13",
 	requiredHeaders: ["Title", "ISBN13", "Bookshelves"],
-	isbn: (row) => {
-		const rawIsbn = (row["ISBN13"] ?? "").trim();
-		const stripped = rawIsbn.replace(/^=/, "").replaceAll(/^"|"$/g, "");
-		if (stripped && !/^\d+$/.test(stripped)) {
-			return { context: { rawIsbn }, sourceIdentifier: stripped, message: "Invalid ISBN format" };
-		}
-		return normalizeIsbn(rawIsbn) || { message: "ISBN13 is empty" };
-	},
 	book: (row) => {
 		const shelves = splitCommaList(row["Bookshelves"] ?? "");
 		return {
@@ -58,6 +51,22 @@ const goodreads: IsbnBookCsvSource = {
 			collections: shelves.filter((shelf) => !isLifecycleAlias(shelf)).map(toTitleCaseWords),
 			review: { text: row["My Review"] ?? "", rating: normalizeRating(row["My Rating"] ?? "", 5) },
 		};
+	},
+	isbn: (row) => {
+		const rawIsbn = (row["ISBN13"] ?? "").trim();
+		const stripped = rawIsbn.replace(/^=/, "").replaceAll(/^"|"$/g, "");
+		if (stripped && !/^\d+$/.test(stripped)) {
+			return {
+				context: { rawIsbn },
+				sourceIdentifier: stripped,
+				detail: catalogMessage("import-failure.invalid-value", { field: "ISBN13" }),
+			};
+		}
+		return (
+			normalizeIsbn(rawIsbn) || {
+				detail: catalogMessage("import-failure.missing-value", { field: "ISBN13" }),
+			}
+		);
 	},
 };
 

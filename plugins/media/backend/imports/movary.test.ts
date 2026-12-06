@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptMovaryExports } from "./movary";
 
 describe("adaptMovaryExports", () => {
@@ -61,18 +62,18 @@ describe("adaptMovaryExports", () => {
 				itemIndex: 0,
 				sourceIdentifier: "42",
 				sourceLabel: "Broken Date",
-				message: "History file: watched_at is invalid",
+				detail: catalogMessage("import-failure.invalid-value", { field: "watched_at" }),
 			},
 			{
 				itemIndex: 1,
 				sourceIdentifier: "99",
 				sourceLabel: "Bad Rating",
-				message: "Ratings file: user_rating must be a number between 0 and 10",
+				detail: catalogMessage("import-failure.invalid-value", { field: "user_rating" }),
 			},
 			{
 				itemIndex: 2,
 				sourceLabel: "Missing Id",
-				message: "Watchlist file: Row is missing TMDB id",
+				detail: catalogMessage("import-failure.missing-value", { field: "tmdb_id" }),
 			},
 		]);
 	});

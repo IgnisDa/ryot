@@ -2,6 +2,7 @@ import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { movieOrShowImportRef, sourceFetchFailure } from "../../imports/source-helpers";
 import { captureIntegrationWindow } from "../artifacts";
@@ -145,7 +146,7 @@ export const scanMediaServer = Effect.fn(function* (
 				sourceLabel: item.Name,
 				sourceIdentifier: item.Id,
 				stage: "input_transformation",
-				message: "Inventory item is missing a media match, episode coordinates, or media versions",
+				detail: catalogMessage("import-failure.malformed-item"),
 			});
 			continue;
 		}
@@ -200,7 +201,10 @@ export const scanMediaServer = Effect.fn(function* (
 		(listing.Items.length === 0 && offset < total)
 	) {
 		failures.push(
-			sourceFetchFailure({ itemIndex: next, message: "Inventory changed during paging" }),
+			sourceFetchFailure({
+				itemIndex: next,
+				detail: catalogMessage("import-failure.fetch-failed"),
+			}),
 		);
 		return yield* captureIntegrationWindow(source, { failures, entityGroups: groups }, null);
 	}

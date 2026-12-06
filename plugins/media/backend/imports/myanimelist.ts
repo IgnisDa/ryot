@@ -4,8 +4,10 @@ import {
 	EntityDecoder,
 	XMLParser,
 } from "@ryot-app/plugin-backend-sdk/fast-xml-parser";
-import { Option, Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { Option, Schema } from "@ryot-app/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { nowIso, parseDateWithFormat } from "./dates";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
@@ -126,7 +128,7 @@ const adaptLot = (
 	let itemIndex = input.itemIndex;
 	for (const item of lotItems(input.xmlText, input.lot)) {
 		const index = itemIndex++;
-		const adapted = Result.try(() => {
+		const adaptItem = (): undefined | LocalMessage => {
 			const doneTag = input.lot === "anime" ? "my_watched_episodes" : "my_read_chapters";
 			const idTag = input.lot === "anime" ? "series_animedb_id" : "manga_mangadb_id";
 			const titleTag = input.lot === "anime" ? "series_title" : "manga_title";
@@ -137,20 +139,20 @@ const adaptLot = (
 				done < 0 ||
 				(input.lot === "anime" && !Number.isSafeInteger(done))
 			) {
-				throw new Error(`${doneTag} is invalid`);
+				return catalogMessage("import-failure.invalid-value", { field: doneTag });
 			}
 			const volumesText = input.lot === "manga" ? text(item, "my_read_volumes") : "";
 			const volumes = volumesText === "" ? 0 : Number(volumesText);
 			if (!Number.isSafeInteger(volumes) || volumes < 0) {
-				throw new Error("my_read_volumes is invalid");
+				return catalogMessage("import-failure.invalid-value", { field: "my_read_volumes" });
 			}
 			const score = Number.parseInt(text(item, "my_score"), 10);
 			if (!Number.isInteger(score) || score < 0) {
-				throw new Error("my_score is invalid");
+				return catalogMessage("import-failure.invalid-value", { field: "my_score" });
 			}
 			const identifier = text(item, idTag);
 			if (!identifier) {
-				throw new Error(`${idTag} is empty`);
+				return catalogMessage("import-failure.missing-value", { field: idTag });
 			}
 			const title = text(item, titleTag);
 			const occurredAt =
@@ -209,15 +211,11 @@ const adaptLot = (
 			if (review) {
 				group.events.push(review);
 			}
-		});
-		if (Result.isFailure(adapted)) {
-			failures.push({
-				itemIndex: index,
-				message:
-					adapted.failure instanceof Error
-						? adapted.failure.message
-						: "MyAnimeList item is malformed",
-			});
+			return undefined;
+		};
+		const detail = adaptItem();
+		if (detail) {
+			failures.push({ detail, itemIndex: index });
 		}
 	}
 	return itemIndex;

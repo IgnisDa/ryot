@@ -1,6 +1,7 @@
 import { zonedWallClockToUtc } from "@ryot-app/plugin-backend-sdk/imports";
 import { DateTime, Option, Result } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { poundsToKilograms } from "../../shared/workout-units";
 import { readCsvCell, readOptionalCsvNumber, readRequiredCsvCell } from "./csv";
 import {
@@ -28,48 +29,52 @@ type HevyRow = {
 
 const titleColumns = ["title", "Title"];
 
-const readHevyWeight = (row: Record<string, string>) => {
-	const kilograms = readOptionalCsvNumber(row, ["weight_kg", "Weight (kg)"]);
-	if (kilograms !== undefined) {
-		return kilograms;
-	}
+const readHevyWeight = (row: Record<string, string>) =>
+	Result.gen(function* () {
+		const kilograms = yield* readOptionalCsvNumber(row, ["weight_kg", "Weight (kg)"]);
+		if (kilograms !== undefined) {
+			return kilograms;
+		}
+		const pounds = yield* readOptionalCsvNumber(row, ["weight_lbs", "Weight (lbs)"]);
+		return pounds !== undefined ? poundsToKilograms(pounds) : undefined;
+	});
 
-	const pounds = readOptionalCsvNumber(row, ["weight_lbs", "Weight (lbs)"]);
-	return pounds !== undefined ? poundsToKilograms(pounds) : undefined;
-};
-
-const parseHevyRow = (row: Record<string, string>, rowIdx: number): HevyRow => {
-	const distanceKm = readOptionalCsvNumber(row, ["distance_km"]);
-	const distanceM = readOptionalCsvNumber(row, ["distance_m", "Distance (m)"]);
-	const distanceMeters = distanceM ?? (distanceKm !== undefined ? distanceKm * 1000 : undefined);
-	return {
-		distanceMeters,
-		itemIndex: rowIdx,
-		weight: readHevyWeight(row),
-		reps: readOptionalCsvNumber(row, ["reps", "Reps"]),
-		title: readRequiredCsvCell(row, titleColumns, "Title"),
-		description: readCsvCell(row, ["description", "Description"]),
-		endTime: readRequiredCsvCell(row, ["end_time", "End Time", "EndTime"], "End Time"),
-		setType: readRequiredCsvCell(row, ["set_type", "Set Type", "SetType"], "Set Type"),
-		exerciseNotes: readCsvCell(row, ["exercise_notes", "Exercise Notes", "ExerciseNotes"]),
-		startTime: readRequiredCsvCell(row, ["start_time", "Start Time", "StartTime"], "Start Time"),
-		durationSeconds: readOptionalCsvNumber(row, [
-			"duration_seconds",
-			"Duration (seconds)",
-			"Seconds",
-		]),
-		setOrder: readRequiredCsvCell(
-			row,
-			["set_order", "set_index", "Set Order", "SetOrder"],
-			"Set Order",
-		),
-		exerciseTitle: readRequiredCsvCell(
-			row,
-			["exercise_title", "Exercise Title", "ExerciseTitle"],
-			"Exercise Title",
-		),
-	};
-};
+const parseHevyRow = (row: Record<string, string>, rowIdx: number) =>
+	Result.gen(function* () {
+		const distanceKm = yield* readOptionalCsvNumber(row, ["distance_km"]);
+		const distanceM = yield* readOptionalCsvNumber(row, ["distance_m", "Distance (m)"]);
+		return {
+			itemIndex: rowIdx,
+			weight: yield* readHevyWeight(row),
+			reps: yield* readOptionalCsvNumber(row, ["reps", "Reps"]),
+			title: yield* readRequiredCsvCell(row, titleColumns, "Title"),
+			description: readCsvCell(row, ["description", "Description"]),
+			exerciseNotes: readCsvCell(row, ["exercise_notes", "Exercise Notes", "ExerciseNotes"]),
+			distanceMeters: distanceM ?? (distanceKm !== undefined ? distanceKm * 1000 : undefined),
+			endTime: yield* readRequiredCsvCell(row, ["end_time", "End Time", "EndTime"], "End Time"),
+			setType: yield* readRequiredCsvCell(row, ["set_type", "Set Type", "SetType"], "Set Type"),
+			startTime: yield* readRequiredCsvCell(
+				row,
+				["start_time", "Start Time", "StartTime"],
+				"Start Time",
+			),
+			durationSeconds: yield* readOptionalCsvNumber(row, [
+				"duration_seconds",
+				"Duration (seconds)",
+				"Seconds",
+			]),
+			setOrder: yield* readRequiredCsvCell(
+				row,
+				["set_order", "set_index", "Set Order", "SetOrder"],
+				"Set Order",
+			),
+			exerciseTitle: yield* readRequiredCsvCell(
+				row,
+				["exercise_title", "Exercise Title", "ExerciseTitle"],
+				"Exercise Title",
+			),
+		} satisfies HevyRow;
+	});
 
 const MONTH_ABBR: Record<string, string> = {
 	Jan: "01",
@@ -171,15 +176,14 @@ export const adaptHevyRows = (
 	const failures: WorkoutAdapterFailure[] = [];
 	const parsedRows: HevyRow[] = [];
 	for (const { row, itemIndex: rowIdx } of rows) {
-		const parsed = Result.try(() => parseHevyRow(row, rowIdx));
+		const parsed = parseHevyRow(row, rowIdx);
 		if (Result.isFailure(parsed)) {
 			failures.push({
 				unit: "workouts",
 				itemIndex: rowIdx,
+				detail: parsed.failure,
 				sourceLabel: `Row ${rowIdx + 1}`,
 				sourceIdentifier: String(rowIdx + 1),
-				message:
-					parsed.failure instanceof Error ? parsed.failure.message : "Could not parse Hevy row",
 			});
 			continue;
 		}
@@ -199,7 +203,7 @@ export const adaptHevyRows = (
 			unit: "workouts",
 			sourceIdentifier,
 			itemIndex: firstRow.itemIndex,
-			message: `Could not parse workout start time "${firstRow.startTime}"`,
+			detail: catalogMessage("import-failure.invalid-value", { field: "Start Time" }),
 		});
 		return { failures };
 	}

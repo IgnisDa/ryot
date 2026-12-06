@@ -7,6 +7,7 @@ import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import {
 	execution,
 	hostFailure,
@@ -340,7 +341,7 @@ it.live(
 				{
 					itemIndex: 0,
 					operationId: '["media-source",0,0,0]',
-					failure: { stage: "source_fetch", message: "Failed to fetch Plex library items" },
+					failure: { stage: "source_fetch", detail: catalogMessage("import-failure.fetch-failed") },
 				},
 			]);
 			assert(failedLibrary.carry);
@@ -349,7 +350,7 @@ it.live(
 				{
 					itemIndex: 1,
 					operationId: '["media-source",1,0,0]',
-					failure: { stage: "source_fetch", message: "Failed to fetch watched episodes from Plex" },
+					failure: { stage: "source_fetch", detail: catalogMessage("import-failure.fetch-failed") },
 				},
 			]);
 			assert(failedShow.carry);
@@ -358,7 +359,7 @@ it.live(
 				{
 					itemIndex: 2,
 					operationId: '["media-source",2,0,0]',
-					failure: { message: "Plex show has no rating key" },
+					failure: { detail: catalogMessage("import-failure.malformed-item") },
 				},
 			]);
 			assert(missingKey.carry);

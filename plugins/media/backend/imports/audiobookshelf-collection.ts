@@ -1,5 +1,6 @@
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { loadMediaApiState, type MediaApiTask, writeMediaApiState } from "./api-collection";
 import { episodeNumber, Item, itemRef, Libraries, Listing } from "./audiobookshelf";
 import { normalizeMediaRecords } from "./collection";
@@ -75,7 +76,7 @@ export const collectAudiobookshelf = Effect.fn(function* (input: MediaSourceInpu
 									sourceIdentifier: item.id,
 									stage: "input_transformation",
 									sourceLabel: item.media?.metadata.title ?? item.name,
-									message: "Audiobookshelf item has no Audible, valid ISBN, or iTunes identifier",
+									detail: catalogMessage("import-failure.no-identifier"),
 								},
 							],
 						},
@@ -147,8 +148,7 @@ export const collectAudiobookshelf = Effect.fn(function* (input: MediaSourceInpu
 								itemIndex: 0,
 								sourceLabel: ref.sourceLabel,
 								sourceIdentifier: task.path.slice("items/".length),
-								message:
-									"Audiobookshelf podcast has no finished episodes with importable episode numbers",
+								detail: catalogMessage("import-failure.no-episode"),
 							},
 						],
 					},

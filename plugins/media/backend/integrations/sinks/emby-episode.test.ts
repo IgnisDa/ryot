@@ -7,6 +7,7 @@ import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import { hostSuccess, httpSuccess } from "../../../tests/backend/automations/automation-test-utils";
 import { findEmbyShow } from "./emby-episode";
 import definition from "./emby.sandbox";
@@ -86,7 +87,10 @@ describe("Emby episode show resolution", () => {
 					{
 						itemIndex: 0,
 						stage: "provider_resolution",
-						message: "Could not resolve Emby episode to a TMDB show",
+						detail: catalogMessage("integration.webhook.lookup-failed", {
+							provider: "Emby",
+							database: "TMDB",
+						}),
 					},
 				]);
 			}),
@@ -304,7 +308,10 @@ describe("Emby episode show resolution", () => {
 					{
 						itemIndex: 0,
 						stage: "provider_resolution",
-						message: "Could not look up Emby episode on TMDB: Unexpected request",
+						detail: catalogMessage("integration.webhook.lookup-failed", {
+							provider: "Emby",
+							database: "TMDB",
+						}),
 					},
 				]);
 			}),

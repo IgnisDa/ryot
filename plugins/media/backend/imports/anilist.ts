@@ -1,5 +1,6 @@
 import { Effect, Result, Schema, SchemaIssue } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { anilistListState } from "../lib/anilist-list";
 import { nowIso, parseZonedDateTime } from "./dates";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
@@ -121,15 +122,18 @@ export const adaptAnilistExport = (jsonText: string, timezone: string, importedA
 				if (Result.isFailure(parsed)) {
 					failures.push({
 						itemIndex,
-						message: "Anilist list item is malformed",
 						context: { issues: issuePaths(parsed.failure) },
+						detail: catalogMessage("import-failure.malformed-item"),
 					});
 					itemIndex += 1;
 					continue;
 				}
 				const item = parsed.success;
 				if (!Number.isSafeInteger(item.progress) || item.progress < 0) {
-					failures.push({ itemIndex, message: "AniList progress count is invalid" });
+					failures.push({
+						itemIndex,
+						detail: catalogMessage("import-failure.invalid-value", { field: "progress" }),
+					});
 					itemIndex++;
 					continue;
 				}
@@ -138,7 +142,9 @@ export const adaptAnilistExport = (jsonText: string, timezone: string, importedA
 					failures.push({
 						itemIndex,
 						sourceIdentifier: String(item.series_id),
-						message: `Unsupported AniList series type: ${item.series_type}`,
+						detail: catalogMessage("import-failure.unsupported-type", {
+							type: String(item.series_type),
+						}),
 					});
 					itemIndex += 1;
 					continue;
@@ -146,7 +152,10 @@ export const adaptAnilistExport = (jsonText: string, timezone: string, importedA
 				const occurredAt = parseAnilistDate(item.updated_at, timezone) ?? importedAt;
 				const volumeProgress = target.entitySchemaSlug === "manga" ? item.progress_volume : 0;
 				if (!Number.isSafeInteger(volumeProgress) || volumeProgress < 0) {
-					failures.push({ itemIndex, message: "AniList progress count is invalid" });
+					failures.push({
+						itemIndex,
+						detail: catalogMessage("import-failure.invalid-value", { field: "progress" }),
+					});
 					itemIndex++;
 					continue;
 				}
@@ -216,8 +225,8 @@ export const adaptAnilistExport = (jsonText: string, timezone: string, importedA
 				if (Result.isFailure(parsed)) {
 					failures.push({
 						itemIndex,
-						message: "Anilist review item is malformed",
 						context: { issues: issuePaths(parsed.failure) },
+						detail: catalogMessage("import-failure.malformed-item"),
 					});
 					itemIndex += 1;
 					continue;
@@ -228,7 +237,9 @@ export const adaptAnilistExport = (jsonText: string, timezone: string, importedA
 					failures.push({
 						itemIndex,
 						sourceIdentifier: String(review.series_id),
-						message: `Unsupported AniList series type: ${review.series_type}`,
+						detail: catalogMessage("import-failure.unsupported-type", {
+							type: String(review.series_type),
+						}),
 					});
 					itemIndex += 1;
 					continue;
@@ -260,8 +271,8 @@ export const adaptAnilistExport = (jsonText: string, timezone: string, importedA
 				if (Result.isFailure(parsed)) {
 					failures.push({
 						itemIndex,
-						message: "Anilist favorite item is malformed",
 						context: { issues: issuePaths(parsed.failure) },
+						detail: catalogMessage("import-failure.malformed-item"),
 					});
 					itemIndex += 1;
 					continue;
@@ -272,7 +283,9 @@ export const adaptAnilistExport = (jsonText: string, timezone: string, importedA
 					failures.push({
 						itemIndex,
 						sourceIdentifier: String(favorite.favourite_id),
-						message: `Unsupported AniList favorite type: ${favorite.favourite_type}`,
+						detail: catalogMessage("import-failure.unsupported-type", {
+							type: String(favorite.favourite_type),
+						}),
 					});
 					itemIndex += 1;
 					continue;

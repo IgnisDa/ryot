@@ -2786,5 +2786,52 @@
 	"watch.offer": {
 		"message": "{offer, select, buy {Buy} rent {Rent} free {Free} stream {Stream} ads {Free with ads} other {Stream}}",
 		"description": "Way a streaming title can be obtained. {offer} is the way."
+	},
+	"import-failure.missing-value": {
+		"message": "The row has no {field} value.",
+		"description": "{field} is the name of a column or field in the imported data."
+	},
+	"import-failure.invalid-value": {
+		"message": "The {field} value could not be read.",
+		"description": "{field} is the name of a column or field in the imported data."
+	},
+	"import-failure.unsupported-type": {
+		"message": "{type} is not a supported type.",
+		"description": "{type} is the item type exactly as the imported data names it."
+	},
+	"import-failure.malformed-item": "The item could not be read.",
+	"import-failure.no-identifier": "The item has no identifier that Ryot can match to media.",
+	"import-failure.fetch-failed": "The item’s details could not be fetched from the source.",
+	"import-failure.no-episode": "No season or episode number could be found for the show.",
+	"import-failure.too-large": "The record is too large to import.",
+	"import-failure.unresolved-season": "Season {season, number} of the show could not be found.",
+	"import-failure.unresolved-episode": "Season {season, number}, episode {episode, number} of the show could not be found.",
+	"import-failure.unresolved-podcast-episode": {
+		"message": "The podcast episode {episode} could not be found.",
+		"description": "{episode} is the episode’s title or number from the imported data."
+	},
+	"integration.webhook.invalid-payload": {
+		"message": "{provider} sent a payload that could not be read.",
+		"description": "{provider} is the name of the app that sent the webhook."
+	},
+	"integration.webhook.unsupported-media": {
+		"message": "{provider} sent a payload for an unsupported media type.",
+		"description": "{provider} is the name of the app that sent the webhook."
+	},
+	"integration.webhook.missing-timing": {
+		"message": "The {provider} payload has no playback position.",
+		"description": "{provider} is the name of the app that sent the webhook."
+	},
+	"integration.webhook.missing-episode": {
+		"message": "The {provider} payload has no season or episode number.",
+		"description": "{provider} is the name of the app that sent the webhook."
+	},
+	"integration.webhook.missing-identifier": {
+		"message": "The {provider} payload has no {database} identifier.",
+		"description": "{provider} is the name of the app that sent the webhook. {database} is a metadata provider such as TMDB or TVDB."
+	},
+	"integration.webhook.lookup-failed": {
+		"message": "Ryot could not find the {provider} episode on {database}.",
+		"description": "{provider} is the name of the app that sent the webhook. {database} is a metadata provider such as TMDB or TVDB."
 	}
 }

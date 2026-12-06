@@ -2,6 +2,7 @@ import { readImportCapture, writeImportCapture } from "@ryot-app/plugin-backend-
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { JsonValue } from "@ryot-app/plugin-kit/schema";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { toMediaSandboxError } from "../lib/failures";
 import {
 	compareMediaRecords,
@@ -80,7 +81,7 @@ export const recoverMediaApiTask = Effect.fn(function* (
 					stage: "source_fetch",
 					sourceIdentifier: task.path,
 					sourceLabel: task.name || source,
-					message: `Failed to fetch ${source} source data`,
+					detail: catalogMessage("import-failure.fetch-failed"),
 				},
 			],
 		},

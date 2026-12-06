@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptWatcharrExportBatch } from "./watcharr";
 
 describe("adaptWatcharrExportBatch", () => {
@@ -125,12 +126,12 @@ describe("adaptWatcharrExportBatch", () => {
 		expect(result.entityGroups).toEqual([]);
 		expect(result.failures).toHaveLength(2);
 		expect(result.failures[0]).toMatchObject({ itemIndex: 0 });
-		expect(result.failures[0]?.message).toContain("Watcharr item is malformed");
+		expect(result.failures[0]?.detail).toEqual(catalogMessage("import-failure.malformed-item"));
 		expect(result.failures[1]).toMatchObject({
 			itemIndex: 1,
 			sourceLabel: "Odd",
 			sourceIdentifier: "99",
-			message: "Unknown content type: podcast",
+			detail: catalogMessage("import-failure.unsupported-type", { type: "podcast" }),
 		});
 	});
 });

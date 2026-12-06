@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptOpenScaleRow } from "./open-scale";
 
 const adaptOpenScaleCsv = (csvText: string, timezone: string) => {
@@ -46,7 +47,9 @@ describe("adaptOpenScaleCsv", () => {
 
 		expect(items).toHaveLength(1);
 		expect(failures).toHaveLength(1);
-		expect(failures[0]?.message).toMatch(/missing a date\/time value/);
+		expect(failures[0]?.detail).toEqual(
+			catalogMessage("import-failure.missing-value", { field: "Date" }),
+		);
 	});
 
 	it("records a row-level failure for an unparseable numeric value", () => {
@@ -56,7 +59,9 @@ describe("adaptOpenScaleCsv", () => {
 
 		expect(items).toHaveLength(0);
 		expect(failures).toHaveLength(1);
-		expect(failures[0]?.message).toMatch(/Could not parse numeric value/);
+		expect(failures[0]?.detail).toEqual(
+			catalogMessage("import-failure.invalid-value", { field: "weight" }),
+		);
 	});
 
 	it("records a row-level failure for a dated row with only empty statistic cells", () => {
@@ -66,7 +71,7 @@ describe("adaptOpenScaleCsv", () => {
 
 		expect(items).toHaveLength(0);
 		expect(failures).toMatchObject([
-			{ itemIndex: 0, message: "OpenScale row has no measurement values" },
+			{ itemIndex: 0, detail: catalogMessage("import-failure.no-measurements") },
 		]);
 	});
 
@@ -83,10 +88,15 @@ describe("adaptOpenScaleCsv", () => {
 		expect(items[0]?.properties.recordedAt).toBe("2026-04-01T02:30:00.000Z");
 	});
 
-	it("throws when no recognizable date column exists", () => {
-		expect(() => adaptOpenScaleCsv("weight,bmi\n75.0,22.5", "Asia/Kolkata")).toThrow(
-			/date\/time column/,
-		);
+	it("records a row-level failure when no recognizable date column exists", () => {
+		expect(adaptOpenScaleCsv("weight,bmi\n75.0,22.5", "Asia/Kolkata").failures).toEqual([
+			{
+				itemIndex: 0,
+				sourceLabel: "Row 1",
+				sourceIdentifier: "1",
+				detail: catalogMessage("import-failure.no-date-column"),
+			},
+		]);
 	});
 
 	it.each([
@@ -125,7 +135,9 @@ describe("adaptOpenScaleCsv", () => {
 		);
 
 		expect(items).toEqual([]);
-		expect(failures).toMatchObject([{ itemIndex: 0, message: "Could not parse date/time value" }]);
+		expect(failures).toMatchObject([
+			{ itemIndex: 0, detail: catalogMessage("import-failure.invalid-value", { field: "Date" }) },
+		]);
 	});
 
 	it.each([
@@ -145,7 +157,7 @@ describe("adaptOpenScaleCsv", () => {
 				itemIndex: 0,
 				sourceLabel: "Row 1",
 				sourceIdentifier: "1",
-				message: "Could not parse date/time value",
+				detail: catalogMessage("import-failure.invalid-value", { field: "Date" }),
 			},
 		]);
 		expect(items).toHaveLength(1);

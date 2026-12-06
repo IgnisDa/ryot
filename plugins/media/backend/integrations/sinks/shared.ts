@@ -1,6 +1,7 @@
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import { resolvedMediaRef } from "../../imports/source-helpers";
 import {
 	emptyResult,
@@ -72,7 +73,7 @@ export const parseMediaServer = (
 				if (!entitySchemaSlug) {
 					return provider === "Jellyfin"
 						? emptyResult()
-						: failureResult(`${provider} webhook payload has an unsupported media type`);
+						: failureResult(catalogMessage("integration.webhook.unsupported-media", { provider }));
 				}
 				const settings = asRecord(integrationSpecifics);
 				const configuredUsername =
@@ -99,19 +100,20 @@ export const parseMediaServer = (
 							nestedNumber(payload, ["RunTimeTicks"]),
 						);
 				if (percent === undefined) {
-					return failureResult(`${provider} webhook payload is missing playback timing data`);
+					return failureResult(catalogMessage("integration.webhook.missing-timing", { provider }));
 				}
 				const metadataProvider =
 					provider === "Jellyfin" && settings?.["metadataProvider"] === "tvdb" ? "tvdb" : "tmdb";
 				const id =
 					entitySchemaSlug === "show"
 						? yield* findShow(payload, metadataProvider).pipe(
-								Effect.catch((error) =>
-									Effect.succeed(
-										failureResult(
-											`Could not look up ${provider} episode on ${metadataProvider.toUpperCase()}: ${error.message}`,
-											"provider_resolution",
-										),
+								Effect.orElseSucceed(() =>
+									failureResult(
+										catalogMessage("integration.webhook.lookup-failed", {
+											provider,
+											database: metadataProvider.toUpperCase(),
+										}),
+										"provider_resolution",
 									),
 								),
 							)
@@ -122,8 +124,11 @@ export const parseMediaServer = (
 				if (!id) {
 					return failureResult(
 						provider === "Emby" && entitySchemaSlug === "show"
-							? "Could not resolve Emby episode to a TMDB show"
-							: `${provider} webhook payload is missing a ${metadataProvider.toUpperCase()} identifier`,
+							? catalogMessage("integration.webhook.lookup-failed", { provider, database: "TMDB" })
+							: catalogMessage("integration.webhook.missing-identifier", {
+									provider,
+									database: metadataProvider.toUpperCase(),
+								}),
 						entitySchemaSlug === "show" ? "provider_resolution" : "input_transformation",
 					);
 				}
@@ -150,7 +155,7 @@ export const parseMediaServer = (
 							)
 						: undefined;
 				if (entitySchemaSlug === "show" && !locator) {
-					return failureResult(`${provider} webhook payload is missing show episode coordinates`);
+					return failureResult(catalogMessage("integration.webhook.missing-episode", { provider }));
 				}
 				return progressResult({
 					occurredAt,
@@ -161,5 +166,7 @@ export const parseMediaServer = (
 				});
 			}),
 		),
-		Effect.orElseSucceed(() => failureResult(`Could not parse ${provider} webhook payload`)),
+		Effect.orElseSucceed(() =>
+			failureResult(catalogMessage("integration.webhook.invalid-payload", { provider })),
+		),
 	);

@@ -1871,5 +1871,26 @@
 	"saved-view.all-workouts.name": "All Workouts",
 	"signal-schema.workout-created.name": "Workout Created",
 	"table-column.created-at": "Created At",
-	"table-column.name": "Name"
+	"table-column.name": "Name",
+	"import-failure.missing-value": {
+		"message": "The row has no {field} value.",
+		"description": "{field} is the name of a column in the imported file."
+	},
+	"import-failure.invalid-value": {
+		"message": "The {field} value could not be read.",
+		"description": "{field} is the name of a column in the imported file."
+	},
+	"import-failure.weight-unit": {
+		"message": "Weight values need a unit. Use a “Weight (kg)” or “Weight (lbs)” column.",
+		"description": "The quoted column names stay in English because they must match the imported file."
+	},
+	"import-failure.distance-unit": {
+		"message": "Distance values need a unit. Use a “Distance (m)”, “Distance (km)” or “Distance (mi)” column.",
+		"description": "The quoted column names stay in English because they must match the imported file."
+	},
+	"import-failure.no-date-column": "The file has no date or time column.",
+	"import-failure.no-measurements": "The row has no measurement values.",
+	"import-failure.exercise-kind": "The exercise type could not be worked out from its sets.",
+	"import-failure.no-exercises": "The workout has no exercises that can be imported.",
+	"import-failure.too-large": "The record is too large to import."
 }

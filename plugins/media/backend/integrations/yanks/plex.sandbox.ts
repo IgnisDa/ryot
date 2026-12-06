@@ -3,6 +3,7 @@ import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import { ImportEntityRef, type MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { movieOrShowImportRef, sourceFetchFailure } from "../../imports/source-helpers";
 import { captureIntegrationWindow } from "../artifacts";
@@ -171,7 +172,7 @@ export default defineOperation({
 							itemIndex: currentIndex,
 							sourceLabel: item.title,
 							sourceIdentifier: item.key,
-							message: "Failed to read identified Plex media versions",
+							detail: catalogMessage("import-failure.fetch-failed"),
 						}),
 					);
 					return;
@@ -233,7 +234,7 @@ export default defineOperation({
 								itemIndex: itemIndex++,
 								sourceLabel: String(directory.key),
 								sourceIdentifier: String(directory.key),
-								message: "Failed to fetch Plex library items",
+								detail: catalogMessage("import-failure.fetch-failed"),
 							}),
 						);
 					} else {
@@ -253,7 +254,7 @@ export default defineOperation({
 								sourceLabel: item.title,
 								sourceIdentifier: item.key,
 								stage: "input_transformation",
-								message: "Plex item has no TMDB, TVDB, or IMDb identifier",
+								detail: catalogMessage("import-failure.no-identifier"),
 							});
 						}
 						if (ref) {
@@ -289,7 +290,7 @@ export default defineOperation({
 									sourceLabel: item.title,
 									sourceIdentifier: item.key,
 									stage: "input_transformation",
-									message: "Plex show has no rating key",
+									detail: catalogMessage("import-failure.malformed-item"),
 								});
 							}
 							if (
@@ -309,7 +310,7 @@ export default defineOperation({
 											itemIndex: currentIndex,
 											sourceLabel: item.title,
 											sourceIdentifier: item.key,
-											message: "Failed to fetch watched episodes from Plex",
+											detail: catalogMessage("import-failure.fetch-failed"),
 										}),
 									);
 								} else {
@@ -359,7 +360,7 @@ export default defineOperation({
 									sourceLabel: leaf.title,
 									sourceIdentifier: leaf.key,
 									itemIndex: active.itemIndex,
-									message: "Plex episode has no season or episode number",
+									detail: catalogMessage("import-failure.no-episode"),
 								}),
 							);
 						}

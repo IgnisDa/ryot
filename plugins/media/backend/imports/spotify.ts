@@ -1,5 +1,7 @@
 import { DateTime, Option, Schema } from "@ryot-app/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import type { ImportMediaEntityGroupBuilder } from "./groups";
 import type { MediaImportAdapterFailure } from "./schemas";
 
@@ -25,7 +27,7 @@ export const adaptSpotifyStreamingHistory = (
 	files: ReadonlyArray<{ name: string; rows: unknown }>,
 ) => {
 	const tracks = new Map<string, TrackPlays>();
-	const invalidPlays: Array<{ uri: string; label: string; message: string }> = [];
+	const invalidPlays: Array<{ uri: string; label: string; detail: LocalMessage }> = [];
 	for (const file of files) {
 		const rows = decodeStreamingHistoryFile(file.rows);
 		if (Option.isNone(rows)) {
@@ -40,11 +42,19 @@ export const adaptSpotifyStreamingHistory = (
 			const name = row.master_metadata_track_name?.trim() ?? "";
 			const playedAt = row.ts ? DateTime.make(row.ts) : Option.none();
 			if (Option.isNone(playedAt)) {
-				invalidPlays.push({ uri, label: name || uri, message: "Play has no valid end time" });
+				invalidPlays.push({
+					uri,
+					label: name || uri,
+					detail: catalogMessage("import-failure.invalid-value", { field: "ts" }),
+				});
 				continue;
 			}
 			if (row.ms_played !== null && row.ms_played !== undefined && row.ms_played < 0) {
-				invalidPlays.push({ uri, label: name || uri, message: "Play has a negative duration" });
+				invalidPlays.push({
+					uri,
+					label: name || uri,
+					detail: catalogMessage("import-failure.invalid-value", { field: "ms_played" }),
+				});
 				continue;
 			}
 			const occurredAtMs = DateTime.toEpochMillis(playedAt.value);
@@ -87,7 +97,7 @@ export const adaptSpotifyStreamingHistory = (
 		}
 	}
 	const failures: MediaImportAdapterFailure[] = invalidPlays.map((play, index) => ({
-		message: play.message,
+		detail: play.detail,
 		sourceLabel: play.label,
 		entitySchemaSlug: "music",
 		sourceIdentifier: play.uri,

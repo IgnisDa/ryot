@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptSpotifyStreamingHistory } from "./spotify";
 
 const play = (
@@ -141,7 +142,7 @@ describe("adaptSpotifyStreamingHistory", () => {
 				entitySchemaSlug: "music",
 				stage: "input_transformation",
 				sourceIdentifier: "spotify:track:bad",
-				message: "Play has no valid end time",
+				detail: catalogMessage("import-failure.invalid-value", { field: "ts" }),
 			},
 		]);
 	});

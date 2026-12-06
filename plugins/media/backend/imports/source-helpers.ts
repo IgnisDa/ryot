@@ -1,3 +1,5 @@
+import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+
 import type { ImportEntityRef, MediaImportAdapterFailure } from "./schemas";
 
 export const resolvedMediaRef = (
@@ -37,14 +39,14 @@ export const movieOrShowImportRef = (input: {
 };
 
 export const sourceFetchFailure = (input: {
-	message: string;
 	itemIndex: number;
+	detail: LocalMessage;
 	host?: string | undefined;
 	sourceLabel?: string | undefined;
 	sourceIdentifier?: string | undefined;
 }): MediaImportAdapterFailure => ({
+	detail: input.detail,
 	stage: "source_fetch",
-	message: input.message,
 	itemIndex: input.itemIndex,
 	...(input.host === undefined ? {} : { context: { host: input.host } }),
 	...(input.sourceLabel === undefined ? {} : { sourceLabel: input.sourceLabel }),

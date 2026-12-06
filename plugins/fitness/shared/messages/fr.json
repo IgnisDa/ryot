@@ -1097,5 +1097,14 @@
 	"saved-view.all-workouts.name": "Tous les entraînements",
 	"signal-schema.workout-created.name": "Entraînement créé",
 	"table-column.created-at": "Date de création",
-	"table-column.name": "Nom"
+	"table-column.name": "Nom",
+	"import-failure.missing-value": "La ligne n’a pas de valeur pour {field}.",
+	"import-failure.invalid-value": "La valeur de {field} n’a pas pu être lue.",
+	"import-failure.weight-unit": "Les valeurs de poids doivent avoir une unité. Utilisez une colonne « Weight (kg) » ou « Weight (lbs) ».",
+	"import-failure.distance-unit": "Les valeurs de distance doivent avoir une unité. Utilisez une colonne « Distance (m) », « Distance (km) » ou « Distance (mi) ».",
+	"import-failure.no-date-column": "Le fichier n’a aucune colonne de date ou d’heure.",
+	"import-failure.no-measurements": "La ligne ne contient aucune valeur de mesure.",
+	"import-failure.exercise-kind": "Le type d’exercice n’a pas pu être déterminé à partir de ses séries.",
+	"import-failure.no-exercises": "La séance ne contient aucun exercice pouvant être importé.",
+	"import-failure.too-large": "L’enregistrement est trop volumineux pour être importé."
 }

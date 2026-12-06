@@ -20,6 +20,7 @@ import {
 import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptHevyRows, hevyWorkoutKey } from "./hevy";
 import { fitnessFailureOperationId } from "./identity";
 import { toMeasurementWriteItem } from "./measurement";
@@ -220,7 +221,7 @@ const normalize = Effect.fn(function* (
 							stage: "input_transformation",
 							sourceIdentifier: item.sourceIdentifier,
 							operationId: fitnessFailureOperationId(item),
-							message: "Fitness record exceeds the bounded application limit",
+							detail: catalogMessage("import-failure.too-large"),
 						},
 					],
 				});
@@ -253,7 +254,7 @@ const normalize = Effect.fn(function* (
 		groupBytes += next.next - offset - (group.length ? 0 : 1);
 		group.push(next.record);
 		if (groupBytes > IMPORT_RECORD_MAX_BYTES) {
-			throw new Error("Fitness workout exceeds 3 MiB");
+			return yield* fitnessImportFailure("Fitness workout exceeds 3 MiB");
 		}
 		readBytes += next.next - offset;
 		offset = next.next;
@@ -287,7 +288,7 @@ const application = Effect.fn(function* (
 		const item = next.record.item;
 		const count = item ? genericImportItemIntents(item).length : next.record.failures.length;
 		if (count > 1000) {
-			throw new Error("Fitness workout exceeds 1000 operations");
+			return yield* fitnessImportFailure("Fitness workout exceeds 1000 operations");
 		}
 		if (
 			(items.length || failures.length) &&
@@ -327,6 +328,6 @@ export const runFitnessStage = Effect.fn(function* (
 		case "application":
 			return yield* application(input);
 		default:
-			throw new Error("Unsupported Fitness ingestion stage");
+			return yield* fitnessImportFailure("Unsupported Fitness ingestion stage");
 	}
 });

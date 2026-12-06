@@ -5,6 +5,7 @@ import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { createMediaImportChunk } from "./chunks";
 
 const showRef = {
@@ -55,7 +56,7 @@ it("writes finalized episode subjects and keeps plugin-private episode data out 
 				entitySchemaSlug: "show",
 				stage: "provider_resolution",
 				operationId: "source-failure",
-				message: "Could not resolve show episode S1E99",
+				detail: catalogMessage("import-failure.unresolved-episode", { season: 1, episode: 99 }),
 			},
 		],
 		entityGroups: [
@@ -93,7 +94,7 @@ it("writes finalized episode subjects and keeps plugin-private episode data out 
 			entitySchemaSlug: "show",
 			stage: "provider_resolution",
 			operationId: "source-failure",
-			message: "Could not resolve show episode S1E99",
+			detail: catalogMessage("import-failure.unresolved-episode", { season: 1, episode: 99 }),
 		},
 	]);
 	expect(chunk.items).toMatchObject([
@@ -147,7 +148,6 @@ it("turns missing and failed population results into staged failures without wri
 			entitySchemaSlug: "show",
 			stage: "provider_resolution",
 			operationId: '["media",0,"entity"]',
-			message: "Media entity could not be resolved",
 		},
 		{
 			itemIndex: 1,
@@ -157,7 +157,6 @@ it("turns missing and failed population results into staged failures without wri
 			sourceIdentifier: "20",
 			entitySchemaSlug: "show",
 			stage: "provider_details",
-			message: "Provider details failed",
 			operationId: '["media",1,"entity"]',
 		},
 	]);

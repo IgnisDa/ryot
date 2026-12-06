@@ -2,6 +2,7 @@ import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import { resolvedMediaRef } from "../../imports/source-helpers";
 import { toMediaSandboxError } from "../../lib/failures";
 import { captureIntegrationRecords } from "../artifacts";
@@ -23,7 +24,9 @@ export const parseKodi = (rawBody: string, occurredAt: string) =>
 				typeof progress !== "number" ||
 				!Number.isFinite(progress)
 			) {
-				return failureResult("Could not parse Kodi webhook payload");
+				return failureResult(
+					catalogMessage("integration.webhook.invalid-payload", { provider: "Kodi" }),
+				);
 			}
 			let id = "";
 			if (typeof rawId === "string") {
@@ -33,7 +36,12 @@ export const parseKodi = (rawBody: string, occurredAt: string) =>
 				id = String(rawId);
 			}
 			if (!id) {
-				return failureResult("Kodi webhook payload is missing a TMDB identifier");
+				return failureResult(
+					catalogMessage("integration.webhook.missing-identifier", {
+						provider: "Kodi",
+						database: "TMDB",
+					}),
+				);
 			}
 			const locator =
 				lot === "show"
@@ -47,7 +55,9 @@ export const parseKodi = (rawBody: string, occurredAt: string) =>
 						)
 					: undefined;
 			if (lot === "show" && !locator) {
-				return failureResult("Kodi webhook payload is missing show episode coordinates");
+				return failureResult(
+					catalogMessage("integration.webhook.missing-episode", { provider: "Kodi" }),
+				);
 			}
 			return progressResult({
 				occurredAt,
@@ -57,7 +67,11 @@ export const parseKodi = (rawBody: string, occurredAt: string) =>
 				...(locator ? { unresolvedEpisode: locator } : {}),
 			});
 		},
-	}).pipe(Effect.orElseSucceed(() => failureResult("Could not parse Kodi webhook payload")));
+	}).pipe(
+		Effect.orElseSucceed(() =>
+			failureResult(catalogMessage("integration.webhook.invalid-payload", { provider: "Kodi" })),
+		),
+	);
 
 export default defineOperation({
 	input: SinkInput,

@@ -5,6 +5,7 @@ import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../../shared/messages.generated";
 import { importEntityRefIdentifier } from "../../imports/groups";
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
@@ -281,7 +282,7 @@ export default defineOperation({
 						stage: "source_fetch",
 						sourceIdentifier: book.id,
 						sourceLabel: book.metadata?.title,
-						message: "Failed to resolve Komga metadata-provider link",
+						detail: catalogMessage("import-failure.fetch-failed"),
 					});
 					continue;
 				}
@@ -295,7 +296,7 @@ export default defineOperation({
 						sourceIdentifier: book.id,
 						stage: "input_transformation",
 						sourceLabel: book.metadata?.title,
-						message: "Komga book has no resolvable external identifier",
+						detail: catalogMessage("import-failure.no-identifier"),
 					});
 					continue;
 				}

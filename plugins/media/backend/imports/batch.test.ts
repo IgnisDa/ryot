@@ -8,6 +8,7 @@ import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { runMediaImportBatch } from "./batch";
 import { mediaImportTestCommand } from "./ingestion.test-support";
 import { MediaImportAdapterBatch } from "./schemas";
@@ -140,7 +141,9 @@ it.live.each([
 										{
 											stage: "provider_resolution",
 											operationId: "source-episode",
-											message: "Could not resolve podcast episode Pilot",
+											detail: catalogMessage("import-failure.unresolved-podcast-episode", {
+												episode: "Pilot",
+											}),
 										},
 									],
 								},
@@ -236,7 +239,10 @@ it.live(
 						{
 							operationId: "missing",
 							stage: "provider_resolution",
-							message: "Could not resolve show episode S9E1",
+							detail: catalogMessage("import-failure.unresolved-episode", {
+								season: 9,
+								episode: 1,
+							}),
 						},
 					],
 					entityGroups: [

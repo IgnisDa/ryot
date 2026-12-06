@@ -1,6 +1,7 @@
 import { zonedWallClockToUtc } from "@ryot-app/plugin-backend-sdk/imports";
 import { DateTime, Duration, Option, Result } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { milesToKilometers, poundsToKilograms } from "../../shared/workout-units";
 import { readCsvCell, readOptionalCsvNumber, readRequiredCsvCell } from "./csv";
 import {
@@ -28,47 +29,48 @@ type StrongAppRow = {
 const dateColumns = ["Date"];
 const workoutNameColumns = ["Workout Name", "WorkoutName"];
 
-const parseStrongAppRow = (row: Record<string, string>, rowIdx: number): StrongAppRow => {
-	const unlabelledWeight = readCsvCell(row, ["Weight"]);
-	if (unlabelledWeight !== undefined) {
-		throw new Error('Weight values need a unit label; use "Weight (kg)" or "Weight (lbs)"');
-	}
-	const unlabelledDistance = readCsvCell(row, ["Distance"]);
-	if (unlabelledDistance !== undefined) {
-		throw new Error(
-			'Distance values need a unit label; use "Distance (m)", "Distance (km)", or "Distance (mi)"',
-		);
-	}
-
-	const weightKilograms = readOptionalCsvNumber(row, ["Weight (kg)"]);
-	const weightPounds = readOptionalCsvNumber(row, ["Weight (lbs)"]);
-	const distanceMeters = readOptionalCsvNumber(row, ["Distance (m)"]);
-	const distanceKilometers = readOptionalCsvNumber(row, ["Distance (km)"]);
-	const distanceMiles = readOptionalCsvNumber(row, ["Distance (mi)"]);
-	return {
-		itemIndex: rowIdx,
-		notes: readCsvCell(row, ["Notes"]),
-		reps: readOptionalCsvNumber(row, ["Reps"]),
-		seconds: readOptionalCsvNumber(row, ["Seconds"]),
-		date: readRequiredCsvCell(row, dateColumns, "Date"),
-		setOrder: readRequiredCsvCell(row, ["Set Order"], "Set Order"),
-		workoutNotes: readCsvCell(row, ["Workout Notes", "WorkoutNotes"]),
-		workoutName: readRequiredCsvCell(row, workoutNameColumns, "Workout Name"),
-		exerciseName: readRequiredCsvCell(row, ["Exercise Name", "ExerciseName"], "Exercise Name"),
-		weight:
-			weightKilograms ?? (weightPounds !== undefined ? poundsToKilograms(weightPounds) : undefined),
-		workoutDuration: readRequiredCsvCell(
-			row,
-			["Duration (sec)", "Duration", "Workout Duration", "WorkoutDuration"],
-			"Duration",
-		),
-		distance:
-			distanceMeters !== undefined
-				? distanceMeters / 1000
-				: (distanceKilometers ??
-					(distanceMiles !== undefined ? milesToKilometers(distanceMiles) : undefined)),
-	};
-};
+const parseStrongAppRow = (row: Record<string, string>, rowIdx: number) =>
+	Result.gen(function* () {
+		if (readCsvCell(row, ["Weight"]) !== undefined) {
+			return yield* Result.fail(catalogMessage("import-failure.weight-unit"));
+		}
+		if (readCsvCell(row, ["Distance"]) !== undefined) {
+			return yield* Result.fail(catalogMessage("import-failure.distance-unit"));
+		}
+		const weightKilograms = yield* readOptionalCsvNumber(row, ["Weight (kg)"]);
+		const weightPounds = yield* readOptionalCsvNumber(row, ["Weight (lbs)"]);
+		const distanceMeters = yield* readOptionalCsvNumber(row, ["Distance (m)"]);
+		const distanceKilometers = yield* readOptionalCsvNumber(row, ["Distance (km)"]);
+		const distanceMiles = yield* readOptionalCsvNumber(row, ["Distance (mi)"]);
+		return {
+			itemIndex: rowIdx,
+			notes: readCsvCell(row, ["Notes"]),
+			reps: yield* readOptionalCsvNumber(row, ["Reps"]),
+			seconds: yield* readOptionalCsvNumber(row, ["Seconds"]),
+			date: yield* readRequiredCsvCell(row, dateColumns, "Date"),
+			workoutNotes: readCsvCell(row, ["Workout Notes", "WorkoutNotes"]),
+			setOrder: yield* readRequiredCsvCell(row, ["Set Order"], "Set Order"),
+			workoutName: yield* readRequiredCsvCell(row, workoutNameColumns, "Workout Name"),
+			weight:
+				weightKilograms ??
+				(weightPounds !== undefined ? poundsToKilograms(weightPounds) : undefined),
+			exerciseName: yield* readRequiredCsvCell(
+				row,
+				["Exercise Name", "ExerciseName"],
+				"Exercise Name",
+			),
+			workoutDuration: yield* readRequiredCsvCell(
+				row,
+				["Duration (sec)", "Duration", "Workout Duration", "WorkoutDuration"],
+				"Duration",
+			),
+			distance:
+				distanceMeters !== undefined
+					? distanceMeters / 1000
+					: (distanceKilometers ??
+						(distanceMiles !== undefined ? milesToKilometers(distanceMiles) : undefined)),
+		} satisfies StrongAppRow;
+	});
 
 const parseWorkoutDurationSeconds = (value: string) => {
 	const trimmed = value.trim();
@@ -85,10 +87,9 @@ const parseWorkoutDurationSeconds = (value: string) => {
 			Number(components[2] ?? 0) * 60 +
 			Number(components[3] ?? 0);
 	}
-	if (!Number.isFinite(seconds) || seconds < 0 || !Number.isSafeInteger(Math.trunc(seconds))) {
-		throw new Error(`Could not parse workout duration "${value}"`);
-	}
-	return seconds;
+	return !Number.isFinite(seconds) || seconds < 0 || !Number.isSafeInteger(Math.trunc(seconds))
+		? Option.none()
+		: Option.some(seconds);
 };
 
 const toWorkoutSet = (row: StrongAppRow): WorkoutImportSet => {
@@ -127,17 +128,14 @@ export const adaptStrongAppRows = (
 	const failures: WorkoutAdapterFailure[] = [];
 	const parsedRows: StrongAppRow[] = [];
 	for (const { row, itemIndex: rowIdx } of rows) {
-		const parsed = Result.try(() => parseStrongAppRow(row, rowIdx));
+		const parsed = parseStrongAppRow(row, rowIdx);
 		if (Result.isFailure(parsed)) {
 			failures.push({
 				unit: "workouts",
 				itemIndex: rowIdx,
+				detail: parsed.failure,
 				sourceLabel: `Row ${rowIdx + 1}`,
 				sourceIdentifier: String(rowIdx + 1),
-				message:
-					parsed.failure instanceof Error
-						? parsed.failure.message
-						: "Could not parse StrongApp row",
 			});
 			continue;
 		}
@@ -160,22 +158,19 @@ export const adaptStrongAppRows = (
 			unit: "workouts",
 			sourceIdentifier,
 			itemIndex: firstRow.itemIndex,
-			message: `Could not parse workout date "${date}"`,
+			detail: catalogMessage("import-failure.invalid-value", { field: "Date" }),
 		});
 		return { failures };
 	}
 
-	const parsedDuration = Result.try(() => parseWorkoutDurationSeconds(firstRow.workoutDuration));
-	if (Result.isFailure(parsedDuration)) {
+	const parsedDuration = parseWorkoutDurationSeconds(firstRow.workoutDuration);
+	if (Option.isNone(parsedDuration)) {
 		failures.push({
 			sourceLabel,
 			unit: "workouts",
 			sourceIdentifier,
 			itemIndex: firstRow.itemIndex,
-			message:
-				parsedDuration.failure instanceof Error
-					? parsedDuration.failure.message
-					: "Could not parse workout duration",
+			detail: catalogMessage("import-failure.invalid-value", { field: "Duration" }),
 		});
 		return { failures };
 	}
@@ -192,9 +187,9 @@ export const adaptStrongAppRows = (
 			itemIndex: firstRow.itemIndex,
 			comment: firstRow.workoutNotes ?? null,
 			startedAt: DateTime.formatIso(startedAt.value),
-			activeDuration: Math.trunc(parsedDuration.success),
+			activeDuration: Math.trunc(parsedDuration.value),
 			endedAt: DateTime.formatIso(
-				DateTime.addDuration(startedAt.value, Duration.seconds(parsedDuration.success)),
+				DateTime.addDuration(startedAt.value, Duration.seconds(parsedDuration.value)),
 			),
 		},
 	});

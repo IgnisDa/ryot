@@ -1,6 +1,8 @@
 import { Schema } from "@ryot-app/plugin-kit/effect";
+import { LocalMessage } from "@ryot-app/plugin-kit/messages";
 
 import { type ExerciseKind, exerciseKinds } from "../../shared/exercise-kinds";
+import { catalogMessage } from "../../shared/messages.generated";
 import { WorkoutSetLotSchema } from "../../shared/workout-set";
 
 const WorkoutImportSetSchema = Schema.Struct({
@@ -47,7 +49,7 @@ const WorkoutImportItemSchema = Schema.Struct({
 export type WorkoutImportItem = Schema.Schema.Type<typeof WorkoutImportItemSchema>;
 
 const WorkoutAdapterFailureSchema = Schema.Struct({
-	message: Schema.String,
+	detail: LocalMessage,
 	itemIndex: Schema.Finite,
 	sourceLabel: Schema.String,
 	sourceIdentifier: Schema.String,
@@ -139,7 +141,7 @@ export const buildWorkoutItem = <Row extends { readonly itemIndex: number }>(inp
 				sourceLabel: `Exercise: ${name}`,
 				itemIndex: rows[0]?.itemIndex ?? item.itemIndex,
 				sourceIdentifier: `${item.sourceIdentifier}:${name}`,
-				message: `Could not determine exercise kind from ${sets.length} sets`,
+				detail: catalogMessage("import-failure.exercise-kind"),
 			});
 			continue;
 		}
@@ -151,7 +153,7 @@ export const buildWorkoutItem = <Row extends { readonly itemIndex: number }>(inp
 			itemIndex: item.itemIndex,
 			sourceLabel: item.sourceLabel,
 			sourceIdentifier: item.sourceIdentifier,
-			message: "Workout has no importable exercises",
+			detail: catalogMessage("import-failure.no-exercises"),
 		});
 		return { failures };
 	}

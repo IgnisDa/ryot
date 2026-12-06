@@ -1,6 +1,7 @@
 import { Result, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { MediaHistoryItem } from "../../shared/media-history";
+import { catalogMessage } from "../../shared/messages.generated";
 import { nextEventOffset } from "./helpers";
 import type {
 	ImportMediaEntityGroup,
@@ -21,7 +22,7 @@ export const adaptMediaHistoryBatch = (
 	for (const [itemIndex, row] of rows.entries()) {
 		const decoded = decodeMediaHistoryItem(row);
 		if (Result.isFailure(decoded)) {
-			failures.push({ itemIndex, message: "Media history item is malformed" });
+			failures.push({ itemIndex, detail: catalogMessage("import-failure.malformed-item") });
 			continue;
 		}
 		const item = decoded.success;

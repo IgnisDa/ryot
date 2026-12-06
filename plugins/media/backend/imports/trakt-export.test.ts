@@ -4,6 +4,7 @@ import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { compareMediaRecords, normalizeMediaRecords, serializeMediaRecords } from "./collection";
 import type { MediaSourceRecord } from "./collection-schemas";
 import { mediaFilesystem, mediaStageInput, resetMediaFilesystem } from "./ingestion.test-support";
@@ -145,7 +146,7 @@ it.live(
 				sourceLabel: "Dark",
 				sourceIdentifier: "2",
 				operationId: '["media-source",0,0,0]',
-				message: "Show history item has no episode coordinates",
+				detail: catalogMessage("import-failure.no-episode"),
 			});
 			const events = records.flatMap((record) => record.group?.events ?? []);
 			expect(
@@ -219,21 +220,21 @@ it("preserves decoded history, provider priority, missing identifiers, and failu
 		sourceIdentifier: "7",
 		sourceLabel: "Missing",
 		operationId: '["media-source",42,0,0]',
-		message: "Movie does not have a TMDB or IMDb id",
+		detail: catalogMessage("import-failure.no-identifier"),
 	});
-	expect(normalizeTraktRecord({}, { type: "history" }).failures[0]?.message).toBe(
-		"History item does not have a watched date",
+	expect(normalizeTraktRecord({}, { type: "history" }).failures[0]?.detail).toEqual(
+		catalogMessage("import-failure.missing-value", { field: "watched_at" }),
 	);
-	expect(normalizeTraktRecord({}, { type: "rating" }).failures[0]?.message).toBe(
-		"Trakt rating item does not contain review data",
-	);
-	expect(normalizeTraktRecord({}, { name: "Owned", type: "collection" }).failures[0]?.message).toBe(
-		"Item is neither a movie nor a show",
+	expect(normalizeTraktRecord({}, { type: "rating" }).failures[0]?.detail).toEqual(
+		catalogMessage("import-failure.malformed-item"),
 	);
 	expect(
+		normalizeTraktRecord({}, { name: "Owned", type: "collection" }).failures[0]?.detail,
+	).toEqual(catalogMessage("import-failure.malformed-item"));
+	expect(
 		normalizeTraktRecord({ movie: { ids: { tmdb: "bad" } } }, { name: "Owned", type: "collection" })
-			.failures[0]?.message,
-	).toBe("Trakt record is malformed");
+			.failures[0]?.detail,
+	).toEqual(catalogMessage("import-failure.malformed-item"));
 });
 
 it("keeps filename classification at the ZIP boundary and ignores aggregate watched files", () => {

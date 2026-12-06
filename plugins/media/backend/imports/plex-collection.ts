@@ -1,5 +1,6 @@
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { loadMediaApiState, type MediaApiTask, writeMediaApiState } from "./api-collection";
 import { normalizeMediaRecords } from "./collection";
 import type { MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
@@ -85,7 +86,7 @@ export const collectPlex = Effect.fn(function* (input: MediaSourceInput, host: H
 									itemIndex: 0,
 									sourceLabel: item.title,
 									sourceIdentifier: item.key,
-									message: "Plex item has no TMDB, TVDB, or IMDb identifier",
+									detail: catalogMessage("import-failure.no-identifier"),
 								},
 							],
 						},
@@ -114,7 +115,7 @@ export const collectPlex = Effect.fn(function* (input: MediaSourceInput, host: H
 										itemIndex: 0,
 										sourceLabel: item.title,
 										sourceIdentifier: item.key,
-										message: "Plex show has no rating key",
+										detail: catalogMessage("import-failure.malformed-item"),
 									},
 								],
 							},

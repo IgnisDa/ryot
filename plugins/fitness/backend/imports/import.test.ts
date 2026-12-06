@@ -23,6 +23,7 @@ import { assert } from "@ryot-app/testing/assert";
 import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
 import { Effect, Schema } from "effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import applicationWorkflow from "../workflows/fitness-import-application.sandbox";
 import mergeWorkflow from "../workflows/fitness-import-merge.sandbox";
 import workflow from "./import.sandbox";
@@ -536,7 +537,9 @@ it.each(["hevy", "strong_app"])(
 							unit: "workouts",
 							sourceLabel: "Row 7",
 							recordKind: "workouts",
-							message: source === "hevy" ? "Row is missing End Time" : "Row is missing Date",
+							detail: catalogMessage("import-failure.missing-value", {
+								field: source === "hevy" ? "End Time" : "Date",
+							}),
 						},
 					]);
 				}),
@@ -756,7 +759,7 @@ it("writes one metric entity and one reading event per OpenScale value and count
 					{
 						itemIndex: 1,
 						unit: "measurements",
-						message: "OpenScale row has no measurement values",
+						detail: catalogMessage("import-failure.no-measurements"),
 					},
 				]);
 				expect(result.output).toMatchObject({

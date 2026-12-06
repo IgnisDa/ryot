@@ -112,7 +112,6 @@ const hasGenericImportAttribution = (
 };
 
 export const genericImportFailureSchema = strictStruct({
-	message: Schema.String,
 	itemIndex: Schema.Finite,
 	sourceLabel: Schema.String,
 	unit: Schema.NonEmptyString,

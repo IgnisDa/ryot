@@ -2,6 +2,7 @@ import { importRecordReader, writeImportCapture } from "@ryot-app/plugin-backend
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { WINDOW_BYTES } from "./collection";
 import { MediaNormalizedSourceRecord, MediaSourceRecord } from "./collection-schemas";
 import { importEntityRefIdentifier, importEntityRefKey } from "./groups";
@@ -73,8 +74,8 @@ export default defineOperation({
 							stage: "input_transformation",
 							operationId: record.operationId,
 							sourceLabel: record.group.entityRef.sourceLabel,
+							detail: catalogMessage("import-failure.too-large"),
 							sourceIdentifier: importEntityRefIdentifier(record.group.entityRef),
-							message: "Media source identity exceeds its bounded application descriptor",
 						});
 						continue;
 					}

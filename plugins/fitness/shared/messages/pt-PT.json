@@ -1097,5 +1097,14 @@
 	"saved-view.all-workouts.name": "Todos os treinos",
 	"signal-schema.workout-created.name": "Treino criado",
 	"table-column.created-at": "Criado em",
-	"client.measurements.delete-title": "Eliminar medição?"
+	"client.measurements.delete-title": "Eliminar medição?",
+	"import-failure.missing-value": "A linha não tem um valor para {field}.",
+	"import-failure.invalid-value": "Não foi possível ler o valor de {field}.",
+	"import-failure.weight-unit": "Os valores de peso precisam de uma unidade. Utilize uma coluna «Weight (kg)» ou «Weight (lbs)».",
+	"import-failure.distance-unit": "Os valores de distância precisam de uma unidade. Utilize uma coluna «Distance (m)», «Distance (km)» ou «Distance (mi)».",
+	"import-failure.no-date-column": "O ficheiro não tem nenhuma coluna de data ou hora.",
+	"import-failure.no-measurements": "A linha não tem valores de medição.",
+	"import-failure.exercise-kind": "Não foi possível determinar o tipo de exercício a partir das séries.",
+	"import-failure.no-exercises": "O treino não tem exercícios que possam ser importados.",
+	"import-failure.too-large": "O registo é demasiado grande para ser importado."
 }

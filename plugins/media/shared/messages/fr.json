@@ -1367,5 +1367,22 @@
 	"video-game.relation-plural": "{kind, select, DLC {DLC} Mod {Mods} Port {Portages} Remake {Nouvelles adaptations} Edition {Éditions} Remaster {Versions remastérisées} Expansion {Extensions} Expanded_Game {Versions enrichies} Standalone_Expansion {Extensions autonomes} other {Liés}}",
 	"video-game.release-date-region": "{date} · {region}",
 	"video-game.time-to-beat": "Temps pour terminer",
-	"watch.offer": "{offer, select, buy {Acheter} rent {Louer} free {Gratuit} stream {Regarder en streaming} ads {Gratuit avec publicités} other {Regarder en streaming}}"
+	"watch.offer": "{offer, select, buy {Acheter} rent {Louer} free {Gratuit} stream {Regarder en streaming} ads {Gratuit avec publicités} other {Regarder en streaming}}",
+	"import-failure.missing-value": "La ligne n’a pas de valeur pour {field}.",
+	"import-failure.invalid-value": "La valeur de {field} n’a pas pu être lue.",
+	"import-failure.unsupported-type": "{type} n’est pas un type pris en charge.",
+	"import-failure.malformed-item": "L’élément n’a pas pu être lu.",
+	"import-failure.no-identifier": "L’élément n’a aucun identifiant que Ryot puisse associer à un média.",
+	"import-failure.fetch-failed": "Les détails de l’élément n’ont pas pu être récupérés depuis la source.",
+	"import-failure.no-episode": "Aucun numéro de saison ou d’épisode n’a été trouvé pour la série.",
+	"import-failure.too-large": "L’enregistrement est trop volumineux pour être importé.",
+	"import-failure.unresolved-season": "La saison {season, number} de la série est introuvable.",
+	"import-failure.unresolved-episode": "L’épisode {episode, number} de la saison {season, number} de la série est introuvable.",
+	"import-failure.unresolved-podcast-episode": "L’épisode de podcast {episode} est introuvable.",
+	"integration.webhook.invalid-payload": "Les données envoyées par {provider} n’ont pas pu être lues.",
+	"integration.webhook.unsupported-media": "{provider} a envoyé des données pour un type de média non pris en charge.",
+	"integration.webhook.missing-timing": "Les données de {provider} ne contiennent pas la position de lecture.",
+	"integration.webhook.missing-episode": "Les données de {provider} ne contiennent pas le numéro de saison ou d’épisode.",
+	"integration.webhook.missing-identifier": "Les données de {provider} ne contiennent pas d’identifiant {database}.",
+	"integration.webhook.lookup-failed": "Ryot n’a pas pu trouver l’épisode de {provider} sur {database}."
 }

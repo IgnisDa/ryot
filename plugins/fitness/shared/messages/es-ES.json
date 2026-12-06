@@ -1097,5 +1097,14 @@
 	"saved-view.all-workouts.name": "Todos los entrenamientos",
 	"signal-schema.workout-created.name": "Entrenamiento creado",
 	"table-column.created-at": "Creado el",
-	"table-column.name": "Nombre"
+	"table-column.name": "Nombre",
+	"import-failure.missing-value": "A la fila le falta el valor de {field}.",
+	"import-failure.invalid-value": "No se pudo leer el valor de {field}.",
+	"import-failure.weight-unit": "Los valores de peso necesitan una unidad. Usa una columna «Weight (kg)» o «Weight (lbs)».",
+	"import-failure.distance-unit": "Los valores de distancia necesitan una unidad. Usa una columna «Distance (m)», «Distance (km)» o «Distance (mi)».",
+	"import-failure.no-date-column": "El archivo no tiene ninguna columna de fecha u hora.",
+	"import-failure.no-measurements": "La fila no tiene valores de medición.",
+	"import-failure.exercise-kind": "No se pudo determinar el tipo de ejercicio a partir de sus series.",
+	"import-failure.no-exercises": "El entrenamiento no tiene ejercicios que se puedan importar.",
+	"import-failure.too-large": "El registro es demasiado grande para importarlo."
 }

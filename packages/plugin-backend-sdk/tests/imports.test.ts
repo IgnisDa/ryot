@@ -25,7 +25,6 @@ it.effect(
 						entitySchemaSlug: "task",
 						operationId: "failed-note",
 						stage: "provider_resolution",
-						message: "Could not resolve entry 99",
 					},
 				],
 				items: [
@@ -119,7 +118,6 @@ it.effect(
 			const failure = {
 				itemIndex: 0,
 				unit: "entries",
-				message: "invalid",
 				recordKind: "entry",
 				sourceLabel: "Note",
 				sourceIdentifier: "20",

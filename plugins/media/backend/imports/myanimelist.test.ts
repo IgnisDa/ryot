@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptMyanimelistExports } from "./myanimelist";
 
 const anime = (body: string) => `<myanimelist><anime>${body}</anime></myanimelist>`;
@@ -148,7 +149,12 @@ describe("adaptMyanimelistExports", () => {
 			),
 		});
 		expect(result.entityGroups).toEqual([]);
-		expect(result.failures).toEqual([{ itemIndex: 0, message: "series_animedb_id is empty" }]);
+		expect(result.failures).toEqual([
+			{
+				itemIndex: 0,
+				detail: catalogMessage("import-failure.missing-value", { field: "series_animedb_id" }),
+			},
+		]);
 	});
 
 	it("parses CDATA and XML entities in source labels", () => {
