@@ -11,8 +11,7 @@ its `*test-support.ts` files, and the ports and shared types its zone names as p
 repository is public only when it is the module's documented read API or other modules write its
 table inside their own transactions. The fallow boundary zones in the root `.fallowrc.json`
 enforce this. Boot and the end-to-end `test-support` module compose and seed across modules, so they
-belong to no zone; `ci/fallow-baseline.json` lists the reach-ins that predate the rule, and each change
-that removes one prunes its entry with `fallow baselines prune`.
+belong to no zone.
 
 ## Persistence And Transactions
 

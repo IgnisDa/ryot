@@ -33,8 +33,8 @@ import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph
 import { EntityUserDataService } from "#modules/entities/user-data/service";
 import { DomainWriteChecksLive } from "#modules/entities/write-context";
 import { EventsRepository } from "#modules/events/repository";
-import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
+import { notificationStoreLayer } from "#modules/notifications/store.test-support";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RelationshipsService } from "#modules/relationships/service";
@@ -51,7 +51,7 @@ import { RemindersService } from "./service";
 
 const repositories = Layer.mergeAll(
 	RemindersRepository.layer,
-	NotificationDeliveryRepository.layer,
+	notificationStoreLayer,
 	EntitiesRepository.layer,
 	EntityUserDataGraphRepository.layer,
 	RelationshipsRepository.layer,

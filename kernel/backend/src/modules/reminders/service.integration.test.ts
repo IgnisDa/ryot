@@ -17,8 +17,8 @@ import { TestClock } from "effect/testing";
 import { automationTriggersLayer } from "#modules/automations/lifecycle.test-support";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph-repository";
-import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
+import { notificationStoreLayer } from "#modules/notifications/store.test-support";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { makeAppConfigLayer } from "#testing/effect";
@@ -36,7 +36,7 @@ const services = RemindersService.layer.pipe(
 			RemindersRepository.layer,
 			EntitiesRepository.layer,
 			EntityUserDataGraphRepository.layer,
-			NotificationDeliveryRepository.layer,
+			notificationStoreLayer,
 		),
 	),
 	Layer.provideMerge(revisionDatabaseLayer),

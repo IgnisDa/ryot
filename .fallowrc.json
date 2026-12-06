@@ -51,8 +51,8 @@
 				"name": "backend-imports",
 				"patterns": ["kernel/backend/src/modules/imports/**"],
 				"publicFiles": [
-					"kernel/backend/src/modules/imports/{data-admission,ingestion-lifecycle,integration-ingestion,layer,retirement-service,script-host,service}.ts",
-					"kernel/backend/src/modules/imports/runtime/recovery-cursor.ts",
+					"kernel/backend/src/modules/imports/{capture-service,data-admission,execution-service,ingestion-lifecycle,integration-ingestion,layer,outcomes,repository,retirement-service,script-host,service,workflow-pinning}.ts",
+					"kernel/backend/src/modules/imports/runtime/{prepared-release,recovery-cursor,source-metadata,source-state-store}.ts",
 					"kernel/backend/src/modules/imports/**/*test-support.ts"
 				]
 			},
@@ -62,6 +62,9 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/accounts/{layer,service}.ts",
 					"kernel/backend/src/modules/accounts/*/{layer,service}.ts",
+					"kernel/backend/src/modules/accounts/auth/{api-key-scopes,client-address,lifecycle-write-guard,oauth-policy,repository}.ts",
+					"kernel/backend/src/modules/accounts/lifecycle/auth-state.ts",
+					"kernel/backend/src/modules/accounts/provisioning/plugin-dispatch.ts",
 					"kernel/backend/src/modules/accounts/**/*test-support.ts"
 				]
 			},
@@ -71,6 +74,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/agent-tools/{layer,service}.ts",
 					"kernel/backend/src/modules/agent-tools/*/{layer,service}.ts",
+					"kernel/backend/src/modules/agent-tools/{execute,execution}.ts",
 					"kernel/backend/src/modules/agent-tools/**/*test-support.ts"
 				]
 			},
@@ -80,6 +84,8 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/assets/{layer,service}.ts",
 					"kernel/backend/src/modules/assets/*/{layer,service}.ts",
+					"kernel/backend/src/modules/assets/storage/{ingestion-payloads,locators,managed-assets,object-storage}.ts",
+					"kernel/backend/src/modules/assets/uploads/intents.ts",
 					"kernel/backend/src/modules/assets/**/*test-support.ts"
 				]
 			},
@@ -118,6 +124,8 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/changes/{layer,service}.ts",
 					"kernel/backend/src/modules/changes/*/{layer,service}.ts",
+					"kernel/backend/src/modules/changes/{changes,conflict,outcomes,receipts}.ts",
+					"kernel/backend/src/modules/changes/script-changes.ts",
 					"kernel/backend/src/modules/changes/**/*test-support.ts"
 				]
 			},
@@ -127,6 +135,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/collections/{layer,service}.ts",
 					"kernel/backend/src/modules/collections/*/{layer,service}.ts",
+					"kernel/backend/src/modules/collections/{fields,repository}.ts",
 					"kernel/backend/src/modules/collections/**/*test-support.ts"
 				]
 			},
@@ -136,6 +145,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/data-records/{layer,service}.ts",
 					"kernel/backend/src/modules/data-records/*/{layer,service}.ts",
+					"kernel/backend/src/modules/data-records/{decoder,entries,references}.ts",
 					"kernel/backend/src/modules/data-records/**/*test-support.ts"
 				]
 			},
@@ -157,6 +167,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/derived-values/{layer,service}.ts",
 					"kernel/backend/src/modules/derived-values/*/{layer,service}.ts",
+					"kernel/backend/src/modules/derived-values/marks.ts",
 					"kernel/backend/src/modules/derived-values/**/*test-support.ts"
 				]
 			},
@@ -180,6 +191,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/events/{layer,service}.ts",
 					"kernel/backend/src/modules/events/*/{layer,service}.ts",
+					"kernel/backend/src/modules/events/{event-references,mutations,repository}.ts",
 					"kernel/backend/src/modules/events/**/*test-support.ts"
 				]
 			},
@@ -207,6 +219,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/integrations/{layer,service}.ts",
 					"kernel/backend/src/modules/integrations/*/{layer,service}.ts",
+					"kernel/backend/src/modules/integrations/{operation-scope-resolver-live,repository}.ts",
 					"kernel/backend/src/modules/integrations/**/*test-support.ts"
 				]
 			},
@@ -216,6 +229,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/live-updates/{layer,service}.ts",
 					"kernel/backend/src/modules/live-updates/*/{layer,service}.ts",
+					"kernel/backend/src/modules/live-updates/publish.ts",
 					"kernel/backend/src/modules/live-updates/**/*test-support.ts"
 				]
 			},
@@ -244,6 +258,8 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/notifications/{layer,service}.ts",
 					"kernel/backend/src/modules/notifications/*/{layer,service}.ts",
+					"kernel/backend/src/modules/notifications/{run-ledger,source-policy}.ts",
+					"kernel/backend/src/modules/notifications/{admission,deliver-enabled-channels,delivery}.ts",
 					"kernel/backend/src/modules/notifications/**/*test-support.ts"
 				]
 			},
@@ -253,6 +269,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/oauth-connections/{layer,service}.ts",
 					"kernel/backend/src/modules/oauth-connections/*/{layer,service}.ts",
+					"kernel/backend/src/modules/oauth-connections/repository.ts",
 					"kernel/backend/src/modules/oauth-connections/**/*test-support.ts"
 				]
 			},
@@ -262,6 +279,10 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/pages/{layer,service}.ts",
 					"kernel/backend/src/modules/pages/*/{layer,service}.ts",
+					"kernel/backend/src/modules/pages/{operation-authority,query-document}.ts",
+					"kernel/backend/src/modules/pages/authoring/repository.ts",
+					"kernel/backend/src/modules/pages/bundles/{grant-authority,grant-service,repository,reusable-capability-grants}.ts",
+					"kernel/backend/src/modules/pages/preparation/{composition,published-page}.ts",
 					"kernel/backend/src/modules/pages/**/*test-support.ts"
 				]
 			},
@@ -286,6 +307,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/publications/{layer,service}.ts",
 					"kernel/backend/src/modules/publications/*/{layer,service}.ts",
+					"kernel/backend/src/modules/publications/model.ts",
 					"kernel/backend/src/modules/publications/**/*test-support.ts"
 				]
 			},
@@ -295,6 +317,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/relationships/{layer,service}.ts",
 					"kernel/backend/src/modules/relationships/*/{layer,service}.ts",
+					"kernel/backend/src/modules/relationships/{mutation-support,prepared-mutations,repository}.ts",
 					"kernel/backend/src/modules/relationships/**/*test-support.ts"
 				]
 			},
@@ -313,6 +336,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/ryotql/{layer,service}.ts",
 					"kernel/backend/src/modules/ryotql/*/{layer,service}.ts",
+					"kernel/backend/src/modules/ryotql/{binding,script-host,sources}.ts",
 					"kernel/backend/src/modules/ryotql/**/*test-support.ts"
 				]
 			},
@@ -322,6 +346,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/saved-views/{layer,service}.ts",
 					"kernel/backend/src/modules/saved-views/*/{layer,service}.ts",
+					"kernel/backend/src/modules/saved-views/repository.ts",
 					"kernel/backend/src/modules/saved-views/**/*test-support.ts"
 				]
 			},
@@ -331,6 +356,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/scheduler/{layer,service}.ts",
 					"kernel/backend/src/modules/scheduler/*/{layer,service}.ts",
+					"kernel/backend/src/modules/scheduler/types.ts",
 					"kernel/backend/src/modules/scheduler/**/*test-support.ts"
 				]
 			},
@@ -393,7 +419,6 @@
 		]
 	},
 	"rulePacks": ["ci/import-rules.json"],
-	"baselines": { "deadCode": "ci/fallow-baseline.json" },
 	"rules": {
 		"unused-dev-dependencies": "error",
 		"unused-class-members": "off",

@@ -23,10 +23,9 @@ import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { EventMutations } from "#modules/events/mutations";
 import type { CommitReceipt } from "#modules/mutations/idempotency";
 import { NotificationAdmissions } from "#modules/notifications/admission";
-import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
-import { NotificationsRepository } from "#modules/notifications/repository";
 import { NotificationsService } from "#modules/notifications/service";
 import { NotificationSourcePolicy } from "#modules/notifications/source-policy";
+import { notificationStoreLayer } from "#modules/notifications/store.test-support";
 import { PluginUserSettingsWriter } from "#modules/plugins/preferences/user-settings-writer";
 import { RelationshipsService } from "#modules/relationships/service";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
@@ -163,8 +162,7 @@ export const changeSetsLayerWithNotificationSources = (authorized: boolean) =>
 					Layer.provideMerge(NotificationAdmissions.layer),
 					Layer.provideMerge(
 						Layer.mergeAll(
-							NotificationsRepository.layer,
-							NotificationDeliveryRepository.layer,
+							notificationStoreLayer,
 							Layer.succeed(NotificationSourcePolicy, {
 								authorize: () => Effect.succeed(authorized),
 							}),

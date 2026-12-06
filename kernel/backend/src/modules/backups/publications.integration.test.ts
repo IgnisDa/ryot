@@ -42,7 +42,7 @@ import { IntegrationsRepository } from "#modules/integrations/repository";
 import { preparePageDefinition } from "#modules/pages/authoring/definition";
 import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
-import { publicationComposition } from "#modules/pages/preparation/test-fixtures";
+import { publicationComposition } from "#modules/pages/preparation/fixtures.test-support";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import type { PublicationSnapshot } from "#modules/publications/model";

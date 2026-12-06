@@ -14,15 +14,20 @@ import { automationTriggersLayer } from "#modules/automations/lifecycle.test-sup
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph-repository";
-import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
+import { notificationStoreLayer } from "#modules/notifications/store.test-support";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
-import { reminderTestInput } from "#modules/reminders/reminders.test-support";
-import { RemindersRepository } from "#modules/reminders/repository";
+import { RemindersServiceLive } from "#modules/reminders/layer";
+import {
+	findUserReminder,
+	listEntityReminders,
+	reminderTestInput,
+	withReminderStore,
+} from "#modules/reminders/reminders.test-support";
 import { RemindersService } from "#modules/reminders/service";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { DatabaseSession } from "#platform/db/session";
@@ -32,16 +37,15 @@ import { deferredCompletionsTestLayer, makeAppConfigLayer } from "#testing/effec
 import { EntityGraphCollector } from "./collector";
 import { EntityRetentionRepository } from "./repository";
 
-const testLayer = Layer.mergeAll(EntityGraphCollector.layer, RemindersService.layer).pipe(
+const testLayer = Layer.mergeAll(EntityGraphCollector.layer, RemindersServiceLive).pipe(
 	Layer.provideMerge(
 		Layer.mergeAll(
 			EntityRetentionRepository.layer,
 			EntitiesRepository.layer,
 			EntityUserDataGraphRepository.layer,
-			RemindersRepository.layer,
 			ScriptRunRepository.layer,
 			automationTriggersLayer,
-			NotificationDeliveryRepository.layer,
+			notificationStoreLayer,
 			NotificationRunLedger.layer,
 			EnrichmentRequests.layer.pipe(Layer.provide(deferredCompletionsTestLayer)),
 		),
@@ -147,7 +151,7 @@ layer(testLayer)((test) => {
 				const entities = yield* EntitiesRepository;
 				const locked = yield* Deferred.make<void>();
 				const release = yield* Deferred.make<void>();
-				const service = yield* RemindersService.make.pipe(
+				const service = yield* withReminderStore(RemindersService.make).pipe(
 					Effect.provideService(EntitiesRepository, {
 						...entities,
 						lockUserDataReferences: (ids) =>
@@ -168,9 +172,10 @@ layer(testLayer)((test) => {
 				const created = yield* Fiber.join(creating);
 				yield* collect;
 				expect((yield* stored([target])).has(target)).toBe(true);
-				expect(
-					yield* (yield* RemindersRepository).findForUser(input.user.id, created.id),
-				).toMatchObject({ entityId: target, state: "scheduled" });
+				expect(yield* findUserReminder(input.user.id, created.id)).toMatchObject({
+					entityId: target,
+					state: "scheduled",
+				});
 			}),
 		testTimeout,
 	);
@@ -200,7 +205,7 @@ layer(testLayer)((test) => {
 				const collecting = yield* collector.runBatch(500).pipe(Effect.forkChild);
 				yield* Deferred.await(locked);
 				const entities = yield* EntitiesRepository;
-				const service = yield* RemindersService.make.pipe(
+				const service = yield* withReminderStore(RemindersService.make).pipe(
 					Effect.provideService(EntitiesRepository, {
 						...entities,
 						lockUserDataReferences: (ids) =>
@@ -221,12 +226,9 @@ layer(testLayer)((test) => {
 					new ReminderInvalid({ reason: "invalid-scope" }),
 				);
 				expect((yield* stored([target])).has(target)).toBe(false);
-				expect(
-					yield* (yield* RemindersRepository).listForEntities({
-						entityIds: [target],
-						userId: input.user.id,
-					}),
-				).toEqual([]);
+				expect(yield* listEntityReminders({ entityIds: [target], userId: input.user.id })).toEqual(
+					[],
+				);
 			}),
 		testTimeout,
 	);

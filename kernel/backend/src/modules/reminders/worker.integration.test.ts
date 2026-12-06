@@ -47,9 +47,14 @@ import { EventsRepository } from "#modules/events/repository";
 import { NotificationAdmissions } from "#modules/notifications/admission";
 import { deliverEnabledChannels } from "#modules/notifications/deliver-enabled-channels";
 import { NotificationDeliveryService } from "#modules/notifications/delivery";
-import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
-import { NotificationsRepository } from "#modules/notifications/repository";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
+import {
+	claimNotificationDelivery,
+	createNotificationChannel,
+	findNotificationDelivery,
+	notificationDeliveries,
+	notificationStoreLayer,
+} from "#modules/notifications/store.test-support";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { persistKernelScript } from "#modules/plugins/store.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
@@ -112,8 +117,7 @@ const lateNotification = kernelMessage("notification.reminder-due", {
 
 const repositories = Layer.mergeAll(
 	RemindersRepository.layer,
-	NotificationDeliveryRepository.layer,
-	NotificationsRepository.layer,
+	notificationStoreLayer,
 	AuthRepository.layer,
 	RyotQLService.layer,
 	kernelMessageRegistryLayer,
@@ -203,7 +207,7 @@ const lifecycleCommand = (input: Effect.Success<ReturnType<typeof reminderTestIn
 
 const processingInput = Effect.fnUntraced(function* () {
 	const input = yield* enabledInput();
-	yield* (yield* NotificationsRepository).createForUser({
+	yield* createNotificationChannel({
 		isDisabled: false,
 		userId: input.user.id,
 		channelSpecifics: { kind: "ntfy", topic: "topic" },
@@ -314,9 +318,9 @@ layer(services)((test) => {
 				yield* Deferred.succeed(resume, undefined);
 				yield* Fiber.join(send);
 				expect(yield* Ref.get(sends)).toBe(0);
-				expect(
-					yield* (yield* NotificationDeliveryRepository).deliveries(notification.id),
-				).toMatchObject([{ status: "skipped", reason: "source-cancelled" }]);
+				expect(yield* notificationDeliveries(notification.id)).toMatchObject([
+					{ status: "skipped", reason: "source-cancelled" },
+				]);
 			}),
 		testTimeout,
 	);
@@ -352,9 +356,9 @@ layer(services)((test) => {
 					Effect.provideService(NotificationDeliveryService, transport),
 				);
 				expect(yield* Ref.get(sends)).toBe(1);
-				expect(
-					yield* (yield* NotificationDeliveryRepository).deliveries(notification.id),
-				).toMatchObject([{ status: "accepted" }]);
+				expect(yield* notificationDeliveries(notification.id)).toMatchObject([
+					{ status: "accepted" },
+				]);
 			}),
 		testTimeout,
 	);
@@ -405,9 +409,9 @@ layer(services)((test) => {
 					triggerId: input.row.triggerId,
 					formatterRunId: input.row.formatterRunId,
 				});
-				expect(
-					(yield* (yield* NotificationDeliveryRepository).find(notification.id))?.request,
-				).toEqual(input.admission.request);
+				expect((yield* findNotificationDelivery(notification.id))?.request).toEqual(
+					input.admission.request,
+				);
 				expect(yield* (yield* NotificationAdmissions).admit(input.admission)).toEqual(notification);
 			}),
 		testTimeout,
@@ -770,7 +774,7 @@ layer(services)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const { user, body } = yield* enabledInput();
-				yield* (yield* NotificationsRepository).createForUser({
+				yield* createNotificationChannel({
 					userId: user.id,
 					isDisabled: false,
 					channelSpecifics: { kind: "ntfy", topic: "topic" },
@@ -812,7 +816,7 @@ layer(services)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const { user, body } = yield* enabledInput();
-				yield* (yield* NotificationsRepository).createForUser({
+				yield* createNotificationChannel({
 					userId: user.id,
 					isDisabled: false,
 					channelSpecifics: { kind: "ntfy", topic: "topic" },
@@ -838,9 +842,9 @@ layer(services)((test) => {
 				).toBe(false);
 				yield* deliverEnabledChannels({ accountUserId: user.id, notificationId: notification.id });
 				expect(yield* (yield* WorkerEvidence).sends).toBe(before);
-				expect(
-					yield* (yield* NotificationDeliveryRepository).deliveries(notification.id),
-				).toMatchObject([{ status: "skipped", reason: "source-cancelled" }]);
+				expect(yield* notificationDeliveries(notification.id)).toMatchObject([
+					{ status: "skipped", reason: "source-cancelled" },
+				]);
 				assertExitFails(
 					yield* (yield* NotificationAdmissions).admit(input).pipe(Effect.exit),
 					new DbError({ message: "Notification source has been cancelled or settled" }),
@@ -853,7 +857,7 @@ layer(services)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const { user, body } = yield* enabledInput();
-				const channel = yield* (yield* NotificationsRepository).createForUser({
+				const channel = yield* createNotificationChannel({
 					userId: user.id,
 					isDisabled: false,
 					channelSpecifics: { kind: "ntfy", topic: "topic" },
@@ -872,10 +876,9 @@ layer(services)((test) => {
 					sourceRunId: processing.formatterRunId,
 					request: { kind: "message", message: reminderNotification },
 				});
-				const ledger = yield* NotificationDeliveryRepository;
 				const now = yield* DateTime.nowAsDate;
 				yield* (yield* DatabaseSession).transaction(
-					ledger.claim({
+					claimNotificationDelivery({
 						now,
 						disabled: false,
 						channelId: channel.id,

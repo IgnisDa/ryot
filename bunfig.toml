@@ -23,7 +23,6 @@ ignorePatterns = [
 	"kernel/client/src/routeTree.gen.ts",
 	"kernel/sandbox/protocol-fixtures/**",
 	"apps/docs/src/data/configuration.json",
-	"ci/fallow-baseline.json",
 ]
 
 [[fmt.overrides]]

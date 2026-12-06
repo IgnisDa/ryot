@@ -146,7 +146,10 @@ Integrations reach this module only through `IntegrationIngestion` (`integration
 which owns blocked delivery admission, release, expiry, start, cancellation, source issues,
 confirmation and settlement of integration runs, plus `ingestion-lifecycle`,
 `data-admission`, `retirement-service`, `service`, `script-host`, `layer` and
-`runtime/recovery-cursor`. A boundary zone in the root `.fallowrc.json` enforces this, for other modules' tests as well.
+`runtime/recovery-cursor`. Account retirement also uses `ImportsRepository` inside its transaction
+and `IngestionExecution` (`execution-service`). The services those Layers require (`capture-service`,
+`workflow-pinning`, `runtime/source-state-store`), the operation identities in `outcomes`, and the
+source and release schemas in `runtime/source-metadata` and `runtime/prepared-release` are public too. A boundary zone in the root `.fallowrc.json` enforces this, for other modules' tests as well.
 
 ## Cancellation
 

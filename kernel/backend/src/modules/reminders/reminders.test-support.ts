@@ -10,6 +10,8 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 
+import { RemindersRepository } from "./repository";
+
 export const reminderTestInput = Effect.fnUntraced(function* () {
 	const session = yield* DatabaseSession;
 	const id = UserId.make(yield* randomUuid);
@@ -60,3 +62,14 @@ export const reminderTestInput = Effect.fnUntraced(function* () {
 	};
 	return { user, body };
 });
+
+export const findUserReminder = (
+	...input: Parameters<RemindersRepository["Service"]["findForUser"]>
+) => Effect.flatMap(RemindersRepository.make, (reminders) => reminders.findForUser(...input));
+
+export const listEntityReminders = (
+	input: Parameters<RemindersRepository["Service"]["listForEntities"]>[0],
+) => Effect.flatMap(RemindersRepository.make, (reminders) => reminders.listForEntities(input));
+
+export const withReminderStore = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+	effect.pipe(Effect.provideServiceEffect(RemindersRepository, RemindersRepository.make));

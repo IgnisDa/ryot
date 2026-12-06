@@ -28,13 +28,13 @@ import { and, eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
-import { ManagedAssetReferencesRepository } from "#modules/assets/storage/managed-asset-references-repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
+import { referencedAssetLocators } from "#modules/assets/storage/references.test-support";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactGrantService } from "#modules/pages/bundles/grant-service";
+import { publicationComposition } from "#modules/pages/preparation/fixtures.test-support";
 import { PagesService } from "#modules/pages/preparation/service";
-import { publicationComposition } from "#modules/pages/preparation/test-fixtures";
 import { RyotQLService } from "#modules/ryotql/service";
 import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
@@ -253,7 +253,6 @@ const publicationsLayer = (
 			Layer.mergeAll(
 				entitlementsLayer(entitlements),
 				PublicationsRepository.layer,
-				ManagedAssetReferencesRepository.layer,
 				PageAuthoringRepository.layer,
 				PublicationVisitLimits.layer,
 				RyotQLService.layer,
@@ -674,8 +673,7 @@ layer(publicationsLayer())("publication result assets", (test) => {
 			expect(yield* visits.resolveAssets(frozen, [locator, guessed])).toMatchObject([
 				{ asset: locator },
 			]);
-			const references = yield* ManagedAssetReferencesRepository;
-			expect(yield* references.referencedLocators(owner.id, [locator, guessed])).toEqual([locator]);
+			expect(yield* referencedAssetLocators(owner.id, [locator, guessed])).toEqual([locator]);
 		}),
 	);
 	test.effect("scopes code grants to sessions, revisions and link revocation", () =>

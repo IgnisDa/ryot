@@ -4,7 +4,7 @@
 - Routes validate and call one service handler. Services own access control and business rules; repositories own persistence and normalization. Declare services and repositories as Effect service classes.
 - Each table has one writing repository. All entrypoints use its owning service; shared transactions and backup restore are the only cross-module persistence exceptions, and restore writes only through repository methods. Batch inserts use the repository's `insertMany` over `insertRows`.
 - Depend only on more generic modules. Invert upward effects through generic ports and durable workers, never reverse imports.
-- Reach another module only through its surface (see `README.md` Module Surfaces). Never add entries to `ci/fallow-baseline.json`.
+- Reach another module only through its surface (see `README.md` Module Surfaces).
 - Keep explicit per-file package exports for real external consumers, with no wildcard or barrel.
 - Expose persisted-row reads through RyotQL catalog tables and recipes. HTTP reads are for non-row data; writes return identifiers or genuine command results, not read models.
 - Provider enrichment and foreign-ID resolution use sandbox provider scripts. Pass provider-native IDs only as resolved inputs; source connectors may fetch user data, not enrichment APIs.

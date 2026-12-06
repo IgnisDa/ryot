@@ -25,7 +25,10 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Exit, Layer, Option, Schedule, Stream } from "effect";
 
-import { UserLifecycleRepository } from "#modules/accounts/lifecycle/repository";
+import {
+	deleteUserData,
+	userLifecycleLayer,
+} from "#modules/accounts/lifecycle/lifecycle.test-support";
 import type { AgentToolOutcome } from "#modules/agent-tools/service";
 import { idempotencyIdentity, IdempotencyKeys } from "#modules/mutations/idempotency";
 import { DatabaseSession } from "#platform/db/session";
@@ -96,8 +99,8 @@ const database = Layer.effectDiscard(
 const services = Layer.mergeAll(
 	AssistantRepository.layer,
 	IdempotencyKeys.layer,
-	UserLifecycleRepository.layer,
 	AssistantProviderRepository.layer,
+	userLifecycleLayer,
 	entitlementsLayer(["pro"]),
 	kernelMessageRegistryLayer,
 ).pipe(Layer.provideMerge(database));
@@ -1156,7 +1159,6 @@ layer(services, { excludeTestServices: true })((test) => {
 		Effect.gen(function* () {
 			const repository = yield* AssistantRepository;
 			const providers = yield* AssistantProviderRepository;
-			const lifecycle = yield* UserLifecycleRepository;
 			const session = yield* DatabaseSession;
 			const victim = UserId.make("assistant-reset-owner");
 			yield* session.run((db) =>
@@ -1174,7 +1176,7 @@ layer(services, { excludeTestServices: true })((test) => {
 					return yield* repository.submit(victim, { text: "Read data", requestId: "reset" });
 				}),
 			);
-			yield* lifecycle.deleteUserData(victim);
+			yield* deleteUserData(victim);
 			expect(yield* repository.loadTurn(victim, turn.id)).toBeNull();
 			expect(yield* providers.find(victim)).toBeNull();
 			expect((yield* repository.recoverableTurns).some((active) => active.userId === victim)).toBe(

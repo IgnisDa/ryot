@@ -14,8 +14,8 @@ import { ClientArtifactStore } from "#modules/pages/bundles/store";
 
 import type { composeClientPage } from "./composition";
 import { ClientPageCompositionService } from "./composition-service";
+import { descriptions, identity } from "./fixtures.test-support";
 import { PagesRepository } from "./repository";
-import { descriptions, identity } from "./test-fixtures";
 
 const createdAt = new Date(0);
 
