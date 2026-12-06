@@ -22,12 +22,17 @@ RUN cargo chef cook --release --recipe-path recipe.json
 RUN cargo chef cook --tests --recipe-path recipe.json
 
 FROM base AS prepare
+RUN apt-get update && apt-get install -y --no-install-recommends git && \
+    rm -rf /var/lib/apt/lists/*
 RUN --mount=type=bind,source=package.json,target=package.json \
     --mount=type=cache,target=/root/.bun/install/cache \
     bun install --global "turbo@$(bun -p 'require("./package.json").devDependencies.turbo')"
 COPY . .
+# Turbo applies .gitignore to task inputs only in a committed work tree, so later runs reuse builds.
 RUN turbo prune @ryot-app/kernel-client @ryot-app/server @ryot-app/e2e --docker && \
-    turbo prune @ryot-app/plugin-client-compiler @ryot-app/plugin-backend-compiler --docker --out-dir out/compilers
+    turbo prune @ryot-app/plugin-client-compiler @ryot-app/plugin-backend-compiler --docker --out-dir out/compilers && \
+    cd out/full && git init --quiet && git add --all && \
+    git -c user.name=ryot -c user.email=build@localhost commit --quiet --message "Pruned workspace"
 
 FROM base AS builder-base
 COPY --from=prepare /app/out/json/ .

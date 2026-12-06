@@ -64,6 +64,7 @@ jobs:
       - name: Test the affected integration workspaces
         if: inputs.integration-filters != ''
         env:
+          RYOT_VERSION: ${{ inputs.build-version }}
           INTEGRATION_FILTERS: ${{ inputs.integration-filters }}
         run: >-
           bash ci/images/sandbox-run.sh ryot-sandbox-test
