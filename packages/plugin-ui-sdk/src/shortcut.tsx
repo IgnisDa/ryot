@@ -1,3 +1,4 @@
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import { type RegisterableHotkey, useHotkey } from "@tanstack/react-hotkeys";
 import {
 	createContext,
@@ -13,7 +14,7 @@ type ShortcutScope = { readonly parent?: ShortcutScope };
 type OverlayEntry = { readonly scope: ShortcutScope; readonly back?: undefined | (() => void) };
 
 const rootScope: ShortcutScope = {};
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 const overlays: OverlayEntry[] = [];
 
 export const ShortcutScopeContext = createContext(rootScope);
@@ -29,17 +30,10 @@ export function OverlayBackProvider(props: {
 }
 
 const notify = () => {
-	for (const listener of listeners) {
-		listener();
-	}
+	listeners.notify();
 };
 
-const subscribe = (listener: () => void) => {
-	listeners.add(listener);
-	return () => {
-		listeners.delete(listener);
-	};
-};
+const subscribe = listeners.subscribe;
 
 const contains = (scope: ShortcutScope, candidate: ShortcutScope) => {
 	for (let current = candidate.parent; current !== undefined; current = current.parent) {

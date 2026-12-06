@@ -10,6 +10,7 @@ import {
 	PluginBridgeInit,
 } from "@ryot-app/plugin-client-contract";
 import { useShortcut } from "@ryot-app/plugin-ui-sdk";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import { Result, Schema } from "effect";
 import { type ComponentType, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -87,16 +88,8 @@ const bootstrapClientApplication = (
 	let runtime: undefined | ReturnType<typeof createPluginRuntime>;
 	let currentPage: undefined | ClientPageContext;
 	let documentKey = "";
-	const pageListeners = new Set<() => void>();
-	const pageStore = {
-		getSnapshot: () => currentPage,
-		subscribe: (notify: () => void) => {
-			pageListeners.add(notify);
-			return () => {
-				pageListeners.delete(notify);
-			};
-		},
-	};
+	const pageListeners = createListeners();
+	const pageStore = { getSnapshot: () => currentPage, subscribe: pageListeners.subscribe };
 	const renderPage = () => {
 		if (!root || !runtime || !sdkRuntime) {
 			return;
@@ -211,9 +204,7 @@ const bootstrapClientApplication = (
 					currentPage = page;
 					documentKey = nextKey;
 					navigationStore.replaceDocument(createResolver(page));
-					for (const notify of pageListeners) {
-						notify();
-					}
+					pageListeners.notify();
 					renderPage();
 				},
 			);

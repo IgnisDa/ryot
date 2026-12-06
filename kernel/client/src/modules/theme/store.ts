@@ -1,4 +1,5 @@
 import type { PluginThemeSnapshot } from "@ryot-app/plugin-client-contract";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 
 import {
 	applyThemePreference,
@@ -27,7 +28,7 @@ export function createThemeStore(
 ): ThemeStore {
 	const root = options.root ?? document.documentElement;
 	const media = options.media ?? window.matchMedia("(prefers-color-scheme: dark)");
-	const listeners = new Set<() => void>();
+	const listeners = createListeners();
 	let preference = initialPreference;
 	let snapshot = resolveSnapshot();
 
@@ -38,9 +39,7 @@ export function createThemeStore(
 
 	function publish() {
 		snapshot = resolveSnapshot();
-		for (const listener of listeners) {
-			listener();
-		}
+		listeners.notify();
 	}
 
 	function handleMediaChange() {
@@ -53,6 +52,7 @@ export function createThemeStore(
 
 	return {
 		getSnapshot: () => snapshot,
+		subscribe: listeners.subscribe,
 		getPreference: () => preference,
 		setPreference: (nextPreference) => {
 			preference = nextPreference;
@@ -61,10 +61,6 @@ export function createThemeStore(
 		destroy: () => {
 			media.removeEventListener("change", handleMediaChange);
 			listeners.clear();
-		},
-		subscribe: (listener) => {
-			listeners.add(listener);
-			return () => listeners.delete(listener);
 		},
 	};
 }

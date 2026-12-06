@@ -1,5 +1,6 @@
 import { catalogLocale, type CatalogRegistry, catalogRegistry } from "@ryot-app/i18n/catalog";
 import type { PluginBridgeLocale } from "@ryot-app/plugin-client-contract";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 
 export type PluginLocaleStore = {
 	readonly getSnapshot: () => PluginLocaleSnapshot;
@@ -38,21 +39,14 @@ export const createPluginLocaleStore = (
 		return snapshot;
 	};
 	let snapshot = apply(initial);
-	const listeners = new Set<() => void>();
+	const listeners = createListeners();
 	return {
 		getSnapshot: () => snapshot,
 		clear: () => listeners.clear(),
-		subscribe: (listener: () => void) => {
-			listeners.add(listener);
-			return () => {
-				listeners.delete(listener);
-			};
-		},
+		subscribe: listeners.subscribe,
 		update: (payload: Omit<PluginBridgeLocale, "type">) => {
 			snapshot = apply(payload);
-			for (const listener of listeners) {
-				listener();
-			}
+			listeners.notify();
 		},
 	};
 };

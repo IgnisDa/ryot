@@ -8,6 +8,7 @@ import type {
 	PluginHapticKind,
 	PluginNavigationTarget,
 } from "@ryot-app/plugin-client-contract";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import { Context, Effect, Exit, Layer, Schema, Scope, Semaphore } from "effect";
 
 import type { ApiScope } from "#/api/scope";
@@ -70,8 +71,8 @@ export class DeviceService extends Context.Service<DeviceService>()(
 			const serviceScope = yield* Effect.scope;
 			const runFork = Effect.runForkWith(yield* Effect.context());
 			const mutex = Semaphore.makeUnsafe(1);
-			const listeners = new Set<() => void>();
-			const alertListeners = new Set<() => void>();
+			const listeners = createListeners();
+			const alertListeners = createListeners();
 			const demands = new Map<string, { active: boolean; enabled: boolean }>();
 			let state: DeviceState = emptyDeviceState;
 			let loaded = false;
@@ -83,7 +84,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 			let channelNames: undefined | AlertChannelNames;
 			let channelsNamed: undefined | AlertChannelNames;
 			let navigate: undefined | ((target: PluginNavigationTarget) => void);
-			const publish = () => listeners.forEach((listener) => listener());
+			const publish = () => listeners.notify();
 			const load = Effect.gen(function* () {
 				if (!loaded) {
 					state = yield* storage.getDeviceState.pipe(Effect.mapError(platformError));
@@ -149,7 +150,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 										if (
 											state.alerts.some((alert) => alert.id === id && alert.scope === activeScope)
 										) {
-											alertListeners.forEach((listener) => listener());
+											alertListeners.notify();
 										}
 									},
 								),
@@ -319,19 +320,9 @@ export class DeviceService extends Context.Service<DeviceService>()(
 				setScope,
 				releaseFrame,
 				setFrameActive,
+				subscribe: listeners.subscribe,
 				shortcuts: () => state.shortcuts,
-				subscribe: (listener: () => void) => {
-					listeners.add(listener);
-					return () => {
-						listeners.delete(listener);
-					};
-				},
-				subscribeAlerts: (listener: () => void) => {
-					alertListeners.add(listener);
-					return () => {
-						alertListeners.delete(listener);
-					};
-				},
+				subscribeAlerts: alertListeners.subscribe,
 				stop: mutex.withPermit(
 					Effect.gen(function* () {
 						if (listenerScope) {

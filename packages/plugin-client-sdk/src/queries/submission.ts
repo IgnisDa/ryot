@@ -1,3 +1,5 @@
+import { createListeners } from "@ryot-app/ts-utils/listeners";
+
 export type RyotSubmission<Input> = {
 	readonly input: Input;
 	readonly submittedAt: string;
@@ -35,19 +37,14 @@ export const snapshotRyotSubmission = <Input>(
 
 export const createRyotSubmission = <Input>(createId: () => string, now: () => number) => {
 	let state: SubmissionState<Input> = { status: "idle", submission: null };
-	const listeners = new Set<() => void>();
+	const listeners = createListeners();
 	const publish = (next: SubmissionState<Input>) => {
 		state = next;
-		listeners.forEach((listener) => listener());
+		listeners.notify();
 	};
 	return {
 		getSnapshot: () => state,
-		subscribe: (listener: () => void) => {
-			listeners.add(listener);
-			return () => {
-				listeners.delete(listener);
-			};
-		},
+		subscribe: listeners.subscribe,
 		abandon: () => {
 			if (state.status === "pending") {
 				return false;

@@ -71,3 +71,17 @@ tracked code, manifest, and MDX file and fails when an exported `const`, `let`, 
   Each now has a one-line responsibility.
 - `ci/workspace-coverage.ts` now also fails when a workspace package is missing from the map. A
   deliberate removal confirmed that it fails.
+
+## Batch 5: One listener-set primitive
+
+- Added `createListeners` (`subscribe`, `notify`, `clear`) to `@ryot-app/ts-utils/listeners`, with a
+  behaviour test. It replaces 17 hand-rolled `useSyncExternalStore`-style listener sets in the kernel
+  client (authorization, background submissions, device, i18n, theme) and both client SDKs (bootstrap,
+  bridge session, client, navigation, entity results, pagination, submission, locale store, settle
+  tracker, testing harness, report, shortcut).
+- Left alone: the pagination one-shot `waiters` set, which is drained rather than notified, and the
+  Fitness workout-editor controller, which as plugin code cannot import ts-utils.
+- Net: 18 files, +86/−191.
+- Verified: `turbo check` and `turbo test` for ts-utils, kernel-client, plugin-client-sdk, and
+  plugin-ui-sdk. One kernel-client case ("Hosted OAuth consent > keeps the decision available after a
+  submission error") hit a 564 s timeout in the full run and passed 3/3 alone (T25).

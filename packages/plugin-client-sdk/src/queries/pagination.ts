@@ -1,4 +1,5 @@
 import type { RowsPageInfo } from "@ryot-app/contract/modules/ryotql/language";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -79,16 +80,14 @@ export const createPagination = <Page, Param>(initialOptions: PaginationOptions<
 		nextPageParam: null,
 		errorOperation: null,
 	};
-	const listeners = new Set<() => void>();
+	const listeners = createListeners();
 	const waiters = new Set<() => void>();
 	let generation = 0;
 	let running = false;
 	let queuedRefresh = false;
 	const publish = (next: PaginationSnapshot<Page, Param>) => {
 		snapshot = next;
-		for (const listener of listeners) {
-			listener();
-		}
+		listeners.notify();
 	};
 	const stop = () => {
 		generation++;
@@ -234,6 +233,7 @@ export const createPagination = <Page, Param>(initialOptions: PaginationOptions<
 		stop,
 		refresh,
 		snapshot: () => snapshot,
+		subscribe: listeners.subscribe,
 		hasNextPage: () => snapshot.nextPageParam !== null,
 		fetchNextPage: () => (snapshot.stale ? Effect.void : execute("append")),
 		configure: (next: PaginationOptions<Page, Param>) => {
@@ -242,11 +242,5 @@ export const createPagination = <Page, Param>(initialOptions: PaginationOptions<
 		start: () => (snapshot.pages.length === 0 && !running ? execute("initial") : Effect.void),
 		retry: () =>
 			snapshot.errorOperation === "append" && !snapshot.stale ? execute("append") : refresh(),
-		subscribe: (listener: () => void) => {
-			listeners.add(listener);
-			return () => {
-				listeners.delete(listener);
-			};
-		},
 	};
 };

@@ -22,6 +22,7 @@ import {
 	SettleHighlight,
 	SyncPip,
 } from "@ryot-app/plugin-ui-sdk/sync";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -140,23 +141,16 @@ const createPresentationRuntime = (registrations: readonly EntityPresentationReg
 		let state: ReturnType<PresentationEntry["getSnapshot"]> = "idle";
 		let presentation: undefined | PresentationRuntime;
 		let entityPresentation: undefined | PresentationRuntime;
-		const listeners = new Set<() => void>();
+		const listeners = createListeners();
 		const notify = () => {
-			for (const listener of listeners) {
-				listener();
-			}
+			listeners.notify();
 		};
 		registry.set(
 			registryKey(registration.ownerPluginId, registration.entitySchemaSlug, registration.layout),
 			{
 				getSnapshot: () => state,
+				subscribe: listeners.subscribe,
 				getRuntime: (scope) => (scope === "entity" ? entityPresentation : presentation),
-				subscribe: (listener) => {
-					listeners.add(listener);
-					return () => {
-						listeners.delete(listener);
-					};
-				},
 				load: () => {
 					if (state !== "idle") {
 						return;

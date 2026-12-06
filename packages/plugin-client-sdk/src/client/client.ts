@@ -65,6 +65,7 @@ import {
 	SharePublicationRequest,
 } from "@ryot-app/plugin-client-contract";
 import type { Recipe } from "@ryot-app/ryotql";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import { Effect, Result, Schema } from "effect";
 
 import type {
@@ -172,18 +173,11 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			};
 		},
 	};
-	const mutationCompletedListeners = new Set<() => void>();
+	const mutationCompletedListeners = createListeners();
 	const mutationCompleted = {
+		subscribe: mutationCompletedListeners.subscribe,
 		hint: () => {
-			for (const listener of mutationCompletedListeners) {
-				listener();
-			}
-		},
-		subscribe: (listener: () => void) => {
-			mutationCompletedListeners.add(listener);
-			return () => {
-				mutationCompletedListeners.delete(listener);
-			};
+			mutationCompletedListeners.notify();
 		},
 	};
 	const mutateCollection = <Output extends Schema.Codec<unknown, unknown>>(

@@ -8,6 +8,7 @@ import {
 import { fallbackChain, SOURCE_LOCALE } from "@ryot-app/i18n/locale";
 import { KERNEL_NAMESPACE } from "@ryot-app/i18n/message";
 import { type KernelLocale, kernelLocales } from "@ryot-app/kernel-messages/catalog";
+import { createListeners } from "@ryot-app/ts-utils/listeners";
 import { Effect, Schedule, Schema } from "effect";
 
 import { resolveDeviceLocale } from "./device-locale";
@@ -62,7 +63,7 @@ export function createI18nStore(input: {
 	readonly load: (locale: KernelLocale) => Effect.Effect<CompiledCatalog>;
 }): I18nStore {
 	const deviceLocale = resolveDeviceLocale(input.deviceLocales);
-	const listeners = new Set<() => void>();
+	const listeners = createListeners();
 	let requested: string = SOURCE_LOCALE;
 	let preference = input.initialPreference ?? null;
 	let kernel = catalogRegistry([
@@ -104,9 +105,7 @@ export function createI18nStore(input: {
 				kernel,
 			),
 		};
-		for (const listener of listeners) {
-			listener();
-		}
+		listeners.notify();
 	};
 
 	const publishPluginChanges = () => {
@@ -215,13 +214,10 @@ export function createI18nStore(input: {
 		deviceLocale,
 		setInterfaceLocale: select,
 		getSnapshot: () => snapshot,
+		subscribe: listeners.subscribe,
 		invalidatePluginCatalogs: () => {
 			resetPluginCatalogs();
 			loadPluginCatalogs(requested);
-		},
-		subscribe: (listener) => {
-			listeners.add(listener);
-			return () => listeners.delete(listener);
 		},
 		setPluginCatalogLoader: (load) => {
 			resetPluginCatalogs();
