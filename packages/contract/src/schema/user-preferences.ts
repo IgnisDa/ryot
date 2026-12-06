@@ -5,7 +5,7 @@ import { RatingScale } from "../modules/events/rating-scale";
 import { TimeZone, UTC } from "./time-zone";
 import { strictStruct } from "./utils";
 
-export const userPreferenceFields = {
+const userPreferenceFields = {
 	ratingScale: RatingScale,
 	reportingTimeZone: TimeZone,
 	weekStart: Schema.NullOr(WeekDay),

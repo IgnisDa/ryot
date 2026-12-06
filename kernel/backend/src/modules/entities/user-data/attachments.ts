@@ -2,7 +2,7 @@ import type { DbError } from "@ryot-app/contract/errors";
 import type { EntityId, UserId } from "@ryot-app/contract/schema/brands";
 import { Context, type Effect } from "effect";
 
-export type EntityUserDataAttachment = {
+type EntityUserDataAttachment = {
 	readonly id: string;
 	readonly revision: number;
 	readonly entityId: null | EntityId;

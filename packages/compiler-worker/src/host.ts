@@ -3,7 +3,7 @@ import { Effect, Layer, Logger, Schema, Stream } from "effect";
 
 import { COMPILER_WORKER_READY, VERIFY_ENVIRONMENT_ARGUMENT } from "./protocol";
 
-export type CompilerWorkerEnvironment = { readonly verifyEnvironment: boolean };
+type CompilerWorkerEnvironment = { readonly verifyEnvironment: boolean };
 
 class CompilerWorkerInputFailed extends Schema.TaggedError<
 	CompilerWorkerInputFailed,

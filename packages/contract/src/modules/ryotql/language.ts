@@ -493,7 +493,7 @@ export type JsonArrayCountExpression = JsonArrayCountExpressionOf<ResolvedDialec
 export type JsonArrayFirstExpression = JsonArrayFirstExpressionOf<ResolvedDialect>;
 export type JsonArrayExistsExpression = JsonArrayExistsExpressionOf<ResolvedDialect>;
 export type AggregateMeasure = { readonly key: string; readonly aggregation: AggregationSpec };
-export interface ResolvedDialect {
+interface ResolvedDialect {
 	readonly amount: number;
 	readonly timeZone: string;
 	readonly predicate: never;

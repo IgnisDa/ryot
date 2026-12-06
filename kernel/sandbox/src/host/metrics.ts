@@ -30,11 +30,11 @@ const SANDBOX_METRIC_KINDS = [
 	"unknown",
 ] as const;
 
-export type SandboxHostCallOutcome = "success" | "failure";
-
 export type SandboxMetricKind = (typeof SANDBOX_METRIC_KINDS)[number];
 
 export type SandboxExecutionOutcome = "success" | "failure" | "timeout";
+
+type SandboxHostCallOutcome = "success" | "failure";
 
 export const sandboxMetricKind = (metadata: unknown): SandboxMetricKind => {
 	const kind =

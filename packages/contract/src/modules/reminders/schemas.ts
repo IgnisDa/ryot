@@ -40,12 +40,12 @@ export const ReminderScheduleEvidence = Schema.Struct({
 
 export type ReminderScheduleEvidence = typeof ReminderScheduleEvidence.Type;
 
-export const ReminderSubmission = Schema.Struct({
+const ReminderSubmission = Schema.Struct({
 	submittedAt: IsoUtcString,
 	idempotencyKey: Schema.NonEmptyString,
 });
 
-export type ReminderSubmission = typeof ReminderSubmission.Type;
+type ReminderSubmission = typeof ReminderSubmission.Type;
 
 const ReminderMessage = Schema.String.pipe(Schema.check(Schema.isMinLength(1)));
 

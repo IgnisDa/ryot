@@ -82,20 +82,20 @@ export type ProviderSummariesState =
 	| { readonly status: "loading" }
 	| { readonly status: "ready"; readonly providers: readonly ProviderSearchSummary[] };
 
-export type ProviderEntityLinksInput = {
-	readonly relationshipSlug: string;
-	readonly librarySchemaSlug: string;
-	readonly providerId: SandboxProviderId;
-	readonly entitySchemaSlug: EntitySchemaSlug;
-	readonly externalIds: readonly [string, ...string[]];
-};
-
 export type ImportProviderEntity = (input: {
 	readonly externalId: string;
 	readonly providerId: SandboxProviderId;
 	readonly entryEventSchemaSlug?: string | undefined;
 	readonly onProgress: (entry: ProviderEntityImportEntry) => void;
 }) => Effect.Effect<ProviderEntityImportEntry, ProviderAddLoadError>;
+
+type ProviderEntityLinksInput = {
+	readonly relationshipSlug: string;
+	readonly librarySchemaSlug: string;
+	readonly providerId: SandboxProviderId;
+	readonly entitySchemaSlug: EntitySchemaSlug;
+	readonly externalIds: readonly [string, ...string[]];
+};
 
 type ProviderSearchSessionProps = ProviderSearchPanelProps & {
 	readonly query: string;

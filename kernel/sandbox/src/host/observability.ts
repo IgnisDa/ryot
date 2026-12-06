@@ -91,7 +91,7 @@ export const makeSandboxObservabilityCollector = () => {
 	return { logs, record };
 };
 
-export type SandboxObservabilityCollector = ReturnType<typeof makeSandboxObservabilityCollector>;
+type SandboxObservabilityCollector = ReturnType<typeof makeSandboxObservabilityCollector>;
 
 const correlationAttributes = (input: SandboxRunInput) => ({
 	executionId: input.executionId,

@@ -15,7 +15,7 @@ import { WorkoutEditorMediaSchema, WorkoutSetLotSchema } from "./workout-set";
 const nonEmptyEntityId = EntityId.pipe(Schema.check(Schema.isMinLength(1)));
 const nonEmptyEventId = EventId.pipe(Schema.check(Schema.isMinLength(1)));
 
-export const WorkoutEditorSaveMeasurementsSchema = WorkoutSetMeasurementsSchema.pipe(
+const WorkoutEditorSaveMeasurementsSchema = WorkoutSetMeasurementsSchema.pipe(
 	Schema.check(
 		Schema.makeFilter(
 			(measurements) =>

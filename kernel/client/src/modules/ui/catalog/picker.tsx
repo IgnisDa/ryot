@@ -19,7 +19,7 @@ export type CatalogPickerState<Source> =
 	| { readonly status: "loading" }
 	| { readonly status: "ready"; readonly sources: readonly Source[] };
 
-export type CatalogPickerCopy = {
+type CatalogPickerCopy = {
 	readonly emptyTitle: Text;
 	readonly errorTitle: Text;
 	readonly emptyDetail: Text;

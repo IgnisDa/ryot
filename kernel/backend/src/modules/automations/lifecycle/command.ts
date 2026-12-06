@@ -100,7 +100,7 @@ export const automationLifecycleCausation = (
 	depth: parent.causation.depth + 1,
 });
 
-export const rootLifecycleCausation = (input: {
+const rootLifecycleCausation = (input: {
 	lane: ExecutionLane;
 	importRunId?: ImportRunId;
 	integrationId?: IntegrationId;

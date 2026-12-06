@@ -3,13 +3,13 @@ import { type KeyboardEvent, type ReactNode, useRef } from "react";
 
 import { useReportBlock } from "./report";
 
-export type RadioGroupOptionView = { readonly content: ReactNode; readonly className?: string };
-
 export type RadioGroupOption = {
 	readonly label: Text;
 	readonly value: string;
 	readonly disabled?: boolean;
 };
+
+type RadioGroupOptionView = { readonly content: ReactNode; readonly className?: string };
 
 type RadioGroupProps<O extends RadioGroupOption> = {
 	readonly label: Text;

@@ -20,3 +20,14 @@ Each record states the standard, why it was chosen over the alternatives, and ho
   package whose tests should run, as the root `AGENTS.md` workflow already asks. The e2e package keeps
   its `^transit` override.
 - **Enforcement:** `turbo.json`. To revert, restore `^test` in the root `test` task.
+
+## ADR-003: Exported values must have an external consumer
+
+- **Context:** About 530 exports were used only inside their own module. That widens every module's
+  apparent interface and hides dead code from `noUnusedLocals`.
+- **Decision:** An exported `const`, `let`, `function`, or `enum` needs a reference outside its
+  module. Types, interfaces, and classes are exempt because composite declaration emit can need them
+  (TS4023) even without importers. Also exempt: plugin-facing SDK entry modules (ADR-001), files
+  re-exported with `export *` (the drizzle schema), tests and test support, type tests, the legacy
+  migration directory, and framework-convention apps (website, docs, browser extension).
+- **Enforcement:** `ci/unused-exports.ts` in `bun run check:tooling`.

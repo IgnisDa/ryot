@@ -5,8 +5,6 @@ import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 
-export type PaginationOperation = "append" | "initial" | "refresh";
-
 export type PaginationOptions<Page, Param> = {
 	readonly initialPageParam: Param;
 	readonly mode?: "append" | "replace" | undefined;
@@ -14,7 +12,14 @@ export type PaginationOptions<Page, Param> = {
 	readonly getNextPageParam: (page: Page, param: Param, pages: readonly Page[]) => null | Param;
 };
 
-export type PaginationSnapshot<Page, Param> = {
+type PaginationOperation = "append" | "initial" | "refresh";
+
+type CursorPage = {
+	readonly pageInfo: Partial<typeof RowsPageInfo.Type> &
+		Pick<typeof RowsPageInfo.Type, "nextCursor">;
+};
+
+type PaginationSnapshot<Page, Param> = {
 	readonly stale: boolean;
 	readonly pages: readonly Page[];
 	readonly nextPageParam: null | Param;
@@ -22,11 +27,6 @@ export type PaginationSnapshot<Page, Param> = {
 	readonly cause: null | Cause.Cause<unknown>;
 	readonly operation: null | PaginationOperation;
 	readonly errorOperation: null | PaginationOperation;
-};
-
-type CursorPage = {
-	readonly pageInfo: Partial<typeof RowsPageInfo.Type> &
-		Pick<typeof RowsPageInfo.Type, "nextCursor">;
 };
 
 export class PaginationError extends Schema.TaggedError<

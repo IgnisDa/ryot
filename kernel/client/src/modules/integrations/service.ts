@@ -44,7 +44,7 @@ export type IntegrationClientDetail = { readonly webhookUrl?: string } & Omit<
 
 type IntegrationsClient = Pick<KernelRyotClient, "data">;
 
-export class IntegrationsLoadError extends Schema.TaggedError<
+class IntegrationsLoadError extends Schema.TaggedError<
 	IntegrationsLoadError,
 	{ readonly brand: unique symbol }
 >()("IntegrationsLoadError", { cause: Schema.Unknown, stage: Schema.Literals(["list", "runs"]) }) {}

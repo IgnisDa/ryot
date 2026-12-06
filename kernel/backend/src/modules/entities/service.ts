@@ -82,15 +82,15 @@ import {
 	writerPropertiesSchema,
 } from "./write-context";
 
-export type EnsureUserEntityItem = {
+type Scope = { scope: "global" } | { scope: "user"; userId: UserId };
+type EnsureUserEntityItem = {
 	name: string;
 	properties: unknown;
 	entitySchema: EntitySchemaReference;
 };
-export type EntityUpsertBatchScope = Pick<LifecycleBatchInput, "identity"> & {
+type EntityUpsertBatchScope = Pick<LifecycleBatchInput, "identity"> & {
 	command: DomainLifecycleCommand;
 };
-type Scope = { scope: "global" } | { scope: "user"; userId: UserId };
 type EntityPolicyItem = {
 	readonly mutation: PreparedMutation;
 	readonly propertiesSchema: AppSchema;

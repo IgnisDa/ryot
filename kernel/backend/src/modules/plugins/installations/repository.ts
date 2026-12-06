@@ -17,11 +17,6 @@ export type PluginInstallationHealth = PluginInstallationRow["health"];
 export type PluginInstallationHydratedState = PluginInstallationState &
 	Pick<PluginInstallationRow, "config" | "configSchema">;
 
-export type PluginInstallationState = StoredInstallationRow & {
-	readonly pluginScope: "user" | "system";
-	readonly packageId: PluginRow["packageId"];
-};
-
 export type PluginInstallationRow = StoredInstallationRow & {
 	readonly config: Record<string, unknown>;
 	readonly configSchema?: (typeof schema.pluginRevision.$inferSelect)["configSchema"];
@@ -38,6 +33,11 @@ export type PluginPrivateInstallationRow = Pick<
 };
 
 type PluginRow = typeof schema.plugin.$inferSelect;
+
+type PluginInstallationState = StoredInstallationRow & {
+	readonly pluginScope: "user" | "system";
+	readonly packageId: PluginRow["packageId"];
+};
 
 type StoredInstallationRow = Omit<
 	typeof schema.pluginInstallation.$inferSelect,

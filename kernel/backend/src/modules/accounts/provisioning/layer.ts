@@ -20,7 +20,7 @@ import { UserBootstrapJobLive } from "./job";
 import { PluginUserBootstrapDispatcher } from "./plugin-dispatch";
 import { UserBootstrapScheduling } from "./scheduling";
 
-export const PluginUserBootstrapDispatcherLive = PluginUserBootstrapDispatcher.layer.pipe(
+const PluginUserBootstrapDispatcherLive = PluginUserBootstrapDispatcher.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			ScriptChangesLive,

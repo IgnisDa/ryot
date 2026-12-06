@@ -10,7 +10,7 @@ import { Schema } from "@ryot-app/plugin-kit/effect";
 import { fitnessParsers } from "../imports/references";
 import { FitnessApplicationInput, FitnessApplicationOutput } from "../imports/schemas";
 
-export class FitnessApplicationError extends Schema.TaggedError<
+class FitnessApplicationError extends Schema.TaggedError<
 	FitnessApplicationError,
 	{ readonly brand: unique symbol }
 >()("FitnessApplicationError", { message: Schema.String }) {}

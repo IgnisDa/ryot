@@ -2,7 +2,7 @@ import { Schema } from "@ryot-app/plugin-kit/effect";
 
 export const KILOGRAMS_PER_POUND = 0.45359237;
 export const KILOMETERS_PER_MILE = 1.609344;
-export const KILOJOULES_PER_KILOCALORIE = 4.184;
+const KILOJOULES_PER_KILOCALORIE = 4.184;
 
 export const unitSystems = ["metric", "imperial"] as const;
 export const energyUnits = ["kcal", "kJ"] as const;

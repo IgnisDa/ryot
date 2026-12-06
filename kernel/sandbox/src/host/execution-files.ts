@@ -13,7 +13,7 @@ const hasSystemErrorReason = (error: unknown, reason: "NotFound") =>
 	error.reason instanceof PlatformError.SystemError &&
 	error.reason._tag === reason;
 
-export class SandboxArtifactNotFoundError extends Schema.TaggedError<
+class SandboxArtifactNotFoundError extends Schema.TaggedError<
 	SandboxArtifactNotFoundError,
 	{ readonly brand: unique symbol }
 >()("SandboxArtifactNotFoundError", { handle: Schema.String, message: Schema.String }) {}

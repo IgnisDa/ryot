@@ -1,7 +1,7 @@
 import { Cause, Exit, Option } from "effect";
 import type { Workflow } from "effect/workflow";
 
-export type WorkflowRunResult<Completed extends object> =
+type WorkflowRunResult<Completed extends object> =
 	| { readonly status: "pending" }
 	| (Completed & { readonly status: "completed" })
 	| { readonly error: string; readonly status: "failed" };

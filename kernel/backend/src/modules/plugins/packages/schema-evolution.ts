@@ -4,7 +4,7 @@ import { isAppPropertyRequired } from "@ryot-app/contract/schema/property-schema
 import { jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { Effect, Schema } from "effect";
 
-export const SchemaEvolutionIssue = Schema.Struct({
+const SchemaEvolutionIssue = Schema.Struct({
 	path: Schema.String,
 	code: Schema.Literals([
 		"enum_narrowed",
@@ -17,7 +17,7 @@ export const SchemaEvolutionIssue = Schema.Struct({
 	]),
 });
 
-export type SchemaEvolutionIssue = typeof SchemaEvolutionIssue.Type;
+type SchemaEvolutionIssue = typeof SchemaEvolutionIssue.Type;
 
 type PropertySchemaDefinition = {
 	readonly slug: string;

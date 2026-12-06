@@ -55,12 +55,12 @@ const UnitAnchors = Schema.Struct({
 	chapters: RecordedAnchor,
 });
 
-export const ConsumptionRunPlan = Schema.Struct({
+const ConsumptionRunPlan = Schema.Struct({
 	count: Schema.Int,
 	anchors: UnitAnchors,
 	positionBasis: Schema.NullOr(ConsumptionBasis),
 });
-export type ConsumptionRunPlan = typeof ConsumptionRunPlan.Type;
+type ConsumptionRunPlan = typeof ConsumptionRunPlan.Type;
 
 const UnitAllocation = Schema.Struct({ recorded: Nonnegative, fraction: Nonnegative });
 export const ConsumptionAllocationState = Schema.Struct({

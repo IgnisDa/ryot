@@ -3,7 +3,7 @@ import { useMessages } from "@ryot-app/plugin-client-sdk/react";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 
-export type PokemonTypesProps = { readonly name: string; readonly types: readonly string[] };
+type PokemonTypesProps = { readonly name: string; readonly types: readonly string[] };
 
 const PokemonTypes = ({ name, types }: PokemonTypesProps) => {
 	const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);

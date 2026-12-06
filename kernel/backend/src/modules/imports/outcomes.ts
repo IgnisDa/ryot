@@ -11,7 +11,7 @@ export const ingestionItemIdentity = (
 	operationId: string,
 ) => stableStringify(["ingestion", runId, operationId]);
 
-export const ingestionOperationCommand = <Command extends LifecycleCommand>(
+const ingestionOperationCommand = <Command extends LifecycleCommand>(
 	command: Command,
 	operationId: string,
 ): Command => ({

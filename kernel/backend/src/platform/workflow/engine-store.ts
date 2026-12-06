@@ -14,9 +14,9 @@ import type { WorkflowIdentity } from "./identity";
 const encodeJson = (value: unknown) =>
 	Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(value).pipe(Effect.orDie);
 
-export type Suspension = "failed" | "waiting";
+type Suspension = "failed" | "waiting";
 
-export type StepKind = "clock" | "activity" | "deferred";
+type StepKind = "clock" | "activity" | "deferred";
 
 const ExecutionRow = Schema.Struct({
 	executionId: Schema.String,
@@ -33,7 +33,7 @@ const ExecutionRow = Schema.Struct({
 	status: Schema.Literals(["active", "failed", "succeeded"]),
 	suspension: Schema.NullOr(Schema.Literals(["failed", "waiting"])),
 });
-export type ExecutionRow = typeof ExecutionRow.Type;
+type ExecutionRow = typeof ExecutionRow.Type;
 
 const StepRow = Schema.Struct({
 	name: Schema.String,

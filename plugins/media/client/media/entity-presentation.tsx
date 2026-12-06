@@ -111,32 +111,6 @@ const prepareMediaPresentationRows = <Data extends MediaSavedViewPresentationSub
 	return Object.fromEntries(rows.map((row) => [row.id, { ...row, batchAssets }]));
 };
 
-export function MediaEntityArtwork(props: {
-	readonly compact: boolean;
-	readonly layout: MediaArtworkLayout;
-	readonly aspect: MediaArtworkAspect;
-	readonly data: MediaSavedViewPresentationSubject;
-}) {
-	const poster = props.data.image ?? undefined;
-	const image = (
-		<AssetArtWell
-			asset={poster}
-			monogram={props.data.name}
-			state={fieldSyncState(poster, props.data)}
-			className={clsx(
-				"shrink-0",
-				mediaArtworkClass({ aspect: props.aspect, layout: props.layout, compact: props.compact }),
-			)}
-		/>
-	);
-	// Grids mix media types, so every card reserves a poster frame to keep titles aligned.
-	return props.layout === "grid" && props.aspect !== "poster" ? (
-		<div className={clsx("flex w-full items-end", mediaAspectClass("poster"))}>{image}</div>
-	) : (
-		image
-	);
-}
-
 export function MediaTitleFacts(props: {
 	readonly status: string;
 	readonly compact: boolean;
@@ -239,6 +213,32 @@ export function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(
 				/>
 			</article>
 		</ManagedAssetProvider>
+	);
+}
+
+function MediaEntityArtwork(props: {
+	readonly compact: boolean;
+	readonly layout: MediaArtworkLayout;
+	readonly aspect: MediaArtworkAspect;
+	readonly data: MediaSavedViewPresentationSubject;
+}) {
+	const poster = props.data.image ?? undefined;
+	const image = (
+		<AssetArtWell
+			asset={poster}
+			monogram={props.data.name}
+			state={fieldSyncState(poster, props.data)}
+			className={clsx(
+				"shrink-0",
+				mediaArtworkClass({ aspect: props.aspect, layout: props.layout, compact: props.compact }),
+			)}
+		/>
+	);
+	// Grids mix media types, so every card reserves a poster frame to keep titles aligned.
+	return props.layout === "grid" && props.aspect !== "poster" ? (
+		<div className={clsx("flex w-full items-end", mediaAspectClass("poster"))}>{image}</div>
+	) : (
+		image
 	);
 }
 

@@ -82,7 +82,7 @@ const isMeaningfulTemplateSet = (set: WorkoutEditorSet) =>
 		}),
 	});
 
-export const shouldIncludeWorkoutSet = (mode: WorkoutEditorMode, set: WorkoutEditorSet) => {
+const shouldIncludeWorkoutSet = (mode: WorkoutEditorMode, set: WorkoutEditorSet) => {
 	if (isTemplateMode(mode)) {
 		return isMeaningfulTemplateSet(set);
 	}

@@ -36,7 +36,7 @@ export const IngestionArtifactStagingProvidedLive = IngestionArtifactStagingLive
 	Layer.provide(Layer.mergeAll(ImportsRepository.layer, IngestionCaptures.layer)),
 );
 
-export const ImportWorkflowPinningLive = Layer.effect(
+const ImportWorkflowPinningLive = Layer.effect(
 	ImportWorkflowPinning,
 	Effect.gen(function* () {
 		const sandbox = yield* ScriptExecutionService;

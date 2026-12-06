@@ -32,19 +32,10 @@ import {
 	mergeProgressRuns,
 } from "./activity-timeline";
 
-export type MediaFlatActivityTimeline<Subject, Extra = unknown> = MediaActivityTimeline<
-	MediaFlatActivityRow<Subject, Extra>
->;
-
 export type MediaFlatActivityView<Subject, Extra = unknown> = {
 	readonly summary: MediaFlatActivitySummary;
 	readonly timeline: MediaFlatActivityTimeline<Subject, Extra>;
 };
-
-export type MediaFlatActivityBeat = Exclude<
-	MediaFlatActivityMediaEvent["eventSchemaSlug"],
-	"review" | "complete" | "progress" | "list-state" | "item-complete" | "add-to-media-library"
->;
 
 export type MediaFlatActivitySummary = {
 	readonly completions: number;
@@ -77,6 +68,15 @@ type MediaFlatActivitySnapshotRow<Extra> = ActivityAnchor & {
 	readonly extra: Extra;
 	readonly type: "snapshot";
 };
+
+type MediaFlatActivityTimeline<Subject, Extra = unknown> = MediaActivityTimeline<
+	MediaFlatActivityRow<Subject, Extra>
+>;
+
+type MediaFlatActivityBeat = Exclude<
+	MediaFlatActivityMediaEvent["eventSchemaSlug"],
+	"review" | "complete" | "progress" | "list-state" | "item-complete" | "add-to-media-library"
+>;
 
 type MediaFlatActivityItemRow = ActivityAnchor & {
 	readonly type: "item";

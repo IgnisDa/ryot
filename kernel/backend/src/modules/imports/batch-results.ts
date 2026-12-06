@@ -49,7 +49,7 @@ export const operationIssue = (
 	attribution: operation.attribution,
 });
 
-export const reconcileIngestionBatch = Effect.fn("imports.reconcileIngestionBatch")(function* (
+const reconcileIngestionBatch = Effect.fn("imports.reconcileIngestionBatch")(function* (
 	scope: IngestionScope,
 	batch: IngestionBatch,
 	operations: ReadonlyArray<IngestionOperation>,

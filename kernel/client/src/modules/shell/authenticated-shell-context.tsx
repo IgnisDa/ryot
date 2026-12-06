@@ -11,7 +11,7 @@ export const RememberedWorkspaceContext = createContext<null | string | undefine
 
 export const PluginTitleContext = createContext<null | string | undefined>(undefined);
 
-export type ClientPagePresentationState = {
+type ClientPagePresentationState = {
 	readonly owner: null | string;
 	readonly overlayCount: number;
 	readonly header: null | PageHeaderPublication;

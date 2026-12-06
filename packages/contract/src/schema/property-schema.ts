@@ -32,8 +32,6 @@ export type AppSchemaRulePath = ReadonlyArray<string>;
 
 export type AppSchemaRuleValue = null | number | string | boolean;
 
-export type AppPropertyRoundNormalization = { readonly scale: number };
-
 export type AppSchemaUnknownKeysPolicy = "strip" | "strict" | "passthrough";
 
 export type AppPropertyPrimitiveType = (typeof appPropertyPrimitiveTypes)[number];
@@ -47,11 +45,6 @@ export type AppSchemaFields<Text = DisplayText> = Readonly<
 export type AppArrayPropertyValidation = AppPropertyValidationBase & {
 	readonly maxItems?: number | undefined;
 	readonly minItems?: number | undefined;
-};
-
-export type AppStringPropertyReference = {
-	readonly required?: true | undefined;
-	readonly kind: "event-id" | "entity-id" | "entity-source" | "relationship-id";
 };
 
 export type AppDateProperty<Text = DisplayText> = AppPropertyBase<
@@ -148,13 +141,6 @@ export type AppChoice<Text = DisplayText> = {
 	readonly implies?: undefined | Readonly<Record<string, JsonValue>>;
 };
 
-export type AppStringPropertyFormat =
-	| { readonly kind: "url" }
-	| { readonly kind: "email" }
-	| { readonly kind: "timezone" }
-	| { readonly provider: string; readonly kind: "oauth-connection" }
-	| { readonly kind: "upload"; readonly allowedFileExtensions: ReadonlyArray<string> };
-
 export type AppNumberPropertyValidation = AppPropertyValidationBase & {
 	readonly maximum?: number | undefined;
 	readonly minimum?: number | undefined;
@@ -207,6 +193,8 @@ export type AppSchemaRuleCondition =
 	| { readonly operator: "all"; readonly conditions: ReadonlyArray<AppSchemaRuleCondition> }
 	| { readonly operator: "any"; readonly conditions: ReadonlyArray<AppSchemaRuleCondition> };
 
+type AppPropertyRoundNormalization = { readonly scale: number };
+
 type AppPropertyValidationBase = { readonly required?: true | undefined };
 
 type AppObjectPropertyValidation = AppPropertyValidationBase & {
@@ -219,10 +207,22 @@ type AppSchemaRuleBase = {
 	readonly message?: string | undefined;
 };
 
+type AppStringPropertyReference = {
+	readonly required?: true | undefined;
+	readonly kind: "event-id" | "entity-id" | "entity-source" | "relationship-id";
+};
+
 type AppSchemaLeafRuleCondition<T extends string, TValue = never> = {
 	readonly operator: T;
 	readonly path: AppSchemaRulePath;
 } & ([TValue] extends [never] ? object : { readonly value: TValue });
+
+type AppStringPropertyFormat =
+	| { readonly kind: "url" }
+	| { readonly kind: "email" }
+	| { readonly kind: "timezone" }
+	| { readonly provider: string; readonly kind: "oauth-connection" }
+	| { readonly kind: "upload"; readonly allowedFileExtensions: ReadonlyArray<string> };
 
 /**
  * `label` and `hint` are display text; `description` documents the field in English for models and
@@ -425,9 +425,7 @@ const enumChoicesMaterializationIssue = (
 	message: string,
 ) => ({ path, source, message });
 
-export type AppSchemaChoicesMaterializationIssue = ReturnType<
-	typeof enumChoicesMaterializationIssue
->;
+type AppSchemaChoicesMaterializationIssue = ReturnType<typeof enumChoicesMaterializationIssue>;
 
 const materializePropertyChoices = (
 	property: AppPropertyDefinition,
@@ -844,7 +842,7 @@ export const mapAppSchemaText = <From, To>(
 	map: (text: From) => To,
 ): AppSchema<To> => ({ ...schema, fields: mapFieldsText(schema.fields, map) });
 
-export type AppSchemaTextUse<Text> = { readonly text: Text; readonly path: string };
+type AppSchemaTextUse<Text> = { readonly text: Text; readonly path: string };
 
 const propertyTexts = <Text>(
 	property: AppPropertyDefinition<Text>,

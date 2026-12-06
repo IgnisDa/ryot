@@ -93,7 +93,7 @@ export const spotifyOffsetCursor = (value: unknown) => {
 
 export const spotifyInventoryLimit = (error: unknown) => getSpotifyErrorStatus(error) === 403;
 
-export const getSpotifyErrorStatus = (error: unknown): null | number => {
+const getSpotifyErrorStatus = (error: unknown): null | number => {
 	const response = httpFailureResponse(error);
 	if (response) {
 		return response.status;

@@ -76,7 +76,7 @@ import { isPositional } from "./media-schema-slugs";
 import { mediaDetailLimits, mediaEntityParameters } from "./query-parameters";
 import { WatchProviderListSchema } from "./watch-provider";
 
-export const collectionMembershipInclude = (collectionLimit: number) => {
+const collectionMembershipInclude = (collectionLimit: number) => {
 	const entity = table("entity", "entity");
 	const collection = table("entity", "memberCollection");
 	const membership = table("relationship", "memberCollectionRelationship");
@@ -126,7 +126,7 @@ export const mediaGenresInclude = (
 };
 
 export type MediaGenresList = SelectedIncludeValue<ReturnType<typeof mediaGenresInclude>>;
-export const requestedSchemaQuery = (id: ScalarExpression) => {
+const requestedSchemaQuery = (id: ScalarExpression) => {
 	const requested = table("entity", "requested");
 	return selectedOptionalRow(requested, {
 		where: entityId(requested, id),
@@ -615,7 +615,7 @@ export const mediaActivityParentSlugs = [
 	"review",
 ] as const;
 
-export const mediaActivityCollectionSlugs = [
+const mediaActivityCollectionSlugs = [
 	"add-entity-to-collection",
 	"remove-entity-from-collection",
 ] as const;
@@ -805,7 +805,7 @@ export const mediaCollectionActivityEvent = <Collection extends MediaCollectionA
 	collection: { id: collectionId, name: collectionName },
 });
 
-export const mergeMediaActivityEvents = <
+const mergeMediaActivityEvents = <
 	Parent extends MediaActivityOrdered,
 	Collection extends MediaCollectionActivityRow,
 >(input: {
@@ -816,11 +816,6 @@ export const mergeMediaActivityEvents = <
 		...input.parentEvents.map((row) => ({ ...row, kind: "media" as const })),
 		...input.collectionEvents.map(mediaCollectionActivityEvent),
 	].sort(compareMediaActivityDescending);
-
-export type MediaFlatActivityCollectionEvent = Extract<
-	MergedFlatActivityEvent,
-	{ readonly kind: "collection" }
->;
 
 export type MediaFlatActivityEvent<Extra = unknown> =
 	MediaFlatActivityCollectionEvent | MediaFlatActivityMediaEvent<Extra>;
@@ -842,6 +837,11 @@ type MediaFlatActivityParentRow = SelectedRow<ReturnType<typeof mediaFlatActivit
 
 type MediaReviewActivityParentRow = SelectedRow<
 	ReturnType<typeof mediaReviewActivityEventSelection>
+>;
+
+type MediaFlatActivityCollectionEvent = Extract<
+	MergedFlatActivityEvent,
+	{ readonly kind: "collection" }
 >;
 
 type MediaActivityCollectionRow = SelectedQuerySuccess<
@@ -910,10 +910,7 @@ export const mediaReviewActivityRecipe =
 			},
 		});
 	};
-export const mediaUnlinkedCreatorsQuery = (
-	reference: PluginIdentityReference,
-	id: ScalarExpression,
-) => {
+const mediaUnlinkedCreatorsQuery = (reference: PluginIdentityReference, id: ScalarExpression) => {
 	const entity = table("entity", "creatorsEntity");
 	return selectedOptionalRow(entity, {
 		orderBy: [ascending(column(entity, "id"))],

@@ -7,12 +7,12 @@ import { AuthService, toAuthSessionState } from "#/modules/auth/service";
 import { type SafeRedirect, sanitizeRedirect } from "#/modules/server/redirect";
 import { ServerService } from "#/modules/server/service";
 
-export type AuthSessionState =
+type AuthSessionState =
 	| { readonly status: "pending" }
 	| { readonly status: "missing" }
 	| { readonly userId: string; readonly status: "authenticated" };
 
-export type ProtectedRouteDecision =
+type ProtectedRouteDecision =
 	| { readonly action: "wait" }
 	| { readonly action: "allow"; readonly scope: ApiScope }
 	| {
@@ -21,7 +21,7 @@ export type ProtectedRouteDecision =
 			readonly redirectTo: undefined | SafeRedirect;
 	  };
 
-export type AuthRouteDecision =
+type AuthRouteDecision =
 	| { readonly action: "wait" }
 	| { readonly to: SafeRedirect; readonly action: "redirect" }
 	| { readonly action: "stay"; readonly redirectTo: undefined | SafeRedirect }

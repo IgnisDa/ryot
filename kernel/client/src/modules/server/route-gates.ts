@@ -1,13 +1,13 @@
 import type { ServerOrigin } from "#/api/origin";
 import { type SafeRedirect, sanitizeRedirect } from "#/modules/server/redirect";
 
-export type OnboardingCompletionDecision = Exclude<OnboardingGateDecision, { action: "stay" }>;
+type OnboardingCompletionDecision = Exclude<OnboardingGateDecision, { action: "stay" }>;
 
-export type RootGateDecision =
+type RootGateDecision =
 	| { readonly to: "/auth"; readonly action: "redirect" }
 	| { readonly to: "/onboarding"; readonly action: "redirect" };
 
-export type OnboardingGateDecision =
+type OnboardingGateDecision =
 	| { readonly to: SafeRedirect; readonly action: "enter-instance-admin" }
 	| { readonly action: "stay"; readonly redirectTo: undefined | SafeRedirect }
 	| {

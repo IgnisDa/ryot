@@ -4,7 +4,7 @@ import type { RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
 export type MappedRyotQueryState<State extends { readonly status: string }> =
 	State | Exclude<RyotQueryState<never>, { readonly status: "ready" }>;
 
-export type RyotQueryState<Value> =
+type RyotQueryState<Value> =
 	| { readonly status: "loading" }
 	| { readonly status: "malformed" }
 	| { readonly status: "transport-error" }

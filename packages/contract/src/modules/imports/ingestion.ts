@@ -13,18 +13,18 @@ export const INGESTION_CAPTURE_MAX_BYTES = 4 * 1024 * 1024;
 export const IngestionScope = Schema.Struct({ userId: UserId, runId: ImportRunId });
 export type IngestionScope = typeof IngestionScope.Type;
 
-export const IngestionCodeReason = Schema.Struct({
+const IngestionCodeReason = Schema.Struct({
 	code: Schema.NonEmptyString,
 	key: Schema.NullOr(Schema.String),
 });
-export type IngestionCodeReason = typeof IngestionCodeReason.Type;
+type IngestionCodeReason = typeof IngestionCodeReason.Type;
 
 /** A policy skipped the record; `message` is the policy owner's stamped explanation. */
-export const IngestionPolicyReason = strictStruct({
+const IngestionPolicyReason = strictStruct({
 	message: Message,
 	code: Schema.Literal("policy-rejected"),
 });
-export type IngestionPolicyReason = typeof IngestionPolicyReason.Type;
+type IngestionPolicyReason = typeof IngestionPolicyReason.Type;
 
 export const IngestionReason = Schema.Union([
 	IngestionPolicyReason,
@@ -49,14 +49,14 @@ export const IngestionPins = Schema.Struct({
 });
 export type IngestionPins = typeof IngestionPins.Type;
 
-export const IngestionOutcomeCounts = Schema.Struct({
+const IngestionOutcomeCounts = Schema.Struct({
 	created: Count,
 	updated: Count,
 	skipped: Count,
 	unchanged: Count,
 	unsuccessful: Count,
 });
-export type IngestionOutcomeCounts = typeof IngestionOutcomeCounts.Type;
+type IngestionOutcomeCounts = typeof IngestionOutcomeCounts.Type;
 
 export const IngestionSummary = Schema.Array(
 	Schema.Struct({

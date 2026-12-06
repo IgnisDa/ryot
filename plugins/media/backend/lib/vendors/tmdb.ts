@@ -22,8 +22,8 @@ import { fetchVendorJson } from "./http";
 import { getImageUrl, tmdbArtwork, type TmdbImagePurpose } from "./tmdb-artwork";
 import { canonicalTmdbLanguageCode, tmdbLanguageCode } from "./tmdb-language";
 
-export type TmdbTrendingHost = TmdbHost & Pick<ScriptHost, "log">;
 export type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
+type TmdbTrendingHost = TmdbHost & Pick<ScriptHost, "log">;
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 

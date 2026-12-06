@@ -10,7 +10,7 @@ import { CollectionOrderingService } from "./ordering-service";
 import { CollectionsRepository } from "./repository";
 import { CollectionsService } from "./service";
 
-export const CollectionsRepositoryLive = CollectionsRepository.layer.pipe(
+const CollectionsRepositoryLive = CollectionsRepository.layer.pipe(
 	Layer.provide(DefinitionRepository.layer),
 );
 

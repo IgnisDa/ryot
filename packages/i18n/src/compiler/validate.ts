@@ -14,13 +14,13 @@ import { MESSAGE_KEY_PATTERN, MessageKey } from "../message";
 import { argumentMismatch, type MessageArgumentKinds, messageArgumentKinds } from "./arguments";
 import { compileMessage } from "./parse";
 
-export type CatalogSourceFile = {
+type CatalogSourceFile = {
 	readonly path: string;
 	readonly locale: string;
 	readonly content: string;
 };
 
-export type ValidatedCatalogSet = {
+type ValidatedCatalogSet = {
 	readonly locales: ReadonlyArray<string>;
 	readonly descriptions: ReadonlyMap<string, string>;
 	readonly diagnostics: ReadonlyArray<CatalogDiagnostic>;

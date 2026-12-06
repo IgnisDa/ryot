@@ -30,7 +30,7 @@ import {
 import { FitnessSettingsInput, FitnessSettingsOutput } from "./settings";
 import { fitnessImportSources } from "./sources";
 
-export class FitnessWorkflowError extends Schema.TaggedError<
+class FitnessWorkflowError extends Schema.TaggedError<
 	FitnessWorkflowError,
 	{ readonly brand: unique symbol }
 >()("FitnessWorkflowError", { message: Schema.String }) {}

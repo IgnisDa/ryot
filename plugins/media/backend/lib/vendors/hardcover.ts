@@ -8,7 +8,7 @@ import { MediaSandboxError } from "../failures";
 import { numberValue, stringValue, type UnknownRecord } from "../records";
 import { fetchVendorJson } from "./http";
 
-export type HardcoverHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
+type HardcoverHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
 const HARDCOVER_GQL_URL = "https://api.hardcover.app/v1/graphql";
 

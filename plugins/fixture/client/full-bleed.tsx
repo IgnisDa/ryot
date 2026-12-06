@@ -6,7 +6,7 @@ import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import { fixtureRoute } from "./targets";
 
-export const FullBleed = () => {
+const FullBleed = () => {
 	const ryot = useRyot();
 	const { safeAreaTop } = useRyotViewport();
 	const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);

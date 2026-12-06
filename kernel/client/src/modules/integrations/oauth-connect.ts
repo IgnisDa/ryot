@@ -70,10 +70,6 @@ const MESSAGES = {
 
 export type OAuthPopup = { opener: unknown; close: () => void; location: { href: string } };
 
-export type OAuthConnectOutcome =
-	| { readonly kind: "failed"; readonly message: Message }
-	| Exclude<SchemaOAuthConnectOutcome, { readonly kind: "failed" }>;
-
 export type OAuthConnectInput = {
 	readonly field: string;
 	readonly scope: ApiScope;
@@ -88,6 +84,10 @@ type SettledOutcome = Exclude<PollOutcome, { readonly kind: "pending" }>;
 
 type NativeReturn =
 	{ readonly kind: "failed" } | { readonly kind: "secret"; readonly secret: string };
+
+type OAuthConnectOutcome =
+	| { readonly kind: "failed"; readonly message: Message }
+	| Exclude<SchemaOAuthConnectOutcome, { readonly kind: "failed" }>;
 
 class OAuthConnectFailed extends Schema.TaggedError<
 	OAuthConnectFailed,

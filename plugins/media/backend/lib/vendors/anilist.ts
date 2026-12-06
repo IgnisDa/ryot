@@ -17,9 +17,9 @@ import { numberValue, stringValue, type UnknownRecord } from "../records";
 import { toTitleCase } from "../title-case-delimiters";
 import { fetchVendorJson, graphqlErrorMessage } from "./http";
 
-export type AnilistMediaType = "ANIME" | "MANGA";
-
 export type AnilistHost = Pick<ScriptHost, "httpCall">;
+
+type AnilistMediaType = "ANIME" | "MANGA";
 
 export const anilistConnection = (value: unknown, field: "edges" | "nodes") => {
 	const connection = asRecord(value);
@@ -39,9 +39,9 @@ export const anilistRelatedPage = (continuation: unknown) => {
 	return page;
 };
 
-export type AnilistTitleLanguage = "native" | "romaji" | "english";
+type AnilistTitleLanguage = "native" | "romaji" | "english";
 
-export type AnilistUserHost = Pick<ScriptHost, "httpCall" | "getUserSettings">;
+type AnilistUserHost = Pick<ScriptHost, "httpCall" | "getUserSettings">;
 
 type AnilistRemoteImage = { url: string; type: "remote"; purpose: "cover" | "backdrop" };
 
@@ -71,7 +71,7 @@ export const anilistGraphql = (
 		}),
 	);
 
-export const normalizeAnilistTitleLanguage = (language: unknown): null | AnilistTitleLanguage => {
+const normalizeAnilistTitleLanguage = (language: unknown): null | AnilistTitleLanguage => {
 	const normalized = typeof language === "string" ? language.trim().toLowerCase() : "";
 	return normalized === "english" || normalized === "romaji" || normalized === "native"
 		? normalized
@@ -105,7 +105,7 @@ const pickAnilistTitle = (title: unknown, language: unknown) => {
 	);
 };
 
-export const pickRequestedAnilistTitle = (title: unknown, language: unknown) => {
+const pickRequestedAnilistTitle = (title: unknown, language: unknown) => {
 	const normalizedLanguage = normalizeAnilistTitleLanguage(language);
 	if (!normalizedLanguage) {
 		return null;

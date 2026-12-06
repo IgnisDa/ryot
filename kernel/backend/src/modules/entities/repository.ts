@@ -40,13 +40,15 @@ import { retainedCheckAfter } from "./retention/repository";
 
 export type InsertEntityInput = InsertEntityInputBase & { properties: Record<string, unknown> };
 
-export type GlobalEntityProvenanceScopeInput = {
+type StoredEntity = ReturnType<typeof toListedEntity>;
+
+type GlobalEntityProvenanceScopeInput = {
 	providerId: SandboxProviderId;
 	entitySchemaSlug: EntitySchemaSlug;
 	entitySchemaPluginId: null | string;
 };
 
-export type UpdateEntityInput = {
+type UpdateEntityInput = {
 	name: string;
 	entityId: EntityId;
 	populatedAt: Date | null;
@@ -54,16 +56,14 @@ export type UpdateEntityInput = {
 	properties: Record<string, unknown>;
 };
 
-export type ProviderEntityMutationLockInput = (
-	{ scope: "global" } | { scope: "user"; userId: UserId }
-) & {
+type ProviderEntityMutationLockInput = ({ scope: "global" } | { scope: "user"; userId: UserId }) & {
 	externalId: string;
 	providerId: SandboxProviderId;
 	entitySchemaSlug: EntitySchemaSlug;
 	entitySchemaPluginId: null | string;
 };
 
-export type InsertEntityInputBase = {
+type InsertEntityInputBase = {
 	name: string;
 	id?: EntityId;
 	createdAt?: Date;
@@ -85,8 +85,6 @@ export type InsertEntityInputBase = {
 			providerId?: undefined | SandboxProviderId;
 	  }
 );
-
-type StoredEntity = ReturnType<typeof toListedEntity>;
 export const STATEMENT_CHUNK_SIZE = 1_000;
 
 export type MutationEntity = { entity: StoredEntity; userId: null | UserId };

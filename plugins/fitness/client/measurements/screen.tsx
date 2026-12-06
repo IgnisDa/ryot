@@ -33,92 +33,6 @@ export default function MeasurementsPage() {
 	);
 }
 
-export function MeasurementsView(props: {
-	readonly now: Date;
-	readonly range: RangeKey;
-	readonly compact: boolean;
-	readonly timeZone: TimeZone;
-	readonly series: readonly MeasurementSeries[];
-	readonly window: ReturnType<typeof seriesWindow>;
-	readonly summaries: readonly MeasurementSummary[];
-}) {
-	const text = useFitnessMessages();
-	const { now, range, series, window, compact, timeZone, summaries } = props;
-	const [sort, setSort] = useState<MetricSort>("recent");
-	const [selectedChoice, setSelectedChoice] = useState<null | string>(null);
-	const [compareChoice, setCompareChoice] = useState("");
-	const pin = useRyotMutation(pinMetricMutation);
-	const rows = useMemo(
-		() => buildMetricRows(summaries, series, { timeZone, bucket: window.bucket }),
-		[summaries, series, window.bucket, timeZone],
-	);
-	const tiles = useMemo(
-		() =>
-			selectPinnedMetrics(summaries).flatMap(({ id }) =>
-				rows.filter(({ summary }) => summary.id === id),
-			),
-		[summaries, rows],
-	);
-	const pinnedIds = useMemo(() => new Set(tiles.map(({ summary }) => summary.id)), [tiles]);
-	const sortedRows = useMemo(() => sortMetricRows(rows, sort), [rows, sort]);
-	const selected = rows.find(({ summary }) => summary.id === selectedChoice) ?? tiles[0] ?? rows[0];
-	const compare =
-		rows.find(
-			({ summary }) => summary.id === compareChoice && summary.id !== selected?.summary.id,
-		) ?? null;
-	const select = (metricId: string) => {
-		setSelectedChoice(metricId);
-		if (metricId === compareChoice) {
-			setCompareChoice("");
-		}
-	};
-	return (
-		<div className="flex min-w-0 flex-col gap-6">
-			<MetricTiles
-				now={now}
-				rows={tiles}
-				range={range}
-				onSelect={select}
-				timeZone={timeZone}
-				selectedId={selected?.summary.id ?? null}
-			/>
-			{selected === undefined ? null : (
-				<ChartCard
-					now={now}
-					range={range}
-					window={window}
-					compare={compare}
-					compact={compact}
-					selected={selected}
-					timeZone={timeZone}
-					onCompareChange={setCompareChoice}
-					others={rows.filter(({ summary }) => summary.id !== selected.summary.id)}
-				/>
-			)}
-			<MetricsTable
-				sort={sort}
-				range={range}
-				rows={sortedRows}
-				onSelect={select}
-				timeZone={timeZone}
-				pinnedIds={pinnedIds}
-				onSortChange={setSort}
-				pinPending={pin.isPending}
-				selectedId={selected?.summary.id ?? null}
-				onPinChange={(metricId, pinned) => pin.mutate({ pinned, metricId })}
-				pinError={pin.error === null ? undefined : text("client.measurements.pin-failed")}
-			/>
-			<ReadingLog
-				key={range}
-				range={range}
-				timeZone={timeZone}
-				metrics={rows.map(({ summary }) => summary)}
-				columns={tiles.map(({ summary }) => summary)}
-			/>
-		</div>
-	);
-}
-
 function MeasurementsBody(props: {
 	readonly now: Date;
 	readonly range: RangeKey;
@@ -276,5 +190,91 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 				trigger={dialog?.kind === "log" ? logTrigger : addMetricTrigger}
 			/>
 		</PluginScreenFrame>
+	);
+}
+
+function MeasurementsView(props: {
+	readonly now: Date;
+	readonly range: RangeKey;
+	readonly compact: boolean;
+	readonly timeZone: TimeZone;
+	readonly series: readonly MeasurementSeries[];
+	readonly window: ReturnType<typeof seriesWindow>;
+	readonly summaries: readonly MeasurementSummary[];
+}) {
+	const text = useFitnessMessages();
+	const { now, range, series, window, compact, timeZone, summaries } = props;
+	const [sort, setSort] = useState<MetricSort>("recent");
+	const [selectedChoice, setSelectedChoice] = useState<null | string>(null);
+	const [compareChoice, setCompareChoice] = useState("");
+	const pin = useRyotMutation(pinMetricMutation);
+	const rows = useMemo(
+		() => buildMetricRows(summaries, series, { timeZone, bucket: window.bucket }),
+		[summaries, series, window.bucket, timeZone],
+	);
+	const tiles = useMemo(
+		() =>
+			selectPinnedMetrics(summaries).flatMap(({ id }) =>
+				rows.filter(({ summary }) => summary.id === id),
+			),
+		[summaries, rows],
+	);
+	const pinnedIds = useMemo(() => new Set(tiles.map(({ summary }) => summary.id)), [tiles]);
+	const sortedRows = useMemo(() => sortMetricRows(rows, sort), [rows, sort]);
+	const selected = rows.find(({ summary }) => summary.id === selectedChoice) ?? tiles[0] ?? rows[0];
+	const compare =
+		rows.find(
+			({ summary }) => summary.id === compareChoice && summary.id !== selected?.summary.id,
+		) ?? null;
+	const select = (metricId: string) => {
+		setSelectedChoice(metricId);
+		if (metricId === compareChoice) {
+			setCompareChoice("");
+		}
+	};
+	return (
+		<div className="flex min-w-0 flex-col gap-6">
+			<MetricTiles
+				now={now}
+				rows={tiles}
+				range={range}
+				onSelect={select}
+				timeZone={timeZone}
+				selectedId={selected?.summary.id ?? null}
+			/>
+			{selected === undefined ? null : (
+				<ChartCard
+					now={now}
+					range={range}
+					window={window}
+					compare={compare}
+					compact={compact}
+					selected={selected}
+					timeZone={timeZone}
+					onCompareChange={setCompareChoice}
+					others={rows.filter(({ summary }) => summary.id !== selected.summary.id)}
+				/>
+			)}
+			<MetricsTable
+				sort={sort}
+				range={range}
+				rows={sortedRows}
+				onSelect={select}
+				timeZone={timeZone}
+				pinnedIds={pinnedIds}
+				onSortChange={setSort}
+				pinPending={pin.isPending}
+				selectedId={selected?.summary.id ?? null}
+				onPinChange={(metricId, pinned) => pin.mutate({ pinned, metricId })}
+				pinError={pin.error === null ? undefined : text("client.measurements.pin-failed")}
+			/>
+			<ReadingLog
+				key={range}
+				range={range}
+				timeZone={timeZone}
+				metrics={rows.map(({ summary }) => summary)}
+				columns={tiles.map(({ summary }) => summary)}
+			/>
+		</div>
 	);
 }

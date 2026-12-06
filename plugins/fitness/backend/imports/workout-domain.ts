@@ -23,9 +23,9 @@ const WorkoutImportExerciseSchema = Schema.Struct({
 	sets: Schema.mutableKey(Schema.mutable(Schema.Array(WorkoutImportSetSchema))),
 });
 
-export type WorkoutImportExercise = Schema.Schema.Type<typeof WorkoutImportExerciseSchema>;
+type WorkoutImportExercise = Schema.Schema.Type<typeof WorkoutImportExerciseSchema>;
 
-export const WorkoutImportItemSchema = Schema.Struct({
+const WorkoutImportItemSchema = Schema.Struct({
 	name: Schema.mutableKey(Schema.String),
 	itemIndex: Schema.mutableKey(Schema.Finite),
 	startedAt: Schema.mutableKey(Schema.String),
@@ -66,7 +66,7 @@ export type WorkoutAdapterResult = Schema.Schema.Type<typeof WorkoutAdapterResul
 const hasMeaningfulValue = (value: number | undefined) =>
 	value !== undefined && Number.isFinite(value) && value > 0;
 
-export const determineWorkoutExerciseKind = (
+const determineWorkoutExerciseKind = (
 	sets: Array<Pick<WorkoutImportSet, "reps" | "weight" | "distance" | "duration">>,
 ): null | ExerciseKind => {
 	if (sets.length === 0) {

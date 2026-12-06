@@ -5,7 +5,7 @@ import { JsonValue } from "../../schema/json";
 import { TimeZone } from "../../schema/time-zone";
 
 export const ENTITY_PRESENTATION_FIELD = "__entityPresentation";
-export const EntityPresentationContext = Schema.Struct({
+const EntityPresentationContext = Schema.Struct({
 	now: Schema.Finite,
 	timeZone: TimeZone,
 	weekStart: WeekDay,

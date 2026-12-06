@@ -74,7 +74,7 @@ const toSandboxRunResult = Effect.fnUntraced(function* (
 	});
 });
 
-export type ScriptExecutionInput = {
+type ScriptExecutionInput = {
 	input: unknown;
 	lane: ExecutionLane;
 	executionId: string;

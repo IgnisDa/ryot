@@ -602,7 +602,7 @@ export const collectMediaJson = Effect.fn(function* (
 	});
 });
 
-export const xmlRecordFrames = (bytes: Uint8Array, tag: string, eof: boolean) => {
+const xmlRecordFrames = (bytes: Uint8Array, tag: string, eof: boolean) => {
 	const text = new TextDecoder("latin1").decode(bytes);
 	const frames: Array<{ end: number; start: number }> = [];
 	const stack: string[] = [];

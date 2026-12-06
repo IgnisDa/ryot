@@ -49,7 +49,7 @@ export const PluginRevisionActivationLive = Layer.effect(
 	}),
 ).pipe(Layer.provide(Layer.merge(IntegrationsRepository.layer, FoldMarks.layer)));
 
-export const PluginIngestionLockLive = PluginIngestionLock.layer.pipe(
+const PluginIngestionLockLive = PluginIngestionLock.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			PluginRepository.layer,

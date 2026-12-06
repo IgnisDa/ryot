@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-export const MAX_MESSAGE_KEY_LENGTH = 128;
+const MAX_MESSAGE_KEY_LENGTH = 128;
 export const MAX_MESSAGE_NESTING_DEPTH = 4;
 export const MAX_MESSAGE_ARGUMENTS = 16;
 
@@ -28,23 +28,23 @@ export const keysMatch = (pattern: RegExp, description: string) =>
 			Object.keys(record).every((key) => pattern.test(key)) || `Keys must be ${description}`,
 	);
 
-export const DateParam = Schema.Struct({
+const DateParam = Schema.Struct({
 	date: Schema.String.check(
 		Schema.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
 		Schema.makeFilter((value) => Number.isFinite(Date.parse(value))),
 	),
 });
-export type DateParam = typeof DateParam.Type;
+type DateParam = typeof DateParam.Type;
 
 /** An instant with the IANA time zone it renders in, for zoned date-time arguments. */
-export const ZonedDateTimeParam = Schema.Struct({
+const ZonedDateTimeParam = Schema.Struct({
 	date: DateParam.fields.date,
 	timeZone: Schema.String.check(
 		Schema.isMaxLength(64),
 		Schema.isPattern(/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/),
 	),
 });
-export type ZonedDateTimeParam = typeof ZonedDateTimeParam.Type;
+type ZonedDateTimeParam = typeof ZonedDateTimeParam.Type;
 
 export const isZonedDateTimeParam = Schema.is(ZonedDateTimeParam);
 
@@ -63,8 +63,6 @@ export const isEntityReferenceParam = Schema.is(EntityReferenceParam);
 
 export type MessageParam = Message | MessageValueParam;
 
-export type LocalMessageParam = LocalMessage | MessageValueParam;
-
 export type LocalMessage = {
 	readonly key: string;
 	readonly params?: { readonly [name: string]: LocalMessageParam };
@@ -75,6 +73,8 @@ export type Message = {
 	readonly namespace: string;
 	readonly params?: { readonly [name: string]: MessageParam };
 };
+
+type LocalMessageParam = LocalMessage | MessageValueParam;
 
 export const MessageValueParam = Schema.Union([
 	Schema.String,

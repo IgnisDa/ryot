@@ -63,7 +63,7 @@ export const publicationBrowse = (browse: readonly BrowseSchema[]): readonly Bro
 					},
 	}));
 
-export type PublicationCatalogSchema = BrowseSchema & {
+type PublicationCatalogSchema = BrowseSchema & {
 	readonly sortTypes?: Readonly<Record<string, "text" | "date" | "number" | "boolean">>;
 };
 

@@ -73,13 +73,13 @@ type RouterContextValue = { params: Record<string, string>; location: PluginLogi
 
 const RouterContext = createContext<undefined | RouterContextValue>(undefined);
 
-export type PluginScreenSurface = {
+type PluginScreenSurface = {
 	readonly isActive: boolean;
 	readonly floatingRoot: null | HTMLElement;
 	readonly scrollRootRef: RefObject<null | HTMLDivElement>;
 };
 
-export type PluginChromeValue = {
+type PluginChromeValue = {
 	readonly back: () => void;
 	readonly compact: boolean;
 	readonly safeAreaTop: number;

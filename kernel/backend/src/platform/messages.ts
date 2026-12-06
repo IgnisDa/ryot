@@ -51,7 +51,7 @@ const mapMessages = (value: unknown, onMessage: (message: Message) => unknown): 
 };
 
 /** The namespaces of every message nested in a value. */
-export const valueMessageNamespaces = (value: unknown) => {
+const valueMessageNamespaces = (value: unknown) => {
 	const messages: Message[] = [];
 	mapMessages(value, (message) => messages.push(message));
 	return new Set(messages.flatMap((message) => Array.from(messageNamespaces(message))));

@@ -34,8 +34,6 @@ import { displayUnit } from "../workout/format";
 
 export type AnalyticsScope = AnalyticsSectionProps;
 export type AnalyticsMetric = FitnessAnalyticsMetric;
-export type AnalyticsTrendPoint = AnalyticsTrend["points"][number];
-export type AnalyticsFilter = NonNullable<AnalyticsInput["filter"]>;
 export type AnalyticsRankingRow = AnalyticsRanking["items"][number];
 export type MeasurementMetric = MeasurementMetrics["items"][number];
 export type MeasurementReading = MeasurementReadings["items"][number];
@@ -55,7 +53,6 @@ export type MetricUnitContext = {
 	readonly text: FitnessText;
 	readonly units: ReturnType<typeof countUnits>;
 };
-
 export type WorkoutDrillRequest = {
 	readonly title: string;
 	readonly periodCaption: string;
@@ -68,17 +65,20 @@ export type AnalyticsInput = {
 	readonly filter?: FitnessAnalyticsFilter;
 	readonly reference: PluginIdentityReference;
 };
+
 export type MeasurementTrend = Recipe.Success<ReturnType<typeof fitnessMeasurementTrendRecipe>> & {
 	readonly metricId: string;
 	readonly period: null | ReportingPeriod;
 	readonly grouping: ResolvedReportingSelection["grouping"];
 };
-
 export type AnalyticsTrend = Recipe.Success<ReturnType<typeof fitnessAnalyticsTrendRecipe>> & {
 	readonly metric: FitnessAnalyticsMetric;
 	readonly period: null | ReportingPeriod;
 	readonly grouping: ResolvedReportingSelection["grouping"];
 };
+type AnalyticsTrendPoint = AnalyticsTrend["points"][number];
+
+type AnalyticsFilter = NonNullable<AnalyticsInput["filter"]>;
 
 export const metricDisplay = (
 	context: MetricUnitContext,

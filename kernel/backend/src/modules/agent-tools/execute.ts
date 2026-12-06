@@ -7,12 +7,6 @@ import type { AuthService } from "#modules/accounts/auth/service";
 
 import { capabilityDeclarations } from "./declarations";
 
-export type WriteRequest = {
-	readonly index: number;
-	readonly input: JsonValue;
-	readonly capability: Capability;
-};
-
 /** A caller's confirmation of the writes of code it runs. */
 export type WriteGate = {
 	/** Whether the caller approves the write; a credential no longer valid refuses it with that error. */
@@ -24,6 +18,12 @@ export type WriteGate = {
 type WriteCredentialError = Effect.Error<
 	ReturnType<AuthService["Service"]["resolveRequestCredential"]>
 >;
+
+type WriteRequest = {
+	readonly index: number;
+	readonly input: JsonValue;
+	readonly capability: Capability;
+};
 /** The caller cannot decide a write yet, such as an MCP client that answers in its next request. */
 export class AgentRunSuspended extends Schema.TaggedError<
 	AgentRunSuspended,

@@ -4,27 +4,6 @@ import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import { useFitnessMessages } from "../messages";
 import type { WorkoutEditorContext, WorkoutEditorControllerSnapshot } from "./controller-types";
 
-export function EditorSkeleton(props: { readonly label: string }) {
-	return (
-		<div role="status" className="grid gap-3" aria-label={props.label}>
-			<Skeleton className="h-6 w-3/5" />
-			{[0, 1].map((index) => (
-				<Card key={index} className="grid gap-2.5">
-					<div className="flex items-center gap-2.5">
-						<Skeleton className="size-10 rounded-md" />
-						<div className="grid flex-1 gap-1.5">
-							<Skeleton className="h-3.5 w-2/3" />
-							<Skeleton className="h-2.5 w-2/5" />
-						</div>
-					</div>
-					<Skeleton className="h-9 pointer-coarse:h-11" />
-					<Skeleton className="h-9 pointer-coarse:h-11" />
-				</Card>
-			))}
-		</div>
-	);
-}
-
 export function EditorStates(props: {
 	readonly saved: boolean;
 	readonly preparing: boolean;
@@ -76,5 +55,26 @@ export function EditorStates(props: {
 				/>
 			) : null}
 		</>
+	);
+}
+
+function EditorSkeleton(props: { readonly label: string }) {
+	return (
+		<div role="status" className="grid gap-3" aria-label={props.label}>
+			<Skeleton className="h-6 w-3/5" />
+			{[0, 1].map((index) => (
+				<Card key={index} className="grid gap-2.5">
+					<div className="flex items-center gap-2.5">
+						<Skeleton className="size-10 rounded-md" />
+						<div className="grid flex-1 gap-1.5">
+							<Skeleton className="h-3.5 w-2/3" />
+							<Skeleton className="h-2.5 w-2/5" />
+						</div>
+					</div>
+					<Skeleton className="h-9 pointer-coarse:h-11" />
+					<Skeleton className="h-9 pointer-coarse:h-11" />
+				</Card>
+			))}
+		</div>
 	);
 }

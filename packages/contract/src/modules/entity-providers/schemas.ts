@@ -8,12 +8,12 @@ import { strictStruct } from "../../schema/utils";
 import { ListedEntity } from "../entities/schemas";
 import { ManifestText } from "../plugins/manifest-text";
 
-export const ProviderEntityReference = strictStruct({
+const ProviderEntityReference = strictStruct({
 	externalId: Schema.String,
 	providerId: SandboxProviderId,
 	entitySchemaSlug: EntitySchemaSlug,
 });
-export type ProviderEntityReference = typeof ProviderEntityReference.Type;
+type ProviderEntityReference = typeof ProviderEntityReference.Type;
 
 const providerLibraryEntryEvent = <Text extends Schema.Top>(label: Text) =>
 	strictStruct({ label, eventSchemaSlug: Schema.NonEmptyString });

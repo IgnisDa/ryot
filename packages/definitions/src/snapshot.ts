@@ -70,7 +70,7 @@ export const EventSchemaDefinition = Schema.Struct({
 
 export type EventSchemaDefinition = typeof EventSchemaDefinition.Type;
 
-export const EntitySchemaDefinition = Schema.Struct({
+const EntitySchemaDefinition = Schema.Struct({
 	...pluginIdField,
 	name: ManifestText,
 	icon: Schema.String,
@@ -86,7 +86,7 @@ export const EntitySchemaDefinition = Schema.Struct({
 	occursAtProperties: Schema.optional(Schema.Array(Schema.String)),
 });
 
-export type EntitySchemaDefinition = typeof EntitySchemaDefinition.Type;
+type EntitySchemaDefinition = typeof EntitySchemaDefinition.Type;
 
 export const RelationshipSchemaDefinition = Schema.Struct({
 	keyed: Schema.optional(Schema.Literal(true)),

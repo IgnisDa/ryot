@@ -48,3 +48,18 @@ duplicate cluster it found, with three reasoned allowlist entries.
   Tests: ts-utils, i18n, plugin-archive, ryotql-recipes, vite-compiler, Media, and both compilers pass.
   The kernel-backend suite (pulled in by `^test`) passed 3,011 of 3,022; all 11 failures were
   392–842 s timeouts under a load average of 40. The 8 affected files re-ran clean (163/163, 57 s).
+
+## Batch 3: Every exported value has a consumer
+
+Added `ci/unused-exports.ts` to `check:tooling` (ADR-003). It indexes identifiers across every
+tracked code, manifest, and MDX file and fails when an exported `const`, `let`, `function`, or
+`enum` has no reference outside its module.
+
+- Dropped `export` from 533 declarations used only in their own module, across 20 workspaces.
+  Deleted `collectionMembersCountsRecipe`, which batch 1 left unreferenced.
+- Kept five exports that other packages' declaration emit needs (`AuthoredDialect` and four tagged
+  errors). That is why the gate checks only values.
+- Net: 272 files changed, 1374 insertions(+), 1454 deletions(-).
+- Verified: `turbo check` on 21 workspaces (41/41) and both CI gates pass. Tests for ryotql,
+  ryotql-recipes, contract, i18n, config, and definitions pass (15/15). The type check covers test
+  files, and dropping `export` cannot change runtime behaviour.

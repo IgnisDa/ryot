@@ -12,12 +12,6 @@ import { Effect, Schedule, Schema } from "effect";
 
 import { resolveDeviceLocale } from "./device-locale";
 
-/**
- * `loading` while any plugin catalog load is in flight or waiting to retry, so a missing plugin
- * message may still arrive.
- */
-export type PluginCatalogsState = "none" | "ready" | "loading";
-
 export type PluginCatalogLoader = (
 	locale: string,
 ) => Effect.Effect<PluginLocaleCatalogs["catalogs"], unknown>;
@@ -42,6 +36,12 @@ export type I18nStore = {
 	readonly setInterfaceLocale: (preference: null | string) => void;
 	readonly setPluginCatalogLoader: (load: null | PluginCatalogLoader) => void;
 };
+
+/**
+ * `loading` while any plugin catalog load is in flight or waiting to retry, so a missing plugin
+ * message may still arrive.
+ */
+type PluginCatalogsState = "none" | "ready" | "loading";
 
 const pluginCatalogRetrySchedule = Schedule.exponential("1 second");
 const PLUGIN_CATALOG_RETRIES = 3;

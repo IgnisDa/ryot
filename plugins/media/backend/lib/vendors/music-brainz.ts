@@ -7,7 +7,7 @@ import { MediaSandboxError } from "../failures";
 import { parseJsonResponse, stringValue } from "../records";
 import { fetchVendorJson } from "./http";
 
-export type MusicBrainzHost = Pick<ScriptHost, "httpCall">;
+type MusicBrainzHost = Pick<ScriptHost, "httpCall">;
 
 const MB_BASE = "https://musicbrainz.org/ws/2";
 const CAA_BASE = "https://coverartarchive.org";

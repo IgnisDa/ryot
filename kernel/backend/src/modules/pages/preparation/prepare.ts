@@ -83,7 +83,11 @@ const matchRoute = (pattern: string, path: string) => {
 	return params;
 };
 
-export type ResolvedPluginPageTarget =
+type ResolveUserPackage = (
+	packageId: PluginPackageId,
+) => ReturnType<PluginRuntimeResolver["Service"]["resolveUserPackage"]>;
+
+type ResolvedPluginPageTarget =
 	| {
 			readonly sourceHash: string;
 			readonly rendererName: string;
@@ -106,10 +110,6 @@ export type ResolvedPluginPageTarget =
 				readonly entitySchemaSlug: EntitySchemaSlug;
 			};
 	  };
-
-type ResolveUserPackage = (
-	packageId: PluginPackageId,
-) => ReturnType<PluginRuntimeResolver["Service"]["resolveUserPackage"]>;
 
 export const resolvePluginRoutePlugin = Effect.fn(function* (input: {
 	readonly packageId: PluginPackageId;

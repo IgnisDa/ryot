@@ -25,10 +25,7 @@ import { Result } from "effect";
 
 export type SchemaFormMode = "edit" | "create";
 export type SchemaFormValue = JsonValue | undefined;
-export type SchemaFormTranslate = (message: Message) => Text;
 export type SchemaFormValues = Readonly<Record<string, unknown>>;
-export type SchemaFormTextFormat = "url" | "date" | "email" | "datetime";
-
 export type SchemaFormControl =
 	| "list"
 	| "text"
@@ -44,7 +41,6 @@ export type SchemaFormControl =
 	| "segmented"
 	| "multi-select"
 	| "oauth-connection";
-
 export type SchemaFormField = {
 	readonly key: string;
 	readonly label: Text;
@@ -63,6 +59,10 @@ export type SchemaFormField = {
 	readonly allowedFileExtensions: undefined | readonly string[];
 	readonly arrayValidation: undefined | AppArrayPropertyValidation;
 };
+
+type SchemaFormTranslate = (message: Message) => Text;
+
+type SchemaFormTextFormat = "url" | "date" | "email" | "datetime";
 
 export const schemaChoiceLabel = (
 	choice: AppChoice,
@@ -102,7 +102,7 @@ export const isFixedEnumProperty = (property: AppPropertyDefinition) =>
 	property.choices.kind === "static" &&
 	property.choices.values.length === 1;
 
-export const isAssetProperty = (property: AppPropertyDefinition) =>
+const isAssetProperty = (property: AppPropertyDefinition) =>
 	property.type === "object" && property.validation?.asset === true;
 
 const schemaFieldControl = (

@@ -24,7 +24,7 @@ export const ClientImageManifestJson = Schema.fromJsonString(
 	}),
 );
 
-export class ImageClientArtifactsValidationError extends Schema.TaggedError<
+class ImageClientArtifactsValidationError extends Schema.TaggedError<
 	ImageClientArtifactsValidationError,
 	{ readonly brand: unique symbol }
 >()("ImageClientArtifactsValidationError", { message: Schema.String }) {}

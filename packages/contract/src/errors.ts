@@ -85,7 +85,7 @@ export class SubmissionExpired extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("SubmissionExpired", contractErrorFields) {}
 
-export const ValidationIssueCode = Schema.Literals([
+const ValidationIssueCode = Schema.Literals([
 	"forbidden",
 	"invalid-type",
 	"invalid-value",
@@ -93,7 +93,7 @@ export const ValidationIssueCode = Schema.Literals([
 	"one-of",
 	"unexpected-key",
 ]);
-export type ValidationIssueCode = typeof ValidationIssueCode.Type;
+type ValidationIssueCode = typeof ValidationIssueCode.Type;
 
 export const ValidationIssue = Schema.Struct({
 	issue: ValidationIssueCode,

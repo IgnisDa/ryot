@@ -70,9 +70,9 @@ import {
 	type ShowSeasonsState,
 } from "./episodes-state";
 
-export const SHOW_EPISODE_PAGE_LIMIT = 60;
+const SHOW_EPISODE_PAGE_LIMIT = 60;
 
-export const showSeasonsQuery = createRyotQuery<
+const showSeasonsQuery = createRyotQuery<
 	{ readonly entityId: string; readonly after: null | string },
 	ShowSeasonsResult
 >(
@@ -90,7 +90,7 @@ export const showSeasonsQuery = createRyotQuery<
 	},
 );
 
-export const showSeasonEpisodesQuery = createRyotQuery<
+const showSeasonEpisodesQuery = createRyotQuery<
 	MediaEpisodePageInput,
 	MediaCursorPage<ShowEpisode>
 >(
@@ -113,7 +113,7 @@ type ShowOrderEpisodePageInput = MediaEpisodePageInput<{
 }>;
 
 /** One page of an order group: the next slice of its episode ids, in the group's order. */
-export const showOrderEpisodesQuery = createRyotQuery<
+const showOrderEpisodesQuery = createRyotQuery<
 	ShowOrderEpisodePageInput,
 	MediaCursorPage<ShowOrderEpisode>
 >(

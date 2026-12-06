@@ -60,47 +60,14 @@ const fieldSchemaOptions = <A, Text>(options: FieldOptions<A, Text>) =>
 		readonly validation?: undefined | Validation;
 	};
 
-/** Labels are `Text`: plain strings for the application, manifest text for plugins. */
-export interface ConfigFields<Text = unknown> {
-	readonly [key: string]: ConfigNode<Text>;
-}
-
-export type ConfigValues<F extends ConfigFields> = { readonly [K in keyof F]: ConfigValue<F[K]> };
-
 export type ConfigEnvironmentKeyResolver = (
 	path: ReadonlyArray<string>,
 	field: AppPropertyDefinition<unknown>,
 ) => string;
+
 export type ConfigNode<Text = unknown> =
 	| ConfigGroupDefinition<ConfigFields<Text>, Text>
 	| ConfigFieldDefinition<unknown, AppPropertyDefinition<Text>>;
-
-export type ConfigGroupDefinition<F extends ConfigFields = ConfigFields, Text = string> = {
-	readonly fields: F;
-	readonly kind: "group";
-	readonly schema: AppObjectProperty<Text>;
-	readonly [ConfigValueType]?: ConfigValues<F>;
-};
-
-export type ConfigValue<D extends ConfigNode | ConfigDefinition> =
-	D extends ConfigGroupDefinition<infer F>
-		? ConfigValues<F>
-		: D extends ConfigFieldDefinition<infer A>
-			? A
-			: D extends ConfigDefinition<infer F>
-				? ConfigValues<F>
-				: never;
-
-export type ConfigFieldDefinition<
-	A = unknown,
-	P extends AppPropertyDefinition<unknown> = AppPropertyDefinition<unknown>,
-> = {
-	readonly schema: P;
-	readonly kind: "field";
-	readonly hidden: boolean;
-	readonly [ConfigValueType]?: A;
-	readonly envKey?: string | undefined;
-};
 
 export type ConfigDefinition<F extends ConfigFields = ConfigFields, Text = string> = {
 	readonly fields: F;
@@ -109,6 +76,39 @@ export type ConfigDefinition<F extends ConfigFields = ConfigFields, Text = strin
 	readonly schema: AppSchema<Text>;
 	readonly [ConfigValueType]?: ConfigValues<F>;
 	readonly config: Config.Config<ConfigValues<F>>;
+};
+/** Labels are `Text`: plain strings for the application, manifest text for plugins. */
+interface ConfigFields<Text = unknown> {
+	readonly [key: string]: ConfigNode<Text>;
+}
+
+type ConfigValues<F extends ConfigFields> = { readonly [K in keyof F]: ConfigValue<F[K]> };
+
+type ConfigGroupDefinition<F extends ConfigFields = ConfigFields, Text = string> = {
+	readonly fields: F;
+	readonly kind: "group";
+	readonly schema: AppObjectProperty<Text>;
+	readonly [ConfigValueType]?: ConfigValues<F>;
+};
+
+type ConfigValue<D extends ConfigNode | ConfigDefinition> =
+	D extends ConfigGroupDefinition<infer F>
+		? ConfigValues<F>
+		: D extends ConfigFieldDefinition<infer A>
+			? A
+			: D extends ConfigDefinition<infer F>
+				? ConfigValues<F>
+				: never;
+
+type ConfigFieldDefinition<
+	A = unknown,
+	P extends AppPropertyDefinition<unknown> = AppPropertyDefinition<unknown>,
+> = {
+	readonly schema: P;
+	readonly kind: "field";
+	readonly hidden: boolean;
+	readonly [ConfigValueType]?: A;
+	readonly envKey?: string | undefined;
 };
 
 export const stringField = <Text, const O extends FieldOptions<string, Text>>(

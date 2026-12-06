@@ -108,9 +108,9 @@ const OVERLAY_DISMISS_TIMEOUT_MS = 1_000;
 
 export type PluginBridgeLocaleState = Omit<PluginBridgeLocale, "type">;
 
-export type PluginBridgeViewportInsets = Omit<PluginBridgeViewport, "type">;
-
 export type PluginBridgeNavigationState = Omit<PluginBridgeLocation, "type">;
+
+type PluginBridgeViewportInsets = Omit<PluginBridgeViewport, "type">;
 
 /**
  * Plugin and page documents receive the kernel catalog and their plugin contributors' catalogs.
@@ -232,10 +232,6 @@ const hostScreenTypes: ReadonlySet<PendingRequest["type"]> = new Set<HostScreenT
 	"change-collection-members-screen",
 ]);
 
-export type BackgroundOperationAcceptance =
-	| Extract<PluginBackgroundOperationAcceptance, { readonly outcome: "failure" }>
-	| { readonly outcome: "success"; readonly reservation: BackgroundSubmissionReservation };
-
 export type PluginBridgeHostHandlers = {
 	readonly documentKey: string;
 	readonly compositionHash: string;
@@ -299,6 +295,10 @@ export type PluginBridgeHostHandlers = {
 		binding: BackgroundSubmissionBinding,
 	) => Effect.Effect<BackgroundOperationAcceptance>;
 };
+
+type BackgroundOperationAcceptance =
+	| Extract<PluginBackgroundOperationAcceptance, { readonly outcome: "failure" }>
+	| { readonly outcome: "success"; readonly reservation: BackgroundSubmissionReservation };
 
 type PluginBridgeOptions = PluginBridgeHostHandlers & {
 	readonly port: MessagePort;

@@ -95,7 +95,7 @@ export const publicationStatusQuery = createRyotHostQuery<
 export const publicationPagesQuery = createRyotQuery(pagesRecipe);
 export const publicationPageQuery = createRyotQuery(pageRecipe);
 
-export type PublicationCommand =
+type PublicationCommand =
 	| { readonly action: "delete"; readonly request: ContractRequest<"publications", "delete"> }
 	| { readonly action: "revoke"; readonly request: ContractRequest<"publications", "revoke"> }
 	| { readonly action: "republish"; readonly request: ContractRequest<"publications", "republish"> }

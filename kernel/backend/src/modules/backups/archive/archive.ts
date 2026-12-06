@@ -51,11 +51,6 @@ export const ARCHIVE_LIMITS = {
 	maxTotalUncompressedBytes: 1024 * 1024 * 1024,
 } as const;
 
-export type ArchiveBinaryInput<A extends ArchiveBlobManifest | ArchiveAssetManifest> = {
-	readonly metadata: A;
-	readonly chunks: Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
-};
-
 export type CreateArchiveInput = {
 	readonly archiveId: string;
 	readonly createdAt: string;
@@ -74,6 +69,11 @@ type ArchiveLimits = { readonly [K in keyof typeof ARCHIVE_LIMITS]: number };
 type ZipEntryInput = {
 	readonly path: string;
 	readonly compression: "store" | "deflate";
+	readonly chunks: Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
+};
+
+type ArchiveBinaryInput<A extends ArchiveBlobManifest | ArchiveAssetManifest> = {
+	readonly metadata: A;
 	readonly chunks: Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
 };
 

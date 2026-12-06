@@ -72,14 +72,26 @@ import {
 	type MediaSummaryValue,
 } from "./summary-state";
 
-export type MediaEpisodicPresentationValue = EpisodicCounts &
+type EpisodicCounts = {
+	readonly airedEpisodes: number;
+	readonly watchedEpisodes: number;
+	readonly upcomingEpisodes: number;
+	readonly inProgressEpisodes: number;
+};
+
+type EpisodicActivityValue<Origin> = MediaEpisodicActivityValue<Origin> & {
+	readonly hasMoreActivities: boolean;
+	readonly coverage: readonly { readonly id: string }[];
+};
+
+type MediaEpisodicPresentationValue = EpisodicCounts &
 	MediaSavedViewPresentationSubject & {
 		readonly publishDate: null | string;
 		readonly publishYear: null | number;
 		readonly state: EpisodicLifecycleState;
 	};
 
-export type MediaEpisodicSummaryValue = EpisodicCounts &
+type MediaEpisodicSummaryValue = EpisodicCounts &
 	MediaSummaryValue & {
 		readonly ownedEpisodes: number;
 		readonly totalEpisodes: null | number;
@@ -88,7 +100,7 @@ export type MediaEpisodicSummaryValue = EpisodicCounts &
 		readonly collections: { readonly items: readonly { readonly id: string }[] };
 	};
 
-export type MediaEpisodicSchemaDescriptor<
+type MediaEpisodicSchemaDescriptor<
 	Summary extends MediaEpisodicSummaryValue,
 	Overview extends MediaOverviewRows & MediaUnlinkedCreatorsOverview,
 	Presentation extends MediaEpisodicPresentationValue,
@@ -134,18 +146,6 @@ export type MediaEpisodicSchemaDescriptor<
 			MediaEpisodicHistoryEvent<Origin & MediaEpisodicEpisodeValue>
 		>;
 	};
-};
-
-type EpisodicCounts = {
-	readonly airedEpisodes: number;
-	readonly watchedEpisodes: number;
-	readonly upcomingEpisodes: number;
-	readonly inProgressEpisodes: number;
-};
-
-type EpisodicActivityValue<Origin> = MediaEpisodicActivityValue<Origin> & {
-	readonly hasMoreActivities: boolean;
-	readonly coverage: readonly { readonly id: string }[];
 };
 
 const lifecycleLabel = (text: MediaText, media: { readonly state: EpisodicLifecycleState }) =>

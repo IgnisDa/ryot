@@ -10,7 +10,7 @@ const inset = (value: string) => {
 	return Number.isFinite(measured) ? measured : 0;
 };
 
-export const measureSafeAreaInsets = (): SafeAreaInsets => {
+const measureSafeAreaInsets = (): SafeAreaInsets => {
 	if (typeof document === "undefined") {
 		return { safeAreaTop: 0, safeAreaBottom: 0 };
 	}

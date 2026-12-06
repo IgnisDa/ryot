@@ -46,8 +46,7 @@ const uploadContentTypeExtensionPolicy = {
 	"image/jpeg": ["jpg", "jpeg"],
 } as const satisfies Record<UploadContentType, readonly string[]>;
 
-export type UploadFileExtension =
-	(typeof uploadContentTypeExtensionPolicy)[UploadContentType][number];
+type UploadFileExtension = (typeof uploadContentTypeExtensionPolicy)[UploadContentType][number];
 
 export const uploadContentTypeExtensions: Readonly<Record<UploadContentType, readonly string[]>> =
 	uploadContentTypeExtensionPolicy;

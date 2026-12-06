@@ -18,20 +18,20 @@ const entryPin = Schema.Tuple([
 			"Expected one chunk per started MiB",
 	),
 );
-export type SandboxJournalPin = typeof entryPin.Type;
-export const SandboxJournalPins = Schema.Array(entryPin).check(
+type SandboxJournalPin = typeof entryPin.Type;
+const SandboxJournalPins = Schema.Array(entryPin).check(
 	Schema.isMaxLength(SANDBOX_LIMITS.hostCalls.total),
 );
 
-export const SandboxJournalInspection = Schema.Struct({
+const SandboxJournalInspection = Schema.Struct({
 	entries: SandboxJournalPins,
 	bytes: Schema.Int.check(Schema.isBetween({ minimum: 2, maximum: SANDBOX_LIMITS.journalBytes })),
 });
-export type SandboxJournalInspection = typeof SandboxJournalInspection.Type;
+type SandboxJournalInspection = typeof SandboxJournalInspection.Type;
 
 const encoder = new TextEncoder();
 
-export const chunkSandboxJournalEntry = (text: string) => {
+const chunkSandboxJournalEntry = (text: string) => {
 	const bytes = encoder.encode(text);
 	const chunks: Uint8Array[] = [];
 	for (let start = 0; start < bytes.byteLength; start += SANDBOX_JOURNAL_CHUNK_BYTES) {

@@ -1,10 +1,10 @@
-export type ConnectionAction =
+type ConnectionAction =
 	| { readonly type: "failed" }
 	| { readonly type: "changed" }
 	| { readonly type: "started" }
 	| { readonly type: "succeeded" };
 
-export type ConnectionState =
+type ConnectionState =
 	| { readonly status: "idle" }
 	| { readonly status: "error" }
 	| { readonly status: "success" }

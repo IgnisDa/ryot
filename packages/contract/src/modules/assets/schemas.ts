@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
 export const UploadProvider = Schema.Literals(["local", "s3"]);
-export const UploadKind = Schema.Literals(["temporary", "permanent"]);
+const UploadKind = Schema.Literals(["temporary", "permanent"]);
 
 export const UploadIntentInput = Schema.Struct({
 	kind: UploadKind,

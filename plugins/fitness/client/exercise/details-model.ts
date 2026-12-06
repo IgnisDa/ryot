@@ -371,15 +371,14 @@ export const isLapsed = (lastAt: null | string, now: Date, timeZone: TimeZone) =
 	return days !== null && days > 365;
 };
 
-export type NoteSource =
-	{ readonly kind: "set" } | { readonly name: string; readonly kind: "workout" };
-
 export type WorkoutNote = {
 	readonly text: string;
 	readonly count: number;
 	readonly source: NoteSource;
 	readonly latestAt: null | string;
 };
+
+type NoteSource = { readonly kind: "set" } | { readonly name: string; readonly kind: "workout" };
 
 const timeOrNegative = (value: null | string) =>
 	parseDate(value)?.getTime() ?? Number.NEGATIVE_INFINITY;

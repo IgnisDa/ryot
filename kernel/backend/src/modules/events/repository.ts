@@ -45,7 +45,7 @@ import {
 	pendingReferenceClears,
 } from "./event-references";
 
-export type EventIdentityInput = {
+type EventIdentityInput = {
 	readonly userId: UserId;
 	readonly eventId: EventId;
 	readonly expected?: undefined | EventWritePrecondition;

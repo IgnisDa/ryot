@@ -26,7 +26,7 @@ const maskEmail = (value: string) => {
 
 const maskChatId = (value: string) => `chat ending in ${value.slice(-4)}`;
 
-export const describeNotificationChannel = (specifics: NotificationChannelSpecifics) =>
+const describeNotificationChannel = (specifics: NotificationChannelSpecifics) =>
 	Match.value(specifics).pipe(
 		Match.when({ kind: "apprise" }, ({ baseUrl }) => `Apprise at ${safeUrlOrigin(baseUrl)}`),
 		Match.when(

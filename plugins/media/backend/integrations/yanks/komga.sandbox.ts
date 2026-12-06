@@ -192,7 +192,7 @@ const bookRef = Effect.fnUntraced(function* (
 	return null;
 });
 
-export const bookPercentProgress = (page: number, pagesCount: number) => {
+const bookPercentProgress = (page: number, pagesCount: number) => {
 	const progressPercent = Math.min(Math.round((page / pagesCount) * 10_000) / 100, 99);
 	return progressPercent > 0 ? { progressPercent } : undefined;
 };

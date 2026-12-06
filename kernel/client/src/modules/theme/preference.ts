@@ -1,12 +1,12 @@
-export const THEME_PREFERENCES = ["light", "dark", "system"] as const;
+const THEME_PREFERENCES = ["light", "dark", "system"] as const;
 
-export type ResolvedTheme = Exclude<ThemePreference, "system">;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
-
 export interface ThemeRoot {
 	removeAttribute(name: string): void;
 	setAttribute(name: string, value: string): void;
 }
+
+type ResolvedTheme = Exclude<ThemePreference, "system">;
 
 export const isThemePreference = (value: unknown): value is ThemePreference =>
 	typeof value === "string" && THEME_PREFERENCES.some((preference) => preference === value);

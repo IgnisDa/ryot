@@ -16,14 +16,14 @@ export type CustomizeDraftItem = {
 	readonly name: DisplayText;
 	readonly isHidden: boolean;
 };
-export type CustomizeDraftWorkspaceItem = CustomizeDraftItem &
-	Pick<PluginClientCatalog[number], "pluginId" | "packageId" | "installationId">;
-
 export type CustomizeDraft = {
 	readonly views: readonly CustomizeDraftViewItem[];
 	readonly savedViews: readonly CustomizeDraftViewItem[];
 	readonly workspaces: readonly CustomizeDraftWorkspaceItem[];
 };
+
+type CustomizeDraftWorkspaceItem = CustomizeDraftItem &
+	Pick<PluginClientCatalog[number], "pluginId" | "packageId" | "installationId">;
 
 const clampIndex = (index: number, length: number) =>
 	Math.min(Math.max(index, 0), Math.max(length - 1, 0));

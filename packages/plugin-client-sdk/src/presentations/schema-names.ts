@@ -25,7 +25,7 @@ const ENTITY_SCHEMA_NAMES_PAGE_SIZE = 100;
 
 const schema = table("entitySchema", "entitySchemaName");
 
-export const entitySchemaNamesRecipe = defineRecipe({
+const entitySchemaNamesRecipe = defineRecipe({
 	map: ({ schemas }) => Result.succeed(schemas),
 	queries: {
 		schemas: selectedRows(schema, {

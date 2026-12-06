@@ -27,15 +27,15 @@ export type InstanceAdminPasswordResetResult = ContractSuccess<
 	"resetUserPassword"
 >;
 
+class InstanceAdminResetResultMissing extends Schema.TaggedError<
+	InstanceAdminResetResultMissing,
+	{ readonly brand: unique symbol }
+>()("InstanceAdminResetResultMissing", { operationId: Schema.String }) {}
+
 export class InstanceAdminSessionNotFound extends Schema.TaggedError<
 	InstanceAdminSessionNotFound,
 	{ readonly brand: unique symbol }
 >()("InstanceAdminSessionNotFound", { sessionId: Schema.String }) {}
-
-export class InstanceAdminResetResultMissing extends Schema.TaggedError<
-	InstanceAdminResetResultMissing,
-	{ readonly brand: unique symbol }
->()("InstanceAdminResetResultMissing", { operationId: Schema.String }) {}
 
 export class InstanceAdminService extends Context.Service<InstanceAdminService>()(
 	"@ryot-app/kernel-client/modules/instance-admin/service/InstanceAdminService",

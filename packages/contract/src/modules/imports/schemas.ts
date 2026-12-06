@@ -65,7 +65,7 @@ export class ImportNotFoundError extends Schema.TaggedError<
 	reason: Schema.Struct({ runId: ImportRunId, code: Schema.Literal("run-not-found") }),
 }) {}
 
-export const ImportConflictReason = Schema.Union([
+const ImportConflictReason = Schema.Union([
 	Schema.Struct({ runId: ImportRunId, code: Schema.Literal("submission-key-conflict") }),
 	Schema.Struct({
 		runId: ImportRunId,
@@ -78,7 +78,7 @@ export const ImportConflictReason = Schema.Union([
 		code: Schema.Literal("run-not-terminal"),
 	}),
 ]);
-export type ImportConflictReason = typeof ImportConflictReason.Type;
+type ImportConflictReason = typeof ImportConflictReason.Type;
 
 export class ImportConflictError extends Schema.TaggedError<
 	ImportConflictError,
@@ -105,7 +105,7 @@ export const ImportRunFailureReason = Schema.Union([
 
 export type ImportRunFailureReason = typeof ImportRunFailureReason.Type;
 
-export const ImportRunFailureSchema = Schema.Struct({
+const ImportRunFailureSchema = Schema.Struct({
 	id: Schema.String,
 	runId: ImportRunId,
 	createdAt: Schema.String,
@@ -118,13 +118,13 @@ export const ImportRunFailureSchema = Schema.Struct({
 	stage: Schema.Literals([...importRunFailureStages]),
 });
 
-export const ImportRunFailuresExport = Schema.Struct({
+const ImportRunFailuresExport = Schema.Struct({
 	runId: ImportRunId,
 	source: Schema.String,
 	failures: Schema.Array(ImportRunFailureSchema),
 });
 
-export type ImportRunFailuresExport = typeof ImportRunFailuresExport.Type;
+type ImportRunFailuresExport = typeof ImportRunFailuresExport.Type;
 
 export const importInternalPropertyNames: ReadonlySet<string> = new Set([
 	"integrationId",

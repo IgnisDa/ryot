@@ -239,7 +239,7 @@ export const librarySummarySourceRecipe = (input: { readonly kind: LibrarySummar
 		},
 	});
 };
-export type LibrarySummarySourceRow = Recipe.Success<
+type LibrarySummarySourceRow = Recipe.Success<
 	ReturnType<typeof librarySummarySourceRecipe>
 >[number];
 

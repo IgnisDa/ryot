@@ -29,13 +29,13 @@ import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaRefreshStatus, MediaStatusMessage } from "./primitives";
 import { MediaReviewButton } from "./review";
 
-export type MediaActivityEmptyAction = "write-review" | MediaActivityLogger;
-
 export type MediaActivityCopy = {
 	readonly emptyDetail: Text;
 	readonly recordLabel: string;
 	readonly loadingDetail: Text;
 };
+
+type MediaActivityEmptyAction = "write-review" | MediaActivityLogger;
 
 export function MediaActivityRecord<Row extends MediaActivityRowBase>(props: {
 	readonly compact: boolean;

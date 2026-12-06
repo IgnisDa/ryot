@@ -52,19 +52,19 @@ import type { ImportSourceState } from "./runtime/source-state";
 import { ImportSourceStateStore } from "./runtime/source-state-store";
 import { ImportWorkflowPinning } from "./workflow-pinning";
 
-export type DeleteImportRunInput = { userId: UserId; runId: ImportRunId };
+type CreateImportRunResult = { readonly id: string };
 
-export type CreateManualImportRunInput = {
+type DeleteImportRunInput = { userId: UserId; runId: ImportRunId };
+
+type CreateImportRunError = DbError | ImportRequestError | ImportConflictError;
+
+type CreateManualImportRunInput = {
 	userId: UserId;
 	source: ImportRunSource;
 	admissionKey: null | string;
 	pluginInstallationId: null | string;
 	inputSummary: Record<string, unknown>;
 };
-
-type CreateImportRunResult = { readonly id: string };
-
-type CreateImportRunError = DbError | ImportRequestError | ImportConflictError;
 type DispatchImportRunInput = {
 	runId: ImportRunId;
 	plan: IngestionPlan;

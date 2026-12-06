@@ -21,14 +21,14 @@ const JOURNAL_SIZE_BOUNDARIES = [
 
 const JOURNAL_ENTRY_BOUNDARIES = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1_000] as const;
 
-export type ProviderImportOutcome = "success" | "failure";
-
 export type SandboxReplayOutcome = "failed" | "pending" | "completed";
 
-/** A body attempt interrupted by workflow suspension is neither a success nor a failure. */
-export type ProviderImportAttemptOutcome = "interrupted" | ProviderImportOutcome;
-
 export type ProviderImportPhase = "population" | "entry-event" | "provider-import-automation";
+
+type ProviderImportOutcome = "success" | "failure";
+
+/** A body attempt interrupted by workflow suspension is neither a success nor a failure. */
+type ProviderImportAttemptOutcome = "interrupted" | ProviderImportOutcome;
 
 const sandboxWorkflowReplays = Metric.counter("ryot.sandbox.workflow_replays", {
 	incremental: true,

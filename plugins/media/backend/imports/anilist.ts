@@ -16,7 +16,7 @@ import {
 } from "./helpers";
 import type { MediaImportAdapterFailure } from "./schemas";
 
-export const AnilistList = Schema.Struct({
+const AnilistList = Schema.Struct({
 	id: Schema.Int,
 	score: Schema.Finite,
 	progress: Schema.Int,

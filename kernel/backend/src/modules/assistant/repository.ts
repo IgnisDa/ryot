@@ -53,7 +53,7 @@ const interruptedResult: AgentToolResult = { truncated: false, value: { interrup
 const fail = (code: AssistantError["reason"]["code"]) => new AssistantError({ reason: { code } });
 /** Characters of the first message a conversation's derived title keeps. */
 const derivedTitleLength = 60;
-export const conversationTitle = (text: string) => {
+const conversationTitle = (text: string) => {
 	const title = text.replaceAll(/\s+/g, " ").trim();
 	return title.length <= derivedTitleLength
 		? title

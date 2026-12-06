@@ -248,7 +248,7 @@ export const SandboxExecutionError = Schema.Struct({
 
 export type SandboxExecutionError = Schema.Schema.Type<typeof SandboxExecutionError>;
 
-export const SandboxCompletedResult = Schema.Struct({
+const SandboxCompletedResult = Schema.Struct({
 	value: Schema.Unknown,
 	logs: Schema.Array(Schema.String),
 	status: Schema.Literal("completed"),
@@ -256,7 +256,7 @@ export const SandboxCompletedResult = Schema.Struct({
 	error: Schema.NullOr(SandboxExecutionError),
 });
 
-export type SandboxCompletedResult = Schema.Schema.Type<typeof SandboxCompletedResult>;
+type SandboxCompletedResult = Schema.Schema.Type<typeof SandboxCompletedResult>;
 
 export const SandboxRunResult = Schema.Union([
 	SandboxFailedResult,

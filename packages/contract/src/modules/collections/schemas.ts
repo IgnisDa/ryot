@@ -100,7 +100,7 @@ const MembershipRelationship = Schema.Struct({
 	relationshipSchemaSlug: RelationshipSchemaSlug,
 });
 
-export type MembershipRelationship = typeof MembershipRelationship.Type;
+type MembershipRelationship = typeof MembershipRelationship.Type;
 
 export const MembershipResponse = Schema.Struct({ memberOf: MembershipRelationship });
 

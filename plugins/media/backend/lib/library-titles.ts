@@ -62,7 +62,7 @@ const containersRecipe = (() => {
 	});
 })();
 /** Library titles of `entityIds`, walking seasons and episodes up to their show or podcast. */
-export const libraryTitleIds = Effect.fn(function* (
+const libraryTitleIds = Effect.fn(function* (
 	host: Pick<ScriptHost, "executeRyotql">,
 	entityIds: ReadonlySet<string>,
 ) {

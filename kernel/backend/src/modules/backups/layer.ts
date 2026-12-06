@@ -52,7 +52,7 @@ export const BackupExportSnapshotLive = BackupExportSnapshot.layer.pipe(
 	),
 );
 
-export const BackupAccountCleanlinessLive = BackupAccountCleanliness.layer.pipe(
+const BackupAccountCleanlinessLive = BackupAccountCleanliness.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			AuthRepository.layer,

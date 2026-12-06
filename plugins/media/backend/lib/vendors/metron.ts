@@ -29,7 +29,7 @@ export const parseMetronYear = (value: unknown) => {
 	return DateTime.getPartUtc(parsed.value, "year");
 };
 
-export const getMetronCredentials = (host: MetronHost) =>
+const getMetronCredentials = (host: MetronHost) =>
 	Effect.gen(function* () {
 		const { metronUsername: usernameValue, metronPassword: passwordValue } = yield* host
 			.getPluginConfig({ required: ["metronUsername", "metronPassword"] })

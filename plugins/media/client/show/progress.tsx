@@ -1,6 +1,6 @@
 import { useMediaMessages } from "../messages";
 
-export type ShowProgressProps = {
+type ShowProgressProps = {
 	readonly name: string;
 	readonly totalEpisodes: number;
 	readonly watchedEpisodes: number;

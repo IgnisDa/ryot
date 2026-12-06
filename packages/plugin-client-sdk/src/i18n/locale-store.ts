@@ -6,13 +6,13 @@ export type PluginLocaleStore = {
 	readonly subscribe: (listener: () => void) => () => void;
 };
 
-export type PluginLocaleSnapshot = {
+type PluginLocaleRoot = { readonly setAttribute: (name: string, value: string) => void };
+
+type PluginLocaleSnapshot = {
 	readonly locale: string;
 	readonly registry: CatalogRegistry;
 	readonly isPending: undefined | ((namespace: string) => boolean);
 };
-
-type PluginLocaleRoot = { readonly setAttribute: (name: string, value: string) => void };
 
 const snapshotOf = (payload: Omit<PluginBridgeLocale, "type">): PluginLocaleSnapshot => {
 	const pending = new Set(payload.pendingNamespaces);

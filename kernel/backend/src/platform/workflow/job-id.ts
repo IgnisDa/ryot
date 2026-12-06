@@ -4,7 +4,7 @@ const separator = ".";
 const keyDomain = "sandbox-job-id";
 const textEncoder = new TextEncoder();
 
-export type WorkflowJob = { readonly itemCount?: number; readonly executionId: string };
+type WorkflowJob = { readonly itemCount?: number; readonly executionId: string };
 
 const itemCountText = (job: WorkflowJob) => job.itemCount?.toString() ?? "";
 

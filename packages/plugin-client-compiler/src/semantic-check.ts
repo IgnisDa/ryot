@@ -51,7 +51,7 @@ export const clientTypeScriptProject = {
 const logicalFile = (fileName: string) =>
 	fileName.startsWith(`${VIRTUAL_ROOT}/`) ? fileName.slice(VIRTUAL_ROOT.length + 1) : fileName;
 
-export type ClientTypeScriptDependencies = {
+type ClientTypeScriptDependencies = {
 	readonly tsserverPath: string;
 	readonly typeScriptEntries: Readonly<Record<string, string>>;
 };

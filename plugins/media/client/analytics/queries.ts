@@ -77,7 +77,7 @@ export const mediaAnalyticsHoursQuery = createReportedQuery<
 		(hours) => ({ hours }),
 	),
 );
-export type AnalyticsRankingInput = ChartInput;
+type AnalyticsRankingInput = ChartInput;
 export const mediaAnalyticsRankingQuery = createReportedPageQuery<
 	AnalyticsRankingInput,
 	MediaAnalyticsRanking
@@ -89,7 +89,7 @@ export const mediaAnalyticsRankingQuery = createReportedPageQuery<
 		(data) => data,
 	),
 );
-export type AnalyticsRecordsInput = ChartInput & MediaAnalyticsFilter;
+type AnalyticsRecordsInput = ChartInput & MediaAnalyticsFilter;
 export const mediaAnalyticsRecordsQuery = createReportedPageQuery<
 	AnalyticsRecordsInput,
 	MediaAnalyticsRecords

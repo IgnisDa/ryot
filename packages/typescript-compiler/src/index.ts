@@ -20,8 +20,6 @@ export const TypeScriptCompilerDiagnostic = Schema.Struct({
 	severity: Schema.Literals(["error", "warning", "info"]),
 });
 
-export type TypeScriptProjectSources = Readonly<Record<string, string>>;
-
 export type TypeScriptCompilerDiagnostic = Schema.Schema.Type<typeof TypeScriptCompilerDiagnostic>;
 
 export type TypeScriptProjectConfiguration = {
@@ -36,6 +34,8 @@ export type TypeScriptProjectOptions = {
 	readonly files: TypeScriptProjectSources;
 	readonly configuration: TypeScriptProjectConfiguration;
 };
+
+type TypeScriptProjectSources = Readonly<Record<string, string>>;
 
 export class TypeScriptProjectError extends Schema.TaggedError<
 	TypeScriptProjectError,

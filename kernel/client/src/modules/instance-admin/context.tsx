@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-export type InstanceAdminContextValue = {
+type InstanceAdminContextValue = {
 	readonly lock: () => void;
 	readonly sessionId: string;
 	readonly unauthorized: () => void;

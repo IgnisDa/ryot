@@ -35,12 +35,12 @@ export const dateTimeFormat = cached(
 		new Intl.DateTimeFormat(locale, options),
 );
 
-export const relativeTimeFormat = cached(
+const relativeTimeFormat = cached(
 	(locale, options: undefined | Intl.RelativeTimeFormatOptions) =>
 		new Intl.RelativeTimeFormat(locale, options),
 );
 
-export const listFormat = cached(
+const listFormat = cached(
 	(locale, options: undefined | Intl.ListFormatOptions) => new Intl.ListFormat(locale, options),
 );
 

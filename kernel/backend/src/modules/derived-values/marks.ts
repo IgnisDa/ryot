@@ -151,7 +151,7 @@ export const FoldRevisionReplayJob = makeJobKind("fold-revision-replay", {
 	payload: Schema.Struct({ pluginId: PluginId }),
 });
 
-export const foldJobKey = (subject: FoldSubject) => `${subject.userId}:${subject.entityId}`;
+const foldJobKey = (subject: FoldSubject) => `${subject.userId}:${subject.entityId}`;
 
 type Rebuild = { readonly userId: UserId; readonly pluginId: PluginId };
 

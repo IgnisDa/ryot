@@ -164,11 +164,11 @@ export const EntityBrowserPluginRouteAddAction = strictStruct({
 	),
 });
 
-export const EntityBrowserAddAction = Schema.Union([
+const EntityBrowserAddAction = Schema.Union([
 	EntityBrowserProviderSearchAddAction,
 	EntityBrowserPluginRouteAddAction,
 ]);
-export type EntityBrowserAddAction = typeof EntityBrowserAddAction.Type;
+type EntityBrowserAddAction = typeof EntityBrowserAddAction.Type;
 
 export const AuthoredEntityBrowserAddAction = Schema.Union([
 	AuthoredEntityBrowserProviderSearchAddAction,
@@ -429,11 +429,11 @@ export const SavedViewRendererConfig = Schema.Union([
 ]);
 export type SavedViewRendererConfig = typeof SavedViewRendererConfig.Type;
 
-export const AuthoredSavedViewRendererConfig = withSavedViewConfig(
+const AuthoredSavedViewRendererConfig = withSavedViewConfig(
 	SavedViewSelection,
 	authoredSavedViewConfigFields,
 );
-export type AuthoredSavedViewRendererConfig = typeof AuthoredSavedViewRendererConfig.Type;
+type AuthoredSavedViewRendererConfig = typeof AuthoredSavedViewRendererConfig.Type;
 
 export const withAuthoredSavedViewConfig = <Common extends Schema.Struct.Fields>(common: Common) =>
 	withSavedViewConfig({ ...SavedViewSelection, ...common }, authoredSavedViewConfigFields);

@@ -70,7 +70,7 @@ const PreparedClientPageTarget = Schema.Union([
 
 export const PrepareClientPageBody = strictStruct({ target: ClientPageTarget });
 
-export const ClientPagePreparationErrorReason = Schema.Union([
+const ClientPagePreparationErrorReason = Schema.Union([
 	strictStruct({ pageId: Schema.String, code: Schema.Literal("page-unavailable") }),
 	strictStruct({ pageId: Schema.String, code: Schema.Literal("page-preview-stale") }),
 	strictStruct({ entityId: EntityId, code: Schema.Literal("entity-not-found") }),
@@ -151,7 +151,7 @@ const ClientPagePublicExportIdentity = strictStruct({
 	kind: Schema.Literals(["component", "page", "presentation", "analytics-section"]),
 });
 
-export const ClientPageAutomaticRegistryIdentity = strictStruct({
+const ClientPageAutomaticRegistryIdentity = strictStruct({
 	ownerPluginId: Schema.String,
 	exportSpecifier: Schema.String,
 	entitySchemaSlug: Schema.String,
@@ -178,7 +178,7 @@ const AnalyticsSectionMetadata = {
 	icon: Schema.NonEmptyString,
 };
 
-export const ClientPageAnalyticsSectionIdentity = strictStruct({
+const ClientPageAnalyticsSectionIdentity = strictStruct({
 	...AnalyticsSectionMetadata,
 	sortOrder: Schema.Finite,
 	artifactClosure: Schema.Array(Schema.String),
@@ -190,7 +190,7 @@ const ClientCompositionAnalyticsSection = strictStruct({
 	stylesheets: Schema.Array(ClientArtifactFileReference),
 });
 
-export const ClientCompositionPresentationRegistration = strictStruct({
+const ClientCompositionPresentationRegistration = strictStruct({
 	ownerPluginId: Schema.String,
 	entitySchemaSlug: Schema.String,
 	module: ClientCompositionModuleReference,
@@ -198,7 +198,7 @@ export const ClientCompositionPresentationRegistration = strictStruct({
 	artifactClosure: Schema.Array(Schema.String),
 	stylesheets: Schema.Array(ClientArtifactFileReference),
 });
-export type ClientCompositionPresentationRegistration =
+type ClientCompositionPresentationRegistration =
 	typeof ClientCompositionPresentationRegistration.Type;
 
 const ClientCompositionRoutes = strictStruct({
@@ -310,7 +310,7 @@ const PreparedClientPageIdentityBase = {
 	operationTargets: Schema.Array(ClientPageOperationTarget),
 } as const;
 
-export const PreparedClientPageIdentity = Schema.Union([
+const PreparedClientPageIdentity = Schema.Union([
 	strictStruct({
 		...PreparedClientPageIdentityBase,
 		revision: Schema.Int,
@@ -374,10 +374,7 @@ export const PreparedClientPageIdentity = Schema.Union([
 	}),
 ]);
 
-export const PreparedClientPageViewIdentity = strictStruct({
-	name: DisplayText,
-	icon: Schema.String,
-});
+const PreparedClientPageViewIdentity = strictStruct({ name: DisplayText, icon: Schema.String });
 
 export const PageFrameAuthority = strictStruct({
 	revision: Schema.Int,
@@ -389,7 +386,7 @@ export const PageFrameAuthority = strictStruct({
 	stage: Schema.Literals(["draft", "published"]),
 });
 
-export const PreparedClientPageContext = strictStruct({
+const PreparedClientPageContext = strictStruct({
 	target: PreparedClientPageTarget,
 	dataSources: Schema.NullOr(RyotQLDocument),
 	settings: Schema.Record(Schema.String, JsonValue),
@@ -522,7 +519,7 @@ export const PageDraftResult = strictStruct({
 });
 export const PageBuildResult = strictStruct({ ...PageDraftBuildIdentity.fields });
 
-export const PageBuildDiagnostic = strictStruct({
+const PageBuildDiagnostic = strictStruct({
 	line: Schema.Int,
 	column: Schema.Int,
 	code: Schema.String,

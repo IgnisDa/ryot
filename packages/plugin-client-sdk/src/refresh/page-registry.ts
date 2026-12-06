@@ -7,15 +7,15 @@ import { ActiveScreenContext } from "../active-screen";
 import type { RyotSchedule } from "../schedule";
 import { createEntityRefresh } from "./entity-refresh";
 
-export type PageRefreshHandle = () => Effect.Effect<void>;
-export type ManagedPageRefreshRegistry = PageRefreshRegistry & {
-	readonly dispose: () => void;
-	readonly activate: () => void;
-};
 export type PageRefreshRegistry = {
 	readonly hint: () => void;
 	readonly generation: () => number;
 	readonly register: (handle: PageRefreshHandle, consumedGeneration?: number) => () => void;
+};
+type PageRefreshHandle = () => Effect.Effect<void>;
+type ManagedPageRefreshRegistry = PageRefreshRegistry & {
+	readonly dispose: () => void;
+	readonly activate: () => void;
 };
 
 export const PageRefreshRegistryContext = createContext<undefined | PageRefreshRegistry>(undefined);

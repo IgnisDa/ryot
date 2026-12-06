@@ -8,32 +8,10 @@ import { createViewHistory, type ViewHistory } from "@ryot-app/plugin-ui-sdk";
 
 import { type PluginScreen, reconcileStack, type ResolvePluginScreen } from "./stack";
 
-export type PluginViewportInsets = Omit<PluginBridgeViewport, "type">;
-
 export type PluginNavigationEntry = {
 	readonly key: string;
 	readonly index: number;
 	readonly location: PluginLogicalLocation;
-};
-
-export type PluginNavigationTransition = {
-	readonly id: number;
-	readonly leaving: PluginScreen;
-	readonly incoming: string | undefined;
-};
-
-export type PluginNavigationLocation = {
-	readonly compact: boolean;
-	readonly edgeBack: boolean;
-	readonly leading: PluginLeadingIntent;
-	readonly entry: PluginNavigationEntry;
-};
-
-export type PluginNavigationStore = {
-	/** Scroll offsets by screen view, kept across document replacements in one frame session. */
-	readonly views: ViewHistory<number>;
-	readonly getSnapshot: () => PluginNavigationSnapshot;
-	readonly subscribe: (listener: () => void) => () => void;
 };
 
 export type PluginRouterNavigation = PluginNavigationStore & {
@@ -59,6 +37,28 @@ export type PluginNavigationController = PluginNavigationStore & {
 	readonly setViewport: (insets: PluginViewportInsets) => void;
 	readonly replaceDocument: (resolve: ResolvePluginScreen) => void;
 	readonly setLocation: (location: PluginNavigationLocation) => PluginNavigationSnapshot;
+};
+
+type PluginViewportInsets = Omit<PluginBridgeViewport, "type">;
+
+type PluginNavigationTransition = {
+	readonly id: number;
+	readonly leaving: PluginScreen;
+	readonly incoming: string | undefined;
+};
+
+type PluginNavigationLocation = {
+	readonly compact: boolean;
+	readonly edgeBack: boolean;
+	readonly leading: PluginLeadingIntent;
+	readonly entry: PluginNavigationEntry;
+};
+
+type PluginNavigationStore = {
+	/** Scroll offsets by screen view, kept across document replacements in one frame session. */
+	readonly views: ViewHistory<number>;
+	readonly getSnapshot: () => PluginNavigationSnapshot;
+	readonly subscribe: (listener: () => void) => () => void;
 };
 
 const initialSnapshot = (insets: PluginViewportInsets): PluginNavigationSnapshot => ({

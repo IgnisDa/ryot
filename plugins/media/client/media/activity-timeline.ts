@@ -57,11 +57,6 @@ export type MediaActivityCompletedWatch<Row extends ActivityAnchor> = {
 	readonly rows: NonEmpty<Row>;
 };
 
-export type ActivityRowPredicates<Row extends ActivityAnchor> = {
-	readonly isWatching: (row: Row) => boolean;
-	readonly isCompletion: (row: Row) => boolean;
-};
-
 export type MediaActivityBeatRow<Beat extends string> = ActivityAnchor & {
 	readonly beat: Beat;
 	readonly type: "beat";
@@ -125,6 +120,11 @@ export type MediaActivityReviewRow<Subject> = ActivityAnchor & {
 	readonly body: undefined | { readonly text: string; readonly isSpoiler: boolean };
 };
 
+type ActivityRowPredicates<Row extends ActivityAnchor> = {
+	readonly isWatching: (row: Row) => boolean;
+	readonly isCompletion: (row: Row) => boolean;
+};
+
 export const optionalText = (value: null | string) =>
 	value === null || value.trim() === "" ? undefined : value;
 
@@ -171,7 +171,7 @@ export const anchorOf = (
 	};
 };
 
-export const reviewBody = (event: {
+const reviewBody = (event: {
 	readonly text: null | string;
 	readonly isSpoiler: null | boolean;
 }) => {
@@ -305,7 +305,7 @@ const foldSegments = <Row extends ActivityAnchor>(
 	return { open: [], completed: [merged, ...completed.slice(1)] };
 };
 
-export const mediaActivityTimeline = <Row extends ActivityAnchor>(
+const mediaActivityTimeline = <Row extends ActivityAnchor>(
 	rows: readonly Row[],
 	predicates: ActivityRowPredicates<Row>,
 ): undefined | MediaActivityTimeline<Row> => {
@@ -383,7 +383,7 @@ export const absorbProgressRun = <
 	},
 });
 
-export const activitySpan = <Row extends ActivityAnchor>(
+const activitySpan = <Row extends ActivityAnchor>(
 	rows: NonEmpty<Row>,
 	truncated: boolean,
 ): MediaActivitySpan => {

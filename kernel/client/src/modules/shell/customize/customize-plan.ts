@@ -12,20 +12,20 @@ import type {
 	CustomizeSection,
 } from "#/modules/shell/customize/customize-state";
 
-export type CustomizeUpdate = {
-	readonly payload: UpdateSavedViewBody;
-	readonly reference: SavedViewReference;
-};
-
-export type CustomizeWorkspaceUpdate = {
-	readonly installationId: string;
-	readonly payload: UpdatePluginInstallationBody;
-};
-
 export type CustomizePlan = {
 	readonly updates: readonly CustomizeUpdate[];
 	readonly reorders: readonly ReorderSavedViewsBody[];
 	readonly workspaceUpdates: readonly CustomizeWorkspaceUpdate[];
+};
+
+type CustomizeUpdate = {
+	readonly payload: UpdateSavedViewBody;
+	readonly reference: SavedViewReference;
+};
+
+type CustomizeWorkspaceUpdate = {
+	readonly installationId: string;
+	readonly payload: UpdatePluginInstallationBody;
 };
 
 const sections = ["views", "savedViews"] as const satisfies readonly CustomizeSection[];

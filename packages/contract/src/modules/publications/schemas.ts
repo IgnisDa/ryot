@@ -55,7 +55,7 @@ export const PublicationResponse = strictStruct({
 
 export const PublicationIdBody = strictStruct({ publicationId: PublicationId });
 
-export const PublicationReadinessIssue = Schema.Union([
+const PublicationReadinessIssue = Schema.Union([
 	strictStruct({ code: Schema.Literal("page-unavailable") }),
 	strictStruct({
 		reference: PluginPackageReference,
@@ -68,7 +68,7 @@ export const PublicationReadinessIssue = Schema.Union([
 	}),
 	strictStruct({ limitBytes: Schema.Int, code: Schema.Literal("snapshot-too-large") }),
 ]);
-export type PublicationReadinessIssue = typeof PublicationReadinessIssue.Type;
+type PublicationReadinessIssue = typeof PublicationReadinessIssue.Type;
 
 export const PublicationStatusResponse = Schema.Union([
 	strictStruct({ status: Schema.Literal("ready"), itemCount: Schema.optional(Schema.Int) }),

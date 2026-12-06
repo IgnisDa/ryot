@@ -45,7 +45,7 @@ const invalidResult = new CompilerWorkerUnavailable({
 	message: "The sandbox compiler worker returned an invalid result",
 });
 
-export type SandboxCompilerSupervisorOptions = {
+type SandboxCompilerSupervisorOptions = {
 	readonly workerPath: string;
 	readonly verifyEnvironment?: boolean;
 	readonly workspaceDirectory?: string;

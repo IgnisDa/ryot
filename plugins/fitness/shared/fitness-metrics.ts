@@ -24,9 +24,9 @@ import { fitnessFolds } from "./workout-records";
 import { requiredWorkoutMeasurementsByKind } from "./workout-set";
 import type { ConvertedMeasure } from "./workout-units";
 
-export type FitnessCountNoun = "set" | "rep" | "entry" | "workout" | "reading" | "personal_best";
-
 type Table = Parameters<typeof column>[0];
+
+type FitnessCountNoun = "set" | "rep" | "entry" | "workout" | "reading" | "personal_best";
 
 const count = (noun: FitnessCountNoun) => ({ noun, kind: "count" as const });
 const seconds = { from: "seconds", kind: "duration" } as const;

@@ -23,7 +23,7 @@ export type WorkoutRestField = (typeof workoutRestFields)[number];
 
 const inheritedRestSeconds = Schema.optional(Schema.NullOr(NonNegativeInt));
 
-export const WorkoutRestSettingsSchema = Schema.Struct({
+const WorkoutRestSettingsSchema = Schema.Struct({
 	dropRestTime: NonNegativeInt,
 	normalRestTime: NonNegativeInt,
 	warmUpRestTime: NonNegativeInt,

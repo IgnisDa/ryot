@@ -20,7 +20,7 @@ const sameKind = (left: ArgumentKind, right: ArgumentKind) =>
 			left.codes.length === right.codes.length &&
 			left.codes.every((code, index) => right.codes[index] === code)));
 
-export const describeArgumentKind = (argument: ArgumentKind) =>
+const describeArgumentKind = (argument: ArgumentKind) =>
 	argument.kind === "select" ? `select(${argument.codes.join("|")})` : argument.kind;
 
 const collect = (

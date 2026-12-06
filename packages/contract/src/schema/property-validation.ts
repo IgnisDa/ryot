@@ -5,7 +5,7 @@ import { PropertyValidationError, type PropertyValidationIssue } from "./propert
 
 const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1();
 
-export const formatValidationError = (issues: ReadonlyArray<PropertyValidationIssue>) =>
+const formatValidationError = (issues: ReadonlyArray<PropertyValidationIssue>) =>
 	issues.map((issue) =>
 		issue.path.length ? `${issue.path.join(".")}: ${issue.message}` : issue.message,
 	);

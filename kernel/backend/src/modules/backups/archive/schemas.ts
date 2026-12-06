@@ -137,13 +137,13 @@ export const ArchiveClientArtifact = Schema.Union([
 ]);
 export type ArchiveClientArtifact = typeof ArchiveClientArtifact.Type;
 
-export const ArchivePublicationComposition = strictStruct({
+const ArchivePublicationComposition = strictStruct({
 	identity: ClientPageCompositionIdentity,
 	artifacts: Schema.Array(ArchiveClientArtifact),
 	runtimeEntries: Schema.Record(Schema.String, Schema.String),
 });
 
-export type ArchivePublicationComposition = typeof ArchivePublicationComposition.Type;
+type ArchivePublicationComposition = typeof ArchivePublicationComposition.Type;
 
 export const ArchivePage = strictStruct({
 	origin: PageOrigin,
@@ -172,7 +172,7 @@ export const ArchivePage = strictStruct({
 );
 export type ArchivePage = typeof ArchivePage.Type;
 
-export const ArchivePluginDefinitionContract = strictStruct({
+const ArchivePluginDefinitionContract = strictStruct({
 	client: PluginManifest.fields.client,
 	providers: PluginManifest.fields.providers,
 	savedViews: PluginManifest.fields.savedViews,
@@ -182,7 +182,7 @@ export const ArchivePluginDefinitionContract = strictStruct({
 	relationshipSchemas: PluginManifest.fields.relationshipSchemas,
 	integrationProviders: PluginManifest.fields.integrationProviders,
 });
-export type ArchivePluginDefinitionContract = typeof ArchivePluginDefinitionContract.Type;
+type ArchivePluginDefinitionContract = typeof ArchivePluginDefinitionContract.Type;
 
 export const archivePluginDefinitionContract = (
 	manifest: PluginManifest,
@@ -228,13 +228,13 @@ export const ArchiveProfile = strictStruct({
 });
 export type ArchiveProfile = typeof ArchiveProfile.Type;
 
-export const ArchivePluginCompiledScript = strictStruct({
+const ArchivePluginCompiledScript = strictStruct({
 	entry: Schema.String,
 	format: positiveInteger,
 	javascript: Schema.String,
 	operation: Schema.optionalKey(PluginProviderOperation),
 });
-export type ArchivePluginCompiledScript = typeof ArchivePluginCompiledScript.Type;
+type ArchivePluginCompiledScript = typeof ArchivePluginCompiledScript.Type;
 
 export const ArchivePrivatePlugin = strictStruct({
 	key: Schema.String,
@@ -599,11 +599,11 @@ const savedViewFields = {
 	]),
 };
 
-export const ArchiveEntitySchemaReference = strictStruct({
+const ArchiveEntitySchemaReference = strictStruct({
 	slug: Schema.String,
 	pluginKey: Schema.NullOr(Schema.String),
 });
-export type ArchiveEntitySchemaReference = typeof ArchiveEntitySchemaReference.Type;
+type ArchiveEntitySchemaReference = typeof ArchiveEntitySchemaReference.Type;
 
 const ArchiveSavedViewTableColumn = strictStruct({
 	...SavedViewTableColumn.fields,

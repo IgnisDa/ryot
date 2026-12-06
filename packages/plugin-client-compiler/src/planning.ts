@@ -33,7 +33,7 @@ const sourcePathIssue = (path: string) => {
 	return isPluginSharedSource(path) ? null : "unsupported shared file";
 };
 
-export interface ClientCompilationPlan {
+interface ClientCompilationPlan {
 	readonly entry: string;
 	readonly validationSource: string;
 	readonly dependencyDeclarations?: string;

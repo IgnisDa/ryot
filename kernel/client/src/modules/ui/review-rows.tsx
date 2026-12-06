@@ -15,9 +15,9 @@ import {
 	toSchemaFormPayload,
 } from "@ryot-app/plugin-ui-sdk/schema-form";
 
-export type SchemaReviewRow = { readonly label: string; readonly value: string };
-
 type Translate = (message: Message) => Text;
+
+type SchemaReviewRow = { readonly label: string; readonly value: string };
 
 const choiceLabel = (
 	formatters: Formatters,

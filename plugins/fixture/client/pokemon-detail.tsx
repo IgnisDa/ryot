@@ -9,7 +9,7 @@ import { type PokemonDetailData, pokemonDetailQuery } from "./pokemon-detail-que
 import { PokemonDetails } from "./pokemon-display";
 import PokemonTypes from "./pokemon-types";
 
-export type PokemonDetailState =
+type PokemonDetailState =
 	| { readonly status: "loading" }
 	| { readonly status: "error"; readonly retry: () => void }
 	| { readonly status: "ready"; readonly data: PokemonDetailData };
@@ -58,7 +58,7 @@ export const PokemonDetailBody = ({ state }: { readonly state: PokemonDetailStat
 	);
 };
 
-export const PokemonDetail = ({ entityId }: EntityRendererProps) => {
+const PokemonDetail = ({ entityId }: EntityRendererProps) => {
 	const message = useStampedMessages(PLUGIN_PACKAGE_ID, catalogMessage);
 	const result = useRyotQuery(pokemonDetailQuery, { entityId });
 	let state: PokemonDetailState = { status: "loading" };

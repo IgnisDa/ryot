@@ -30,7 +30,7 @@ import { DisplayText } from "@ryot-app/i18n/message";
 import { entitySchemaPredicate, or } from "@ryot-app/ryotql";
 import { DateTime, Option, Result, Schema } from "effect";
 
-export type SavedViewResult<Item> = {
+type SavedViewResult<Item> = {
 	readonly items: readonly Item[];
 	readonly pageInfo: {
 		readonly limit: number;
@@ -109,7 +109,7 @@ export type EntityBrowserResultItem = typeof EntityBrowserResultItem.Type;
 
 export type EntityBrowserResult = SavedViewResult<EntityBrowserResultItem>;
 
-export const SavedViewPageIdentity = Schema.Struct({ name: DisplayText, icon: Schema.String });
+const SavedViewPageIdentity = Schema.Struct({ name: DisplayText, icon: Schema.String });
 export const EntityBrowserPageInput = Schema.Struct({
 	dataSources: RyotQLDocument,
 	target: SavedViewClientPageTarget,
@@ -154,7 +154,7 @@ export const ResultsTablePageInput = Schema.Struct({
 
 export type ResultsTableResult = SavedViewResult<ResultsTableResultItem>;
 
-export type ResultsTableResultItem = {
+type ResultsTableResultItem = {
 	readonly key: string;
 	readonly entityId: string | undefined;
 	readonly cells: readonly {

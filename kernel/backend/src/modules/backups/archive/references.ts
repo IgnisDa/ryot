@@ -58,7 +58,7 @@ type JsonObject = Record<string, JsonValue>;
 type ReferenceMap = ReadonlyMap<string, string>;
 
 /** A message from a plugin the backup does not carry is archived as `message.unavailable`. */
-export const archiveMessage = (pluginKeys: ReferenceMap, message: Message): ArchiveMessage => {
+const archiveMessage = (pluginKeys: ReferenceMap, message: Message): ArchiveMessage => {
 	const pluginKey =
 		message.namespace === KERNEL_NAMESPACE ? null : pluginKeys.get(message.namespace);
 	if (pluginKey === undefined) {

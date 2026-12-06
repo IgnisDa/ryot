@@ -13,9 +13,9 @@ export type WizardStep = (typeof WIZARD_STEPS)[number];
 
 export type WizardStepHeadings = Record<WizardStep, string>;
 
-export type WizardState = { readonly step: WizardStep; readonly slug: string | undefined };
+type WizardState = { readonly step: WizardStep; readonly slug: string | undefined };
 
-export type WizardAction =
+type WizardAction =
 	| { readonly type: "back" }
 	| { readonly type: "review-requested" }
 	| { readonly slug: string; readonly type: "picked" }

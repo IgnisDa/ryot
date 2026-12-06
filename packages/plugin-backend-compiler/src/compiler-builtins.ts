@@ -32,14 +32,14 @@ import {
 } from "./compiler-validation";
 import { SANDBOX_COMPILER_LIMITS, utf8ByteLength } from "./limits";
 
-export type BuiltInSandboxEntry = SandboxTypeScriptSources;
-
 export type CompiledBuiltInSandboxEntry = {
 	readonly entry: string;
 	readonly source: string;
 	readonly compiled: CompiledSandboxModule;
 	readonly operation?: PluginProviderOperation;
 };
+
+type BuiltInSandboxEntry = SandboxTypeScriptSources;
 
 type SandboxCompilerDependencies = Effect.Success<typeof resolveSandboxCompilerDependencies>;
 type SandboxPackageProject = Effect.Success<

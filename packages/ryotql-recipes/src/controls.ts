@@ -147,7 +147,7 @@ const membershipCollection = (
 		: fail("Membership projection must bind the authorized collection independently");
 };
 
-export type ResolvedControls = {
+type ResolvedControls = {
 	readonly sorts: readonly SortTarget[];
 	readonly filters: readonly FilterTarget[];
 	readonly subject: undefined | { readonly entityAlias: string };

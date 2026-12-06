@@ -133,7 +133,7 @@ const expired = (identity: WorkflowIdentity) => Effect.die(new WorkflowExecution
 
 const rejected = (message: string) => Effect.die(new WorkflowAccountRejected({ message }));
 
-export const makePostgresWorkflowEngine = Effect.gen(function* () {
+const makePostgresWorkflowEngine = Effect.gen(function* () {
 	const jobs = yield* JobQueue;
 	const session = yield* DatabaseSession;
 	const store = yield* WorkflowEngineStore;

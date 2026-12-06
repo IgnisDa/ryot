@@ -15,7 +15,7 @@ import { numberValue, scaledRating, stringValue, type UnknownRecord } from "../r
 import { toTitleCase } from "../title-case-delimiters";
 import { fetchVendorJson } from "./http";
 
-export type MyAnimeListHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
+type MyAnimeListHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
 
 const MAL_API_BASE_URL = "https://api.myanimelist.net/v2";
 

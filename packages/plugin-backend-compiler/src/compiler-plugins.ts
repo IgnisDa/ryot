@@ -11,7 +11,7 @@ import type { SandboxEntryDeclaration } from "./compiler-validation";
 
 export type CompiledPluginSandboxEntry = CompiledBuiltInSandboxEntry;
 
-export type PluginSandboxScriptEntry = SandboxEntryDeclaration & { readonly entry: string };
+type PluginSandboxScriptEntry = SandboxEntryDeclaration & { readonly entry: string };
 
 const sortedEntries = (scripts: ReadonlyArray<PluginSandboxScriptEntry>) =>
 	scripts.map(({ entry }) => entry).sort();

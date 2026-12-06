@@ -61,12 +61,6 @@ export type FilterTarget = {
 	readonly branches: readonly [FilterBranch, ...FilterBranch[]];
 };
 
-export type FilterBranch = {
-	readonly when?: Predicate | undefined;
-	readonly value?: undefined | ScalarExpression;
-	readonly link?: undefined | LinkFilterFieldSpec;
-};
-
 type LinkFilterFieldSpec = Exclude<FilterFieldSpec, { readonly kind: "value" }>;
 
 type ValueFilterFieldSpec = Extract<FilterFieldSpec, { readonly kind: "value" }>;
@@ -74,6 +68,12 @@ type ValueFilterFieldSpec = Extract<FilterFieldSpec, { readonly kind: "value" }>
 type WithoutOutputField<Field> = Field extends { readonly kind: "value" }
 	? Omit<Field, "field">
 	: Field;
+
+type FilterBranch = {
+	readonly when?: Predicate | undefined;
+	readonly value?: undefined | ScalarExpression;
+	readonly link?: undefined | LinkFilterFieldSpec;
+};
 
 const selectedExpression = (source: RowsQuery, key: string) =>
 	source.output.fields.find(

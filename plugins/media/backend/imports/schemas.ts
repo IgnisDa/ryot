@@ -19,7 +19,7 @@ const isHttpUrl = (value: string): true | string => {
 	}
 };
 
-export const TraktImportUrl = Schema.String.pipe(Schema.check(Schema.makeFilter(isHttpUrl)));
+const TraktImportUrl = Schema.String.pipe(Schema.check(Schema.makeFilter(isHttpUrl)));
 
 const ResolvedEntityRef = Schema.Struct({
 	externalId: Schema.String,
@@ -156,13 +156,9 @@ const traktExportTarget = strictStruct({
 	exportUploadToken: Schema.Literal("exportUploadToken"),
 });
 
-export const TraktImportTarget = Schema.Union([
-	traktUserTarget,
-	traktListTarget,
-	traktExportTarget,
-]);
+const TraktImportTarget = Schema.Union([traktUserTarget, traktListTarget, traktExportTarget]);
 
-export type TraktImportTarget = typeof TraktImportTarget.Type;
+type TraktImportTarget = typeof TraktImportTarget.Type;
 
 const MediaImportFinalizedEvent = Schema.Struct({
 	...mediaEventFields,

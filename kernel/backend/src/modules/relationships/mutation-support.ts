@@ -51,7 +51,6 @@ import {
 	type RelationshipsRepository,
 } from "./repository";
 
-export type UserRelationshipIdentity = Omit<CreateRelationshipBody, "properties">;
 export type UserRelationshipWrite = UserRelationshipInput & { readonly properties: unknown };
 export type UserRelationshipInput = UserRelationshipIdentity & {
 	readonly scope: "user";
@@ -85,8 +84,9 @@ export type ReconcileGlobalRelationshipGroup = {
 		| { type: "self"; entitySchema: EntitySchemaReference }
 		| { type: "anchored"; anchorEntityId: EntityId; direction: "incoming" | "outgoing" };
 };
+type UserRelationshipIdentity = Omit<CreateRelationshipBody, "properties">;
 
-export const RelationshipMutation = Schema.Struct({
+const RelationshipMutation = Schema.Struct({
 	command: DomainLifecycleCommand,
 	input: RelationshipIdentityInput,
 	properties: Schema.optional(Schema.Unknown),

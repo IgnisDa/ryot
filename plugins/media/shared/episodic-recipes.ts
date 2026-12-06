@@ -109,7 +109,7 @@ const episodicEpisodeSlugs = ["review"] as const;
 const episodicHistorySlugs = ["review", "progress", "complete"] as const;
 
 /** Joins and predicate selecting the episodes a container holds through one relationship. */
-export const episodeTraversal = (input: {
+const episodeTraversal = (input: {
 	readonly alias: string;
 	readonly episode: Table;
 	readonly container: Table;
@@ -262,16 +262,16 @@ const episodicCountSelection = (counts: EpisodicEpisodeCounts) => ({
 	inProgressEpisodes: selectedField(counts.inProgressEpisodes, Schema.Finite),
 });
 
-export const episodicActivityEpisodeSelection = (episode: Table) => ({
+const episodicActivityEpisodeSelection = (episode: Table) => ({
 	episodeId: selectedField(column(episode, "id"), EntityId),
 	episodeName: selectedField(column(episode, "name"), Schema.String),
 	episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
 	episodeRuntime: selectedField(propertyNumber(episode, "runtime"), Schema.NullOr(Schema.Finite)),
 });
 
-export type EpisodicActivityEpisodeSelection = ReturnType<typeof episodicActivityEpisodeSelection>;
+type EpisodicActivityEpisodeSelection = ReturnType<typeof episodicActivityEpisodeSelection>;
 
-export const episodicParentEventsQuery = (input: {
+const episodicParentEventsQuery = (input: {
 	readonly limit: number;
 	readonly alias: string;
 	readonly entityId: ScalarExpression;
@@ -403,7 +403,7 @@ export const episodicEpisodeEventsQuery = <const EpisodeFields extends SelectedS
 	});
 };
 
-export const episodicEpisodeProgressQuery = <const EpisodeFields extends SelectedSelection>(input: {
+const episodicEpisodeProgressQuery = <const EpisodeFields extends SelectedSelection>(input: {
 	readonly limit: number;
 	readonly alias: string;
 	readonly entityId: ScalarExpression;
@@ -718,17 +718,17 @@ export const episodicParentCoverageQuery =
 		});
 	};
 
-export type EpisodicOverviewInput = {
+type EpisodicCoverageRows<Row> = {
+	readonly items: readonly Row[];
+	readonly pageInfo: { readonly hasMore: boolean };
+};
+
+type EpisodicOverviewInput = {
 	readonly peopleLimit: number;
 	readonly companyLimit: number;
 	readonly entityId: ScalarExpression;
 	readonly recommendationLimit: number;
 	readonly reference: PluginIdentityReference;
-};
-
-type EpisodicCoverageRows<Row> = {
-	readonly items: readonly Row[];
-	readonly pageInfo: { readonly hasMore: boolean };
 };
 
 const watchDayKey = (row: {

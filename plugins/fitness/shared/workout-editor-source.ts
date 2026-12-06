@@ -24,18 +24,18 @@ import {
 } from "./workout-editor-recipes";
 import { storageWorkoutDisplay } from "./workout-units";
 
-export type WorkoutEditorSourceHydration =
+type SourceBlocker = {
+	readonly exerciseId: string;
+	readonly code: "invalid-record" | "missing-exercise";
+};
+
+type WorkoutEditorSourceHydration =
 	| { readonly kind: "ready"; readonly draft: WorkoutEditorDraft }
 	| {
 			readonly kind: "blocked";
 			readonly baseline: WorkoutEditorBaseline;
 			readonly blockers: ReadonlyArray<SourceBlocker>;
 	  };
-
-type SourceBlocker = {
-	readonly exerciseId: string;
-	readonly code: "invalid-record" | "missing-exercise";
-};
 
 const valid = <A>(schema: Schema.Codec<A, unknown>, value: unknown): A | undefined => {
 	const result = Schema.decodeUnknownResult(schema)(value);

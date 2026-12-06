@@ -13,9 +13,7 @@ const PROVIDER_IMPORT_TIMEOUT_MILLIS = 120_000;
 
 export const PROVIDER_IMPORT_FAILED_MESSAGE = kernelMessage("client.provider-add.import.failed");
 
-export const PROVIDER_IMPORT_CANCELLED_MESSAGE = kernelMessage(
-	"client.provider-add.import.cancelled",
-);
+const PROVIDER_IMPORT_CANCELLED_MESSAGE = kernelMessage("client.provider-add.import.cancelled");
 
 export const PROVIDER_IMPORT_UNAVAILABLE_MESSAGE = kernelMessage(
 	"client.provider-add.import.unavailable",

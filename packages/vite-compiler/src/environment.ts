@@ -3,7 +3,7 @@ import { Result } from "effect";
 import { viteCompilerError } from "./error";
 import type { ViteCompilerError } from "./error";
 
-export interface SanitizeEnvironmentOptions {
+interface SanitizeEnvironmentOptions {
 	readonly includePath?: boolean;
 	readonly preserveNames?: readonly string[];
 	readonly source?: Readonly<Record<string, string | undefined>>;

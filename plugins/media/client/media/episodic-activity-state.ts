@@ -36,38 +36,6 @@ import {
 	nonEmpty,
 } from "./activity-timeline";
 
-export type MediaEpisodicBeat = "backlog" | "dropped" | "on_hold";
-
-export type MediaEpisodicActivityEvent<Episode> =
-	| MediaEpisodicParentEvent
-	| MediaEpisodicSeasonEvent
-	| MediaEpisodicCollectionEvent
-	| MediaEpisodicEpisodeEvent<Episode>;
-
-export type MediaEpisodicParentEvent = MediaActivityEventRow & {
-	readonly kind: "parent";
-	readonly startedOn: null | string;
-	readonly dateUnknown: null | boolean;
-	readonly eventSchemaSlug: "review" | "complete" | MediaEpisodicBeat | "add-to-media-library";
-};
-
-export type MediaEpisodicCollectionEvent = {
-	readonly id: string;
-	readonly createdAt: string;
-	readonly kind: "collection";
-	readonly occurredAt: string;
-	readonly eventSchemaSlug: string;
-	readonly collection: { readonly id: string; readonly name: string };
-};
-
-export type MediaEpisodicEpisodeEvent<Episode> = MediaActivityEventRow & {
-	readonly kind: "episode";
-	readonly episode: Episode;
-	readonly progressPercent: null | number;
-	readonly consumptionMinutes: null | number;
-	readonly eventSchemaSlug: "review" | "progress";
-};
-
 export type MediaEpisodicHistoryEvent<Episode> =
 	| MediaEpisodicParentEvent
 	| MediaEpisodicSeasonEvent
@@ -76,15 +44,47 @@ export type MediaEpisodicHistoryEvent<Episode> =
 			readonly eventSchemaSlug: "review" | "progress" | "complete";
 	  });
 
+type MediaEpisodicBeat = "backlog" | "dropped" | "on_hold";
+
 type MediaEpisodicEpisodeVocabulary<Episode> = {
 	readonly origin: (episode: Episode) => LocalMessage;
 	readonly order: (episode: Episode) => readonly number[];
+};
+
+type MediaEpisodicActivityEvent<Episode> =
+	| MediaEpisodicParentEvent
+	| MediaEpisodicSeasonEvent
+	| MediaEpisodicCollectionEvent
+	| MediaEpisodicEpisodeEvent<Episode>;
+
+type MediaEpisodicParentEvent = MediaActivityEventRow & {
+	readonly kind: "parent";
+	readonly startedOn: null | string;
+	readonly dateUnknown: null | boolean;
+	readonly eventSchemaSlug: "review" | "complete" | MediaEpisodicBeat | "add-to-media-library";
+};
+
+type MediaEpisodicCollectionEvent = {
+	readonly id: string;
+	readonly createdAt: string;
+	readonly kind: "collection";
+	readonly occurredAt: string;
+	readonly eventSchemaSlug: string;
+	readonly collection: { readonly id: string; readonly name: string };
 };
 
 type MediaEpisodicSeasonEvent = SelectedRow<ReturnType<typeof mediaReviewEventSelection>> & {
 	readonly kind: "season";
 	readonly eventSchemaSlug: "review";
 	readonly season: { readonly id: string; readonly name: string; readonly seasonNumber: number };
+};
+
+type MediaEpisodicEpisodeEvent<Episode> = MediaActivityEventRow & {
+	readonly kind: "episode";
+	readonly episode: Episode;
+	readonly progressPercent: null | number;
+	readonly consumptionMinutes: null | number;
+	readonly eventSchemaSlug: "review" | "progress";
 };
 
 export const mediaEpisodicActivityRow = <Episode extends MediaEpisodicEpisodeValue>(
@@ -123,10 +123,6 @@ export const mediaEpisodicActivityRow = <Episode extends MediaEpisodicEpisodeVal
 	}
 	return episodeEventRow({ ...event, eventSchemaSlug: event.eventSchemaSlug }, origin, order);
 };
-
-export type MediaEpisodicTimeline = MediaActivityTimeline<MediaEpisodicRow>;
-
-export type MediaEpisodicReviewRow = MediaActivityReviewRow<MediaEpisodicReviewSubject>;
 
 export type MediaEpisodicEpisodeValue = {
 	readonly id: string;
@@ -193,7 +189,16 @@ export type MediaEpisodicActivityCopy = {
 	};
 };
 
-export type MediaEpisodicWatchDayRow = {
+type MediaEpisodicTimeline = MediaActivityTimeline<MediaEpisodicRow>;
+
+type MediaEpisodicReviewRow = MediaActivityReviewRow<MediaEpisodicReviewSubject>;
+
+type MediaEpisodicReviewSubject =
+	| { readonly on: "parent" }
+	| { readonly on: "season"; readonly name: LocalMessage }
+	| { readonly name: string; readonly on: "episode"; readonly origin: LocalMessage };
+
+type MediaEpisodicWatchDayRow = {
 	readonly day: string;
 	readonly episodeId: string;
 	readonly episodeName: string;
@@ -204,7 +209,7 @@ export type MediaEpisodicWatchDayRow = {
 	readonly consumedOn: null | readonly string[];
 };
 
-export type MediaEpisodicSummary = {
+type MediaEpisodicSummary = {
 	readonly watches: number;
 	readonly span: MediaActivitySpan;
 	readonly processing: "ready" | "failed" | "pending";
@@ -212,7 +217,7 @@ export type MediaEpisodicSummary = {
 	readonly episodes: { readonly watched: number; readonly total: number | undefined };
 };
 
-export type MediaEpisodicProgressRow = {
+type MediaEpisodicProgressRow = {
 	readonly key: string;
 	readonly dateKey: string;
 	readonly type: "progress";
@@ -224,7 +229,7 @@ export type MediaEpisodicProgressRow = {
 	readonly events: readonly MediaActivityEventRef[];
 };
 
-export type MediaEpisodicActivityResult<Episode, WatchDay> = {
+type MediaEpisodicActivityResult<Episode, WatchDay> = {
 	readonly truncated: boolean;
 	readonly watchCount: number;
 	readonly consumptionMinutes: number;
@@ -234,7 +239,7 @@ export type MediaEpisodicActivityResult<Episode, WatchDay> = {
 	readonly events: readonly MediaEpisodicActivityEvent<Episode>[];
 };
 
-export type MediaEpisodicWatchRow = {
+type MediaEpisodicWatchRow = {
 	readonly key: string;
 	readonly type: "watch";
 	readonly dateKey: string;
@@ -248,11 +253,6 @@ export type MediaEpisodicWatchRow = {
 	readonly events: readonly MediaActivityEventRef[];
 	readonly episodes: NonEmpty<MediaEpisodicWatchedEpisode>;
 };
-
-type MediaEpisodicReviewSubject =
-	| { readonly on: "parent" }
-	| { readonly on: "season"; readonly name: LocalMessage }
-	| { readonly name: string; readonly on: "episode"; readonly origin: LocalMessage };
 
 export const mediaEpisodicCoveragePercent = (watched: number, total: number) =>
 	total === 0 ? undefined : Math.min(Math.round((watched / total) * 100), 100);

@@ -92,7 +92,7 @@ export const savedViewRecordsRecipe = (() => {
 	});
 })();
 
-export const savedViewReferenceFields = {
+const savedViewReferenceFields = {
 	slug: {
 		type: "string",
 		defaultValue: "",
@@ -130,7 +130,7 @@ export const savedViewReferenceArguments = (reference: SavedViewReference) => ({
 	savedViewId: reference.kind === "custom" ? reference.savedViewId : "",
 });
 
-export const savedViewReferencePredicate = (
+const savedViewReferencePredicate = (
 	reference: ScalarExpression,
 	input: {
 		readonly id: ScalarExpression;

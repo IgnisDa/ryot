@@ -12,7 +12,7 @@ import { JsonValue } from "../../schema/json";
 import { strictStruct } from "../../schema/utils";
 import { AutomationEventSnapshot } from "../automations/lifecycle";
 
-export const EventPropertiesPatch = strictStruct({
+const EventPropertiesPatch = strictStruct({
 	remove: Schema.Array(Schema.String),
 	set: Schema.Record(Schema.String, JsonValue),
 }).pipe(
@@ -26,7 +26,7 @@ export const EventPropertiesPatch = strictStruct({
 	),
 );
 
-export type EventPropertiesPatch = typeof EventPropertiesPatch.Type;
+type EventPropertiesPatch = typeof EventPropertiesPatch.Type;
 
 export const EventOrderAnchor = strictStruct({
 	eventId: EventId,

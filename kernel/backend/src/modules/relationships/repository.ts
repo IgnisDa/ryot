@@ -75,7 +75,7 @@ const globalRelationshipListFields = {
 	relationshipSchemaPluginId: Schema.NullOr(Schema.String),
 };
 
-export const GlobalRelationshipListInput = Schema.Union([
+const GlobalRelationshipListInput = Schema.Union([
 	Schema.Struct({
 		...globalRelationshipListFields,
 		type: Schema.Literal("self"),
@@ -90,10 +90,10 @@ export const GlobalRelationshipListInput = Schema.Union([
 	}),
 ]);
 
-export type GlobalRelationshipListInput = typeof GlobalRelationshipListInput.Type;
-
 export type RelationshipReconciliationListInput = GlobalRelationshipListInput &
 	({ scope: "global" } | { scope: "user"; userId: UserId });
+
+type GlobalRelationshipListInput = typeof GlobalRelationshipListInput.Type;
 
 const relationshipSnapshotSelection = {
 	id: schema.relationship.id,

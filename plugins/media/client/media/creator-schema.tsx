@@ -36,7 +36,12 @@ import type {
 
 const ALIAS_CHIP_LIMIT = 4;
 
-export type MediaCreatorSchemaDescriptor<
+type CreatorSummary = MediaEntitySummaryValue & {
+	readonly alternateNames: null | readonly string[];
+	readonly collections: { readonly items: readonly { readonly id: string }[] };
+};
+
+type MediaCreatorSchemaDescriptor<
 	Summary extends CreatorSummary,
 	Slug extends MediaCreatorCreditSlug,
 	Overview extends MediaCreditRailsOverview<Slug>,
@@ -55,11 +60,6 @@ export type MediaCreatorSchemaDescriptor<
 			readonly reference: PluginIdentityReference;
 		}) => Recipe<MediaCursorPage<MediaCreatorCredit>, typeof creatorCreditParameters.schema>;
 	};
-};
-
-type CreatorSummary = MediaEntitySummaryValue & {
-	readonly alternateNames: null | readonly string[];
-	readonly collections: { readonly items: readonly { readonly id: string }[] };
 };
 
 export const defineCreatorMediaSchema = <

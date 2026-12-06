@@ -39,7 +39,7 @@ const StoredGroupDeclaration = Schema.Struct({
 	pluginId: Schema.NullOr(PluginId),
 	entitySchemaSlug: EntitySchemaSlug,
 });
-export type EventGroupDeclaration = typeof StoredGroupDeclaration.Type;
+type EventGroupDeclaration = typeof StoredGroupDeclaration.Type;
 type GroupBinding = { readonly eventId: EventId; readonly anchorId: EventId };
 type GroupSource = Pick<
 	AutomationEventDraft,

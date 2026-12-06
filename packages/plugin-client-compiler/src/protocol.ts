@@ -17,7 +17,7 @@ const ClientCompilerWorkerRequestBase64 = Schema.Struct({
 	workspaceParentPath: Schema.String,
 	input: clientPluginCompilerInputSchema(CanonicalUint8ArrayFromBase64),
 });
-export type ClientCompilerWorkerRequest = typeof ClientCompilerWorkerRequestBase64.Type;
+type ClientCompilerWorkerRequest = typeof ClientCompilerWorkerRequestBase64.Type;
 const ClientCompilerWorkerResponseBase64 = Schema.Union([
 	Schema.Struct({
 		success: Schema.Literal(true),

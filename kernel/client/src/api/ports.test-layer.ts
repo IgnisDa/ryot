@@ -144,7 +144,7 @@ export const makeIntegrationsApi = (overrides: Partial<IntegrationsApi["Service"
 		...overrides,
 	});
 
-export const makeNotificationsApi = (overrides: Partial<NotificationsApi["Service"]> = {}) =>
+const makeNotificationsApi = (overrides: Partial<NotificationsApi["Service"]> = {}) =>
 	Layer.succeed(NotificationsApi, {
 		testChannels: unused,
 		createChannel: unused,
@@ -202,9 +202,7 @@ export const makePublicationsApi = (overrides: Partial<PublicationsApi["Service"
 		...overrides,
 	});
 
-export const makePublicationVisitsApi = (
-	overrides: Partial<PublicationVisitsApi["Service"]> = {},
-) =>
+const makePublicationVisitsApi = (overrides: Partial<PublicationVisitsApi["Service"]> = {}) =>
 	Layer.succeed(PublicationVisitsApi, {
 		page: unused,
 		assets: unused,

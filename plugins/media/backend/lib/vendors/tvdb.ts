@@ -19,20 +19,20 @@ import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "..
 import { mediaTranslationResult } from "../translation-result";
 import { fetchVendorJson } from "./http";
 
-export type RemoteImage = { url: string; type: "remote"; purpose: TvdbImagePurpose };
-
-export type TvdbImagePurpose = "logo" | "cover" | "still" | "profile" | "artwork" | "backdrop";
 export type TvdbHost = Pick<
 	ScriptHost,
 	"log" | "httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
 >;
+
+type RemoteImage = { url: string; type: "remote"; purpose: TvdbImagePurpose };
+type TvdbImagePurpose = "logo" | "cover" | "still" | "profile" | "artwork" | "backdrop";
 
 const TVDB_BASE_URL = "https://api4.thetvdb.com/v4";
 const TOKEN_CACHE_KEY = "tvdb_access_token";
 // TVDB tokens are valid for 30 days; cache for 23 hours as a safety buffer.
 const TOKEN_CACHE_TTL_SECONDS = 23 * 60 * 60;
 
-export const firstStringValue = (record: UnknownRecord, keys: readonly string[]) =>
+const firstStringValue = (record: UnknownRecord, keys: readonly string[]) =>
 	keys.reduce<null | string>((value, key) => value ?? stringValue(record[key]), null);
 
 const getTvdbApiKey = (host: TvdbHost) =>
@@ -57,7 +57,7 @@ const getTvdbApiKey = (host: TvdbHost) =>
 		}),
 	);
 
-export const getTvdbAccessToken = (host: TvdbHost) =>
+const getTvdbAccessToken = (host: TvdbHost) =>
 	host.getCachedValue(TOKEN_CACHE_KEY).pipe(
 		Effect.orElseSucceed(() => null),
 		Effect.flatMap((cached) => {

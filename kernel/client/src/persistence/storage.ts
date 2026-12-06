@@ -18,12 +18,12 @@ import { type RecentDestination, RecentDestinations } from "#/modules/command-ce
 import { DeviceState, emptyDeviceState } from "#/modules/device/state";
 import { isThemePreference, type ThemePreference } from "#/modules/theme/preference";
 
-export const RYOT_STORAGE_PREFIX = "ryot:";
+const RYOT_STORAGE_PREFIX = "ryot:";
 export const THEME_PREFERENCE_KEY = `${RYOT_STORAGE_PREFIX}theme`;
 export const INTERFACE_LOCALE_KEY = `${RYOT_STORAGE_PREFIX}interface-locale`;
-export const DEVICE_STATE_KEY = `${RYOT_STORAGE_PREFIX}device-alerts`;
+const DEVICE_STATE_KEY = `${RYOT_STORAGE_PREFIX}device-alerts`;
 export const SERVER_SELECTION_KEY = `${RYOT_STORAGE_PREFIX}server-url`;
-export const lastWorkspaceKey = (scope: ApiScope) =>
+const lastWorkspaceKey = (scope: ApiScope) =>
 	`${RYOT_STORAGE_PREFIX}workspace:${apiScopeKey(scope)}`;
 export const savedViewLayoutKey = (scope: ApiScope, slug: string) =>
 	`${RYOT_STORAGE_PREFIX}saved-view-layout:${apiScopeKey(scope)}:${slug}`;

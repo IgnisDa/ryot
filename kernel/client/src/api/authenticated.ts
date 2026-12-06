@@ -26,7 +26,7 @@ export const isEntitlementRequiredError = (
 ): error is AuthenticatedApiError & { readonly cause: EntitlementRequired } =>
 	error instanceof AuthenticatedApiError && error.cause instanceof EntitlementRequired;
 
-export type AuthenticatedApiService = {
+type AuthenticatedApiService = {
 	readonly authorization: (
 		scope: ApiScope,
 	) => Effect.Effect<Record<string, string>, AuthenticatedApiError>;

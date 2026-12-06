@@ -22,7 +22,7 @@ import { Result } from "effect";
 import { deriveSavedViewQueries } from "./saved-view-queries";
 import type { DefinitionSource } from "./snapshot";
 
-export const kernelNotificationHookSlug = "automation.notification";
+const kernelNotificationHookSlug = "automation.notification";
 
 const collectionSchema = {
 	pluginId: null,

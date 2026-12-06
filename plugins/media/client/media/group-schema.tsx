@@ -49,7 +49,45 @@ import {
 } from "./summary-state";
 
 const MEMBER_PAGE_LIMIT = 20;
-export type MediaGroupSchemaDescriptor<
+type GroupOverview<Overview> = Overview | undefined;
+
+type MediaGroupOverviewRecipe<Overview> = MediaEntityRecipe<Overview>;
+
+type GroupPresentation = GroupProgress & MediaSavedViewPresentationSubject;
+type GroupProgress = {
+	readonly memberCount: number;
+	readonly parts: null | number;
+	readonly completedMemberCount: number;
+};
+
+type GroupMember = MediaSavedViewPresentationSubject & {
+	readonly position: null | number;
+	readonly isInMediaLibrary: boolean;
+};
+
+type GroupCredits = {
+	readonly companies: { readonly items: readonly MediaCompany[] };
+	readonly people: { readonly items: readonly MediaCreditPerson[] };
+};
+
+type GroupSummary = GroupProgress &
+	MediaEntitySummaryValue & {
+		readonly sourceUrl: null | string;
+		readonly collections: { readonly items: readonly { readonly id: string }[] };
+	};
+
+type MediaGroupSchemaRecipes<Summary, Presentation, Member> = {
+	readonly peopleRecipe: MediaCreditsRecipe;
+	readonly companiesRecipe: MediaCreditsRecipe;
+	readonly presentationSource: SelectedRowsSource<Presentation>;
+	readonly historyRecipe: MediaHistoryRecipe<MediaReviewActivityEvent>;
+	readonly activityRecipe: MediaEntityRecipe<MediaReviewActivityResult>;
+	readonly summaryRecipe: MediaEntityRecipe<MediaSummaryResult<Summary>>;
+	readonly membersRecipe: (input: {
+		readonly reference: PluginIdentityReference;
+	}) => Recipe<MediaCursorPage<Member>, typeof mediaGroupParameters.schema>;
+};
+type MediaGroupSchemaDescriptor<
 	Summary extends GroupSummary,
 	Presentation extends GroupPresentation,
 	Member extends GroupMember,
@@ -83,44 +121,6 @@ export type MediaGroupSchemaDescriptor<
 			};
 	  }
 );
-
-type GroupOverview<Overview> = Overview | undefined;
-
-type MediaGroupOverviewRecipe<Overview> = MediaEntityRecipe<Overview>;
-type GroupPresentation = GroupProgress & MediaSavedViewPresentationSubject;
-
-type GroupProgress = {
-	readonly memberCount: number;
-	readonly parts: null | number;
-	readonly completedMemberCount: number;
-};
-
-type GroupMember = MediaSavedViewPresentationSubject & {
-	readonly position: null | number;
-	readonly isInMediaLibrary: boolean;
-};
-
-type GroupCredits = {
-	readonly companies: { readonly items: readonly MediaCompany[] };
-	readonly people: { readonly items: readonly MediaCreditPerson[] };
-};
-
-type GroupSummary = GroupProgress &
-	MediaEntitySummaryValue & {
-		readonly sourceUrl: null | string;
-		readonly collections: { readonly items: readonly { readonly id: string }[] };
-	};
-type MediaGroupSchemaRecipes<Summary, Presentation, Member> = {
-	readonly peopleRecipe: MediaCreditsRecipe;
-	readonly companiesRecipe: MediaCreditsRecipe;
-	readonly presentationSource: SelectedRowsSource<Presentation>;
-	readonly historyRecipe: MediaHistoryRecipe<MediaReviewActivityEvent>;
-	readonly activityRecipe: MediaEntityRecipe<MediaReviewActivityResult>;
-	readonly summaryRecipe: MediaEntityRecipe<MediaSummaryResult<Summary>>;
-	readonly membersRecipe: (input: {
-		readonly reference: PluginIdentityReference;
-	}) => Recipe<MediaCursorPage<Member>, typeof mediaGroupParameters.schema>;
-};
 
 const groupProgressLabel = (text: MediaText, progress: GroupProgress, verb: ActivityVerb) =>
 	progress.memberCount === 0

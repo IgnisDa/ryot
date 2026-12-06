@@ -9,7 +9,7 @@ export const SANDBOX_SOURCE_FILE = "script.ts";
 const sandboxVirtualRoot = "/__ryot_sandbox__/";
 const compilationFailedMessage = "Sandbox TypeScript compilation failed";
 
-export const sandboxLogicalFile = (fileName: string) =>
+const sandboxLogicalFile = (fileName: string) =>
 	fileName.startsWith(sandboxVirtualRoot) ? fileName.slice(sandboxVirtualRoot.length) : fileName;
 
 export const PluginBackendCompilerDiagnostic = TypeScriptCompilerDiagnostic;

@@ -18,10 +18,10 @@ import { AuthenticatedApiError } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 import { UploadsApi } from "#/api/uploads";
 
-export class UploadsError extends Schema.TaggedError<
-	UploadsError,
-	{ readonly brand: unique symbol }
->()("UploadsError", { reason: PluginUploadBridgeErrorReason }) {}
+class UploadsError extends Schema.TaggedError<UploadsError, { readonly brand: unique symbol }>()(
+	"UploadsError",
+	{ reason: PluginUploadBridgeErrorReason },
+) {}
 
 const isDeclaredUploadFailure = Schema.is(
 	Schema.Union([AuthRateLimited, AuthUnauthorized, UploadBadRequest, UploadInternalError]),

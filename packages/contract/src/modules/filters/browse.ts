@@ -77,11 +77,11 @@ const authored = browseFields(
 	{ providerChoices: Schema.optional(Schema.Literal(true)) },
 );
 
-export const BrowseValueField = resolved.value;
-export type BrowseValueField = typeof BrowseValueField.Type;
+const BrowseValueField = resolved.value;
+type BrowseValueField = typeof BrowseValueField.Type;
 
-export const BrowseSortField = resolved.sort;
-export type BrowseSortField = typeof BrowseSortField.Type;
+const BrowseSortField = resolved.sort;
+type BrowseSortField = typeof BrowseSortField.Type;
 
 export const BrowseField = resolved.field;
 export type BrowseField = typeof BrowseField.Type;

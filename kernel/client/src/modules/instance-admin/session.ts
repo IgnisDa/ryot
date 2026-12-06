@@ -3,9 +3,9 @@ import { Context, Effect, Layer } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
 
-export type InstanceAdminSession = { readonly token: string; readonly origin: ServerOrigin };
+type InstanceAdminSession = { readonly token: string; readonly origin: ServerOrigin };
 
-export type InstanceAdminSessionServiceShape = {
+type InstanceAdminSessionServiceShape = {
 	readonly clear: (sessionId: string) => Effect.Effect<void>;
 	readonly get: (sessionId: string) => Effect.Effect<null | InstanceAdminSession>;
 	readonly create: (origin: ServerOrigin, token: string) => Effect.Effect<string>;

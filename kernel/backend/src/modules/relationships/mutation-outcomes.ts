@@ -3,7 +3,7 @@ import { Schema } from "effect";
 
 import { EntityReferenceSnapshot } from "#modules/entities/mutation-outcomes";
 
-export const RelationshipMutationSnapshot = Schema.Struct({
+const RelationshipMutationSnapshot = Schema.Struct({
 	id: RelationshipId,
 	properties: Schema.Unknown,
 	sourceEntity: EntityReferenceSnapshot,
@@ -11,9 +11,9 @@ export const RelationshipMutationSnapshot = Schema.Struct({
 	relationshipSchemaSlug: RelationshipSchemaSlug,
 });
 
-export type RelationshipMutationSnapshot = typeof RelationshipMutationSnapshot.Type;
+type RelationshipMutationSnapshot = typeof RelationshipMutationSnapshot.Type;
 
-export const RelationshipMutationOutcome = Schema.Union([
+const RelationshipMutationOutcome = Schema.Union([
 	Schema.Struct({
 		before: Schema.Null,
 		after: RelationshipMutationSnapshot,
@@ -36,4 +36,4 @@ export const RelationshipMutationOutcome = Schema.Union([
 	}),
 ]);
 
-export type RelationshipMutationOutcome = typeof RelationshipMutationOutcome.Type;
+type RelationshipMutationOutcome = typeof RelationshipMutationOutcome.Type;

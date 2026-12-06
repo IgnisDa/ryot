@@ -318,7 +318,7 @@ const relationshipPayloads = mutationPayloads(
 	AutomationRelationshipSnapshot,
 );
 export const AutomationEntityCreateRequestPayload = entityPayloads.request.create;
-export const AutomationEntityUpdateRequestPayload = entityPayloads.request.update;
+const AutomationEntityUpdateRequestPayload = entityPayloads.request.update;
 export const AutomationEntityDeleteRequestPayload = entityPayloads.request.delete;
 export const AutomationEntityRequestPayload = Schema.Union([
 	AutomationEntityCreateRequestPayload,
@@ -330,21 +330,21 @@ export const AutomationRelationshipRequestPayload = Schema.Union(
 	Object.values(relationshipPayloads.request),
 );
 export type AutomationRelationshipRequestPayload = typeof AutomationRelationshipRequestPayload.Type;
-export const AutomationHookIdentity = strictStruct({
+const AutomationHookIdentity = strictStruct({
 	hookSlug: AutomationHookSlug,
 	pluginId: Schema.NullOr(PluginId),
 });
-export type AutomationHookIdentity = typeof AutomationHookIdentity.Type;
+type AutomationHookIdentity = typeof AutomationHookIdentity.Type;
 
 export const AutomationEventCreateRequestPayload = eventPayloads.request.create;
 export const AutomationEventUpdateRequestPayload = eventPayloads.request.update;
 export const AutomationEventDeleteRequestPayload = eventPayloads.request.delete;
-export const AutomationEventRequestPayload = Schema.Union([
+const AutomationEventRequestPayload = Schema.Union([
 	AutomationEventCreateRequestPayload,
 	AutomationEventUpdateRequestPayload,
 	AutomationEventDeleteRequestPayload,
 ]);
-export type AutomationEventRequestPayload = typeof AutomationEventRequestPayload.Type;
+type AutomationEventRequestPayload = typeof AutomationEventRequestPayload.Type;
 export const AutomationRequestPayload = Schema.Union([
 	...AutomationEntityRequestPayload.members,
 	...AutomationEventRequestPayload.members,
@@ -463,13 +463,12 @@ const projectedChanges = [
 	...projectedEventChanges,
 	...projectedRelationshipChanges,
 ] as const;
-export const AutomationProjectedBatchChangePayload = Schema.Union([
+const AutomationProjectedBatchChangePayload = Schema.Union([
 	batchChange("entity", Schema.Union(projectedEntityChanges)),
 	batchChange("event", Schema.Union(projectedEventChanges)),
 	batchChange("relationship", Schema.Union(projectedRelationshipChanges)),
 ]);
-export type AutomationProjectedBatchChangePayload =
-	typeof AutomationProjectedBatchChangePayload.Type;
+type AutomationProjectedBatchChangePayload = typeof AutomationProjectedBatchChangePayload.Type;
 export const AutomationProjectedAfterPayload = Schema.Union([
 	...projectedChanges,
 	AutomationProviderImportChangePayload,
@@ -554,11 +553,11 @@ export const AutomationFailureKind = Schema.Literals([
 ]);
 export type AutomationFailureKind = typeof AutomationFailureKind.Type;
 const automationDurationMs = Schema.Finite.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0)));
-export const AutomationRunTiming = strictStruct({
+const AutomationRunTiming = strictStruct({
 	totalMs: automationDurationMs,
 	executionMs: automationDurationMs,
 });
-export type AutomationRunTiming = typeof AutomationRunTiming.Type;
+type AutomationRunTiming = typeof AutomationRunTiming.Type;
 export const AutomationRunSkipReason = strictStruct({ code: Schema.Literal("user-disabled") });
 export type AutomationRunSkipReason = typeof AutomationRunSkipReason.Type;
 const runFields = {

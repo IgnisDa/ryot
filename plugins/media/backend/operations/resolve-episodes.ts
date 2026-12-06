@@ -67,7 +67,7 @@ const input = parameters({
 		},
 	},
 });
-export const resolveEpisodeRecipe = (reference: PluginIdentityReference) => {
+const resolveEpisodeRecipe = (reference: PluginIdentityReference) => {
 	const subject = table("entity", "episode");
 	const show = table("entity", "show"),
 		season = table("entity", "season"),

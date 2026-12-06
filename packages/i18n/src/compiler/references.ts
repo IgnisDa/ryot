@@ -3,13 +3,13 @@ import { MESSAGE_KEY_PATTERN } from "../message";
 
 export type ReferenceSourceFile = { readonly path: string; readonly content: string };
 
-export type UnknownMessageReference = {
+type UnknownMessageReference = {
 	readonly key: string;
 	readonly file: string;
 	readonly line: number;
 };
 
-export type MessageReferenceScan = {
+type MessageReferenceScan = {
 	readonly referenced: ReadonlySet<string>;
 	readonly unknown: ReadonlyArray<UnknownMessageReference>;
 };

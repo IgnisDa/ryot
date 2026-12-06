@@ -128,7 +128,7 @@ export const collectionMemberTypeValue = (input: {
 }) => `${input.ownerPluginId ?? ""}/${input.entitySchemaSlug}`;
 
 const membershipFieldPrefix = "membership.";
-export type CollectionMemberFields = {
+type CollectionMemberFields = {
 	readonly schemas: readonly BrowseSchema[];
 	readonly groups: CollectionMembersAggregateResult;
 	readonly membershipPropertiesSchema: null | AppSchemaValue;
@@ -741,53 +741,6 @@ export const collectionMembersCountRecipe = (input?: {
 	};
 };
 export type CollectionMembersResult = Recipe.Success<ReturnType<typeof collectionMembersRecipe>>;
-export const collectionMembersCountsRecipe = (() => {
-	const recipeParameters = parameters({
-		fields: {
-			collectionIds: {
-				type: "array",
-				description: "Query argument",
-				validation: { required: true },
-				label: kernelMessage("recipe.parameter.collections"),
-				items: {
-					type: "string",
-					validation: { required: true },
-					description: "Query argument value",
-					label: kernelMessage("recipe.parameter.value"),
-				},
-			},
-		},
-	});
-
-	const membership = table("relationship", "collectionMembershipCounts");
-	return defineRecipe({
-		parameters: recipeParameters.schema,
-		map: ({ collectionMembersCounts }) =>
-			Result.succeed(
-				Object.fromEntries(
-					collectionMembersCounts.items.map(({ total, collectionId }) => [collectionId, total]),
-				),
-			),
-		queries: {
-			collectionMembersCounts: selectedAggregate(membership, {
-				groupBy: {
-					collectionId: selectedField(column(membership, "targetEntityId"), Schema.String),
-				},
-				measures: {
-					total: selectedMeasure(
-						{ function: "countDistinct", expr: column(membership, "sourceEntityId") },
-						Schema.Finite,
-					),
-				},
-				where: and(
-					relationshipSchemaPredicate(membership, "member-of", { kind: "kernel" }),
-					inArray(column(membership, "targetEntityId"), recipeParameters.list("collectionIds")),
-				),
-			}),
-		},
-	});
-})();
-
 export const collectionMembersAggregateRecipe = (() => {
 	const recipeParameters = parameters({
 		fields: {

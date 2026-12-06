@@ -21,7 +21,7 @@ const docComment = (description: string | undefined) =>
 	description === undefined ? "" : `\t/** ${description.replaceAll("*/", "* /")} */\n`;
 
 /** Key → argument types, generated from the source locale for typed message builders. */
-export const generateCatalogType = (input: {
+const generateCatalogType = (input: {
 	readonly name: string;
 	readonly descriptions: ReadonlyMap<string, string>;
 	readonly arguments: ReadonlyMap<string, MessageArgumentKinds>;
@@ -75,7 +75,7 @@ export const generateLocalBuilderModule = (input: {
 		"",
 	].join("\n");
 
-export type GeneratedCatalogModules = {
+type GeneratedCatalogModules = {
 	readonly index: string;
 	readonly localeDeclaration: string;
 	readonly locales: ReadonlyArray<{ readonly locale: string; readonly content: string }>;

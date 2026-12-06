@@ -367,7 +367,7 @@ const AuthenticatedVPPublisherNameSlugRoute =
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
-export interface FileRoutesByFullPath {
+interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/instance-admin': typeof InstanceAdminRouteRouteWithChildren
   '/auth': typeof AuthRoute
@@ -422,7 +422,7 @@ export interface FileRoutesByFullPath {
   '/p/$publisher/$name/': typeof AuthenticatedPPublisherNameIndexRoute
   '/v/p/$publisher/$name/$slug': typeof AuthenticatedVPPublisherNameSlugRoute
 }
-export interface FileRoutesByTo {
+interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/onboarding': typeof OnboardingRoute
@@ -530,7 +530,7 @@ export interface FileRoutesById {
   '/_authenticated/p/$publisher/$name/': typeof AuthenticatedPPublisherNameIndexRoute
   '/_authenticated/v/p/$publisher/$name/$slug': typeof AuthenticatedVPPublisherNameSlugRoute
 }
-export interface FileRouteTypes {
+interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
@@ -695,7 +695,7 @@ export interface FileRouteTypes {
     | '/_authenticated/v/p/$publisher/$name/$slug'
   fileRoutesById: FileRoutesById
 }
-export interface RootRouteChildren {
+interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   InstanceAdminRouteRoute: typeof InstanceAdminRouteRouteWithChildren
   AuthRoute: typeof AuthRoute

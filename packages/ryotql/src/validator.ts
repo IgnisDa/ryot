@@ -30,14 +30,14 @@ import {
 } from "./catalog";
 import { type KindResolver, scalarExpressionKind, type ScalarKind } from "./expression-kind";
 
-export const MAX_QUERY_JOINS = 8;
-export const MAX_INCLUDE_DEPTH = 3;
-export const MAX_INCLUDE_LIMIT = 100;
+const MAX_QUERY_JOINS = 8;
+const MAX_INCLUDE_DEPTH = 3;
+const MAX_INCLUDE_LIMIT = 100;
 export const MAX_ROOT_PAGE_SIZE = 100;
-export const MAX_CORRELATED_DEPTH = 3;
-export const MAX_JSON_ELEMENT_DEPTH = 3;
-export const MAX_DOCUMENT_QUERIES = 10;
-export const MAX_GROUPED_AGGREGATE_LIMIT = 1000;
+const MAX_CORRELATED_DEPTH = 3;
+const MAX_JSON_ELEMENT_DEPTH = 3;
+const MAX_DOCUMENT_QUERIES = 10;
+const MAX_GROUPED_AGGREGATE_LIMIT = 1000;
 
 export const savedViewDataSourceAccess: RyotQLAccess = {
 	type: "user",

@@ -17,8 +17,6 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { preferAsOomVictim, processTreeCpuMs, processTreeMemoryBytes } from "./process";
 import { COMPILER_WORKER_READY, VERIFY_ENVIRONMENT_ARGUMENT } from "./protocol";
 
-export type CompilerWorkerJob = { readonly jobId: string; readonly parentPath: string };
-
 export type CompilerJobFailure = "MemoryExceeded" | "OutputExceeded" | "CpuTimeExceeded";
 
 export type CompilerWorkerPoolOptions<E> = {
@@ -42,6 +40,8 @@ export type CompilerWorkerPoolOptions<E> = {
 	readonly env: Readonly<Record<string, string>>;
 	readonly jobFailure: (failure: CompilerJobFailure) => E;
 };
+
+type CompilerWorkerJob = { readonly jobId: string; readonly parentPath: string };
 
 type Slot = { busy: boolean; worker: Worker | undefined; idle: undefined | Fiber.Fiber<void> };
 

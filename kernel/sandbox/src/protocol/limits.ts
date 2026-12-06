@@ -65,10 +65,10 @@ export const SANDBOX_LIMITS = {
 
 export const SANDBOX_LOG_TRUNCATION_MARKER = "[sandbox logs truncated]";
 
-export const sandboxHostCallLimitMessage = (limit: number) =>
+const sandboxHostCallLimitMessage = (limit: number) =>
 	`Sandbox execution exceeds ${limit} host calls`;
 
-export const sandboxHttpCallLimitMessage = (limit: number) =>
+const sandboxHttpCallLimitMessage = (limit: number) =>
 	`Sandbox execution exceeds ${limit} httpCall calls`;
 
 const executionLimit = (
