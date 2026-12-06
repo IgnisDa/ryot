@@ -7,7 +7,7 @@
 	},
 	"scripts": {
 		"generate-routes": "tsr generate",
-		"test": "bun ../../packages/testing/src/run-client-tests.ts --timeout=12000",
+		"test": "ryot-test --timeout=12000",
 		"sync": "bun run build && cap sync",
 		"ios": "bun run sync && cap run ios",
 		"android": "bun run sync && cap run android",

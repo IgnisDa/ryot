@@ -1,6 +1,6 @@
 import { BunRuntime } from "@effect/platform-bun";
 import { runDatabaseTests } from "@ryot-app/kernel-backend/testing/database-runner";
-import { runClientTests } from "@ryot-app/testing/run-client-tests";
+import { runPackageTests } from "@ryot-app/testing/run-package-tests";
 import { testWorkers } from "@ryot-app/testing/runner";
 import { Effect } from "effect";
 
@@ -12,7 +12,7 @@ BunRuntime.runMain(
 				workers,
 				label: "media-plugin",
 				run: (env) =>
-					runClientTests({ env, workers, args: ["--timeout=120000", ...process.argv.slice(2)] }),
+					runPackageTests({ env, workers, args: ["--timeout=120000", ...process.argv.slice(2)] }),
 			});
 		}),
 	),

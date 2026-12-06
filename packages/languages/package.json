@@ -11,12 +11,13 @@
 	"scripts": {
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix",
-		"test": "bun test --isolate"
+		"test": "ryot-test"
 	},
 	"dependencies": {
 		"iso-639-3": "3.0.1"
 	},
 	"devDependencies": {
+		"@ryot-app/testing": "workspace:*",
 		"bun-types": "1.4.4"
 	}
 }

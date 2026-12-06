@@ -104,7 +104,7 @@
 		"messages": "ryot plugin messages",
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix",
-		"test": "bun ../../packages/testing/src/run-client-tests.ts --timeout=120000"
+		"test": "ryot-test --timeout=120000"
 	},
 	"dependencies": {
 		"@ryot-app/contract": "workspace:*",

@@ -524,6 +524,7 @@
         "iso-639-3": "3.0.1",
       },
       "devDependencies": {
+        "@ryot-app/testing": "workspace:*",
         "bun-types": "1.4.4",
       },
     },
@@ -763,6 +764,9 @@
     },
     "packages/testing": {
       "name": "@ryot-app/testing",
+      "bin": {
+        "ryot-test": "./src/run-package-tests.ts",
+      },
       "dependencies": {
         "@effect/platform-bun": "4.1.2",
         "@testing-library/react": "16.3.3",
@@ -791,6 +795,9 @@
         "@types/lodash": "4.17.24",
         "effect": "4.1.2",
         "lodash": "4.18.1",
+      },
+      "devDependencies": {
+        "@ryot-app/testing": "workspace:*",
       },
     },
     "packages/typescript-compiler": {

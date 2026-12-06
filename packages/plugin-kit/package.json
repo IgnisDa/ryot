@@ -53,7 +53,7 @@
 		}
 	},
 	"scripts": {
-		"test": "bun test --isolate",
+		"test": "ryot-test",
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},

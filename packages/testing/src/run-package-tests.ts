@@ -1,9 +1,10 @@
+#!/usr/bin/env bun
 import { BunRuntime } from "@effect/platform-bun";
 import { Effect } from "effect";
 
 import { runTests } from "./runner.js";
 
-export const runClientTests = (
+export const runPackageTests = (
 	options: {
 		readonly workers?: number;
 		readonly args?: ReadonlyArray<string>;
@@ -92,5 +93,5 @@ export const runClientTests = (
 	);
 
 if (import.meta.main) {
-	BunRuntime.runMain(runClientTests());
+	BunRuntime.runMain(runPackageTests());
 }

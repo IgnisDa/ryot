@@ -39,7 +39,6 @@
 		"@ryot-app/kernel-client",
 		"@ryot-app/plugin-client-sdk",
 		"@ryot-app/server",
-		"@ryot-app/testing",
 		"satteri"
 	],
 	"ignoreExports": [

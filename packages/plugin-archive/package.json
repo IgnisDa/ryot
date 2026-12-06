@@ -8,7 +8,7 @@
 		}
 	},
 	"scripts": {
-		"test": "bun ../../packages/testing/src/run-tests.ts --timeout=20000",
+		"test": "ryot-test --timeout=20000",
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},

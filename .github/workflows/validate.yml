@@ -88,8 +88,6 @@ jobs:
         env:
           AFFECTED: ${{ needs.plan.outputs.affected }}
         run: bun turbo run check check:references --filter="$AFFECTED"
-      - name: Type-check the solution
-        run: bun --check
       - name: Test the affected workspaces outside Docker
         env:
           AFFECTED: ${{ needs.plan.outputs.affected }}
@@ -144,7 +142,7 @@ jobs:
     if: >-
       needs.plan.outputs.run-tests == 'true' || needs.plan.outputs.run-e2e == 'true' ||
       needs.plan.outputs.run-kubernetes == 'true'
-    uses: ./.github/workflows/sandboxd.yml
+    uses: ./.github/workflows/image-validation.yml
     with:
       build-version: ${{ needs.plan.outputs.build-version }}
       run-tests: ${{ needs.plan.outputs.run-tests == 'true' }}

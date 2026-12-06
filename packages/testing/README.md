@@ -14,7 +14,7 @@ packages and select explicit e2e files through the e2e package script. Do not in
 the repository root: client packages need the shared environment dispatcher and integration suites
 need parent-owned setup.
 
-Package scripts launch `bun test --isolate`. Effect tests import `it` and `layer` from
+Package scripts run `ryot-test`, which launches `bun test --isolate` through `runTests`. Effect tests import `it` and `layer` from
 `@voila.dev/effect-bun-test`; native assertions, suites, and hooks come from `bun:test`.
 Callable narrowing assertions use `@ryot-app/testing/assert`. Plain tuple-based parameterized tests use native
 `test.each`, while Effect parameterized tests use `it.effect.each`.
@@ -30,8 +30,8 @@ from `@ryot-app/testing/test-timeout` as their explicit registration budget. The
 then interrupts their fibers and runs finalizers before Bun's backstop expires. Per-test budgets
 take precedence; zero disables the suite timeout.
 
-Client packages use `src/run-client-tests.ts` or call `runClientTests({ env, args, workers })` from
-`@ryot-app/testing/run-client-tests` after scoped infrastructure setup. Importing the module does no
+Packages run `ryot-test` (`src/run-package-tests.ts`) or call `runPackageTests({ env, args, workers })` from
+`@ryot-app/testing/run-package-tests` after scoped infrastructure setup. Importing the module does no
 file discovery or execution; the Effect forwards environment and worker settings to both phases. The runner runs `.test.ts` files without browser globals
 and `.test.tsx` files with the shared jsdom preload. Each file gets a fresh global and React cleanup.
 DOM events come from that window, including their subclasses. Fetch, Request, Blob, MessagePort,

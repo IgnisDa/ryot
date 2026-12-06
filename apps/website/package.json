@@ -4,7 +4,7 @@
 	"type": "module",
 	"sideEffects": false,
 	"scripts": {
-		"test": "bun test --isolate app",
+		"test": "ryot-test app",
 		"test:e2e": "bun ./tests/e2e/run.ts",
 		"build": "bun --bun react-router build",
 		"dev": "bun --bun react-router dev --port 5200 --host",

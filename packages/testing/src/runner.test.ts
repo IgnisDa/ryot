@@ -31,7 +31,7 @@ const runClient = Effect.fn(function* (
 		cwd: directory,
 		args: [
 			entry === undefined
-				? Bun.fileURLToPath(new URL("./run-client-tests.ts", import.meta.url))
+				? Bun.fileURLToPath(new URL("./run-package-tests.ts", import.meta.url))
 				: `${directory}/${entry}`,
 			...args,
 		],
@@ -182,7 +182,7 @@ test("importing the client runner leaves test discovery and execution deferred",
 	run(
 		Effect.gen(function* () {
 			const modulePath = yield* encodeString(
-				Bun.fileURLToPath(new URL("./run-client-tests.ts", import.meta.url)),
+				Bun.fileURLToPath(new URL("./run-package-tests.ts", import.meta.url)),
 			);
 			const result = yield* runClient(
 				{ "entry.ts": `await import(${modulePath}); console.log("import-only");` },
@@ -198,14 +198,14 @@ test("client runner forwards supplied environment to node and DOM files", () =>
 	run(
 		Effect.gen(function* () {
 			const modulePath = yield* encodeString(
-				Bun.fileURLToPath(new URL("./run-client-tests.ts", import.meta.url)),
+				Bun.fileURLToPath(new URL("./run-package-tests.ts", import.meta.url)),
 			);
 			const effectPath = yield* encodeString(import.meta.resolve("effect"));
 			const result = yield* runClient(
 				{
 					"node.test.ts": `import { test, expect } from "bun:test"; test("node forwarded", () => { expect(process.env.RYOT_RUNNER_MARKER).toBe("forwarded"); expect(typeof document).toBe("undefined"); });`,
 					"dom.test.tsx": `import { test, expect } from "bun:test"; test("DOM forwarded", () => { expect(process.env.RYOT_RUNNER_MARKER).toBe("forwarded"); expect(document.body.tagName).toBe("BODY"); });`,
-					"entry.ts": `import { runClientTests } from ${modulePath}; import { Effect } from ${effectPath}; await Effect.runPromise(runClientTests({ env: { RYOT_RUNNER_MARKER: "forwarded" }, workers: 1 }));`,
+					"entry.ts": `import { runPackageTests } from ${modulePath}; import { Effect } from ${effectPath}; await Effect.runPromise(runPackageTests({ env: { RYOT_RUNNER_MARKER: "forwarded" }, workers: 1 }));`,
 				},
 				[],
 				"entry.ts",

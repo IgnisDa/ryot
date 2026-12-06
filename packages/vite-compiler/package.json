@@ -21,7 +21,7 @@
 		}
 	},
 	"scripts": {
-		"test": "bun ../../packages/testing/src/run-tests.ts",
+		"test": "ryot-test",
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
