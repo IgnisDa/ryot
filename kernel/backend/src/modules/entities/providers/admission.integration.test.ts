@@ -23,12 +23,11 @@ import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	installRevisionPackage,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { pluginRepositoriesLayer } from "#modules/plugins/store.test-support";
 import { ScriptExecutionServiceLive } from "#modules/scripts/layer";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
@@ -45,9 +44,8 @@ const catalogueDependencies = Layer.mergeAll(
 	DefinitionRepository.layer,
 	PluginConfigEncryptionKey.layer,
 	PluginConfigRevisions.layer,
-	PluginInstallationRepository.layer,
 );
-const pluginsLayer = PluginRepository.layer.pipe(Layer.provide(catalogueDependencies));
+const pluginsLayer = pluginRepositoriesLayer.pipe(Layer.provide(catalogueDependencies));
 const catalogueLayer = Layer.mergeAll(
 	catalogueDependencies,
 	pluginsLayer,

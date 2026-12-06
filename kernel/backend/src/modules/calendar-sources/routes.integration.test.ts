@@ -14,11 +14,11 @@ import { HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
 import { HttpApiMiddleware, HttpApiTest } from "effect/http-api";
 
 import { makeAuthMiddleware } from "#modules/accounts/auth/service";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 } from "#modules/plugins/packages/revision.test-support";
+import { uninstallInstallation } from "#modules/plugins/store.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { rejectingAdminAndPublicationMiddleware } from "#testing/route-middleware";
@@ -157,11 +157,10 @@ layer(routesLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const caller = yield* RouteCaller;
-				const installations = yield* PluginInstallationRepository;
 				const own = yield* installRevisionPackage(calendarSourcePackage("own"), owner);
 				const removed = yield* installRevisionPackage(calendarSourcePackage("removed"), owner);
 				const foreign = yield* installRevisionPackage(calendarSourcePackage("foreign"), recipient);
-				yield* installations.remove(removed.installation.id);
+				yield* uninstallInstallation(removed.installation.id);
 				const api = yield* client;
 				const failures = [];
 				for (const payload of [

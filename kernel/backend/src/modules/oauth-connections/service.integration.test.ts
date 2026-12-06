@@ -47,14 +47,19 @@ import { AdmittedWorkflowCatalogue } from "#modules/mutations/workflow-catalogue
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { ingestionRetirementTestLayer } from "#modules/plugins/packages/ingestion-retirement.test-support";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	installRevisionPackage,
 	oauthRevisionPackage,
 	revisionDatabaseLayer,
 } from "#modules/plugins/packages/revision.test-support";
+import {
+	configureInstallation,
+	findActiveSystemPlugin,
+	installForUser,
+	listActiveSystemPlugins,
+	setEnvironmentConfigRevision,
+} from "#modules/plugins/store.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { JobQueue } from "#platform/jobs/queue";
@@ -216,8 +221,7 @@ const installOAuthPlugin = (
 ) => {
 	const value = oauthRevisionPackage(slug, integrationProviderSlug, options);
 	return Effect.gen(function* () {
-		const plugins = yield* PluginRepository;
-		const installed = yield* plugins.listActiveSystemPlugins();
+		const installed = yield* listActiveSystemPlugins;
 		const packageIds = [
 			...new Set([
 				value.manifest.metadata.packageId,
@@ -417,11 +421,9 @@ describe("OAuth connections", () => {
 				),
 			);
 			expect(missing).toMatchObject({ reason: { code: "oauth-client-not-configured" } });
-			yield* (yield* PluginInstallationRepository).updateState({
-				sortOrder: 0,
-				isHidden: false,
-				id: installed.installation.id,
-				config: { clientId: "private-client", clientSecret: "private-secret" },
+			yield* configureInstallation(installed.installation.id, {
+				clientId: "private-client",
+				clientSecret: "private-secret",
 			});
 			const connectionId = yield* connect(owner);
 			const { id: integrationId } = yield* createIntegration(owner, { account: connectionId });
@@ -589,14 +591,7 @@ describe("OAuth connections", () => {
 	isolated("refuses completion by another user or without the one-time secret", () =>
 		Effect.gen(function* () {
 			const installed = yield* installOAuthPlugin("oauth-test", "oauth-yank");
-			yield* (yield* PluginInstallationRepository).upsertState({
-				config: {},
-				sortOrder: 0,
-				health: "ready",
-				isHidden: false,
-				userId: recipient,
-				pluginId: installed.pluginId,
-			});
+			yield* installForUser({ userId: recipient, pluginId: installed.pluginId });
 			const service = yield* OAuthConnectionsService;
 			const endpoint = yield* FakeTokenEndpoint;
 			const { state, connectionId } = yield* authorize(owner);
@@ -676,14 +671,7 @@ describe("OAuth connections", () => {
 		Effect.gen(function* () {
 			const installed = yield* installOAuthPlugin("oauth-test", "oauth-yank");
 			yield* installOAuthPlugin("oauth-other", "oauth-other-yank");
-			yield* (yield* PluginInstallationRepository).upsertState({
-				config: {},
-				sortOrder: 0,
-				health: "ready",
-				isHidden: false,
-				userId: recipient,
-				pluginId: installed.pluginId,
-			});
+			yield* installForUser({ userId: recipient, pluginId: installed.pluginId });
 			const connectionId = yield* connect(owner);
 			const rejected = [
 				createIntegration(recipient, { account: connectionId }),
@@ -794,10 +782,7 @@ describe("OAuth connections", () => {
 					pluginRevisionId: installed.revisionId,
 					properties: { clientId: "changed-client", clientSecret: "changed-secret" },
 				});
-				yield* (yield* PluginRepository).setEnvironmentConfigRevision(
-					installed.pluginId,
-					changedConfig,
-				);
+				yield* setEnvironmentConfigRevision(installed.pluginId, changedConfig);
 				const entered = yield* Deferred.make<void>();
 				const release = yield* Deferred.make<void>();
 				yield* endpoint.respond((form) =>
@@ -842,8 +827,7 @@ describe("OAuth connections", () => {
 		Effect.gen(function* () {
 			const installed = yield* installOAuthPlugin("oauth-test", "oauth-yank");
 			const run = yield* connectedIntegration(issuedTokens({ expires_in: 30 }));
-			const plugins = yield* PluginRepository;
-			const previous = yield* plugins.findActiveSystemPluginById(installed.pluginId);
+			const previous = yield* findActiveSystemPlugin(installed.pluginId);
 			assert(previous);
 			const next = oauthRevisionPackage("oauth-test", "oauth-yank");
 			yield* installRevisionPackage({
@@ -879,9 +863,7 @@ describe("OAuth connections", () => {
 			const installed = yield* installOAuthPlugin("oauth-test", "oauth-yank");
 			const endpoint = yield* FakeTokenEndpoint;
 			const run = yield* connectedIntegration(issuedTokens({ expires_in: 30 }));
-			const previous = yield* (yield* PluginRepository).findActiveSystemPluginById(
-				installed.pluginId,
-			);
+			const previous = yield* findActiveSystemPlugin(installed.pluginId);
 			assert(previous);
 			const next = oauthRevisionPackage("oauth-test", "oauth-yank");
 			yield* installRevisionPackage({

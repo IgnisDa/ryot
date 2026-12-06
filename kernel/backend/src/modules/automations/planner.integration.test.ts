@@ -42,13 +42,12 @@ import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { seedKernelDefinitions } from "#modules/definitions/test-support";
 import { EntitiesRepository } from "#modules/entities/repository";
 import type { CommitReceipt } from "#modules/mutations/idempotency";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { installForUser, persistKernelScript } from "#modules/plugins/store.test-support";
 import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import {
 	sandboxExecutionFailure,
@@ -384,14 +383,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								),
 							},
 						});
-						yield* (yield* PluginInstallationRepository).upsertState({
-							config: {},
-							sortOrder: 0,
-							health: "ready",
-							isHidden: false,
-							userId: recipient,
-							pluginId: installed.pluginId,
-						});
+						yield* installForUser({ userId: recipient, pluginId: installed.pluginId });
 						yield* session.run((db) =>
 							db
 								.insert(tables.notificationSubscription)
@@ -1325,16 +1317,8 @@ describe("LifecyclePlanner PostgreSQL", () => {
 					Effect.gen(function* () {
 						const planner = yield* LifecyclePlanner;
 						const session = yield* DatabaseSession;
-						const installations = yield* PluginInstallationRepository;
 						const installed = yield* installRevisionPackage(revisionPackage());
-						yield* installations.upsertState({
-							config: {},
-							sortOrder: 0,
-							health: "ready",
-							isHidden: false,
-							userId: recipient,
-							pluginId: installed.pluginId,
-						});
+						yield* installForUser({ userId: recipient, pluginId: installed.pluginId });
 						yield* session.run((db) =>
 							db
 								.insert(tables.notificationSubscription)
@@ -1410,7 +1394,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 				() =>
 					Effect.gen(function* () {
 						const planner = yield* LifecyclePlanner;
-						const plugins = yield* PluginRepository;
 						const session = yield* DatabaseSession;
 						yield* seedKernelDefinitions();
 						const script = {
@@ -1429,14 +1412,14 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								inputProjection: { signal: { properties: ["providerName"] } },
 							},
 						};
-						yield* plugins.persistKernelScript(script);
-						yield* plugins.persistKernelScript({
+						yield* persistKernelScript(script);
+						yield* persistKernelScript({
 							...script,
 							source: "v2",
 							compiledCode: "v2",
 							contentHash: "kernel-v2",
 						});
-						yield* plugins.persistKernelScript(script);
+						yield* persistKernelScript(script);
 						yield* session.run((db) =>
 							db
 								.insert(tables.notificationSubscription)

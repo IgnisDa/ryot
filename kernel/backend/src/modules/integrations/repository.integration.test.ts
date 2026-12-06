@@ -9,16 +9,16 @@ import { Deferred, Effect, Fiber, Layer } from "effect";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRevisionActivationLive } from "#modules/plugins/layer";
-import { PluginIngestionLock } from "#modules/plugins/packages/ingestion-lock";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
-import { SystemPlugins } from "#modules/plugins/packages/system";
+import {
+	persistUserPlugin,
+	pluginRepositoriesLayer,
+	userPluginIngestionLayer,
+} from "#modules/plugins/store.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer, makeConfigProviderLayer } from "#testing/effect";
@@ -232,11 +232,7 @@ layer(
 	);
 });
 
-const repositories = Layer.mergeAll(
-	PluginRepository.layer,
-	PluginInstallationRepository.layer,
-	IntegrationsRepository.layer,
-).pipe(
+const repositories = Layer.mergeAll(pluginRepositoriesLayer, IntegrationsRepository.layer).pipe(
 	Layer.provideMerge(
 		Layer.mergeAll(
 			DefinitionRepository.layer,
@@ -257,15 +253,7 @@ const seedOwner = Layer.effectDiscard(
 );
 
 const committedDatabaseLayer = seedOwner.pipe(
-	Layer.provideMerge(
-		PluginIngestionLock.layer.pipe(
-			Layer.provide(
-				Layer.succeed(SystemPlugins, { sources: [], packageIds: new Set<PluginPackageId>() }),
-			),
-			Layer.provide(PluginRevisionActivationLive),
-			Layer.provideMerge(repositories),
-		),
-	),
+	Layer.provideMerge(userPluginIngestionLayer.pipe(Layer.provideMerge(repositories))),
 	Layer.provideMerge(isolatedDatabaseLayer("integration_race")),
 	Layer.provideMerge(makeConfigProviderLayer()),
 );
@@ -290,11 +278,7 @@ const waitForLockedTransaction = Effect.fn(function* (attempts?: number) {
 
 describe("integration client settings projection", () => {
 	layer(
-		PluginIngestionLock.layer.pipe(
-			Layer.provide(
-				Layer.succeed(SystemPlugins, { sources: [], packageIds: new Set<PluginPackageId>() }),
-			),
-			Layer.provide(PluginRevisionActivationLive),
+		userPluginIngestionLayer.pipe(
 			Layer.provideMerge(repositoryLayer),
 			Layer.provideMerge(revisionDatabaseLayer),
 		),
@@ -328,10 +312,10 @@ describe("integration client settings projection", () => {
 					});
 					expect(yield* client).toEqual({ kind: "notes", endpoint: "https://other.test" });
 					yield* (yield* DatabaseSession).transaction(
-						(yield* PluginIngestionLock).persistUserPlugin(
-							providerPackage("v2", true, original.manifest.metadata.packageId),
-							{ scope: "user", ownerId: owner },
-						),
+						persistUserPlugin(providerPackage("v2", true, original.manifest.metadata.packageId), {
+							scope: "user",
+							ownerId: owner,
+						}),
 					);
 					expect(yield* client).toEqual({ kind: "notes" });
 				}),
@@ -411,7 +395,7 @@ describe("integration client settings projection", () => {
 					const revisionChange = yield* Effect.forkChild(
 						inTransaction(
 							Effect.gen(function* () {
-								yield* (yield* PluginIngestionLock).persistUserPlugin(
+								yield* persistUserPlugin(
 									providerPackage("v2", true, original.manifest.metadata.packageId),
 									{ scope: "user", ownerId: owner },
 								);

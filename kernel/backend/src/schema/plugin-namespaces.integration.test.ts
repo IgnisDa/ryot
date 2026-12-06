@@ -12,13 +12,15 @@ import { Effect, Result } from "effect";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import {
+	findInstallation,
+	quarantinePackageIdentityConflicts,
+} from "#modules/plugins/store.test-support";
 import { insertPluginRevision } from "#modules/plugins/test-support";
 import { DatabaseSession } from "#platform/db/session";
 
@@ -198,21 +200,12 @@ describe("plugin namespaces in the generated migration baseline", () => {
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
-					const packages = yield* PluginRepository;
-					const installations = yield* PluginInstallationRepository;
 					const a = revisionPackage("whiskey", "v1", "bottle");
 					const b = revisionPackage("whiskey", "v1", "bottle");
 					const privateA = yield* installRevisionPackage(a, UserId.make("owner"));
 					const systemA = yield* installRevisionPackage(a);
 					const systemB = yield* installRevisionPackage(b);
-					yield* session.transaction(
-						Effect.gen(function* () {
-							yield* packages.lockIngestion();
-							yield* installations.quarantinePackageIdentityConflicts(
-								a.manifest.metadata.packageId,
-							);
-						}),
-					);
+					yield* quarantinePackageIdentityConflicts(a.manifest.metadata.packageId);
 					expect(new Set([systemA.pluginId, systemB.pluginId, privateA.pluginId]).size).toBe(3);
 					const definitions = (yield* (yield* DefinitionCatalog).forUser(
 						"owner",
@@ -237,7 +230,7 @@ describe("plugin namespaces in the generated migration baseline", () => {
 							return left > right ? 1 : 0;
 						}),
 					);
-					const retained = yield* installations.findById(privateA.installation.id);
+					const retained = yield* findInstallation(privateA.installation.id);
 					assert(retained);
 					expect(retained.health).toBe("incompatible");
 					expect(retained.incompatibilityReason).toBe("package-identity-conflict");

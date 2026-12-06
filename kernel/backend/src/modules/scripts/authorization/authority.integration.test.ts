@@ -18,12 +18,12 @@ import { eq, sql } from "drizzle-orm";
 import { Array as Arr, DateTime, Effect, Layer, Schema } from "effect";
 
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { persistKernelScript } from "#modules/plugins/store.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 
@@ -39,7 +39,7 @@ import { makeUserPrincipal } from "./principal.test-support";
 
 const savedViewEntity = table("entity", "entity");
 
-type PersistedScript = Parameters<PluginRepository["Service"]["persistKernelScript"]>[0];
+type PersistedScript = Parameters<typeof persistKernelScript>[0];
 
 const persistedScript = (slug: string) => {
 	const [compiled] = revisionPackage(slug).scripts;
@@ -485,14 +485,13 @@ describe("sandbox execution authority", () => {
 				Effect.scoped(
 					Effect.gen(function* () {
 						const authority = yield* SandboxExecutionAuthority;
-						const plugins = yield* PluginRepository;
 						const runtime = yield* PluginRuntimeResolver;
 						const sandbox = yield* SandboxRepository;
 						const session = yield* DatabaseSession;
 						const script = persistedScript(`runtime-authority-kernel-${yield* randomUuid}`);
 						yield* addScriptCleanup(session, script.slug);
 
-						yield* plugins.persistKernelScript(script);
+						yield* persistKernelScript(script);
 						const kernelScript = yield* runtime.findKernelScript(script.slug);
 						assert(kernelScript);
 						const pin = yield* sandbox.getScriptPin(kernelScript.id);
@@ -552,7 +551,6 @@ describe("sandbox execution authority", () => {
 			() =>
 				Effect.scoped(
 					Effect.gen(function* () {
-						const plugins = yield* PluginRepository;
 						const runtime = yield* PluginRuntimeResolver;
 						const sandbox = yield* SandboxRepository;
 						const session = yield* DatabaseSession;
@@ -609,7 +607,7 @@ describe("sandbox execution authority", () => {
 
 						const kernel = persistedScript(`runtime-authority-source-zero-${yield* randomUuid}`);
 						yield* addScriptCleanup(session, kernel.slug);
-						yield* plugins.persistKernelScript(kernel);
+						yield* persistKernelScript(kernel);
 						const kernelScript = yield* runtime.findKernelScript(kernel.slug);
 						assert(kernelScript);
 						const kernelPin = yield* sandbox.getScriptPin(kernelScript.id);

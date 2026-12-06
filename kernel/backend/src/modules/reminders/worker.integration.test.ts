@@ -48,8 +48,8 @@ import { NotificationDeliveryService } from "#modules/notifications/delivery";
 import { NotificationDeliveryRepository } from "#modules/notifications/delivery-repository";
 import { NotificationsRepository } from "#modules/notifications/repository";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
+import { persistKernelScript } from "#modules/plugins/store.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RelationshipsService } from "#modules/relationships/service";
 import { RyotQLService } from "#modules/ryotql/service";
@@ -165,7 +165,7 @@ const enabledInput = Effect.fnUntraced(function* () {
 	const session = yield* DatabaseSession;
 	yield* session.transaction(
 		Effect.gen(function* () {
-			yield* (yield* PluginRepository).persistKernelScript({
+			yield* persistKernelScript({
 				source: "source",
 				compiledFormat: 1,
 				compiledCode: "code",

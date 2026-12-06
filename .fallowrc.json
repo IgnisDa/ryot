@@ -175,11 +175,11 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/plugins/{layer,service}.ts",
 					"kernel/backend/src/modules/plugins/*/{layer,service}.ts",
-					"kernel/backend/src/modules/plugins/catalog/{events,http-rate-limit-authority,http-rate-limits,readiness-projection,readiness-service,runtime-resolver,saved-view-references,script-resolver-live,sources,version}.ts",
+					"kernel/backend/src/modules/plugins/catalog/{events,http-rate-limit-authority,http-rate-limits,messages,readiness-projection,readiness-service,runtime-resolver,saved-view-references,script-resolver-live,sources,version}.ts",
 					"kernel/backend/src/modules/plugins/configuration/{access,encryption-key,redaction,revisions}.ts",
 					"kernel/backend/src/modules/plugins/installations/{bootstrap-entities,home-saved-view-references,initialization}.ts",
 					"kernel/backend/src/modules/plugins/operations/access.ts",
-					"kernel/backend/src/modules/plugins/packages/{ingestion-fence,ingestion-retirement,ingestion-service,script-garbage-collector}.ts",
+					"kernel/backend/src/modules/plugins/packages/{ingestion-fence,ingestion-retirement,ingestion-service,revision-activation,script-garbage-collector,types}.ts",
 					"kernel/backend/src/modules/plugins/preferences/{user-settings-reader,user-settings-writer}.ts",
 					"kernel/backend/src/modules/plugins/**/*test-support.ts"
 				]

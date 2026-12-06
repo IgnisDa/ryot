@@ -71,9 +71,8 @@ import { EventsRepository } from "#modules/events/repository";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import { revisionPackage } from "#modules/plugins/packages/revision.test-support";
+import { pluginRepositoriesLayer } from "#modules/plugins/store.test-support";
 import { insertPluginRevision } from "#modules/plugins/test-support";
 import { unavailableScriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import { retryOnDeadlock } from "#platform/db/errors";
@@ -226,8 +225,7 @@ const entitiesLayer = (options: TestOptions = {}) =>
 					],
 				};
 				const base = Layer.mergeAll(
-					PluginRepository.layer,
-					PluginInstallationRepository.layer,
+					pluginRepositoriesLayer,
 					PluginConfigRevisions.layer,
 					PluginConfigEncryptionKey.layer,
 				);

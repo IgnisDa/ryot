@@ -27,13 +27,13 @@ import { TranslationsService } from "#modules/entities/localization/service";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { DomainWriteChecksLive } from "#modules/entities/write-context";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
+import { installForUser } from "#modules/plugins/store.test-support";
 import { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
@@ -198,14 +198,7 @@ const populationLayer = () =>
 				manifest,
 				scripts: revisionScripts(manifest, "v1"),
 			});
-			yield* (yield* PluginInstallationRepository).upsertState({
-				userId,
-				config: {},
-				sortOrder: 0,
-				health: "ready",
-				isHidden: false,
-				pluginId: installed.pluginId,
-			});
+			yield* installForUser({ userId, pluginId: installed.pluginId });
 			const runtime = yield* PluginRuntimeResolver;
 			const provider = yield* runtime.findProviderAvailableToUserByReference(userId, {
 				slug: "population-provider",

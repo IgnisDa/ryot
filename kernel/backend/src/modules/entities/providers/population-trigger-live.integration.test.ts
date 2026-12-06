@@ -27,12 +27,16 @@ import {
 } from "#modules/entities/population-trigger";
 import { DomainWriteChecksLive } from "#modules/entities/write-context";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import {
+	configureInstallation,
+	installForUser,
+	updateInstallationHealth,
+} from "#modules/plugins/store.test-support";
 import { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionServiceLive } from "#modules/scripts/layer";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
@@ -86,18 +90,10 @@ const triggerLayer = (
 				revisionPackage("population-trigger", "one", "record"),
 				scope === "user" ? userId : null,
 			);
-			const installations = yield* PluginInstallationRepository;
 			const installation =
 				scope === "user"
 					? installed.installation
-					: yield* installations.upsertState({
-							userId,
-							config: {},
-							sortOrder: 0,
-							health: "ready",
-							isHidden: false,
-							pluginId: installed.pluginId,
-						});
+					: yield* installForUser({ userId, pluginId: installed.pluginId });
 			assert(installation);
 			const runtime = yield* PluginRuntimeResolver;
 			const provider = yield* runtime.findProviderAvailableToUserByReference(userId, {
@@ -154,7 +150,7 @@ const triggerLayer = (
 				};
 			}
 			if (options.unavailable) {
-				yield* installations.updateHealth({
+				yield* updateInstallationHealth({
 					health: "failed",
 					id: installation.id,
 					healthReason: "Unavailable fixture",
@@ -522,14 +518,8 @@ layer(triggerLayer("user"))((test) => {
 				expect(updated.pluginId).toBe<unknown>(fixture.request.entitySchemaPluginId);
 				expect(updated.revisionId).not.toBe(pin.revisionId);
 				const session = yield* DatabaseSession;
-				const installations = yield* PluginInstallationRepository;
 				const configured = yield* session.transaction(
-					installations.updateState({
-						sortOrder: 0,
-						isHidden: false,
-						id: updated.installation.id,
-						config: { token: "later-token" },
-					}),
+					configureInstallation(updated.installation.id, { token: "later-token" }),
 				);
 				assert(configured);
 				expect(configured.activeConfigRevisionId).not.toBe(pin.configRevisionId);

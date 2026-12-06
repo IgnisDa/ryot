@@ -14,14 +14,17 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { Effect, Exit } from "effect";
 
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
 import type { NormalizedPlugin } from "#modules/plugins/packages/types";
+import {
+	persistPluginPackage,
+	setEnvironmentConfigRevision,
+	uninstallInstallation,
+} from "#modules/plugins/store.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 
@@ -580,9 +583,8 @@ describe("definition views", () => {
 			"excludes uninstalled installations",
 			() =>
 				Effect.gen(function* () {
-					const installations = yield* PluginInstallationRepository;
 					const installed = yield* installRevisionPackage(revisionPackage("alpha"), owner);
-					yield* installations.remove(installed.installation.id);
+					yield* uninstallInstallation(installed.installation.id);
 
 					expect(yield* userPlugin(installed.pluginId)).toBeNull();
 					expect(yield* entitySlugs(listed)).toEqual([]);
@@ -596,8 +598,6 @@ describe("definition views", () => {
 			"executes only plugins whose configuration is pinned to the active revision",
 			() =>
 				Effect.gen(function* () {
-					const session = yield* DatabaseSession;
-					const plugins = yield* PluginRepository;
 					const systemPackage = revisionPackage();
 					const privatePackage = revisionPackage("alpha");
 					const system = yield* installRevisionPackage(systemPackage);
@@ -605,37 +605,27 @@ describe("definition views", () => {
 					expect((yield* userPlugin(system.pluginId))?.isExecutable).toBe(true);
 					expect((yield* userPlugin(alpha.pluginId))?.isExecutable).toBe(true);
 
-					yield* session.transaction(
-						Effect.gen(function* () {
-							yield* plugins.lockIngestion();
-							yield* plugins.persist(
-								revisionPackage(
-									"alpha",
-									"v2",
-									"alpha-entity",
-									privatePackage.manifest.metadata.packageId,
-								),
-								{ scope: "user", ownerId: owner, pluginId: PluginId.make(alpha.pluginId) },
-							);
-						}),
+					yield* persistPluginPackage(
+						revisionPackage(
+							"alpha",
+							"v2",
+							"alpha-entity",
+							privatePackage.manifest.metadata.packageId,
+						),
+						{ scope: "user", ownerId: owner, pluginId: PluginId.make(alpha.pluginId) },
 					);
 					expect((yield* userPlugin(alpha.pluginId))?.isExecutable).toBe(false);
 
 					const pinned = yield* globalPlugin(system.pluginId);
 					assert(pinned?.configRevisionId);
-					yield* session.transaction(
-						Effect.gen(function* () {
-							yield* plugins.lockIngestion();
-							yield* plugins.persist(
-								revisionPackage(
-									"fixture",
-									"v2",
-									"fixture-entity",
-									systemPackage.manifest.metadata.packageId,
-								),
-								{ ownerId: null, scope: "system", pluginId: PluginId.make(system.pluginId) },
-							);
-						}),
+					yield* persistPluginPackage(
+						revisionPackage(
+							"fixture",
+							"v2",
+							"fixture-entity",
+							systemPackage.manifest.metadata.packageId,
+						),
+						{ ownerId: null, scope: "system", pluginId: PluginId.make(system.pluginId) },
 					);
 					expect(yield* globalPlugin(system.pluginId)).toMatchObject({
 						isExecutable: false,
@@ -644,7 +634,7 @@ describe("definition views", () => {
 					expect((yield* userPlugin(system.pluginId))?.isExecutable).toBe(false);
 
 					const exit = yield* Effect.exit(
-						plugins.setEnvironmentConfigRevision(system.pluginId, pinned.configRevisionId),
+						setEnvironmentConfigRevision(system.pluginId, pinned.configRevisionId),
 					);
 					expect(Exit.isFailure(exit)).toBe(true);
 				}),

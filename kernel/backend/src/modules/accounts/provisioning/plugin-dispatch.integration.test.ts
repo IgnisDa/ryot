@@ -16,13 +16,15 @@ import {
 	type PluginBootstrapEntitiesInput,
 } from "#modules/plugins/installations/bootstrap-entities";
 import { PluginInstallationInitialization } from "#modules/plugins/installations/initialization";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import {
+	persistPluginPackage,
+	provisionSystemInstallations,
+} from "#modules/plugins/store.test-support";
 import { isUserBootstrapPrincipal } from "#modules/scripts/authorization/principal";
 import {
 	runUserBootstrapScript,
@@ -543,30 +545,22 @@ layer(
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const repository = yield* PluginRepository;
-				const installations = yield* PluginInstallationRepository;
 				const userId = UserId.make("owner");
 				const accountUserId = userId;
-				const [alpha, beta, idle] = yield* session.transaction(
-					Effect.gen(function* () {
-						yield* repository.lockIngestion();
-						const pluginIds = yield* Effect.forEach(
-							[
-								bootstrappedPackage("alpha", ["seed"]),
-								bootstrappedPackage("beta", ["first", "second"]),
-								bootstrappedPackage("idle", []),
-							],
-							(plugin) => repository.persist(plugin, { ownerId: null, scope: "system" }),
-						);
-						yield* installations.provisionSystemInstallationsForUser(userId);
-						yield* session.run((db) =>
-							db
-								.update(tables.pluginInstallation)
-								.set({ health: "installing", isInitialized: false })
-								.where(eq(tables.pluginInstallation.userId, userId)),
-						);
-						return pluginIds;
-					}),
+				const [alpha, beta, idle] = yield* Effect.forEach(
+					[
+						bootstrappedPackage("alpha", ["seed"]),
+						bootstrappedPackage("beta", ["first", "second"]),
+						bootstrappedPackage("idle", []),
+					],
+					(plugin) => persistPluginPackage(plugin, { ownerId: null, scope: "system" }),
+				);
+				yield* provisionSystemInstallations(userId);
+				yield* session.run((db) =>
+					db
+						.update(tables.pluginInstallation)
+						.set({ health: "installing", isInitialized: false })
+						.where(eq(tables.pluginInstallation.userId, userId)),
 				);
 				assert(alpha && beta && idle);
 				const executionIds: Array<string> = [];

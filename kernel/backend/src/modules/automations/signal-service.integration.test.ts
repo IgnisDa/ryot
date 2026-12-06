@@ -24,12 +24,12 @@ import {
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { EntitiesRepository } from "#modules/entities/repository";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { installForUser } from "#modules/plugins/store.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
@@ -138,14 +138,7 @@ const setup = (
 						),
 					},
 				});
-				yield* (yield* PluginInstallationRepository).create({
-					config: {},
-					sortOrder: 0,
-					health: "ready",
-					isHidden: false,
-					userId: recipient,
-					pluginId: installed.pluginId,
-				});
+				yield* installForUser({ userId: recipient, pluginId: installed.pluginId });
 				yield* db
 					.insert(tables.entity)
 					.values({

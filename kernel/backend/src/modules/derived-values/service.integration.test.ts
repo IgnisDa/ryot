@@ -48,7 +48,6 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import { EventMutationsLive } from "#modules/events/layer";
 import { EventMutations } from "#modules/events/mutations";
 import { EventsRepository } from "#modules/events/repository";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginRevisionActivationLive } from "#modules/plugins/layer";
 import { PluginRevisionActivation } from "#modules/plugins/packages/revision-activation";
 import {
@@ -56,6 +55,7 @@ import {
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { installForUser } from "#modules/plugins/store.test-support";
 import type { ScriptCall } from "#modules/scripts/executions/calls";
 import { scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import { FoldScriptsLive } from "#modules/scripts/executions/fold-scripts";
@@ -1966,17 +1966,7 @@ const unfoldedPackage = (packageId: PluginPackageId, version: string) => {
 
 const installFor = (pluginId: string, owner: UserId) =>
 	Effect.gen(function* () {
-		const installations = yield* PluginInstallationRepository;
-		yield* (yield* DatabaseSession).transaction(
-			installations.upsertState({
-				pluginId,
-				config: {},
-				sortOrder: 0,
-				userId: owner,
-				health: "ready",
-				isHidden: false,
-			}),
-		);
+		yield* (yield* DatabaseSession).transaction(installForUser({ pluginId, userId: owner }));
 	});
 
 const activate = (pluginId: string) =>

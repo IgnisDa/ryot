@@ -34,11 +34,11 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import { EntitiesService } from "#modules/entities/service";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import {
 	installRevisionPackage,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
+import { installForUser } from "#modules/plugins/store.test-support";
 import {
 	command,
 	relationshipChangeSetsLayer,
@@ -1224,20 +1224,12 @@ describe("EntityEditorService", () => {
 		"submits with a derived execution identity that replays, conflicts, and isolates users",
 		Effect.gen(function* () {
 			const { owner, installed } = yield* setup();
-			const installations = yield* PluginInstallationRepository;
 			yield* (yield* DatabaseSession).run((db) =>
 				db.insert(tables.user).values({ id: "owner", name: "Owner", email: "owner@example.test" }),
 			);
 			const system = yield* installRevisionPackage(editorPackage());
 			for (const user of [userId, otherUser]) {
-				yield* installations.upsertState({
-					config: {},
-					sortOrder: 1,
-					userId: user,
-					health: "ready",
-					isHidden: false,
-					pluginId: system.pluginId,
-				});
+				yield* installForUser({ sortOrder: 1, userId: user, pluginId: system.pluginId });
 			}
 			const entities = yield* EntitiesService;
 			const seen = yield* Ref.make<ReadonlyArray<DomainLifecycleCommand>>([]);

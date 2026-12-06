@@ -21,7 +21,10 @@ import { DateTime, Effect, Layer, type Tracer } from "effect";
 
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import {
+	beginIngestionRetirement,
+	pluginRepositoriesLayer,
+} from "#modules/plugins/store.test-support";
 import { isUniqueConstraintError } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -117,7 +120,7 @@ layer(
 	seed.pipe(
 		Layer.provideMerge(IntegrationsRepository.layer),
 		Layer.provideMerge(
-			PluginInstallationRepository.layer.pipe(Layer.provideMerge(PluginConfigEncryptionKey.layer)),
+			pluginRepositoriesLayer.pipe(Layer.provideMerge(PluginConfigEncryptionKey.layer)),
 		),
 		Layer.provideMerge(ImportsRepository.layer),
 		Layer.provideMerge(isolatedDatabaseLayer("ingestion_repository")),
@@ -620,7 +623,6 @@ layer(
 			Effect.gen(function* () {
 				const database = yield* DatabaseSession;
 				const repository = yield* ImportsRepository;
-				const installations = yield* PluginInstallationRepository;
 				yield* database.run((db) =>
 					db
 						.insert(tables.plugin)
@@ -645,9 +647,7 @@ layer(
 				const [admission] = yield* Effect.all(
 					[
 						Effect.exit(database.transaction(admit)),
-						database.transaction(
-							installations.beginIngestionRetirement(userId, "retiring-installation"),
-						),
+						database.transaction(beginIngestionRetirement(userId, "retiring-installation")),
 					],
 					{ concurrency: "unbounded" },
 				);

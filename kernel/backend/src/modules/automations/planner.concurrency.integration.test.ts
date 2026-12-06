@@ -20,7 +20,7 @@ import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
-import { PluginRepository } from "#modules/plugins/packages/repository";
+import { persistKernelScript, pluginRepositoriesLayer } from "#modules/plugins/store.test-support";
 import { insertPluginRevision } from "#modules/plugins/test-support";
 import { DatabaseSession, setLocalStatementTimeout } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
@@ -70,7 +70,7 @@ const plannerSchemaLayer = Layer.effect(PlannerSchema, makePlannerSchema).pipe(
 			Layer.provide(noLifecycleWorkLayer),
 			Layer.provideMerge(
 				Layer.mergeAll(
-					PluginRepository.layer,
+					pluginRepositoriesLayer,
 					PluginConfigRevisions.layer,
 					DefinitionRepository.layer,
 				),
@@ -156,7 +156,6 @@ describe("LifecyclePlanner independent PostgreSQL transactions", () => {
 			() =>
 				Effect.gen(function* () {
 					const planner = yield* LifecyclePlanner;
-					const plugins = yield* PluginRepository;
 					const { statements, transaction } = yield* PlannerSchema;
 					yield* transaction(
 						Effect.gen(function* () {
@@ -174,7 +173,7 @@ describe("LifecyclePlanner independent PostgreSQL transactions", () => {
 									yield* db
 										.insert(tables.notificationSubscription)
 										.values({ userId: "owner", signalSchemaSlug: "integration.disabled" });
-									yield* plugins.persistKernelScript({
+									yield* persistKernelScript({
 										name: "Notify",
 										source: "code",
 										compiledFormat: 1,
