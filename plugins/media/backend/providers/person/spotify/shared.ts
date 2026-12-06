@@ -4,12 +4,11 @@ import {
 	type ProviderDetailsRelatedEntity,
 	type ProviderRelatedResult,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { numberValue, stringValue } from "../../../lib/records";
 import {
 	getFirstImage,
 	getImagesSortedBySize,

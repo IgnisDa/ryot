@@ -1,11 +1,10 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { strictStruct } from "@ryot-app/plugin-kit/schema";
 
 import { ComicBookFormat } from "../../../../shared/comic-book-format";
 import { MediaSandboxError } from "../../../lib/failures";
-import { numberValue, stringValue } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import {
 	loadMetronJson,

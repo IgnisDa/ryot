@@ -1,12 +1,12 @@
 import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
-import { numberValue, scaledRating, stringValue, trimmedString } from "../../../lib/records";
+import { scaledRating, trimmedString } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { type CodedUnlinkedCreator, createRoleAccumulator } from "../../../lib/role-accumulator";

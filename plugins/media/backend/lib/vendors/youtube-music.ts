@@ -1,6 +1,6 @@
 import { withApprovedDependencyRuntime } from "@ryot-app/plugin-backend-sdk/dependency-runtime";
 import type { ProviderSearchResultItem } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import type { Innertube, YoutubeiHost, YTMusic } from "@ryot-app/plugin-backend-sdk/youtubei";
 import {
 	createYoutubeHistoryClient as createSdkYoutubeHistoryClient,
@@ -9,7 +9,6 @@ import {
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError, toMediaSandboxError } from "../failures";
-import { numberValue, stringValue } from "../records";
 
 export const tryYoutubeMusic = <A>(tryCall: () => Promise<A>) =>
 	Effect.tryPromise({

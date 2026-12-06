@@ -1,11 +1,11 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { type ProviderSearchInput, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { MediaSandboxError } from "../failures";
-import { numberValue, stringValue, type UnknownRecord } from "../records";
+import type { UnknownRecord } from "../records";
 import { fetchVendorJson } from "./http";
 
 type HardcoverHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;

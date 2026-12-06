@@ -280,3 +280,12 @@ new clusters are resolved by moving each body to one owner:
 - `packages/testing/src/dom.ts` no longer closes the shared JSDOM window in `afterAll`; Bun ran it
   after the first `--rerun-each` iteration, so later iterations queried a closed window and failed.
 - Verified: `@ryot-app/testing` `check` and `test`; kernel-client suite passes five times.
+
+## Batch 17: Plugin wire readers in the SDK
+
+- `stringValue` (trimmed, non-empty), `numberValue` (finite), and `integerValue` (truncated) join
+  `asRecord` and `asArray` in `@ryot-app/plugin-backend-sdk/wire`. Fixture and Media import them;
+  their copies, Media's `truncInt`, and a looser string reader in the Media entity-updated automation
+  are deleted.
+- Verified: `turbo check` and `turbo test` for the SDK, Fixture, and Media; duplicate and unused
+  export gates.

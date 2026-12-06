@@ -4,7 +4,7 @@ import {
 	type ProviderRelatedInput,
 	type ProviderRelatedResult,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import {
 	MusicPlaylistShelfContinuation,
 	type YTMusic,
@@ -13,7 +13,7 @@ import {
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
-import { stringValue, type UnknownRecord } from "../../../lib/records";
+import type { UnknownRecord } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import {

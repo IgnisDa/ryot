@@ -1,10 +1,9 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { stringValue } from "../../../lib/records";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
 	getLocalizedTmdbArtwork,

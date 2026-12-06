@@ -1,9 +1,8 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { stringValue } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { audibleFetchJson } from "../../../lib/vendors/audible";
 

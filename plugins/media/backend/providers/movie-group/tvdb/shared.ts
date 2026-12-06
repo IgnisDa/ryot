@@ -1,10 +1,10 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { numberValue, recordsValue, stringValue } from "../../../lib/records";
+import { recordsValue } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import {
 	bcp47ToTvdb,

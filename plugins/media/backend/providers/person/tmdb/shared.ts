@@ -1,9 +1,10 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
+import { numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { getUserAllowNsfw } from "../../../lib/host";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { numberValue, recordsValue, stringValue, type UnknownRecord } from "../../../lib/records";
+import { recordsValue, type UnknownRecord } from "../../../lib/records";
 import {
 	createRoleAccumulator,
 	type CreditRole,

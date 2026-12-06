@@ -2,7 +2,7 @@ import {
 	defineProviderOperation,
 	type ProviderDetailsRelatedEntity,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
 import { compareCodeUnits, strictStruct } from "@ryot-app/plugin-kit/schema";
 
@@ -11,7 +11,6 @@ import { canonicalGamePlatform } from "../../../../shared/game-platforms";
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { numberValue, stringValue } from "../../../lib/records";
 import { createRoleAccumulator, type RoleRelatedEntity } from "../../../lib/role-accumulator";
 import {
 	buildIgdbImageUrl,

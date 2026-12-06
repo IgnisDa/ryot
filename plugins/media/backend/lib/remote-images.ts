@@ -1,5 +1,6 @@
+import { stringValue } from "@ryot-app/plugin-backend-sdk/wire";
+
 import type { MediaImagePurposeSchema } from "../../shared/media-image";
-import { stringValue } from "./records";
 
 type RemoteImage = {
 	readonly url: string;

@@ -4,14 +4,14 @@ import type {
 	ProviderDetailsRelatedEntity,
 	ProviderSearchInput,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../media-genres";
 import { normalizePlainDescription } from "../plain-description";
-import { numberValue, scaledRating, stringValue, type UnknownRecord } from "../records";
+import { scaledRating, type UnknownRecord } from "../records";
 import { remoteImages } from "../remote-images";
 import { toTitleCaseFromDelimited } from "../title-case";
 import { fetchVendorJson } from "./http";

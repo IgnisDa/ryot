@@ -2,7 +2,7 @@ import type {
 	ProviderRelatedInput,
 	ProviderRelatedResult,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import {
 	GridContinuation,
 	MusicPlaylistShelfContinuation,
@@ -12,7 +12,7 @@ import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
-import { stringValue, type UnknownRecord } from "../../../lib/records";
+import type { UnknownRecord } from "../../../lib/records";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
 	type ArtistClient,

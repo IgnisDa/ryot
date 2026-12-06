@@ -1,6 +1,5 @@
+import { stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Option } from "@ryot-app/plugin-kit/effect";
-
-import { stringValue } from "./records";
 
 export const releaseInstant = (value: unknown) => {
 	const input = typeof value === "number" ? value : stringValue(value);

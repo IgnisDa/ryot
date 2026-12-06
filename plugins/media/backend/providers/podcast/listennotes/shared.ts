@@ -1,19 +1,18 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import {
+	asArray,
+	asRecord,
+	integerValue,
+	numberValue,
+	stringValue,
+} from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, mediaGenreGroups } from "../../../lib/media-genres";
 import { type PodcastEpisode, podcastWithEpisodes } from "../../../lib/podcast-episodes";
-import {
-	numberValue,
-	positiveInt,
-	stringValue,
-	trimmedString,
-	truncInt,
-	type UnknownRecord,
-} from "../../../lib/records";
+import { positiveInt, trimmedString, type UnknownRecord } from "../../../lib/records";
 import { releaseInstant } from "../../../lib/release-time";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
@@ -119,7 +118,7 @@ const getGenresById = (host: ListennotesHost) =>
 						const byId: Record<string, string> = {};
 						for (const raw of genres) {
 							const genre = asRecord(raw);
-							const id = truncInt(genre?.["id"]);
+							const id = integerValue(genre?.["id"]);
 							const name = trimmedString(genre?.["name"]);
 							if (id === null || !name) {
 								continue;
@@ -243,7 +242,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 			"Listen Notes genre IDs",
 			firstPage?.["genre_ids"],
 			(raw) => {
-				const id = truncInt(raw);
+				const id = integerValue(raw);
 				return id === null ? null : genresById[String(id)];
 			},
 		);
@@ -309,7 +308,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 			if (pageEpisodes.length === 0) {
 				return totalEpisodes === null ? Effect.succeed(firstPage) : incompleteInventory();
 			}
-			const nextEpisodePubDate = truncInt(currentPodcast?.["next_episode_pub_date"]);
+			const nextEpisodePubDate = integerValue(currentPodcast?.["next_episode_pub_date"]);
 			if (nextEpisodePubDate === null) {
 				return totalEpisodes === null ? Effect.succeed(firstPage) : incompleteInventory();
 			}

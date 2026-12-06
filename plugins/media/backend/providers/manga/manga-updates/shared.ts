@@ -1,16 +1,10 @@
 import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
 import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { collectGenreNames, mediaGenreGroups } from "../../../lib/media-genres";
-import {
-	numberValue,
-	recordsValue,
-	scaledRating,
-	stringValue,
-	type UnknownRecord,
-} from "../../../lib/records";
+import { recordsValue, scaledRating, type UnknownRecord } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import {
 	imageUrlValue,

@@ -4,7 +4,7 @@ import type {
 	ProviderResolveInput,
 	ProviderSearchInput,
 } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 import { canonicalLanguageCode } from "@ryot-app/plugin-kit/languages";
 
@@ -15,7 +15,7 @@ import { mediaFailureMessage } from "../error-message";
 import { MediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
 import { parsePublishYear } from "../parse-publish-year";
-import { numberValue, recordsValue, stringValue, type UnknownRecord } from "../records";
+import { recordsValue, type UnknownRecord } from "../records";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
 import { trendingChanges } from "../trending";
 import { fetchVendorJson } from "./http";

@@ -1,10 +1,10 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import type { ProviderDetailsChildEntity } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
-import { decodeJsonResponse, jsonObject, numberValue, recordsValue, stringValue } from "../records";
+import { decodeJsonResponse, jsonObject, recordsValue } from "../records";
 import { releaseInstant } from "../release-time";
 
 type ShowIdentity = { readonly id: string; readonly kind: "imdb" | "thetvdb" };

@@ -1,6 +1,6 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import type { ProviderSearchInput } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 const INDEX_LIMIT = 10_000;
@@ -13,12 +13,6 @@ export class PokeApiError extends Schema.TaggedError<
 	PokeApiError,
 	{ readonly brand: unique symbol }
 >()("PokeApiError", { message: Schema.String }) {}
-
-export const stringValue = (value: unknown) =>
-	typeof value === "string" && value.trim() ? value.trim() : null;
-
-export const integerValue = (value: unknown) =>
-	typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : null;
 
 export const namedValue = (value: unknown) => stringValue(asRecord(value)?.["name"]);
 

@@ -1,4 +1,4 @@
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, integerValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { isJsonObject, type JsonValue } from "@ryot-app/plugin-kit/schema";
 
@@ -19,17 +19,8 @@ export const recordsValue = (value: unknown) =>
 		return record ? [record] : [];
 	});
 
-export const stringValue = (value: unknown) =>
-	typeof value === "string" && value.trim() ? value.trim() : null;
-
-export const numberValue = (value: unknown) =>
-	typeof value === "number" && Number.isFinite(value) ? value : null;
-
-export const truncInt = (value: unknown) =>
-	typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : null;
-
 export const positiveInt = (value: unknown) => {
-	const parsed = truncInt(value);
+	const parsed = integerValue(value);
 	return parsed !== null && parsed > 0 ? parsed : null;
 };
 

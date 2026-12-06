@@ -1,5 +1,6 @@
+import { stringValue } from "@ryot-app/plugin-backend-sdk/wire";
+
 import type { MediaImage } from "../../../shared/media-image";
-import { stringValue } from "../records";
 
 export type TmdbImagePurpose = Extract<
 	MediaImage["purpose"],

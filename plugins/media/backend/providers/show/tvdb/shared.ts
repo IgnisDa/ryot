@@ -1,10 +1,9 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import type { ProviderTranslateInput } from "@ryot-app/plugin-backend-sdk/provider";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { toMediaSandboxError } from "../../../lib/failures";
-import { stringValue } from "../../../lib/records";
 import {
 	bcp47ToTvdb,
 	buildTranslationResult,

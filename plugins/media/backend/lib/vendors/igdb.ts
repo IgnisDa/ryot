@@ -1,10 +1,10 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
-import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { cacheBestEffort } from "../host";
-import { decodeJsonResponse, numberValue, stringValue } from "../records";
+import { decodeJsonResponse } from "../records";
 import { fetchVendorJson } from "./http";
 
 export type IgdbHost = Pick<

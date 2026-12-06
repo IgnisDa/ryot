@@ -1,6 +1,6 @@
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
+import { numberValue } from "@ryot-app/plugin-backend-sdk/wire";
 
-import { numberValue } from "../../../lib/records";
 import { malMediaDetails, searchMal } from "../../../lib/vendors/myanimelist";
 
 export const search = defineProviderOperation("search", (input, host) =>

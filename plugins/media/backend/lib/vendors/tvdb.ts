@@ -1,6 +1,6 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import type { ProviderSearchInput } from "@ryot-app/plugin-backend-sdk/provider";
-import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { languageCodeForIso6393 } from "@ryot-app/plugin-kit/languages";
 
@@ -8,13 +8,7 @@ import type { CreditRoleCode } from "../../../shared/credit-roles";
 import { MediaSandboxError } from "../failures";
 import { cacheBestEffort } from "../host";
 import { normalizePlainDescription } from "../plain-description";
-import {
-	decodeJsonResponse,
-	numberValue,
-	recordsValue,
-	stringValue,
-	type UnknownRecord,
-} from "../records";
+import { decodeJsonResponse, recordsValue, type UnknownRecord } from "../records";
 import { remoteImages } from "../remote-images";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
 import { mediaTranslationResult } from "../translation-result";
