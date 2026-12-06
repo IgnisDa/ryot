@@ -348,7 +348,8 @@ export const InstanceAdminRouteStubs = Layer.mergeAll(
 		Layer.provide(InstanceAdminApiStub),
 	),
 	Layer.succeed(InstanceAdminImpersonationService, {
-		start: () => Effect.succeed("https://ryot.example/oauth/impersonate#ticket=test"),
+		start: () =>
+			Effect.succeed({ native: false, url: "https://ryot.example/oauth/impersonate#ticket=test" }),
 	}),
 );
 

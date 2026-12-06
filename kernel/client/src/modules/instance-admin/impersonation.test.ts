@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import type { StoredTokenSet } from "@ryot-app/contract/oauth";
+import { OAUTH_NATIVE_APPLICATION_IDS, type StoredTokenSet } from "@ryot-app/contract/oauth";
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -58,7 +58,9 @@ class ImpersonationProbe extends Context.Service<
 	}
 >()("@ryot-app/kernel-client/modules/instance-admin/impersonation.test/ImpersonationProbe") {}
 
-const impersonationLayer = (failure?: "admin") =>
+const impersonationLayer = (
+	options: { readonly native?: boolean; readonly failure?: "admin" } = {},
+) =>
 	Layer.unwrap(
 		Effect.gen(function* () {
 			const events = yield* Ref.make<ReadonlyArray<ImpersonationEvent>>([]);
@@ -98,7 +100,7 @@ const impersonationLayer = (failure?: "admin") =>
 				startUserImpersonation: (sessionId, userId, request) =>
 					record({ userId, sessionId, kind: "admin", authorization: request }).pipe(
 						Effect.andThen(
-							failure === "admin"
+							options.failure === "admin"
 								? Effect.die("admin request failed")
 								: Effect.succeed({ expiresAt: 60_000, ticket: "one-use-ticket" }),
 						),
@@ -113,7 +115,13 @@ const impersonationLayer = (failure?: "admin") =>
 						Effect.catchTag("OAuthStorageError", (cause) =>
 							Effect.fail(new OAuthLauncherError({ cause, reason: "storage-failed" })),
 						),
-						Effect.as(plan),
+						Effect.as({
+							...plan,
+							client: {
+								...plan.client,
+								nativeApplicationId: options.native ? OAUTH_NATIVE_APPLICATION_IDS[0] : null,
+							},
+						}),
 					),
 			};
 			const dependencies = Layer.mergeAll(
@@ -132,14 +140,17 @@ const impersonationLayer = (failure?: "admin") =>
 describe("Instance Admin impersonation", () => {
 	layer(impersonationLayer())((test) => {
 		test.effect(
-			"keeps PKCE on the initiating device and returns the handoff without launching",
+			"keeps PKCE on the initiating device and returns a same-tab handoff on the web",
 			() =>
 				Effect.gen(function* () {
 					const service = yield* InstanceAdminImpersonationService;
 					const probe = yield* ImpersonationProbe;
 					const storage = yield* OAuthStorage;
-					const url = yield* service.start("god-session", UserId.make("user-1"), origin);
-					expect(url).toBe(`${origin}/oauth/impersonate#ticket=one-use-ticket`);
+					const handoff = yield* service.start("god-session", UserId.make("user-1"), origin);
+					expect(handoff).toEqual({
+						native: false,
+						url: `${origin}/oauth/impersonate#ticket=one-use-ticket`,
+					});
 
 					expect(yield* probe.events).toEqual([
 						{ server: origin, kind: "prepare" },
@@ -164,7 +175,22 @@ describe("Instance Admin impersonation", () => {
 		);
 	});
 
-	layer(impersonationLayer("admin"))((test) => {
+	layer(impersonationLayer({ native: true }))((test) => {
+		test.effect(
+			"returns the handoff for a native device to open externally",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* InstanceAdminImpersonationService;
+					expect(yield* service.start("god-session", UserId.make("user-1"), origin)).toEqual({
+						native: true,
+						url: `${origin}/oauth/impersonate#ticket=one-use-ticket`,
+					});
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(impersonationLayer({ failure: "admin" }))((test) => {
 		test.effect(
 			"keeps the existing token set when the admin request fails",
 			() =>

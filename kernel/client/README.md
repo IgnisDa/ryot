@@ -447,7 +447,8 @@ reopening the hosted login.
 
 Instance Admin impersonation uses dedicated web/native OAuth clients and replaces the current login. The
 initiating client retains its PKCE verifier while `/oauth/impersonate` redeems a one-use handoff in the
-hosted browser. The callback restarts the application document to discard the previous runtime. A
+hosted browser. The web verifier lives in tab-scoped storage, so the web admin opens the handoff in its own
+tab; native shows the link to open in the system browser. The callback restarts the application document to discard the previous runtime. A
 kernel banner shows the target and fixed expiry; stop and expiry return to locked Instance Admin without
 restoring the previous login. Web tabs reload on session identity changes, but not token rotation;
 authenticated requests reject stale user scopes.

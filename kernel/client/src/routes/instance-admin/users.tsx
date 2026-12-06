@@ -1,5 +1,6 @@
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { createFileRoute } from "@tanstack/react-router";
+import { Effect } from "effect";
 
 import { shareActionWith } from "#/modules/device/share";
 import { useInstanceAdmin } from "#/modules/instance-admin/context";
@@ -18,12 +19,20 @@ function InstanceAdminUsers() {
 		resetUser: (userId: string) => service.resetUser(sessionId, userId),
 		deleteUser: (userId: string) => service.deleteUser(sessionId, userId),
 		resetUserPassword: (userId: string) => service.resetUserPassword(sessionId, userId),
-		impersonateUser: (userId: string) =>
-			impersonation.start(sessionId, UserId.make(userId), server),
 		setUserDisabled: (userId: string, disabled: boolean) =>
 			service.setUserDisabled(sessionId, userId, disabled),
 		listUsers: (search: string, after: string | undefined, limit: number) =>
 			service.listUsers(sessionId, search, after, limit),
+		impersonateUser: (userId: string) =>
+			impersonation
+				.start(sessionId, UserId.make(userId), server)
+				.pipe(
+					Effect.flatMap(({ url, native }) =>
+						native
+							? Effect.succeed(url)
+							: Effect.sync(() => window.location.assign(url)).pipe(Effect.as(null)),
+					),
+				),
 	};
 
 	return (
