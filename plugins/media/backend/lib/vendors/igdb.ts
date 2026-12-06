@@ -28,7 +28,7 @@ const asCachedToken = (value: unknown): null | CachedToken => {
 	return null;
 };
 
-export const getCredentials = (host: IgdbHost) =>
+const getCredentials = (host: IgdbHost) =>
 	host.getPluginConfig({ required: ["twitchClientId", "twitchClientSecret"] }).pipe(
 		Effect.mapError((error) => ({
 			...error,
@@ -57,7 +57,7 @@ export const getCredentials = (host: IgdbHost) =>
 		}),
 	);
 
-export const getAccessToken = (host: IgdbHost) =>
+const getAccessToken = (host: IgdbHost) =>
 	host.getCachedValue(TOKEN_CACHE_KEY).pipe(
 		Effect.orElseSucceed(() => null),
 		Effect.flatMap((cached) => {

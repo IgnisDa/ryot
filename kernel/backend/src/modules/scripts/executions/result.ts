@@ -9,7 +9,7 @@ import { Schema } from "effect";
 import { principalMessageNamespace } from "#modules/scripts/authorization/principal";
 
 /** A sandbox failure whose boundary reason carries the run's stamped catalog namespace. */
-export const StampedSandboxExecutionError = Schema.Struct({
+const StampedSandboxExecutionError = Schema.Struct({
 	...SandboxExecutionError.fields,
 	data: Schema.optional(StampedSandboxBoundaryReason),
 });

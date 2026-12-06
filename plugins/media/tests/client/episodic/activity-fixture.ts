@@ -6,7 +6,7 @@ import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 import { headlineTotals, rowsResult } from "../query-result-fixture";
 import { episodicFixtureRecipes } from "./recipes";
 
-export const EPISODIC_ACTIVITY_INPUT = {
+const EPISODIC_ACTIVITY_INPUT = {
 	coverageLimit: 100,
 	watchDayLimit: 1000,
 	entityId: "parent-1",
@@ -16,7 +16,7 @@ export const EPISODIC_ACTIVITY_INPUT = {
 	episodeProgressLimit: 100,
 	timeZone: TimeZone.make("UTC"),
 };
-export const episodicActivityFixtureRecipe = bindRecipe(
+const episodicActivityFixtureRecipe = bindRecipe(
 	episodicFixtureRecipes.activityRecipe({ reference: { kind: "self" } }),
 	{ entityId: { ...EPISODIC_ACTIVITY_INPUT, reference: { kind: "self" } }.entityId },
 );
@@ -34,14 +34,9 @@ const emptyEventProperties = {
 
 const emptyParentProperties = { ...emptyEventProperties, startedOn: null, dateUnknown: null };
 
-export const episodicCoverageRow = {
-	id: "parent-1",
-	episodeTotal: 4,
-	watchedTotal: 2,
-	upcomingTotal: 0,
-};
+const episodicCoverageRow = { id: "parent-1", episodeTotal: 4, watchedTotal: 2, upcomingTotal: 0 };
 
-export const episodicBacklogEventRow = {
+const episodicBacklogEventRow = {
 	...emptyParentProperties,
 	id: "parent-backlog",
 	eventSchemaSlug: "backlog",
@@ -49,7 +44,7 @@ export const episodicBacklogEventRow = {
 	occurredAt: "2025-11-01T12:00:00.000Z",
 };
 
-export const episodicLibraryEventRow = {
+const episodicLibraryEventRow = {
 	...emptyParentProperties,
 	id: "parent-library",
 	createdAt: "2025-11-01T00:00:05.000Z",
@@ -57,7 +52,7 @@ export const episodicLibraryEventRow = {
 	eventSchemaSlug: "add-to-media-library",
 };
 
-export const episodicCompletionEventRow = {
+const episodicCompletionEventRow = {
 	...emptyParentProperties,
 	timeSpent: 240,
 	id: "parent-complete",
@@ -66,7 +61,7 @@ export const episodicCompletionEventRow = {
 	occurredAt: "2025-11-06T12:00:00.000Z",
 };
 
-export const episodicReviewEventRow = {
+const episodicReviewEventRow = {
 	...emptyParentProperties,
 	rating: 82,
 	properties: {},
@@ -80,7 +75,7 @@ export const episodicReviewEventRow = {
 	occurredAt: "2025-11-07T12:00:00.000Z",
 };
 
-export const episodicEpisodeReviewEventRow = {
+const episodicEpisodeReviewEventRow = {
 	...emptyEventProperties,
 	rating: 90,
 	properties: {},
@@ -99,7 +94,7 @@ export const episodicEpisodeReviewEventRow = {
 	text: "The arrest scene is the whole thing.",
 };
 
-export const episodicProgressRow = {
+const episodicProgressRow = {
 	episodeNumber: 3,
 	progressPercent: 40,
 	consumedOn: ["Plex"],
@@ -111,7 +106,7 @@ export const episodicProgressRow = {
 	occurredAt: "2025-11-08T12:00:00.000Z",
 };
 
-export const episodicCollectionAddedEventRow = {
+const episodicCollectionAddedEventRow = {
 	id: "watchlist-added",
 	collectionName: "Watchlist",
 	collectionId: "collection-1",
@@ -132,7 +127,7 @@ export const episodicFirstWatchDayRow = {
 	lastWatchedAt: "2025-11-04T21:00:00.000Z",
 };
 
-export const episodicSecondWatchDayRow = {
+const episodicSecondWatchDayRow = {
 	missing: 1,
 	runtime: 61,
 	minutes: null,
@@ -150,7 +145,7 @@ export const episodicSameDayWatchRow = {
 	lastWatchedAt: "2025-11-04T22:00:00.000Z",
 };
 
-export const episodicRewatchWatchDayRow = {
+const episodicRewatchWatchDayRow = {
 	...episodicFirstWatchDayRow,
 	minutes: null,
 	consumedOn: ["Netflix"],
@@ -158,7 +153,7 @@ export const episodicRewatchWatchDayRow = {
 	lastWatchedAt: "2026-03-01T21:00:00.000Z",
 };
 
-export const episodicRewatchCompletionEventRow = {
+const episodicRewatchCompletionEventRow = {
 	...emptyParentProperties,
 	eventSchemaSlug: "complete",
 	id: "parent-complete-rewatch",

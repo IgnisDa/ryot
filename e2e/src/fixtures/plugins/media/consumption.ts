@@ -11,7 +11,7 @@ import { requirePresent } from "~/support/assertions";
 
 import { mediaRecipes } from "./entity-schemas";
 
-export type MediaConsumptionReportInput = { readonly entityId?: string } & Omit<
+type MediaConsumptionReportInput = { readonly entityId?: string } & Omit<
 	Parameters<typeof mediaAnalyticsSummaryRecipe>[0],
 	never
 > & { readonly now: number; readonly timeZone: TimeZone; readonly selection: ReportingSelection };

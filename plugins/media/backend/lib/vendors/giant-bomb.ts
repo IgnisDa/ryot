@@ -11,10 +11,10 @@ import { fetchVendorJson } from "./http";
 
 export type GiantBombHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
-export const BASE_URL = "https://www.giantbomb.com/api";
+const BASE_URL = "https://www.giantbomb.com/api";
 export const GUID_PATTERN = /^\d+-\d+$/;
 
-export const getApiKey = (host: GiantBombHost) =>
+const getApiKey = (host: GiantBombHost) =>
 	host.getPluginConfig({ required: ["giantBombApiKey"] }).pipe(
 		Effect.mapBoth({
 			onSuccess: ({ giantBombApiKey }) => giantBombApiKey,
@@ -125,12 +125,12 @@ export const collectNames = (items: unknown) => {
 	});
 };
 
-export const readTotalItems = (payload: null | UnknownRecord) => {
+const readTotalItems = (payload: null | UnknownRecord) => {
 	const total = numberValue(payload?.["number_of_total_results"]);
 	return total === null ? 0 : Math.max(0, Math.trunc(total));
 };
 
-export const readResults = (payload: null | UnknownRecord) => {
+const readResults = (payload: null | UnknownRecord) => {
 	return asArray(payload?.["results"]);
 };
 

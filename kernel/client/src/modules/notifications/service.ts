@@ -29,7 +29,7 @@ class NotificationDeliveryLoadError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("NotificationDeliveryLoadError", { cause: Schema.Unknown }) {}
 
-export class NotificationChannelsLoadError extends Schema.TaggedError<
+class NotificationChannelsLoadError extends Schema.TaggedError<
 	NotificationChannelsLoadError,
 	{ readonly brand: unique symbol }
 >()("NotificationChannelsLoadError", { cause: Schema.Unknown }) {}

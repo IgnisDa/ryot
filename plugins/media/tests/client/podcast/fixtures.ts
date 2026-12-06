@@ -94,7 +94,7 @@ export const decodePodcastOverview = (
 		}),
 	);
 
-export const podcastCoverageRow = {
+const podcastCoverageRow = {
 	id: "podcast-1",
 	upcomingTotal: 0,
 	episodeTotal: 400,

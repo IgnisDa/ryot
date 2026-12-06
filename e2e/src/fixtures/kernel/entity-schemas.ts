@@ -4,7 +4,6 @@ import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest
 import {
 	type DefinitionOwner,
 	definitionOwner,
-	type PluginPackageReference,
 } from "@ryot-app/contract/modules/plugins/references";
 import type { PluginId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
 import { entityDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
@@ -16,11 +15,7 @@ import { assertPresent, requirePresent } from "~/support/assertions";
 
 import { listAdminSandboxScripts } from "./admin-sandbox-scripts";
 import type { Client } from "./auth";
-import {
-	createPluginScope,
-	findPluginInstallationByPackage,
-	findPluginInstallationByPluginId,
-} from "./plugins";
+import { createPluginScope, findPluginInstallationByPluginId } from "./plugins";
 import { pollUntil } from "./polling";
 import { collectRyotQLRecipeItems } from "./ryotql";
 import { findTestEntitySchema, installTestDefinitions } from "./test-plugin";
@@ -136,19 +131,6 @@ export const getBuiltinEntitySchemaSlug = (client: Client, slug: string, owner: 
 		);
 		assertPresent(schema, `Expected builtin entity schema '${slug}'`);
 		return makeEntitySchemaSlug(schema.slug);
-	});
-
-export const listBuiltinEntitySchemas = (
-	client: Client,
-	selection: PluginId | PluginPackageReference,
-) =>
-	Effect.gen(function* () {
-		const builtinPlugin =
-			typeof selection === "string"
-				? yield* findPluginInstallationByPluginId(client, selection)
-				: yield* findPluginInstallationByPackage(client, selection);
-		const schemas = yield* listEntitySchemas(client, { pluginId: builtinPlugin.pluginId });
-		return { schemas, builtinPlugin };
 	});
 
 export const searchProviderEntities = (client: Client, body: SearchProviderEntitiesBody) =>

@@ -48,7 +48,7 @@ const definition = table("entitySchema", "namespaceDefinition");
 const plugin = table("plugin", "namespacePlugin");
 const installationTable = table("pluginInstallation", "namespaceInstallation");
 
-export const namespaceInstallationsRecipe = (() => {
+const namespaceInstallationsRecipe = (() => {
 	return defineRecipe({
 		map: ({ installations }) => Result.succeed(installations.items),
 		queries: {

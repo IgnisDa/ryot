@@ -56,17 +56,17 @@ type CipherOwner = { readonly id: string; readonly userId: string };
 type CipherColumn = "code" | "accessToken" | "codeVerifier" | "refreshToken";
 
 type OAuthConfigAuthority = Pick<IntegrationSource, "configContext" | "installationId">;
+class OAuthConnectionBindingError extends Schema.TaggedError<
+	OAuthConnectionBindingError,
+	{ readonly brand: unique symbol }
+>()("OAuthConnectionBindingError", { field: Schema.String }) {}
+
 class OAuthAccessTokenError extends Schema.TaggedError<
 	OAuthAccessTokenError,
 	{ readonly brand: unique symbol }
 >()("OAuthAccessTokenError", {
 	message: Schema.Literals(Object.values(OAUTH_ACCESS_TOKEN_MESSAGES)),
 }) {}
-
-export class OAuthConnectionBindingError extends Schema.TaggedError<
-	OAuthConnectionBindingError,
-	{ readonly brand: unique symbol }
->()("OAuthConnectionBindingError", { field: Schema.String }) {}
 
 const plus = (date: Date, duration: Duration.Duration) =>
 	new Date(date.getTime() + Duration.toMillis(duration));

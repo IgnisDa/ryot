@@ -50,7 +50,7 @@ import {
 	validateIntegrationProviderSettingsSchemas,
 } from "./validation";
 
-export const digest = sha256Hex;
+const digest = sha256Hex;
 
 const approvedRuntimeImports = new Set<string>(SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS);
 

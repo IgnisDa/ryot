@@ -48,7 +48,7 @@ import {
 } from "./execute";
 
 /** How the code's writes are decided: by the credential, by the caller, or by an assistant turn's user. */
-export const AgentWrites = Schema.Union([
+const AgentWrites = Schema.Union([
 	Schema.TaggedStruct("approve", {}),
 	Schema.TaggedStruct("decline", { reason: Schema.Literals(["read-only", "unavailable"]) }),
 	Schema.TaggedStruct("caller", {}),

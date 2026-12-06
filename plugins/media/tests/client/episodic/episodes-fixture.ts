@@ -20,7 +20,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { rowsResult } from "../query-result-fixture";
 import { type EpisodicFixtureEpisode, episodicFixtureEpisodesRecipe } from "./recipes";
 
-export const EPISODIC_PAGE_LIMIT = 2;
+const EPISODIC_PAGE_LIMIT = 2;
 
 export const episodicEpisodeRow = {
 	runtime: 52,

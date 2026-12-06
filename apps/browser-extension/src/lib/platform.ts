@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect";
 
-export class ExtensionError extends Schema.TaggedError<
+class ExtensionError extends Schema.TaggedError<
 	ExtensionError,
 	{ readonly brand: unique symbol }
 >()("ExtensionError", { cause: Schema.Unknown }) {}

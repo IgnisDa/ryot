@@ -18,7 +18,7 @@ import { apiProcessTarget } from "./harness-target";
 const S3_ACCESS_KEY = "rustfsadmin";
 const S3_SECRET_KEY = "rustfsadmin";
 
-export type CoreTestInfrastructure = { dbUrl: string; pgLogPath: string; s3Endpoint: string };
+type CoreTestInfrastructure = { dbUrl: string; pgLogPath: string; s3Endpoint: string };
 
 export const startCoreTestInfrastructure = Effect.fn("startCoreTestInfrastructure")(
 	function* (input: { bucketName: string }) {

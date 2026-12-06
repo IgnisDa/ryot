@@ -12,7 +12,7 @@ import {
 	pluginRevision,
 } from "#schema/tables/combined";
 
-export const DefinitionReadContext = Schema.Struct({
+const DefinitionReadContext = Schema.Struct({
 	pluginId: PluginId,
 	pluginRevisionId: PluginRevisionId,
 });

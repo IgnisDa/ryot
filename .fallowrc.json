@@ -1,0 +1,59 @@
+{
+	"$schema": "./node_modules/fallow/schema.json",
+	"entry": [
+		"apps/website/server.ts",
+		"packages/plugin-backend-sdk/tests/*-types.ts",
+		"plugins/*/backend/**/*.sandbox.ts",
+		"plugins/fitness/client/analytics/section.tsx",
+		"plugins/fitness/client/{entity,workout}-{card,row}.ts",
+		"plugins/fitness/client/{exercise,workout}-editor/page.tsx",
+		"plugins/fitness/client/{exercise,home,measurements,workout,workout-template,workouts}/screen.tsx",
+		"plugins/fixture/client/{all-field-controls-create,details,full-bleed,home,not-found,pokemon-detail,pokemon-picker,pokemon-types}.tsx",
+		"plugins/fixture/client/{move,pokemon}-{card,row}.ts",
+		"plugins/media/client/*-{card,row}-presentation.ts",
+		"plugins/media/client/*/screen.tsx",
+		"plugins/media/client/{collection-recommendations,entity-editor}/page.tsx",
+		"plugins/media/client/analytics/section.tsx",
+		"plugins/media/client/show/progress.tsx"
+	],
+	"dynamicallyLoaded": [
+		"apps/server/dev.ts",
+		"apps/server/tooling/*.ts",
+		"kernel/sandbox/src/guest/{bootstrap,invocation}.ts",
+		"packages/testing/src/dom.ts"
+	],
+	"ignorePatterns": [
+		"**/test-fixtures/**",
+		"**/tests/fixtures/**",
+		"kernel/sandbox/native/**",
+		"packages/vite-compiler/src/fixtures/**"
+	],
+	"ignoreDependencies": [
+		"@capacitor/android",
+		"@capacitor/ios",
+		"@fontsource-variable/*",
+		"@ryot-app/fixture-plugin",
+		"@ryot-app/kernel-client",
+		"@ryot-app/plugin-client-sdk",
+		"@ryot-app/server",
+		"@ryot-app/testing",
+		"satteri"
+	],
+	"ignoreExports": [
+		{
+			"file": "plugins/fitness/backend/providers/exercise/free-exercise-db/shared.ts",
+			"exports": ["FitnessExerciseError"]
+		},
+		{ "file": "plugins/fitness/backend/providers/taxonomy.ts", "exports": ["FitnessTaxonomyError"] }
+	],
+	"ignoreUnresolvedImports":["#imports", "./sandbox-smoke-fixtures.json"],
+	"rules": {
+		"unused-dev-dependencies": "error",
+		"unused-class-members": "off",
+		"duplicate-exports": "off",
+		"duplicate-export-aliases": "off",
+		"circular-dependencies": "off",
+		"unused-component-props": "off",
+		"unused-load-data-keys": "off"
+	}
+}

@@ -5,7 +5,6 @@ import {
 	column,
 	defineRecipe,
 	eq,
-	type Recipe,
 	selectedField,
 	selectedRows,
 	table,
@@ -57,8 +56,6 @@ const adminSandboxScriptsRecipe = (() => {
 		},
 	});
 })();
-
-export type AdminSandboxScript = Recipe.Success<typeof adminSandboxScriptsRecipe>["items"][number];
 
 export const listAdminSandboxScripts = (pluginRevisionId?: string, target?: HarnessTarget) =>
 	collectAdminRyotQLRecipeItems(adminSandboxScriptsRecipe, { pluginRevisionId }, "scripts", target);

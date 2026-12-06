@@ -23,7 +23,7 @@ export const testMessage = (text: string): Message => ({
 export const testMessageCatalog = (...texts: readonly string[]) =>
 	testCatalog("test", Object.fromEntries(texts.map((text) => [testMessageKey(text), text])));
 
-export const testI18nStore = (catalogs: readonly PluginBridgeCatalog[] = []) => {
+const testI18nStore = (catalogs: readonly PluginBridgeCatalog[] = []) => {
 	const store = createI18nStore({
 		sourceCatalog,
 		deviceLocales: [],

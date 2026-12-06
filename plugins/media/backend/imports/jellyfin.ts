@@ -8,7 +8,7 @@ const ProviderIds = Schema.optional(
 		Tvdb: Schema.optional(Schema.String),
 	}),
 );
-export const Item = Schema.Struct({
+const Item = Schema.Struct({
 	ProviderIds,
 	Id: Schema.String,
 	Name: Schema.String,

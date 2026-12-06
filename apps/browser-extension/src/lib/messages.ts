@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect";
 import { ExtensionStatus } from "./extension-types";
 import { fromPlatform } from "./platform";
 
-export const RawMediaData = Schema.Struct({ title: Schema.String, progress: Schema.Finite });
+const RawMediaData = Schema.Struct({ title: Schema.String, progress: Schema.Finite });
 export type RawMediaData = typeof RawMediaData.Type;
 
 export const ExtensionMessage = Schema.Union([

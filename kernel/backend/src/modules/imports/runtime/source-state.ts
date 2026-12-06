@@ -11,7 +11,7 @@ export const ImportIntegrationExecutionSettings = Schema.Struct({
 	providerSpecifics: integrationRecordSchema.fields.providerSpecifics,
 });
 
-export const ImportSourceExecutionSettings = Schema.Struct({
+const ImportSourceExecutionSettings = Schema.Struct({
 	userSettings: configValuesSchema,
 	integration: Schema.optional(ImportIntegrationExecutionSettings),
 });

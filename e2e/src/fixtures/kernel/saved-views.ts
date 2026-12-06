@@ -363,15 +363,6 @@ export const updateSavedView = (
 		);
 	});
 
-export const updateSavedViewMetadata = (
-	client: Client,
-	reference: SavedViewReference,
-	input: Omit<UpdatePayload, "isHidden"> & { readonly isHidden?: boolean },
-) =>
-	client.call((c) =>
-		c.savedViews.update({ payload: { ...input, reference, isHidden: input.isHidden ?? false } }),
-	);
-
 export const cloneSavedView = (client: Client, reference: SavedViewReference) =>
 	client
 		.call((c) => c.savedViews.clone({ payload: { reference } }))

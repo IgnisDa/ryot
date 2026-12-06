@@ -24,7 +24,7 @@ import { SavedViewsRepository } from "#modules/saved-views/repository";
 
 import type { RyotQLAuthorityScope } from "./catalog";
 
-export type ResolvedSource = {
+type ResolvedSource = {
 	readonly identity: string;
 	readonly document: RyotQLDocument;
 	readonly selectedQuery?: string | undefined;

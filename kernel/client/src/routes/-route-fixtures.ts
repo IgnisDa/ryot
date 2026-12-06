@@ -366,7 +366,7 @@ export const makeImportsStub = (overrides: Partial<ImportsService["Service"]> = 
 
 export const ImportsRouteStubs = makeImportsStub();
 
-export const makeIntegrationsStub = (overrides: Partial<IntegrationsService["Service"]> = {}) =>
+const makeIntegrationsStub = (overrides: Partial<IntegrationsService["Service"]> = {}) =>
 	Layer.succeed(IntegrationsService, {
 		loadRuns: () => Effect.die("not used"),
 		loadProviders: () => Effect.die("not used"),
@@ -377,7 +377,7 @@ export const makeIntegrationsStub = (overrides: Partial<IntegrationsService["Ser
 
 export const IntegrationRouteStubs = makeIntegrationsStub();
 
-export const makeNotificationChannelsStub = (
+const makeNotificationChannelsStub = (
 	overrides: Partial<NotificationChannelsService["Service"]> = {},
 ) =>
 	Layer.succeed(NotificationChannelsService, {
@@ -516,7 +516,7 @@ export const ClientPageSessionsRouteStubs = Layer.succeed(ClientPageFreshness, {
 	check: () => Effect.succeed(true),
 });
 
-export type WorkspaceStorageRecorder = {
+type WorkspaceStorageRecorder = {
 	readonly getScopes: ApiScope[];
 	readonly popupOpenWhenSet: boolean[];
 	readonly setCalls: Array<{ readonly slug: string; readonly scope: ApiScope }>;

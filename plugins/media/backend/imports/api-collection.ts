@@ -14,7 +14,7 @@ import type { MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
 import { type HttpHost, requestSourceResponse } from "./source-api";
 import { normalizeTraktRecord, parseListUrl, TraktApiKind, traktApiRecordContext } from "./trakt";
 
-export const MediaApiTask = Schema.Struct({
+const MediaApiTask = Schema.Struct({
 	path: Schema.String,
 	kind: Schema.String,
 	page: Schema.Finite,

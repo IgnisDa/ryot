@@ -30,7 +30,7 @@ export class AssistantModelError extends Schema.TaggedError<
 	AssistantModelError,
 	{ readonly brand: unique symbol }
 >()("AssistantModelError", { code: Schema.Literals(["provider-failed", "context-overflow"]) }) {}
-export const AssistantModelEvent = Schema.Union([
+const AssistantModelEvent = Schema.Union([
 	Schema.Struct({ text: Schema.String, type: Schema.Literal("text-delta") }),
 	Schema.Struct({
 		text: Schema.String,

@@ -29,7 +29,7 @@ export type AlertChannelNames = { readonly silent: Text; readonly audible: Text 
 
 type ScheduleRequest = Extract<PluginDeviceRequest, { action: "schedule" }>;
 
-export class DevicePlatformError extends Schema.TaggedError<
+class DevicePlatformError extends Schema.TaggedError<
 	DevicePlatformError,
 	{ readonly brand: unique symbol }
 >()("DevicePlatformError", { cause: Schema.Unknown }) {}

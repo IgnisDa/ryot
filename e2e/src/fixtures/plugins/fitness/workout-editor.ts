@@ -85,11 +85,11 @@ export const updateExerciseOverrides = (
 	input: RecipeInput<typeof exerciseOverrideUpdateRecipe>,
 ) => invokeOperation(client, exerciseOverrideUpdateRecipe, input);
 
-export type SaveInput = RecipeInput<typeof workoutEditorSaveRecipe>;
 export type WorkoutSetInput = WorkoutOccurrenceInput["sets"][number];
 export type WorkoutOccurrenceInput = WorkoutData["occurrences"][number];
 export type WorkoutData = Extract<SaveInput["data"], { kind: "workout" }>;
-export type TemplateData = Extract<SaveInput["data"], { kind: "template" }>;
+type SaveInput = RecipeInput<typeof workoutEditorSaveRecipe>;
+type TemplateData = Extract<SaveInput["data"], { kind: "template" }>;
 
 export const workoutReference = (client: Client) =>
 	findFitnessEntitySchema(client, "workout").pipe(

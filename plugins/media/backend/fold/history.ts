@@ -37,7 +37,7 @@ type WrittenOutput = typeof WrittenOutput.Type;
  * (`overridden`) its completion; what the fold wrote from a progress source lives in that source's
  * projection instead, so the value does not grow with the progress a title completes.
  */
-export const Occurrence = Schema.Struct({
+const Occurrence = Schema.Struct({
 	key: Schema.String,
 	silent: Schema.Boolean,
 	sourceEventId: Schema.String,

@@ -1,11 +1,11 @@
 import type { TPaymentProviders, TPlanTypes, TProductTypes } from "../../drizzle/schema.server";
 import type { ConfigData } from "../../lib/config";
 
-export type PaymentEnvironment = "sandbox" | "production";
-
 export type PaymentPrice = PaymentProduct["prices"][number];
 
 type PaymentCatalogStatus = "active" | "legacy";
+
+type PaymentEnvironment = "sandbox" | "production";
 type PaymentProduct = ConfigData["prices"][number];
 type PricingMetadata = Omit<PaymentPrice, "name" | "priceId" | "productId">;
 

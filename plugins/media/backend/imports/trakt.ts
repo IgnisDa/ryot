@@ -239,7 +239,7 @@ export const parseListUrl = (value: string) => {
 	return `/users/${encodeURIComponent(username)}/lists/${encodeURIComponent(slug)}/items`;
 };
 
-export const ref = (item: Item, entitySchemaSlug: "show" | "movie"): null | ImportEntityRef => {
+const ref = (item: Item, entitySchemaSlug: "show" | "movie"): null | ImportEntityRef => {
 	const sourceLabel =
 		item.title ??
 		`${entitySchemaSlug === "movie" ? "Movie" : "Show"} ${item.ids.trakt ?? "unknown"}`;

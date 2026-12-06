@@ -11,7 +11,6 @@ import {
 	isNull,
 	literal,
 	parameters,
-	type Recipe,
 	schemaOwnerPredicate,
 	selectedField,
 	selectedInclude,
@@ -127,7 +126,3 @@ export const mediaMonitoringSweepRecipe = (reference: PluginIdentityReference) =
 		},
 	});
 };
-
-export type MediaMonitoringTarget = Recipe.Success<
-	ReturnType<typeof mediaMonitoringTargetsRecipe>
->[number];

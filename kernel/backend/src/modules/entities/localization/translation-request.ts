@@ -27,7 +27,7 @@ export const TranslationRequestPayload = Schema.Struct({
 
 export type TranslationRequestPayload = typeof TranslationRequestPayload.Type;
 
-export const TranslationExecution = Schema.Struct({
+const TranslationExecution = Schema.Struct({
 	name: Schema.String,
 	contentGeneration: Schema.Int,
 	principal: ScriptExecutionPrincipal,

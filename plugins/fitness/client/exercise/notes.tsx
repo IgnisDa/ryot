@@ -99,7 +99,31 @@ export function NotesSection(props: {
 	);
 }
 
-export function WorkoutNotes(props: { readonly notes: readonly WorkoutNote[] }) {
+function DeleteNoteConfirmation(props: {
+	readonly noteId: string;
+	readonly onClose: () => void;
+	readonly onDeleted: () => void;
+	readonly triggerRef: RefObject<null | HTMLButtonElement>;
+}) {
+	const text = useFitnessMessages();
+	const { onDeleted } = props;
+	const remove = useBackgroundSubmission(deleteNote);
+	return (
+		<DestructiveConfirmation
+			onClose={props.onClose}
+			pending={remove.isSending}
+			triggerRef={props.triggerRef}
+			pendingLabel={text("common.status.deleting")}
+			errorMessage={failureMessage(text, remove.error)}
+			title={text("client.exercise.notes.delete-title")}
+			detail={text("client.exercise.notes.delete-detail")}
+			actionLabel={text("client.exercise.notes.delete-action")}
+			onConfirm={() => remove.submit({ note: { noteId: props.noteId } }, { onAccepted: onDeleted })}
+		/>
+	);
+}
+
+function WorkoutNotes(props: { readonly notes: readonly WorkoutNote[] }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
 	if (props.notes.length === 0) {
@@ -132,30 +156,6 @@ export function WorkoutNotes(props: { readonly notes: readonly WorkoutNote[] }) 
 				))}
 			</ul>
 		</div>
-	);
-}
-
-function DeleteNoteConfirmation(props: {
-	readonly noteId: string;
-	readonly onClose: () => void;
-	readonly onDeleted: () => void;
-	readonly triggerRef: RefObject<null | HTMLButtonElement>;
-}) {
-	const text = useFitnessMessages();
-	const { onDeleted } = props;
-	const remove = useBackgroundSubmission(deleteNote);
-	return (
-		<DestructiveConfirmation
-			onClose={props.onClose}
-			pending={remove.isSending}
-			triggerRef={props.triggerRef}
-			pendingLabel={text("common.status.deleting")}
-			errorMessage={failureMessage(text, remove.error)}
-			title={text("client.exercise.notes.delete-title")}
-			detail={text("client.exercise.notes.delete-detail")}
-			actionLabel={text("client.exercise.notes.delete-action")}
-			onConfirm={() => remove.submit({ note: { noteId: props.noteId } }, { onAccepted: onDeleted })}
-		/>
 	);
 }
 

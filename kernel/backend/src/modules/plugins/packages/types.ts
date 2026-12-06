@@ -3,8 +3,6 @@ import type { PluginArchiveCatalogs, PluginArchiveCompiledScript } from "@ryot-a
 import type { PluginScriptMetadata } from "@ryot-app/plugin-backend-compiler/script-metadata";
 import type { PluginClientArtifact } from "@ryot-app/plugin-client-contract";
 
-export type { PluginScriptMetadata };
-
 export type PluginPersistenceIdentity = PluginOwnership & { readonly pluginId?: string };
 
 export type StoredPlugin = PluginRevision & StoredPluginIdentity & { readonly status: string };

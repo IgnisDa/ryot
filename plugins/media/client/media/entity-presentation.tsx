@@ -134,88 +134,6 @@ export function MediaTitleFacts(props: {
 	);
 }
 
-export function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props: {
-	readonly compact: boolean;
-	readonly entityId: string;
-	readonly facts: ReactNode;
-	readonly aspect: MediaArtworkAspect;
-	readonly data: MediaPresentationViewData<Data>;
-}) {
-	return (
-		<ManagedAssetProvider assets={props.data.batchAssets}>
-			<article
-				data-layout="grid"
-				data-entity-id={props.entityId}
-				className={clsx("flex h-full min-w-0 flex-col", props.compact ? "gap-2.5" : "gap-3")}
-			>
-				<PluginLink className="block min-w-0" to={{ kind: "entity", entityId: props.entityId }}>
-					<MediaEntityArtwork
-						layout="grid"
-						data={props.data}
-						aspect={props.aspect}
-						compact={props.compact}
-					/>
-				</PluginLink>
-				<MediaPresentationTitle
-					layout="grid"
-					data={props.data}
-					facts={props.facts}
-					compact={props.compact}
-					entityId={props.entityId}
-				/>
-			</article>
-		</ManagedAssetProvider>
-	);
-}
-
-export function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: {
-	readonly compact: boolean;
-	readonly entityId: string;
-	readonly facts: ReactNode;
-	readonly aspect: MediaArtworkAspect;
-	readonly position?: string | undefined;
-	readonly data: MediaPresentationViewData<Data>;
-	readonly isInMediaLibrary?: boolean | undefined;
-}) {
-	return (
-		<ManagedAssetProvider assets={props.data.batchAssets}>
-			<article
-				data-layout="list"
-				data-entity-id={props.entityId}
-				className={clsx(
-					"grid min-w-0 items-center border-b border-border",
-					props.position === undefined
-						? "grid-cols-[auto_minmax(0,1fr)]"
-						: "grid-cols-[2rem_auto_minmax(0,1fr)]",
-					props.compact ? "gap-3 py-2.5" : "gap-4 py-3",
-				)}
-			>
-				{props.position === undefined ? null : (
-					<span className="text-right text-xs font-medium text-text-subtle tabular-nums">
-						{props.position}
-					</span>
-				)}
-				<PluginLink className="block min-w-0" to={{ kind: "entity", entityId: props.entityId }}>
-					<MediaEntityArtwork
-						layout="list"
-						data={props.data}
-						aspect={props.aspect}
-						compact={props.compact}
-					/>
-				</PluginLink>
-				<MediaPresentationTitle
-					layout="list"
-					data={props.data}
-					facts={props.facts}
-					compact={props.compact}
-					entityId={props.entityId}
-					isInMediaLibrary={props.isInMediaLibrary}
-				/>
-			</article>
-		</ManagedAssetProvider>
-	);
-}
-
 function MediaEntityArtwork(props: {
 	readonly compact: boolean;
 	readonly layout: MediaArtworkLayout;
@@ -267,6 +185,88 @@ function MediaPresentationTitle(props: {
 			</span>
 			{props.facts}
 		</div>
+	);
+}
+
+function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props: {
+	readonly compact: boolean;
+	readonly entityId: string;
+	readonly facts: ReactNode;
+	readonly aspect: MediaArtworkAspect;
+	readonly data: MediaPresentationViewData<Data>;
+}) {
+	return (
+		<ManagedAssetProvider assets={props.data.batchAssets}>
+			<article
+				data-layout="grid"
+				data-entity-id={props.entityId}
+				className={clsx("flex h-full min-w-0 flex-col", props.compact ? "gap-2.5" : "gap-3")}
+			>
+				<PluginLink className="block min-w-0" to={{ kind: "entity", entityId: props.entityId }}>
+					<MediaEntityArtwork
+						layout="grid"
+						data={props.data}
+						aspect={props.aspect}
+						compact={props.compact}
+					/>
+				</PluginLink>
+				<MediaPresentationTitle
+					layout="grid"
+					data={props.data}
+					facts={props.facts}
+					compact={props.compact}
+					entityId={props.entityId}
+				/>
+			</article>
+		</ManagedAssetProvider>
+	);
+}
+
+function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: {
+	readonly compact: boolean;
+	readonly entityId: string;
+	readonly facts: ReactNode;
+	readonly aspect: MediaArtworkAspect;
+	readonly position?: string | undefined;
+	readonly data: MediaPresentationViewData<Data>;
+	readonly isInMediaLibrary?: boolean | undefined;
+}) {
+	return (
+		<ManagedAssetProvider assets={props.data.batchAssets}>
+			<article
+				data-layout="list"
+				data-entity-id={props.entityId}
+				className={clsx(
+					"grid min-w-0 items-center border-b border-border",
+					props.position === undefined
+						? "grid-cols-[auto_minmax(0,1fr)]"
+						: "grid-cols-[2rem_auto_minmax(0,1fr)]",
+					props.compact ? "gap-3 py-2.5" : "gap-4 py-3",
+				)}
+			>
+				{props.position === undefined ? null : (
+					<span className="text-right text-xs font-medium text-text-subtle tabular-nums">
+						{props.position}
+					</span>
+				)}
+				<PluginLink className="block min-w-0" to={{ kind: "entity", entityId: props.entityId }}>
+					<MediaEntityArtwork
+						layout="list"
+						data={props.data}
+						aspect={props.aspect}
+						compact={props.compact}
+					/>
+				</PluginLink>
+				<MediaPresentationTitle
+					layout="list"
+					data={props.data}
+					facts={props.facts}
+					compact={props.compact}
+					entityId={props.entityId}
+					isInMediaLibrary={props.isInMediaLibrary}
+				/>
+			</article>
+		</ManagedAssetProvider>
 	);
 }
 

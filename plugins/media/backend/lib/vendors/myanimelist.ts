@@ -54,7 +54,7 @@ const malGet = (
 		{ headers: { "X-MAL-CLIENT-ID": clientId } },
 	);
 
-export const parsePublishYear = (startDate: unknown) => {
+const parsePublishYear = (startDate: unknown) => {
 	const value = stringValue(startDate);
 	if (!value) {
 		return null;
@@ -76,7 +76,7 @@ const parseIsNsfw = (nsfw: unknown) => {
 	return value === null ? null : value.toLowerCase() !== "white";
 };
 
-export const pickImage = (mainPicture: unknown) => {
+const pickImage = (mainPicture: unknown) => {
 	const record = asRecord(mainPicture);
 	if (!record) {
 		return null;

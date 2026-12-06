@@ -1,9 +1,5 @@
 import type { ContractPayload, ContractRequest } from "@ryot-app/contract/client";
-import {
-	definitionKey,
-	definitionOwner,
-	type PluginPackageReference,
-} from "@ryot-app/contract/modules/plugins/references";
+import { definitionKey, definitionOwner } from "@ryot-app/contract/modules/plugins/references";
 import { EntitySchemaSlug } from "@ryot-app/contract/schema/brands";
 import { fixturePlugin } from "@ryot-app/fixture-plugin";
 import {
@@ -27,7 +23,6 @@ import { Effect } from "effect";
 
 import type { Client } from "./auth";
 import { getEntity } from "./entities";
-import { findPluginInstallationByPackage } from "./plugins";
 
 type PrepareClientPageRequest = ContractRequest<"pages", "prepare">;
 type CreateSavedViewPayload = ContractPayload<"savedViews", "create">;
@@ -43,18 +38,6 @@ type KernelSavedViewPayload = Extract<
 	{ renderer: { name: "entity-browser" | "collection-browser" } }
 >;
 
-export const findPluginIdByPackage = (
-	client: Client,
-	reference: PluginPackageReference & { readonly scope: "user" },
-) => {
-	if (!client.userId) {
-		throw new Error("Cannot find a user plugin without an authenticated user");
-	}
-	return findPluginInstallationByPackage(client, reference).pipe(
-		Effect.map((installation) => installation.pluginId),
-	);
-};
-
 export const prepareClientPage = (
 	client: Client,
 	reference: SavedViewClientPageTarget["reference"],
@@ -68,7 +51,7 @@ export const checkClientPageFreshness = (
 	identity: CheckClientPageFreshnessRequest["payload"]["identity"],
 ) => client.call((contract) => contract.pages.checkFreshness({ payload: { identity } }));
 
-export const buildPluginSavedViewPayload = (
+const buildPluginSavedViewPayload = (
 	renderer: PluginSavedViewPayload["renderer"],
 	settings: PluginSavedViewPayload["settings"],
 	overrides: Partial<Omit<PluginSavedViewPayload, "renderer" | "settings">> = {},

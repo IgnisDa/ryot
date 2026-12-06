@@ -8,12 +8,12 @@ import { DatabaseSession } from "#platform/db/session";
 const transactionStart = "<transaction>";
 const transactionEnd = "</transaction>";
 
-export type StatementClass = "lock" | "check" | "lookup" | "admission";
-
 export type RecordedStatement = {
 	readonly statement: string;
 	readonly params: ReadonlyArray<unknown>;
 };
+
+type StatementClass = "lock" | "check" | "lookup" | "admission";
 
 export class StatementLog extends Context.Service<
 	StatementLog,
@@ -24,7 +24,7 @@ export class StatementLog extends Context.Service<
 	}
 >()("@ryot-app/kernel-backend/modules/entities/statement-recording.test-support/StatementLog") {}
 
-export const statementClass = (statement: string): null | StatementClass => {
+const statementClass = (statement: string): null | StatementClass => {
 	if (
 		statement.includes("pg_advisory_xact_lock_shared") ||
 		statement.includes('from "plugin_revision"') ||

@@ -59,7 +59,7 @@ const defineFixtureSchema = (overviewRails?: () => readonly MediaOverviewRail[])
 
 export const fixtureSchema = defineFixtureSchema();
 
-export const railItem = (
+const railItem = (
 	id: string,
 	name: string,
 ): MediaSavedViewPresentationSubject & { readonly isInMediaLibrary: boolean } => ({

@@ -94,7 +94,7 @@ export const CatalogDefinitionFingerprint = Schema.Struct({
 	digest: Schema.String,
 	pluginId: Schema.NullOr(PluginId),
 });
-export type CatalogDefinitionFingerprint = typeof CatalogDefinitionFingerprint.Type;
+type CatalogDefinitionFingerprint = typeof CatalogDefinitionFingerprint.Type;
 
 export const catalogDefinitionFingerprint = (definition: {
 	readonly pluginId?: null | string | undefined;

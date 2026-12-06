@@ -134,7 +134,7 @@ export const parseAnilistId = (externalId: string, label: string) => {
 	return id;
 };
 
-export const parsePublishYear = (startDate: unknown) => {
+const parsePublishYear = (startDate: unknown) => {
 	const year = asRecord(startDate)?.["year"];
 	return typeof year === "number" && Number.isFinite(year) ? Math.trunc(year) : null;
 };
@@ -149,7 +149,7 @@ export const mediaScriptSlug = (type: unknown) => {
 	return null;
 };
 
-export const collectSuggestions = (recommendations: unknown, titleLanguage: unknown) => {
+const collectSuggestions = (recommendations: unknown, titleLanguage: unknown) => {
 	const suggestionByKey = new Map<string, ProviderDetailsRelatedEntity>();
 	const nodes = asRecord(recommendations)?.["nodes"];
 	for (const node of asArray(nodes)) {
@@ -175,7 +175,7 @@ export const collectSuggestions = (recommendations: unknown, titleLanguage: unkn
 	return [...suggestionByKey.values()];
 };
 
-export const pickImage = (coverImage: unknown, bannerImage: unknown) =>
+const pickImage = (coverImage: unknown, bannerImage: unknown) =>
 	stringValue(asRecord(coverImage)?.["extraLarge"]) ?? stringValue(bannerImage);
 
 const requireAnilistMedia = (data: null | UnknownRecord, type: AnilistMediaType) => {

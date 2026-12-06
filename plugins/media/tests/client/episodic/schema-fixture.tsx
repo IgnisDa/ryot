@@ -8,9 +8,7 @@ import { defineEpisodicMediaSchema } from "../../../client/media/episodic-schema
 import { catalogMessage } from "../../../shared/messages.generated";
 import { type EpisodicFixtureActivityResult, episodicFixtureRecipes } from "./recipes";
 
-export const episodicFixtureCoverage = (
-	result: EpisodicFixtureActivityResult,
-): MediaEpisodicCoverage => {
+const episodicFixtureCoverage = (result: EpisodicFixtureActivityResult): MediaEpisodicCoverage => {
 	const [episodes] = result.coverage;
 	if (episodes === undefined) {
 		return { rows: [], headline: { watched: 0, total: undefined } };

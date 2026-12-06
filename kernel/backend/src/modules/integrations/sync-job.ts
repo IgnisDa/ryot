@@ -3,7 +3,7 @@ import { Schema } from "effect";
 
 import { makeJobKind } from "#platform/jobs/queue";
 
-export const IntegrationSyncPayload = Schema.Struct({ userId: Schema.NullOr(UserId) });
+const IntegrationSyncPayload = Schema.Struct({ userId: Schema.NullOr(UserId) });
 
 export type IntegrationSyncPayload = typeof IntegrationSyncPayload.Type;
 

@@ -150,7 +150,7 @@ export const getImagesSortedBySize = (images: unknown): string[] => {
 
 export const getFirstImage = (images: unknown) => getImagesSortedBySize(images)[0] ?? null;
 
-export const getCredentials = (host: SpotifyHost) =>
+const getCredentials = (host: SpotifyHost) =>
 	host.getPluginConfig({ required: ["spotifyClientId", "spotifyClientSecret"] }).pipe(
 		Effect.mapError((error) => ({
 			...error,
@@ -179,7 +179,7 @@ export const getCredentials = (host: SpotifyHost) =>
 		}),
 	);
 
-export const getAccessToken = (host: SpotifyHost) =>
+const getAccessToken = (host: SpotifyHost) =>
 	host.getCachedValue(TOKEN_CACHE_KEY).pipe(
 		Effect.orElseSucceed(() => null),
 		Effect.flatMap((cached) => {

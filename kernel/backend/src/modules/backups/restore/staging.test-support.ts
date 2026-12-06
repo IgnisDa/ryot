@@ -18,7 +18,7 @@ import { BackupRestoreWriter } from "./writer";
 type StagingReference = Parameters<BackupStaging["Service"]["addReferences"]>[1][number];
 type StagedRecord = Effect.Success<ReturnType<BackupStaging["Service"]["listRecords"]>>[number];
 
-export const FixtureStagingUsesDatabase = Context.Reference<boolean>(
+const FixtureStagingUsesDatabase = Context.Reference<boolean>(
 	"test/BackupRestoreFixtureStagingUsesDatabase",
 	{ defaultValue: () => true },
 );
@@ -29,7 +29,7 @@ const fixtureReader = <A>(values: ReadonlyArray<A>): ArchiveSectionReader<A> => 
 	read: () => Stream.fromIterable(values),
 });
 
-export const fixtureArchiveReaders = (
+const fixtureArchiveReaders = (
 	records: ArchiveRecords,
 	eventReader: ArchiveSectionReader<ArchiveEvent>,
 ): ArchiveSections => ({

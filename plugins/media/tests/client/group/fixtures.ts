@@ -9,7 +9,7 @@ import { servedProviderName } from "../served-names";
 import { artworkSummaryFixture, decodeMediaSummaryResult } from "../summary-fixture";
 import { creditGroupFixtureRecipes, groupFixtureRecipes } from "./recipes";
 
-export const GROUP_MEMBER_PAGE_LIMIT = 20;
+const GROUP_MEMBER_PAGE_LIMIT = 20;
 
 export const groupSummaryRow = {
 	parts: 5,
@@ -86,7 +86,7 @@ export const groupMemberPageData = (input: {
 const creditRows = (items: readonly Record<string, unknown>[]) =>
 	rowsResult(items, { limit: 12, hasMore: false, nextCursor: null });
 
-export const groupArtistCreditRow = {
+const groupArtistCreditRow = {
 	order: 1,
 	roles: [],
 	id: "person-1",
@@ -99,7 +99,7 @@ export const groupArtistCreditRow = {
 	relatedPopulationStatus: { state: "succeeded", availability: "complete" },
 };
 
-export const groupLabelCreditRow = {
+const groupLabelCreditRow = {
 	order: 1,
 	name: "Verve",
 	id: "company-1",

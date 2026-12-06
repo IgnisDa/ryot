@@ -25,7 +25,7 @@ import { ticketBodyMaxLength, ticketSubjectMaxLength } from "./limits";
 
 const maxOpenTicketsPerCustomer = 3;
 
-export class TicketInputError extends Schema.TaggedError<
+class TicketInputError extends Schema.TaggedError<
 	TicketInputError,
 	{ readonly brand: unique symbol }
 >()("TicketInputError", { reason: Schema.String }) {}
@@ -90,7 +90,7 @@ const ticketColumns = {
 	ticketNumber: ticket.ticketNumber,
 };
 
-export type TicketListFilter = "all" | "open" | "closed";
+type TicketListFilter = "all" | "open" | "closed";
 
 export const listTickets = (input: { customerId?: string; filter?: TicketListFilter }) => {
 	const priorityStatus: TTicketStatuses = input.customerId

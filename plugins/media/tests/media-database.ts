@@ -39,8 +39,7 @@ export const utcDay = (days: number) => {
 };
 
 export const libraryId = (user: MediaUser) => `${user}-library`;
-export const linkId = (user: MediaUser, entityId: string, slug: string) =>
-	`${slug}:${user}:${entityId}`;
+const linkId = (user: MediaUser, entityId: string, slug: string) => `${slug}:${user}:${entityId}`;
 
 const datedSchemas = mediaEntitySchemas().filter(({ slug }) =>
 	["book", "movie", "anime", "show-episode", "podcast-episode"].includes(slug),

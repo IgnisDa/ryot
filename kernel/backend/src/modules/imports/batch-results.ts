@@ -27,7 +27,7 @@ import {
 } from "./outcomes";
 import { ImportsRepository } from "./repository";
 
-export const IngestionOperation = Schema.Struct({
+const IngestionOperation = Schema.Struct({
 	unit: Schema.NonEmptyString,
 	recordKind: Schema.NonEmptyString,
 	attribution: IngestionAttribution,

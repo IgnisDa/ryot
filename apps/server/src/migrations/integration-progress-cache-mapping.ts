@@ -33,7 +33,7 @@ const LegacyProgressCacheRow = Schema.Struct({
 	providersConsumedOn: Schema.NullOr(Schema.Array(Schema.String)),
 });
 
-export type LegacyProgressCacheRow = typeof LegacyProgressCacheRow.Type;
+type LegacyProgressCacheRow = typeof LegacyProgressCacheRow.Type;
 
 const decodeLegacyProgressCacheRows = Schema.decodeUnknownEffect(
 	Schema.Array(LegacyProgressCacheRow),
@@ -222,7 +222,7 @@ const unmappedProviderDetail = (
 			: `This marker names ${providersConsumedOn.length} services, and a V2 claim needs exactly one.`,
 });
 
-export const resolveIntegrationProgressClaims = (input: {
+const resolveIntegrationProgressClaims = (input: {
 	cacheRows: ReadonlyArray<LegacyProgressCacheRow>;
 	installationIdsByUserId: ReadonlyMap<string, string>;
 	integrations: ReadonlyArray<{ id: string; userId: string; provider: string }>;

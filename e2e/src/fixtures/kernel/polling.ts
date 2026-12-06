@@ -4,10 +4,10 @@ class PollIncomplete {
 	readonly _tag = "PollIncomplete";
 }
 
-export class PollTimeout extends Schema.TaggedError<
-	PollTimeout,
-	{ readonly brand: unique symbol }
->()("PollTimeout", { message: Schema.String }) {}
+class PollTimeout extends Schema.TaggedError<PollTimeout, { readonly brand: unique symbol }>()(
+	"PollTimeout",
+	{ message: Schema.String },
+) {}
 
 export const pollUntil = <A, E, R>(
 	label: string,

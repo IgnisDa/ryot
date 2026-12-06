@@ -85,7 +85,7 @@ const mediaEntityGroupFields = {
 	collectionMemberships: Schema.Array(Schema.Struct({ collectionName: Schema.String })),
 };
 
-export const ImportMediaEntityGroup = Schema.Struct({
+const ImportMediaEntityGroup = Schema.Struct({
 	...mediaEntityGroupFields,
 	events: Schema.Array(ImportMediaEvent),
 });
@@ -101,7 +101,7 @@ export const MediaImportBatchEntityGroup = Schema.Struct({
 
 export type MediaImportBatchEntityGroup = typeof MediaImportBatchEntityGroup.Type;
 
-export const MediaImportAdapterFailure = Schema.Struct({
+const MediaImportAdapterFailure = Schema.Struct({
 	itemIndex: Schema.Finite,
 	sourceLabel: Schema.optional(Schema.String),
 	unit: Schema.optional(Schema.NonEmptyString),
@@ -172,7 +172,7 @@ const MediaImportFinalizedEntityGroup = Schema.Struct({
 	events: Schema.Array(MediaImportFinalizedEvent),
 });
 
-export const MediaImportWriteChunkInput = Schema.Struct({
+const MediaImportWriteChunkInput = Schema.Struct({
 	failures: Schema.Array(MediaImportFailure),
 	entityGroups: Schema.Array(MediaImportFinalizedEntityGroup),
 	ingestionArtifacts: Schema.optional(ingestionArtifactsSchema),

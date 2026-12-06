@@ -75,7 +75,51 @@ export function MediaActivityRecord<Row extends MediaActivityRowBase>(props: {
 	);
 }
 
-export function MediaActivity<View>(props: {
+function MediaActivityFooter(props: { readonly partial: boolean; readonly history?: ReactNode }) {
+	const text = useMediaMessages();
+	if (!props.partial && !props.history) {
+		return null;
+	}
+	return (
+		<div className="flex flex-col items-start gap-2 border-t border-border pt-4">
+			{props.partial ? (
+				<p className="text-label text-text-subtle">{text("activity.partial")}</p>
+			) : null}
+			{props.history}
+		</div>
+	);
+}
+
+function MediaActivityEmpty(props: {
+	readonly detail: Text;
+	readonly compact: boolean;
+	readonly entityId: string;
+	readonly action: MediaActivityEmptyAction;
+	readonly onOpenChange: (open: boolean) => void;
+}) {
+	const text = useMediaMessages();
+	return (
+		<div className="flex min-h-96 flex-col items-center justify-center gap-3 px-6">
+			<p className="text-center font-ui font-medium text-base text-text">
+				{text("activity.empty-title")}
+			</p>
+			<p className="max-w-xl text-center font-ui text-sm text-text-muted">{props.detail}</p>
+			{props.action === "write-review" ? (
+				<MediaReviewButton link entityId={props.entityId} />
+			) : (
+				<MediaLogActivityButton
+					link
+					logger={props.action}
+					compact={props.compact}
+					entityId={props.entityId}
+					onOpenChange={props.onOpenChange}
+				/>
+			)}
+		</div>
+	);
+}
+
+function MediaActivity<View>(props: {
 	readonly entityId: string;
 	readonly compact: boolean;
 	readonly refresh: () => void;
@@ -121,50 +165,6 @@ export function MediaActivity<View>(props: {
 		>
 			<props.Record view={state.view} compact={props.compact} history={props.history} />
 		</MediaActivityActionsContext>
-	);
-}
-
-function MediaActivityFooter(props: { readonly partial: boolean; readonly history?: ReactNode }) {
-	const text = useMediaMessages();
-	if (!props.partial && !props.history) {
-		return null;
-	}
-	return (
-		<div className="flex flex-col items-start gap-2 border-t border-border pt-4">
-			{props.partial ? (
-				<p className="text-label text-text-subtle">{text("activity.partial")}</p>
-			) : null}
-			{props.history}
-		</div>
-	);
-}
-
-function MediaActivityEmpty(props: {
-	readonly detail: Text;
-	readonly compact: boolean;
-	readonly entityId: string;
-	readonly action: MediaActivityEmptyAction;
-	readonly onOpenChange: (open: boolean) => void;
-}) {
-	const text = useMediaMessages();
-	return (
-		<div className="flex min-h-96 flex-col items-center justify-center gap-3 px-6">
-			<p className="text-center font-ui font-medium text-base text-text">
-				{text("activity.empty-title")}
-			</p>
-			<p className="max-w-xl text-center font-ui text-sm text-text-muted">{props.detail}</p>
-			{props.action === "write-review" ? (
-				<MediaReviewButton link entityId={props.entityId} />
-			) : (
-				<MediaLogActivityButton
-					link
-					logger={props.action}
-					compact={props.compact}
-					entityId={props.entityId}
-					onOpenChange={props.onOpenChange}
-				/>
-			)}
-		</div>
 	);
 }
 

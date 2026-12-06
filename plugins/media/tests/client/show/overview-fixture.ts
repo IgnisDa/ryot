@@ -4,7 +4,7 @@ import { bindRecipe } from "@ryot-app/ryotql-recipes/test-utils";
 import { showRecipes } from "../../../shared/show-recipes";
 import { rowsResult } from "../query-result-fixture";
 
-export const showOverviewFixtureRecipe = bindRecipe(
+const showOverviewFixtureRecipe = bindRecipe(
 	showRecipes.overviewRecipe({ reference: { kind: "self" } }),
 	{ entityId: "show-1" },
 );

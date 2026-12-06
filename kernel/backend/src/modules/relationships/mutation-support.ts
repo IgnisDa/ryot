@@ -98,7 +98,7 @@ const RelationshipMutation = Schema.Struct({
 });
 export type Mutation = typeof RelationshipMutation.Type;
 
-export const RelationshipWriteResult = Schema.Struct({
+const RelationshipWriteResult = Schema.Struct({
 	operation: Schema.Literals(["create", "update", "delete", "noop"]),
 	relationship: Schema.NullOr(
 		Schema.Struct({ ...RelationshipScope.fields, updatedAt: Schema.String }),
@@ -143,7 +143,7 @@ export const relationshipChange = (
 	}
 	return { before: persisted, category: "change", operation: "delete", resource: "relationship" };
 };
-export const relationshipKey = (input: { sourceEntityId: EntityId; targetEntityId: EntityId }) =>
+const relationshipKey = (input: { sourceEntityId: EntityId; targetEntityId: EntityId }) =>
 	`${input.sourceEntityId}\u0000${input.targetEntityId}`;
 export const reconciliationKeys = Effect.fnUntraced(function* (
 	group: Pick<ReconcileGlobalRelationshipGroup, "selector" | "relationships">,
