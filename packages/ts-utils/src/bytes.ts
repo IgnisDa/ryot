@@ -7,3 +7,7 @@ export const concatBytes = (left: Uint8Array, right: Uint8Array) => {
 	joined.set(right, left.length);
 	return joined;
 };
+
+const utf8 = new TextEncoder();
+
+export const utf8ByteLength = (value: string) => utf8.encode(value).byteLength;

@@ -9,12 +9,12 @@ import { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
 import type { Message } from "@ryot-app/i18n/message";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
 import {
 	type WorkflowDurableResult,
 	workflowDurableResultSchema,
 } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
 import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Cause, Context, Effect, Exit, Layer, Option, Schema } from "effect";

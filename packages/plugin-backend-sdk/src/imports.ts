@@ -22,7 +22,7 @@ import {
 	writeScratchChunks,
 } from "@ryot-app/plugin-backend-sdk/filesystem";
 import { DateTime, Effect, Option, Result, Schema } from "@ryot-app/plugin-kit/effect";
-import { concatBytes } from "@ryot-app/ts-utils/bytes";
+import { concatBytes, utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 
 import {
 	PLUGIN_KIT_IMPORT_INPUTS_IMPORT,
@@ -344,8 +344,7 @@ const captureOperation = strictStruct({
 			Schema.makeFilter((value) => {
 				const encoded = encodeCheckpoint(value);
 				return (
-					(Result.isSuccess(encoded) &&
-						new TextEncoder().encode(encoded.success).byteLength <= 16 * 1024) ||
+					(Result.isSuccess(encoded) && utf8ByteLength(encoded.success) <= 16 * 1024) ||
 					"Ingestion checkpoint exceeds its byte limit"
 				);
 			}),
@@ -458,7 +457,6 @@ export class ImportPipelineError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("ImportPipelineError", { message: Schema.String }) {}
 
-const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
 /** Writes scratch chunks that each fit one ingestion capture and together fit the scratch quota. */
@@ -468,9 +466,7 @@ export const writeImportCapture = Effect.fnUntraced(function* (
 	let total = 0;
 	for (const chunk of chunks) {
 		const size =
-			typeof chunk.contents === "string"
-				? encoder.encode(chunk.contents).length
-				: chunk.contents.length;
+			typeof chunk.contents === "string" ? utf8ByteLength(chunk.contents) : chunk.contents.length;
 		if (size > INGESTION_CAPTURE_MAX_BYTES) {
 			return yield* new ImportPipelineError({ message: "Import capture exceeds its byte limit" });
 		}
@@ -577,7 +573,7 @@ export const mergeImportRecords = Effect.fnUntraced(function* <Type, Encoded>(in
 		if (!selected) {
 			break;
 		}
-		const size = encoder.encode(yield* serialize([selected.record])).length;
+		const size = utf8ByteLength(yield* serialize([selected.record]));
 		if (records.length && length + size > input.pageBytes) {
 			break;
 		}

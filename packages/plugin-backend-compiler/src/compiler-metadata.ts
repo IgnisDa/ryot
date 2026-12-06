@@ -4,6 +4,7 @@ import {
 } from "@ryot-app/contract/modules/plugins/execution-metadata";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
 import type { SandboxManifest } from "@ryot-app/plugin-backend-sdk/core";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { exceedsJsonBytes } from "@ryot-app/ts-utils/json";
 import { Effect, Result, Schema } from "effect";
 
@@ -13,7 +14,7 @@ import {
 	sandboxCompilationFailure,
 } from "./compiler-diagnostics";
 import { type CompiledSandboxModule, SANDBOX_COMPILED_FORMAT } from "./compiler-protocol";
-import { SANDBOX_COMPILER_LIMITS, utf8ByteLength } from "./limits";
+import { SANDBOX_COMPILER_LIMITS } from "./limits";
 
 const decodeSandboxExecutionMetadata = Schema.decodeUnknownResult(SandboxExecutionMetadata);
 

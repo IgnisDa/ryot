@@ -85,3 +85,23 @@ tracked code, manifest, and MDX file and fails when an exported `const`, `let`, 
 - Verified: `turbo check` and `turbo test` for ts-utils, kernel-client, plugin-client-sdk, and
   plugin-ui-sdk. One kernel-client case ("Hosted OAuth consent > keeps the decision available after a
   submission error") hit a 564 s timeout in the full run and passed 3/3 alone (T25).
+
+## Batch 6: Small single-source fixes
+
+- Retry (T6): the entity-watch reconnect and the assistant provider retry now use
+  `exponentialBackoffMs` instead of inline `2 ** attempt` math. Delays are unchanged.
+- Media JSON (T11): MusicBrainz cover art uses the Effect `decodeJsonResponse`; the throwing
+  `parseJsonResponse` is deleted.
+- Media title case (T13): `title-case-delimiters.ts` merged into `title-case.ts` as
+  `toTitleCaseFromDelimited`, so no two functions share the name `toTitleCase`.
+- Contract (T15): `modules/scripts/wire.ts` no longer redeclares `SandboxFailureKind`.
+- UTF-8 byte length (T14): `utf8ByteLength` in `@ryot-app/ts-utils/bytes` replaces both
+  compilers' copies and about 14 inline `TextEncoder` counts in the backend, client, sandbox, i18n,
+  plugin archive, and Plugin Backend SDK. The trusted sandbox runner inlines `@ryot-app/ts-utils/bytes`
+  through the same alias mechanism as `@ryot-app/ts-utils/json`.
+- T16 (`PluginMessageCatalogs`): the backend service and the contract schema share a name but
+  are different concepts in different layers, so no change.
+- Net: 38 files changed, 69 insertions(+), 74 deletions(-).
+- Verified: `turbo check` and `turbo test` for ts-utils, both compilers, the Plugin Backend SDK,
+  plugin archive, i18n, contract, sandbox, and Media (49/49). Type checks also pass for the backend,
+  client, CLI, and e2e.

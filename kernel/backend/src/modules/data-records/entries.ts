@@ -2,6 +2,7 @@ import { DataRecordEntry } from "@ryot-app/contract/modules/data-records/records
 import type { DataJsonDocument } from "@ryot-app/contract/modules/imports/data-json";
 import type { DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
 import { IMPORT_RECORD_MAX_BYTES } from "@ryot-app/plugin-backend-sdk/imports";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { Effect, Schema } from "effect";
 
 import { mapReferences } from "./references";
@@ -64,7 +65,7 @@ const utf8 = new TextEncoder();
 
 /** Room an entry's chunk item needs beyond the entry: intent fields and its key repeated. */
 const entryItemBytes = (entry: DataRecordEntry) =>
-	1024 + 6 * utf8.encode(entry.kind === "failure" ? entry.key : entry.record.key).byteLength;
+	1024 + 6 * utf8ByteLength(entry.kind === "failure" ? entry.key : entry.record.key);
 
 /**
  * The entries as the newline-delimited file a run reads. A record whose entry would not fit one
@@ -79,7 +80,7 @@ export const encodeDataRecordEntries = Effect.fn("encodeDataRecordEntries")(func
 			if (
 				entry.kind === "failure" ||
 				line.length * 3 + entryItemBytes(entry) <= IMPORT_RECORD_MAX_BYTES ||
-				utf8.encode(line).byteLength + entryItemBytes(entry) <= IMPORT_RECORD_MAX_BYTES
+				utf8ByteLength(line) + entryItemBytes(entry) <= IMPORT_RECORD_MAX_BYTES
 			) {
 				return line;
 			}

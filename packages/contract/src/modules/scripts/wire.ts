@@ -62,5 +62,3 @@ export const SANDBOX_FAILURE_KINDS = [
 	"external-uncertain",
 	"script-failure",
 ] as const;
-
-export type SandboxFailureKind = (typeof SANDBOX_FAILURE_KINDS)[number];

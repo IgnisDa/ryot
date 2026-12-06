@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import { SandboxProviderId, SandboxScriptId } from "@ryot-app/contract/schema/brands";
 import { emptySandboxExecutionMetadata } from "@ryot-app/contract/testing";
-import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
 import { SandboxExecutor } from "@ryot-app/sandbox/host/executor";
 import { stubRuntimeSandboxExecutor } from "@ryot-app/sandbox/host/executor.test-support";
 import { readPinnedJournal } from "@ryot-app/sandbox/host/pinned-journal.test-support";
@@ -11,6 +10,7 @@ import { SidecarRecoverySuspended } from "@ryot-app/sandbox/host/supervisor";
 import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Context, Effect, Exit, Layer, Option, Ref, Schema } from "effect";

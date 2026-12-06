@@ -4,7 +4,7 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
-import { parseJsonResponse, stringValue } from "../records";
+import { decodeJsonResponse, stringValue } from "../records";
 import { fetchVendorJson } from "./http";
 
 type MusicBrainzHost = Pick<ScriptHost, "httpCall">;
@@ -88,13 +88,8 @@ export const fetchCoverArtUrl = (
 ): Effect.Effect<null | string> => {
 	const url = `${CAA_BASE}/${resourceType}/${resourceId}`;
 	return host.httpCall("GET", url, { headers: { Accept: "application/json" } }).pipe(
-		Effect.map((response) => {
-			let payload: unknown;
-			try {
-				payload = parseJsonResponse(response.body, "MusicBrainz");
-			} catch {
-				return null;
-			}
+		Effect.flatMap((response) => decodeJsonResponse(response.body, "MusicBrainz")),
+		Effect.map((payload) => {
 			const images = asArray(asRecord(payload)?.["images"]);
 			const frontImage = images.find((image) => asRecord(image)?.["front"] === true) ?? images[0];
 			const front = asRecord(frontImage);

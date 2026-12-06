@@ -12,7 +12,7 @@ import { getUserAllowNsfw } from "../host";
 import { mediaGenreGroups } from "../media-genres";
 import { normalizePlainDescription } from "../plain-description";
 import { numberValue, scaledRating, stringValue, type UnknownRecord } from "../records";
-import { toTitleCase } from "../title-case-delimiters";
+import { toTitleCaseFromDelimited } from "../title-case";
 import { fetchVendorJson } from "./http";
 
 type MyAnimeListHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
@@ -240,9 +240,9 @@ export const malMediaDetails = <Properties>(
 				publishDate: parsePublishDate(payload?.["start_date"]),
 				publishYear: parsePublishYear(payload?.["start_date"]),
 				description: normalizePlainDescription(payload?.["synopsis"]),
-				productionStatus: statusValue ? toTitleCase(statusValue) : null,
 				providerRating: scaledRating(numberValue(payload?.["mean"]), 10),
 				sourceUrl: `https://myanimelist.net/${kind}/${payloadIdentifier}/${title}`,
+				productionStatus: statusValue ? toTitleCaseFromDelimited(statusValue) : null,
 			},
 		};
 	});

@@ -6,6 +6,7 @@ import {
 	type PopulateEntitiesBody,
 } from "@ryot-app/contract/modules/live-updates/messages";
 import type { EntityWatch, RyotClient } from "@ryot-app/plugin-client-sdk";
+import { exponentialBackoffMs } from "@ryot-app/ts-utils/backoff";
 import type { Fiber } from "effect";
 import { Array as Arr, Context, Effect, FiberSet, Layer, PubSub, Stream } from "effect";
 
@@ -128,7 +129,7 @@ export class EntityWatchService extends Context.Service<EntityWatchService>()(
 					if (disposed || !io.available()) {
 						return;
 					}
-					retry = io.schedule(Math.min(30_000, 1000 * 2 ** Math.min(failures++, 5)), connect);
+					retry = io.schedule(exponentialBackoffMs(++failures, 30_000), connect);
 				};
 				const ask = (priority: Priority, entityIds: ReadonlyArray<string>) => {
 					for (const chunk of Arr.chunksOf(entityIds, MAX_POPULATE_ENTITY_IDS)) {

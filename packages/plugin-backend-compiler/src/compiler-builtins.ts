@@ -4,6 +4,7 @@ import {
 	CATALOG_MESSAGES_MODULE,
 	catalogMessagesModule,
 } from "@ryot-app/plugin-kit/messages-module";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { Effect, Result } from "effect";
 
 import { bundleSandboxPackage } from "./compiler-bundle";
@@ -30,7 +31,7 @@ import {
 	validateSandboxEntry,
 	validateSandboxProjectDiagnostics,
 } from "./compiler-validation";
-import { SANDBOX_COMPILER_LIMITS, utf8ByteLength } from "./limits";
+import { SANDBOX_COMPILER_LIMITS } from "./limits";
 
 export type CompiledBuiltInSandboxEntry = {
 	readonly entry: string;

@@ -6,6 +6,7 @@ import {
 import type { AgentToolDescriptor } from "@ryot-app/contract/schema/agent-tool";
 import { JsonValue } from "@ryot-app/contract/schema/json";
 import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
+import { exponentialBackoffMs } from "@ryot-app/ts-utils/backoff";
 import {
 	Cause,
 	Context,
@@ -118,7 +119,7 @@ const failed = (request: AssistantModelRequest, cause: Cause.Cause<unknown>) =>
 const retryDelay = (attempt: number, retryAfter: undefined | Duration.Duration) =>
 	Duration.max(
 		retryAfter ?? Duration.zero,
-		Duration.millis(Math.min(30_000, 1_000 * 2 ** attempt) * (0.5 + Math.random() / 2)),
+		Duration.millis(exponentialBackoffMs(attempt + 1, 30_000) * (0.5 + Math.random() / 2)),
 	);
 
 export class AssistantModel extends Context.Service<

@@ -38,15 +38,6 @@ export const scaledRating = (value: null | number, factor: number) =>
 
 export const trimmedString = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
-export const parseJsonResponse = (responseBody: string, label: string) => {
-	try {
-		const value: unknown = JSON.parse(responseBody);
-		return value;
-	} catch {
-		throw new Error(`${label} returned invalid JSON`);
-	}
-};
-
 export const decodeJsonResponse = (responseBody: string, label: string) =>
 	Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(responseBody).pipe(
 		Effect.mapError(() => new MediaSandboxError({ message: `${label} returned invalid JSON` })),

@@ -1,3 +1,4 @@
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect, Result, Schema } from "effect";
 
@@ -37,7 +38,6 @@ const decodeSource = Schema.decodeUnknownResult(
 	Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
 );
 const isMessageKey = Schema.is(MessageKey);
-const encoder = new TextEncoder();
 
 type LocaleCatalog = {
 	readonly path: string;
@@ -50,7 +50,7 @@ const compileSource = (
 	file: CatalogSourceFile,
 	report: (diagnostic: Omit<CatalogDiagnostic, "file" | "severity">) => void,
 ): undefined | LocaleCatalog => {
-	if (encoder.encode(file.content).byteLength > CATALOG_LIMITS.maxFileBytes) {
+	if (utf8ByteLength(file.content) > CATALOG_LIMITS.maxFileBytes) {
 		report({
 			code: "file-too-large",
 			detail: `Catalog exceeds ${CATALOG_LIMITS.maxFileBytes} bytes`,

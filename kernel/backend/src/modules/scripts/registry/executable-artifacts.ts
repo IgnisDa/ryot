@@ -1,8 +1,8 @@
 import { SandboxRunError } from "@ryot-app/contract/errors";
 import type { SandboxScriptId } from "@ryot-app/contract/schema/brands";
-import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
 import { SANDBOX_COMPILED_FORMAT } from "@ryot-app/plugin-backend-compiler/protocol";
 import { SANDBOX_LIMITS } from "@ryot-app/sandbox/protocol/limits";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { Cache, Context, Duration, Effect, Exit, Layer } from "effect";
 

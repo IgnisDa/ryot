@@ -14,7 +14,7 @@ import { MediaSandboxError, toMediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
 import { mediaGenreGroups } from "../media-genres";
 import { numberValue, stringValue, type UnknownRecord } from "../records";
-import { toTitleCase } from "../title-case-delimiters";
+import { toTitleCaseFromDelimited } from "../title-case";
 import { fetchVendorJson, graphqlErrorMessage } from "./http";
 
 export type AnilistHost = Pick<ScriptHost, "httpCall">;
@@ -408,9 +408,9 @@ export const anilistMediaDetails = <Group, Properties, Failure>(
 				...extended.properties,
 				publishYear: parsePublishYear(media["startDate"]),
 				providerRating: numberValue(media["averageScore"]),
-				productionStatus: statusValue ? toTitleCase(statusValue) : null,
 				images: collectImages(media["coverImage"], media["bannerImage"]),
 				isNsfw: typeof media["isAdult"] === "boolean" ? media["isAdult"] : null,
+				productionStatus: statusValue ? toTitleCaseFromDelimited(statusValue) : null,
 				description: yield* normalizeAnilistDescription(media["description"], "https://anilist.co"),
 				sourceUrl: `https://anilist.co/${kind.label}/${payloadIdentifier}/${encodeURIComponent(title)}`,
 			},

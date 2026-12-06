@@ -1,8 +1,9 @@
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { TypeScriptCompilerDiagnostic } from "@ryot-app/typescript-compiler";
 import { Schema } from "effect";
 import * as ts from "typescript/unstable/ast";
 
-import { SANDBOX_COMPILER_LIMITS, utf8ByteLength } from "./limits";
+import { SANDBOX_COMPILER_LIMITS } from "./limits";
 
 const segmenter = new Intl.Segmenter();
 export const SANDBOX_SOURCE_FILE = "script.ts";

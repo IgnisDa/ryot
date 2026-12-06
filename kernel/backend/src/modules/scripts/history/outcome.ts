@@ -5,8 +5,8 @@ import type {
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import { ScriptRunLog } from "@ryot-app/contract/modules/automations/lifecycle";
 import { JsonValue } from "@ryot-app/contract/schema/json";
-import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
 import { makeSandboxObservabilityCollector } from "@ryot-app/sandbox/host/observability";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Effect, Schema } from "effect";

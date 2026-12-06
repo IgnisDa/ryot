@@ -1,6 +1,7 @@
 import { Option } from "effect";
 
-const encoder = new TextEncoder();
+import { utf8ByteLength } from "./bytes";
+
 const stringifyJson = Option.liftThrowable((value: unknown): unknown =>
 	Reflect.apply(JSON.stringify, JSON, [value]),
 );
@@ -60,8 +61,7 @@ export const jsonValueEquals = (left: unknown, right: unknown): boolean => {
 export const jsonByteLength = (value: unknown) =>
 	Option.match(stringifyJson(value), {
 		onNone: () => null,
-		onSome: (serialized) =>
-			typeof serialized === "string" ? encoder.encode(serialized).byteLength : null,
+		onSome: (serialized) => (typeof serialized === "string" ? utf8ByteLength(serialized) : null),
 	});
 
 /** A value with no JSON text exceeds every limit. */

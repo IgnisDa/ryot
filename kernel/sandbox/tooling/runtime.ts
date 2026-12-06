@@ -66,6 +66,10 @@ const compileTrustedRunner = (sandboxDirectory: string) =>
 					replacement: Bun.resolveSync("@ryot-app/plugin-backend-compiler/limits", import.meta.dir),
 				},
 				{
+					find: "@ryot-app/ts-utils/bytes",
+					replacement: Bun.resolveSync("@ryot-app/ts-utils/bytes", import.meta.dir),
+				},
+				{
 					find: "@ryot-app/ts-utils/json",
 					replacement: Bun.resolveSync("@ryot-app/ts-utils/json", import.meta.dir),
 				},

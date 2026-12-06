@@ -26,6 +26,7 @@ import {
 	PageClientArtifact,
 	PluginClientArtifact,
 } from "@ryot-app/plugin-client-contract";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { Context, Effect, FileSystem, Layer, Schema, Stream } from "effect";
 
 import {
@@ -1333,7 +1334,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					);
 					redactions.push(...redacted.redactions);
 					redactionBytes += redacted.redactions.reduce(
-						(size, pointer) => size + new TextEncoder().encode(pointer).byteLength + 4,
+						(size, pointer) => size + utf8ByteLength(pointer) + 4,
 						0,
 					);
 					if (redactionBytes > ARCHIVE_LIMITS.maxMetadataEntryBytes) {
@@ -1974,7 +1975,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						for (const pointer of page.redactions) {
 							if (!redactions.has(pointer)) {
 								redactions.add(pointer);
-								redactionBytes += new TextEncoder().encode(pointer).byteLength + 4;
+								redactionBytes += utf8ByteLength(pointer) + 4;
 								if (redactionBytes > ARCHIVE_LIMITS.maxMetadataEntryBytes) {
 									return yield* archiveEntryTooLarge(
 										"manifest.json",

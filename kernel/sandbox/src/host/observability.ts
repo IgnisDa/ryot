@@ -1,5 +1,5 @@
-import { utf8ByteLength } from "@ryot-app/plugin-backend-compiler/limits";
 import type { LogEntry, SpanEntry } from "@ryot-app/plugin-backend-sdk/core";
+import { utf8ByteLength } from "@ryot-app/ts-utils/bytes";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { Effect, Match } from "effect";
 
