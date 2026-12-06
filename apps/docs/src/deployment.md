@@ -171,6 +171,12 @@ The database's volume is kept across deploys and is part of the nightly backups.
 the [docker compose](./index.md#installation) file from a terminal instead, see the
 [step-by-step guide](https://pethost.dev/blog/self-host-ryot/).
 
+## Weeny Cloud
+
+[![Deploy Ryot on Weeny Cloud](https://weeny.cloud/deploy-on-weeny-cloud.svg)](https://weeny.cloud/deploy/ryot)
+
+The deployment starts Ryot and PostgreSQL on a private HTTPS address. Open it to create the first user. See the [deployment guide](https://weeny.cloud/recipes/ryot) for registration and database backups.
+
 ## ZopDay
 
 [![Deploy Ryot on ZopDay](https://zop.dev/deploytozopday-inkhard.svg)](https://zop.dev/zopday/app/deploy?image=ignisda/ryot&port=8000&name=ryot&utm_source=github&utm_medium=one_click&utm_content=ryot)
