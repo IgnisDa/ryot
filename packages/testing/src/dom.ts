@@ -1,4 +1,4 @@
-import { afterAll, afterEach } from "bun:test";
+import { afterEach } from "bun:test";
 
 import { JSDOM } from "jsdom";
 
@@ -30,4 +30,3 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 const { cleanup } = await import("@testing-library/react");
 afterEach(cleanup);
-afterAll(() => dom.window.close());

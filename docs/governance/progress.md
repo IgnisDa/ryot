@@ -271,3 +271,12 @@ new clusters are resolved by moving each body to one owner:
 - Lint: `no-console` applies to `apps/server/src`, not its command-line tooling.
 - Verified: `bun run fix` left no drift; `bun run check` (53 tasks, 37 type-checked projects);
   `check:tooling`. The Docker image build is left to CI.
+
+## Batch 16: Flake measurement
+
+- T25: the hosted OAuth consent submission-error test passed 440 isolated reruns
+  (`--rerun-each 40`) and five full kernel-client suites, two run concurrently. No shared harness
+  was built.
+- `packages/testing/src/dom.ts` no longer closes the shared JSDOM window in `afterAll`; Bun ran it
+  after the first `--rerun-each` iteration, so later iterations queried a closed window and failed.
+- Verified: `@ryot-app/testing` `check` and `test`; kernel-client suite passes five times.
