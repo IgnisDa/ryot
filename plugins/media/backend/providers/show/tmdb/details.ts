@@ -8,14 +8,13 @@ import { Array, Effect } from "@ryot-app/plugin-kit/effect";
 
 import type { ShowEpisodeOrder } from "../../../../shared/show-episode-order";
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
-import { mediaGenreGroups } from "../../../lib/media-genres";
+import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
 import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { numberValue, recordsValue, stringValue, type UnknownRecord } from "../../../lib/records";
 import {
 	collectCompanies,
-	collectGenres,
 	collectPeople,
 	collectSuggestions,
 	collectWatchProviders,
@@ -135,6 +134,7 @@ const buildDetailsResult = (
 	showData: UnknownRecord,
 	seasonDataList: readonly UnknownRecord[],
 	episodeOrders: readonly ShowEpisodeOrder[],
+	genres: null | readonly string[],
 ): ProviderDetailsResult => {
 	const full = input.level !== "base";
 	const creditsData = asRecord(showData["credits"]) ?? {};
@@ -194,7 +194,6 @@ const buildDetailsResult = (
 				[showData["production_companies"], "production_company"],
 			])
 		: [];
-	const genres = collectGenres(showData["genres"]);
 	return {
 		name: title,
 		childEntities,
@@ -333,9 +332,10 @@ export const getTmdbShowDetails = (
 				token,
 			).pipe(Effect.map((orderData) => ({ ...header, groups: episodeOrderGroups(orderData) }))),
 		);
+		const genres = yield* collectGenreNames("TMDB genres", showData["genres"], genreName);
 		const details = yield* Effect.try({
 			catch: toMediaSandboxError,
-			try: () => buildDetailsResult(input, showData, seasonDataList, episodeOrders),
+			try: () => buildDetailsResult(input, showData, seasonDataList, episodeOrders, genres),
 		});
 		const externalIds = asRecord(showData["external_ids"]);
 		const imdbId = stringValue(externalIds?.["imdb_id"]);

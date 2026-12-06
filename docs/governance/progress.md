@@ -134,3 +134,16 @@ fingerprints, and `canonicalFileSetHash` all depended on the ICU locale (T20).
 - Net: 82 files changed, 254 insertions(+), 137 deletions(-).
 - Verified: `turbo check` and `turbo test` for all 14 affected workspaces (54/54, including the
   full kernel-backend suite) and `bun run check:tooling`.
+
+## Batch 9: One Media genre collector
+
+- `collectGenreNames(label, values, nameOf)` in `plugins/media/backend/lib/media-genres.ts`
+  returns null when genres are absent, fails when they are not an array, and trims and deduplicates
+  one name per item. It replaces eight provider collectors: AniList, MyAnimeList, TMDB, TVDB,
+  Hardcover, MangaUpdates, iTunes, and Listen Notes.
+- TMDB's synchronous builders now take genres from the Effect pipeline, and AniList drops its
+  `Effect.try` wrapper. TMDB and TVDB now also deduplicate names.
+- Audible (nested category ladders with their own validation) and Google Books (two sources, split
+  categories) keep bespoke collectors because their structure differs.
+- Net: 13 files changed, 78 insertions(+), 183 deletions(-).
+- Verified: Media `turbo check` and `turbo test` (41/41).

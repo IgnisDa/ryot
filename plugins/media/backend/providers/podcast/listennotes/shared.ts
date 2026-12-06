@@ -4,7 +4,7 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
-import { mediaGenreGroups } from "../../../lib/media-genres";
+import { collectGenreNames, mediaGenreGroups } from "../../../lib/media-genres";
 import { type PodcastEpisode, podcastWithEpisodes } from "../../../lib/podcast-episodes";
 import {
 	numberValue,
@@ -132,29 +132,6 @@ const getGenresById = (host: ListennotesHost) =>
 			);
 		}),
 	);
-const collectGenres = Effect.fnUntraced(function* (
-	genreIds: unknown,
-	genresById: Record<string, string>,
-) {
-	if (genreIds === undefined || genreIds === null) {
-		return null;
-	}
-	if (!Array.isArray(genreIds)) {
-		return yield* new MediaSandboxError({ message: "Listen Notes genre IDs must be an array" });
-	}
-	const values = new Set<string>();
-	for (const raw of genreIds) {
-		const id = truncInt(raw);
-		if (id === null) {
-			continue;
-		}
-		const genre = trimmedString(genresById[String(id)]);
-		if (genre) {
-			values.add(genre);
-		}
-	}
-	return [...values];
-});
 const mapSearchItem = (raw: unknown) => {
 	const item = asRecord(raw);
 	const externalId = trimmedString(item?.["id"]);
@@ -261,7 +238,14 @@ export const details = defineProviderOperation("details", (input, host) =>
 		const publisher = stringValue(firstPage?.["publisher"]);
 		const image = stringValue(firstPage?.["image"]);
 		const explicit = firstPage?.["explicit_content"];
-		const genres = yield* collectGenres(firstPage?.["genre_ids"], genresById);
+		const genres = yield* collectGenreNames(
+			"Listen Notes genre IDs",
+			firstPage?.["genre_ids"],
+			(raw) => {
+				const id = truncInt(raw);
+				return id === null ? null : genresById[String(id)];
+			},
+		);
 		const rootMetadata = {
 			name: title,
 			relatedEntityGroups: mediaGenreGroups("podcast", genres),

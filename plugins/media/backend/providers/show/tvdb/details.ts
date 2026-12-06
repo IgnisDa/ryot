@@ -6,7 +6,7 @@ import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
-import { mediaGenreGroups } from "../../../lib/media-genres";
+import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
 import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
@@ -15,7 +15,6 @@ import {
 	bcp47ToTvdb,
 	collectCompanies,
 	collectCompanyTypes,
-	collectGenres,
 	collectImages,
 	collectPeople,
 	getTranslationFields,
@@ -110,7 +109,7 @@ export const getTvdbShowDetails = (
 			return yield* new MediaSandboxError({ message: "TVDB returned no name for this series" });
 		}
 		const images = collectImages([show["image"]], show["artworks"], "cover");
-		const genres = yield* collectGenres(show["genres"]);
+		const genres = yield* collectGenreNames("TVDB genres", show["genres"], genreName);
 		const companyTypes = collectCompanyTypes(companyTypesData?.["data"]);
 		const relatedEntities = collectPeople(show["characters"]);
 		const hasPeopleInventory = Array.isArray(show["characters"]);

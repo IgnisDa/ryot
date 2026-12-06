@@ -9,7 +9,7 @@ import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
-import { mediaGenreGroups } from "../media-genres";
+import { collectGenreNames, genreName, mediaGenreGroups } from "../media-genres";
 import { normalizePlainDescription } from "../plain-description";
 import { numberValue, scaledRating, stringValue, type UnknownRecord } from "../records";
 import { toTitleCaseFromDelimited } from "../title-case";
@@ -97,23 +97,6 @@ export const collectImages = (mainPicture: unknown) => {
 	}
 	return [...urls].map((url) => ({ url, type: "remote" as const, purpose: "cover" as const }));
 };
-
-export const collectGenres = Effect.fnUntraced(function* (genres: unknown) {
-	if (genres === undefined || genres === null) {
-		return null;
-	}
-	if (!Array.isArray(genres)) {
-		return yield* new MediaSandboxError({ message: "MyAnimeList genres must be an array" });
-	}
-	const genreSet = new Set<string>();
-	for (const genre of genres) {
-		const name = stringValue(asRecord(genre)?.["name"]);
-		if (name) {
-			genreSet.add(name);
-		}
-	}
-	return [...genreSet];
-});
 
 const collectSuggestionItems = (entries: unknown, providerSlug: string) => {
 	if (!Array.isArray(entries)) {
@@ -216,7 +199,7 @@ export const malMediaDetails = <Properties>(
 			return yield* Effect.fail({ message: `MyAnimeList ${kind} payload is missing title` });
 		}
 		const statusValue = stringValue(payload?.["status"]);
-		const genres = yield* collectGenres(payload?.["genres"]);
+		const genres = yield* collectGenreNames("MyAnimeList genres", payload?.["genres"], genreName);
 		return {
 			name: title,
 			relatedEntityGroups: [

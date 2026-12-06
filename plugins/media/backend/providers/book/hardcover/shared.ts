@@ -3,7 +3,7 @@ import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
-import { mediaGenreGroups } from "../../../lib/media-genres";
+import { collectGenreNames, mediaGenreGroups } from "../../../lib/media-genres";
 import { numberValue, stringValue, type UnknownRecord } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import {
@@ -36,31 +36,6 @@ const collectImages = (imageField: unknown, imagesArray: unknown) => {
 	}
 	return [...imageSet];
 };
-
-const collectGenres = Effect.fnUntraced(function* (cachedTags: unknown) {
-	const record = asRecord(cachedTags);
-	const genreArray = record?.["Genre"];
-	if (genreArray === undefined || genreArray === null) {
-		return null;
-	}
-	if (!Array.isArray(genreArray)) {
-		return yield* new MediaSandboxError({
-			message: "Hardcover cached genre tags must be an array",
-		});
-	}
-	const genreSet = new Set<string>();
-	for (const genreItem of genreArray) {
-		const tag = asRecord(genreItem)?.["tag"];
-		if (typeof tag !== "string") {
-			continue;
-		}
-		const titleTag = toTitleCase(tag.trim());
-		if (titleTag) {
-			genreSet.add(titleTag);
-		}
-	}
-	return [...genreSet];
-});
 
 const collectPeople = (contributions: unknown): RoleRelatedEntity[] => {
 	if (!Array.isArray(contributions)) {
@@ -216,7 +191,14 @@ query GetHardcoverBookDetails($id: Int!) {
 				: input.externalId;
 		const pages = numberValue(bookData["pages"]);
 		const releaseYear = numberValue(bookData["release_year"]);
-		const genres = yield* collectGenres(bookData["cached_tags"]);
+		const genres = yield* collectGenreNames(
+			"Hardcover cached genre tags",
+			asRecord(bookData["cached_tags"])?.["Genre"],
+			(item) => {
+				const tag = asRecord(item)?.["tag"];
+				return typeof tag === "string" ? toTitleCase(tag.trim()) : null;
+			},
+		);
 		const slug = stringValue(bookData["slug"]);
 		const sourceUrl = slug
 			? `https://hardcover.app/books/${slug}`

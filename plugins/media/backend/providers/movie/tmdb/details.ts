@@ -6,14 +6,13 @@ import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
-import { mediaGenreGroups } from "../../../lib/media-genres";
+import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
 import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { numberValue, stringValue, type UnknownRecord } from "../../../lib/records";
 import {
 	collectCompanies,
-	collectGenres,
 	collectPeople,
 	collectSuggestions,
 	collectWatchProviders,
@@ -25,6 +24,7 @@ import {
 const buildDetailsResult = (
 	input: ProviderDetailsInput,
 	movieData: UnknownRecord,
+	genres: null | readonly string[],
 ): ProviderDetailsResult => {
 	const full = input.level !== "base";
 	const creditsData = asRecord(movieData["credits"]) ?? {};
@@ -55,7 +55,6 @@ const buildDetailsResult = (
 			]
 		: [];
 	const people = hasCompleteCredits ? collectPeople(creditsData["cast"], creditsData["crew"]) : [];
-	const genres = collectGenres(movieData["genres"]);
 	return {
 		name: title,
 		properties: {
@@ -151,7 +150,14 @@ export const getTmdbMovieDetails = (
 		token,
 	).pipe(
 		Effect.flatMap((movieData) =>
-			Effect.try({ catch: toMediaSandboxError, try: () => buildDetailsResult(input, movieData) }),
+			collectGenreNames("TMDB genres", movieData["genres"], genreName).pipe(
+				Effect.flatMap((genres) =>
+					Effect.try({
+						catch: toMediaSandboxError,
+						try: () => buildDetailsResult(input, movieData, genres),
+					}),
+				),
+			),
 		),
 	);
 };

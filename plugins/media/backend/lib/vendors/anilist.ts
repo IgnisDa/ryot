@@ -12,7 +12,7 @@ import { Effect } from "@ryot-app/plugin-kit/effect";
 import { normalizeAnilistDescription } from "../anilist-description";
 import { MediaSandboxError, toMediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
-import { mediaGenreGroups } from "../media-genres";
+import { collectGenreNames, mediaGenreGroups } from "../media-genres";
 import { numberValue, stringValue, type UnknownRecord } from "../records";
 import { toTitleCaseFromDelimited } from "../title-case";
 import { fetchVendorJson, graphqlErrorMessage } from "./http";
@@ -195,23 +195,6 @@ export const collectImages = (coverImage: unknown, bannerImage: unknown) => {
 	return images;
 };
 
-export const collectGenres = (genres: unknown) => {
-	if (genres === undefined || genres === null) {
-		return null;
-	}
-	if (!Array.isArray(genres)) {
-		throw new MediaSandboxError({ message: "AniList genres must be an array" });
-	}
-	const genreSet = new Set<string>();
-	for (const genre of genres) {
-		const name = stringValue(genre);
-		if (name) {
-			genreSet.add(name);
-		}
-	}
-	return [...genreSet];
-};
-
 const requireAnilistMedia = (data: null | UnknownRecord, type: AnilistMediaType) => {
 	const media = asRecord(data?.["Media"]);
 	if (!media) {
@@ -386,10 +369,7 @@ export const anilistMediaDetails = <Group, Properties, Failure>(
 			return yield* Effect.fail({ message: `Anilist ${kind.label} payload is missing title` });
 		}
 		const statusValue = stringValue(media["status"]);
-		const genres = yield* Effect.try({
-			catch: toMediaSandboxError,
-			try: () => collectGenres(media["genres"]),
-		});
+		const genres = yield* collectGenreNames("AniList genres", media["genres"], (genre) => genre);
 		const extended = yield* extend(media, mediaId);
 		return {
 			name: title,

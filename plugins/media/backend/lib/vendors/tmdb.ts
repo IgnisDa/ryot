@@ -140,19 +140,6 @@ export const tmdbLocalizedImages = (
 	token: string,
 ) => tmdbGet(host, path, { include_image_language: tmdbLanguageCode(langCode) }, token);
 
-export const collectGenres = (genres: unknown) => {
-	if (genres === undefined || genres === null) {
-		return null;
-	}
-	if (!Array.isArray(genres)) {
-		throw new MediaSandboxError({ message: "TMDB genres must be an array" });
-	}
-	return genres.flatMap((genre) => {
-		const name = stringValue(asRecord(genre)?.["name"]);
-		return name ? [name] : [];
-	});
-};
-
 type TmdbWatchProvider = { name: string; image: null | string; offers: WatchProviderOffer[] };
 type TmdbWatchProviderCountry = {
 	country: string;

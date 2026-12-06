@@ -3,8 +3,7 @@ import { defineProviderOperation, searchPageDetails } from "@ryot-app/plugin-bac
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
-import { MediaSandboxError } from "../../../lib/failures";
-import { mediaGenreGroups } from "../../../lib/media-genres";
+import { collectGenreNames, mediaGenreGroups } from "../../../lib/media-genres";
 import {
 	numberValue,
 	recordsValue,
@@ -99,26 +98,6 @@ const extractStatus = (input: unknown) => {
 	return { volumes, productionStatus };
 };
 
-const collectGenres = Effect.fnUntraced(function* (genres: unknown) {
-	if (genres === undefined || genres === null) {
-		return null;
-	}
-	if (!Array.isArray(genres)) {
-		return yield* new MediaSandboxError({ message: "MangaUpdates genres must be an array" });
-	}
-	const genreSet = new Set<string>();
-	for (const genreEntry of genres.flatMap((value) => {
-		const record = asRecord(value);
-		return record ? [record] : [];
-	})) {
-		const genre = stringValue(genreEntry["genre"]);
-		if (genre) {
-			genreSet.add(genre);
-		}
-	}
-	return [...genreSet];
-});
-
 const collectImages = (image: unknown) => {
 	const url = imageUrlValue(image);
 	return url ? [{ url, type: "remote" as const, purpose: "cover" as const }] : [];
@@ -175,7 +154,11 @@ export const details = defineProviderOperation("details", (input, host) =>
 		const { volumes, productionStatus } = extractStatus(payload?.["status"]);
 		const url = payload?.["url"];
 		const description = payload?.["description"];
-		const genres = yield* collectGenres(payload?.["genres"]);
+		const genres = yield* collectGenreNames(
+			"MangaUpdates genres",
+			payload?.["genres"],
+			(genre) => asRecord(genre)?.["genre"],
+		);
 		const suggestions = yield* collectSuggestions(host, payload);
 		return {
 			name: title,
