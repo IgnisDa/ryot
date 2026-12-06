@@ -19,7 +19,9 @@ Each record states the standard, why it was chosen over the alternatives, and ho
   37 minutes and produced only timeouts. Test tasks write no outputs, so `^test` only forced work.
 - **Decision:** `test` depends on upstream `build` and `check` only. Affected-package runs name each
   package whose tests should run, as the root `AGENTS.md` workflow already asks. The e2e package keeps
-  its `^transit` override.
+  its `^transit` override. The CI website job selects `@ryot-app/website...`, so the suites of the
+  website's dependencies that `^test` used to pull in (i18n, instance-contract, testing, ts-utils)
+  still run there.
 - **Enforcement:** `turbo.json`. To revert, restore `^test` in the root `test` task.
 
 ## ADR-003: Exported values must have an external consumer

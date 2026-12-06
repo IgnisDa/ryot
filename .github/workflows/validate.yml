@@ -111,7 +111,7 @@ jobs:
       - run: bun x playwright install --with-deps chromium
         working-directory: apps/website
       - run: bun turbo --filter=@ryot-app/website check
-      - run: bun turbo --filter=@ryot-app/website test test:e2e
+      - run: bun turbo --filter=@ryot-app/website... test test:e2e
 
   validate-docs:
     needs: plan
