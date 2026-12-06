@@ -121,7 +121,7 @@ export const createReport = () => {
 		},
 	};
 };
-export type Report = ReturnType<typeof createReport>;
+type Report = ReturnType<typeof createReport>;
 const ReportContext = createContext<null | Report>(null);
 export function ReportProvider(props: {
 	readonly children: ReactNode;

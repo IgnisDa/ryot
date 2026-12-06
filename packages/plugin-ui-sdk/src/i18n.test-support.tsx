@@ -3,7 +3,7 @@ import { testKernelRegistry } from "@ryot-app/kernel-messages/testing";
 import { render as renderDom, type RenderOptions, type RenderResult } from "@testing-library/react";
 import type { ReactNode } from "react";
 
-export function TestI18n(props: { readonly children: ReactNode }) {
+function TestI18n(props: { readonly children: ReactNode }) {
 	return (
 		<I18nProvider locale="en" registry={testKernelRegistry}>
 			{props.children}
