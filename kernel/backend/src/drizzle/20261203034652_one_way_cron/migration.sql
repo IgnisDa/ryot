@@ -1,3 +1,0 @@
-DROP INDEX "script_run_artifact_retention_idx";--> statement-breakpoint
-CREATE INDEX "script_run_artifact_retention_idx" ON "script_run" ("artifacts_expire_at","id") WHERE "sandbox_script_id" is not null;--> statement-breakpoint
-CREATE INDEX "workflow_execution_expiry_idx" ON "workflow_execution" ("completed_at","workflow_name","execution_id") WHERE "expired_at" is null and "completed_at" is not null and "workflow_name" = "root_workflow_name" and "execution_id" = "root_execution_id";

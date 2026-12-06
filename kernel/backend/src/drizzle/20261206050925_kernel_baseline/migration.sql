@@ -14,17 +14,6 @@ CREATE TABLE "account" (
 	"updated_at" timestamp(3) with time zone NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "agent_script_execution" (
-	"id" text PRIMARY KEY,
-	"source" text NOT NULL,
-	"completed_at" timestamp(3) with time zone,
-	"result" jsonb,
-	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	"principal" jsonb,
-	"user_id" text NOT NULL,
-	"journal" jsonb DEFAULT '[]' NOT NULL
-);
---> statement-breakpoint
 CREATE TABLE "apikey" (
 	"name" text,
 	"start" text,
@@ -139,57 +128,6 @@ CREATE TABLE "assistant_turn" (
 	CONSTRAINT "assistant_turn_user_id_request_id_unique" UNIQUE("user_id","request_id"),
 	CONSTRAINT "assistant_turn_id_conversation_id_user_id_unique" UNIQUE("id","conversation_id","user_id"),
 	CONSTRAINT "assistant_turn_status" CHECK ("status" in ('queued', 'running', 'awaiting-approval', 'awaiting-input', 'completed', 'failed', 'interrupted'))
-);
---> statement-breakpoint
-CREATE TABLE "automation_run" (
-	"id" text PRIMARY KEY,
-	"started_at" timestamp(3) with time zone,
-	"finished_at" timestamp(3) with time zone,
-	"hook_slug" text NOT NULL,
-	"hook_name" text NOT NULL,
-	"script_slug" text NOT NULL,
-	"next_attempt_at" timestamp(3) with time zone,
-	"script_content_hash" text NOT NULL,
-	"history_payload" jsonb,
-	"artifacts_expire_at" timestamp(3) with time zone NOT NULL,
-	"attempt_count" integer DEFAULT 0 NOT NULL,
-	"queued_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	"skip_reason" jsonb,
-	"sandbox_script_id" text,
-	"history_payload_truncated" boolean DEFAULT false NOT NULL,
-	"retry_policy" jsonb NOT NULL,
-	"plugin_id" text,
-	"execution_user_id" text,
-	"status" text DEFAULT 'queued' NOT NULL,
-	"plugin_revision_id" text,
-	"trigger_id" text NOT NULL,
-	"plugin_config_revision_id" text,
-	CONSTRAINT "automation_run_hook_recipient_unique" UNIQUE NULLS NOT DISTINCT("trigger_id","plugin_id","hook_slug","execution_user_id"),
-	CONSTRAINT "automation_run_owner_check" CHECK (("plugin_id" is null and "plugin_revision_id" is null and "plugin_config_revision_id" is null) or ("plugin_id" is not null and "plugin_revision_id" is not null and "plugin_config_revision_id" is not null)),
-	CONSTRAINT "automation_run_status_check" CHECK ("status" in ('queued', 'running', 'succeeded', 'failed', 'skipped') and "attempt_count" >= 0),
-	CONSTRAINT "automation_run_live_script_check" CHECK ("status" not in ('queued', 'running') or "sandbox_script_id" is not null)
-);
---> statement-breakpoint
-CREATE TABLE "automation_run_attempt" (
-	"id" text PRIMARY KEY,
-	"finished_at" timestamp(3) with time zone,
-	"execution_id" text NOT NULL CONSTRAINT "automation_run_attempt_execution_unique" UNIQUE,
-	"retryable" boolean NOT NULL,
-	"artifacts_pruned_at" timestamp(3) with time zone,
-	"attempt_number" integer NOT NULL,
-	"started_at" timestamp(3) with time zone NOT NULL,
-	"logs" jsonb,
-	"error" jsonb,
-	"timing" jsonb,
-	"history_logs" jsonb,
-	"history_error" jsonb,
-	"history_artifacts_truncated" boolean DEFAULT false NOT NULL,
-	"status" text NOT NULL,
-	"failure_kind" text,
-	"returned_value" jsonb,
-	"run_id" text NOT NULL,
-	CONSTRAINT "automation_run_attempt_number_unique" UNIQUE("run_id","attempt_number"),
-	CONSTRAINT "automation_run_attempt_state_check" CHECK ("attempt_number" > 0 and (("status" = 'running' and "finished_at" is null) or ("status" in ('succeeded', 'failed') and "finished_at" is not null)))
 );
 --> statement-breakpoint
 CREATE TABLE "automation_trigger" (
@@ -409,6 +347,7 @@ CREATE TABLE "definition_provider_operation" (
 	"script_slug" text NOT NULL,
 	"provider_slug" text,
 	"plugin_revision_id" text,
+	"options_schema" jsonb,
 	CONSTRAINT "definition_provider_operation_pkey" PRIMARY KEY("plugin_revision_id","provider_slug","operation")
 );
 --> statement-breakpoint
@@ -420,9 +359,9 @@ CREATE TABLE "definition_relationship_schema" (
 	"id" text PRIMARY KEY,
 	"source_entity_schema_slug" text,
 	"target_entity_schema_slug" text,
-	"projection" jsonb,
 	"properties_schema" jsonb NOT NULL,
 	"retention" text,
+	"projection" jsonb,
 	"user_write_policy" text,
 	"plugin_revision_id" text,
 	CONSTRAINT "definition_relationship_schema_revision_slug_unique" UNIQUE NULLS NOT DISTINCT("plugin_revision_id","slug")
@@ -487,8 +426,67 @@ CREATE TABLE "derived_change" (
 	CONSTRAINT "derived_change_pkey" PRIMARY KEY("subject_entity_id","user_id","event_id")
 );
 --> statement-breakpoint
+CREATE TABLE "derived_rebuild" (
+	"revision" integer DEFAULT 0 NOT NULL,
+	"status" text NOT NULL,
+	"user_id" text,
+	"plugin_id" text,
+	CONSTRAINT "derived_rebuild_pkey" PRIMARY KEY("user_id","plugin_id"),
+	CONSTRAINT "derived_rebuild_status_check" CHECK ("status" in ('pending', 'failed'))
+);
+--> statement-breakpoint
+CREATE TABLE "derived_rollup" (
+	"at" timestamp(3) with time zone,
+	"day" timestamp(3) with time zone,
+	"dimension1" text,
+	"dimension2" text,
+	"dimension3" text,
+	"dimension4" text,
+	"rollup" text,
+	"target_id" text,
+	"measure1" double precision,
+	"measure2" double precision,
+	"measure3" double precision,
+	"measure4" double precision,
+	"measure5" double precision,
+	"measure6" double precision,
+	"measure7" double precision,
+	"measure8" double precision,
+	"measure9" double precision,
+	"measure10" double precision,
+	"measure11" double precision,
+	"measure12" double precision,
+	"measure13" double precision,
+	"measure14" double precision,
+	"measure15" double precision,
+	"measure16" double precision,
+	"measure17" double precision,
+	"measure18" double precision,
+	"measure19" double precision,
+	"measure20" double precision,
+	"measure21" double precision,
+	"measure22" double precision,
+	"measure23" double precision,
+	"measure24" double precision,
+	"measure25" double precision,
+	"measure26" double precision,
+	"measure27" double precision,
+	"measure28" double precision,
+	"measure29" double precision,
+	"measure30" double precision,
+	"measure31" double precision,
+	"measure32" double precision,
+	"user_id" text,
+	"plugin_id" text NOT NULL,
+	"subject_entity_id" text NOT NULL,
+	CONSTRAINT "derived_rollup_pkey" PRIMARY KEY("user_id","target_id","rollup")
+);
+--> statement-breakpoint
 CREATE TABLE "derived_value" (
+	"filter_key" text,
+	"sort_at" timestamp(3) with time zone,
 	"refresh_at" timestamp(3) with time zone,
+	"target_schema_slug" text,
 	"target_id" text,
 	"plugin_revision_id" text NOT NULL,
 	"refresh_on" date,
@@ -545,6 +543,7 @@ CREATE TABLE "entity_enrichment_request" (
 	"level" text,
 	"attempt" integer DEFAULT 0 NOT NULL,
 	"payload" jsonb NOT NULL,
+	"completes" jsonb,
 	"failure_kind" text,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"population_mode" text,
@@ -669,7 +668,7 @@ CREATE TABLE "import_item" (
 	"run_id" text,
 	"phase" text GENERATED ALWAYS AS (data->>'phase') STORED,
 	CONSTRAINT "import_item_pkey" PRIMARY KEY("run_id","kind","id"),
-	CONSTRAINT "import_item_kind_check" CHECK ("kind" in ('payload', 'batch', 'outcome', 'result')),
+	CONSTRAINT "import_item_kind_check" CHECK ("kind" in ('payload', 'batch', 'outcome', 'result', 'key')),
 	CONSTRAINT "import_item_ordinal_check" CHECK ("ordinal" >= 0),
 	CONSTRAINT "import_item_phase_check" CHECK ("kind" <> 'payload' or "phase" in ('collection', 'application')),
 	CONSTRAINT "import_item_batch_check" CHECK ("kind" <> 'batch' or ("ordinal" is not null and "capture_id" is not null and "operation_ids" is not null)),
@@ -750,11 +749,16 @@ CREATE TABLE "job" (
 	"error" text,
 	"kind" text NOT NULL,
 	"id" text PRIMARY KEY,
+	"retry_until" timestamp(3) with time zone,
 	"attempts" integer NOT NULL,
 	"priority" integer NOT NULL,
+	"backoff_ms" integer NOT NULL,
 	"max_attempts" integer NOT NULL,
+	"max_backoff_ms" integer NOT NULL,
+	"crashes" integer DEFAULT 0 NOT NULL,
 	"run_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"payload" json NOT NULL,
+	"completes" json,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"status" text NOT NULL,
@@ -1218,7 +1222,6 @@ CREATE TABLE "reminder" (
 	"state" text NOT NULL,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	"dispatch" jsonb,
 	"original_schedule" jsonb,
 	"entity_id" text,
 	"parent_entity_id" text,
@@ -1227,18 +1230,9 @@ CREATE TABLE "reminder" (
 	CONSTRAINT "reminder_state_check" CHECK ("state" in ('needs-scheduling', 'scheduled', 'processing', 'settled', 'cancelled')),
 	CONSTRAINT "reminder_schedule_check" CHECK ("state" not in ('scheduled', 'processing') or ("due_at" is not null and "timezone" is not null and "entity_id" is not null and "reconcile_at" is not null)),
 	CONSTRAINT "reminder_inactive_schedule_check" CHECK ("state" <> 'needs-scheduling' or ("due_at" is null and "timezone" is null and "original_schedule" is not null)),
-	CONSTRAINT "reminder_processing_check" CHECK ("state" <> 'processing' or ("processing_at" is not null and "formatter_run_id" is not null and "trigger_id" is not null and "dispatch" is not null and "reconcile_at" is not null)),
+	CONSTRAINT "reminder_processing_check" CHECK ("state" <> 'processing' or ("processing_at" is not null and "formatter_run_id" is not null and "trigger_id" is not null and "reconcile_at" is not null)),
 	CONSTRAINT "reminder_outcome_check" CHECK (("state" = 'settled' and "outcome" in ('accepted', 'partial', 'failed', 'unknown', 'not-sent') and "outcome" is not null and "settled_at" is not null) or ("state" <> 'settled' and "outcome" is null)),
 	CONSTRAINT "reminder_content_check" CHECK (("removed_at" is null and "message" is not null and length(btrim("message")) between 1 and 4000 and "entity_title" is not null) or ("removed_at" is not null and "state" in ('settled', 'cancelled') and "message" is null and "entity_title" is null and "original_schedule" is null))
-);
---> statement-breakpoint
-CREATE TABLE "sandbox_journal_entry" (
-	"pin" text NOT NULL,
-	"body" bytea NOT NULL,
-	"execution_id" text,
-	"entry_index" integer,
-	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "sandbox_journal_entry_pkey" PRIMARY KEY("execution_id","entry_index")
 );
 --> statement-breakpoint
 CREATE TABLE "sandbox_provider" (
@@ -1305,6 +1299,38 @@ CREATE TABLE "saved_view_override" (
 	"revision" integer DEFAULT 1 NOT NULL,
 	"is_hidden" boolean DEFAULT false NOT NULL,
 	"user_id" text NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "script_run" (
+	"hook_slug" text,
+	"hook_name" text,
+	"id" text PRIMARY KEY,
+	"started_at" timestamp(3) with time zone,
+	"finished_at" timestamp(3) with time zone,
+	"script_slug" text NOT NULL,
+	"output" json,
+	"script_content_hash" text NOT NULL,
+	"logs" jsonb,
+	"history_payload" jsonb,
+	"artifacts_expire_at" timestamp(3) with time zone NOT NULL,
+	"error" jsonb,
+	"timing" jsonb,
+	"queued_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"kind" text NOT NULL,
+	"skip_reason" jsonb,
+	"failure_kind" text,
+	"sandbox_script_id" text,
+	"history_payload_truncated" boolean DEFAULT false NOT NULL,
+	"plugin_id" text,
+	"status" text DEFAULT 'queued' NOT NULL,
+	"execution_user_id" text,
+	"trigger_id" text,
+	"plugin_revision_id" text,
+	"plugin_config_revision_id" text,
+	CONSTRAINT "script_run_owner_check" CHECK (("plugin_id" is null and "plugin_revision_id" is null and "plugin_config_revision_id" is null) or ("plugin_id" is not null and "plugin_revision_id" is not null and "plugin_config_revision_id" is not null)),
+	CONSTRAINT "script_run_kind_check" CHECK (("kind" = 'after-hook' and "trigger_id" is not null and "hook_slug" is not null and "hook_name" is not null) or ("kind" in ('workflow', 'assistant') and "trigger_id" is null and "hook_slug" is null and "hook_name" is null)),
+	CONSTRAINT "script_run_status_check" CHECK ("status" in ('queued', 'running', 'succeeded', 'failed', 'skipped')),
+	CONSTRAINT "script_run_live_script_check" CHECK ("kind" = 'assistant' or "status" not in ('queued', 'running') or "sandbox_script_id" is not null)
 );
 --> statement-breakpoint
 CREATE TABLE "session" (
@@ -1417,6 +1443,24 @@ CREATE TABLE "user_lifecycle_operation" (
 	"status" text DEFAULT 'pending' NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "user_plugin" (
+	"owner_user_id" text,
+	"config_revision_id" text,
+	"is_hidden" boolean NOT NULL,
+	"is_listed" boolean NOT NULL,
+	"sort_order" integer NOT NULL,
+	"is_executable" boolean NOT NULL,
+	"installation_id" text PRIMARY KEY,
+	"is_definition_effective" boolean NOT NULL,
+	"scope" text NOT NULL,
+	"package_id" text NOT NULL,
+	"user_id" text NOT NULL,
+	"health" text NOT NULL,
+	"plugin_id" text NOT NULL,
+	"active_revision_id" text NOT NULL,
+	CONSTRAINT "user_plugin_user_id_plugin_id_unique" UNIQUE("user_id","plugin_id")
+);
+--> statement-breakpoint
 CREATE TABLE "verification" (
 	"id" text PRIMARY KEY,
 	"value" text NOT NULL,
@@ -1470,17 +1514,6 @@ CREATE INDEX "assistant_message_turn_sequence_idx" ON "assistant_message" ("turn
 CREATE INDEX "assistant_tool_output_turn_idx" ON "assistant_tool_output" ("turn_id");--> statement-breakpoint
 CREATE INDEX "assistant_turn_conversation_created_idx" ON "assistant_turn" ("conversation_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "assistant_turn_active_unique" ON "assistant_turn" ("conversation_id") WHERE "status" in ('queued', 'running', 'awaiting-approval', 'awaiting-input');--> statement-breakpoint
-CREATE INDEX "automation_run_reconciliation_idx" ON "automation_run" ("status","next_attempt_at","queued_at","id");--> statement-breakpoint
-CREATE INDEX "automation_run_history_idx" ON "automation_run" ("execution_user_id","queued_at" DESC NULLS LAST,"id" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "automation_run_trigger_idx" ON "automation_run" ("trigger_id");--> statement-breakpoint
-CREATE INDEX "automation_run_plugin_idx" ON "automation_run" ("plugin_id");--> statement-breakpoint
-CREATE INDEX "automation_run_revision_idx" ON "automation_run" ("plugin_revision_id");--> statement-breakpoint
-CREATE INDEX "automation_run_config_idx" ON "automation_run" ("plugin_config_revision_id");--> statement-breakpoint
-CREATE INDEX "automation_run_script_idx" ON "automation_run" ("sandbox_script_id");--> statement-breakpoint
-CREATE INDEX "automation_run_artifact_retention_idx" ON "automation_run" ("artifacts_expire_at","id");--> statement-breakpoint
-CREATE INDEX "automation_run_history_retention_idx" ON "automation_run" ("queued_at","id");--> statement-breakpoint
-CREATE UNIQUE INDEX "automation_run_attempt_one_running" ON "automation_run_attempt" ("run_id") WHERE "status" = 'running';--> statement-breakpoint
-CREATE INDEX "automation_run_attempt_retention_idx" ON "automation_run_attempt" ("started_at","id");--> statement-breakpoint
 CREATE INDEX "automation_trigger_root_idx" ON "automation_trigger" ("root_execution_id");--> statement-breakpoint
 CREATE INDEX "automation_trigger_parent_run_idx" ON "automation_trigger" ("parent_run_id");--> statement-breakpoint
 CREATE INDEX "automation_trigger_parent_trigger_idx" ON "automation_trigger" ("parent_trigger_id");--> statement-breakpoint
@@ -1500,8 +1533,12 @@ CREATE INDEX "definition_integration_provider_slug_idx" ON "definition_integrati
 CREATE INDEX "definition_relationship_schema_slug_idx" ON "definition_relationship_schema" ("slug");--> statement-breakpoint
 CREATE INDEX "definition_saved_view_slug_idx" ON "definition_saved_view" ("slug");--> statement-breakpoint
 CREATE INDEX "definition_signal_schema_slug_idx" ON "definition_signal_schema" ("slug");--> statement-breakpoint
+CREATE INDEX "derived_rollup_day_idx" ON "derived_rollup" ("user_id","plugin_id","rollup","day");--> statement-breakpoint
+CREATE INDEX "derived_rollup_subject_idx" ON "derived_rollup" ("subject_entity_id","user_id");--> statement-breakpoint
 CREATE INDEX "derived_value_subject_idx" ON "derived_value" ("subject_entity_id","user_id");--> statement-breakpoint
 CREATE INDEX "derived_value_refresh_idx" ON "derived_value" ("refresh_at") WHERE "refresh_at" is not null;--> statement-breakpoint
+CREATE INDEX "derived_value_key_idx" ON "derived_value" ("user_id","plugin_id","target_schema_slug","filter_key","sort_at" DESC NULLS LAST,"subject_entity_id" collate "C" desc,"target_id" collate "C") WHERE "kind" = 'relationship';--> statement-breakpoint
+CREATE INDEX "derived_value_unsettled_idx" ON "derived_value" ("user_id","plugin_id") WHERE "kind" = 'subject' and "status" <> 'ready';--> statement-breakpoint
 CREATE INDEX "entity_user_schema_name_idx" ON "entity" ("user_id","entity_schema_slug","name");--> statement-breakpoint
 CREATE INDEX "entity_external_id_idx" ON "entity" ("external_id");--> statement-breakpoint
 CREATE INDEX "entity_provider_id_idx" ON "entity" ("provider_id");--> statement-breakpoint
@@ -1526,21 +1563,21 @@ CREATE INDEX "event_entity_id_idx" ON "event" ("entity_id");--> statement-breakp
 CREATE INDEX "event_event_schema_plugin_id_idx" ON "event" ("event_schema_plugin_id");--> statement-breakpoint
 CREATE INDEX "event_session_entity_id_idx" ON "event" ("session_entity_id");--> statement-breakpoint
 CREATE INDEX "event_properties_idx" ON "event" USING gin ("properties");--> statement-breakpoint
-CREATE INDEX "event_user_entity_schema_order_idx" ON "event" ("user_id","entity_id","event_schema_slug","occurred_at" DESC NULLS LAST,"created_at" DESC NULLS LAST,"id" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "event_user_schema_occurred_at_idx" ON "event" ("user_id","event_schema_plugin_id","event_schema_slug","occurred_at");--> statement-breakpoint
+CREATE INDEX "event_user_entity_schema_order_idx" ON "event" ("user_id","entity_id","event_schema_slug","occurred_at","created_at","id" collate "C");--> statement-breakpoint
+CREATE INDEX "event_user_schema_occurred_at_idx" ON "event" ("user_id","event_schema_plugin_id","event_schema_slug","occurred_at","created_at","id" collate "C");--> statement-breakpoint
 CREATE INDEX "event_user_session_entity_schema_idx" ON "event" ("user_id","session_entity_id","entity_id","event_schema_slug");--> statement-breakpoint
-CREATE INDEX "event_user_session_order_idx" ON "event" ("user_id","session_entity_id","occurred_at" DESC NULLS LAST,"created_at" DESC NULLS LAST,"id" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "event_user_session_order_idx" ON "event" ("user_id","session_entity_id","occurred_at","created_at","id" collate "C");--> statement-breakpoint
 CREATE INDEX "event_reference_referenced_event_id_idx" ON "event_reference" ("referenced_event_id");--> statement-breakpoint
 CREATE INDEX "idempotency_key_created_at_idx" ON "idempotency_key" ("created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "import_item_payload_ordinal_unique" ON "import_item" ("run_id","phase","ordinal") WHERE "kind" = 'payload';--> statement-breakpoint
 CREATE UNIQUE INDEX "import_item_batch_ordinal_unique" ON "import_item" ("run_id","ordinal") WHERE "kind" = 'batch';--> statement-breakpoint
 CREATE INDEX "import_run_block_deadline_idx" ON "import_run" ("block_deadline") WHERE "status" = 'blocked';--> statement-breakpoint
-CREATE INDEX "import_run_user_id_created_at_idx" ON "import_run" ("user_id","created_at" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "import_run_integration_id_created_at_idx" ON "import_run" ("integration_id","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "import_run_user_id_created_at_idx" ON "import_run" ("user_id","created_at");--> statement-breakpoint
+CREATE INDEX "import_run_integration_id_created_at_idx" ON "import_run" ("integration_id","created_at");--> statement-breakpoint
 CREATE INDEX "import_run_plugin_installation_id_idx" ON "import_run" ("plugin_installation_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "import_run_integration_active_unique" ON "import_run" ("integration_id") WHERE "integration_lot" = 'yank' and "status" in ('pending', 'blocked', 'running', 'cancelling');--> statement-breakpoint
 CREATE UNIQUE INDEX "import_run_admission_key_unique" ON "import_run" ("user_id","source","admission_key");--> statement-breakpoint
-CREATE INDEX "integration_user_id_created_at_idx" ON "integration" ("user_id","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "integration_user_id_created_at_idx" ON "integration" ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "integration_user_id_provider_idx" ON "integration" ("user_id","provider");--> statement-breakpoint
 CREATE INDEX "integration_plugin_installation_id_idx" ON "integration" ("plugin_installation_id");--> statement-breakpoint
 CREATE INDEX "integration_lot_is_disabled_idx" ON "integration" ("lot","is_disabled");--> statement-breakpoint
@@ -1548,6 +1585,7 @@ CREATE INDEX "integration_provider_is_disabled_idx" ON "integration" ("provider"
 CREATE UNIQUE INDEX "integration_webhook_token_unique" ON "integration" ("webhook_token");--> statement-breakpoint
 CREATE INDEX "integration_event_stream_entity_idx" ON "integration_event_stream" ("entity_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "job_queued_key_unique" ON "job" ("kind","key") WHERE "status" = 'queued' and "key" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX "job_running_key_unique" ON "job" ("kind","key") WHERE "status" = 'running' and "key" is not null;--> statement-breakpoint
 CREATE INDEX "job_claim_idx" ON "job" ("kind","priority","run_at","id") WHERE "status" = 'queued';--> statement-breakpoint
 CREATE INDEX "job_failed_idx" ON "job" ("updated_at") WHERE "status" = 'failed';--> statement-breakpoint
 CREATE INDEX "managed_asset_owner_user_id_idx" ON "managed_asset" ("owner_user_id");--> statement-breakpoint
@@ -1555,9 +1593,9 @@ CREATE INDEX "managed_asset_check_after_idx" ON "managed_asset" ("check_after") 
 CREATE INDEX "managed_asset_retired_at_idx" ON "managed_asset" ("retired_at") WHERE "retired_at" is not null;--> statement-breakpoint
 CREATE INDEX "migration_report_detail_report_seq_seq_idx" ON "migration_report_detail" ("report_seq","seq");--> statement-breakpoint
 CREATE UNIQUE INDEX "notification_source_idx" ON "notification" ("user_id","source_key");--> statement-breakpoint
-CREATE INDEX "notification_owner_idx" ON "notification" ("user_id","created_at" DESC NULLS LAST,"id");--> statement-breakpoint
+CREATE INDEX "notification_owner_idx" ON "notification" ("user_id","created_at","id" collate "C");--> statement-breakpoint
 CREATE INDEX "notification_source_run_idx" ON "notification" ("source_run_id");--> statement-breakpoint
-CREATE INDEX "notification_channel_user_id_created_at_idx" ON "notification_channel" ("user_id","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "notification_channel_user_id_created_at_idx" ON "notification_channel" ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "notification_channel_user_id_is_disabled_idx" ON "notification_channel" ("user_id","is_disabled");--> statement-breakpoint
 CREATE UNIQUE INDEX "notification_delivery_channel_idx" ON "notification_delivery" ("notification_id","channel_id");--> statement-breakpoint
 CREATE INDEX "notification_delivery_claim_idx" ON "notification_delivery" ("status","claimed_at");--> statement-breakpoint
@@ -1605,7 +1643,6 @@ CREATE INDEX "reminder_owner_idx" ON "reminder" ("user_id","state","created_at",
 CREATE INDEX "reminder_entity_idx" ON "reminder" ("entity_id","user_id");--> statement-breakpoint
 CREATE INDEX "reminder_parent_idx" ON "reminder" ("parent_entity_id","user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "reminder_formatter_idx" ON "reminder" ("formatter_run_id");--> statement-breakpoint
-CREATE INDEX "sandbox_journal_entry_created_at_idx" ON "sandbox_journal_entry" ("created_at");--> statement-breakpoint
 CREATE INDEX "sandbox_provider_plugin_id_idx" ON "sandbox_provider" ("plugin_id");--> statement-breakpoint
 CREATE INDEX "sandbox_provider_root_entity_schema_slug_idx" ON "sandbox_provider" ("root_entity_schema_slug");--> statement-breakpoint
 CREATE INDEX "sandbox_script_provider_id_idx" ON "sandbox_script" ("provider_id");--> statement-breakpoint
@@ -1618,20 +1655,30 @@ CREATE INDEX "saved_view_slug_idx" ON "saved_view" ("slug");--> statement-breakp
 CREATE INDEX "saved_view_plugin_installation_id_idx" ON "saved_view" ("plugin_installation_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "saved_view_override_kernel_unique" ON "saved_view_override" ("user_id","slug") WHERE "plugin_id" is null;--> statement-breakpoint
 CREATE UNIQUE INDEX "saved_view_override_plugin_unique" ON "saved_view_override" ("user_id","plugin_id","slug") WHERE "plugin_id" is not null;--> statement-breakpoint
+CREATE INDEX "script_run_history_idx" ON "script_run" ("execution_user_id","queued_at","id" collate "C");--> statement-breakpoint
+CREATE INDEX "script_run_trigger_idx" ON "script_run" ("trigger_id");--> statement-breakpoint
+CREATE INDEX "script_run_plugin_idx" ON "script_run" ("plugin_id");--> statement-breakpoint
+CREATE INDEX "script_run_revision_idx" ON "script_run" ("plugin_revision_id");--> statement-breakpoint
+CREATE INDEX "script_run_config_idx" ON "script_run" ("plugin_config_revision_id");--> statement-breakpoint
+CREATE INDEX "script_run_script_idx" ON "script_run" ("sandbox_script_id");--> statement-breakpoint
+CREATE INDEX "script_run_artifact_retention_idx" ON "script_run" ("artifacts_expire_at","id") WHERE "sandbox_script_id" is not null;--> statement-breakpoint
+CREATE INDEX "script_run_history_retention_idx" ON "script_run" ("queued_at","id");--> statement-breakpoint
 CREATE INDEX "session_userId_idx" ON "session" ("user_id");--> statement-breakpoint
 CREATE INDEX "signal_schedule_delivery_created_at_idx" ON "signal_schedule_delivery" ("created_at");--> statement-breakpoint
 CREATE INDEX "transient_value_expires_at_idx" ON "transient_value" ("expires_at");--> statement-breakpoint
 CREATE INDEX "upload_intent_deadline_idx" ON "upload_intent" ("deadline");--> statement-breakpoint
 CREATE INDEX "user_lifecycle_operation_user_id_idx" ON "user_lifecycle_operation" ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "user_lifecycle_operation_user_active_unique" ON "user_lifecycle_operation" ("user_id") WHERE "status" in ('pending', 'running');--> statement-breakpoint
+CREATE INDEX "user_plugin_plugin_id_idx" ON "user_plugin" ("plugin_id");--> statement-breakpoint
+CREATE INDEX "user_plugin_active_revision_id_idx" ON "user_plugin" ("active_revision_id");--> statement-breakpoint
 CREATE INDEX "verification_identifier_idx" ON "verification" ("identifier");--> statement-breakpoint
 CREATE INDEX "workflow_execution_execution_id_idx" ON "workflow_execution" ("execution_id");--> statement-breakpoint
 CREATE INDEX "workflow_execution_root_idx" ON "workflow_execution" ("root_workflow_name","root_execution_id");--> statement-breakpoint
 CREATE INDEX "workflow_execution_active_idx" ON "workflow_execution" ("workflow_name","execution_id") WHERE "status" = 'active';--> statement-breakpoint
 CREATE INDEX "workflow_execution_account_idx" ON "workflow_execution" ("account_user_id") WHERE "status" = 'active';--> statement-breakpoint
+CREATE INDEX "workflow_execution_expiry_idx" ON "workflow_execution" ("completed_at","workflow_name","execution_id") WHERE "expired_at" is null and "completed_at" is not null and "workflow_name" = "root_workflow_name" and "execution_id" = "root_execution_id";--> statement-breakpoint
 CREATE INDEX "workflow_execution_cleanup_idx" ON "workflow_execution" ("expired_at") WHERE "expired_at" is not null and "cleared_at" is null;--> statement-breakpoint
 ALTER TABLE "account" ADD CONSTRAINT "account_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "agent_script_execution" ADD CONSTRAINT "agent_script_execution_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "apikey" ADD CONSTRAINT "apikey_reference_id_user_id_fkey" FOREIGN KEY ("reference_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "assistant_conversation" ADD CONSTRAINT "assistant_conversation_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "assistant_inbox" ADD CONSTRAINT "assistant_inbox_7kTv54GGAwnu_fkey" FOREIGN KEY ("turn_id","conversation_id","user_id") REFERENCES "assistant_turn"("id","conversation_id","user_id") ON DELETE CASCADE;--> statement-breakpoint
@@ -1640,16 +1687,6 @@ ALTER TABLE "assistant_provider" ADD CONSTRAINT "assistant_provider_user_id_user
 ALTER TABLE "assistant_tool_call" ADD CONSTRAINT "assistant_tool_call_kwOjAAwu8Gpn_fkey" FOREIGN KEY ("turn_id","conversation_id","user_id") REFERENCES "assistant_turn"("id","conversation_id","user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "assistant_tool_output" ADD CONSTRAINT "assistant_tool_output_RBIfuTAFHrJc_fkey" FOREIGN KEY ("turn_id","conversation_id","user_id") REFERENCES "assistant_turn"("id","conversation_id","user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "assistant_turn" ADD CONSTRAINT "assistant_turn_dX1hPmBw1nmZ_fkey" FOREIGN KEY ("conversation_id","user_id") REFERENCES "assistant_conversation"("id","user_id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "automation_run" ADD CONSTRAINT "automation_run_sandbox_script_id_sandbox_script_id_fkey" FOREIGN KEY ("sandbox_script_id") REFERENCES "sandbox_script"("id");--> statement-breakpoint
-ALTER TABLE "automation_run" ADD CONSTRAINT "automation_run_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "automation_run" ADD CONSTRAINT "automation_run_execution_user_id_user_id_fkey" FOREIGN KEY ("execution_user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "automation_run" ADD CONSTRAINT "automation_run_plugin_revision_id_plugin_revision_id_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "automation_run" ADD CONSTRAINT "automation_run_trigger_id_automation_trigger_id_fkey" FOREIGN KEY ("trigger_id") REFERENCES "automation_trigger"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "automation_run" ADD CONSTRAINT "automation_run_u6uLQTBn0kdP_fkey" FOREIGN KEY ("plugin_config_revision_id") REFERENCES "plugin_config_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "automation_run" ADD CONSTRAINT "automation_run_revision_owner_fk" FOREIGN KEY ("plugin_revision_id","plugin_id") REFERENCES "plugin_revision"("id","plugin_id");--> statement-breakpoint
-ALTER TABLE "automation_run" ADD CONSTRAINT "automation_run_config_revision_fk" FOREIGN KEY ("plugin_config_revision_id","plugin_revision_id") REFERENCES "plugin_config_revision"("id","plugin_revision_id");--> statement-breakpoint
-ALTER TABLE "automation_run" ADD CONSTRAINT "automation_run_script_revision_fk" FOREIGN KEY ("sandbox_script_id","plugin_revision_id") REFERENCES "sandbox_script"("id","plugin_revision_id");--> statement-breakpoint
-ALTER TABLE "automation_run_attempt" ADD CONSTRAINT "automation_run_attempt_run_id_automation_run_id_fkey" FOREIGN KEY ("run_id") REFERENCES "automation_run"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "automation_trigger" ADD CONSTRAINT "automation_trigger_scope_user_id_user_id_fkey" FOREIGN KEY ("scope_user_id") REFERENCES "user"("id") ON DELETE SET NULL;--> statement-breakpoint
 ALTER TABLE "automation_trigger_recipient" ADD CONSTRAINT "automation_trigger_recipient_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "automation_trigger_recipient" ADD CONSTRAINT "automation_trigger_recipient_79FlgkqvTsH0_fkey" FOREIGN KEY ("trigger_id") REFERENCES "automation_trigger"("id") ON DELETE CASCADE;--> statement-breakpoint
@@ -1672,6 +1709,11 @@ ALTER TABLE "definition_signal_schedule" ADD CONSTRAINT "definition_signal_sched
 ALTER TABLE "definition_signal_schema" ADD CONSTRAINT "definition_signal_schema_kHnAff4N3xqs_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_change" ADD CONSTRAINT "derived_change_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_change" ADD CONSTRAINT "derived_change_subject_entity_id_entity_id_fkey" FOREIGN KEY ("subject_entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_rebuild" ADD CONSTRAINT "derived_rebuild_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_rebuild" ADD CONSTRAINT "derived_rebuild_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_rollup" ADD CONSTRAINT "derived_rollup_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_rollup" ADD CONSTRAINT "derived_rollup_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_rollup" ADD CONSTRAINT "derived_rollup_subject_entity_id_entity_id_fkey" FOREIGN KEY ("subject_entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_value" ADD CONSTRAINT "derived_value_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_value" ADD CONSTRAINT "derived_value_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_value" ADD CONSTRAINT "derived_value_subject_entity_id_entity_id_fkey" FOREIGN KEY ("subject_entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
@@ -1765,10 +1807,23 @@ ALTER TABLE "saved_view" ADD CONSTRAINT "saved_view_user_id_user_id_fkey" FOREIG
 ALTER TABLE "saved_view" ADD CONSTRAINT "saved_view_page_owner_fk" FOREIGN KEY ("page_id","user_id") REFERENCES "page"("id","user_id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "saved_view" ADD CONSTRAINT "saved_view_plugin_installation_owner_fk" FOREIGN KEY ("plugin_installation_id","user_id") REFERENCES "plugin_installation"("id","user_id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "saved_view_override" ADD CONSTRAINT "saved_view_override_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "script_run" ADD CONSTRAINT "script_run_sandbox_script_id_sandbox_script_id_fkey" FOREIGN KEY ("sandbox_script_id") REFERENCES "sandbox_script"("id");--> statement-breakpoint
+ALTER TABLE "script_run" ADD CONSTRAINT "script_run_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "script_run" ADD CONSTRAINT "script_run_execution_user_id_user_id_fkey" FOREIGN KEY ("execution_user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "script_run" ADD CONSTRAINT "script_run_trigger_id_automation_trigger_id_fkey" FOREIGN KEY ("trigger_id") REFERENCES "automation_trigger"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "script_run" ADD CONSTRAINT "script_run_plugin_revision_id_plugin_revision_id_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "script_run" ADD CONSTRAINT "script_run_P22mpJAonMkl_fkey" FOREIGN KEY ("plugin_config_revision_id") REFERENCES "plugin_config_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "script_run" ADD CONSTRAINT "script_run_revision_owner_fk" FOREIGN KEY ("plugin_revision_id","plugin_id") REFERENCES "plugin_revision"("id","plugin_id");--> statement-breakpoint
+ALTER TABLE "script_run" ADD CONSTRAINT "script_run_config_revision_fk" FOREIGN KEY ("plugin_config_revision_id","plugin_revision_id") REFERENCES "plugin_config_revision"("id","plugin_revision_id");--> statement-breakpoint
+ALTER TABLE "script_run" ADD CONSTRAINT "script_run_script_revision_fk" FOREIGN KEY ("sandbox_script_id","plugin_revision_id") REFERENCES "sandbox_script"("id","plugin_revision_id");--> statement-breakpoint
 ALTER TABLE "session" ADD CONSTRAINT "session_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "signal_schedule_delivery" ADD CONSTRAINT "signal_schedule_delivery_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "signal_schedule_delivery" ADD CONSTRAINT "signal_schedule_delivery_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "signal_schedule_evaluation" ADD CONSTRAINT "signal_schedule_evaluation_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "signal_schedule_evaluation" ADD CONSTRAINT "signal_schedule_evaluation_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "two_factor" ADD CONSTRAINT "two_factor_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "user_plugin" ADD CONSTRAINT "user_plugin_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "user_plugin" ADD CONSTRAINT "user_plugin_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "user_plugin" ADD CONSTRAINT "user_plugin_active_revision_id_plugin_revision_id_fkey" FOREIGN KEY ("active_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "user_plugin" ADD CONSTRAINT "user_plugin_installation_fk" FOREIGN KEY ("installation_id","user_id") REFERENCES "plugin_installation"("id","user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "workflow_step" ADD CONSTRAINT "workflow_step_9KAI5HOPHafJ_fkey" FOREIGN KEY ("workflow_name","execution_id") REFERENCES "workflow_execution"("workflow_name","execution_id") ON DELETE CASCADE;
