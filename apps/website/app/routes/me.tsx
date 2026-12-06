@@ -30,8 +30,8 @@ import {
 	getPrices,
 	getServerVariables,
 	getUnkeyClient,
+	getWebsiteAuthCookie,
 	type PaddleCustomData,
-	websiteAuthCookie,
 } from "~/lib/config.server";
 import { initializePaddleForApplication, startUrl } from "~/lib/general";
 import {
@@ -228,7 +228,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
 			return data({});
 		})
 		.with("logout", async () => {
-			const cookies = await websiteAuthCookie.serialize("", {
+			const cookies = await getWebsiteAuthCookie().serialize("", {
 				expires: new Date(0),
 			});
 			return data({}, { headers: { "set-cookie": cookies } });
