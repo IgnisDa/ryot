@@ -1,6 +1,6 @@
 # Website
 
-Route modules connect React Router to the website’s account, billing, contact, and marketing features.
+Route modules connect React Router to the website’s account, billing, contact, marketing, and support features.
 Paddle and Polar webhook adapters verify the request and translate it into a billing event.
 The billing service owns fulfillment, renewal, and revocation. The website calls the instance
 admin API through `@ryot-app/instance-contract`.
@@ -9,7 +9,11 @@ Billing events are keyed by provider and event ID. A PostgreSQL advisory lock se
 per customer. The website checkpoints provisioned resources and enrollment email progress so a
 provider retry can resume after a failure. Pending email data is encrypted with a key derived from
 `SERVER_ADMIN_ACCESS_TOKEN` and cleared after delivery. Changing that token invalidates active website
-sessions and prevents decryption of pending billing emails.
+and support admin sessions and prevents decryption of pending billing emails.
+
+Support tickets live on the website. Customers sign in to open and answer tickets at `/support`. The
+support admin unlocks `/admin` with `SERVER_ADMIN_ACCESS_TOKEN`. Each message emails only the other party,
+with a link back to the ticket.
 
 ## Tests
 

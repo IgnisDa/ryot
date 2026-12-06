@@ -1,7 +1,7 @@
 import { initializePaddle } from "@paddle/paddle-js";
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { $path } from "safe-routes";
-import { withFragment } from "ufo";
+import { withFragment, withQuery } from "ufo";
 
 import { configDataSchema } from "./config";
 
@@ -22,6 +22,9 @@ export const getSafeRedirectPath = (value: unknown, prefix = "/") => {
 	}
 	return /[\t\n\r]/.test(value) ? undefined : value;
 };
+
+export const getLoginUrl = (redirectTo: string) =>
+	withFragment(withQuery($path("/"), { redirectTo }), "start-here");
 
 export const initializePaddleForApplication = (
 	clientToken: string,
