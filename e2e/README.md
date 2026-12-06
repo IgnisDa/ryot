@@ -42,7 +42,8 @@ as UID/GID 1001 with the host Docker socket for the PostgreSQL and object-storag
 `ci/images/sandbox-run.sh`, which the integration test step shares. It runs whenever Turbo reports this workspace affected, as three launcher runs: kernel API files, the
 other API files, and browser files. Opt-in gates skip themselves there.
 `test:e2e` declares `RYOT_VERSION`, so the harness builds artifacts under the same Turbo cache keys
-as the image and reuses its provisioned sandbox build.
+as the image and reuses its provisioned sandbox build, and passes `PLAYWRIGHT_BROWSERS_PATH` through
+to the image's Chromium.
 
 ## Harness
 
