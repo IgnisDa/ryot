@@ -260,13 +260,10 @@ const body = within(document.body);
 let answerCurrent = () => {};
 const settle = (assert: () => void) =>
 	Effect.promise(() =>
-		waitFor(
-			() => {
-				answerCurrent();
-				assert();
-			},
-			{ timeout: 10000 },
-		),
+		waitFor(() => {
+			answerCurrent();
+			assert();
+		}),
 	);
 
 describe("fitness home", () => {

@@ -47,7 +47,7 @@ describe("shared motion lifecycle", () => {
 				);
 				expect(screen.queryByRole("button", { name: "Options" })).toBeNull();
 				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.queryByText("Options")).toBeNull(), { timeout: 3000 }),
+					waitFor(() => expect(screen.queryByText("Options")).toBeNull()),
 				);
 			}),
 		testTimeout,

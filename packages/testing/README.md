@@ -43,6 +43,8 @@ Packages run `ryot-test` (`src/run-package-tests.ts`) or call `runPackageTests({
 `@ryot-app/testing/run-package-tests` after scoped infrastructure setup. Importing the module does no
 file discovery or execution; the Effect forwards environment and worker settings to both phases. The runner runs `.test.ts` files without browser globals
 and `.test.tsx` files with the shared jsdom preload. Each file gets a fresh global and React cleanup.
+The preload gives Testing Library's async queries half the test budget, so a slow runner gets the
+same headroom as the package's timeout and a failed query still prints its DOM before interruption.
 DOM events come from that window, including their subclasses. Fetch, Request, Blob, MessagePort,
 and global cancellation remain Bun-native. DOM listeners use their owning window's AbortController;
 host I/O uses the global controller. Signals must not cross these API realms.

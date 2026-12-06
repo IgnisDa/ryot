@@ -2,6 +2,8 @@ import { afterEach } from "bun:test";
 
 import { JSDOM } from "jsdom";
 
+import { testTimeout } from "./test-timeout.js";
+
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 	pretendToBeVisual: true,
 	url: "http://localhost:3000",
@@ -28,5 +30,9 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 	writable: true,
 	configurable: true,
 });
-const { cleanup } = await import("@testing-library/react");
+const { cleanup, configure } = await import("@testing-library/react");
+// Async queries give up within the test budget so their DOM diagnostics print before interruption.
+if (testTimeout !== undefined) {
+	configure({ asyncUtilTimeout: testTimeout / 2 });
+}
 afterEach(cleanup);
