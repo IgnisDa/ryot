@@ -15,7 +15,7 @@
 		"prepare": "effect-tsgo patch --no-typescript --oxlint",
 		"docker:up": "docker compose -f ci/dev/docker-compose.yml up",
 		"docker:down": "docker compose -f ci/dev/docker-compose.yml down",
-		"check:tooling": "node --test ci/oxlint/ryot-plugin.test.mjs ci/images/preview-source.test.cjs ci/validation-plan.test.cjs && bun ci/workspace-coverage.ts && bun ci/tool-versions.ts && bun ci/duplicate-functions.ts && bun ci/plugin-client-entries.ts && fallow --only dead-code,architecture",
+		"check:tooling": "node --test ci/oxlint/ryot-plugin.test.mjs ci/images/preview-source.test.cjs ci/validation-plan.test.cjs && bun ci/workspace-coverage.ts && bun ci/tool-versions.ts && bun ci/duplicate-functions.ts && turbo messages && bun ci/plugin-client-entries.ts && fallow --only dead-code,architecture",
 		"check": "bun run check:tooling && turbo check check:references && bun --check",
 		"fix": "turbo fix"
 	},
