@@ -2833,5 +2833,21 @@
 	"integration.webhook.lookup-failed": {
 		"message": "Ryot could not find the {provider} episode on {database}.",
 		"description": "{provider} is the name of the app that sent the webhook. {database} is a metadata provider such as TMDB or TVDB."
-	}
+	},
+	"import-failure.missing-columns": {
+		"message": "The file is missing the required columns {columns}.",
+		"description": "{columns} lists column names from the imported file, separated by commas."
+	},
+	"import-failure.empty-file": "The file is empty or has no header row.",
+	"import-failure.unreadable-file": "The file could not be read. Export it again and retry.",
+	"import-failure.unrecognized-file": {
+		"message": "{file} is not a file this source can import.",
+		"description": "{file} is the name of a file inside the uploaded archive."
+	},
+	"import-failure.no-recognized-files": "The archive contains no files this source can import.",
+	"import-failure.missing-files": {
+		"message": "The archive is missing the required files {files}.",
+		"description": "{files} lists file names, separated by commas."
+	},
+	"import-failure.no-files": "No export file was uploaded."
 }

@@ -39,10 +39,11 @@ const parseDateRead = (dateRead: string) => {
 		: null;
 };
 
+export const GOODREADS_COLUMNS = ["Title", "ISBN13", "Bookshelves"];
+
 const goodreads: IsbnBookCsvSource = {
 	label: "Goodreads",
 	isbnColumn: "ISBN13",
-	requiredHeaders: ["Title", "ISBN13", "Bookshelves"],
 	book: (row) => {
 		const shelves = splitCommaList(row["Bookshelves"] ?? "");
 		return {

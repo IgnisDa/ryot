@@ -319,3 +319,19 @@ new clusters are resolved by moving each body to one owner:
   compiler records executable targets only from plugin-source `step.child`/`step.activity` calls.
 - Verified: BuildKit `--check` on the `e2e` target, the widened prune, workflow YAML parsing, and
   `ci/tool-versions.ts`. The image build and suites are unverified until CI runs them.
+
+## Batch 20: Whole-source import failures explain themselves
+
+- `ImportRunFailureReason`'s `input-transformation-failed` gains an optional `detail: Message`.
+  `toWorkflowError` turns a stamped `operation-rejected` boundary reason, which an activity's failure
+  already carries through its parent workflow, into that reason; the run view prefers it over a lead
+  issue's detail.
+- Media sources declare their required CSV columns (`missingCsvColumns`, `missingMovaryColumns`,
+  `netflixColumns`); `collectMediaCsv` checks them once at the header and rejects missing columns or
+  an empty file instead of every row re-checking and throwing. Unreadable JSON or XML documents,
+  non-history Spotify files, archives without recognized files, missing Netflix files, and missing
+  MyAnimeList uploads reject with catalog messages. A malformed MyAnimeList element is a row failure.
+  Internal invariants fail with `ImportPipelineError` or `MediaWorkflowError`.
+- Verified: `turbo check` for contract, kernel-backend, kernel-client, Media, and e2e; `turbo test`
+  for contract, kernel-client, and Media; the new kernel `workflow-errors` test; e2e for Media imports,
+  including a new malformed IMDb export run that fails with the missing-columns detail.

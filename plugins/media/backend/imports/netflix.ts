@@ -62,6 +62,11 @@ export const netflixViewingContext = (input: {
 			}
 		: null;
 };
+export const netflixColumns = (file: string) =>
+	file === "ViewingActivity.csv"
+		? ["Title", "Start Time", "Profile Name"]
+		: ["Title Name", "Profile Name"];
+
 export const adaptNetflixCsv = (input: {
 	text: string;
 	file: string;
@@ -70,16 +75,6 @@ export const adaptNetflixCsv = (input: {
 }) => {
 	const parsed = parseCsvText(input.text);
 	const viewing = input.file === "ViewingActivity.csv";
-	const required = viewing
-		? ["Title", "Start Time", "Profile Name"]
-		: ["Title Name", "Profile Name"];
-	if (!parsed.headers.length) {
-		throw new Error(`Netflix ${input.file} CSV is empty or has no header row`);
-	}
-	const missing = required.filter((header) => !parsed.headers.includes(header));
-	if (missing.length) {
-		throw new Error(`Netflix ${input.file} CSV is missing required columns: ${missing.join(", ")}`);
-	}
 	const groups = new Map<string, ImportMediaEntityGroupBuilder>();
 	const failures: MediaImportAdapterFailure[] = [];
 	for (const [itemIndex, row] of parsed.rows.entries()) {

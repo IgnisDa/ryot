@@ -1,3 +1,4 @@
+import { ImportPipelineError } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
@@ -14,7 +15,7 @@ export default defineOperation({
 			const config = yield* host.getPluginConfig({ required: ["traktClientId"] });
 			const clientId = config["traktClientId"];
 			if (typeof clientId !== "string" || !clientId) {
-				throw new Error("Trakt importer is not configured");
+				return yield* new ImportPipelineError({ message: "Trakt importer is not configured" });
 			}
 			return yield* collectTraktApi(input, clientId, host).pipe(
 				Effect.catch((error) => recoverMediaApiTask(input, error, "Trakt")),

@@ -3,7 +3,7 @@ import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { collectMediaCsv } from "./collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
-import { adaptMovaryExports } from "./movary";
+import { adaptMovaryExports, missingMovaryColumns } from "./movary";
 
 export default defineOperation({
 	slug: "import.movary",
@@ -21,6 +21,7 @@ export default defineOperation({
 					historyCsv: input.fileIndex === 0 ? text : "title,tmdb_id,watched_at",
 					ratingsCsv: input.fileIndex === 1 ? text : "title,tmdb_id,user_rating",
 				}),
+			missingMovaryColumns(input.fileIndex),
 			["historyUploadToken", "ratingsUploadToken", "watchlistUploadToken"][input.fileIndex],
 		).pipe(Effect.map((output) => ({ output }))),
 });

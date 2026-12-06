@@ -1,6 +1,7 @@
-import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { defineOperation, reject } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import {
 	collectMediaJson,
 	normalizeMediaRecords,
@@ -13,7 +14,7 @@ import {
 	MediaSourceInput,
 	MediaSourceOutput,
 } from "./collection-schemas";
-import { adaptSpotifyStreamingHistory } from "./spotify";
+import { adaptSpotifyStreamingHistory, isSpotifyStreamingHistory } from "./spotify";
 
 export default defineOperation({
 	slug: "import.spotify",
@@ -29,10 +30,16 @@ export default defineOperation({
 					() => ({ failures: [], entityGroups: [] }),
 					"uploadToken",
 					(raw, itemIndex) => {
-						const result = adaptSpotifyStreamingHistory([
-							{ rows: [raw], name: input.entry?.name ?? "history.json" },
-						]);
-						return normalizeMediaRecords(result, itemIndex, "spotify");
+						const name = input.entry?.name ?? "history.json";
+						return isSpotifyStreamingHistory([raw])
+							? Effect.succeed(
+									normalizeMediaRecords(
+										adaptSpotifyStreamingHistory([{ name, rows: [raw] }]),
+										itemIndex,
+										"spotify",
+									),
+								)
+							: reject(catalogMessage("import-failure.unrecognized-file", { file: name }));
 					},
 				);
 			}

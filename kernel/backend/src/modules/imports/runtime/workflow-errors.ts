@@ -1,5 +1,6 @@
 import { unknownToMessage } from "@ryot-app/contract/errors";
 import { ImportRunFailureReason } from "@ryot-app/contract/modules/imports/schemas";
+import { stampedBoundaryReasonOfError } from "@ryot-app/contract/modules/scripts/boundary-reason";
 import { Schema } from "effect";
 
 import { IngestionPayloadError } from "#modules/assets/storage/ingestion-payloads";
@@ -12,19 +13,25 @@ export class ImportRunError extends Schema.TaggedError<
 	reason: Schema.optional(ImportRunFailureReason),
 }) {}
 
-export const toWorkflowError = (cause: unknown) =>
-	cause instanceof ImportRunError
-		? cause
-		: new ImportRunError({
-				message: unknownToMessage(cause),
-				...(cause instanceof IngestionPayloadError
-					? {
-							reason: {
-								code:
-									cause.kind === "unavailable"
-										? ("captured-input-unavailable" as const)
-										: ("captured-input-corrupt" as const),
-							},
-						}
-					: {}),
-			});
+const failureReasonOf = (cause: unknown): undefined | ImportRunFailureReason => {
+	if (cause instanceof IngestionPayloadError) {
+		return {
+			code: cause.kind === "unavailable" ? "captured-input-unavailable" : "captured-input-corrupt",
+		};
+	}
+	const boundary = stampedBoundaryReasonOfError(cause);
+	return boundary?.code === "operation-rejected"
+		? { detail: boundary.reason, code: "input-transformation-failed" }
+		: undefined;
+};
+
+export const toWorkflowError = (cause: unknown) => {
+	if (cause instanceof ImportRunError) {
+		return cause;
+	}
+	const reason = failureReasonOf(cause);
+	return new ImportRunError({
+		message: unknownToMessage(cause),
+		...(reason === undefined ? {} : { reason }),
+	});
+};

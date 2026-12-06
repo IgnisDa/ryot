@@ -4,7 +4,6 @@ import { catalogMessage } from "../../shared/messages.generated";
 import { nowIso, parseDateWithFormat } from "./dates";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
-	assertRequiredHeaders,
 	createBacklogEvent,
 	createCompleteEvent,
 	createReviewEvent,
@@ -22,9 +21,10 @@ const getEntitySchemaSlug = (titleType: string) => {
 	return undefined;
 };
 
+export const IMDB_COLUMNS = ["Const", "Title Type"];
+
 export const adaptImdbCsv = (csvText: string, importedAt = nowIso()) => {
-	const { rows, headers } = parseCsvText(csvText);
-	assertRequiredHeaders(headers, ["Const", "Title Type"], "IMDb");
+	const { rows } = parseCsvText(csvText);
 	const failures: MediaImportAdapterFailure[] = [];
 	const groupMap = new Map<string, ImportMediaEntityGroupBuilder>();
 	for (let itemIndex = 0; itemIndex < rows.length; itemIndex++) {

@@ -5,8 +5,10 @@ import {
 	jsonArrayFrames,
 } from "@ryot-app/plugin-backend-sdk/import-source";
 import { ImportPipelineError, importRecordReader } from "@ryot-app/plugin-backend-sdk/imports";
+import { reject } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { adaptAnilistExport } from "./anilist";
 import {
 	decodeUnknownJson,
@@ -163,7 +165,9 @@ export const normalizeAnilist = Effect.fn(function* (input: MediaSourceInput) {
 			continue;
 		}
 		if (!record.section) {
-			throw new Error("AniList captured record is missing its section");
+			return yield* new ImportPipelineError({
+				message: "AniList captured record is missing its section",
+			});
 		}
 		const data = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({
 			user: state.user,
@@ -183,7 +187,7 @@ export const normalizeAnilist = Effect.fn(function* (input: MediaSourceInput) {
 	}
 	header = yield* Schema.encodeEffect(Schema.fromJsonString(NormalizationState))(state);
 	if (encoder.encode(header).length > 8192) {
-		throw new Error("AniList custom list metadata exceeds 8 KiB");
+		return yield* reject(catalogMessage("import-failure.too-large"));
 	}
 	return yield* sourceOutput({
 		...(yield* writeSortedRecords(records)),

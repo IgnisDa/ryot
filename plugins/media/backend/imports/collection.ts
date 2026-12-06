@@ -1,3 +1,4 @@
+import { parseCsvText } from "@ryot-app/plugin-backend-sdk/csv";
 import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
 import {
 	collectImportPage,
@@ -7,17 +8,18 @@ import {
 	xmlElementFraming,
 } from "@ryot-app/plugin-backend-sdk/import-source";
 import {
-	ImportPipelineError,
 	importRecordReader,
 	importRecordSerializer,
 	mergeImportRecords,
 	readImportCapture,
 	writeImportCapture,
 } from "@ryot-app/plugin-backend-sdk/imports";
+import { type OperationRejectedError, reject } from "@ryot-app/plugin-backend-sdk/operation";
 import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
+import { catalogMessage } from "../../shared/messages.generated";
 import {
 	type MediaSourceInput,
 	type MediaSourceOutput,
@@ -277,6 +279,7 @@ export const collectMediaCsv = Effect.fn(function* (
 		text: string,
 		eventOffset: number,
 	) => { nextEventOffset?: number } & MediaIntegrationAdapterResult,
+	missingColumns: (headers: ReadonlyArray<string>) => ReadonlyArray<string>,
 	artifactKey?: string,
 	mapRecord?: (text: string, itemIndex: number) => MediaSourceRecord[],
 ) {
@@ -297,8 +300,14 @@ export const collectMediaCsv = Effect.fn(function* (
 			const text = decoder.decode(frame);
 			if (state.headerPending) {
 				const header = text.trim();
-				return encoder.encode(header).length > 8192
-					? Effect.fail(new ImportPipelineError({ message: "Media CSV header exceeds 8 KiB" }))
+				if (encoder.encode(header).length > 8192) {
+					return reject(catalogMessage("import-failure.too-large"));
+				}
+				const missing = missingColumns(parseCsvText(header).headers);
+				return missing.length
+					? reject(
+							catalogMessage("import-failure.missing-columns", { columns: missing.join(", ") }),
+						)
 					: Effect.succeed({ records: [], state: { ...state, header, headerPending: false } });
 			}
 			if (!text.trim()) {
@@ -317,7 +326,7 @@ export const collectMediaCsv = Effect.fn(function* (
 		},
 	});
 	if (page.state.headerPending) {
-		return yield* new ImportPipelineError({ message: "CSV is empty or has no header row" });
+		return yield* reject(catalogMessage("import-failure.empty-file"));
 	}
 	return yield* writeMediaSourcePage(page.records, page.tail, {
 		offset: page.offset,
@@ -353,13 +362,16 @@ export const collectMediaJson = Effect.fn(function* (
 		eventOffset: number,
 	) => { nextEventOffset?: number } & MediaIntegrationAdapterResult,
 	artifactKey?: string,
-	mapRecord?: (row: unknown, itemIndex: number) => MediaSourceRecord[],
+	mapRecord?: (
+		row: unknown,
+		itemIndex: number,
+	) => Effect.Effect<MediaSourceRecord[], OperationRejectedError>,
 ) {
 	const read = mediaSourceBytes(input, artifactKey ?? "uploadToken");
 	if (input.header === "closed") {
 		const range = yield* read(input.offset);
 		if (range.bytes.some((byte) => ![9, 10, 13, 32].includes(byte))) {
-			return yield* new ImportPipelineError({ message: "Unexpected data after source JSON array" });
+			return yield* reject(catalogMessage("import-failure.unreadable-file"));
 		}
 		return yield* writeMediaSourcePage([], new Uint8Array(), {
 			header: "closed",
@@ -384,14 +396,15 @@ export const collectMediaJson = Effect.fn(function* (
 				: { frames: [], consumed: 0, closed: false },
 		take: (frame, state) =>
 			decodeUnknownJson(decoder.decode(frame)).pipe(
-				Effect.map((row) => {
+				Effect.flatMap((row) => {
 					const result = adapt([row], state.eventOffset);
-					return takeMediaFrame(state, {
-						result,
-						records: mapRecord
+					return (
+						mapRecord
 							? mapRecord(row, state.itemIndex)
-							: normalizeMediaRecords(result, state.itemIndex, source, state.eventOffset),
-					});
+							: Effect.succeed(
+									normalizeMediaRecords(result, state.itemIndex, source, state.eventOffset),
+								)
+					).pipe(Effect.map((records) => takeMediaFrame(state, { result, records })));
 				}),
 			),
 	});
@@ -436,7 +449,7 @@ export const collectMediaXml = Effect.fn(function* (
 	});
 	const finished = page.allConsumed && (page.eof || page.closed);
 	if (finished && !page.closed) {
-		return yield* new ImportPipelineError({ message: "MyAnimeList XML document is not closed" });
+		return yield* reject(catalogMessage("import-failure.unreadable-file"));
 	}
 	const tail = finished ? new Uint8Array() : page.tail;
 	return yield* writeMediaSourcePage(page.records, tail, {

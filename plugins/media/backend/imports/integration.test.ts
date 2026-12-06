@@ -9,7 +9,7 @@ import type { JsonValue } from "@ryot-app/plugin-kit/schema";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Cause, Effect, Exit } from "effect";
+import { Effect } from "effect";
 
 import { mediaImportTestCommand } from "./ingestion.test-support";
 import workflow from "./integration.sandbox";
@@ -148,27 +148,25 @@ it.live(
 			assert(initial.state === "pending");
 			const request = initial.requests[0];
 			assert(request);
-			const exit = yield* Effect.exit(
-				workflow.run(
-					input,
-					makeWorkflowReplayHost([
-						{
-							request,
-							value: {
-								next: null,
-								entries: [],
-								settings: {
-									integrationContext: {},
-									integrationScriptSlug: "integration.youtube-music",
-								},
+			const envelope = yield* workflow.run(
+				input,
+				makeWorkflowReplayHost([
+					{
+						request,
+						value: {
+							next: null,
+							entries: [],
+							settings: {
+								integrationContext: {},
+								integrationScriptSlug: "integration.youtube-music",
 							},
 						},
-					]),
-					{ metadata: {}, sandboxScriptId: "media-integration" },
-				),
+					},
+				]),
+				{ metadata: {}, sandboxScriptId: "media-integration" },
 			);
-			assert(Exit.isFailure(exit));
-			expect(Cause.pretty(exit.cause)).toContain(
+			assert(envelope.state === "failed");
+			expect(envelope.error).toContain(
 				"Media integration plan does not match its admitted collector",
 			);
 		}),

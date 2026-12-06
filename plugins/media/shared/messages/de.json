@@ -1384,5 +1384,12 @@
 	"integration.webhook.missing-timing": "Den Daten von {provider} fehlt die Wiedergabeposition.",
 	"integration.webhook.missing-episode": "Den Daten von {provider} fehlt die Staffel- oder Episodennummer.",
 	"integration.webhook.missing-identifier": "Den Daten von {provider} fehlt eine {database}-Kennung.",
-	"integration.webhook.lookup-failed": "Ryot konnte die Episode von {provider} nicht auf {database} finden."
+	"integration.webhook.lookup-failed": "Ryot konnte die Episode von {provider} nicht auf {database} finden.",
+	"import-failure.missing-columns": "Der Datei fehlen die erforderlichen Spalten {columns}.",
+	"import-failure.empty-file": "Die Datei ist leer oder hat keine Kopfzeile.",
+	"import-failure.unreadable-file": "Die Datei konnte nicht gelesen werden. Exportiere sie erneut und versuche es noch einmal.",
+	"import-failure.unrecognized-file": "{file} ist keine Datei, die diese Quelle importieren kann.",
+	"import-failure.no-recognized-files": "Das Archiv enthält keine Dateien, die diese Quelle importieren kann.",
+	"import-failure.missing-files": "Dem Archiv fehlen die erforderlichen Dateien {files}.",
+	"import-failure.no-files": "Es wurde keine Exportdatei hochgeladen."
 }

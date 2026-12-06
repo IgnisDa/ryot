@@ -9,7 +9,6 @@ import {
 } from "./groups";
 import {
 	addCollectionMembership,
-	assertRequiredHeaders,
 	createBacklogEvent,
 	createCompleteEvent,
 	createDroppedEvent,
@@ -27,9 +26,10 @@ import type { MediaImportAdapterFailure } from "./schemas";
 
 const sanitizeListName = (value: string) => value.replace(/\s*\(#\d+\)\s*$/, "").trim();
 
+export const HARDCOVER_COLUMNS = ["Title", "Status", "Hardcover Book ID"];
+
 export const adaptHardcoverCsv = (csvText: string, importedAt = nowIso()) => {
-	const { rows, headers } = parseCsvText(csvText);
-	assertRequiredHeaders(headers, ["Title", "Status", "Hardcover Book ID"], "Hardcover");
+	const { rows } = parseCsvText(csvText);
 	const failures: MediaImportAdapterFailure[] = [];
 	const groupMap = new Map<string, ImportMediaEntityGroupBuilder>();
 	for (let itemIndex = 0; itemIndex < rows.length; itemIndex++) {

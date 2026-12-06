@@ -1,5 +1,6 @@
 import { listZipEntries } from "@ryot-app/plugin-backend-sdk/fflate";
 import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
+import { ImportPipelineError } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { JsonValue } from "@ryot-app/plugin-kit/schema";
@@ -23,7 +24,7 @@ export default defineOperation({
 			}
 			const range = yield* readArtifactRange(0, 16384);
 			if (range.size > 16384) {
-				throw new Error("Media admitted settings exceed 16 KiB");
+				return yield* new ImportPipelineError({ message: "Media admitted settings exceed 16 KiB" });
 			}
 			const settings = yield* Schema.decodeEffect(
 				Schema.fromJsonString(Schema.Record(Schema.String, JsonValue)),

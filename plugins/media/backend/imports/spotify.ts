@@ -23,6 +23,9 @@ const decodeStreamingHistoryFile = Schema.decodeUnknownOption(StreamingHistoryFi
 type TrackPlays = { name: string; plays: Play[] };
 type Play = { occurredAt: string; occurredAtMs: number; timeSpent: null | number };
 
+export const isSpotifyStreamingHistory = (rows: unknown) =>
+	Option.isSome(decodeStreamingHistoryFile(rows));
+
 export const adaptSpotifyStreamingHistory = (
 	files: ReadonlyArray<{ name: string; rows: unknown }>,
 ) => {
@@ -31,7 +34,7 @@ export const adaptSpotifyStreamingHistory = (
 	for (const file of files) {
 		const rows = decodeStreamingHistoryFile(file.rows);
 		if (Option.isNone(rows)) {
-			throw new Error(`${file.name} is not a Spotify streaming history file`);
+			continue;
 		}
 		for (const row of rows.value) {
 			const uri = row.spotify_track_uri;

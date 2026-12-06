@@ -9,10 +9,11 @@ import {
 } from "./helpers";
 import { adaptIsbnBookCsv, type IsbnBookCsvSource } from "./isbn-book-csv";
 
+export const STORYGRAPH_COLUMNS = ["Title", "ISBN/UID", "Read Status"];
+
 const storygraph: IsbnBookCsvSource = {
 	label: "StoryGraph",
 	isbnColumn: "ISBN/UID",
-	requiredHeaders: ["Title", "ISBN/UID", "Read Status"],
 	isbn: (row) =>
 		normalizeIsbn(row["ISBN/UID"] ?? "") || {
 			detail: catalogMessage("import-failure.missing-value", { field: "ISBN/UID" }),

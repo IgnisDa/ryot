@@ -3,7 +3,8 @@ import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { collectMediaCsv } from "./collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
-import { adaptHardcoverCsv } from "./hardcover";
+import { adaptHardcoverCsv, HARDCOVER_COLUMNS } from "./hardcover";
+import { missingCsvColumns } from "./helpers";
 
 export default defineOperation({
 	input: MediaSourceInput,
@@ -11,7 +12,10 @@ export default defineOperation({
 	output: MediaSourceOutput,
 	name: "Parse Hardcover import",
 	run: (input) =>
-		collectMediaCsv("hardcover", input, (text) => adaptHardcoverCsv(text, input.importedAt)).pipe(
-			Effect.map((output) => ({ output })),
-		),
+		collectMediaCsv(
+			"hardcover",
+			input,
+			(text) => adaptHardcoverCsv(text, input.importedAt),
+			missingCsvColumns(HARDCOVER_COLUMNS),
+		).pipe(Effect.map((output) => ({ output }))),
 });

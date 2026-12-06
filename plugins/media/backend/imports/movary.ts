@@ -42,21 +42,28 @@ const readRequiredCell = (row: Record<string, string>, aliases: string[], label:
 		: Result.fail(catalogMessage("import-failure.missing-value", { field: label }));
 };
 
-const assertHeaders = (
-	headers: string[],
-	required: Array<{ label: string; aliases: string[] }>,
-	fileLabel: string,
-) => {
-	if (headers.length === 0) {
-		throw new Error(`${fileLabel} CSV is empty or has no header row`);
-	}
+const MOVARY_FILE_COLUMNS = [
+	[
+		{ label: "title", aliases: TITLE_ALIASES },
+		{ label: "tmdb_id", aliases: TMDB_ID_ALIASES },
+		{ label: "watched_at", aliases: HISTORY_DATE_ALIASES },
+	],
+	[
+		{ label: "title", aliases: TITLE_ALIASES },
+		{ label: "tmdb_id", aliases: TMDB_ID_ALIASES },
+		{ label: "user_rating", aliases: RATING_ALIASES },
+	],
+	[
+		{ label: "title", aliases: TITLE_ALIASES },
+		{ label: "tmdb_id", aliases: TMDB_ID_ALIASES },
+	],
+];
+
+export const missingMovaryColumns = (fileIndex: number) => (headers: ReadonlyArray<string>) => {
 	const normalized = new Set(headers.map(normalizeHeader));
-	const missing = required
+	return (MOVARY_FILE_COLUMNS[fileIndex] ?? [])
 		.filter(({ aliases }) => !aliases.some((alias) => normalized.has(normalizeHeader(alias))))
 		.map(({ label }) => label);
-	if (missing.length > 0) {
-		throw new Error(`${fileLabel} CSV is missing required columns: ${missing.join(", ")}`);
-	}
 };
 
 const sourceLabel = (title: string | undefined, file: string, index: number) => {
@@ -126,15 +133,6 @@ export const adaptMovaryExports = (input: {
 	let itemIndex = 0;
 
 	const history = parseCsvText(input.historyCsv);
-	assertHeaders(
-		history.headers,
-		[
-			{ label: "title", aliases: TITLE_ALIASES },
-			{ label: "tmdb_id", aliases: TMDB_ID_ALIASES },
-			{ label: "watched_at", aliases: HISTORY_DATE_ALIASES },
-		],
-		"Movary history",
-	);
 	for (const row of history.rows) {
 		const index = itemIndex++;
 		const label = sourceLabel(readCell(row, TITLE_ALIASES), "history", index);
@@ -168,15 +166,6 @@ export const adaptMovaryExports = (input: {
 	}
 
 	const ratings = parseCsvText(input.ratingsCsv);
-	assertHeaders(
-		ratings.headers,
-		[
-			{ label: "title", aliases: TITLE_ALIASES },
-			{ label: "tmdb_id", aliases: TMDB_ID_ALIASES },
-			{ label: "user_rating", aliases: RATING_ALIASES },
-		],
-		"Movary ratings",
-	);
 	for (const row of ratings.rows) {
 		const index = itemIndex++;
 		const label = sourceLabel(readCell(row, TITLE_ALIASES), "ratings", index);
@@ -208,14 +197,6 @@ export const adaptMovaryExports = (input: {
 	}
 
 	const watchlist = parseCsvText(input.watchlistCsv);
-	assertHeaders(
-		watchlist.headers,
-		[
-			{ label: "title", aliases: TITLE_ALIASES },
-			{ label: "tmdb_id", aliases: TMDB_ID_ALIASES },
-		],
-		"Movary watchlist",
-	);
 	for (const row of watchlist.rows) {
 		const index = itemIndex++;
 		const label = sourceLabel(readCell(row, TITLE_ALIASES), "watchlist", index);

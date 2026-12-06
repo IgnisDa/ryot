@@ -199,8 +199,10 @@ An operation that refuses a request for a deterministic, user-correctable reason
 `reason` is a `LocalMessage`; its `data` is the local `operation-rejected` boundary reason, and the
 kernel stamps the run's plugin namespace when it records the failure. It reaches the caller as an
 HTTP 422 `PluginOperationRejected`; any other thrown error stays an HTTP 502
-`PluginInvocationError` with `runtime-failed`. Use it only for operation entrypoints, never for
-provider scripts, which report failures through their results. Outputs are success-only: a refusal
+`PluginInvocationError` with `runtime-failed`. An import workflow or its activity rejects the same
+way when the whole source is unusable (missing columns, an unreadable or unrecognized file); the run
+fails as `input-transformation-failed` with that reason as its `detail`. Never reject from provider
+scripts, which report failures through their results. Outputs are success-only: a refusal
 is always this error. An operation that may find its baseline stale returns its changes with the
 baselines it read (`entityUpdateTarget(entity)`, `expectedEventFields(event, editable?)`), and the
 commit reports the conflict as HTTP 409 `changes-conflict`. One that already finds while reading

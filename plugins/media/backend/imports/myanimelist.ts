@@ -46,7 +46,7 @@ const decodeLotItems = {
 	),
 };
 
-const assertWellFormedXml = (xml: string) => {
+const isWellFormedXml = (xml: string) => {
 	const stack: string[] = [];
 	let withoutOpaqueBlocks = xml;
 	let previous: string;
@@ -69,26 +69,28 @@ const assertWellFormedXml = (xml: string) => {
 			continue;
 		}
 		if (stack.pop() !== name) {
-			throw new Error(`Unexpected closing tag ${name}`);
+			return false;
 		}
 	}
-	if (stack.length > 0) {
-		throw new Error(`Unclosed tag ${stack.at(-1)}`);
-	}
+	return stack.length === 0;
 };
 
 const lotItems = (xmlText: string, lot: MyanimelistLot) => {
-	assertWellFormedXml(xmlText);
+	if (!isWellFormedXml(xmlText)) {
+		return Option.none();
+	}
 	const document: unknown = createParser().parse(xmlText);
-	return lot === "anime"
-		? Option.match(decodeLotItems.anime(document), {
-				onNone: () => [],
-				onSome: (decoded) => decoded.myanimelist.anime,
-			})
-		: Option.match(decodeLotItems.manga(document), {
-				onNone: () => [],
-				onSome: (decoded) => decoded.myanimelist.manga,
-			});
+	return Option.some(
+		lot === "anime"
+			? Option.match(decodeLotItems.anime(document), {
+					onNone: () => [],
+					onSome: (decoded) => decoded.myanimelist.anime,
+				})
+			: Option.match(decodeLotItems.manga(document), {
+					onNone: () => [],
+					onSome: (decoded) => decoded.myanimelist.manga,
+				}),
+	);
 };
 
 const text = (item: MyanimelistXmlItem, tag: string) => item[tag]?.trim() ?? "";
@@ -125,8 +127,16 @@ const adaptLot = (
 	failures: MediaImportAdapterFailure[],
 	input: { xmlText: string; itemIndex: number; importedAt: string; lot: MyanimelistLot },
 ) => {
+	const items = lotItems(input.xmlText, input.lot);
+	if (Option.isNone(items)) {
+		failures.push({
+			itemIndex: input.itemIndex,
+			detail: catalogMessage("import-failure.malformed-item"),
+		});
+		return input.itemIndex + 1;
+	}
 	let itemIndex = input.itemIndex;
-	for (const item of lotItems(input.xmlText, input.lot)) {
+	for (const item of items.value) {
 		const index = itemIndex++;
 		const adaptItem = (): undefined | LocalMessage => {
 			const doneTag = input.lot === "anime" ? "my_watched_episodes" : "my_read_chapters";

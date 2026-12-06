@@ -1384,5 +1384,12 @@
 	"integration.webhook.missing-timing": "Os dados do {provider} não incluem a posição de reprodução.",
 	"integration.webhook.missing-episode": "Os dados do {provider} não incluem o número da temporada ou do episódio.",
 	"integration.webhook.missing-identifier": "Os dados do {provider} não incluem um identificador do {database}.",
-	"integration.webhook.lookup-failed": "O Ryot não conseguiu encontrar o episódio do {provider} no {database}."
+	"integration.webhook.lookup-failed": "O Ryot não conseguiu encontrar o episódio do {provider} no {database}.",
+	"import-failure.missing-columns": "O arquivo não tem as colunas obrigatórias {columns}.",
+	"import-failure.empty-file": "O arquivo está vazio ou não tem linha de cabeçalho.",
+	"import-failure.unreadable-file": "Não foi possível ler o arquivo. Exporte-o novamente e tente outra vez.",
+	"import-failure.unrecognized-file": "{file} não é um arquivo que esta fonte consiga importar.",
+	"import-failure.no-recognized-files": "O arquivo compactado não contém nenhum arquivo que esta fonte consiga importar.",
+	"import-failure.missing-files": "O arquivo compactado não tem os arquivos obrigatórios {files}.",
+	"import-failure.no-files": "Nenhum arquivo de exportação foi enviado."
 }

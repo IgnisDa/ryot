@@ -1384,5 +1384,12 @@
 	"integration.webhook.missing-timing": "{provider} 发送的数据缺少播放位置。",
 	"integration.webhook.missing-episode": "{provider} 发送的数据缺少季号或集号。",
 	"integration.webhook.missing-identifier": "{provider} 发送的数据缺少 {database} 标识符。",
-	"integration.webhook.lookup-failed": "Ryot 无法在 {database} 上找到 {provider} 的这一集。"
+	"integration.webhook.lookup-failed": "Ryot 无法在 {database} 上找到 {provider} 的这一集。",
+	"import-failure.missing-columns": "文件缺少必需的列：{columns}。",
+	"import-failure.empty-file": "文件为空或没有标题行。",
+	"import-failure.unreadable-file": "无法读取该文件。请重新导出后再试。",
+	"import-failure.unrecognized-file": "{file} 不是此来源可以导入的文件。",
+	"import-failure.no-recognized-files": "压缩包中没有此来源可以导入的文件。",
+	"import-failure.missing-files": "压缩包缺少必需的文件：{files}。",
+	"import-failure.no-files": "未上传任何导出文件。"
 }

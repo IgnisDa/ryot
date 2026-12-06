@@ -5,7 +5,6 @@ import { isValidIsbn } from "../lib/isbn";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
 	addCollectionMembership,
-	assertRequiredHeaders,
 	createBacklogEvent,
 	createCompleteEvent,
 	createDroppedEvent,
@@ -23,7 +22,6 @@ import type { MediaImportAdapterFailure } from "./schemas";
 export type IsbnBookCsvSource = {
 	readonly label: string;
 	readonly isbnColumn: string;
-	readonly requiredHeaders: Array<string>;
 	readonly isbn: (row: CsvRow) => string | IsbnFailure;
 	readonly book: (row: CsvRow) => {
 		readonly completedOn: null | string;
@@ -44,8 +42,7 @@ export const adaptIsbnBookCsv = (
 	eventStart: number,
 	eventLimit: number,
 ) => {
-	const { rows, headers } = parseCsvText(csvText);
-	assertRequiredHeaders(headers, source.requiredHeaders, source.label);
+	const { rows } = parseCsvText(csvText);
 	const failures: MediaImportAdapterFailure[] = [];
 	const groupMap = new Map<string, ImportMediaEntityGroupBuilder>();
 	let nextOffset = 0;

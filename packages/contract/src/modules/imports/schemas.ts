@@ -1,3 +1,4 @@
+import { Message } from "@ryot-app/i18n/message";
 import { Schema } from "effect";
 
 import { EntitySchemaSlug, EventSchemaSlug, ImportRunId } from "../../schema/brands";
@@ -98,7 +99,10 @@ export const ImportRunFailureReason = Schema.Union([
 	Schema.Struct({ code: Schema.Literal("database-commit-failed") }),
 	Schema.Struct({ code: Schema.Literal("provider-details-failed") }),
 	Schema.Struct({ code: Schema.Literal("provider-resolution-failed") }),
-	Schema.Struct({ code: Schema.Literal("input-transformation-failed") }),
+	Schema.Struct({
+		detail: Schema.optionalKey(Message),
+		code: Schema.Literal("input-transformation-failed"),
+	}),
 	Schema.Struct({ operation: Schema.String, code: Schema.Literal("queue-unavailable") }),
 	Schema.Struct({ operation: Schema.String, code: Schema.Literal("unexpected-failure") }),
 ]);

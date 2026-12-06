@@ -1384,5 +1384,12 @@
 	"integration.webhook.missing-timing": "Les données de {provider} ne contiennent pas la position de lecture.",
 	"integration.webhook.missing-episode": "Les données de {provider} ne contiennent pas le numéro de saison ou d’épisode.",
 	"integration.webhook.missing-identifier": "Les données de {provider} ne contiennent pas d’identifiant {database}.",
-	"integration.webhook.lookup-failed": "Ryot n’a pas pu trouver l’épisode de {provider} sur {database}."
+	"integration.webhook.lookup-failed": "Ryot n’a pas pu trouver l’épisode de {provider} sur {database}.",
+	"import-failure.missing-columns": "Il manque au fichier les colonnes obligatoires {columns}.",
+	"import-failure.empty-file": "Le fichier est vide ou n’a pas de ligne d’en-tête.",
+	"import-failure.unreadable-file": "Le fichier n’a pas pu être lu. Exportez-le à nouveau et réessayez.",
+	"import-failure.unrecognized-file": "{file} n’est pas un fichier que cette source peut importer.",
+	"import-failure.no-recognized-files": "L’archive ne contient aucun fichier que cette source peut importer.",
+	"import-failure.missing-files": "Il manque à l’archive les fichiers obligatoires {files}.",
+	"import-failure.no-files": "Aucun fichier d’export n’a été envoyé."
 }

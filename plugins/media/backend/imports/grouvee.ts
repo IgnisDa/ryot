@@ -6,7 +6,6 @@ import { consumptionDatePrecision, nowIso, parseDateTime, parseDateWithFormat } 
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
 	addCollectionMembership,
-	assertRequiredHeaders,
 	createBacklogEvent,
 	createCompleteEvent,
 	createDroppedEvent,
@@ -67,18 +66,15 @@ const getShelfLifecycle = (shelf: string) => {
 	return normalizeLifecycleStatus(shelf);
 };
 
+export const GROUVEE_COLUMNS = ["id", "name", "dates", "shelves", "statuses", "giantbomb_id"];
+
 export const adaptGrouveeCsv = (
 	csvText: string,
 	importedAt = nowIso(),
 	eventStart = 0,
 	eventLimit = Number.MAX_SAFE_INTEGER,
 ) => {
-	const { rows, headers } = parseCsvText(csvText);
-	assertRequiredHeaders(
-		headers,
-		["id", "name", "dates", "shelves", "statuses", "giantbomb_id"],
-		"Grouvee",
-	);
+	const { rows } = parseCsvText(csvText);
 	const failures: MediaImportAdapterFailure[] = [];
 	const groupMap = new Map<string, ImportMediaEntityGroupBuilder>();
 	let nextEventOffset = 0;

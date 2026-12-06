@@ -136,7 +136,9 @@ another, which records the requested status unless a competing transition won. A
 confirms applied batches with its source between the two, in the workflow body, because each
 confirmation part is a sandbox workflow; an unconfirmed settlement retries after a durable pause. An
 interrupted root settles `cancelled` and releases its retained artifacts; a body failure other than a
-suspension logs the cause, settles `failed` with the failure's reason and releases them.
+suspension logs the cause, settles `failed` with the failure's reason and releases them. A plugin
+workflow or activity that rejects the run (`operation-rejected`) settles it as
+`input-transformation-failed` with the plugin's stamped message as `detail`.
 
 ## Integration surface
 

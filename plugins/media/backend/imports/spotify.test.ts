@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import { adaptSpotifyStreamingHistory } from "./spotify";
+import { adaptSpotifyStreamingHistory, isSpotifyStreamingHistory } from "./spotify";
 
 const play = (
 	ts: string,
@@ -147,11 +147,10 @@ describe("adaptSpotifyStreamingHistory", () => {
 		]);
 	});
 
-	it("rejects a file that is not an array of play objects", () => {
+	it("recognizes only arrays of play objects as streaming history", () => {
 		for (const rows of [{ plays: [] }, [1, 2], "text", null]) {
-			expect(() =>
-				adaptSpotifyStreamingHistory([file(rows, "Streaming_History_Audio_2019.json")]),
-			).toThrow("Streaming_History_Audio_2019.json is not a Spotify streaming history file");
+			expect(isSpotifyStreamingHistory(rows)).toBe(false);
 		}
+		expect(isSpotifyStreamingHistory([])).toBe(true);
 	});
 });

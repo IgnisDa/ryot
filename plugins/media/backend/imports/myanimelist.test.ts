@@ -166,9 +166,9 @@ describe("adaptMyanimelistExports", () => {
 		expect(result.entityGroups[1]?.entityRef.sourceLabel).toBe("Tom & Jerry's Show");
 	});
 
-	it("throws the parser error for invalid XML", () => {
-		expect(() =>
-			adaptMyanimelistExports({ animeXml: "<myanimelist><anime></myanimelist>" }),
-		).toThrow();
+	it("records a malformed item for invalid XML", () => {
+		expect(
+			adaptMyanimelistExports({ animeXml: "<myanimelist><anime></myanimelist>" }).failures,
+		).toEqual([{ itemIndex: 0, detail: catalogMessage("import-failure.malformed-item") }]);
 	});
 });
