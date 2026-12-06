@@ -33,9 +33,11 @@ export const queryClient = new QueryClient({
 	defaultOptions: { queries: { placeholderData: (prev: unknown) => prev } },
 });
 
+export const configQueryKey = ["websiteConfig"];
+
 export const useConfigData = () =>
 	useQuery({
-		queryKey: ["websiteConfig"],
+		queryKey: configQueryKey,
 		queryFn: async () => {
 			const response = await fetch("/api/config");
 			if (!response.ok) throw new Error("Failed to fetch config");

@@ -1,6 +1,7 @@
 import { cn } from "@ryot/ts-utils";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { useEffect, useRef } from "react";
 import {
 	isRouteErrorResponse,
 	Link,
@@ -12,17 +13,33 @@ import {
 	Scripts,
 	ScrollRestoration,
 	useLocation,
+	useNavigation,
 } from "react-router";
 import { $path } from "safe-routes";
 import { withFragment } from "ufo";
 import type { Route } from "./+types/root";
 import { Button } from "./lib/components/ui/button";
 import { Toaster } from "./lib/components/ui/sonner";
-import { logoUrl, queryClient, startUrl, useConfigData } from "./lib/general";
+import {
+	configQueryKey,
+	logoUrl,
+	queryClient,
+	startUrl,
+	useConfigData,
+} from "./lib/general";
 import "./tailwind.css";
 
 function HeaderActions() {
+	const navigation = useNavigation();
 	const { data: configData } = useConfigData();
+	const previousNavigationState = useRef(navigation.state);
+
+	useEffect(() => {
+		const wasSubmitting = previousNavigationState.current === "submitting";
+		previousNavigationState.current = navigation.state;
+		if (wasSubmitting && navigation.state !== "submitting")
+			queryClient.invalidateQueries({ queryKey: configQueryKey });
+	}, [navigation.state]);
 
 	return (
 		<div className="flex items-center space-x-4">
