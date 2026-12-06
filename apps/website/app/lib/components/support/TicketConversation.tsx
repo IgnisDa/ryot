@@ -3,11 +3,11 @@ import { ArrowLeft } from "lucide-react";
 import { Form, Link, useNavigation } from "react-router";
 import { withQuery } from "ufo";
 import { Button } from "~/lib/components/ui/button";
+import { Card } from "~/lib/components/ui/card";
 import { Textarea } from "~/lib/components/ui/textarea";
 import {
 	FormattedDate,
 	FormError,
-	panelClassName,
 	type TicketListItem,
 	type TicketMessageItem,
 	TicketStatusBadge,
@@ -64,10 +64,9 @@ export function TicketConversation(props: TicketConversationProps) {
 			</div>
 			<div className="space-y-4">
 				{props.messages.map((message) => (
-					<div
+					<Card
 						key={message.id}
 						className={cn(
-							panelClassName,
 							"p-4",
 							message.author === "support" && "border-primary/30 bg-primary/5",
 						)}
@@ -85,10 +84,10 @@ export function TicketConversation(props: TicketConversationProps) {
 						<p className="whitespace-pre-wrap break-words text-sm text-foreground">
 							{message.body}
 						</p>
-					</div>
+					</Card>
 				))}
 			</div>
-			<div className={cn(panelClassName, "mt-6 p-4")}>
+			<Card className="mt-6 p-4">
 				<Form
 					method="POST"
 					className="space-y-3"
@@ -124,7 +123,7 @@ export function TicketConversation(props: TicketConversationProps) {
 						</Button>
 					</div>
 				</Form>
-			</div>
+			</Card>
 		</div>
 	);
 }

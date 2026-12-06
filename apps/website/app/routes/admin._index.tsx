@@ -10,8 +10,9 @@ import {
 	isAdminRequest,
 	isValidAdminToken,
 } from "~/lib/admin.server";
-import { FormError, panelClassName } from "~/lib/components/support/shared";
+import { FormError } from "~/lib/components/support/shared";
 import { Button } from "~/lib/components/ui/button";
+import { Card } from "~/lib/components/ui/card";
 import { Input } from "~/lib/components/ui/input";
 import { getSafeRedirectPath } from "~/lib/general";
 import type { Route } from "./+types/admin._index";
@@ -56,7 +57,7 @@ export default function Page(props: Route.ComponentProps) {
 
 	return (
 		<div className="mx-auto flex w-full max-w-md flex-col px-4 py-24">
-			<div className={`${panelClassName} space-y-4 p-6`}>
+			<Card className="space-y-4 p-6">
 				<div className="flex items-center gap-3">
 					<ShieldCheck className="h-6 w-6 text-primary" />
 					<h1 className="text-xl font-semibold text-foreground">
@@ -88,7 +89,7 @@ export default function Page(props: Route.ComponentProps) {
 						Continue
 					</Button>
 				</Form>
-			</div>
+			</Card>
 		</div>
 	);
 }

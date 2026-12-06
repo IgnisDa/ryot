@@ -1,8 +1,5 @@
 import { cn } from "@ryot/ts-utils";
 
-export const panelClassName =
-	"rounded-lg border border-border bg-card text-card-foreground shadow-xs";
-
 export type TicketViewer = "customer" | "support";
 
 export type TicketStatus = "awaiting_support" | "awaiting_customer" | "closed";

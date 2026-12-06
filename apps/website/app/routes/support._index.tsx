@@ -1,8 +1,9 @@
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { $path } from "safe-routes";
-import { FormError, panelClassName } from "~/lib/components/support/shared";
+import { FormError } from "~/lib/components/support/shared";
 import { TicketList } from "~/lib/components/support/TicketList";
 import { Button } from "~/lib/components/ui/button";
+import { Card } from "~/lib/components/ui/card";
 import { Input } from "~/lib/components/ui/input";
 import { Textarea } from "~/lib/components/ui/textarea";
 import {
@@ -73,7 +74,7 @@ export default function Page(props: Route.ComponentProps) {
 				<h2 className="text-lg font-semibold text-foreground">
 					Open a new ticket
 				</h2>
-				<div className={`${panelClassName} p-6`}>
+				<Card className="p-6">
 					<Form method="POST" className="space-y-4">
 						<div className="space-y-2">
 							<label htmlFor="ticket-subject" className="text-sm font-medium">
@@ -105,7 +106,7 @@ export default function Page(props: Route.ComponentProps) {
 							{isSubmitting ? "Submitting..." : "Submit ticket"}
 						</Button>
 					</Form>
-				</div>
+				</Card>
 			</section>
 		</div>
 	);

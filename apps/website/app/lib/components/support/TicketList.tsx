@@ -1,9 +1,8 @@
-import { cn } from "@ryot/ts-utils";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
+import { Card } from "~/lib/components/ui/card";
 import {
 	FormattedDate,
-	panelClassName,
 	type TicketListItem,
 	TicketStatusBadge,
 	type TicketViewer,
@@ -19,20 +18,13 @@ type TicketListProps = {
 export function TicketList(props: TicketListProps) {
 	if (props.tickets.length === 0)
 		return (
-			<div
-				className={cn(
-					panelClassName,
-					"p-8 text-center text-sm text-muted-foreground",
-				)}
-			>
+			<Card className="p-8 text-center text-sm text-muted-foreground">
 				{props.emptyMessage}
-			</div>
+			</Card>
 		);
 
 	return (
-		<div
-			className={cn(panelClassName, "divide-y divide-border overflow-hidden")}
-		>
+		<Card className="divide-y divide-border overflow-hidden">
 			{props.tickets.map((ticket) => (
 				<Link
 					key={ticket.id}
@@ -61,6 +53,6 @@ export function TicketList(props: TicketListProps) {
 					<ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
 				</Link>
 			))}
-		</div>
+		</Card>
 	);
 }
