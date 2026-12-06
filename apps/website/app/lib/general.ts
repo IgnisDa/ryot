@@ -12,6 +12,7 @@ export const getSafeRedirectPath = (value: unknown, prefix = "/") => {
 	if (typeof value !== "string") return undefined;
 	if (!value.startsWith(prefix) || value.startsWith("//")) return undefined;
 	if (value.includes("\\")) return undefined;
+	if (/[\t\n\r]/.test(value)) return undefined;
 	return value;
 };
 

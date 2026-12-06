@@ -86,11 +86,11 @@ export const action = async ({ request }: Route.ActionArgs) => {
 				redirect_uri: getOauthCallbackUrl(),
 			});
 			const redirectTo = getSafeRedirectPath(formData.get("redirectTo"));
-			if (!redirectTo) return redirect(redirectUrl.href);
+			const redirectCookie = redirectTo
+				? await postLoginRedirectCookie.serialize(redirectTo)
+				: await postLoginRedirectCookie.serialize("", { maxAge: 0 });
 			return redirect(redirectUrl.href, {
-				headers: {
-					"set-cookie": await postLoginRedirectCookie.serialize(redirectTo),
-				},
+				headers: { "set-cookie": redirectCookie },
 			});
 		})
 		.run();

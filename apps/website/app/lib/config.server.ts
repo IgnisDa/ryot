@@ -35,7 +35,7 @@ const serverVariablesSchema = z.object({
 	SERVER_OIDC_CLIENT_ID: z.string(),
 	SERVER_OIDC_ISSUER_URL: z.string(),
 	POLAR_WEBHOOK_SECRET_KEY: z.string(),
-	SERVER_ADMIN_ACCESS_TOKEN: z.string(),
+	SERVER_ADMIN_ACCESS_TOKEN: z.string().min(1),
 	SERVER_OIDC_CLIENT_SECRET: z.string(),
 	PADDLE_WEBHOOK_SECRET_KEY: z.string(),
 	POLAR_AB_PERCENT: z.string().optional(),
