@@ -73,7 +73,7 @@
 		}
 	},
 	"scripts": {
-		"test": "bun test --isolate",
+		"test": "bun test --isolate --timeout=20000",
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},

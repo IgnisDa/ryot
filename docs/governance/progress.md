@@ -344,3 +344,12 @@ new clusters are resolved by moving each body to one owner:
   with `Effect.logWarning`, so commit and provider failures are no longer silent.
 - Verified: kernel-backend `check` and the generic import workflow test; e2e for kernel and Media
   imports.
+
+## Batch 22: First CI run fixes
+
+- PR #1893's first `validate-workspaces` run timed out `@ryot-app/testing`'s runner test, which spawns
+  two cold Bun DOM processes and a node one (about 4.5 s each on the runner), under Bun's default
+  5 s budget. The package test script now allows 20 s, as process-spawning suites elsewhere set
+  their own budget. The duplicate in-image run of the same suite is removed from `sandboxd.yml`.
+- Locally these runner tests need `PROTO_BUN_VERSION` because their temporary directories sit
+  outside the repository, where the proto shim cannot detect a Bun version.
