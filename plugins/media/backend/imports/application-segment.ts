@@ -4,12 +4,12 @@ import {
 } from "@ryot-app/plugin-backend-sdk/imports";
 import {
 	defineOperationReference,
-	type Effect,
+	Effect,
 	type WorkflowStep,
 } from "@ryot-app/plugin-backend-sdk/workflow";
 
 import type { MediaIntegrationConfirmation } from "../integrations/schemas";
-import { type MediaWorkflowError, runMediaImportBatch } from "./batch";
+import { MediaWorkflowError, runMediaImportBatch } from "./batch";
 import type { MediaApplicationInput, MediaApplicationOutput } from "./process";
 import { MediaReadBatchInput, MediaReadBatchResult } from "./process";
 import { appendMediaIssues } from "./reports";
@@ -46,7 +46,9 @@ export function* applyMediaSegment(
 		});
 		const sourceHandle = prepared.chunkHandles[0];
 		if (!sourceHandle) {
-			throw new Error("Media application did not return its source batch");
+			return yield* Effect.fail(
+				new MediaWorkflowError({ message: "Media application did not return its source batch" }),
+			);
 		}
 		const sourceId = `application-source-${batch}`;
 		yield* step.child(`source:${batch}`, genericImportCaptureReference, {
@@ -71,7 +73,9 @@ export function* applyMediaSegment(
 		});
 		const handle = written.chunkHandles[0];
 		if (!handle) {
-			throw new Error("Media writer did not return an application capture");
+			return yield* Effect.fail(
+				new MediaWorkflowError({ message: "Media writer did not return an application capture" }),
+			);
 		}
 		const captureId = `application-${batch}`;
 		const batchId = `media-${batch}`;
@@ -116,7 +120,11 @@ export function* applyMediaSegment(
 						break;
 					}
 					if (size > 32 * 1024) {
-						throw new Error("Media provider confirmation exceeds its bounded record size");
+						return yield* Effect.fail(
+							new MediaWorkflowError({
+								message: "Media provider confirmation exceeds its bounded record size",
+							}),
+						);
 					}
 					bytes += size;
 					end++;
