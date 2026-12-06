@@ -5,6 +5,7 @@ import { Effect } from "@ryot-app/plugin-kit/effect";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { numberValue, stringValue, trimmedString } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
 	buildLuceneQuery,
@@ -111,10 +112,8 @@ export const details = defineProviderOperation("details", (input, host) =>
 				duration,
 				publishYear,
 				byVariousArtists,
+				images: remoteImages([coverUrl, "cover"]),
 				sourceUrl: `https://musicbrainz.org/recording/${input.externalId}`,
-				images: coverUrl
-					? [{ url: coverUrl, type: "remote" as const, purpose: "cover" as const }]
-					: [],
 			},
 			relatedEntityGroups: [
 				{

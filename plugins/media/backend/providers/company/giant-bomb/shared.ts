@@ -4,6 +4,7 @@ import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
 import { stringValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
 	combineDescription,
@@ -134,12 +135,10 @@ export const details = defineProviderOperation("details", (input, host) => {
 						headquarters,
 						alternateNames,
 						website: stringValue(company["website"]),
+						images: remoteImages([primaryImage, "logo"]),
 						foundedYear: extractYear(company["date_founded"]),
 						sourceUrl: stringValue(company["site_detail_url"]),
 						description: yield* combineDescription(company["deck"], company["description"]),
-						images: primaryImage
-							? [{ url: primaryImage, type: "remote" as const, purpose: "logo" as const }]
-							: [],
 					},
 				};
 			}),

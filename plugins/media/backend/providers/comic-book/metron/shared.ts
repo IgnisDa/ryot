@@ -5,6 +5,7 @@ import { Effect } from "@ryot-app/plugin-kit/effect";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { numberValue, stringValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { createRoleAccumulator, type RoleRelatedEntity } from "../../../lib/role-accumulator";
 import {
@@ -162,12 +163,12 @@ export const details = defineProviderOperation("details", (input, host) =>
 			name: metronIssueName(seriesName, format, payload["number"]),
 			properties: {
 				format,
+				images: remoteImages([image, "cover"]),
 				publishYear: parseMetronYear(payload["cover_date"]),
 				publishDate: parsePublishDate(payload["cover_date"]),
 				pages: pageCount === null ? null : Math.trunc(pageCount),
 				sourceUrl: `https://metron.cloud/issue/${input.externalId}`,
 				description: yield* normalizeRichDescription(payload["desc"], "https://metron.cloud"),
-				images: image ? [{ url: image, type: "remote" as const, purpose: "cover" as const }] : [],
 			},
 			relatedEntityGroups: [
 				{

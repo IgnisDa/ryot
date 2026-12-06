@@ -3,6 +3,7 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { numberValue, stringValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { creditRoleProperties } from "../../../lib/role-accumulator";
 import { getHardcoverApiKey, hardcoverGql, idValue } from "../../../lib/vendors/hardcover";
@@ -150,13 +151,11 @@ query GetHardcoverAuthorDetails($id: Int!) {
 					properties: {
 						website,
 						alternateNames,
+						images: remoteImages([image, "profile"]),
 						sourceUrl: slug ? `https://hardcover.app/authors/${slug}` : null,
 						birthDate: typeof authorData["born_date"] === "string" ? authorData["born_date"] : null,
 						deathDate:
 							typeof authorData["death_date"] === "string" ? authorData["death_date"] : null,
-						images: image
-							? [{ url: image, type: "remote" as const, purpose: "profile" as const }]
-							: [],
 						description: yield* normalizeRichDescription(
 							authorData["bio"],
 							"https://hardcover.app",

@@ -15,6 +15,7 @@ import {
 	stringValue,
 	type UnknownRecord,
 } from "../records";
+import { remoteImages } from "../remote-images";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
 import { mediaTranslationResult } from "../translation-result";
 import { fetchVendorJson } from "./http";
@@ -229,25 +230,11 @@ export const collectImages = (
 	mainImages: readonly unknown[],
 	artworks: unknown,
 	mainPurpose: TvdbImagePurpose,
-) => {
-	const seen = new Set<string>();
-	const images: RemoteImage[] = [];
-	const addImage = (value: unknown, purpose: TvdbImagePurpose) => {
-		const url = stringValue(value);
-		if (url && !seen.has(url)) {
-			seen.add(url);
-			images.push({ url, purpose, type: "remote" });
-		}
-	};
-
-	for (const image of mainImages) {
-		addImage(image, mainPurpose);
-	}
-	for (const art of recordsValue(artworks)) {
-		addImage(art["image"], getArtworkPurpose(art));
-	}
-	return images;
-};
+) =>
+	remoteImages(
+		...mainImages.map((image) => [image, mainPurpose] as const),
+		...recordsValue(artworks).map((art) => [art["image"], getArtworkPurpose(art)] as const),
+	);
 
 export const collectCompanyTypes = (companyTypes: unknown) =>
 	new Map(

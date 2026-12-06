@@ -3,6 +3,7 @@ import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { numberValue, stringValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import {
 	imageUrlValue,
 	mangaUpdatesGet,
@@ -113,12 +114,10 @@ export const details = defineProviderOperation("details", (input, host) =>
 							description: null,
 							alternateNames: [],
 							gender: stringValue(payload["gender"]),
+							images: remoteImages([image, "profile"]),
 							birthPlace: stringValue(payload["birthplace"]),
 							birthDate: formatBirthday(payload["birthday"]),
 							sourceUrl: `https://www.mangaupdates.com/authors/${encodeURIComponent(input.externalId)}`,
-							images: image
-								? [{ url: image, type: "remote" as const, purpose: "profile" as const }]
-								: [],
 						},
 					};
 				}),

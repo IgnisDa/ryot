@@ -4,6 +4,7 @@ import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { stringValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { audibleFetchJson } from "../../../lib/vendors/audible";
 
 const AUTHORS_URL = "https://api.audnex.us/authors";
@@ -59,10 +60,8 @@ export const details = defineProviderOperation("details", (input, host) => {
 				properties: {
 					description,
 					alternateNames: [],
+					images: remoteImages([image, "profile"]),
 					sourceUrl: `https://www.audible.com/author/${input.externalId}`,
-					images: image
-						? [{ url: image, type: "remote" as const, purpose: "profile" as const }]
-						: [],
 				},
 			};
 		}),

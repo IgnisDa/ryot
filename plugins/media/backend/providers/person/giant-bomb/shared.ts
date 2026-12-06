@@ -3,6 +3,7 @@ import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 
 import { stringValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import type { RoleRelatedEntity } from "../../../lib/role-accumulator";
 import {
 	combineDescription,
@@ -139,13 +140,11 @@ export const details = defineProviderOperation("details", (input, host) => {
 					properties: {
 						alternateNames: [],
 						birthPlace: hometown,
+						images: remoteImages([primaryImage, "profile"]),
 						deathDate: formatBirthDate(person["death_date"]),
 						sourceUrl: stringValue(person["site_detail_url"]),
 						birthDate: formatBirthDate(person["birth_date"] ?? person["date_of_birth"]),
 						description: yield* combineDescription(person["deck"], person["description"]),
-						images: primaryImage
-							? [{ url: primaryImage, type: "remote" as const, purpose: "profile" as const }]
-							: [],
 					},
 					relatedEntityGroups: [
 						{

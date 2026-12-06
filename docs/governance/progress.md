@@ -147,3 +147,14 @@ fingerprints, and `canonicalFileSetHash` all depended on the ICU locale (T20).
   categories) keep bespoke collectors because their structure differs.
 - Net: 13 files changed, 78 insertions(+), 183 deletions(-).
 - Verified: Media `turbo check` and `turbo test` (41/41).
+
+## Batch 10: One Media remote-image builder
+
+- `remoteImages(...[url, purpose])` in `plugins/media/backend/lib/remote-images.ts` keeps the
+  candidates that hold a URL, first occurrence of each URL. It replaces 18 inline
+  `x ? [{ url: x, type: "remote", purpose }] : []` literals and the deduplicating collectors in
+  AniList, MyAnimeList, and TVDB.
+- Left as is: Google Books, Hardcover, iTunes, Spotify, YouTube Music, IGDB, and VNDB, which add
+  provider fields (sizes, source IDs) or map collected URLs.
+- Net: 21 files changed, 57 insertions(+), 109 deletions(-).
+- Verified: Media `turbo check` and `turbo test` (41/41).

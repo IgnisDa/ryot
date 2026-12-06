@@ -7,6 +7,7 @@ import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { numberValue, scaledRating, stringValue, trimmedString } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { type CodedUnlinkedCreator, createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
@@ -243,15 +244,13 @@ export const details = defineProviderOperation("details", (input, host) => {
 			name: title,
 			properties: {
 				unlinkedCreators,
+				images: remoteImages([imageUrl, "cover"]),
 				providerRating: providerRatingValue(rating),
 				runtime: runtime === null ? null : Math.trunc(runtime),
 				publishYear: parseReleaseYear(product["release_date"]),
 				publishDate: parseReleaseDate(product["release_date"]),
 				isNsfw: typeof rawIsNsfw === "boolean" ? rawIsNsfw : null,
 				sourceUrl: `https://www.audible.com/pd/${input.externalId}`,
-				images: imageUrl
-					? [{ url: imageUrl, type: "remote" as const, purpose: "cover" as const }]
-					: [],
 				description: yield* normalizeRichDescription(
 					product["publisher_summary"] ?? product["merchandising_summary"] ?? null,
 					"https://www.audible.com",

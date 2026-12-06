@@ -15,6 +15,7 @@ import {
 	type UnknownRecord,
 } from "../../../lib/records";
 import { releaseInstant } from "../../../lib/release-time";
+import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { fetchVendorJson } from "../../../lib/vendors/http";
 
@@ -251,13 +252,13 @@ export const details = defineProviderOperation("details", (input, host) =>
 			relatedEntityGroups: mediaGenreGroups("podcast", genres),
 			properties: {
 				...(totalEpisodes === null ? {} : { totalEpisodes }),
+				images: remoteImages([image, "cover"]),
 				sourceUrl: getSourceUrl(title, input.externalId),
 				isNsfw: typeof explicit === "boolean" ? explicit : null,
 				providerRating: numberValue(firstPage?.["listen_score"]),
 				publishDate: getIsoDateFromTimestamp(firstPage?.["earliest_pub_date_ms"]),
 				publishYear: getPublishYearFromTimestamp(firstPage?.["earliest_pub_date_ms"]),
 				unlinkedCreators: publisher ? [{ name: publisher, roleCode: "publisher" }] : [],
-				images: image ? [{ url: image, type: "remote" as const, purpose: "cover" as const }] : [],
 				description: yield* normalizeRichDescription(
 					firstPage?.["description"],
 					"https://www.listennotes.com",

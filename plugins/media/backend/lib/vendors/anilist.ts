@@ -14,6 +14,7 @@ import { MediaSandboxError, toMediaSandboxError } from "../failures";
 import { getUserAllowNsfw } from "../host";
 import { collectGenreNames, mediaGenreGroups } from "../media-genres";
 import { numberValue, stringValue, type UnknownRecord } from "../records";
+import { remoteImages } from "../remote-images";
 import { toTitleCaseFromDelimited } from "../title-case";
 import { fetchVendorJson, graphqlErrorMessage } from "./http";
 
@@ -42,8 +43,6 @@ export const anilistRelatedPage = (continuation: unknown) => {
 type AnilistTitleLanguage = "native" | "romaji" | "english";
 
 type AnilistUserHost = Pick<ScriptHost, "httpCall" | "getUserSettings">;
-
-type AnilistRemoteImage = { url: string; type: "remote"; purpose: "cover" | "backdrop" };
 
 const ANILIST_GRAPHQL_URL = "https://graphql.anilist.co";
 
@@ -178,22 +177,6 @@ export const collectSuggestions = (recommendations: unknown, titleLanguage: unkn
 
 export const pickImage = (coverImage: unknown, bannerImage: unknown) =>
 	stringValue(asRecord(coverImage)?.["extraLarge"]) ?? stringValue(bannerImage);
-
-export const collectImages = (coverImage: unknown, bannerImage: unknown) => {
-	const urls = new Set<string>();
-	const images: AnilistRemoteImage[] = [];
-	for (const [candidate, purpose] of [
-		[asRecord(coverImage)?.["extraLarge"], "cover"],
-		[bannerImage, "backdrop"],
-	] as const) {
-		const url = stringValue(candidate);
-		if (url && !urls.has(url)) {
-			urls.add(url);
-			images.push({ url, purpose, type: "remote" });
-		}
-	}
-	return images;
-};
 
 const requireAnilistMedia = (data: null | UnknownRecord, type: AnilistMediaType) => {
 	const media = asRecord(data?.["Media"]);
@@ -388,11 +371,14 @@ export const anilistMediaDetails = <Group, Properties, Failure>(
 				...extended.properties,
 				publishYear: parsePublishYear(media["startDate"]),
 				providerRating: numberValue(media["averageScore"]),
-				images: collectImages(media["coverImage"], media["bannerImage"]),
 				isNsfw: typeof media["isAdult"] === "boolean" ? media["isAdult"] : null,
 				productionStatus: statusValue ? toTitleCaseFromDelimited(statusValue) : null,
 				description: yield* normalizeAnilistDescription(media["description"], "https://anilist.co"),
 				sourceUrl: `https://anilist.co/${kind.label}/${payloadIdentifier}/${encodeURIComponent(title)}`,
+				images: remoteImages(
+					[asRecord(media["coverImage"])?.["extraLarge"], "cover"],
+					[media["bannerImage"], "backdrop"],
+				),
 			},
 		};
 	});

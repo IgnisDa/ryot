@@ -12,6 +12,7 @@ import { getUserAllowNsfw } from "../host";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../media-genres";
 import { normalizePlainDescription } from "../plain-description";
 import { numberValue, scaledRating, stringValue, type UnknownRecord } from "../records";
+import { remoteImages } from "../remote-images";
 import { toTitleCaseFromDelimited } from "../title-case";
 import { fetchVendorJson } from "./http";
 
@@ -81,21 +82,6 @@ export const pickImage = (mainPicture: unknown) => {
 		return null;
 	}
 	return stringValue(record["large"]) ?? stringValue(record["medium"]);
-};
-
-export const collectImages = (mainPicture: unknown) => {
-	const record = asRecord(mainPicture);
-	if (!record) {
-		return [];
-	}
-	const urls = new Set<string>();
-	for (const candidate of [record["large"], record["medium"]]) {
-		const url = stringValue(candidate);
-		if (url) {
-			urls.add(url);
-		}
-	}
-	return [...urls].map((url) => ({ url, type: "remote" as const, purpose: "cover" as const }));
 };
 
 const collectSuggestionItems = (entries: unknown, providerSlug: string) => {
@@ -219,13 +205,16 @@ export const malMediaDetails = <Properties>(
 			properties: {
 				...properties(payload),
 				isNsfw: parseIsNsfw(payload?.["nsfw"]),
-				images: collectImages(payload?.["main_picture"]),
 				publishDate: parsePublishDate(payload?.["start_date"]),
 				publishYear: parsePublishYear(payload?.["start_date"]),
 				description: normalizePlainDescription(payload?.["synopsis"]),
 				providerRating: scaledRating(numberValue(payload?.["mean"]), 10),
 				sourceUrl: `https://myanimelist.net/${kind}/${payloadIdentifier}/${title}`,
 				productionStatus: statusValue ? toTitleCaseFromDelimited(statusValue) : null,
+				images: remoteImages(
+					[asRecord(payload?.["main_picture"])?.["large"], "cover"],
+					[asRecord(payload?.["main_picture"])?.["medium"], "cover"],
+				),
 			},
 		};
 	});
