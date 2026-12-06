@@ -1239,6 +1239,10 @@ const user: TableBinding<"user"> = {
 		pluginCatalogVersion: {
 			resolve: ({ sqlAlias }) => pluginCatalogVersion(sql.raw(`${sqlAlias}.id`)),
 		},
+		passkeyCount: {
+			resolve: ({ sqlAlias }) =>
+				sql.raw(`(SELECT count(*)::int FROM passkey WHERE passkey.user_id = ${sqlAlias}.id)`),
+		},
 		twoFactorStatus: {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(`jsonb_build_object(

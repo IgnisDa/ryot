@@ -199,7 +199,7 @@ Definition catalog tables read the committed [catalog views](../plugins/README.m
 
 `user.pluginCatalogVersion` is the kernel-only plugin catalog version described in the [plugins README](../plugins/README.md#client-catalog).
 
-`user.twoFactorStatus` is a kernel-only, non-demo `{ enabled, available }` projection. `enabled` normalizes the stored flag to a boolean; `available` requires a linked credential account. `oauthConnection.status` reports `expired` when its expiry has elapsed at statement time unless the stored status is `failed`. Null expiry preserves the stored status. OAuth credentials, codes, verifiers, hashes, and refresh leases are not catalog fields.
+`user.twoFactorStatus` is a kernel-only, non-demo `{ enabled, available }` projection. `enabled` normalizes the stored flag to a boolean; `available` requires a linked credential account. `user.passkeyCount` is a kernel-only, non-demo count of the user's passkeys; passkey credentials and public keys are not catalog fields. `oauthConnection.status` reports `expired` when its expiry has elapsed at statement time unless the stored status is `failed`. Null expiry preserves the stored status. OAuth credentials, codes, verifiers, hashes, and refresh leases are not catalog fields.
 
 ## Aggregates
 

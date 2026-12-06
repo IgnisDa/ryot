@@ -19,7 +19,11 @@ import { integrationRecipe } from "@ryot-app/ryotql-recipes/integrations";
 import { oauthConnectionStatusRecipe } from "@ryot-app/ryotql-recipes/oauth-connections";
 import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
 import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
-import { twoFactorStatusRecipe, userSettingsRecipe } from "@ryot-app/ryotql-recipes/user-settings";
+import {
+	passkeyCountRecipe,
+	twoFactorStatusRecipe,
+	userSettingsRecipe,
+} from "@ryot-app/ryotql-recipes/user-settings";
 import { Result } from "effect";
 
 const userAccess = { type: "user", audience: "kernel", accessClass: "standard" } as const;
@@ -28,6 +32,7 @@ const adminAccess = { type: "admin" } as const;
 const recipes = [
 	["user settings", userSettingsRecipe.document, userAccess],
 	["two-factor status", twoFactorStatusRecipe.document, userAccess],
+	["passkey count", passkeyCountRecipe.document, userAccess],
 	["OAuth connection status", oauthConnectionStatusRecipe.document, userAccess],
 	["API keys", apiKeysRecipe.document, userAccess],
 	["connected apps", connectedAppsRecipe.document, userAccess],

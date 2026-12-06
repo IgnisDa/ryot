@@ -64,7 +64,7 @@ import {
 } from "@ryot-app/ryotql-recipes/instance-admin";
 import { oauthConnectionStatusRecipe } from "@ryot-app/ryotql-recipes/oauth-connections";
 import { pluginInstallationsRecipe } from "@ryot-app/ryotql-recipes/plugin-installations";
-import { twoFactorStatusRecipe } from "@ryot-app/ryotql-recipes/user-settings";
+import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-app/ryotql-recipes/user-settings";
 import type { RyotQLAudience } from "@ryot-app/ryotql/catalog";
 import { assert } from "@ryot-app/testing/assert";
 import { anyOf } from "@ryot-app/testing/matchers";
@@ -77,7 +77,7 @@ import { Effect, Layer, Option, Result } from "effect";
 import { redactPluginConfig } from "#modules/plugins/configuration/redaction";
 import { insertPluginRevision } from "#modules/plugins/test-support";
 import { DatabaseSession } from "#platform/db/session";
-import { account, user } from "#schema/tables/auth";
+import { account, passkey, user } from "#schema/tables/auth";
 import { notificationSubscription } from "#schema/tables/automations";
 import { backupRun } from "#schema/tables/backups";
 import {
@@ -1235,6 +1235,46 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 	"ryotql catalog harness",
 	(test) => {
 		test.effect(
+			"counts only the current user's passkeys",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* RyotQLService;
+					const session = yield* DatabaseSession;
+					const recipe = passkeyCountRecipe;
+					const count = (userId: string) =>
+						service
+							.executeForUser(userId, null, "kernel", {
+								source: { kind: "inline", document: recipe.document },
+							})
+							.pipe(Effect.map((response) => Result.getOrThrow(recipe.decode(response))));
+					expect(yield* count("owner")).toBe(0);
+					yield* session.run((db) =>
+						db
+							.insert(passkey)
+							.values(
+								["owner", "owner", "other"].map((userId, index) => ({
+									userId,
+									counter: 0,
+									backedUp: true,
+									publicKey: "key",
+									id: `passkey-${index}`,
+									deviceType: "multiDevice",
+									credentialID: `credential-${index}`,
+								})),
+							),
+					);
+					expect(yield* count("owner")).toBe(2);
+					expect(yield* count("other")).toBe(1);
+				}),
+			testTimeout,
+		);
+	},
+);
+
+layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
+	"ryotql catalog harness",
+	(test) => {
+		test.effect(
 			"reads owned OAuth status with query-time expiry and no credential fields",
 			() =>
 				Effect.gen(function* () {
@@ -1758,6 +1798,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							id: "owner",
 							image: null,
 							name: "Owner",
+							passkeyCount: 0,
 							createdAt: anyOf(String),
 							email: "owner@example.test",
 							pluginCatalogVersion: anyOf(String),

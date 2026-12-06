@@ -38,3 +38,12 @@ export const twoFactorStatusRecipe = defineRecipe({
 		}),
 	},
 });
+
+export const passkeyCountRecipe = defineRecipe({
+	map: ({ user: current }) => Result.succeed(current.count),
+	queries: {
+		user: selectedRow(user, {
+			selection: { count: selectedField(column(user, "passkeyCount"), Schema.Int) },
+		}),
+	},
+});
