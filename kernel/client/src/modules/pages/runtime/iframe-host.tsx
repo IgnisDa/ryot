@@ -388,6 +388,8 @@ export function PageIframeHost(
 					latest.current.onScreenState(state);
 				}
 			},
+			onDiagnostic: ({ type, cause, requestId }) =>
+				Effect.runSync(Effect.logError("Plugin bridge request failed", { type, requestId }, cause)),
 			onOverlayState: (count) => {
 				if (bridge.current === connection.session) {
 					setOverlayCount(count);

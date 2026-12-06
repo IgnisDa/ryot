@@ -223,6 +223,19 @@
 	},
 	"overrides": [
 		{
+			"files": ["kernel/**", "packages/**", "plugins/**", "apps/server/**"],
+			"rules": { "no-console": "error" }
+		},
+		{
+			"files": [
+				"kernel/backend/src/platform/observability/observability.ts",
+				"kernel/sandbox/src/guest/invocation.ts",
+				"**/*.test.ts",
+				"**/*.test.tsx"
+			],
+			"rules": { "no-console": "off" }
+		},
+		{
 			"files": ["kernel/backend/src/**/*.ts"],
 			"rules": {
 				"ryot/no-hot-manifest-read": [

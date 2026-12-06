@@ -244,3 +244,12 @@ new clusters are resolved by moving each body to one owner:
 - Verified: both plugins build through the real plugin compiler with the new entry; new SDK tests
   cover framing, page budget, resume, carry at the end of a source, and both limits; `turbo check`
   and `turbo test` for the SDK, Fitness, and Media; e2e for the Fitness and Media imports.
+
+## Batch 14: One logging path in the client
+
+- The bridge session's `onDiagnostic` is required and has no console fallback; the iframe host
+  logs bridge request failures with `Effect.logError`. Entity-watch overflow logs with
+  `Effect.logWarning`.
+- Lint: `no-console` is an error in `kernel/`, `packages/`, `plugins/`, and `apps/server`, except
+  the backend log sink, the sandbox guest's console capture, and tests.
+- Verified: a probe file confirmed the rule fires; kernel-client `check` and `test` (16/16 tasks).

@@ -313,7 +313,7 @@ type PluginBridgeOptions = PluginBridgeHostHandlers & {
 	readonly scheduleOverlayDismissTimeout?: (onTimeout: () => void) => () => void;
 	readonly onRyotQL: (request: PluginRyotQLRequest) => Effect.Effect<PluginRyotQLOutcome>;
 	readonly onOperation: (request: PluginOperationRequest) => Effect.Effect<PluginOperationOutcome>;
-	readonly onDiagnostic?: (diagnostic: {
+	readonly onDiagnostic: (diagnostic: {
 		readonly cause: unknown;
 		readonly requestId: string;
 		readonly type: PendingRequest["type"];
@@ -580,11 +580,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 	}
 
 	function reportDiagnostic(type: PendingRequest["type"], requestId: string, cause: unknown) {
-		if (options.onDiagnostic) {
-			options.onDiagnostic({ type, cause, requestId });
-		} else {
-			console.error("Plugin bridge request failed", type, requestId, cause);
-		}
+		options.onDiagnostic({ type, cause, requestId });
 	}
 
 	function outgoingResult(type: PendingRequest["type"], requestId: string, outcome: object) {
