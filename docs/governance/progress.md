@@ -335,3 +335,12 @@ new clusters are resolved by moving each body to one owner:
 - Verified: `turbo check` for contract, kernel-backend, kernel-client, Media, and e2e; `turbo test`
   for contract, kernel-client, and Media; the new kernel `workflow-errors` test; e2e for Media imports,
   including a new malformed IMDb export run that fails with the missing-columns detail.
+
+## Batch 21: Provider error audit
+
+- Provider and vendor errors surface as `runtime-failed` diagnostics, log entries, or issue stage
+  codes; none is rendered as user text, so they stay diagnostic strings.
+- The generic import workflow's failed-item outcome dropped its unread `message` and logs the error
+  with `Effect.logWarning`, so commit and provider failures are no longer silent.
+- Verified: kernel-backend `check` and the generic import workflow test; e2e for kernel and Media
+  imports.

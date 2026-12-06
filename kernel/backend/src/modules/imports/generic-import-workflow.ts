@@ -1004,12 +1004,15 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 	});
 	return yield* writeItem().pipe(
 		Effect.catch((error) =>
-			Effect.succeed({
-				_tag: "failed" as const,
-				message: unknownToMessage(error),
-				stage:
-					error instanceof GenericImportProviderError ? error.stage : ("database_commit" as const),
-			}),
+			Effect.logWarning("Generic import item failed", error).pipe(
+				Effect.as({
+					_tag: "failed" as const,
+					stage:
+						error instanceof GenericImportProviderError
+							? error.stage
+							: ("database_commit" as const),
+				}),
+			),
 		),
 	);
 });
