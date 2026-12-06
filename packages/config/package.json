@@ -13,7 +13,8 @@
 	},
 	"scripts": {
 		"test": "bun ../../packages/testing/src/run-tests.ts",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@ryot-app/contract": "workspace:*",

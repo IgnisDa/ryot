@@ -223,7 +223,7 @@
 	},
 	"overrides": [
 		{
-			"files": ["kernel/**", "packages/**", "plugins/**", "apps/server/**"],
+			"files": ["kernel/**", "packages/**", "plugins/**", "apps/server/src/**"],
 			"rules": { "no-console": "error" }
 		},
 		{

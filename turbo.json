@@ -17,6 +17,11 @@
 			"dependsOn": ["^check", "^build", "messages"],
 			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.oxlintrc.json", "$TURBO_ROOT$/ci/oxlint/**"]
 		},
+		"fix": {
+			"cache": false,
+			"outputLogs": "errors-only",
+			"dependsOn": ["^build", "messages"]
+		},
 		"messages": {
 			"outputLogs": "errors-only",
 			"outputs": ["shared/messages.generated.ts"],

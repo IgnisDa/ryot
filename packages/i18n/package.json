@@ -13,7 +13,8 @@
 	},
 	"scripts": {
 		"test": "bun ../../packages/testing/src/run-client-tests.ts",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@formatjs/icu-messageformat-parser": "3.5.22",

@@ -31,9 +31,10 @@ RUN turbo prune @ryot-app/kernel-client @ryot-app/server --docker && \
 
 FROM base AS builder-base
 COPY --from=prepare /app/out/json/ .
-RUN --mount=type=cache,target=/root/.bun/install/cache bun install
+RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
 COPY --from=prepare /app/out/full/ .
-COPY --from=prepare /app/tsconfig.options.json /app/bunfig.toml ./
+COPY --from=prepare /app/tsconfig.options.json /app/bunfig.toml /app/.oxlintrc.json ./
+COPY --from=prepare /app/ci/oxlint ./ci/oxlint
 
 FROM cook AS backend-builder
 COPY --from=base /usr/local/bin/bun /usr/local/bin/bunx /usr/local/bun-node-fallback-bin/node /usr/local/bin/

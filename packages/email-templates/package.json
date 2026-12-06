@@ -3,7 +3,8 @@
 	"private": true,
 	"scripts": {
 		"dev": "email dev --port 6200",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@ryot-app/i18n": "workspace:*",

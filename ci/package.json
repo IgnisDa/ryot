@@ -3,7 +3,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"check": "bun --check && bun fmt . --write && oxlint . --ignore-pattern '**/*.mjs' --ignore-pattern '**/*.cjs' --fix"
+		"check": "bun --check && bun fmt . --check && oxlint . --ignore-pattern '**/*.mjs' --ignore-pattern '**/*.cjs'",
+		"fix": "bun fmt . --write && oxlint . --ignore-pattern '**/*.mjs' --ignore-pattern '**/*.cjs' --fix"
 	},
 	"devDependencies": {
 		"bun-types": "1.4.4",

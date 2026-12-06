@@ -9,7 +9,8 @@
 	},
 	"scripts": {
 		"test": "bun ../../packages/testing/src/run-tests.ts --timeout=60000 ./src",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@effect/platform-bun": "4.1.2",

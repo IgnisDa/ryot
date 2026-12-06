@@ -253,3 +253,21 @@ new clusters are resolved by moving each body to one owner:
 - Lint: `no-console` is an error in `kernel/`, `packages/`, `plugins/`, and `apps/server`, except
   the backend log sink, the sandbox guest's console capture, and tests.
 - Verified: a probe file confirmed the rule fires; kernel-client `check` and `test` (16/16 tasks).
+
+## Batch 15: Verify-only checks and one CI validation path
+
+- Every workspace splits `check` (verify only) from `fix` (`bun fmt --write`, `oxlint --fix`); the
+  root gains `bun run fix`. The sandbox `fix` also runs `cargo fmt`.
+- Docs generate `src/data/configuration.json` through a Turbo `generate` task instead of tracking it.
+- CI:
+  - `validate.yml` plans with `turbo ls` over the affected filter and runs one
+    `validate-workspaces` job; Docker-only suites stay in the image jobs.
+  - Runners are pinned to `ubuntu-24.04`; `publish-images` waits for validation and, on tags, for
+    release artifacts; website images publish only from the protected default branch without a
+    shared cache; Helm-docs verifies its download checksum.
+  - `ci/tool-versions.ts` joins `check:tooling`.
+- Docker installs with `--frozen-lockfile` and copies the lint configuration the checks need;
+  `test:memory` depends on the build only.
+- Lint: `no-console` applies to `apps/server/src`, not its command-line tooling.
+- Verified: `bun run fix` left no drift; `bun run check` (53 tasks, 37 type-checked projects);
+  `check:tooling`. The Docker image build is left to CI.

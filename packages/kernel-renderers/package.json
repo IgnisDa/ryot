@@ -11,7 +11,8 @@
 	"scripts": {
 		"test": "bun ../../packages/testing/src/run-client-tests.ts",
 		"build": "bun run tooling/generate-sources.ts",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@ryot-app/ts-utils": "workspace:*"

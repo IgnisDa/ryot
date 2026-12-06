@@ -43,8 +43,10 @@ jobs:
       full-validation: ${{ inputs.full-validation == true }}
 
   publish-images:
-    needs: validate
-    if: needs.validate.outputs.relevant == 'true'
+    needs: [validate, prepare-release-artifacts]
+    if: >-
+      !cancelled() && needs.validate.result == 'success' && needs.validate.outputs.relevant == 'true' &&
+      (github.ref_type != 'tag' || needs.prepare-release-artifacts.result == 'success')
     runs-on: ubuntu-24.04
     environment: release
     steps:
@@ -97,7 +99,7 @@ jobs:
   prepare-release-artifacts:
     needs: trusted-source
     if: github.ref_type == 'tag'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -135,7 +137,7 @@ jobs:
     needs:
       - publish-images
       - prepare-release-artifacts
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: release
     permissions:
       contents: write
@@ -170,7 +172,7 @@ jobs:
   deploy-docs:
     needs:
       - create-release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: release
     permissions:
       contents: write

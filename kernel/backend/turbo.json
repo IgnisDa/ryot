@@ -3,7 +3,7 @@
 	"tasks": {
 		"test": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
 		"check": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
-		"test:memory": { "outputLogs": "errors-only", "dependsOn": ["check", "build"] },
+		"test:memory": { "outputLogs": "errors-only", "dependsOn": ["build"] },
 		"build": {
 			"inputs": ["$TURBO_DEFAULT$", "!src/**/*.generated.ts"],
 			"outputs": [

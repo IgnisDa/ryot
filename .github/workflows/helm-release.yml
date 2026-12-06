@@ -13,7 +13,7 @@ concurrency:
 jobs:
   release:
     if: github.ref_protected && github.event_name == 'push' && github.ref_type == 'tag'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: release
     cache-mode: none
     steps:

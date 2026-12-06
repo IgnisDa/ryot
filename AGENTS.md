@@ -18,7 +18,7 @@
 | `apps/browser-extension`                                                              | Browser extension that looks up the current page's media through Media plugin operation contracts.                                                                                                          |
 | `apps/kodi`                                                                           | Kodi add-on that scrobbles playback to an instance.                                                                                                                                                         |
 | `e2e`                                                                                 | API and browser integration tests. See its [README](e2e/README.md).                                                                                                                                         |
-| `ci`                                                                                  | Repository-wide gates (`duplicate-functions.ts`, `unused-exports.ts`, `workspace-coverage.ts`, the oxlint plugin), deployment manifests, and local development services.                                    |
+| `ci`                                                                                  | Repository-wide gates (`duplicate-functions.ts`, `unused-exports.ts`, `workspace-coverage.ts`, `tool-versions.ts`, the oxlint plugin), deployment manifests, and local development services.                                    |
 | `plugins/*`                                                                           | First-party domain plugins, with authored `manifest/`, `backend/`, `client/`, and environment-neutral `shared/` sources. Archives contain compiled artifacts.                                               |
 | `packages/contract`                                                                   | Client-safe HTTP boundary, generic wire schemas, and plugin manifests.                                                                                                                                      |
 | `packages/plugin-client-contract`                                                     | Iframe bridge protocol, client artifact model, source policy, and shared client capability payloads.                                                                                                        |
@@ -69,6 +69,7 @@
 ## Workflow
 
 - Stay within the agreed scope. Ask before widening it; do not start another review round after findings are addressed.
+- `check` only verifies; run `fix` to format and apply lint fixes.
 - During implementation, make affected package/app checks pass before running their tests. Both must pass before review; include results in the handoff.
 - Use root-level Turbo `--filter` runs without passthrough arguments for non-e2e package validation so final runs reuse caches. Do not force reruns, disable caching, or clear caches unless explicitly requested or needed to investigate a confirmed cache problem.
 - Reviews are read-only. Reviewers report findings without editing files or rerunning checks/tests.

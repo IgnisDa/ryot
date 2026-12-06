@@ -10,7 +10,8 @@
 	},
 	"scripts": {
 		"test": "bun test --isolate",
-		"check": "bun --check && bun fmt . --write && oxlint . --fix"
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
 		"@ryot-app/contract": "workspace:*",
