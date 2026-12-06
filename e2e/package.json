@@ -9,7 +9,7 @@
 	},
 	"devDependencies": {
 		"@aws-sdk/client-s3": "3.1161.0",
-		"@better-auth/api-key": "1.7.21",
+		"@better-auth/api-key": "1.7.29",
 		"@effect/platform-bun": "4.1.2",
 		"@ryot-app/contract": "workspace:*",
 		"@ryot-app/fitness-plugin": "workspace:*",
@@ -32,7 +32,7 @@
 		"@ryot-app/website": "workspace:*",
 		"@testcontainers/postgresql": "12.2.1",
 		"@voila.dev/effect-bun-test": "4.0.4",
-		"better-auth": "1.7.21",
+		"better-auth": "1.7.29",
 		"effect": "4.1.2",
 		"effect-playwright": "0.8.0",
 		"fflate": "0.8.3",

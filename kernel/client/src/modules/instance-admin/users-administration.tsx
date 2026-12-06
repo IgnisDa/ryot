@@ -43,7 +43,7 @@ import { useUnmountSignal } from "#/modules/ui/use-unmount-signal";
 const PAGE_SIZE = 50;
 
 export type InstanceAdminUserOperations = {
-	readonly impersonateUser: (userId: string) => Effect.Effect<string, unknown>;
+	readonly impersonateUser: (userId: string) => Effect.Effect<null | string, unknown>;
 	readonly resetUser: (userId: string) => Effect.Effect<InstanceAdminUserResetResult, unknown>;
 	readonly deleteUser: (
 		userId: string,

@@ -39,7 +39,7 @@ export class InstanceAdminImpersonationService extends Context.Service<InstanceA
 				);
 				const handoffUrl = new URL(IMPERSONATION_HANDOFF_PATH, serverOrigin);
 				handoffUrl.hash = new URLSearchParams({ ticket }).toString();
-				return handoffUrl.toString();
+				return { url: handoffUrl.toString(), native: plan.client.nativeApplicationId !== null };
 			});
 
 			return { start };
