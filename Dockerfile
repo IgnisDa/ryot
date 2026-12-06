@@ -26,7 +26,7 @@ RUN --mount=type=bind,source=package.json,target=package.json \
     --mount=type=cache,target=/root/.bun/install/cache \
     bun install --global "turbo@$(bun -p 'require("./package.json").devDependencies.turbo')"
 COPY . .
-RUN turbo prune @ryot-app/kernel-client @ryot-app/server --docker && \
+RUN turbo prune @ryot-app/kernel-client @ryot-app/server @ryot-app/e2e --docker && \
     turbo prune @ryot-app/plugin-client-compiler @ryot-app/plugin-backend-compiler --docker --out-dir out/compilers
 
 FROM base AS builder-base
@@ -55,6 +55,12 @@ RUN bash /app/kernel/sandbox/native/provision.sh \
     /app/kernel/sandbox/dist/ryot-sandboxd \
     /app/kernel/sandbox/dist/snapshots && \
     chown -R 1001:1001 /app
+USER 1001:1001
+
+FROM sandbox-test AS e2e
+USER 0
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN cd /app/e2e && bun x playwright install --with-deps chromium && chmod -R a+rX /ms-playwright
 USER 1001:1001
 
 FROM builder-base AS client-builder

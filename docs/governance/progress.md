@@ -306,3 +306,16 @@ new clusters are resolved by moving each body to one owner:
 - Verified: `turbo check` for the SDK, Fitness, Media, kernel-backend, and e2e; `turbo test` for the
   SDK, Fitness, and Media; the two edited kernel-backend test files; e2e for Fitness and Media imports,
   Media integrations, and kernel imports.
+
+## Batch 19: e2e in CI
+
+- Provisioning requires UID 1001 to be `ryot-backend`, so e2e cannot run on a GitHub runner host
+  (whose UID 1001 is `runner`). The Dockerfile gains an `e2e` stage on the provisioned
+  `sandbox-test` image with Chromium, and the prune includes `@ryot-app/e2e`.
+- `validate.yml` plans `run-e2e` when `@ryot-app/e2e` is affected or the image inputs change;
+  `sandboxd.yml` builds the stage on amd64 and runs the kernel API, other API, and browser suites as
+  UID/GID 1001 with the host Docker socket for testcontainers, failing after all three run.
+- T33 investigation: an `importRunSteps` SDK helper was built and reverted because the backend
+  compiler records executable targets only from plugin-source `step.child`/`step.activity` calls.
+- Verified: BuildKit `--check` on the `e2e` target, the widened prune, workflow YAML parsing, and
+  `ci/tool-versions.ts`. The image build and suites are unverified until CI runs them.

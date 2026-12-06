@@ -35,6 +35,13 @@ The sync gate collects 101 provider windows twice and verifies that unchanged pr
 event identities. Run these gates separately to keep their timing and memory samples interpretable.
 Live smoke may require credentials and tests stable provider properties, not exact upstream copy.
 
+## CI
+
+CI runs e2e in the Dockerfile's `e2e` stage: the provisioned `sandbox-test` image plus Chromium,
+as UID/GID 1001 with the host Docker socket for the PostgreSQL and object-storage containers. It
+runs whenever Turbo reports this workspace affected, as three launcher runs: kernel API files, the
+other API files, and browser files. Opt-in gates skip themselves there.
+
 ## Harness
 
 `global-setup.ts` builds required artifacts, provisions PostgreSQL and object storage, then starts one shared backend serving the SPA and `/api` from one origin. It publishes that backend through `E2E_API_URL`, `E2E_FRONTEND_URL`, and `E2E_ADMIN_ACCESS_TOKEN`, which worker processes inherit. Setup also starts a fake Pro key verifier that lives until teardown. The shared server and every API process inheriting the worker environment run with a valid Pro key; suites that assert non-Pro behavior set `SERVER_PRO_KEY: ""` in their server's `extraEnv`. The shared server uses an isolated log directory; `E2E_SERVER_LOG_FILE` lets scoped fixtures add retained log files without changing the active log.

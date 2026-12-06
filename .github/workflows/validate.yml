@@ -21,6 +21,7 @@ jobs:
       affected: ${{ steps.plan.outputs.affected }}
       build-version: ${{ steps.plan.outputs.build-version }}
       run-tests: ${{ steps.plan.outputs.run-tests }}
+      run-e2e: ${{ steps.plan.outputs.run-e2e }}
       run-website: ${{ steps.plan.outputs.run-website }}
       run-kubernetes: ${{ steps.plan.outputs.run-kubernetes }}
       run-docs: ${{ steps.plan.outputs.run-docs }}
@@ -74,11 +75,13 @@ jobs:
             const imageWorkspaces = ["@ryot-app/kernel-backend", "@ryot-app/sandbox", "@ryot-app/server"];
             const dispatchOnly = context.eventName === "workflow_dispatch" && !full;
             const runTests = !dispatchOnly && (imageChanged || imageWorkspaces.some((name) => affected.has(name)));
+            const runE2e = !dispatchOnly && (imageChanged || affected.has("@ryot-app/e2e"));
             const runKubernetes = !dispatchOnly && (imageChanged || changed(/^ci\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/));
-            const relevant = runTests || runKubernetes || affected.has("@ryot-app/kernel-client") || changed(/^\.github\/workflows\/preview\.yml$/);
+            const relevant = runTests || runE2e || runKubernetes || affected.has("@ryot-app/kernel-client") || changed(/^\.github\/workflows\/preview\.yml$/);
             core.setOutput("affected", filter);
             core.setOutput("relevant", relevant);
             core.setOutput("run-tests", runTests);
+            core.setOutput("run-e2e", runE2e);
             core.setOutput("run-kubernetes", runKubernetes);
             core.setOutput("run-docs", !dispatchOnly && affected.has("@ryot-app/docs"));
             core.setOutput("run-website", !dispatchOnly && affected.has("@ryot-app/website"));
@@ -159,9 +162,12 @@ jobs:
 
   validate-images:
     needs: [plan, image-candidates]
-    if: needs.plan.outputs.run-tests == 'true' || needs.plan.outputs.run-kubernetes == 'true'
+    if: >-
+      needs.plan.outputs.run-tests == 'true' || needs.plan.outputs.run-e2e == 'true' ||
+      needs.plan.outputs.run-kubernetes == 'true'
     uses: ./.github/workflows/sandboxd.yml
     with:
       build-version: ${{ needs.plan.outputs.build-version }}
       run-tests: ${{ needs.plan.outputs.run-tests == 'true' }}
+      run-e2e: ${{ needs.plan.outputs.run-e2e == 'true' }}
       run-kubernetes: ${{ needs.plan.outputs.run-kubernetes == 'true' }}
