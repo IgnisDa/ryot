@@ -1,6 +1,6 @@
 import { cn } from "@ryot/ts-utils";
 import { ArrowLeft } from "lucide-react";
-import { Form, Link, useNavigation } from "react-router";
+import { Form, Link, useFormAction, useNavigation } from "react-router";
 import { withQuery } from "ufo";
 import { Button } from "~/lib/components/ui/button";
 import { Card } from "~/lib/components/ui/card";
@@ -35,6 +35,7 @@ const getAuthorLabel = (
 
 export function TicketConversation(props: TicketConversationProps) {
 	const navigation = useNavigation();
+	const formAction = useFormAction();
 
 	const isClosed = props.ticket.status === "closed";
 	const isSubmitting = navigation.state !== "idle";
@@ -92,7 +93,7 @@ export function TicketConversation(props: TicketConversationProps) {
 					method="POST"
 					className="space-y-3"
 					key={props.messages.length}
-					action={withQuery(".", { intent: "reply" })}
+					action={withQuery(formAction, { intent: "reply" })}
 				>
 					<label htmlFor="ticket-reply" className="text-sm font-medium">
 						{isClosed ? "Reply to reopen this ticket" : "Reply"}
@@ -112,7 +113,7 @@ export function TicketConversation(props: TicketConversationProps) {
 							variant="outline"
 							formNoValidate
 							disabled={isSubmitting}
-							formAction={withQuery(".", {
+							formAction={withQuery(formAction, {
 								intent: isClosed ? "reopen" : "close",
 							})}
 						>

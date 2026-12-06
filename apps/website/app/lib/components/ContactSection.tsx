@@ -22,9 +22,9 @@ export const ContactSection = () => {
 							Open a support ticket and follow the conversation on ryot.io.
 							We'll email you whenever there's a reply.
 						</p>
-						<Link to={$path("/support")} className="inline-block">
-							<Button size="lg">Open a support ticket</Button>
-						</Link>
+						<Button asChild size="lg">
+							<Link to={$path("/support")}>Open a support ticket</Link>
+						</Button>
 					</CardContent>
 				</Card>
 			</div>
