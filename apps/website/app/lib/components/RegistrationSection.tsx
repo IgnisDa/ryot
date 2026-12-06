@@ -23,10 +23,16 @@ type RegistrationSectionProps = {
 	};
 	query: {
 		email?: string;
+		redirectTo?: string;
 	};
 	loginOtpTurnstileToken: string;
 	setLoginOtpTurnstileToken: (token: string) => void;
 };
+
+const RedirectToInput = (props: { value?: string }) =>
+	props.value ? (
+		<input type="hidden" name="redirectTo" value={props.value} />
+	) : null;
 
 export const RegistrationSection = (props: RegistrationSectionProps) => {
 	return (
@@ -40,12 +46,18 @@ export const RegistrationSection = (props: RegistrationSectionProps) => {
 							insights into your life? Start your free trial today and see the
 							difference Ryot can make."
 				/>
+				{props.query.redirectTo && !props.configData?.isLoggedIn ? (
+					<p className="mx-auto max-w-md rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+						Please log in to continue. You will be taken back once you are
+						signed in.
+					</p>
+				) : null}
 				<div className="mt-8" />
 				<div className="max-w-sm mx-auto space-y-4">
 					{props.isLoading || !props.configData ? (
 						<LoadingSpinner message="Loading registration form..." />
 					) : props.configData.isLoggedIn ? (
-						<Link to={$path("/me")}>
+						<Link to={props.query.redirectTo ?? $path("/me")}>
 							<Button size="lg" className="text-base px-8">
 								<PlayIcon size={16} className="mr-2" />
 								Get started
@@ -62,6 +74,7 @@ export const RegistrationSection = (props: RegistrationSectionProps) => {
 										: "sendLoginCode",
 								})}
 							>
+								<RedirectToInput value={props.query.redirectTo} />
 								{props.query.email ? (
 									<>
 										<input
@@ -108,7 +121,9 @@ export const RegistrationSection = (props: RegistrationSectionProps) => {
 											className="text-base px-8"
 											disabled={!props.loginOtpTurnstileToken}
 										>
-											Start Your Free Trial
+											{props.query.redirectTo
+												? "Send login code"
+												: "Start Your Free Trial"}
 										</Button>
 										<TurnstileWidget
 											onSuccess={props.setLoginOtpTurnstileToken}
@@ -124,6 +139,7 @@ export const RegistrationSection = (props: RegistrationSectionProps) => {
 								method="POST"
 								action={withQuery(".?index", { intent: "registerWithOidc" })}
 							>
+								<RedirectToInput value={props.query.redirectTo} />
 								<Button
 									size="lg"
 									variant="outline"

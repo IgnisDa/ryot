@@ -8,8 +8,10 @@ import {
 	assignPaymentProvider,
 	getDb,
 	getOauthCallbackUrl,
+	postLoginRedirectCookie,
 	websiteAuthCookie,
 } from "~/lib/config.server";
+import { getSafeRedirectPath } from "~/lib/general";
 import { oauthConfig } from "~/lib/utilities.server";
 import type { Route } from "./+types/callback";
 
@@ -45,7 +47,14 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 		.otherwise((value) => value.id);
 	if (!customerId) throw new Error("There was an error registering the user.");
 	console.log("Customer login successful:", { customerId });
-	return redirect($path("/me"), {
-		headers: { "set-cookie": await websiteAuthCookie.serialize(customerId) },
-	});
+	const redirectTo = getSafeRedirectPath(
+		await postLoginRedirectCookie.parse(request.headers.get("cookie")),
+	);
+	const headers = new Headers();
+	headers.append("set-cookie", await websiteAuthCookie.serialize(customerId));
+	headers.append(
+		"set-cookie",
+		await postLoginRedirectCookie.serialize("", { maxAge: 0 }),
+	);
+	return redirect(redirectTo ?? $path("/me"), { headers });
 };

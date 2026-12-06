@@ -90,6 +90,16 @@ export const websiteAuthCookie = createCookie("WebsiteAuth", {
 	maxAge: 60 * 60 * 24 * 365,
 });
 
+export const postLoginRedirectCookie = createCookie(
+	"WebsitePostLoginRedirect",
+	{
+		path: "/",
+		httpOnly: true,
+		sameSite: "lax",
+		maxAge: 60 * 10,
+	},
+);
+
 export const getDb = memoize(() =>
 	drizzle(getServerVariables().DATABASE_URL, {
 		schema,
