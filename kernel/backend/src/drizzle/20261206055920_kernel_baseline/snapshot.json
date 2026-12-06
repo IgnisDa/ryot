@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "9",
 	"dialect": "postgres",
-	"id": "2380eb7d-b39f-419c-bac7-da8f94017db1",
+	"id": "c5db5460-0fc4-49f7-b689-7c992abed2dc",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -943,6 +943,20 @@
 				"n|rel|public.page_pkey",
 				"n|rel|public.page_id_user_unique",
 				"n|rel|public.page_user_slug_unique"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "passkey"],
+			"writes": [
+				"s|tbl|public.passkey",
+				"n|tbl|public.passkey",
+				"e|tbl|public.passkey",
+				"n|rel|public.passkey",
+				"n|type|public.passkey",
+				"n|rel|public.passkey_pkey",
+				"n|rel|public.passkey_credential_id_key"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -3269,6 +3283,17 @@
 				"n|sch|public",
 				"n|col|public.oauth_refresh_token.authorization_code_id"
 			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "passkey", "passkey_userId_idx"],
+			"writes": [
+				"s|idx|public.passkey_userId_idx",
+				"n|idx|public.passkey_userId_idx",
+				"e|idx|public.passkey_userId_idx",
+				"n|rel|public.passkey_userId_idx"
+			],
+			"reads": ["n|tbl|public.passkey", "n|sch|public", "n|col|public.passkey.user_id"]
 		},
 		{
 			"statementType": "create_index",
@@ -6106,6 +6131,25 @@
 		},
 		{
 			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "passkey"],
+			"writes": [
+				"s|fk|public.passkey.passkey_user_id_user_id_fkey",
+				"n|fk|public.passkey.passkey_user_id_user_id_fkey",
+				"e|fk|public.passkey.passkey_user_id_user_id_fkey",
+				"n|con|public.passkey.passkey_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.passkey",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.passkey.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "plugin"],
 			"writes": [
 				"s|fk|public.plugin.plugin_owner_user_id_user_id_fkey",
@@ -7418,6 +7462,7 @@
 		},
 		{ "schema": "public", "name": "oauth_resource", "isRlsEnabled": false, "entityType": "tables" },
 		{ "schema": "public", "name": "page", "isRlsEnabled": false, "entityType": "tables" },
+		{ "schema": "public", "name": "passkey", "isRlsEnabled": false, "entityType": "tables" },
 		{ "schema": "public", "name": "plugin", "isRlsEnabled": false, "entityType": "tables" },
 		{
 			"schema": "public",
@@ -17261,6 +17306,149 @@
 		},
 		{
 			"schema": "public",
+			"table": "passkey",
+			"name": "name",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "passkey",
+			"name": "aaguid",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "passkey",
+			"name": "transports",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "passkey",
+			"name": "id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "passkey",
+			"name": "public_key",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "passkey",
+			"name": "counter",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "passkey",
+			"name": "device_type",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "passkey",
+			"name": "backed_up",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "passkey",
+			"name": "created_at",
+			"type": "timestamp(3) with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "passkey",
+			"name": "credential_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "passkey",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
 			"table": "plugin",
 			"name": "status",
 			"type": "text",
@@ -24142,6 +24330,27 @@
 		},
 		{
 			"schema": "public",
+			"table": "passkey",
+			"name": "passkey_userId_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"concurrently": false,
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
 			"table": "plugin",
 			"name": "plugin_owner_id_idx",
 			"nameExplicit": true,
@@ -26856,6 +27065,19 @@
 		},
 		{
 			"schema": "public",
+			"table": "passkey",
+			"name": "passkey_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
 			"table": "plugin",
 			"name": "plugin_owner_user_id_user_id_fkey",
 			"nameExplicit": false,
@@ -28116,6 +28338,14 @@
 		},
 		{
 			"schema": "public",
+			"table": "passkey",
+			"name": "passkey_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
 			"table": "plugin",
 			"name": "plugin_pkey",
 			"columns": ["id"],
@@ -28691,6 +28921,15 @@
 			"name": "oauth_resource_identifier_key",
 			"nameExplicit": false,
 			"columns": ["identifier"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "passkey",
+			"name": "passkey_credential_id_key",
+			"nameExplicit": false,
+			"columns": ["credential_id"],
 			"nullsNotDistinct": false,
 			"entityType": "uniques"
 		},
