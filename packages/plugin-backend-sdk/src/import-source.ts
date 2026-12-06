@@ -320,7 +320,6 @@ export const xmlElementFraming =
 		return { frames, closed, consumed };
 	};
 
-/** Frames `bytes`, failing with an ImportPipelineError where the framer rejects the document. */
 export const frameImportBytes = (
 	frame: (bytes: Uint8Array, eof: boolean) => ImportFraming,
 	bytes: Uint8Array,

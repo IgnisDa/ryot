@@ -260,7 +260,6 @@ type MediaTake = {
 	readonly result: MediaIntegrationAdapterResult & { readonly nextEventOffset?: number };
 };
 
-/** A frame either resumes at its next event or advances to the next item. */
 const takeMediaFrame = <State extends { readonly itemIndex: number; readonly eventOffset: number }>(
 	state: State,
 	taken: Omit<MediaTake, "itemIndex" | "eventOffset">,
