@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
 	bigint,
 	boolean,
@@ -66,6 +67,69 @@ export const contactSubmissions = pgTable("contact_submission", {
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	ticketNumber: bigint("ticket_number", { mode: "bigint" }),
 });
+
+export const ticketStatuses = pgEnum("ticket_status", [
+	"awaiting_support",
+	"awaiting_customer",
+	"closed",
+]);
+
+export type TTicketStatuses = (typeof ticketStatuses.enumValues)[number];
+
+export const ticketMessageAuthors = pgEnum("ticket_message_author", [
+	"customer",
+	"support",
+]);
+
+export type TTicketMessageAuthors =
+	(typeof ticketMessageAuthors.enumValues)[number];
+
+export const tickets = pgTable(
+	"ticket",
+	{
+		subject: text("subject").notNull(),
+		id: uuid("id").notNull().primaryKey().defaultRandom(),
+		status: ticketStatuses("status").notNull().default("awaiting_support"),
+		customerId: uuid("customer_id")
+			.notNull()
+			.references(() => customers.id),
+		ticketNumber: bigint("ticket_number", { mode: "number" })
+			.notNull()
+			.unique()
+			.default(sql`nextval('ticket_number_seq')`),
+		createdOn: timestamp("created_on", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		updatedOn: timestamp("updated_on", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+	},
+	(table) => ({
+		customerIdIdx: index("ticket_customer_id_idx").on(table.customerId),
+		statusUpdatedOnIdx: index("ticket_status_updated_on_idx").on(
+			table.status,
+			table.updatedOn,
+		),
+	}),
+);
+
+export const ticketMessages = pgTable(
+	"ticket_message",
+	{
+		body: text("body").notNull(),
+		id: uuid("id").notNull().primaryKey().defaultRandom(),
+		author: ticketMessageAuthors("author").notNull(),
+		ticketId: uuid("ticket_id")
+			.notNull()
+			.references(() => tickets.id, { onDelete: "cascade" }),
+		createdOn: timestamp("created_on", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+	},
+	(table) => ({
+		ticketIdIdx: index("ticket_message_ticket_id_idx").on(table.ticketId),
+	}),
+);
 
 export const customerPurchases = pgTable(
 	"customer_purchase",
