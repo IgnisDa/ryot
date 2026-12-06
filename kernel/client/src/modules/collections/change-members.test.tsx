@@ -10,6 +10,7 @@ import { RyotProvider } from "@ryot-app/plugin-client-sdk/react";
 import { createTestRyotClock } from "@ryot-app/plugin-client-sdk/testing";
 import { bindTestRequest } from "@ryot-app/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
@@ -106,7 +107,9 @@ const mountMembers = (
 			return ryot.dispose();
 		},
 		sortedRequests: () =>
-			[...requests].sort((left, right) => left.input.entityId.localeCompare(right.input.entityId)),
+			[...requests].sort((left, right) =>
+				compareCodeUnits(left.input.entityId, right.input.entityId),
+			),
 	};
 };
 

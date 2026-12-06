@@ -17,8 +17,8 @@ const workspaceProjects = rootPackage.workspaces.flatMap((workspace) => {
 	);
 });
 assert.deepEqual(
-	rootTsconfig.references.map(({ path }) => path).sort((left, right) => left.localeCompare(right)),
-	workspaceProjects.sort((left, right) => left.localeCompare(right)),
+	rootTsconfig.references.map(({ path }) => path).sort(),
+	workspaceProjects.sort(),
 	"The root TypeScript solution must reference every workspace project exactly once.",
 );
 

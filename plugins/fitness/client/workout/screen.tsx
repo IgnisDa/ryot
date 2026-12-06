@@ -4,6 +4,7 @@ import {
 	ManagedAssetProvider,
 	type RyotQueryResult,
 	useDisplayText,
+	useFormatters,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
@@ -40,6 +41,7 @@ export function WorkoutDetailsView(props: {
 	readonly settings: Pick<WorkoutPreferenceSettings, "unitSystem" | "energyUnit">;
 }) {
 	const displayText = useDisplayText();
+	const formatters = useFormatters();
 	const text = useFitnessMessages();
 	const { compact, workout } = props;
 	const imperial = props.settings.unitSystem === "imperial";
@@ -50,14 +52,15 @@ export function WorkoutDetailsView(props: {
 			groups,
 			summary,
 			timeline: buildTimeline(workout, groups, summary.restSeconds),
-			muscles: countMuscleSets(cardMuscleSources(groups)).slice(0, 6),
+			muscles: countMuscleSets(cardMuscleSources(groups), formatters.compareText).slice(0, 6),
 			equipment: countEquipmentOccurrences(
 				workout.taxonomy
 					.filter(({ setCount }) => setCount > 0)
 					.map(({ equipment }) => equipment.items),
+				formatters.compareText,
 			),
 		};
-	}, [workout]);
+	}, [formatters, workout]);
 	return (
 		<ManagedAssetProvider
 			assets={collectManagedAssetLocators(

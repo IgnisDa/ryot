@@ -7,6 +7,7 @@ import {
 import { workoutCardsRecipe } from "@ryot-app/fitness-plugin/workout-list-recipes";
 import { reportingArguments } from "@ryot-app/ryotql-recipes/reporting-parameters";
 import { randomUuid } from "@ryot-app/testing/random";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect, Result } from "effect";
 
 import { type Client, createAuthenticatedClient } from "~/fixtures/kernel/auth";
@@ -54,19 +55,19 @@ const byExerciseOrder = <T extends { readonly properties: { readonly exerciseOrd
 const expectedOccurrenceProperties = (taxonomy: OccurrenceTaxonomy, exerciseOrder: number) => ({
 	exerciseOrder,
 	exerciseKind: "reps_and_weight",
-	equipment: [...taxonomy.equipment].sort((left, right) => left.localeCompare(right)),
+	equipment: [...taxonomy.equipment].sort(compareCodeUnits),
 	targets: [...taxonomy.targets]
 		.map(({ role, entityId }) => ({ role, entityId }))
-		.sort((left, right) => left.entityId.localeCompare(right.entityId)),
+		.sort((left, right) => compareCodeUnits(left.entityId, right.entityId)),
 });
 
 const orderedOccurrenceProperties = (
 	properties: WorkoutOccurrenceProperties,
 ): WorkoutOccurrenceProperties => ({
 	...properties,
-	equipment: [...properties.equipment].sort((left, right) => left.localeCompare(right)),
+	equipment: [...properties.equipment].sort(compareCodeUnits),
 	targets: [...properties.targets].sort((left, right) =>
-		left.entityId.localeCompare(right.entityId),
+		compareCodeUnits(left.entityId, right.entityId),
 	),
 });
 
@@ -667,10 +668,12 @@ it.live(
 				),
 			]);
 			expect(targets.items.map(({ id, role }) => ({ role, entityId: id }))).toEqual(
-				[...taxonomy.targets].sort((left, right) => left.entityId.localeCompare(right.entityId)),
+				[...taxonomy.targets].sort((left, right) =>
+					compareCodeUnits(left.entityId, right.entityId),
+				),
 			);
 			expect(equipment.items.map(({ id }) => id)).toEqual(
-				[...taxonomy.equipment].sort((left, right) => left.localeCompare(right)),
+				[...taxonomy.equipment].sort(compareCodeUnits),
 			);
 		}),
 );

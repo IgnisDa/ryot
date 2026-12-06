@@ -2,6 +2,7 @@ import type { ReportingSelection } from "@ryot-app/contract/modules/analytics/re
 import { EntityId, EventSchemaSlug } from "@ryot-app/contract/schema/brands";
 import { TimeZone } from "@ryot-app/contract/schema/time-zone";
 import { randomUuid } from "@ryot-app/testing/random";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect } from "effect";
 
 import {
@@ -351,7 +352,7 @@ describe("Media consumption restore", () => {
 				expect(
 					archivedBookEvents
 						.map(({ eventSchemaSlug }) => eventSchemaSlug)
-						.sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right))),
+						.sort((left, right) => compareCodeUnits(JSON.stringify(left), JSON.stringify(right))),
 				).toEqual(sourceEvents.map(({ eventSchemaSlug }) => eventSchemaSlug).sort());
 				for (const fact of eventFacts) {
 					expect(archivedEvents.map(({ properties }) => properties)).toContainEqual<unknown>(

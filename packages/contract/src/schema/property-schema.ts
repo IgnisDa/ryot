@@ -57,10 +57,6 @@ export type AppBooleanProperty<Text = DisplayText> = AppPropertyBase<
 	Text
 > & { readonly type: "boolean"; readonly defaultValue?: boolean | undefined };
 
-export type AppChoices<Text = DisplayText> =
-	| { readonly source: string; readonly kind: "dynamic" }
-	| { readonly kind: "static"; readonly values: ReadonlyArray<AppChoice<Text>> };
-
 export type AppDateTimeProperty<Text = DisplayText> = AppPropertyBase<
 	AppPropertyValidationBase,
 	Text
@@ -92,6 +88,18 @@ export type AppSchemaRule = AppSchemaRuleBase &
 		| { readonly kind: "visibility"; readonly visibility: { readonly hidden: true } }
 		| { readonly kind: "validation"; readonly validation: { readonly required: true } }
 	);
+
+/**
+ * Static choices with `order: "label"` are listed by their rendered labels in the viewer's locale;
+ * resolving a dynamic source produces them.
+ */
+export type AppChoices<Text = DisplayText> =
+	| { readonly source: string; readonly kind: "dynamic" }
+	| {
+			readonly kind: "static";
+			readonly order?: "label" | undefined;
+			readonly values: ReadonlyArray<AppChoice<Text>>;
+	  };
 
 export type AppEnumArrayProperty<Text = DisplayText> = AppPropertyBase<
 	AppArrayPropertyValidation,
@@ -451,6 +459,7 @@ const materializePropertyChoices = (
 		}
 		const decoded = Schema.decodeResult(displayTextCodecs.staticAppChoicesSchema)({
 			kind: "static",
+			order: "label",
 			values: sourceValues,
 		});
 		if (Result.isFailure(decoded)) {
@@ -593,6 +602,7 @@ const appSchemaCodecs = <Text>(text: Schema.Codec<Text, unknown>) => {
 
 	const staticAppChoicesSchema = strictStruct({
 		kind: Schema.Literal("static"),
+		order: Schema.optional(Schema.Literal("label")),
 		values: Schema.Array(AppChoiceSchema).pipe(
 			Schema.check(Schema.isMinLength(1, { message: "Expected at least one static choice" })),
 			Schema.check(
@@ -794,7 +804,7 @@ const mapChoicesText = <From, To>(
 	choices.kind === "dynamic"
 		? choices
 		: {
-				kind: "static",
+				...choices,
 				values: choices.values.map(({ label, ...choice }) =>
 					label === undefined ? choice : { ...choice, label: map(label) },
 				),

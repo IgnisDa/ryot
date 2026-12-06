@@ -4,7 +4,7 @@ import {
 } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option, Schema } from "@ryot-app/plugin-kit/effect";
-import { strictStruct } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, strictStruct } from "@ryot-app/plugin-kit/schema";
 
 import type { CreditRoleCode } from "../../../../shared/credit-roles";
 import { canonicalGamePlatform } from "../../../../shared/game-platforms";
@@ -78,7 +78,7 @@ const buildPlatformReleases = (releaseDates: unknown) => {
 	if (releases.length === 0) {
 		return null;
 	}
-	releases.sort((a, b) => a.name.localeCompare(b.name));
+	releases.sort((a, b) => compareCodeUnits(a.name, b.name));
 	return releases;
 };
 const collectCompanies = (involvedCompanies: unknown) => {
@@ -336,9 +336,7 @@ const loadSearchOptions = (
 				offset += IGDB_OPTIONS_PAGE_SIZE;
 			}
 		}
-		return [...optionsByValue.values()].sort(
-			(a, b) => a.label.localeCompare(b.label) || a.value.localeCompare(b.value),
-		);
+		return [...optionsByValue.values()];
 	});
 export const search = defineProviderOperation("search", (input, host) =>
 	Effect.gen(function* () {

@@ -1,6 +1,7 @@
 import { mediaPlugin } from "@ryot-app/media-plugin";
 import type { FakeHttpServer } from "@ryot-app/testing/fake-http-server";
 import { randomUuid } from "@ryot-app/testing/random";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect } from "effect";
 
 import {
@@ -107,12 +108,12 @@ describe("hierarchical media entity-update signals", () => {
 			const delivered = yield* pollNotificationBodies("anime-monitor", 2);
 			const bodies = delivered
 				.map(({ body }) => requireObjectRecord(body, "Missing notification body").body)
-				.sort((left, right) => String(left).localeCompare(String(right)));
+				.sort((left, right) => compareCodeUnits(String(left), String(right)));
 			expect(bodies).toEqual(
 				[
 					`Number of episodes changed from 12 to 13 for ${animeName}`,
 					`Publish year changed from 2025 to 2026 for ${animeName}`,
-				].sort((left, right) => left.localeCompare(right)),
+				].sort(compareCodeUnits),
 			);
 		}),
 	);
@@ -235,13 +236,13 @@ describe("hierarchical media entity-update signals", () => {
 				const delivered = yield* pollNotificationBodies("show-episode-monitor", 3);
 				const bodies = delivered
 					.map(({ body }) => requireObjectRecord(body, "Missing notification body").body)
-					.sort((left, right) => String(left).localeCompare(String(right)));
+					.sort((left, right) => compareCodeUnits(String(left), String(right)));
 				expect(bodies).toEqual(
 					[
 						`Episode image changed for S1E1 in ${showName}`,
 						`Episode name changed from "Episode 1" to "Episode 1 Renamed" (S1E1) for ${showName}`,
 						`Episode release date changed from Jan 1, 2026 to Feb 1, 2026 (S1E1) for ${showName}`,
-					].sort((left, right) => left.localeCompare(right)),
+					].sort(compareCodeUnits),
 				);
 			}),
 	);

@@ -2,6 +2,7 @@ import { SandboxProviderId } from "@ryot-app/contract/schema/brands";
 import { mediaPlugin } from "@ryot-app/media-plugin";
 import type { FakeHttpServer } from "@ryot-app/testing/fake-http-server";
 import { randomUuid } from "@ryot-app/testing/random";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect } from "effect";
 
 import {
@@ -136,12 +137,12 @@ it.live("notifies only a credited person's monitor once per role on first media 
 		);
 		const bodies = delivered
 			.map(({ body }) => requireObjectRecord(body, "Missing association notification body").body)
-			.sort((left, right) => String(left).localeCompare(String(right)));
+			.sort((left, right) => compareCodeUnits(String(left), String(right)));
 		expect(bodies).toEqual(
 			[
 				`${personName} has been associated with ${movieName} as Actor`,
 				`${personName} has been associated with ${movieName} as Director`,
-			].sort((left, right) => left.localeCompare(right)),
+			].sort(compareCodeUnits),
 		);
 		expect(fakeApprise.requests.filter(({ path }) => path === "/notify/media-importer")).toEqual(
 			[],

@@ -195,3 +195,26 @@ new clusters are resolved by moving each body to one owner:
 - `isUploadContentType` drops its cast, and five comments that restated plugin helpers are removed.
 - Verified: `bun run check` (52/52 tasks, 10,074 files type-checked); `turbo test` for the
   contract, kernel messages, Fitness, and Media.
+
+## Batch 12: Order display text at the render edge
+
+- `Formatters.compareText` in `packages/i18n` orders text people read in the viewer's locale
+  (numeric, ties by code units). Client models and screens take it from `useFormatters()`:
+  kernel catalog groups, plugin preferences, the calendar renderer, Fitness muscle tiles, muscle
+  and equipment counts, measurement A–Z, exercise notes, Media watch providers and platforms.
+- Data orders use stable keys instead of names: the free-exercise-db cache and search tiebreak
+  (external ID), the workout-exercise policy's links (entity ID, so stored `equipment` and
+  `targets` keep a canonical order), and IGDB releases.
+- Recipes stop sorting display names: the Fitness muscle-activity recipe returns rows, and
+  `buildMuscleTiles` orders by the days it displays, which also makes invalid dates sort as never
+  trained instead of breaking the comparator.
+- Resolving a dynamic choice source yields static choices with `order: "label"`; schema-form lists
+  those, and region choices, by rendered label. IGDB search options no longer sort in the sandbox.
+- `systemRegion()` joins `systemTimeZone()` in `packages/i18n` (re-exported by the plugin client
+  SDK) and replaces Media's `Intl.Collator` locale probe.
+- Lint: `localeCompare` and `Intl.Collator` join the existing `Intl` restrictions, so only
+  `packages/i18n` uses them; the custom `ryot/no-locale-compare` rule is deleted.
+- Verified: a probe in the real sandbox showed V8 has ICU data there (an undetermined locale falls
+  back to the host default, which is why ordering moved to the edge rather than a pinned locale);
+  `turbo check` for the 13 affected workspaces; `turbo test` for i18n, contract, plugin UI and
+  client SDKs, kernel renderers, kernel client, kernel backend, Fitness, and Media.

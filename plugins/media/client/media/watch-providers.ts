@@ -1,3 +1,4 @@
+import { systemRegion } from "@ryot-app/plugin-client-sdk/plugin";
 import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
@@ -23,15 +24,14 @@ const regionAvailability = (media: MediaWatchProviders, region: string | undefin
 
 export const viewerRegion = (settings?: Readonly<Record<string, unknown>>) => {
 	const region = settings?.[VIEWING_REGION_SETTING];
-	return typeof region === "string" && region !== "auto"
-		? region
-		: new Intl.Locale(new Intl.Collator().resolvedOptions().locale).region;
+	return typeof region === "string" && region !== "auto" ? region : systemRegion();
 };
 
 export const regionLabel = (formatters: Formatters, region: string) =>
 	formatters.displayNames({ type: "region" }).of(region) ?? region;
 
 export const watchProviderGroups = (
+	formatters: Formatters,
 	media: MediaWatchProviders,
 	region: string | undefined,
 ): readonly WatchProviderGroup[] => {
@@ -41,7 +41,7 @@ export const watchProviderGroups = (
 	}
 	const providers = availability.providers
 		.filter((provider) => provider !== null)
-		.sort((left, right) => left.name.localeCompare(right.name));
+		.sort((left, right) => formatters.compareText(left.name, right.name));
 	return watchProviderOffers.flatMap((offer) => {
 		const offered = providers.filter((provider) => provider.offers?.includes(offer) === true);
 		return offered.length === 0 ? [] : [{ offer, providers: offered }];

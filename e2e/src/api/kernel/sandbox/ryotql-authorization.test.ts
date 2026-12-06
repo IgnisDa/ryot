@@ -25,6 +25,7 @@ import {
 } from "@ryot-app/ryotql";
 import { arrayContaining } from "@ryot-app/testing/matchers";
 import { randomUuid } from "@ryot-app/testing/random";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect, Schema } from "effect";
 
 import type { RyotQLResponse, TestPluginScript } from "~/fixtures/kernel";
@@ -775,8 +776,8 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 			expect(
 				pluginEvents
 					.map((row) => requirePlainValue(row, "userId"))
-					.sort((left, right) => String(left).localeCompare(String(right))),
-			).toEqual([userA.userId, userB.userId].sort((left, right) => left.localeCompare(right)));
+					.sort((left, right) => compareCodeUnits(String(left), String(right))),
+			).toEqual([userA.userId, userB.userId].sort(compareCodeUnits));
 			expect(
 				pluginEvents.every((row) => requirePlainValue(row, "eventSchemaSlug") === eventSlug),
 			).toBe(true);
@@ -787,10 +788,8 @@ describe("sandbox RyotQL pinned-plugin authorization", () => {
 			expect(
 				pluginRelationships
 					.map((row) => requirePlainValue(row, "userId"))
-					.sort((left, right) => String(left).localeCompare(String(right))),
-			).toEqual(
-				[userA.userId, userA.userId, userB.userId].sort((left, right) => left.localeCompare(right)),
-			);
+					.sort((left, right) => compareCodeUnits(String(left), String(right))),
+			).toEqual([userA.userId, userA.userId, userB.userId].sort(compareCodeUnits));
 			expect(rowsFromProbe("Foreign relationships", "relationships")).toEqual([]);
 
 			const nestedRows = rowsFromProbe("Nested authorization", "entities");

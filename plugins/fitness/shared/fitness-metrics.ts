@@ -163,7 +163,10 @@ export type MuscleSource = {
 	}[];
 };
 
-export const countMuscleSets = (sources: readonly MuscleSource[]): readonly MuscleCount[] => {
+export const countMuscleSets = (
+	sources: readonly MuscleSource[],
+	compareText: (left: string, right: string) => number,
+): readonly MuscleCount[] => {
 	const counts = new Map<string, MuscleCount>();
 	for (const source of sources) {
 		for (const target of source.targets) {
@@ -180,13 +183,14 @@ export const countMuscleSets = (sources: readonly MuscleSource[]): readonly Musc
 	return [...counts.values()].sort(
 		(left, right) =>
 			right.sets - left.sets ||
-			left.name.localeCompare(right.name) ||
+			compareText(left.name, right.name) ||
 			compareCodeUnits(left.id, right.id),
 	);
 };
 
 export const countEquipmentOccurrences = (
 	occurrences: readonly (readonly { readonly id: string; readonly name: string }[])[],
+	compareText: (left: string, right: string) => number,
 ) => {
 	const counts = new Map<string, { name: string; exercises: number }>();
 	for (const equipment of occurrences) {
@@ -195,6 +199,6 @@ export const countEquipmentOccurrences = (
 		}
 	}
 	return [...counts.values()].sort(
-		(left, right) => right.exercises - left.exercises || left.name.localeCompare(right.name),
+		(left, right) => right.exercises - left.exercises || compareText(left.name, right.name),
 	);
 };

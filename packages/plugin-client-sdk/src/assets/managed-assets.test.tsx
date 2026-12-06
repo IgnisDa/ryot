@@ -2,6 +2,7 @@ import { afterEach, describe, expect } from "bun:test";
 
 import type { ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
@@ -79,7 +80,7 @@ describe("managedAssetBatches", () => {
 		expect(batches.map((batch) => batch.locators.length)).toEqual([64, 1]);
 		expect(batches.flatMap((batch) => batch.locators)).toEqual(
 			[...makeLocators(65)].sort((left, right) =>
-				`${left.type}:${left.key}`.localeCompare(`${right.type}:${right.key}`),
+				compareCodeUnits(`${left.type}:${left.key}`, `${right.type}:${right.key}`),
 			),
 		);
 	});

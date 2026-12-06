@@ -5,6 +5,7 @@ import {
 	ManagedAssetProvider,
 	PreferencesGate,
 	type RyotQueryResult,
+	useFormatters,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
@@ -61,10 +62,11 @@ export function ExerciseDetailsView(props: {
 }) {
 	const { now, compact, details, exercise, timeZone, onChanged } = props;
 	const draft = useActiveEditorDraft();
+	const formatters = useFormatters();
 	const [reviewRequest, setReviewRequest] = useState(0);
 	const workoutNotes = useMemo(
-		() => dedupeWorkoutNotes(details.setNotes, details.workoutNotes),
-		[details.setNotes, details.workoutNotes],
+		() => dedupeWorkoutNotes(details.setNotes, details.workoutNotes, formatters.compareText),
+		[details.setNotes, details.workoutNotes, formatters],
 	);
 	const performed = details.totals.sets > 0;
 	const instructions = <Instructions exercise={exercise} />;

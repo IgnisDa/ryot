@@ -408,6 +408,7 @@ const workoutNoteOccurrences = (
 export const dedupeWorkoutNotes = (
 	setNotes: readonly SetNote[],
 	workoutNotes: readonly WorkoutNoteRow[],
+	compareText: Formatters["compareText"],
 ): readonly WorkoutNote[] => {
 	const notes = new Map<string, WorkoutNote>();
 	for (const occurrence of workoutNoteOccurrences(setNotes, workoutNotes)) {
@@ -432,6 +433,6 @@ export const dedupeWorkoutNotes = (
 	return [...notes.values()].sort(
 		(left, right) =>
 			timeOrNegative(right.latestAt) - timeOrNegative(left.latestAt) ||
-			left.text.localeCompare(right.text),
+			compareText(left.text, right.text),
 	);
 };

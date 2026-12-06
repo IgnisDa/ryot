@@ -76,9 +76,7 @@ it.effect(
 			assert(Exit.isFailure(rejected));
 			const failure = Option.getOrThrow(Cause.findErrorOption(rejected.cause));
 			assert(failure instanceof PluginSurfaceError);
-			expect([...failure.surfaces].sort((left, right) => compareCodeUnits(left, right))).toEqual([
-				"httpRateLimits",
-			]);
+			expect([...failure.surfaces].sort(compareCodeUnits)).toEqual(["httpRateLimits"]);
 		}),
 	testTimeout,
 );

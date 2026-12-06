@@ -7,6 +7,7 @@ import {
 } from "@ryot-app/contract/schema/brands";
 import { arrayContaining } from "@ryot-app/testing/matchers";
 import { randomUuid } from "@ryot-app/testing/random";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect } from "effect";
 
 import {
@@ -678,7 +679,7 @@ describe("automation recursion budgets", () => {
 						}
 						return properties.branch;
 					})
-					.sort((left, right) => left.localeCompare(right)),
+					.sort(compareCodeUnits),
 			).toEqual(["left", "right"]);
 		}),
 	);

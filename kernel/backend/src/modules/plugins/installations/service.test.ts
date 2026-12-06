@@ -998,9 +998,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 				const failure = failureOf(exit);
 				assert(failure instanceof PluginRequestError);
 				assert(failure.reason.code === "unsupported-manifest-surface");
-				expect(
-					[...failure.reason.surfaces].sort((left, right) => compareCodeUnits(left, right)),
-				).toEqual(["httpRateLimits"]);
+				expect([...failure.reason.surfaces].sort(compareCodeUnits)).toEqual(["httpRateLimits"]);
 			}),
 		testTimeout,
 	);

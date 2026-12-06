@@ -197,9 +197,9 @@ describe("sortMetricRows", () => {
 		["az", ["Body fat", "Waist", "Weight"]],
 		["changed", ["Weight", "Body fat", "Waist"]],
 	] as const)("orders by %s", (sort, expected) => {
-		expect(sortMetricRows(rows, sort).map(({ summary: { name } }) => name)).toEqual<unknown>(
-			expected,
-		);
+		expect(
+			sortMetricRows(rows, sort, testFormatters.compareText).map(({ summary: { name } }) => name),
+		).toEqual<unknown>(expected);
 	});
 });
 

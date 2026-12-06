@@ -56,7 +56,11 @@ export const displayNames = cached(
 /** Uncached so a device time zone change is seen; cached formatters keep the zone they were created in. */
 export const systemTimeZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+export const systemRegion = () =>
+	new Intl.Locale(new Intl.DateTimeFormat().resolvedOptions().locale).region;
+
 export type Formatters = {
+	readonly compareText: (left: string, right: string) => number;
 	readonly list: (options?: Intl.ListFormatOptions) => Intl.ListFormat;
 	readonly plural: (options?: Intl.PluralRulesOptions) => Intl.PluralRules;
 	readonly number: (options?: Intl.NumberFormatOptions) => Intl.NumberFormat;
@@ -70,6 +74,7 @@ const formattersByLocale = new Map<string, Formatters>();
 export const formattersFor = (locale: string): Formatters => {
 	let formatters = formattersByLocale.get(locale);
 	if (formatters === undefined) {
+		const collator = new Intl.Collator(locale, { numeric: true });
 		formatters = {
 			list: (options) => listFormat(locale, options),
 			plural: (options) => pluralRules(locale, options),
@@ -77,6 +82,7 @@ export const formattersFor = (locale: string): Formatters => {
 			dateTime: (options) => dateTimeFormat(locale, options),
 			displayNames: (options) => displayNames(locale, options),
 			relativeTime: (options) => relativeTimeFormat(locale, options),
+			compareText: (left, right) => collator.compare(left, right) || compareCodeUnits(left, right),
 		};
 		formattersByLocale.set(locale, formatters);
 	}

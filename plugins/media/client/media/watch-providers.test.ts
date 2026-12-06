@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { testFormatters } from "@ryot-app/kernel-messages/testing";
 import { assert } from "@ryot-app/testing/assert";
 
 import { decodeShowSummary } from "../../tests/client/show/summary-fixture";
@@ -28,7 +29,7 @@ describe("show watch providers", () => {
 		const show = decodeShowSummary({
 			watchProviders: [{ country: "US", providers: [{ name: "Custom", offers: ["stream"] }] }],
 		});
-		const [group] = watchProviderGroups(show, "US");
+		const [group] = watchProviderGroups(testFormatters, show, "US");
 		assert(group !== undefined);
 		const [provider] = group.providers;
 		assert(provider !== undefined);
@@ -39,10 +40,15 @@ describe("show watch providers", () => {
 
 	it("omits empty country entries and providers without offers", () => {
 		expect(
-			watchProviderGroups(decodeShowSummary({ watchProviders: [null, { country: "US" }] }), "US"),
+			watchProviderGroups(
+				testFormatters,
+				decodeShowSummary({ watchProviders: [null, { country: "US" }] }),
+				"US",
+			),
 		).toEqual([]);
 		expect(
 			watchProviderGroups(
+				testFormatters,
 				decodeShowSummary({
 					watchProviders: [{ country: "US", providers: [null, { name: "Unspecified" }] }],
 				}),
@@ -52,7 +58,7 @@ describe("show watch providers", () => {
 	});
 	it("groups the region's providers by offer kind in contract order", () => {
 		expect(
-			watchProviderGroups(decodeShowSummary(), "US").map((group) => ({
+			watchProviderGroups(testFormatters, decodeShowSummary(), "US").map((group) => ({
 				offer: group.offer,
 				providers: group.providers.map((provider) => provider.name),
 			})),
@@ -70,19 +76,21 @@ describe("show watch providers", () => {
 				{ image: null, offers: ["stream"], name: "BBC iPlayer" },
 			]),
 		);
-		const [stream] = watchProviderGroups(show, "US");
+		const [stream] = watchProviderGroups(testFormatters, show, "US");
 		assert(stream !== undefined);
 
 		expect(stream.providers.map((provider) => provider.name)).toEqual(["BBC iPlayer", "Netflix"]);
 	});
 
 	it("reports no groups for a region the title is not carried in", () => {
-		expect(watchProviderGroups(decodeShowSummary(), "FR")).toEqual([]);
-		expect(watchProviderGroups(decodeShowSummary({ watchProviders: null }), "US")).toEqual([]);
+		expect(watchProviderGroups(testFormatters, decodeShowSummary(), "FR")).toEqual([]);
+		expect(
+			watchProviderGroups(testFormatters, decodeShowSummary({ watchProviders: null }), "US"),
+		).toEqual([]);
 	});
 
 	it("reports no groups and no link when the viewer's region is unknown", () => {
-		expect(watchProviderGroups(decodeShowSummary(), undefined)).toEqual([]);
+		expect(watchProviderGroups(testFormatters, decodeShowSummary(), undefined)).toEqual([]);
 		expect(watchProviderLink(decodeShowSummary(), undefined)).toBeUndefined();
 	});
 
@@ -95,9 +103,11 @@ describe("show watch providers", () => {
 	});
 
 	it("adapts a provider logo to a remote locator and drops a missing one", () => {
-		const [netflix, appleTv] = watchProviderGroups(decodeShowSummary(), "US").flatMap(
-			(group) => group.providers,
-		);
+		const [netflix, appleTv] = watchProviderGroups(
+			testFormatters,
+			decodeShowSummary(),
+			"US",
+		).flatMap((group) => group.providers);
 		assert(netflix !== undefined && appleTv !== undefined);
 
 		expect(watchProviderAsset(netflix)).toEqual({

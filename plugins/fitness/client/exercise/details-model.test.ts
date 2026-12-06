@@ -149,6 +149,7 @@ describe("exercise details model", () => {
 					],
 				},
 			],
+			testFormatters.compareText,
 		);
 
 		expect(notes).toEqual([

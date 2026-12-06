@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { PluginId, PluginPackageId } from "@ryot-app/contract/schema/brands";
+import { testFormatters } from "@ryot-app/kernel-messages/testing";
 import { testCatalog } from "@ryot-app/plugin-client-sdk/testing";
 
 import { testTranslate } from "#/modules/i18n/provider.test-support";
@@ -77,7 +78,7 @@ const sources = [
 
 describe("catalog selection", () => {
 	it("groups by the group each entry names and sorts entries by name", () => {
-		const groups = groupCatalogEntries(sources, "", toEntry);
+		const groups = groupCatalogEntries(sources, "", toEntry, testFormatters.compareText);
 
 		expect(groups.map((group) => group.heading)).toEqual(["ryot/fixture", "test/other-tracker"]);
 		expect(groups.map((group) => group.key)).toEqual(["ryot/fixture", "test/other-tracker"]);
@@ -106,28 +107,41 @@ describe("catalog selection", () => {
 						? { key: "push", heading: "Push" }
 						: { key: "chat", heading: "Chat" },
 			}),
+			testFormatters.compareText,
 		);
 
 		expect(categorised.map((group) => group.heading)).toEqual(["Push", "Chat"]);
 	});
 
 	it("matches the query against names and descriptions", () => {
-		expect(groupCatalogEntries(sources, "beta service", toEntry)[0]?.entries).toHaveLength(1);
 		expect(
-			groupCatalogEntries(sources, "gamma service description", toEntry)[0]?.entries.map(
-				({ key }) => key,
-			),
+			groupCatalogEntries(sources, "beta service", toEntry, testFormatters.compareText)[0]?.entries,
+		).toHaveLength(1);
+		expect(
+			groupCatalogEntries(
+				sources,
+				"gamma service description",
+				toEntry,
+				testFormatters.compareText,
+			)[0]?.entries.map(({ key }) => key),
 		).toEqual(["gamma-service"]);
-		expect(groupCatalogEntries(sources, "nothing here", toEntry)).toEqual([]);
+		expect(
+			groupCatalogEntries(sources, "nothing here", toEntry, testFormatters.compareText),
+		).toEqual([]);
 	});
 
 	it("ignores surrounding whitespace and case in the query", () => {
-		expect(groupCatalogEntries(sources, "  BETA SERVICE  ", toEntry)[0]?.entries).toHaveLength(1);
+		expect(
+			groupCatalogEntries(sources, "  BETA SERVICE  ", toEntry, testFormatters.compareText)[0]
+				?.entries,
+		).toHaveLength(1);
 	});
 
 	it("collects only the entries that can be chosen", () => {
 		expect(
-			availableCatalogEntries(groupCatalogEntries(sources, "", toEntry)).map(({ key }) => key),
+			availableCatalogEntries(
+				groupCatalogEntries(sources, "", toEntry, testFormatters.compareText),
+			).map(({ key }) => key),
 		).toEqual(["beta-service", "gamma-service"]);
 	});
 

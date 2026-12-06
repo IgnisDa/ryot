@@ -142,6 +142,7 @@ function MediaRegionWatchProvidersSection(props: {
 	readonly compact: boolean;
 	readonly media: MediaWatchProviders;
 }) {
+	const formatters = useFormatters();
 	const settings = usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
 	if (settings.data === undefined) {
 		return null;
@@ -155,7 +156,7 @@ function MediaRegionWatchProvidersSection(props: {
 			region={region}
 			compact={props.compact}
 			link={watchProviderLink(props.media, region)}
-			groups={watchProviderGroups(props.media, region)}
+			groups={watchProviderGroups(formatters, props.media, region)}
 		/>
 	);
 }

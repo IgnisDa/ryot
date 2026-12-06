@@ -140,10 +140,14 @@ const byRecency = (left: MeasurementSummary, right: MeasurementSummary) =>
 	(right.latestAt === null ? -Infinity : Date.parse(right.latestAt)) -
 	(left.latestAt === null ? -Infinity : Date.parse(left.latestAt));
 
-export const sortMetricRows = (rows: readonly MetricRow[], sort: MetricSort) =>
+export const sortMetricRows = (
+	rows: readonly MetricRow[],
+	sort: MetricSort,
+	compareText: (left: string, right: string) => number,
+) =>
 	[...rows].sort((left, right) => {
 		if (sort === "az") {
-			return left.summary.name.localeCompare(right.summary.name);
+			return compareText(left.summary.name, right.summary.name);
 		}
 		if (sort === "changed") {
 			return (

@@ -12,6 +12,7 @@ import {
 	measurementSummaryRecipe,
 } from "@ryot-app/fitness-plugin/measurement-recipes";
 import { measurementEntryListRecipe } from "@ryot-app/fitness-plugin/query-recipes";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";
@@ -163,7 +164,7 @@ export const readMeasurementLogReadings = Effect.fn(function* (
 					occurredAt: entry.occurredAt,
 				};
 			})
-			.sort((left, right) => (left.metricKey ?? "").localeCompare(right.metricKey ?? "")),
+			.sort((left, right) => compareCodeUnits(left.metricKey ?? "", right.metricKey ?? "")),
 	);
 	return { ...entries, items: batches.flat() };
 });

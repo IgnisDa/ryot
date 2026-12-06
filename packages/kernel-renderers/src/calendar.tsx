@@ -9,6 +9,7 @@ import {
 } from "@ryot-app/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
+	type Formatters,
 	ManagedAssetProvider,
 	PreferencesGate,
 	useAssetUrl,
@@ -139,12 +140,12 @@ const useCalendarLabels = (timeZone: TimeZone) => {
 	};
 };
 
-const compareEntries = (left: Entry, right: Entry) =>
+const compareEntries = (compareText: Formatters["compareText"]) => (left: Entry, right: Entry) =>
 	(left.occurrence.precision === "date" ? 0 : 1) -
 		(right.occurrence.precision === "date" ? 0 : 1) ||
 	compareCodeUnits(left.occurrence.startAt, right.occurrence.startAt) ||
-	left.source.label.localeCompare(right.source.label) ||
-	left.occurrence.subject.name.localeCompare(right.occurrence.subject.name) ||
+	compareText(left.source.label, right.source.label) ||
+	compareText(left.occurrence.subject.name, right.occurrence.subject.name) ||
 	compareCodeUnits(left.caption ?? "", right.caption ?? "");
 
 const sourcesQuery = createRyotQuery(({ client }) => client.data.query(calendarSourcesRecipe, {}), {
@@ -733,6 +734,7 @@ function Calendar({
 	const location = usePluginLocation();
 	const { compact, safeAreaBottom } = useRyotViewport();
 	const t = useT();
+	const formatters = useFormatters();
 	const labels = useCalendarLabels(timeZone);
 	const name = page.view ? page.view.name : kernelMessage("definition.saved-view.calendar");
 	const icon = page.view?.icon ?? "calendar";
@@ -774,8 +776,8 @@ function Calendar({
 		)
 		.sort(
 			(left, right) =>
-				(left.pluginLabel ?? "").localeCompare(right.pluginLabel ?? "") ||
-				left.label.localeCompare(right.label) ||
+				formatters.compareText(left.pluginLabel ?? "", right.pluginLabel ?? "") ||
+				formatters.compareText(left.label, right.label) ||
 				compareCodeUnits(left.sourceKey, right.sourceKey),
 		);
 	const colors = new Map(
@@ -813,7 +815,8 @@ function Calendar({
 		});
 	});
 	entries.sort(
-		(left, right) => compareCodeUnits(left.day, right.day) || compareEntries(left, right),
+		(left, right) =>
+			compareCodeUnits(left.day, right.day) || compareEntries(formatters.compareText)(left, right),
 	);
 	const byDay = new Map<string, Entry[]>();
 	for (const entry of entries) {

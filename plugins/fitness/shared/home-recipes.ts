@@ -64,24 +64,11 @@ export const muscleActivityRecipe = (input: { readonly reference: Reference }) =
 		map: ({ targets, activity }) => {
 			const trained = new Map(activity.items.map((item) => [item.id, item]));
 			return Result.succeed(
-				targets.items
-					.map((item) => ({
-						...item,
-						weeklySets: trained.get(item.id)?.weeklySets ?? 0,
-						lastTrainedAt: trained.get(item.id)?.lastTrainedAt ?? null,
-					}))
-					.sort((left, right) => {
-						if (left.lastTrainedAt === null || right.lastTrainedAt === null) {
-							return (
-								Number(right.lastTrainedAt === null) - Number(left.lastTrainedAt === null) ||
-								left.name.localeCompare(right.name)
-							);
-						}
-						return (
-							Date.parse(left.lastTrainedAt) - Date.parse(right.lastTrainedAt) ||
-							left.name.localeCompare(right.name)
-						);
-					}),
+				targets.items.map((item) => ({
+					...item,
+					weeklySets: trained.get(item.id)?.weeklySets ?? 0,
+					lastTrainedAt: trained.get(item.id)?.lastTrainedAt ?? null,
+				})),
 			);
 		},
 		queries: {

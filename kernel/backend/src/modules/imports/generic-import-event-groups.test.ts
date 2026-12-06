@@ -570,9 +570,7 @@ layer(
 						)
 						.pipe(
 							Effect.map((rows) =>
-								rows
-									.map(({ properties }) => String(properties["text"]))
-									.sort((left, right) => compareCodeUnits(left, right)),
+								rows.map(({ properties }) => String(properties["text"])).sort(compareCodeUnits),
 							),
 						);
 				expect(yield* texts(entityId)).toEqual(["One", "Two"]);

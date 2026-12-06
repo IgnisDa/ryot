@@ -199,6 +199,15 @@
 				"message": "Format through the active locale's formatters from @ryot-app/i18n (useFormatters, or formatters passed in)."
 			},
 			{
+				"object": "Intl",
+				"property": "Collator",
+				"message": "Order text people read with formatters.compareText from @ryot-app/i18n (useFormatters, or formatters passed in)."
+			},
+			{
+				"property": "localeCompare",
+				"message": "Order machine values with compareCodeUnits from @ryot-app/ts-utils/order, and text people read with formatters.compareText from @ryot-app/i18n."
+			},
+			{
 				"property": "toLocaleString",
 				"message": "Format through the active locale's formatters from @ryot-app/i18n (useFormatters, or formatters passed in)."
 			},
@@ -213,15 +222,6 @@
 		]
 	},
 	"overrides": [
-		{
-			"files": [
-				"kernel/backend/**",
-				"kernel/sandbox/**",
-				"packages/{cli,compiler-worker,config,contract,definitions,i18n,plugin-archive,plugin-backend-compiler,plugin-backend-sdk,plugin-client-compiler,plugin-kit,ryotql,ryotql-recipes,ts-utils,typescript-compiler,vite-compiler}/**",
-				"apps/server/**"
-			],
-			"rules": { "ryot/no-locale-compare": "error" }
-		},
 		{
 			"files": ["kernel/backend/src/**/*.ts"],
 			"rules": {

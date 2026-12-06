@@ -2,6 +2,7 @@ import { usePageContext, useRyotViewport } from "@ryot-app/plugin-client-sdk/plu
 import {
 	PreferencesGate,
 	type RyotQueryResult,
+	useFormatters,
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
@@ -197,6 +198,7 @@ function MeasurementsView(props: {
 	readonly summaries: readonly MeasurementSummary[];
 }) {
 	const text = useFitnessMessages();
+	const formatters = useFormatters();
 	const { now, range, series, window, compact, timeZone, summaries } = props;
 	const [sort, setSort] = useState<MetricSort>("recent");
 	const [selectedChoice, setSelectedChoice] = useState<null | string>(null);
@@ -214,7 +216,10 @@ function MeasurementsView(props: {
 		[summaries, rows],
 	);
 	const pinnedIds = useMemo(() => new Set(tiles.map(({ summary }) => summary.id)), [tiles]);
-	const sortedRows = useMemo(() => sortMetricRows(rows, sort), [rows, sort]);
+	const sortedRows = useMemo(
+		() => sortMetricRows(rows, sort, formatters.compareText),
+		[formatters, rows, sort],
+	);
 	const selected = rows.find(({ summary }) => summary.id === selectedChoice) ?? tiles[0] ?? rows[0];
 	const compare =
 		rows.find(

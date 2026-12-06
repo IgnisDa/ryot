@@ -1,4 +1,4 @@
-import { useT } from "@ryot-app/i18n/react";
+import { useFormatters, useT } from "@ryot-app/i18n/react";
 import type { Text } from "@ryot-app/i18n/text";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { Badge, EmptyState, Eyebrow, StatusMessage, TextField } from "@ryot-app/plugin-ui-sdk";
@@ -37,6 +37,7 @@ export function CatalogPicker<Source>(props: {
 	readonly chooseLabel: (entry: CatalogEntry) => string;
 }) {
 	const t = useT();
+	const formatters = useFormatters();
 	const [query, setQuery] = useState("");
 
 	if (props.state.status === "loading") {
@@ -65,7 +66,12 @@ export function CatalogPicker<Source>(props: {
 		);
 	}
 
-	const groups = groupCatalogEntries(props.state.sources, query, props.toEntry);
+	const groups = groupCatalogEntries(
+		props.state.sources,
+		query,
+		props.toEntry,
+		formatters.compareText,
+	);
 	const available = availableCatalogEntries(groups);
 	const chooseOnly = () => {
 		const only = available.length === 1 ? available.at(0) : undefined;

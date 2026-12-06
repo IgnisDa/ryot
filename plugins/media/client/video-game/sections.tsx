@@ -55,7 +55,7 @@ function VideoGamePlatformsSection(props: { readonly platformReleases: PlatformR
 	const { text, formatters } = useMediaCopy();
 	const displayText = useDisplayText();
 	const releases = [...(props.platformReleases ?? [])].sort((left, right) =>
-		left.name.localeCompare(right.name),
+		formatters.compareText(left.name, right.name),
 	);
 	if (releases.length === 0) {
 		return null;

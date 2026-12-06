@@ -739,7 +739,7 @@ function NodeControl(props: NodeProps) {
 	const { context, property } = props;
 	const field = describeSchemaFormField(props.path.at(-1) ?? "", property, props.mode, t);
 	const value = textValue(props.value);
-	const choices = field.choices ?? [];
+	const { choices } = field;
 	if (
 		(property.type === "enum" || property.type === "enum-array") &&
 		property.choices.kind === "dynamic"

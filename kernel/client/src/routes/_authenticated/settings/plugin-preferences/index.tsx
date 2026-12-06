@@ -1,4 +1,4 @@
-import { useT } from "@ryot-app/i18n/react";
+import { useFormatters, useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { useRyotQuery } from "@ryot-app/plugin-client-sdk/react";
 import { StatusMessage } from "@ryot-app/plugin-ui-sdk";
@@ -14,6 +14,7 @@ export const Route = createFileRoute("/_authenticated/settings/plugin-preference
 
 function PluginPreferencesRoute() {
 	const t = useT();
+	const formatters = useFormatters();
 	const settings = useRyotQuery(pluginUserSettingsQuery);
 	let content = (
 		<StatusMessage tone="pending">
@@ -30,7 +31,7 @@ function PluginPreferencesRoute() {
 				<ul className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
 					{settings.data
 						.map((setting) => ({ setting, name: t(setting.name) }))
-						.sort((left, right) => left.name.localeCompare(right.name))
+						.sort((left, right) => formatters.compareText(left.name, right.name))
 						.map(({ name, setting }) => (
 							<li key={setting.id}>
 								<Link

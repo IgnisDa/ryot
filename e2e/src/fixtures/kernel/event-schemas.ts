@@ -5,6 +5,7 @@ import type {
 } from "@ryot-app/contract/modules/plugins/references";
 import { EventSchemaSlug } from "@ryot-app/contract/schema/brands";
 import { entityDefinitionsRecipe } from "@ryot-app/ryotql-recipes/definitions";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -93,6 +94,6 @@ export const listEventSchemas = (client: Client, reference: EntitySchemaReferenc
 						} satisfies EventSchemaReference,
 					}),
 				)
-				.sort((left, right) => left.slug.localeCompare(right.slug)),
+				.sort((left, right) => compareCodeUnits(left.slug, right.slug)),
 		),
 	);

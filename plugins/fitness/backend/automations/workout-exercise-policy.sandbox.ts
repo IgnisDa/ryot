@@ -55,7 +55,7 @@ const allLinks = <E, R>(
 		}
 		return links.sort(
 			(left, right) =>
-				left.name.localeCompare(right.name) ||
+				compareCodeUnits(left.id, right.id) ||
 				compareCodeUnits(left.relationshipId, right.relationshipId),
 		);
 	});
