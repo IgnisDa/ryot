@@ -18,8 +18,6 @@ const hostFailureSchema = strictStruct({
 	success: Schema.Literal(false),
 	data: Schema.optional(JsonValue),
 });
-export type SandboxHostFailure = Schema.Schema.Type<typeof hostFailureSchema>;
-
 export const hostFailure = (error: string, data?: JsonValue) => ({
 	error,
 	success: false as const,

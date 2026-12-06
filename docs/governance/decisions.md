@@ -10,6 +10,7 @@ Each record states the standard, why it was chosen over the alternatives, and ho
   (`plugin-kit`, `plugin-backend-sdk`, `plugin-client-sdk`, `plugin-ui-sdk`). Unreferenced
   plugin-facing exports that the authoring docs do not mention are listed as pending confirmation.
 - **Enforcement:** Review only; the plugin-facing packages are exempt from the unused-export gate.
+- **Outcome:** The six candidates found in batch 1 were approved for deletion and removed in batch 7.
 
 ## ADR-002: Filtered test runs test only the selected packages
 

@@ -105,3 +105,12 @@ tracked code, manifest, and MDX file and fails when an exported `const`, `let`, 
 - Verified: `turbo check` and `turbo test` for ts-utils, both compilers, the Plugin Backend SDK,
   plugin archive, i18n, contract, sandbox, and Media (49/49). Type checks also pass for the backend,
   client, CLI, and e2e.
+
+## Batch 7: Delete unused Plugin Backend SDK exports (T12, approved)
+
+- Deleted `AutomationPolicyBatchResult`, `automationPolicyContextSchema`,
+  `genericImportArtifactSchema`, `genericImportCapturesReference`,
+  `genericImportMaterializeReference`, and `SandboxHostFailure`, plus the four import schemas only
+  those references used. Net: 3 files, −40.
+- Verified: Plugin Backend SDK `turbo check` and `turbo test`. Type checks pass for the backend,
+  sandbox, Fitness, Fixture, Media, CLI, backend compiler, and e2e.

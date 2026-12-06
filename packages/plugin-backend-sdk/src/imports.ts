@@ -281,26 +281,10 @@ export const genericImportCaptureResultSchema = strictStruct({
 	captureId: Schema.NonEmptyString,
 	inputFingerprint: Schema.NonEmptyString,
 });
-export const genericImportMaterializeResultSchema = strictStruct({ handle: Schema.NonEmptyString });
-export const genericImportArtifactSchema = strictStruct({
-	runId: Schema.NonEmptyString,
-	captureId: Schema.NonEmptyString,
-});
 export const genericImportActivityResultSchema = strictStruct({ recorded: Schema.Literal(true) });
 export const genericImportSealResultSchema = strictStruct({
 	summary: IngestionSummary,
 	sealed: Schema.Literal(true),
-});
-export const genericImportCapturesResultSchema = strictStruct({
-	next: Schema.NullOr(Schema.Int),
-	captures: Schema.Array(
-		strictStruct({
-			ordinal: Schema.Int,
-			checkpoint: JsonValue,
-			captureId: Schema.NonEmptyString,
-			inputFingerprint: Schema.NonEmptyString,
-		}),
-	).pipe(Schema.check(Schema.isMaxLength(100))),
 });
 export const genericImportApplyResultSchema = strictStruct({
 	summary: IngestionSummary,
@@ -395,14 +379,6 @@ export const genericImportActivityInputSchema = strictStruct({
 	...kernelAttributionSchema.fields,
 	operation: activityOperation,
 }).pipe(Schema.check(kernelAttributionFilter));
-export const genericImportMaterializeInputSchema = strictStruct({
-	...kernelAttributionSchema.fields,
-	operation: materializeOperation,
-}).pipe(Schema.check(kernelAttributionFilter));
-export const genericImportCapturesInputSchema = strictStruct({
-	...kernelAttributionSchema.fields,
-	operation: capturesOperation,
-}).pipe(Schema.check(kernelAttributionFilter));
 export const genericImportKernelInputSchema = strictStruct({
 	...kernelAttributionSchema.fields,
 	operation: Schema.Union([
@@ -420,16 +396,6 @@ export type GenericImportChunk = Schema.Schema.Type<typeof genericImportChunkSch
 export const genericImportCaptureReference = defineWorkflowReference({
 	input: genericImportCaptureInputSchema,
 	output: genericImportCaptureResultSchema,
-	workflowSlug: KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW,
-});
-export const genericImportMaterializeReference = defineWorkflowReference({
-	input: genericImportMaterializeInputSchema,
-	output: genericImportMaterializeResultSchema,
-	workflowSlug: KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW,
-});
-export const genericImportCapturesReference = defineWorkflowReference({
-	input: genericImportCapturesInputSchema,
-	output: genericImportCapturesResultSchema,
 	workflowSlug: KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW,
 });
 export const genericImportApplyReference = defineWorkflowReference({

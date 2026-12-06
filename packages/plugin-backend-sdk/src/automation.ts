@@ -29,16 +29,12 @@ export {
 	automationPolicyBatchResultSchema,
 };
 export const automationContextSchema = automationInputSchema.fields.automation;
-export const automationPolicyContextSchema = automationPolicyInputSchema.fields.automation;
 export type AutomationInput = Schema.Schema.Type<typeof automationInputSchema>;
 export type AutomationContext = Schema.Schema.Type<typeof automationContextSchema>;
 export type AutomationPolicyInput = Schema.Schema.Type<typeof automationPolicyInputSchema>;
 export type AutomationPolicyResult = Schema.Schema.Type<typeof automationPolicyResultSchema>;
 export type AutomationPolicyBatchInput = Schema.Schema.Type<
 	typeof automationPolicyBatchInputSchema
->;
-export type AutomationPolicyBatchResult = Schema.Schema.Type<
-	typeof automationPolicyBatchResultSchema
 >;
 /** A push integration provider whose integrations this automation pushes to. */
 export type AutomationIntegrationProvider = Omit<
