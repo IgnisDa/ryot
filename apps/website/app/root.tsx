@@ -194,7 +194,7 @@ function SiteFooter(props: { copyrightYear?: number }) {
 						<h2>Ryot</h2>
 						<Link to={$path("/pricing-promise")}>Pricing promise</Link>
 						<Link to={$path("/terms")}>Terms</Link>
-						<Link to={homeFragment("contact")}>Contact</Link>
+						<Link to={$path("/support")}>Support</Link>
 					</div>
 					<div>
 						<h2>Community</h2>

@@ -6,12 +6,7 @@ import type { ReactElement } from "react";
 import { getServerVariables, IS_DEVELOPMENT_ENV } from "./config.server";
 import { fromPromise } from "./effect.server";
 
-export const sendEmail = (input: {
-	cc?: string;
-	subject: string;
-	recipient: string;
-	element: ReactElement;
-}) =>
+export const sendEmail = (input: { subject: string; recipient: string; element: ReactElement }) =>
 	Effect.gen(function* () {
 		if (IS_DEVELOPMENT_ENV) {
 			yield* Effect.logWarning("Email sending is disabled in development mode.");
@@ -28,13 +23,12 @@ export const sendEmail = (input: {
 		});
 		const html = yield* fromPromise(() => render(input.element, { pretty: true }));
 		const text = yield* fromPromise(() => render(input.element, { plainText: true }));
-		const log = { cc: input.cc, subject: input.subject, recipient: input.recipient };
+		const log = { subject: input.subject, recipient: input.recipient };
 		yield* Effect.log("Sending email:", log);
 		const resp = yield* fromPromise(() =>
 			client.sendMail({
 				text,
 				html,
-				cc: input.cc,
 				to: input.recipient,
 				subject: input.subject,
 				from: serverVariables.SERVER_SMTP_MAILBOX,

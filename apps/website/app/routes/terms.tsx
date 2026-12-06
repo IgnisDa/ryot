@@ -1,3 +1,6 @@
+import { Link } from "react-router";
+import { $path } from "safe-routes";
+
 import { contactEmail } from "~/lib/general";
 
 export const meta = () => {
@@ -30,6 +33,8 @@ const Heading = (props: { id: string }) => {
 
 const ContactLink = () => <a href={`mailto:${contactEmail}`}>{contactEmail}</a>;
 
+const SupportLink = () => <Link to={$path("/support")}>opening a support ticket</Link>;
+
 export default function Page() {
 	return (
 		<section className="page">
@@ -58,7 +63,8 @@ export default function Page() {
 						</p>
 						<Heading id="contact" />
 						<p>
-							For support and legal notices, contact us at <ContactLink />.
+							For support, reach us by <SupportLink />. For legal notices, contact us at{" "}
+							<ContactLink />.
 						</p>
 						<Heading id="eligibility" />
 						<p>
@@ -115,8 +121,8 @@ export default function Page() {
 							<li>
 								<span className="lead-in">Ryot Cloud (hosted by us):</span> We store account
 								information (such as your email) and the data you add to the service to provide and
-								maintain your account. You can request export or deletion at any time by contacting{" "}
-								<ContactLink />.
+								maintain your account. You can request export or deletion at any time by{" "}
+								<SupportLink />.
 							</li>
 						</ul>
 						<h3>Website analytics</h3>
@@ -146,7 +152,7 @@ export default function Page() {
 						</p>
 						<p>
 							<span className="lead-in">Your choices:</span> You may request access, export,
-							correction, or deletion of your account data by emailing <ContactLink />.
+							correction, or deletion of your account data by <SupportLink />.
 						</p>
 						<p>
 							If we make material changes to these privacy practices, we will notify you via email
@@ -174,7 +180,7 @@ export default function Page() {
 						<p>
 							Users may cancel their subscription at any time, and lifetime-license refund requests
 							may be made in accordance with the eligibility periods below. To cancel a subscription
-							or request a refund for a lifetime license, please contact us at <ContactLink />.
+							or request a refund for a lifetime license, please reach us by <SupportLink />.
 							Refunds will be processed in accordance with Indian laws and regulations.
 						</p>
 						<h3>Refund eligibility</h3>

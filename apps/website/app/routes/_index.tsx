@@ -7,7 +7,6 @@ import { RegistrationSection } from "~/features/account/RegistrationSection";
 import { beginOidcSignIn, sendLoginCode, verifyLoginCode } from "~/features/account/sign-in.server";
 import { PricingSection } from "~/features/billing/Pricing";
 import { ContactSection } from "~/features/contact/ContactSection";
-import { submitContact } from "~/features/contact/submission.server";
 import { HeroSection } from "~/features/marketing/HeroSection";
 import { HistorySection, HostingSection } from "~/features/marketing/HostingSections";
 import { FitnessSection, MediaSection, PluginsSection } from "~/features/marketing/ProductSections";
@@ -28,7 +27,6 @@ export const action = ({ request }: Route.ActionArgs) =>
 				.with("sendLoginCode", () => sendLoginCode(request, form))
 				.with("registerWithEmail", () => verifyLoginCode(form))
 				.with("registerWithOidc", () => beginOidcSignIn(form))
-				.with("contactSubmission", () => submitContact(request, form))
 				.otherwise(() => Effect.succeed(new Response(null, { status: 400 })));
 		}).pipe(
 			Effect.catchIf((error): error is Response => error instanceof Response, Effect.succeed),
@@ -47,7 +45,6 @@ export default function Page() {
 	);
 	const { data: configData } = useConfigData();
 	const [loginOtpTurnstileToken, setLoginOtpTurnstileToken] = useState("");
-	const [contactTurnstileToken, setContactTurnstileToken] = useState("");
 
 	const query = isHydrated
 		? {
@@ -66,16 +63,7 @@ export default function Page() {
 			<HistorySection />
 			<HostingSection />
 			<PricingSection configData={configData} />
-			<QuestionsSection
-				contact={
-					<ContactSection
-						turnstileToken={contactTurnstileToken}
-						setTurnstileToken={setContactTurnstileToken}
-						turnstileSiteKey={configData?.turnstileSiteKey}
-						submitted={isHydrated && searchParams.get("contactSubmission") === "true"}
-					/>
-				}
-			/>
+			<QuestionsSection contact={<ContactSection />} />
 			<RegistrationSection
 				query={query}
 				configData={configData}
