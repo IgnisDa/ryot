@@ -43,52 +43,29 @@ jobs:
         with:
           script: |
             const { execFileSync } = require("node:child_process");
-            const workspaces = (filter) =>
-              new Set(
-                JSON.parse(
-                  execFileSync("bun", ["turbo", "ls", `--filter=${filter}`, "--output=json"], { encoding: "utf8" }),
-                ).packages.items.map(({ name }) => name),
-              );
-            let filter = "*";
-            let paths = null;
-            const full = context.eventName === "workflow_dispatch"
-              ? process.env.FULL_VALIDATION === "true"
-              : context.ref.startsWith("refs/tags/");
-            if (!full && context.eventName !== "workflow_dispatch") {
-              try {
-                const pullRequest = context.eventName === "pull_request";
-                const before = pullRequest ? "HEAD^1" : context.payload.before;
-                if (!pullRequest && (!/^[a-f0-9]{40}$/.test(before ?? "") || /^0+$/.test(before) || context.payload.forced)) {
-                  throw new Error("Push has no reliable comparison base");
-                }
-                filter = `...[${before}]`;
-                paths = execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", before, "HEAD"], {
-                  encoding: "utf8",
-                }).split("\0");
-              } catch (error) {
-                core.warning(`Running full validation: ${error.message}`);
-              }
+            const { planValidation } = require("./ci/validation-plan.cjs");
+            const run = (command, args) => execFileSync(command, args, { encoding: "utf8" });
+            const plan = planValidation({
+              eventName: context.eventName,
+              ref: context.ref,
+              payload: context.payload,
+              fullValidation: process.env.FULL_VALIDATION === "true",
+              affected: (filter) =>
+                new Set(
+                  JSON.parse(run("bun", ["turbo", "ls", `--filter=${filter}`, "--output=json"])).packages.items.map(
+                    ({ name }) => name,
+                  ),
+                ),
+              changedPaths: (base) => run("git", ["diff", "--name-only", "--no-renames", "-z", base, "HEAD"]).split("\0"),
+            });
+            if (plan.warning) {
+              core.warning(plan.warning);
             }
-            const affected = workspaces(filter);
-            const changed = (pattern) => paths === null || paths.some((path) => pattern.test(path));
-            const imageChanged = changed(/^(Dockerfile|\.dockerignore|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json|\.oxlintrc\.json)$|^(patches|ci\/(images|oxlint))\/|^\.github\/workflows\/(main|pr-ci|validate|sandboxd|image-candidate)\.yml$/);
-            const imageWorkspaces = ["@ryot-app/kernel-backend", "@ryot-app/sandbox", "@ryot-app/server"];
-            const dispatchOnly = context.eventName === "workflow_dispatch" && !full;
-            const runTests = !dispatchOnly && (imageChanged || imageWorkspaces.some((name) => affected.has(name)));
-            const runE2e = !dispatchOnly && (imageChanged || affected.has("@ryot-app/e2e"));
-            const runKubernetes = !dispatchOnly && (imageChanged || changed(/^ci\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/));
-            const relevant = runTests || runE2e || runKubernetes || affected.has("@ryot-app/kernel-client") || changed(/^\.github\/workflows\/preview\.yml$/);
-            core.setOutput("affected", filter);
-            core.setOutput("relevant", relevant);
-            core.setOutput("run-tests", runTests);
-            core.setOutput("run-e2e", runE2e);
-            core.setOutput("run-kubernetes", runKubernetes);
-            core.setOutput("run-docs", !dispatchOnly && affected.has("@ryot-app/docs"));
-            core.setOutput("run-website", !dispatchOnly && affected.has("@ryot-app/website"));
-            if (relevant) {
-              core.setOutput("build-version", execFileSync("git", ["describe", "--tags", "--always"], {
-                encoding: "utf8",
-              }).trim());
+            for (const [name, value] of Object.entries(plan.outputs)) {
+              core.setOutput(name, value);
+            }
+            if (plan.outputs.relevant) {
+              core.setOutput("build-version", run("git", ["describe", "--tags", "--always"]).trim());
             }
 
   validate-workspaces:
@@ -105,6 +82,8 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bun run check:tooling
+        env:
+          FALLOW_FORMAT: github-annotations
       - name: Check the affected workspaces
         env:
           AFFECTED: ${{ needs.plan.outputs.affected }}

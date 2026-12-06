@@ -146,7 +146,7 @@ Integrations reach this module only through `IntegrationIngestion` (`integration
 which owns blocked delivery admission, release, expiry, start, cancellation, source issues,
 confirmation and settlement of integration runs, plus `ingestion-lifecycle`,
 `data-admission`, `retirement-service`, `service`, `script-host`, `layer` and
-`runtime/recovery-cursor`. A lint zone in the root `.oxlintrc.json` enforces this outside tests.
+`runtime/recovery-cursor`. A boundary zone in the root `.fallowrc.json` enforces this outside tests.
 
 ## Cancellation
 

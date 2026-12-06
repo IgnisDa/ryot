@@ -1,5 +1,6 @@
 {
 	"$schema": "./node_modules/fallow/schema.json",
+	"minimumVersion": "3.54.0",
 	"entry": [
 		"apps/website/server.ts",
 		"packages/plugin-backend-sdk/tests/*-types.ts",
@@ -25,6 +26,8 @@
 	"ignorePatterns": [
 		"**/test-fixtures/**",
 		"**/tests/fixtures/**",
+		"apps/kodi/**",
+		"packages/assets/**",
 		"kernel/sandbox/native/**",
 		"packages/vite-compiler/src/fixtures/**"
 	],
@@ -47,6 +50,62 @@
 		{ "file": "plugins/fitness/backend/providers/taxonomy.ts", "exports": ["FitnessTaxonomyError"] }
 	],
 	"ignoreUnresolvedImports":["#imports", "./sandbox-smoke-fixtures.json"],
+	"boundaries": {
+		"zones": [
+			{
+				"name": "boundary-exempt-tests",
+				"patterns": [
+					"kernel/backend/src/modules/integrations/**/*.test.ts",
+					"kernel/backend/src/modules/integrations/**/*test-support.ts",
+					"plugins/*/**/*.test.{ts,tsx}",
+					"plugins/*/**/*test-support.{ts,tsx}"
+				]
+			},
+			{ "name": "sandbox", "patterns": ["kernel/sandbox/**"] },
+			{ "name": "backend-platform", "patterns": ["kernel/backend/src/platform/**"] },
+			{ "name": "backend-boot", "patterns": ["kernel/backend/src/boot/**"] },
+			{ "name": "backend-integrations", "patterns": ["kernel/backend/src/modules/integrations/**"] },
+			{
+				"name": "backend-imports-public",
+				"patterns": [
+					"kernel/backend/src/modules/imports/{data-admission,ingestion-lifecycle,integration-ingestion,layer,retirement-service,script-host,service}.ts",
+					"kernel/backend/src/modules/imports/runtime/recovery-cursor.ts"
+				]
+			},
+			{ "name": "backend-imports", "patterns": ["kernel/backend/src/modules/imports/**"] },
+			{ "name": "backend-modules", "patterns": ["kernel/backend/src/modules/**"] },
+			{ "name": "backend", "patterns": ["kernel/backend/**"] },
+			{ "name": "client-imports", "patterns": ["kernel/client/src/modules/imports/**"] },
+			{ "name": "client-integrations", "patterns": ["kernel/client/src/modules/integrations/**"] },
+			{ "name": "client-shell", "patterns": ["kernel/client/src/modules/shell/**"] },
+			{ "name": "client-pages", "patterns": ["kernel/client/src/modules/pages/**"] },
+			{ "name": "plugin-manifest", "patterns": ["plugins/*/manifest/**"] },
+			{ "name": "plugin-backend-contracts", "patterns": ["plugins/*/backend/contracts/**"] },
+			{ "name": "plugin-backend", "patterns": ["plugins/*/backend/**"] },
+			{ "name": "plugin-client", "patterns": ["plugins/*/client/**"] },
+			{ "name": "plugin-shared", "patterns": ["plugins/*/shared/**"] }
+		],
+		"rules": [
+			{ "from": "sandbox", "allow": [] },
+			{ "from": "backend-platform", "allow": ["backend", "sandbox"] },
+			{
+				"from": "backend-integrations",
+				"allow": [
+					"backend",
+					"backend-boot",
+					"backend-imports-public",
+					"backend-modules",
+					"backend-platform",
+					"sandbox"
+				]
+			},
+			{ "from": "client-imports", "allow": ["client-pages", "client-shell"] },
+			{ "from": "client-shell", "allow": ["client-imports", "client-integrations"] },
+			{ "from": "plugin-manifest", "allow": ["plugin-backend-contracts", "plugin-shared"] },
+			{ "from": "plugin-shared", "allow": [] }
+		]
+	},
+	"rulePacks": ["ci/import-rules.json"],
 	"rules": {
 		"unused-dev-dependencies": "error",
 		"unused-class-members": "off",
