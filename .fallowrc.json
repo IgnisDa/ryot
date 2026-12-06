@@ -143,6 +143,9 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/definitions/{layer,service}.ts",
 					"kernel/backend/src/modules/definitions/*/{layer,service}.ts",
+					"kernel/backend/src/modules/definitions/{builtin-scripts,catalog,event-schemas,read-context,relationship-schemas,repository,text}.ts",
+					"kernel/backend/src/modules/definitions/kernel-scripts/*.sandbox.ts",
+					"kernel/backend/src/modules/definitions/properties/runtime.ts",
 					"kernel/backend/src/modules/definitions/**/*test-support.ts"
 				]
 			},
