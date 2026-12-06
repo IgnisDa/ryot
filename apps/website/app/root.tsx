@@ -207,7 +207,7 @@ export default function App() {
 											Features
 										</Link>
 										<Link
-											to={withFragment($path("/"), "contact")}
+											to={$path("/support")}
 											className="hover:text-foreground transition-colors"
 										>
 											Support
