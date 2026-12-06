@@ -5,7 +5,7 @@
 		"transit": { "dependsOn": ["^transit"] },
 		"dev": { "cache": false, "persistent": true },
 		"check:references": { "outputLogs": "errors-only" },
-		"test": { "outputLogs": "errors-only", "dependsOn": ["^build", "^check", "^test", "messages"] },
+		"test": { "outputLogs": "errors-only", "dependsOn": ["^build", "^check", "messages"] },
 		"build": {
 			"env": ["RYOT_VERSION"],
 			"outputLogs": "errors-only",
