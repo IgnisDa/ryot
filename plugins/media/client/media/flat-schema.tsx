@@ -26,7 +26,11 @@ import {
 	MediaActivityRows,
 } from "./activity-rows";
 import { defineMediaActivityTab, MediaActivityRecord } from "./activity-tab";
-import { mediaCollectionRowLabel, mergeActivityRuns } from "./activity-timeline";
+import {
+	activityCollectionIds,
+	mediaCollectionRowLabel,
+	mergeActivityRuns,
+} from "./activity-timeline";
 import { defineMediaCreditActions, type MediaCreditsRecipe } from "./credits";
 import type { MediaEntityRecipe } from "./detail-queries";
 import { createMediaEntityQuery } from "./detail-queries";
@@ -197,8 +201,7 @@ export const defineFlatMediaSchema = <
 
 	const activityQuery = createMediaEntityQuery(
 		(input) => recipes.activityRecipe({ reference: input.reference }),
-		(data) =>
-			data.events.flatMap((event) => (event.kind === "collection" ? [event.collection.id] : [])),
+		activityCollectionIds,
 	);
 
 	const sameProgressTarget = (

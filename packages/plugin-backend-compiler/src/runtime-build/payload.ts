@@ -1,7 +1,8 @@
 import { canonicalFileSetHash, sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { encodeJsonOrDie } from "@ryot-app/ts-utils/json";
 import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { buildSandboxEsm } from "@ryot-app/vite-compiler";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
 import {
 	type ResolvedSandboxRuntimeDependency,
@@ -9,9 +10,6 @@ import {
 	resolveViteVersion,
 	SandboxRuntimeBuildError,
 } from "./registry";
-
-const encodeJson = (value: unknown) =>
-	Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(value).pipe(Effect.orDie);
 
 export const buildSandboxRuntimePayload = (resolveFrom: string) =>
 	Effect.gen(function* () {
@@ -57,7 +55,7 @@ export const buildSandboxRuntimePayload = (resolveFrom: string) =>
 		);
 		const importMapFile = {
 			path: "import-map.json",
-			contents: `${yield* encodeJson({ imports })}\n`,
+			contents: `${yield* encodeJsonOrDie({ imports })}\n`,
 		};
 		const metadataWithoutFiles = {
 			format: 1 as const,
@@ -81,7 +79,7 @@ export const buildSandboxRuntimePayload = (resolveFrom: string) =>
 		};
 		const files = [
 			...contentFiles,
-			{ path: "runtime-metadata.json", contents: `${yield* encodeJson(metadata)}\n` },
+			{ path: "runtime-metadata.json", contents: `${yield* encodeJsonOrDie(metadata)}\n` },
 		].sort(({ path: left }, { path: right }) => compareCodeUnits(left, right));
 		return { files, metadata, contentHash: canonicalFileSetHash(files) };
 	});

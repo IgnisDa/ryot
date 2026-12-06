@@ -199,6 +199,7 @@ function NotificationChannelsRoute() {
 				onAdd={wizard.open}
 				onRetry={listed.refetch}
 				enabledCount={enabledCount}
+				onShowMore={listed.loadMore}
 				testSucceeded={testSucceeded}
 				isFetching={listed.isFetching}
 				deleteFailedId={deleteFailedId}
@@ -210,13 +211,6 @@ function NotificationChannelsRoute() {
 				isFetchingNextPage={listed.isFetchingNextPage}
 				testDetail={testDetail === undefined ? undefined : t(testDetail)}
 				onToggle={(id, isDisabled) => void toggleChannel(id, isDisabled)}
-				onShowMore={() => {
-					if (listed.errorOperation === "append") {
-						listed.retry();
-					} else {
-						listed.fetchNextPage();
-					}
-				}}
 			/>
 			{create === true && !isDemoProtected && (
 				<NotificationChannelCreateWizard

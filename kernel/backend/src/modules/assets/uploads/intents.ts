@@ -7,9 +7,9 @@ import {
 	UploadProvider,
 } from "@ryot-app/contract/modules/assets/schemas";
 import {
+	isUploadContentType,
 	type UploadContentType,
 	uploadContentTypeExtensions,
-	uploadContentTypes,
 	uploadMaxBytes,
 } from "@ryot-app/contract/modules/assets/upload-policy";
 import { UserId } from "@ryot-app/contract/schema/brands";
@@ -105,9 +105,6 @@ const UploadTokenValue = Schema.Struct({ userId: UserId, intentId: Schema.String
 
 const resolveExtension = (contentType: UploadContentType) =>
 	uploadContentTypeExtensions[contentType][0];
-
-const isUploadContentType = (value: string): value is UploadContentType =>
-	(uploadContentTypes as readonly string[]).includes(value);
 
 const resolveContentType = (contentType: string) => {
 	const normalized = contentType.split(";")[0]?.trim().toLowerCase() ?? "";

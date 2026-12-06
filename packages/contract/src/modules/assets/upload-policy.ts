@@ -22,6 +22,9 @@ export const uploadContentTypes = [
 
 export type UploadContentType = (typeof uploadContentTypes)[number];
 
+export const isUploadContentType = (value: string): value is UploadContentType =>
+	(uploadContentTypes as readonly string[]).includes(value);
+
 export const uploadMaxBytes = (kind: "permanent" | "temporary", contentType: string) =>
 	kind === "temporary" && contentType === "application/zip"
 		? UPLOAD_MAX_ARCHIVE_BYTES

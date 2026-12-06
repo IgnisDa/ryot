@@ -158,3 +158,29 @@ fingerprints, and `canonicalFileSetHash` all depended on the ICU locale (T20).
   provider fields (sizes, source IDs) or map collected URLs.
 - Net: 21 files changed, 57 insertions(+), 109 deletions(-).
 - Verified: Media `turbo check` and `turbo test` (41/41).
+
+## Batch 11: Duplicate-function gate at 100 characters
+
+`ci/duplicate-functions.ts` now flags identical bodies of 100 characters or more (was 120). The 13
+new clusters are resolved by moving each body to one owner:
+
+- `encodeUnknownJson` and `encodeJsonOrDie` in `@ryot-app/ts-utils/json` replace nine local
+  `Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))` encoders in the backend, sandbox,
+  backend compiler, and tooling.
+- `isUploadContentType` in the contract's upload policy replaces two backend copies.
+- `resolveSelfOwner` and `resolveSelfReference` in the contract's plugin references replace the
+  definitions package's inline self-owner resolution.
+- `FoldMarks.publishUpdated` owns the derived-values mark publication.
+- `usePagination` returns `loadMore`, which retries a failed append and otherwise fetches the next
+  page; four kernel settings screens use it.
+- `signalNotification(signals)` in the Plugin Backend SDK returns the notification `run` and the
+  trigger `targets`, both from one signals map; `notifySignals` is now internal. The trigger's
+  `inputProjection` stays a literal because the backend compiler reads it statically. The kernel,
+  Fitness, and Media notification automations use it.
+- `importSummaryUnitCount(summary, unit)` in the SDK imports module replaces two Fitness sums.
+- Fitness: `usePageNow` (three screens) and `setExplicitRest` (two editor actions).
+- Media: `watchEntityItems` (five queries), `activityCollectionIds` (two activity tabs), and
+  `syncedMediaPresentationSelection` (four recipe modules).
+- Verified: notification trigger targets and projections are identical as sets before and after;
+  `turbo check` for the 12 affected workspaces; `bun ci/duplicate-functions.ts` and
+  `bun ci/unused-exports.ts`.

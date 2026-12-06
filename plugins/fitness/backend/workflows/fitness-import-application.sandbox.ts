@@ -3,6 +3,7 @@ import {
 	genericImportApplyReference,
 	genericImportCaptureReference,
 	importActivityOperation,
+	importSummaryUnitCount,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineWorkflow, Effect, selectExecutable } from "@ryot-app/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-app/plugin-kit/effect";
@@ -71,13 +72,7 @@ export default defineWorkflow({
 					},
 				});
 				issues = [...issues, ...applied.issues].slice(0, input.issueLimit);
-				completed += applied.summary
-					.filter((dimension) => dimension.unit === input.unit)
-					.reduce(
-						(sum, dimension) =>
-							sum + Object.values(dimension.counts).reduce((count, value) => count + value, 0),
-						0,
-					);
+				completed += importSummaryUnitCount(applied.summary, input.unit);
 				advancedAt = prepared.advancedAt;
 				yield* step.child(`activity:application:${batch}`, genericImportActivityReference, {
 					...attribution,

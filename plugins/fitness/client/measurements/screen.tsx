@@ -2,12 +2,10 @@ import { usePageContext, useRyotViewport } from "@ryot-app/plugin-client-sdk/plu
 import {
 	PreferencesGate,
 	type RyotQueryResult,
-	usePageRefresh,
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
 import type { TimeZone } from "@ryot-app/plugin-kit/schema";
 import { Button, EmptyState, SegmentedControl, StatusMessage } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
@@ -17,6 +15,7 @@ import { useMemo, useRef, useState } from "react";
 import { buildMetricRows, type MetricSort, sortMetricRows } from "../../shared/measurement-metrics";
 import type { MeasurementSeries, MeasurementSummary } from "../../shared/measurement-recipes";
 import { useFitnessMessageBuilder, useFitnessMessages } from "../messages";
+import { usePageNow } from "../use-page-now";
 import { MeasurementDialogs, type MeasurementDialogState } from "./measurement-logger";
 import { MetricsTable } from "./metrics-table";
 import { type RangeKey, rangeOptions, selectPinnedMetrics, type seriesWindow } from "./model";
@@ -119,12 +118,7 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 	const message = useFitnessMessageBuilder();
 	const { view } = usePageContext();
 	const { compact } = useRyotViewport();
-	const [now, setNow] = useState(() => new Date());
-	usePageRefresh(() =>
-		DateTime.now.pipe(
-			Effect.flatMap((currentTime) => Effect.sync(() => setNow(DateTime.toDate(currentTime)))),
-		),
-	);
+	const now = usePageNow();
 	const [range, setRange] = useState<RangeKey>("1Y");
 	const [dialog, setDialog] = useState<MeasurementDialogState>();
 	const addMetricTrigger = useRef<HTMLButtonElement>(null);

@@ -93,16 +93,10 @@ function ImportDataRoute() {
 				nowMs={nowMs}
 				onRetry={runs.refetch}
 				onStartImport={wizard.open}
+				onShowOlder={runs.loadMore}
 				isFetching={runs.isFetching}
 				isFetchingNextPage={runs.isFetchingNextPage}
 				sourceNames={importSourceNames(sourceResult.data ?? [], t)}
-				onShowOlder={() => {
-					if (runs.errorOperation === "append") {
-						runs.retry();
-					} else {
-						runs.fetchNextPage();
-					}
-				}}
 			/>
 			{start === true && (
 				<ImportStartWizard

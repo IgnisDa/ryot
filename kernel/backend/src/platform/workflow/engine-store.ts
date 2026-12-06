@@ -1,4 +1,5 @@
 import { UserId } from "@ryot-app/contract/schema/brands";
+import { encodeJsonOrDie } from "@ryot-app/ts-utils/json";
 import { type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -10,9 +11,6 @@ import {
 } from "#schema/tables/workflow-executions";
 
 import type { WorkflowIdentity } from "./identity";
-
-const encodeJson = (value: unknown) =>
-	Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(value).pipe(Effect.orDie);
 
 type Suspension = "failed" | "waiting";
 
@@ -123,7 +121,7 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 							insert into ${execution} (workflow_name, execution_id, status, payload,
 								parent_workflow_name, parent_execution_id, root_workflow_name, root_execution_id,
 								account_user_id)
-							select ${identity.workflowName}, ${identity.executionId}, 'active', ${yield* encodeJson(input.payload)}::json,
+							select ${identity.workflowName}, ${identity.executionId}, 'active', ${yield* encodeJsonOrDie(input.payload)}::json,
 								${parentName}, ${parentId},
 								coalesce(parent.root_workflow_name, ${identity.workflowName}),
 								coalesce(parent.root_execution_id, ${identity.executionId}),
@@ -198,7 +196,7 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 							and r.expired_at is null and e.status = 'active'
 						for key share of r
 					), saved as (
-						update ${execution} e set checkpoint = ${yield* encodeJson(value)}::json
+						update ${execution} e set checkpoint = ${yield* encodeJsonOrDie(value)}::json
 						from target t where e.workflow_name = t.workflow_name and e.execution_id = t.execution_id
 						returning e.workflow_name, e.execution_id
 					), forgotten as (
@@ -230,7 +228,7 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 						), written as (
 							insert into ${step} (workflow_name, execution_id, kind, name, attempt, exit, fire_at)
 							select workflow_name, execution_id, ${input.kind}, ${input.name}, ${input.attempt},
-								${input.exit === undefined ? null : yield* encodeJson(input.exit)}::json, ${input.fireAt ?? null}
+								${input.exit === undefined ? null : yield* encodeJsonOrDie(input.exit)}::json, ${input.fireAt ?? null}
 							from target where not root_expired
 							on conflict do nothing
 							returning 1
@@ -249,7 +247,7 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 				exit: unknown,
 			) {
 				yield* execute(
-					sql`update ${step} set exit = ${yield* encodeJson(exit)}::json
+					sql`update ${step} set exit = ${yield* encodeJsonOrDie(exit)}::json
 						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}
 							and kind = 'clock' and exit is null and fire_at <= now()`,
 				);
@@ -302,7 +300,7 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 				const { identity } = input;
 				const rows = yield* execute(
 					sql`update ${execution} set status = ${input.succeeded ? "succeeded" : "failed"},
-							completed_at = ${input.completedAt}, result = ${yield* encodeJson(input.result)}::json, suspension = null
+							completed_at = ${input.completedAt}, result = ${yield* encodeJsonOrDie(input.result)}::json, suspension = null
 						where workflow_name = ${identity.workflowName} and execution_id = ${identity.executionId}
 							and status = 'active'
 						returning 1`,

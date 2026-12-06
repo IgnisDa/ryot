@@ -12,6 +12,7 @@ import { sandboxInlineDurableCapabilities } from "@ryot-app/sandbox/host/host-ex
 import { memorySandboxJournal } from "@ryot-app/sandbox/host/pinned-journal";
 import { SandboxRecoveryIdentity } from "@ryot-app/sandbox/host/recovery-store";
 import { SidecarRecoverySuspended } from "@ryot-app/sandbox/host/supervisor";
+import { encodeUnknownJson } from "@ryot-app/ts-utils/json";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { Cause, Effect, Exit, Option, Schema } from "effect";
 import { DurableDeferred } from "effect/workflow";
@@ -74,8 +75,6 @@ const replayKey = ({ executionId, recoveryAttempt }: SandboxReplayInput) =>
 		? executionId
 		: sandboxRecoveryExecutionId(executionId, recoveryAttempt);
 
-const encodeJournalEntry = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
-
 export const executeSandboxReplay = Effect.fn("executeSandboxReplay")(function* (
 	input: SandboxReplayInput,
 ) {
@@ -90,7 +89,7 @@ export const executeSandboxReplay = Effect.fn("executeSandboxReplay")(function* 
 	const dispatcher = yield* SandboxDurableHostDispatcher;
 	const replayJournal = memorySandboxJournal(
 		yield* Effect.forEach(input.journal, ({ value, request }) =>
-			encodeJournalEntry({ value, request }),
+			encodeUnknownJson({ value, request }),
 		).pipe(Effect.orDie),
 	);
 	return yield* Effect.scoped(

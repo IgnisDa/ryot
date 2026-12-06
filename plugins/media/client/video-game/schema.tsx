@@ -18,6 +18,7 @@ import { mediaCursorPageError } from "../media/cursor-page-state";
 import { MediaCursorPages } from "../media/cursor-pages";
 import { MediaDetailModalButton } from "../media/detail-modal";
 import { MediaEntityTile } from "../media/entity-rail";
+import { watchEntityItems } from "../media/entity-watch";
 import { defineFlatMediaSchema, type MediaOverviewRail } from "../media/flat-schema";
 import type { MediaSummaryFact } from "../media/summary-state";
 import { type MediaCopy, useMediaCopy } from "../messages";
@@ -115,12 +116,7 @@ const derivativesQuery = createRyotQuery<
 			{ entityId: input.entityId },
 			{ pages: { derivatives: { after: input.after ?? undefined } } },
 		),
-	{
-		entityWatch: ({ data, input }) => ({
-			foreground: [input.entityId],
-			visible: data?.items.map(({ id }) => id) ?? [],
-		}),
-	},
+	{ entityWatch: watchEntityItems },
 );
 
 function AllDerivatives(props: {

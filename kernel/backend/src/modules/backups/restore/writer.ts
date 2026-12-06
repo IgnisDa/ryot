@@ -51,7 +51,7 @@ import { mergeManifestDefinitions } from "@ryot-app/definitions/source";
 import type { ClientArtifact } from "@ryot-app/plugin-client-contract";
 import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
-import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+import { encodeUnknownJson, jsonValueEquals } from "@ryot-app/ts-utils/json";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { Context, DateTime, Effect, Layer, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -453,8 +453,6 @@ const sectionRecordId = (path: StreamedSectionPath, value: unknown) => {
 	}
 	return typeof value["id"] === "string" ? value["id"] : "";
 };
-
-const encodeStagedValue = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 // A fold value is the plugin's own, so anything in it could be an archived ID, alone or as part of a key.
 const foldValueTokens = (value: unknown, tokens = new Set<string>()) => {
@@ -1379,7 +1377,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										path,
 									);
 								}
-								const valueBytes = Buffer.byteLength(yield* encodeStagedValue(value));
+								const valueBytes = Buffer.byteLength(yield* encodeUnknownJson(value));
 								if (batchBytes + valueBytes > BACKUP_STAGE_PAGE_BYTES) {
 									yield* flush;
 								}

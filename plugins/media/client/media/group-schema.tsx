@@ -32,6 +32,7 @@ import {
 	type MediaPresentationViewData,
 	type MediaSavedViewPresentationSubject,
 } from "./entity-presentation";
+import { watchEntityItems } from "./entity-watch";
 import {
 	MediaCreditColumns,
 	type MediaCreditCopy,
@@ -175,12 +176,7 @@ export const defineGroupMediaSchema = <
 				{ groupId: input.entityId },
 				{ pages: { members: { limit: MEMBER_PAGE_LIMIT, after: input.after ?? undefined } } },
 			),
-		{
-			entityWatch: ({ data, input }) => ({
-				foreground: [input.entityId],
-				visible: data?.items.map(({ id }) => id) ?? [],
-			}),
-		},
+		{ entityWatch: watchEntityItems },
 	);
 
 	const { Activity, ActivityTab, mapActivity, activityQuery } = defineMediaReviewActivityTab({

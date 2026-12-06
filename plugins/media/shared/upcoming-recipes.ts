@@ -46,14 +46,9 @@ import { compareCodeUnits, type PluginIdentityReference } from "@ryot-app/plugin
 import {
 	mediaImageOfPurpose,
 	mediaLocalizedImageOfPurpose,
-	mediaPresentationImageSelection,
+	syncedMediaPresentationSelection,
 } from "./entity-presentations";
-import {
-	libraryLinkExists,
-	libraryLinkJoin,
-	syncedEntityIdentitySelection,
-	type Table,
-} from "./entity-selections";
+import { libraryLinkExists, libraryLinkJoin, type Table } from "./entity-selections";
 import { joinedLibraryLink, librarySummary } from "./library-summary";
 import {
 	episodeDisplayStateExpression,
@@ -98,8 +93,7 @@ type UpcomingInput = { readonly reference: PluginIdentityReference };
 const TITLE_LIMIT = 20;
 const lastDay = dateAdd(reportingToday, upcomingParameters.value("daysAhead"), "day");
 const upcomingEntitySelection = (entity: Table) => ({
-	...syncedEntityIdentitySelection(entity),
-	...mediaPresentationImageSelection(entity),
+	...syncedMediaPresentationSelection(entity),
 	backdrop: selectedField(
 		mediaImageOfPurpose(entity, "backdrop"),
 		Schema.NullOr(MediaImageAssetSchema),

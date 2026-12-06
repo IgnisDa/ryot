@@ -1,4 +1,4 @@
-import { Option } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import { utf8ByteLength } from "./bytes";
 
@@ -67,3 +67,7 @@ export const jsonByteLength = (value: unknown) =>
 /** A value with no JSON text exceeds every limit. */
 export const exceedsJsonBytes = (value: unknown, limit: number) =>
 	(jsonByteLength(value) ?? Number.POSITIVE_INFINITY) > limit;
+
+export const encodeUnknownJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+
+export const encodeJsonOrDie = (value: unknown) => encodeUnknownJson(value).pipe(Effect.orDie);

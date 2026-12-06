@@ -55,7 +55,10 @@ import {
 	consumptionTotalsSelection,
 	consumptionValue,
 } from "./consumption-recipes";
-import { mediaPresentationImageSelection } from "./entity-presentations";
+import {
+	mediaPresentationImageSelection,
+	syncedMediaPresentationSelection,
+} from "./entity-presentations";
 import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";
 import { historyCategory, mediaEventHistoryRecipe } from "./history-recipes";
 import { librarySummary, ownLibraryLink } from "./library-summary";
@@ -138,8 +141,7 @@ export const episodicEpisodeSelection = (
 	alias: string,
 	kind: EpisodicKindConfig["kind"],
 ) => ({
-	...syncedEntityIdentitySelection(episode),
-	...mediaPresentationImageSelection(episode, kind === "show" ? "still" : "cover"),
+	...syncedMediaPresentationSelection(episode, kind === "show" ? "still" : "cover"),
 	episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
 	runtime: selectedField(propertyNumber(episode, "runtime"), Schema.NullOr(Schema.Finite)),
 	airingAt: selectedField(episodeReleaseTime(episode).instant, Schema.NullOr(IsoDateString)),

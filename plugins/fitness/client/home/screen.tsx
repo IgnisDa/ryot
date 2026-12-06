@@ -2,21 +2,20 @@ import { PluginLink, useRyotViewport } from "@ryot-app/plugin-client-sdk/plugin"
 import {
 	PreferencesGate,
 	useFormatters,
-	usePageRefresh,
 	useRyot,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
-import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
 import type { ReportingCalendar } from "@ryot-app/plugin-kit/schema";
 import { Button } from "@ryot-app/plugin-ui-sdk";
 import { AppIcon } from "@ryot-app/plugin-ui-sdk/icon";
 import clsx from "clsx";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { fitnessRoute } from "../../shared/workout-editor-routes";
 import { useActiveEditorDraft } from "../exercise/active-draft";
 import { useFitnessMessageBuilder, useFitnessMessages } from "../messages";
+import { usePageNow } from "../use-page-now";
 import { workoutEditorContextQuery } from "../workout-editor/context-query";
 import { WorkoutProcessing } from "../workout-processing";
 import { buildWorkoutCards } from "../workouts/model";
@@ -46,12 +45,7 @@ function FitnessHomeBody({ timeZone, weekStart }: ReportingCalendar) {
 	const draft = useActiveEditorDraft();
 	const latest = useRyotQuery(latestWorkoutQuery);
 	const context = useRyotQuery(workoutEditorContextQuery);
-	const [now, setNow] = useState(() => new Date());
-	usePageRefresh(() =>
-		DateTime.now.pipe(
-			Effect.flatMap((currentTime) => Effect.sync(() => setNow(DateTime.toDate(currentTime)))),
-		),
-	);
+	const now = usePageNow();
 	const imperial = context.data?.settings.unitSystem === "imperial";
 	const cards = useMemo(
 		() =>

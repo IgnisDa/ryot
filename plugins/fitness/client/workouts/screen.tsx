@@ -9,11 +9,9 @@ import {
 	PreferencesGate,
 	useDisplayText,
 	useFormatters,
-	usePageRefresh,
 	useRyot,
 	useRyotQuery,
 } from "@ryot-app/plugin-client-sdk/react";
-import { DateTime, Effect } from "@ryot-app/plugin-kit/effect";
 import type { ReportingCalendar, TimeZone } from "@ryot-app/plugin-kit/schema";
 import { useMemo, useState } from "react";
 
@@ -21,6 +19,7 @@ import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { fitnessRoute } from "../../shared/workout-editor-routes";
 import { DisplayPreferences } from "../display-preferences";
 import { useFitnessMessages } from "../messages";
+import { usePageNow } from "../use-page-now";
 import { WorkoutProcessing } from "../workout-processing";
 import { workoutFilterFields } from "./filters";
 import {
@@ -165,15 +164,10 @@ function WorkoutsBody({ timeZone, weekStart }: ReportingCalendar) {
 	const text = useFitnessMessages();
 	const { view } = usePageContext();
 	const displayText = useDisplayText();
-	const [now, setNow] = useState(() => new Date());
+	const now = usePageNow();
 	const filterFields = useMemo(
 		() => workoutFilterFields(text, ryot.pluginIdentity(PLUGIN_PACKAGE_ID)),
 		[ryot, text],
-	);
-	usePageRefresh(() =>
-		DateTime.now.pipe(
-			Effect.flatMap((currentTime) => Effect.sync(() => setNow(DateTime.toDate(currentTime)))),
-		),
 	);
 	return (
 		<EntityBrowserController

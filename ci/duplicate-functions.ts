@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { parseSync } from "oxc-parser";
 
-const MIN_BODY_LENGTH = 120;
+const MIN_BODY_LENGTH = 100;
 
 const allowed: ReadonlyArray<{ readonly reason: string; readonly files: ReadonlyArray<string> }> = [
 	{

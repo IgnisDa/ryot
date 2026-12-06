@@ -72,6 +72,10 @@ export const usePagination = <Page, Param>(
 	const retry = useCallback(() => run(pagination.retry()), [pagination, run]);
 	const refetch = useCallback(() => run(pagination.refresh()), [pagination, run]);
 	const fetchNextPage = useCallback(() => run(pagination.fetchNextPage()), [pagination, run]);
+	const loadMore = useCallback(
+		() => (snapshot.errorOperation === "append" ? retry() : fetchNextPage()),
+		[fetchNextPage, retry, snapshot.errorOperation],
+	);
 	const error = snapshot.cause === null ? null : Cause.squash(snapshot.cause);
 	const isPending = snapshot.pages.length === 0 && snapshot.cause === null;
 	const isError = snapshot.cause !== null;
@@ -87,6 +91,7 @@ export const usePagination = <Page, Param>(
 		status,
 		refetch,
 		isError,
+		loadMore,
 		isPending,
 		fetchNextPage,
 		refresh: pagination.refresh,

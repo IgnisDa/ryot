@@ -39,13 +39,8 @@ import {
 } from "@ryot-app/plugin-kit/schema";
 
 import { MediaPosition } from "./consumption";
-import { mediaPresentationImageSelection } from "./entity-presentations";
-import {
-	libraryLinkExists,
-	libraryLinkJoin,
-	syncedEntityIdentitySelection,
-	type Table,
-} from "./entity-selections";
+import { syncedMediaPresentationSelection } from "./entity-presentations";
+import { libraryLinkExists, libraryLinkJoin, type Table } from "./entity-selections";
 import { episodicEpisodeSelection } from "./episodic-recipes";
 import { librarySummary, storedLibraryProjection } from "./library-summary";
 import {
@@ -60,11 +55,6 @@ import {
 } from "./lifecycle-expressions";
 import { builtinMediaEntitySchemaSlugs, flatMediaSchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
-
-const listedMediaSelection = (entity: Table) => ({
-	...syncedEntityIdentitySelection(entity),
-	...mediaPresentationImageSelection(entity),
-});
 
 const latestPositionField = (entity: Table, select: (event: Table) => ScalarExpression) => {
 	const positionEvent = table("event", "listLatestPosition");
@@ -184,7 +174,7 @@ export const episodicByLifecycleStateRecipe = (input: {
 				joins: library.joins,
 				orderBy: library.orderBy,
 				selection: {
-					...listedMediaSelection(entity),
+					...syncedMediaPresentationSelection(entity),
 					state: selectedField(library.state, EpisodicLifecycleStateSchema),
 					latestActivityAt: selectedField(library.lastActivityAt, Schema.NullOr(IsoDateString)),
 				},
@@ -279,7 +269,7 @@ export const flatByLifecycleStateRecipe = (input: {
 					),
 				),
 				selection: {
-					...listedMediaSelection(entity),
+					...syncedMediaPresentationSelection(entity),
 					state: selectedField(library.state, MediaLifecycleStateSchema),
 					latestActivityAt: selectedField(library.lastActivityAt, Schema.NullOr(IsoDateString)),
 					progressPercent: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),

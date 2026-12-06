@@ -159,6 +159,7 @@ function IntegrationsRoute() {
 					onConnect={wizard.open}
 					onRetry={listed.refetch}
 					isSyncing={sync.isPending}
+					onShowMore={listed.loadMore}
 					syncSucceeded={syncSucceeded}
 					isFetching={listed.isFetching}
 					onSyncAll={() => void syncAll()}
@@ -169,13 +170,6 @@ function IntegrationsRoute() {
 						providers.status === "ready" ? providers.sources : [],
 						t,
 					)}
-					onShowMore={() => {
-						if (listed.errorOperation === "append") {
-							listed.retry();
-						} else {
-							listed.fetchNextPage();
-						}
-					}}
 				/>
 			)}
 			{create === true && !isDemo && (

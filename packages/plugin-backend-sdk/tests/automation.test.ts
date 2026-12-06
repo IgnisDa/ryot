@@ -7,7 +7,7 @@ import {
 	automationPolicyInputSchema,
 	defineAutomation,
 	defineAutomationPolicy,
-	notifySignals,
+	signalNotification,
 	SignalNotificationError,
 } from "@ryot-app/plugin-backend-sdk/automation";
 import { signalAutomationInput } from "@ryot-app/plugin-backend-sdk/testing";
@@ -237,19 +237,25 @@ const signal = (properties: Readonly<Record<string, unknown>>) =>
 	});
 
 describe("signal notifications", () => {
+	const notifications = signalNotification({
+		"count.changed": {
+			properties: Schema.Struct({ count: Schema.Finite }),
+			notify: ({ count }) => ({ params: { count }, key: "notification.count" }),
+		},
+	});
 	const notification = defineAutomation({
+		run: notifications.run,
 		slug: "test-notification",
 		name: "Test notification",
 		trigger: {
+			targets: notifications.targets,
 			inputProjection: { signal: { properties: ["count"] } },
-			targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "count.changed" }],
 		},
-		run: notifySignals({
-			"count.changed": {
-				properties: Schema.Struct({ count: Schema.Finite }),
-				notify: ({ count }) => ({ params: { count }, key: "notification.count" }),
-			},
-		}),
+	});
+	it("targets the emit of exactly the signals it formats", () => {
+		expect(notifications.targets).toEqual([
+			{ operation: "emit", resource: "signal", signalSchemaSlug: "count.changed" },
+		]);
 	});
 	it.effect(
 		"formats a signal's decoded properties and fails typed on properties it cannot decode",

@@ -571,6 +571,16 @@ export const importActivityOperation = (
 	activity: { wait: null, batchId: null, parentId: null, exactTotal: null, ...activity },
 });
 
+/** The records of every outcome that `summary` counts in `unit`. */
+export const importSummaryUnitCount = (summary: IngestionSummary, unit: string) =>
+	summary
+		.filter((dimension) => dimension.unit === unit)
+		.reduce(
+			(sum, dimension) =>
+				sum + Object.values(dimension.counts).reduce((count, value) => count + value, 0),
+			0,
+		);
+
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 export const importSortedRunSchema = Schema.Struct({ pages: count, prefix: Schema.String });
 export type ImportSortedRun = typeof importSortedRunSchema.Type;

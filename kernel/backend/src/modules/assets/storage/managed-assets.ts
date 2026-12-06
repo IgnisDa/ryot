@@ -4,9 +4,8 @@ import {
 	UploadBadRequest,
 } from "@ryot-app/contract/modules/assets/schemas";
 import {
-	type UploadContentType,
+	isUploadContentType,
 	uploadContentTypeExtensions,
-	uploadContentTypes,
 } from "@ryot-app/contract/modules/assets/upload-policy";
 import type { UserId } from "@ryot-app/contract/schema/brands";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
@@ -31,9 +30,6 @@ export type StagedPermanentAsset = {
 	locator: ManagedAssetLocator;
 	metadata: RegisterManagedAssetInput;
 };
-
-const isUploadContentType = (value: string): value is UploadContentType =>
-	(uploadContentTypes as readonly string[]).includes(value);
 
 const normalizeContentType = (contentType: string) =>
 	contentType.split(";", 1)[0]?.trim().toLowerCase() ?? "";

@@ -880,6 +880,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				queueRebuilds,
 				entityChanged,
 				queueResolved,
+				publishUpdated,
 				queueRefreshes,
 				resolveTimeZone,
 				mark: markEvents,

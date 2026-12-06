@@ -8,6 +8,7 @@ import {
 	type WorkflowReplayJournalEntry,
 	workflowReplayJournalEntrySchema,
 } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
+import { encodeJsonOrDie } from "@ryot-app/ts-utils/json";
 import type { Scope, Tracer } from "effect";
 import { Clock, Context, Deferred, Effect, Layer, Option, Schema, Semaphore } from "effect";
 import { Base64 } from "effect/encoding";
@@ -47,7 +48,6 @@ const inlineSettlementMarginMs = 2_000;
 const maximumSequenceCount = SANDBOX_LIMITS.hostCalls.total + SANDBOX_LIMITS.journalReads.count + 4;
 const dispatchQueueFull = Symbol("dispatchQueueFull");
 const strictOptions = { onExcessProperty: "error" } as const;
-const encodeUnknownJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const journalEntryJson = Schema.fromJsonString(workflowReplayJournalEntrySchema);
 const encodeJournalEntryJson = Schema.encodeEffect(journalEntryJson, strictOptions);
 const decodeJournalEntryJson = Schema.decodeEffect(journalEntryJson, strictOptions);
@@ -311,7 +311,7 @@ const frameFailure = (
 	hostResultFrame(frame, isJsonValue(data) ? hostFailure(message, data) : hostFailure(message));
 
 const ownerKey = (options: SandboxHostCallGateOptions) =>
-	encodeUnknownJson([options.instance, options.generation, options.handle]).pipe(Effect.orDie);
+	encodeJsonOrDie([options.instance, options.generation, options.handle]);
 
 type GateAction = (
 	state: RunState,

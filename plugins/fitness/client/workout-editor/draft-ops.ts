@@ -59,6 +59,18 @@ export const updateSet = (
 		sets: occurrence.sets.map((set) => (set.clientId === setId ? change(set) : set)),
 	}));
 
+/** Stores `seconds` as the set's explicit rest, so later setting changes no longer alter it. */
+export const setExplicitRest = (
+	draft: WorkoutEditorDraft,
+	occurrenceId: string,
+	setId: string,
+	seconds: number,
+) =>
+	updateSet(draft, occurrenceId, setId, (set) => ({
+		...set,
+		restChoice: { kind: "explicit", seconds: String(seconds) },
+	}));
+
 export const isTemplateDraft = (draft: WorkoutEditorDraft) =>
 	draft.mode.kind === "template-create" || draft.mode.kind === "template-edit";
 

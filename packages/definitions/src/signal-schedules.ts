@@ -1,12 +1,15 @@
 import type { PluginManifest } from "@ryot-app/contract/modules/plugins/manifest";
-import { definitionOwner } from "@ryot-app/contract/modules/plugins/references";
+import {
+	resolveSelfOwner,
+	resolveSelfReference,
+} from "@ryot-app/contract/modules/plugins/references";
 import {
 	mapRowSourceQueryReferences,
 	type RowSourcePrecision,
 	type RowSourceQuery,
 } from "@ryot-app/contract/modules/ryotql/row-source";
 import type { SavedViewSubject } from "@ryot-app/contract/modules/saved-views/schemas";
-import { PluginId, type SignalSchemaSlug } from "@ryot-app/contract/schema/brands";
+import type { SignalSchemaSlug } from "@ryot-app/contract/schema/brands";
 import type { Entitlement } from "@ryot-app/contract/schema/entitlement";
 import { signalScheduleReadSchemaSlugs } from "@ryot-app/ryotql-recipes/signal-schedules";
 import { Array as Arr, Result } from "effect";
@@ -45,14 +48,12 @@ export const materializeSignalSchedule = (
 		delayDays: definition.delayDays ?? null,
 		freshness: definition.freshness ?? null,
 		entitlement: definition.entitlement ?? null,
-		query: mapRowSourceQueryReferences(definition.query, (reference) =>
-			reference.kind === "self" ? { kind: "local", pluginId: PluginId.make(pluginId) } : reference,
-		),
+		query: mapRowSourceQueryReferences(definition.query, resolveSelfReference(pluginId)),
 		subject: {
 			entityAlias: definition.subject.entityAlias,
 			schemas: Arr.map(definition.subject.schemas, ({ slug, owner }) => ({
 				slug,
-				owner: owner.kind === "self" ? definitionOwner(pluginId) : owner,
+				owner: resolveSelfOwner(pluginId)(owner),
 			})),
 		},
 	};

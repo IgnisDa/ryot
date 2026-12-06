@@ -92,6 +92,15 @@ export const mediaPresentationImageSelection = (
 	),
 });
 
+/** A synced entity's identity with its preferred presentation image. */
+export const syncedMediaPresentationSelection = (
+	entity: Table,
+	purpose?: MediaImage["purpose"],
+) => ({
+	...syncedEntityIdentitySelection(entity),
+	...mediaPresentationImageSelection(entity, purpose),
+});
+
 export const mediaDetailArtworkSelection = (entity: Table, purpose: MediaImage["purpose"]) => {
 	const artwork = table("entityProviderAsset", `${entity.alias}Artwork`);
 	return {
@@ -162,8 +171,7 @@ const secondaryExpression = (media: Table, slug: string) => {
 };
 
 const mediaEntitySelection = (media: Table, slug: string) => ({
-	...syncedEntityIdentitySelection(media),
-	...mediaPresentationImageSelection(media, mediaArtworkPurpose(slug)),
+	...syncedMediaPresentationSelection(media, mediaArtworkPurpose(slug)),
 	primary: selectedField(primaryExpression(media, slug), Schema.NullOr(Schema.String)),
 	secondary: selectedField(secondaryExpression(media, slug), Schema.NullOr(Schema.String)),
 });

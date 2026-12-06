@@ -7,6 +7,7 @@ import {
 } from "@ryot-app/definitions/definition-set";
 import { DefinitionSource } from "@ryot-app/definitions/snapshot";
 import { PluginClientArtifactFromBase64 } from "@ryot-app/plugin-client-contract";
+import { encodeUnknownJson } from "@ryot-app/ts-utils/json";
 import { Effect, Schema } from "effect";
 
 import { checkPluginSource } from "./pipeline";
@@ -106,7 +107,7 @@ export const encodeValidateDefinitionSetRequest = (
 	plugins: ReadonlyArray<DefinitionSetPlugin>,
 	change?: DefinitionSetChange,
 ) =>
-	Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({
+	encodeUnknownJson({
 		_tag: "ValidateDefinitionSet",
 		request: definitionSetValidationRequest(baseline, plugins, change),
 	} satisfies typeof ValidateDefinitionSetRequest.Type);

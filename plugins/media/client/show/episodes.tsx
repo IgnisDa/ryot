@@ -32,6 +32,7 @@ import {
 import { MediaChildCreateAction, MediaEntityEditAction } from "../entity-editor/edit-action";
 import type { MediaActivityLogger } from "../media/activity-log/state";
 import { type MediaCursorPage, mediaCursorPageError } from "../media/cursor-page-state";
+import { watchEntityItems } from "../media/entity-watch";
 import { createMediaEpisodeCredits } from "../media/episode-credits";
 import {
 	type MediaEpisodePageInput,
@@ -137,12 +138,7 @@ const showOrderEpisodesQuery = createRyotQuery<
 			}),
 		);
 	},
-	{
-		entityWatch: ({ data, input }) => ({
-			foreground: [input.entityId],
-			visible: data?.items.map(({ id }) => id) ?? [],
-		}),
-	},
+	{ entityWatch: watchEntityItems },
 );
 
 const showOrderGroupCoverageQuery = createRyotQuery<

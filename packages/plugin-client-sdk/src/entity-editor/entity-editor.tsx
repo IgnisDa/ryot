@@ -53,6 +53,7 @@ import {
 } from "./recipes";
 import { RelationshipSection } from "./relationship-section";
 import { retryableEntityEditorSaveRequest } from "./request";
+import { unsupportedFileUpload } from "./unsupported-upload";
 
 export type EntityEditorProps = {
 	readonly onCancel: () => void;
@@ -551,12 +552,7 @@ function EntityEditorForm(
 					uploadAsset={uploadAsset}
 					renderAsset={renderAsset}
 					onReorder={reorderFeedback}
-					uploadFile={() =>
-						Promise.resolve({
-							kind: "failed",
-							message: t(kernelMessage("sdk.entity-editor.uploads-unsupported")),
-						})
-					}
+					uploadFile={unsupportedFileUpload(t)}
 					onChange={() =>
 						setManaged(
 							managedAssetsOf(
