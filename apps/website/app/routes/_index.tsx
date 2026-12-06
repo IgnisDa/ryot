@@ -21,8 +21,8 @@ import {
 	assignPaymentProvider,
 	getDb,
 	getOauthCallbackUrl,
+	getWebsiteAuthCookie,
 	postLoginRedirectCookie,
-	websiteAuthCookie,
 } from "~/lib/config.server";
 import { getSafeRedirectPath, startUrl } from "~/lib/general";
 import { usePaddleInitialization } from "~/lib/hooks/usePaddleInitialization";
@@ -75,7 +75,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
 			const redirectTo = getSafeRedirectPath(submission.redirectTo);
 			return redirect(redirectTo ?? $path("/me"), {
 				headers: {
-					"set-cookie": await websiteAuthCookie.serialize(customerId),
+					"set-cookie": await getWebsiteAuthCookie().serialize(customerId),
 				},
 			});
 		})

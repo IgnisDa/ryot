@@ -15,8 +15,8 @@ import {
 	getDb,
 	getServerVariables,
 	getUnkeyClient,
+	getWebsiteAuthCookie,
 	IS_DEVELOPMENT_ENV,
-	websiteAuthCookie,
 } from "./config.server";
 import {
 	getActivePaymentCatalog,
@@ -151,9 +151,12 @@ export const calculateRenewalDate = (
 };
 
 export const getCustomerFromCookie = async (request: Request) => {
-	const cookie = await websiteAuthCookie.parse(request.headers.get("cookie"));
-	if (!cookie || Object.keys(cookie).length === 0) return null;
-	const customerId = z.string().parse(cookie);
+	const cookie = await getWebsiteAuthCookie().parse(
+		request.headers.get("cookie"),
+	);
+	const parsed = z.uuid().safeParse(cookie);
+	if (!parsed.success) return null;
+	const customerId = parsed.data;
 
 	return await getDb().query.customers.findFirst({
 		where: eq(schema.customers.id, customerId),

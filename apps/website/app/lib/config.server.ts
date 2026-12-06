@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { createPolar } from "@polar-sh/sdk/2026-04";
 import { memoize, zodBoolAsString } from "@ryot/ts-utils";
 import { Unkey } from "@unkey/api";
@@ -85,10 +85,21 @@ export const isPolarSandbox = memoize(() => {
 	return getServerVariables().POLAR_SANDBOX === true;
 });
 
-export const websiteAuthCookie = createCookie("WebsiteAuth", {
-	path: "/",
-	maxAge: 60 * 60 * 24 * 365,
-});
+export const deriveCookieSecret = (purpose: string) =>
+	createHmac("sha256", getServerVariables().SERVER_ADMIN_ACCESS_TOKEN)
+		.update(purpose)
+		.digest("hex");
+
+export const getWebsiteAuthCookie = memoize(() =>
+	createCookie("WebsiteAuth", {
+		path: "/",
+		httpOnly: true,
+		sameSite: "lax",
+		secure: !IS_DEVELOPMENT_ENV,
+		maxAge: 60 * 60 * 24 * 365,
+		secrets: [deriveCookieSecret("website-auth")],
+	}),
+);
 
 export const postLoginRedirectCookie = createCookie(
 	"WebsitePostLoginRedirect",

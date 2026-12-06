@@ -8,8 +8,8 @@ import {
 	assignPaymentProvider,
 	getDb,
 	getOauthCallbackUrl,
+	getWebsiteAuthCookie,
 	postLoginRedirectCookie,
-	websiteAuthCookie,
 } from "~/lib/config.server";
 import { getSafeRedirectPath } from "~/lib/general";
 import { oauthConfig } from "~/lib/utilities.server";
@@ -51,7 +51,10 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 		await postLoginRedirectCookie.parse(request.headers.get("cookie")),
 	);
 	const headers = new Headers();
-	headers.append("set-cookie", await websiteAuthCookie.serialize(customerId));
+	headers.append(
+		"set-cookie",
+		await getWebsiteAuthCookie().serialize(customerId),
+	);
 	headers.append(
 		"set-cookie",
 		await postLoginRedirectCookie.serialize("", { maxAge: 0 }),

@@ -4,7 +4,11 @@ import { createCookie, redirect } from "react-router";
 import { $path } from "safe-routes";
 import { withQuery } from "ufo";
 import { z } from "zod";
-import { getServerVariables, IS_DEVELOPMENT_ENV } from "./config.server";
+import {
+	deriveCookieSecret,
+	getServerVariables,
+	IS_DEVELOPMENT_ENV,
+} from "./config.server";
 
 const ADMIN_SESSION_MAX_AGE_SECONDS = 60 * 60 * 12;
 
@@ -17,7 +21,7 @@ const getAdminCookie = memoize(() =>
 		sameSite: "lax",
 		secure: !IS_DEVELOPMENT_ENV,
 		maxAge: ADMIN_SESSION_MAX_AGE_SECONDS,
-		secrets: [getServerVariables().SERVER_ADMIN_ACCESS_TOKEN],
+		secrets: [deriveCookieSecret("website-admin")],
 	}),
 );
 
