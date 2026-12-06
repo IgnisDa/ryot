@@ -1,4 +1,5 @@
 import { oauthProviderClient } from "@better-auth/oauth-provider/client";
+import { passkeyClient } from "@better-auth/passkey/client";
 import { Browser } from "@capacitor/browser";
 import {
 	INTERFACE_LOCALE_HEADER,
@@ -11,6 +12,7 @@ import { deviceTimeZone } from "@ryot-app/contract/schema/time-zone";
 import { strictStruct } from "@ryot-app/contract/schema/utils";
 import { Message } from "@ryot-app/i18n/message";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
+import { WebAuthnAbortService } from "@simplewebauthn/browser";
 import { createAuthClient } from "better-auth/client";
 import { twoFactorClient } from "better-auth/client/plugins";
 import { Context, Deferred, Effect, Layer, Schema } from "effect";
@@ -22,7 +24,10 @@ import { type CredentialsValues, registrationName } from "#/modules/auth/form-va
 import type { OAuthFetch } from "#/modules/auth/oauth-endpoint";
 import { resolveDeviceLocale } from "#/modules/i18n/device-locale";
 
-type AuthResponse<A> = { readonly data: A; readonly error: null | { readonly code?: string } };
+type AuthResponse<A> = {
+	readonly data: A;
+	readonly error: null | { readonly code?: string; readonly status?: number };
+};
 
 export class HostedAuthError extends Schema.TaggedError<
 	HostedAuthError,
@@ -219,6 +224,18 @@ export const parseTotpEnrollment = (totpURI: string) => {
 	return url?.protocol === "otpauth:" && url.host === "totp" && secret ? { secret, totpURI } : null;
 };
 
+const HostedPasskeys = Schema.Array(
+	Schema.Struct({
+		id: Schema.String,
+		name: Schema.optional(Schema.NullOr(Schema.String)),
+		createdAt: Schema.Union([Schema.Date, Schema.DateFromString]),
+	}),
+);
+
+export type HostedPasskey = (typeof HostedPasskeys.Type)[number];
+
+type HostedManagementPath = "/oauth/passkeys" | "/oauth/two-factor";
+
 const oauthQueryBody = (oauthQuery: string) =>
 	new URLSearchParams(oauthQuery).has("sig") ? { oauth_query: oauthQuery } : {};
 
@@ -226,7 +243,7 @@ const makeHostedClient = (baseURL = window.location.origin) =>
 	createAuthClient({
 		baseURL,
 		fetchOptions: { credentials: "same-origin" },
-		plugins: [twoFactorClient(), oauthProviderClient()],
+		plugins: [twoFactorClient(), passkeyClient(), oauthProviderClient()],
 	});
 
 const request = <A>(operation: () => Promise<AuthResponse<A>>, fallback: Message) =>
@@ -299,19 +316,58 @@ export class HostedAuthService extends Context.Service<HostedAuthService>()(
 							: client().twoFactor.verifyTotp({ code, ...oauthQueryBody(oauthQuery) }),
 					kernelMessage("client.auth.hosted.code-verify-failed"),
 				).pipe(Effect.asVoid);
-			const signInWithOidc = (oauthQuery: string) =>
+			const signInWithOidc = (oauthQuery: string, returnPath = "/oauth/login") =>
 				request(
 					() =>
 						client().signIn.social({
 							provider: "oidc",
 							...oauthQueryBody(oauthQuery),
-							callbackURL: `${window.location.origin}/oauth/login`,
+							callbackURL: `${window.location.origin}${returnPath}`,
 							additionalData: {
 								reportingTimeZone: deviceTimeZone(),
 								interfaceLocale: resolveDeviceLocale(),
 							},
 						}),
 					kernelMessage("client.auth.hosted.identity-provider-failed"),
+				).pipe(Effect.asVoid);
+			const signInWithPasskey = (autoFill: boolean) =>
+				request(
+					() => client().signIn.passkey({ autoFill }),
+					kernelMessage("client.auth.hosted.passkey-sign-in-failed"),
+				).pipe(Effect.asVoid);
+			const cancelPasskeyAutofill = Effect.sync(() => WebAuthnAbortService.cancelCeremony());
+			const hostedSessionExists = request(
+				() => client().getSession(),
+				kernelMessage("client.auth.hosted.session-read-failed"),
+			).pipe(Effect.map((session) => session !== null));
+			const listPasskeys = request(
+				() => client().$fetch("/passkey/list-user-passkeys", { method: "GET" }),
+				kernelMessage("client.auth.hosted.passkeys-load-failed"),
+			).pipe(
+				Effect.flatMap((passkeys) =>
+					Schema.decodeUnknownEffect(HostedPasskeys)(passkeys).pipe(
+						Effect.mapError(
+							() =>
+								new HostedAuthError({
+									reason: kernelMessage("client.auth.hosted.passkeys-load-failed"),
+								}),
+						),
+					),
+				),
+			);
+			const addPasskey = request(
+				() => client().passkey.addPasskey(),
+				kernelMessage("client.auth.hosted.passkey-add-failed"),
+			).pipe(Effect.asVoid);
+			const renamePasskey = (id: string, name: string) =>
+				request(
+					() => client().$fetch("/passkey/update-passkey", { method: "POST", body: { id, name } }),
+					kernelMessage("client.auth.hosted.passkey-rename-failed"),
+				).pipe(Effect.asVoid);
+			const deletePasskey = (id: string) =>
+				request(
+					() => client().$fetch("/passkey/delete-passkey", { body: { id }, method: "POST" }),
+					kernelMessage("client.auth.hosted.passkey-delete-failed"),
 				).pipe(Effect.asVoid);
 			const submitConsent = (oauthQuery: string, accept: boolean, scopes: readonly string[]) =>
 				request(
@@ -386,32 +442,33 @@ export class HostedAuthService extends Context.Service<HostedAuthService>()(
 					() => client().twoFactor.disable({ password }),
 					kernelMessage("client.auth.hosted.two-factor-disable-failed"),
 				).pipe(Effect.asVoid);
-			const openTwoFactorManagement = Effect.fn("HostedAuthService.openTwoFactorManagement")(
-				function* (server: ServerOrigin) {
-					const finished = yield* Deferred.make<void>();
-					yield* Effect.acquireUseRelease(
+			const openHostedManagement = Effect.fn("HostedAuthService.openHostedManagement")(function* (
+				server: ServerOrigin,
+				path: HostedManagementPath,
+			) {
+				const finished = yield* Deferred.make<void>();
+				yield* Effect.acquireUseRelease(
+					Effect.tryPromise({
+						try: () =>
+							Browser.addListener("browserFinished", () =>
+								Deferred.doneUnsafe(finished, Effect.void),
+							),
+						catch: () =>
+							new HostedAuthError({
+								reason: kernelMessage("client.auth.hosted.browser-open-failed"),
+							}),
+					}),
+					() =>
 						Effect.tryPromise({
-							try: () =>
-								Browser.addListener("browserFinished", () =>
-									Deferred.doneUnsafe(finished, Effect.void),
-								),
+							try: () => Browser.open({ url: `${server}${path}` }),
 							catch: () =>
 								new HostedAuthError({
 									reason: kernelMessage("client.auth.hosted.browser-open-failed"),
 								}),
-						}),
-						() =>
-							Effect.tryPromise({
-								try: () => Browser.open({ url: `${server}/oauth/two-factor` }),
-								catch: () =>
-									new HostedAuthError({
-										reason: kernelMessage("client.auth.hosted.browser-open-failed"),
-									}),
-							}).pipe(Effect.andThen(Deferred.await(finished))),
-						(listener) => Effect.promise(() => listener.remove()),
-					);
-				},
-			);
+						}).pipe(Effect.andThen(Deferred.await(finished))),
+					(listener) => Effect.promise(() => listener.remove()),
+				);
+			});
 			const resetPassword = (server: ServerOrigin, token: string, newPassword: string) =>
 				request(
 					() => makeHostedClient(server).resetPassword({ token, newPassword }),
@@ -419,7 +476,11 @@ export class HostedAuthService extends Context.Service<HostedAuthService>()(
 				).pipe(Effect.asVoid);
 
 			return {
+				addPasskey,
 				signInDemo,
+				listPasskeys,
+				deletePasskey,
+				renamePasskey,
 				submitConsent,
 				resetPassword,
 				signOutHosted,
@@ -431,10 +492,13 @@ export class HostedAuthService extends Context.Service<HostedAuthService>()(
 				twoFactorSession,
 				confirmTwoFactor,
 				submitCredentials,
+				signInWithPasskey,
 				redeemImpersonation,
+				hostedSessionExists,
 				initializationStatus,
+				openHostedManagement,
+				cancelPasskeyAutofill,
 				regenerateBackupCodes,
-				openTwoFactorManagement,
 				continueAfterInitialization,
 			};
 		}),

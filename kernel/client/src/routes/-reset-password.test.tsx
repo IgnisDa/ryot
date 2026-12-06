@@ -126,6 +126,23 @@ describe("Reset password route", () => {
 	);
 
 	it.live(
+		"lists what the reset removes before the new password is submitted",
+		() =>
+			Effect.gen(function* () {
+				makeView();
+
+				yield* Effect.promise(() => screen.findByText("What resetting your password changes"));
+				expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+					"You will be signed out on every device.",
+					"Your passkeys will be deleted. Add them again after you sign in.",
+					"Your API keys will be deleted. Create new ones for your scripts and integrations.",
+					"Apps you approved will be disconnected until they sign in again.",
+				]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"shows an invalid-link state when the token is missing",
 		() =>
 			Effect.gen(function* () {

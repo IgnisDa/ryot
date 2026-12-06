@@ -1,6 +1,6 @@
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
-import { Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
+import { Button, FieldMessage, Notice } from "@ryot-app/plugin-ui-sdk";
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
@@ -43,6 +43,13 @@ export const Route = createFileRoute("/reset-password")({
 		return { server };
 	},
 });
+
+const resetConsequences = [
+	"client.route.reset-password.consequence-sessions",
+	"client.route.reset-password.consequence-passkeys",
+	"client.route.reset-password.consequence-api-keys",
+	"client.route.reset-password.consequence-apps",
+] as const;
 
 function ResetPasswordFrame(props: { readonly children: ReactNode }) {
 	const t = useT();
@@ -162,6 +169,16 @@ function ResetPasswordForm(props: {
 					</h1>
 					<p className="ui-subtitle">{t(kernelMessage("client.route.reset-password.hint"))}</p>
 				</div>
+				<Notice
+					tone="warning"
+					title={t(kernelMessage("client.route.reset-password.consequences-title"))}
+				>
+					<ul className="mt-1 list-disc ps-5">
+						{resetConsequences.map((consequence) => (
+							<li key={consequence}>{t(kernelMessage(consequence))}</li>
+						))}
+					</ul>
+				</Notice>
 				<AuthForm onSubmit={() => void form.handleSubmit()}>
 					<form.Subscribe selector={(state) => state.isSubmitting}>
 						{(isSubmitting) => (

@@ -159,6 +159,7 @@ export function CredentialsForm(props: {
 	mode: AuthMode;
 	disabled: boolean;
 	signupAllowed: boolean;
+	passkeyAutofill?: boolean;
 	onModeChange: (mode: AuthMode) => void;
 	onSubmit: (values: CredentialsValues) => Effect.Effect<Message | undefined>;
 }) {
@@ -239,12 +240,14 @@ export function CredentialsForm(props: {
 										autoFocus
 										type="email"
 										field={field}
-										autoComplete="email"
 										autoCapitalize="none"
 										onEdit={() => setServerError(undefined)}
 										disabled={props.disabled || isSubmitting}
 										label={t(kernelMessage("client.auth.email"))}
 										placeholder={t(kernelMessage("client.auth.email-placeholder"))}
+										autoComplete={
+											props.passkeyAutofill && props.mode === "login" ? "email webauthn" : "email"
+										}
 										onKeyDown={(event) => {
 											if (event.key === "Enter") {
 												event.preventDefault();

@@ -362,6 +362,11 @@
 	"client.auth.hosted.initialization-check-failed": "Could not check account initialization.",
 	"client.auth.hosted.initialization-read-failed": "Could not read the account initialization response.",
 	"client.auth.hosted.initialization-status-invalid": "The server returned an invalid account status.",
+	"client.auth.hosted.passkey-add-failed": "Could not add a passkey.",
+	"client.auth.hosted.passkey-delete-failed": "Could not delete this passkey.",
+	"client.auth.hosted.passkey-rename-failed": "Could not rename this passkey.",
+	"client.auth.hosted.passkey-sign-in-failed": "Could not sign in with a passkey. Try again or use your password.",
+	"client.auth.hosted.passkeys-load-failed": "Could not load your passkeys.",
 	"client.auth.hosted.server-unreachable": "Could not reach this server. Try again.",
 	"client.auth.hosted.session-ended": "Your sign-in session has ended. Please sign in again.",
 	"client.auth.hosted.session-read-failed": "Could not read your sign-in session.",
@@ -403,6 +408,35 @@
 	"client.auth.mode.signup.subtitle": "Start a library shaped around you.",
 	"client.auth.mode.signup.tab": "Sign up",
 	"client.auth.mode.signup.title": "Make it yours",
+	"client.auth.passkey.sign-in": "Sign in with a passkey",
+	"client.auth.passkey.waiting": "Waiting for your passkey…",
+	"client.auth.passkeys.add": "Add a passkey",
+	"client.auth.passkeys.added": {
+		"message": "Added {date, date, medium}",
+		"description": "{date} is the day the passkey was added."
+	},
+	"client.auth.passkeys.adding": "Waiting for your device…",
+	"client.auth.passkeys.delete-action": "Delete passkey",
+	"client.auth.passkeys.delete-detail": {
+		"message": "You will no longer be able to sign in to Ryot with {name}. You can also remove it from your device or password manager.",
+		"description": "{name} is the passkey's name."
+	},
+	"client.auth.passkeys.delete-label": {
+		"message": "Delete {name}",
+		"description": "Accessible label of a passkey's delete button. {name} is the passkey's name."
+	},
+	"client.auth.passkeys.delete-title": "Delete this passkey?",
+	"client.auth.passkeys.empty": "You have not added any passkeys yet.",
+	"client.auth.passkeys.list-label": "Your passkeys",
+	"client.auth.passkeys.loading": "Loading passkeys…",
+	"client.auth.passkeys.name": "Passkey name",
+	"client.auth.passkeys.rename": "Rename",
+	"client.auth.passkeys.rename-label": {
+		"message": "Rename {name}",
+		"description": "Accessible label of a passkey's rename button. {name} is the passkey's name."
+	},
+	"client.auth.passkeys.subtitle": "Sign in with your fingerprint, face or screen lock instead of your password.",
+	"client.auth.passkeys.unnamed": "Passkey",
 	"client.auth.password": "Password",
 	"client.auth.two-factor.authenticator-code": "Authenticator code",
 	"client.auth.two-factor.backup-code": "Backup code",
@@ -1976,6 +2010,19 @@
 		"description": "{hostname} is the host name of the server being signed in to."
 	},
 	"client.route.oauth-login.welcome-detail": "Continue with this server's identity provider.",
+	"client.route.oauth-passkeys.finished-detail": "You can close this window and return to Ryot.",
+	"client.route.oauth-passkeys.mismatch-detail": {
+		"message": "This server is configured for {origin}. Open that address to manage passkeys.",
+		"description": "{origin} is the server's configured web address."
+	},
+	"client.route.oauth-passkeys.sign-in-again": {
+		"message": "Sign in again to manage passkeys on {hostname}.",
+		"description": "{hostname} is the server's host name."
+	},
+	"client.route.oauth-passkeys.sign-in-expired": "For your security, sign in again to keep managing passkeys.",
+	"client.route.oauth-passkeys.unavailable-detail": "Passkeys require password sign-in, which this server has disabled.",
+	"client.route.oauth-passkeys.unavailable-title": "Passkeys unavailable",
+	"client.route.oauth-passkeys.unsupported-detail": "Passkeys are not available here. They need a browser that supports them and a server address with a domain name over HTTPS, or localhost.",
 	"client.route.oauth-shared.config-mismatch-title": "Server configuration mismatch",
 	"client.route.oauth-shared.options-loading-detail": "Reading this server's settings…",
 	"client.route.oauth-shared.options-loading-title": "Loading sign-in options",
@@ -2018,6 +2065,11 @@
 	"client.route.plugin.page-unavailable": "Plugin page unavailable",
 	"client.route.reset-password.choose-title": "Choose a new password",
 	"client.route.reset-password.confirm-password": "Confirm password",
+	"client.route.reset-password.consequence-api-keys": "Your API keys will be deleted. Create new ones for your scripts and integrations.",
+	"client.route.reset-password.consequence-apps": "Apps you approved will be disconnected until they sign in again.",
+	"client.route.reset-password.consequence-passkeys": "Your passkeys will be deleted. Add them again after you sign in.",
+	"client.route.reset-password.consequence-sessions": "You will be signed out on every device.",
+	"client.route.reset-password.consequences-title": "What resetting your password changes",
 	"client.route.reset-password.done-detail": "Sign in with your new password to continue.",
 	"client.route.reset-password.done-title": "Password updated",
 	"client.route.reset-password.hint": "Use at least 8 characters.",
@@ -2129,6 +2181,15 @@
 	"client.settings.about.version.loading": "Loading server version…",
 	"client.settings.about.version.server": "Server",
 	"client.settings.about.version.title": "Version",
+	"client.settings.account.passkeys.count": {
+		"message": "{count, plural, =0 {None added} one {# passkey} other {# passkeys}}",
+		"description": "How many passkeys the account has."
+	},
+	"client.settings.account.passkeys.detail": "Sign in without your password using a passkey saved on your device or in your password manager.",
+	"client.settings.account.passkeys.load-failed": "Could not load passkeys.",
+	"client.settings.account.passkeys.loading": "Loading passkeys…",
+	"client.settings.account.passkeys.manage": "Manage",
+	"client.settings.account.passkeys.title": "Passkeys",
 	"client.settings.account.profile.avatar-failed": "Could not generate a new avatar. Try again.",
 	"client.settings.account.profile.detail": "Your identity across this Ryot server.",
 	"client.settings.account.profile.generating": "Generating…",

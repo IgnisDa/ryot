@@ -2,6 +2,7 @@ import type { Message } from "@ryot-app/i18n/message";
 import { useT } from "@ryot-app/i18n/react";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { Button, FieldMessage } from "@ryot-app/plugin-ui-sdk";
+import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -11,6 +12,7 @@ import type { AuthMode, TwoFactorMethod } from "#/modules/auth/flow";
 import type { CredentialsValues } from "#/modules/auth/form-values";
 import { CredentialsForm, TwoFactorForm } from "#/modules/auth/forms";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
+import { PasskeySignIn } from "#/modules/auth/passkey-sign-in";
 import { AuthStatus, hostedOAuthRoute } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
@@ -45,6 +47,7 @@ function OAuthLogin() {
 	useEffect(() => () => controller.current.abort(), []);
 
 	const methods = deriveAuthMethods(config);
+	const passkeys = methods.passkeys && mode === "login" && browserSupportsWebAuthn();
 
 	function submitCredentials(values: CredentialsValues) {
 		return auth.submitCredentials({ mode, values, oauthQuery: hostedOAuthQuery() }).pipe(
@@ -152,30 +155,41 @@ function OAuthLogin() {
 								mode={mode}
 								disabled={oidcPending}
 								onModeChange={setMode}
+								passkeyAutofill={passkeys}
 								onSubmit={submitCredentials}
 								signupAllowed={methods.emailSignUp}
 							/>
 						)}
-						{methods.oidc && (
+						{(passkeys || methods.oidc) && (
 							<div className="ui-stack">
 								{methods.emailSignIn && (
 									<p className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-xs text-text-subtle uppercase before:h-px before:bg-border before:content-[''] after:h-px after:bg-border after:content-['']">
 										{t(kernelMessage("client.route.oauth-login.or"))}
 									</p>
 								)}
+								{passkeys && (
+									<PasskeySignIn
+										autoFill
+										disabled={oidcPending}
+										signIn={auth.signInWithPasskey}
+										cancelAutofill={auth.cancelPasskeyAutofill}
+									/>
+								)}
 								{oidcError && <FieldMessage>{t(oidcError)}</FieldMessage>}
-								<Button
-									type="button"
-									className="w-full"
-									variant="secondary"
-									disabled={oidcPending}
-									onClick={signInWithOidc}
-								>
-									{oidcPending
-										? t(kernelMessage("client.route.oauth-login.opening-provider"))
-										: (methods.oidc.buttonLabel ??
-											t(kernelMessage("client.route.oauth-login.provider-default")))}
-								</Button>
+								{methods.oidc && (
+									<Button
+										type="button"
+										className="w-full"
+										variant="secondary"
+										disabled={oidcPending}
+										onClick={signInWithOidc}
+									>
+										{oidcPending
+											? t(kernelMessage("client.route.oauth-login.opening-provider"))
+											: (methods.oidc.buttonLabel ??
+												t(kernelMessage("client.route.oauth-login.provider-default")))}
+									</Button>
+								)}
 							</div>
 						)}
 						<p className="text-center text-xs text-text-subtle">

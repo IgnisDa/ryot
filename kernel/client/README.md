@@ -429,6 +429,14 @@ password, OIDC, two-factor and account initialization continue through the exist
 The page never uses an app name, redirect origin or scope read directly from the browser query.
 First-party authorization still follows the provider's existing consent-skipping policy.
 
+WebAuthn binds passkeys to the server's origin, so passkey sign-in and management run only on
+hosted pages, and IP-address origins cannot be relying parties, so `deriveAuthMethods` withholds
+passkeys there. `/oauth/login` offers a passkey button and email-field autofill when the browser
+supports WebAuthn. `/oauth/passkeys` mirrors `/oauth/two-factor`: it requires a fresh sign-in on
+the page (password and code, a passkey, or OIDC, which returns to the page through a
+session-storage marker), manages the list, and signs that hosted session out when done. Native
+settings open both pages in the system browser through `openHostedManagement`.
+
 `RuntimeOAuthClientService` is the only runtime selector for first-party OAuth. Native builds accept
 only `io.ryot.app` and `io.ryot.app.dev` and fail closed on an unknown application ID. The identifiers
 and callback builders are shared with backend provisioning and deep-link filtering.

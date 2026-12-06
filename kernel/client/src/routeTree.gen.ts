@@ -28,6 +28,7 @@ import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as OauthImpersonateRouteImport } from './routes/oauth.impersonate'
 import { Route as OauthInitializingRouteImport } from './routes/oauth.initializing'
 import { Route as OauthLoginRouteImport } from './routes/oauth.login'
+import { Route as OauthPasskeysRouteImport } from './routes/oauth.passkeys'
 import { Route as OauthTwoFactorRouteImport } from './routes/oauth.two-factor'
 import { Route as SharePublicationIdRouteImport } from './routes/share.$publicationId'
 import { Route as AuthenticatedAssistantIndexRouteImport } from './routes/_authenticated/assistant/index'
@@ -159,6 +160,11 @@ const OauthInitializingRoute = OauthInitializingRouteImport.update({
 const OauthLoginRoute = OauthLoginRouteImport.update({
   id: '/oauth/login',
   path: '/oauth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthPasskeysRoute = OauthPasskeysRouteImport.update({
+  id: '/oauth/passkeys',
+  path: '/oauth/passkeys',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OauthTwoFactorRoute = OauthTwoFactorRouteImport.update({
@@ -379,6 +385,7 @@ export interface FileRoutesByFullPath {
   '/oauth/impersonate': typeof OauthImpersonateRoute
   '/oauth/initializing': typeof OauthInitializingRoute
   '/oauth/login': typeof OauthLoginRoute
+  '/oauth/passkeys': typeof OauthPasskeysRoute
   '/oauth/two-factor': typeof OauthTwoFactorRoute
   '/share/$publicationId': typeof SharePublicationIdRoute
   '/instance-admin/': typeof InstanceAdminIndexRoute
@@ -429,6 +436,7 @@ export interface FileRoutesByTo {
   '/oauth/impersonate': typeof OauthImpersonateRoute
   '/oauth/initializing': typeof OauthInitializingRoute
   '/oauth/login': typeof OauthLoginRoute
+  '/oauth/passkeys': typeof OauthPasskeysRoute
   '/oauth/two-factor': typeof OauthTwoFactorRoute
   '/share/$publicationId': typeof SharePublicationIdRoute
   '/': typeof AuthenticatedIndexRoute
@@ -484,6 +492,7 @@ export interface FileRoutesById {
   '/oauth/impersonate': typeof OauthImpersonateRoute
   '/oauth/initializing': typeof OauthInitializingRoute
   '/oauth/login': typeof OauthLoginRoute
+  '/oauth/passkeys': typeof OauthPasskeysRoute
   '/oauth/two-factor': typeof OauthTwoFactorRoute
   '/share/$publicationId': typeof SharePublicationIdRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -541,6 +550,7 @@ export interface FileRouteTypes {
     | '/oauth/impersonate'
     | '/oauth/initializing'
     | '/oauth/login'
+    | '/oauth/passkeys'
     | '/oauth/two-factor'
     | '/share/$publicationId'
     | '/instance-admin/'
@@ -591,6 +601,7 @@ export interface FileRouteTypes {
     | '/oauth/impersonate'
     | '/oauth/initializing'
     | '/oauth/login'
+    | '/oauth/passkeys'
     | '/oauth/two-factor'
     | '/share/$publicationId'
     | '/'
@@ -645,6 +656,7 @@ export interface FileRouteTypes {
     | '/oauth/impersonate'
     | '/oauth/initializing'
     | '/oauth/login'
+    | '/oauth/passkeys'
     | '/oauth/two-factor'
     | '/share/$publicationId'
     | '/_authenticated/'
@@ -695,6 +707,7 @@ export interface RootRouteChildren {
   OauthImpersonateRoute: typeof OauthImpersonateRoute
   OauthInitializingRoute: typeof OauthInitializingRoute
   OauthLoginRoute: typeof OauthLoginRoute
+  OauthPasskeysRoute: typeof OauthPasskeysRoute
   OauthTwoFactorRoute: typeof OauthTwoFactorRoute
   SharePublicationIdRoute: typeof SharePublicationIdRoute
   AuthLogoutCallbackRoute: typeof AuthLogoutCallbackRoute
@@ -833,6 +846,13 @@ declare module '@tanstack/react-router' {
       path: '/oauth/login'
       fullPath: '/oauth/login'
       preLoaderRoute: typeof OauthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/passkeys': {
+      id: '/oauth/passkeys'
+      path: '/oauth/passkeys'
+      fullPath: '/oauth/passkeys'
+      preLoaderRoute: typeof OauthPasskeysRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oauth/two-factor': {
@@ -1236,6 +1256,7 @@ const rootRouteChildren: RootRouteChildren = {
   OauthImpersonateRoute: OauthImpersonateRoute,
   OauthInitializingRoute: OauthInitializingRoute,
   OauthLoginRoute: OauthLoginRoute,
+  OauthPasskeysRoute: OauthPasskeysRoute,
   OauthTwoFactorRoute: OauthTwoFactorRoute,
   SharePublicationIdRoute: SharePublicationIdRoute,
   AuthLogoutCallbackRoute: AuthLogoutCallbackRoute,

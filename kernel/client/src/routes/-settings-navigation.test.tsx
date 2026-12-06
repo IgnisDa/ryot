@@ -58,9 +58,21 @@ import {
 
 const AuthStub = makeAuthStub();
 
+const settingsSection = (title: string) =>
+	Effect.promise(() => screen.findByRole("heading", { name: title })).pipe(
+		Effect.map((heading) => {
+			const section = heading.closest("section");
+			if (section === null) {
+				throw new Error(`${title} heading must be inside a section`);
+			}
+			return section;
+		}),
+	);
+
 const makeUserSettingsQueries = (
 	get: () => typeof userSettings = () => userSettings,
 	getTwoFactorStatus: () => TwoFactorStatus = () => ({ enabled: false, available: false }),
+	getPasskeyCount: () => number = () => 0,
 ) =>
 	makeRyotQLApi({
 		execute: (_scope, request) => {
@@ -68,12 +80,17 @@ const makeUserSettingsQueries = (
 				return Effect.die("Unexpected RyotQL document");
 			}
 			const userQuery = bindTestRequest(request.payload).queries.user;
-			const selectsStatus =
+			const selects = (key: string) =>
 				userQuery.output.type === "rows" &&
-				userQuery.output.fields.some((field) => "key" in field && field.key === "status");
+				userQuery.output.fields.some((field) => "key" in field && field.key === key);
 			return Effect.try({
 				catch: (cause) => new AuthenticatedApiError({ cause }),
-				try: () => (selectsStatus ? { status: getTwoFactorStatus() } : get()),
+				try: () => {
+					if (selects("status")) {
+						return { status: getTwoFactorStatus() };
+					}
+					return selects("count") ? { count: getPasskeyCount() } : get();
+				},
 			}).pipe(
 				Effect.map((user) => ({
 					data: {
@@ -762,9 +779,9 @@ describe("account settings", () => {
 					makeOAuthRouteStubs(
 						{},
 						{
-							openTwoFactorManagement: (origin) =>
+							openHostedManagement: (origin, path) =>
 								Effect.sync(() => {
-									opened.push(origin);
+									opened.push(`${origin}${path}`);
 								}),
 						},
 						{ isNative: true },
@@ -775,11 +792,71 @@ describe("account settings", () => {
 					})),
 				);
 
-				yield* Effect.promise(() => screen.findByText("Off"));
-				fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+				const section = yield* settingsSection("Two-factor authentication");
+				yield* Effect.promise(() => within(section).findByText("Off"));
+				fireEvent.click(within(section).getByRole("button", { name: "Manage" }));
 
-				yield* Effect.promise(() => screen.findByText("On"));
-				expect(opened).toEqual([server]);
+				yield* Effect.promise(() => within(section).findByText("On"));
+				expect(opened).toEqual([`${server}/oauth/two-factor`]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"opens the hosted passkeys page natively and refreshes the count when it closes",
+		() =>
+			Effect.gen(function* () {
+				const opened: string[] = [];
+				mountView(
+					"/settings/account",
+					undefined,
+					undefined,
+					undefined,
+					undefined,
+					undefined,
+					undefined,
+					makeOAuthRouteStubs(
+						{},
+						{
+							openHostedManagement: (origin, path) =>
+								Effect.sync(() => {
+									opened.push(`${origin}${path}`);
+								}),
+						},
+						{ isNative: true },
+					),
+					makeUserSettingsQueries(undefined, undefined, () => opened.length),
+				);
+
+				const section = yield* settingsSection("Passkeys");
+				yield* Effect.promise(() => within(section).findByText("None added"));
+				fireEvent.click(within(section).getByRole("button", { name: "Manage" }));
+
+				yield* Effect.promise(() => within(section).findByText("1 passkey"));
+				expect(opened).toEqual([`${server}/oauth/passkeys`]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"hides passkeys when the server disables password sign-in",
+		() =>
+			Effect.gen(function* () {
+				mountView(
+					"/settings/account",
+					undefined,
+					undefined,
+					undefined,
+					makePublicApiStub([], true),
+					undefined,
+					undefined,
+					makeOAuthRouteStubs({}, {}, { isNative: true }),
+				);
+				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
+
+				yield* Effect.promise(() =>
+					waitFor(() => expect(screen.queryByRole("heading", { name: "Passkeys" })).toBeNull()),
+				);
 			}),
 		testTimeout,
 	);

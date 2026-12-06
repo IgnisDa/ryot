@@ -8,6 +8,7 @@ import { deriveAuthMethods } from "#/modules/auth/config";
 import type { TwoFactorMethod } from "#/modules/auth/flow";
 import type { CredentialsValues } from "#/modules/auth/form-values";
 import { CredentialsForm, TwoFactorForm } from "#/modules/auth/forms";
+import { useHostedManagementFinish } from "#/modules/auth/hosted-management";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { AuthStatus, hostedOAuthRoute } from "#/modules/auth/status";
 import { TwoFactorManagement } from "#/modules/auth/two-factor-management";
@@ -46,10 +47,10 @@ function OAuthTwoFactor() {
 	const t = useT();
 	const config = Route.useLoaderData();
 	const { from } = Route.useSearch();
-	const navigate = Route.useNavigate();
 	const { server, runtime, hostedOAuthQuery } = Route.useRouteContext();
 	const auth = runtime.runSync(HostedAuthService);
 	const [step, setStep] = useState<Step>({ kind: "sign-in" });
+	const finish = useHostedManagementFinish(runtime, from, () => setStep({ kind: "finished" }));
 	const [twoFactorMethod, setTwoFactorMethod] = useState<TwoFactorMethod>("totp");
 
 	const openManagement = (password: string) =>
@@ -88,19 +89,6 @@ function OAuthTwoFactor() {
 					onFailure: (error) => Effect.succeed(error.reason),
 				}),
 			);
-	}
-
-	function finish() {
-		runtime.runFork(
-			auth.signOutHosted.pipe(
-				Effect.ignore,
-				Effect.andThen(
-					from === "settings"
-						? Effect.promise(() => navigate({ replace: true, to: "/settings/account" }))
-						: Effect.sync(() => setStep({ kind: "finished" })),
-				),
-			),
-		);
 	}
 
 	if (config.frontendOrigin !== server) {

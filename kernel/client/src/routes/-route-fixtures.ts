@@ -230,16 +230,23 @@ export const makeOAuthRouteStubs = (
 			resetPassword: () => Effect.void,
 			signInWithOidc: () => Effect.void,
 			verifyTwoFactor: () => Effect.void,
+			addPasskey: Effect.die("not used"),
+			cancelPasskeyAutofill: Effect.void,
+			listPasskeys: Effect.die("not used"),
 			twoFactorSession: Effect.die("not used"),
 			submitConsent: () => Effect.die("not used"),
+			deletePasskey: () => Effect.die("not used"),
+			renamePasskey: () => Effect.die("not used"),
+			hostedSessionExists: Effect.die("not used"),
 			consentDetails: () => Effect.die("not used"),
 			enableTwoFactor: () => Effect.die("not used"),
 			continueAfterInitialization: () => Effect.void,
 			disableTwoFactor: () => Effect.die("not used"),
 			confirmTwoFactor: () => Effect.die("not used"),
+			signInWithPasskey: () => Effect.die("not used"),
 			redeemImpersonation: () => Effect.die("not used"),
+			openHostedManagement: () => Effect.die("not used"),
 			regenerateBackupCodes: () => Effect.die("not used"),
-			openTwoFactorManagement: () => Effect.die("not used"),
 			signInDemo: Effect.succeed({ mode: "demo" } as const),
 			initializationStatus: Effect.succeed({ status: "ready" } as const),
 			submitCredentials: () => Effect.succeed({ _tag: "Authenticated" } as const),
@@ -545,7 +552,7 @@ export const makeStorageStub = (
 export const makeStorageStubLayer = (...args: Parameters<typeof makeStorageStub>) =>
 	Layer.succeed(ClientStorage, makeStorageStub(...args));
 
-export const makePublicApiStub = (entitlements: Entitlements = []) =>
+export const makePublicApiStub = (entitlements: Entitlements = [], localAuthDisabled = false) =>
 	Layer.succeed(PublicApi, {
 		checkHealth: () => Effect.void,
 		getSystemConfig: () =>
@@ -555,7 +562,7 @@ export const makePublicApiStub = (entitlements: Entitlements = []) =>
 				version: "v1.0.0",
 				notifications: { smtpEnabled: false },
 				frontendOrigin: window.location.origin,
-				auth: { oidcEnabled: false, signupAllowed: true, localAuthDisabled: false },
+				auth: { localAuthDisabled, oidcEnabled: false, signupAllowed: true },
 				fileStorage: {
 					temporaryUploadProvider: "local",
 					preferredPermanentUploadProvider: "local",
