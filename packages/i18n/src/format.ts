@@ -1,4 +1,5 @@
 import { type MessageFormatElement, SKELETON_TYPE, TYPE } from "@formatjs/icu-messageformat-parser";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { DateTime, Option, Result } from "effect";
 import IntlMessageFormat, { type Formatters as MessageFormatters } from "intl-messageformat";
 
@@ -197,7 +198,7 @@ const messageFormat = (
 		locale,
 		catalogLocale,
 		timeZone ?? "",
-		...[...zones].sort(([left], [right]) => (left < right ? -1 : 1)).flat(),
+		...[...zones].sort(([left], [right]) => compareCodeUnits(left, right)).flat(),
 	].join("\u0000");
 	let format = byOptions.get(cacheKey);
 	if (format === undefined) {

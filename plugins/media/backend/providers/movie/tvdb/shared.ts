@@ -79,18 +79,8 @@ export const details = defineProviderOperation("details", (input, host) => {
 				];
 			});
 
-		const relatedEntities = collectPeople(movie["characters"]).map((entity) => ({
-			name: entity.name,
-			externalId: entity.externalId,
-			providerSlug: entity.providerSlug,
-			relationshipProperties: entity.relationshipProperties,
-		}));
-		const companies = collectCompanies(movie["companies"]).map((entity) => ({
-			name: entity.name,
-			externalId: entity.externalId,
-			providerSlug: entity.providerSlug,
-			relationshipProperties: entity.relationshipProperties,
-		}));
+		const relatedEntities = collectPeople(movie["characters"]);
+		const companies = collectCompanies(movie["companies"]);
 		const hasPeopleInventory = Array.isArray(movie["characters"]);
 		const companiesInventory = movie["companies"];
 		const hasCompaniesInventory =

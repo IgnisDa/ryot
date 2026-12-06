@@ -16,7 +16,7 @@ import {
 	type PublicationId,
 	type UserId,
 } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import { isJsonObject, JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { buildDefinitionSnapshot, type DefinitionSnapshot } from "@ryot-app/definitions/snapshot";
@@ -26,7 +26,7 @@ import {
 	PageClientArtifact,
 	PluginClientArtifact,
 } from "@ryot-app/plugin-client-contract";
-import { Context, Effect, FileSystem, Layer, Schema } from "effect";
+import { Context, Effect, FileSystem, Layer, Schema, Stream } from "effect";
 
 import {
 	collectManagedAssetLocatorsInto,
@@ -40,7 +40,6 @@ import { AutomationsRepository } from "#modules/automations/repository";
 import {
 	collectEmbeddedEntityIds,
 	type DataReferenceError,
-	isJsonObject,
 	rewriteManagedAssetLocators,
 } from "#modules/data-records/references";
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -90,7 +89,11 @@ import {
 	archivePluginDefinitionContract,
 	decodeArchiveJsonObject,
 } from "../archive/schemas";
-import type { ArchiveMetadata, StreamedSectionPath } from "../archive/sections";
+import type {
+	ArchiveMetadata,
+	ArchiveSectionInput,
+	StreamedSectionPath,
+} from "../archive/sections";
 import { encodeArchiveJsonLine, encodeNdjson, IncrementalSha256 } from "../archive/streaming";
 import { ArchiveAssistantRecord } from "../assistant";
 import { isDefaultSystemInstallation } from "../installation-state";
@@ -168,6 +171,18 @@ const propertyEntityReferencePaths = (
 	}
 	return [];
 };
+
+export const spooledArchiveSections = (
+	fs: FileSystem.FileSystem,
+	sections: ReadonlyArray<{ readonly filePath: string } & Omit<ArchiveSectionInput, "chunks">>,
+): ReadonlyArray<ArchiveSectionInput> =>
+	sections.map((section) => ({
+		path: section.path,
+		count: section.count,
+		bytes: section.bytes,
+		sha256: section.sha256,
+		chunks: Stream.toAsyncIterable(fs.stream(section.filePath)),
+	}));
 
 export const eventEntityReferencePaths = (propertiesSchema: AppSchema<unknown>) =>
 	Object.entries(propertiesSchema.fields).flatMap(([field, property]) =>

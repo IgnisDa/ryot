@@ -41,3 +41,6 @@ export const canonicalFileSetHash = (
 	}
 	return hasher.digest("hex");
 };
+
+export const canonicalFileRecordHash = (files: Readonly<Record<string, string>>) =>
+	canonicalFileSetHash(Object.entries(files).map(([path, contents]) => ({ path, contents })));

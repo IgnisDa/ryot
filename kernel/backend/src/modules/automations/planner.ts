@@ -11,6 +11,7 @@ import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { and, asc, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { DateTime, Duration, Effect, Layer } from "effect";
 
@@ -48,7 +49,7 @@ const compareText = (a: null | string, b: null | string) => {
 	if (b === null) {
 		return 1;
 	}
-	return a < b ? -1 : 1;
+	return compareCodeUnits(a, b);
 };
 const compareIdentity = (a: AutomationRun, b: AutomationRun) =>
 	compareText(a.pluginId, b.pluginId) ||

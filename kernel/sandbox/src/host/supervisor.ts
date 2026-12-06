@@ -4,6 +4,7 @@ import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifec
 import type { WorkflowReplayJournalEntry } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
 import { exponentialBackoffMs } from "@ryot-app/ts-utils/backoff";
 import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import {
 	Cause,
 	Clock,
@@ -288,7 +289,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 							complete: Deferred.makeUnsafe<void>(),
 							candidates: active
 								.map((run) => run.logical)
-								.sort((a, b) => ((a.ticket ?? "") < (b.ticket ?? "") ? -1 : 1)),
+								.sort((a, b) => compareCodeUnits(a.ticket ?? "", b.ticket ?? "")),
 						};
 					}
 				}

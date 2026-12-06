@@ -33,7 +33,7 @@ import {
 	SignalSchemaSlug,
 	type UserId,
 } from "@ryot-app/contract/schema/brands";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import { isJsonObject, JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import type { AgentToolResult } from "@ryot-app/contract/schema/tool-result";
@@ -52,6 +52,7 @@ import type { ClientArtifact } from "@ryot-app/plugin-client-contract";
 import { storedValidationBranches } from "@ryot-app/ryotql-recipes/stored-validation";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { Context, DateTime, Effect, Layer, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -63,7 +64,6 @@ import { AutomationsRepository } from "#modules/automations/repository";
 import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
 import {
 	type DataReferenceError,
-	isJsonObject,
 	rewriteManagedAssetLocators,
 	rewritePropertyReferences,
 } from "#modules/data-records/references";
@@ -359,7 +359,7 @@ const collectPropertyReferences = (properties: unknown, schema: AppSchema<unknow
 			});
 			return;
 		}
-		if (definition.type === "object" && isJsonObject(value)) {
+		if (definition.type === "object" && isObjectRecord(value)) {
 			for (const [key, child] of Object.entries(definition.properties)) {
 				visit(child, value[key]);
 			}
@@ -371,7 +371,7 @@ const collectPropertyReferences = (properties: unknown, schema: AppSchema<unknow
 			}
 		}
 	};
-	if (isJsonObject(properties)) {
+	if (isObjectRecord(properties)) {
 		for (const [key, definition] of Object.entries(schema.fields)) {
 			visit(definition, properties[key]);
 		}
@@ -439,7 +439,7 @@ const archiveSectionNamespaces = {
 const archiveSectionNamespace = (path: StreamedSectionPath) => archiveSectionNamespaces[path];
 
 const sectionRecordId = (path: StreamedSectionPath, value: unknown) => {
-	if (!isJsonObject(value)) {
+	if (!isObjectRecord(value)) {
 		return "";
 	}
 	if (path === "calendar-source-overrides.ndjson") {
@@ -1389,7 +1389,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									const page = yield* Schema.decodeUnknownEffect(ArchivePage)(value);
 									auxiliaryBatch.push({ id: page.slug, value: { id: page.id } });
 								}
-								if (path === "saved-views.ndjson" && isJsonObject(value)) {
+								if (path === "saved-views.ndjson" && isObjectRecord(value)) {
 									const kind = value["kind"];
 									const slug = value["slug"];
 									const owner = value["pluginKey"];
@@ -1409,13 +1409,16 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								}
 								if (
 									path === "entity-dependencies.ndjson" &&
-									isJsonObject(value) &&
+									isObjectRecord(value) &&
 									value["kind"] === "snapshot" &&
 									typeof value["id"] === "string" &&
 									Array.isArray(value["translations"])
 								) {
 									for (const translation of value["translations"]) {
-										if (isJsonObject(translation) && typeof translation["language"] === "string") {
+										if (
+											isObjectRecord(translation) &&
+											typeof translation["language"] === "string"
+										) {
 											auxiliaryBatch.push({
 												id: identityTupleKey(value["id"], translation["language"]),
 												value: { entityId: value["id"], language: translation["language"] },
@@ -1489,7 +1492,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						properties: unknown,
 						propertiesSchema: AppSchema<unknown>,
 					) => {
-						if (!isJsonObject(properties)) {
+						if (!isObjectRecord(properties)) {
 							return;
 						}
 						const refs = collectPropertyReferences(properties, propertiesSchema);

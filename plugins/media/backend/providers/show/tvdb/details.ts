@@ -112,23 +112,13 @@ export const getTvdbShowDetails = (
 		const images = collectImages([show["image"]], show["artworks"], "cover");
 		const genres = yield* collectGenres(show["genres"]);
 		const companyTypes = collectCompanyTypes(companyTypesData?.["data"]);
-		const relatedEntities = collectPeople(show["characters"]).map((entity) => ({
-			name: entity.name,
-			externalId: entity.externalId,
-			providerSlug: entity.providerSlug,
-			relationshipProperties: entity.relationshipProperties,
-		}));
+		const relatedEntities = collectPeople(show["characters"]);
 		const hasPeopleInventory = Array.isArray(show["characters"]);
 		const companiesInventory = show["companies"];
 		const hasCompaniesInventory =
 			Array.isArray(companiesInventory) || asRecord(companiesInventory) !== null;
 		const companies = hasCompaniesInventory
-			? collectCompanies(companiesInventory, companyTypes).map((entity) => ({
-					name: entity.name,
-					externalId: entity.externalId,
-					providerSlug: entity.providerSlug,
-					relationshipProperties: entity.relationshipProperties,
-				}))
+			? collectCompanies(companiesInventory, companyTypes)
 			: [];
 		const firstAired = stringValue(show["firstAired"]);
 		const publishYear = parsePublishYear(show["year"]) ?? parsePublishYear(firstAired);

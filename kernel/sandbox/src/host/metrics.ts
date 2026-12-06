@@ -1,5 +1,6 @@
 import type { ExecutionLane } from "@ryot-app/contract/modules/automations/lifecycle";
 import { sandboxHostContracts } from "@ryot-app/plugin-backend-sdk/core";
+import { observeMetric } from "@ryot-app/ts-utils/metrics";
 import { Effect, Metric } from "effect";
 
 import { SIDECAR_INTERNAL_HOST_CALLS, type SidecarTier } from "../protocol/messages";
@@ -192,12 +193,6 @@ const sandboxSidecarRss = Metric.gauge("ryot.sandbox.sidecar.rss", {
 	description: "Resident set size of sandbox sidecar processes",
 });
 
-const observe = <Input>(
-	metric: Metric.Metric<Input, unknown>,
-	attributes: Metric.Metric.Attributes,
-	value: Input,
-) => Metric.update(Metric.withAttributes(metric, attributes), value);
-
 export const recordSandboxExecution = (input: {
 	readonly durationMs: number;
 	readonly responseBytes: number;
@@ -207,9 +202,9 @@ export const recordSandboxExecution = (input: {
 	const attributes = { kind: input.kind, outcome: input.outcome };
 	return Effect.all(
 		[
-			observe(sandboxExecutions, attributes, 1),
-			observe(sandboxExecutionDuration, attributes, input.durationMs),
-			observe(sandboxRunnerResponseSize, attributes, input.responseBytes),
+			observeMetric(sandboxExecutions, attributes, 1),
+			observeMetric(sandboxExecutionDuration, attributes, input.durationMs),
+			observeMetric(sandboxRunnerResponseSize, attributes, input.responseBytes),
 		],
 		{ discard: true },
 	);
@@ -321,9 +316,9 @@ export const recordSandboxExecutionUsage = (input: {
 	};
 	return Effect.all(
 		[
-			observe(sandboxExecutionPeakHeap, attributes, input.heapBytes),
-			observe(sandboxExecutionPeakExternal, attributes, input.externalBytes),
-			observe(sandboxExecutionCpuWait, { lane: input.lane }, input.cpuWaitMs),
+			observeMetric(sandboxExecutionPeakHeap, attributes, input.heapBytes),
+			observeMetric(sandboxExecutionPeakExternal, attributes, input.externalBytes),
+			observeMetric(sandboxExecutionCpuWait, { lane: input.lane }, input.cpuWaitMs),
 		],
 		{ discard: true },
 	);

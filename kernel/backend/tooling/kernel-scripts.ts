@@ -4,7 +4,7 @@ import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { catalog } from "@ryot-app/kernel-messages/locales/en";
 import { compilePluginSandboxSourceEntries } from "@ryot-app/plugin-backend-compiler/plugins";
 import { walkSourceFiles } from "@ryot-app/plugin-backend-compiler/runtime-build/source-tree";
-import { canonicalFileSetHash } from "@ryot-app/ts-utils/crypto";
+import { canonicalFileRecordHash } from "@ryot-app/ts-utils/crypto";
 import { encodeJsonString } from "@ryot-app/ts-utils/json";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Effect, FileSystem, Layer, Path, Ref, Schema } from "effect";
@@ -52,9 +52,6 @@ const embedKernelScripts = (kernelDirectory: string, scripts: Readonly<Record<st
 		yield* Effect.logInfo("Embedded kernel sandbox scripts");
 	});
 
-const fingerprintOf = (files: Readonly<Record<string, string>>) =>
-	canonicalFileSetHash(Object.entries(files).map(([path, contents]) => ({ path, contents })));
-
 const program = Effect.gen(function* () {
 	const path = yield* Path.Path;
 	const scriptPath = yield* path.fromFileUrl(new URL(import.meta.url));
@@ -67,11 +64,11 @@ const program = Effect.gen(function* () {
 	if (!process.argv.includes("--watch")) {
 		return yield* Effect.void;
 	}
-	const currentFingerprint = yield* Ref.make(fingerprintOf(scripts));
+	const currentFingerprint = yield* Ref.make(canonicalFileRecordHash(scripts));
 	return yield* Effect.gen(function* () {
 		yield* Effect.sleep("250 millis");
 		const nextScripts = yield* readKernelScripts(scriptsDirectory);
-		const nextFingerprint = fingerprintOf(nextScripts);
+		const nextFingerprint = canonicalFileRecordHash(nextScripts);
 		if (nextFingerprint !== (yield* Ref.get(currentFingerprint))) {
 			const embedded = yield* Effect.result(embedKernelScripts(kernelDirectory, nextScripts));
 			if (embedded._tag === "Success") {

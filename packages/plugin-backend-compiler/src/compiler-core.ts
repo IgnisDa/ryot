@@ -4,8 +4,8 @@ import { Effect } from "effect";
 import { bundleUserScript } from "./compiler-bundle";
 import { resolveSandboxCompilerDependencies } from "./compiler-dependencies";
 import {
+	asSandboxCompilationFailure,
 	pluginBackendCompilerDiagnostic,
-	PluginBackendCompilerFailure,
 	SANDBOX_SOURCE_FILE,
 	sandboxCompilationFailure,
 } from "./compiler-diagnostics";
@@ -34,18 +34,7 @@ export const compileSandboxSource = (source: string, workspaceOptions?: Compiler
 			{ entry: SANDBOX_SOURCE_FILE, files: { [SANDBOX_SOURCE_FILE]: source } },
 			dependencies.sdkEntries,
 			dependencies.tsserverPath,
-		).pipe(
-			Effect.mapError((error) =>
-				error instanceof PluginBackendCompilerFailure
-					? error
-					: sandboxCompilationFailure([
-							pluginBackendCompilerDiagnostic(
-								"RYOT_COMPILER",
-								`TypeScript compiler failed: ${String(error)}`,
-							),
-						]),
-			),
-		);
+		).pipe(Effect.mapError(asSandboxCompilationFailure));
 		const inspected = yield* inspectSandboxEntry(project.entry, source, {
 			allowRelativeImports: false,
 		});

@@ -1,3 +1,5 @@
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
+
 type OptionValue = string | number | boolean | undefined | ReadonlyArray<string>;
 
 const optionsKey = (locale: string, options: object | undefined) =>
@@ -6,7 +8,7 @@ const optionsKey = (locale: string, options: object | undefined) =>
 		...Object.entries(options ?? {})
 			.filter((entry): entry is [string, OptionValue] => entry[1] !== undefined)
 			.map(([name, value]) => `${name}=${String(value)}`)
-			.sort((left, right) => (left < right ? -1 : 1)),
+			.sort(compareCodeUnits),
 	].join("\u0000");
 
 const cached = <Options extends object, Formatter>(

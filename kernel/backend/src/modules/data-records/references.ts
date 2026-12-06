@@ -1,5 +1,5 @@
 import { type AssetLocator, ManagedAssetLocator } from "@ryot-app/contract/modules/assets/schemas";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { isJsonObject, type JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { isObjectRecord, isUnknownArray } from "@ryot-app/ts-utils/predicates";
 import { Effect, Schema } from "effect";
@@ -12,11 +12,10 @@ export type PropertyReference = {
 	readonly topLevel: boolean;
 	readonly kind: "event-id" | "entity-id" | "relationship-id";
 };
+
 type JsonObject = Record<string, JsonValue>;
 
 type ReferenceMap = ReadonlyMap<string, string>;
-
-export const isJsonObject = (value: unknown): value is JsonObject => isObjectRecord(value);
 
 const isManagedAssetLocator = Schema.is(ManagedAssetLocator);
 
@@ -57,7 +56,7 @@ const visitReferenceFields = (
 		visit(definition.reference.kind, value);
 		return;
 	}
-	if (definition.type === "object" && isJsonObject(value)) {
+	if (definition.type === "object" && isObjectRecord(value)) {
 		for (const [key, child] of Object.entries(definition.properties)) {
 			visitReferenceFields(child, value[key], visit);
 		}

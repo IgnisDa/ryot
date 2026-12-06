@@ -25,7 +25,7 @@ import {
 	SavedViewDisplayValue,
 	type SavedViewSubject,
 } from "@ryot-app/contract/modules/saved-views/schemas";
-import { JsonValue } from "@ryot-app/contract/schema/json";
+import { isJsonObject, JsonValue } from "@ryot-app/contract/schema/json";
 import { DisplayText } from "@ryot-app/i18n/message";
 import { entitySchemaPredicate, or } from "@ryot-app/ryotql";
 import { DateTime, Option, Result, Schema } from "effect";
@@ -164,14 +164,11 @@ export type ResultsTableResultItem = {
 	}[];
 };
 
-const isJsonRecord = (value: JsonValue): value is Readonly<Record<string, JsonValue>> =>
-	typeof value === "object" && value !== null && !Array.isArray(value);
-
 const typedKeyPart = (value: JsonValue): JsonValue => {
 	if (Array.isArray(value)) {
 		return { type: "array", value: value.map(typedKeyPart) };
 	}
-	if (isJsonRecord(value)) {
+	if (isJsonObject(value)) {
 		return {
 			type: "object",
 			value: Object.fromEntries(

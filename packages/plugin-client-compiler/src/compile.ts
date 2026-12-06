@@ -9,6 +9,7 @@ import { resolveClientPluginCompilerDependencies } from "./dependencies";
 import {
 	clientPluginCompilationFailure,
 	clientPluginCompilerDiagnostic,
+	clientPluginEntryFailure,
 	type PluginClientCompilerFailure,
 } from "./diagnostics";
 import { GENERATED_VALIDATION } from "./generated-source";
@@ -23,9 +24,6 @@ import {
 } from "./planning";
 import { analyzeClientPluginTypes } from "./semantic-check";
 import { validateClientSourcePolicy } from "./styles";
-
-const failure = (entry: string, code: string, message: string) =>
-	clientPluginCompilationFailure([clientPluginCompilerDiagnostic(code, entry, message)]);
 
 const generatedSources = (
 	input: PluginClientCompilerPackageInput,
@@ -56,7 +54,7 @@ export const validateClientPluginPackage = (input: PluginClientCompilerPackageIn
 			compiledFiles.reduce((total, [, contents]) => total + contents.byteLength, 0) >
 			CLIENT_PLUGIN_COMPILER_LIMITS.sourceBytes
 		) {
-			return yield* failure(
+			return yield* clientPluginEntryFailure(
 				plan.entry,
 				"RYOT_CLIENT_SOURCE_SIZE",
 				`Client plugin source exceeds ${CLIENT_PLUGIN_COMPILER_LIMITS.sourceBytes} bytes`,
@@ -66,7 +64,7 @@ export const validateClientPluginPackage = (input: PluginClientCompilerPackageIn
 			([, contents]) => contents.byteLength > CLIENT_PLUGIN_COMPILER_LIMITS.assetBytes,
 		);
 		if (oversizedSourceAsset) {
-			return yield* failure(
+			return yield* clientPluginEntryFailure(
 				oversizedSourceAsset[0],
 				"RYOT_CLIENT_ASSET_SIZE",
 				`Client plugin asset exceeds ${CLIENT_PLUGIN_COMPILER_LIMITS.assetBytes} bytes`,
@@ -82,7 +80,11 @@ export const validateClientPluginPackage = (input: PluginClientCompilerPackageIn
 			sourceFiles[path] = yield* Effect.try({
 				try: () => decoder.decode(contents),
 				catch: () =>
-					failure(path, "RYOT_CLIENT_UTF8", `Client text source "${path}" is not valid UTF-8`),
+					clientPluginEntryFailure(
+						path,
+						"RYOT_CLIENT_UTF8",
+						`Client text source "${path}" is not valid UTF-8`,
+					),
 			});
 		}
 		const generated = yield* generatedSources(input);
@@ -100,7 +102,11 @@ export const validateClientPluginPackage = (input: PluginClientCompilerPackageIn
 			plan.typeAliases,
 		).pipe(
 			Effect.mapError((error) =>
-				failure(plan.entry, "RYOT_CLIENT_COMPILER", `TypeScript compiler failed: ${String(error)}`),
+				clientPluginEntryFailure(
+					plan.entry,
+					"RYOT_CLIENT_COMPILER",
+					`TypeScript compiler failed: ${String(error)}`,
+				),
 			),
 		);
 		const policyDiagnostics = validateClientSourcePolicy({

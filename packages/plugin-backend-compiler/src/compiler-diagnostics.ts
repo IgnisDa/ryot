@@ -93,6 +93,16 @@ export const sandboxCompilationFailure = (
 		diagnostics: limitSandboxCompilationDiagnostics(diagnostics),
 	});
 
+export const asSandboxCompilationFailure = (error: unknown) =>
+	error instanceof PluginBackendCompilerFailure
+		? error
+		: sandboxCompilationFailure([
+				pluginBackendCompilerDiagnostic(
+					"RYOT_COMPILER",
+					`TypeScript compiler failed: ${String(error)}`,
+				),
+			]);
+
 export const sandboxDiagnosticAt = (
 	node: ts.Node,
 	code: string,

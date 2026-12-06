@@ -4,17 +4,11 @@ import type {
 } from "@ryot-app/contract/modules/automations/lifecycle";
 import type { JsonValue } from "@ryot-app/contract/schema/json";
 import { jsonValueEquals } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 
 type LifecyclePolicyPatchResult<Request extends AutomationRequestPayload> =
 	| { readonly ok: false; readonly reason: string }
 	| { readonly ok: true; readonly request: Request };
-
-const codeUnitCompare = (left: string, right: string) => {
-	if (left < right) {
-		return -1;
-	}
-	return left > right ? 1 : 0;
-};
 
 const propertiesDelta = (
 	previous: AutomationRequestPayload["draft"]["properties"],
@@ -23,7 +17,7 @@ const propertiesDelta = (
 	const remove: string[] = [];
 	const set: Record<string, JsonValue> = {};
 	const properties = [...new Set([...Object.keys(previous), ...Object.keys(successor)])].sort(
-		codeUnitCompare,
+		compareCodeUnits,
 	);
 	for (const property of properties) {
 		const previousPresent = Object.hasOwn(previous, property);

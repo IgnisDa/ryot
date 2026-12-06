@@ -5,7 +5,7 @@ import { sandboxRuntimeInputs } from "@ryot-app/plugin-backend-compiler/runtime-
 import { buildSandboxRuntimePayload } from "@ryot-app/plugin-backend-compiler/runtime-build/payload";
 import { walkSourceFiles } from "@ryot-app/plugin-backend-compiler/runtime-build/source-tree";
 import { SANDBOX_RUNTIME_REGISTRY } from "@ryot-app/plugin-backend-sdk/runtime-registry";
-import { canonicalFileSetHash } from "@ryot-app/ts-utils/crypto";
+import { canonicalFileRecordHash } from "@ryot-app/ts-utils/crypto";
 import { buildSandboxEsm, ViteBuildService } from "@ryot-app/vite-compiler";
 import { Effect, FileSystem, Layer, Path, Ref, Schema } from "effect";
 
@@ -114,9 +114,6 @@ const generateRuntime = (sandboxDirectory: string) =>
 		Effect.andThen(compileTrustedRunner(sandboxDirectory)),
 	);
 
-const fingerprintOf = (files: Readonly<Record<string, string>>) =>
-	canonicalFileSetHash(Object.entries(files).map(([path, contents]) => ({ path, contents })));
-
 const program = Effect.gen(function* () {
 	const path = yield* Path.Path;
 	const scriptPath = yield* path.fromFileUrl(new URL(import.meta.url));
@@ -129,11 +126,11 @@ const program = Effect.gen(function* () {
 	}
 
 	const sources = yield* sandboxRuntimeInputs(sandboxDirectory, GUEST_SOURCE_FILES);
-	const currentFingerprint = yield* Ref.make(fingerprintOf(sources));
+	const currentFingerprint = yield* Ref.make(canonicalFileRecordHash(sources));
 	return yield* Effect.gen(function* () {
 		yield* Effect.sleep("250 millis");
 		const nextSources = yield* sandboxRuntimeInputs(sandboxDirectory, GUEST_SOURCE_FILES);
-		const nextFingerprint = fingerprintOf(nextSources);
+		const nextFingerprint = canonicalFileRecordHash(nextSources);
 		if (nextFingerprint !== (yield* Ref.get(currentFingerprint))) {
 			const compiled = yield* Effect.result(generateRuntime(sandboxDirectory));
 			if (compiled._tag === "Success") {

@@ -18,7 +18,7 @@ import {
 	ResultsTableSavedViewSettings,
 } from "@ryot-app/contract/modules/saved-views/schemas";
 import { PluginId } from "@ryot-app/contract/schema/brands";
-import type { JsonValue } from "@ryot-app/contract/schema/json";
+import { isJsonObject, type JsonValue } from "@ryot-app/contract/schema/json";
 import type { AppPropertyDefinition, AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { isEntityBrowserRenderer } from "@ryot-app/definitions/saved-views";
 import {
@@ -35,7 +35,6 @@ import { Array as Arr, Effect, Result, Schema } from "effect";
 
 import {
 	type DataReferenceError,
-	isJsonObject,
 	requiredReference,
 	rewritePropertyReferences,
 } from "#modules/data-records/references";

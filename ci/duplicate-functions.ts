@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { parseSync } from "oxc-parser";
 
-const MIN_BODY_LENGTH = 200;
+const MIN_BODY_LENGTH = 120;
 
 const allowed: ReadonlyArray<{ readonly reason: string; readonly files: ReadonlyArray<string> }> = [
 	{
@@ -20,6 +20,24 @@ const allowed: ReadonlyArray<{ readonly reason: string; readonly files: Readonly
 			"plugins/media/client/media/episodic-schema.tsx",
 			"plugins/media/client/media/flat-schema.tsx",
 			"plugins/media/client/media/group-schema.tsx",
+		],
+	},
+	{
+		reason: "File routes read their own route API; the plugin index and splat render one page.",
+		files: [
+			"kernel/client/src/routes/_authenticated/p/$publisher/$name/$.tsx",
+			"kernel/client/src/routes/_authenticated/p/$publisher/$name/index.tsx",
+		],
+	},
+	{
+		reason: "Plugins cannot import ts-utils; Media keeps its own byte join.",
+		files: ["packages/ts-utils/src/bytes.ts", "plugins/media/backend/imports/collection.ts"],
+	},
+	{
+		reason: "Both forms render a controlled name field through the shared Field render prop.",
+		files: [
+			"kernel/client/src/modules/collections/collection-editor.tsx",
+			"kernel/client/src/modules/provider-add/inline-create.tsx",
 		],
 	},
 ];

@@ -16,6 +16,7 @@ import {
 } from "@ryot-app/contract/modules/plugins/references";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-app/contract/modules/scripts/wire";
 import { PluginId, type UserId } from "@ryot-app/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -247,7 +248,7 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 					plugins.map(({ activeRevisionId }) => activeRevisionId),
 				);
 				return [...plugins]
-					.sort((left, right) => (left.pluginId < right.pluginId ? -1 : 1))
+					.sort((left, right) => compareCodeUnits(left.pluginId, right.pluginId))
 					.map((plugin) =>
 						Object.assign({}, revisionOf(plugin.activeRevisionId).sections, {
 							id: plugin.pluginId,

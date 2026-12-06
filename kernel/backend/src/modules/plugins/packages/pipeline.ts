@@ -27,6 +27,7 @@ import {
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { decodeExecutableText, encodeExecutableText } from "@ryot-app/ts-utils/executable-text";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
 import { auditSandboxEsmOutput } from "@ryot-app/vite-compiler/sandbox-audit";
 import { Effect, Match, Result, Schema } from "effect";
@@ -51,15 +52,6 @@ import {
 
 export const digest = sha256Hex;
 
-const compareCodeUnits = (left: string, right: string) => {
-	if (left < right) {
-		return -1;
-	}
-	if (left > right) {
-		return 1;
-	}
-	return 0;
-};
 const approvedRuntimeImports = new Set<string>(SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS);
 
 export const toPluginScriptDescriptor = (

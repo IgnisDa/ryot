@@ -22,6 +22,7 @@ import {
 	writeScratchChunks,
 } from "@ryot-app/plugin-backend-sdk/filesystem";
 import { DateTime, Effect, Option, Result, Schema } from "@ryot-app/plugin-kit/effect";
+import { concatBytes } from "@ryot-app/ts-utils/bytes";
 
 import {
 	PLUGIN_KIT_IMPORT_INPUTS_IMPORT,
@@ -460,13 +461,6 @@ export class ImportPipelineError extends Schema.TaggedError<
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
-const joinBytes = (left: Uint8Array, right: Uint8Array) => {
-	const joined = new Uint8Array(left.length + right.length);
-	joined.set(left);
-	joined.set(right, left.length);
-	return joined;
-};
-
 /** Writes scratch chunks that each fit one ingestion capture and together fit the scratch quota. */
 export const writeImportCapture = Effect.fnUntraced(function* (
 	chunks: ReadonlyArray<SandboxScratchChunk>,
@@ -495,7 +489,7 @@ export const readImportCapture = Effect.fnUntraced(function* (key: string) {
 		if (range.size > INGESTION_CAPTURE_MAX_BYTES) {
 			return yield* new ImportPipelineError({ message: "Import capture exceeds its byte limit" });
 		}
-		bytes = joinBytes(bytes, range.bytes);
+		bytes = concatBytes(bytes, range.bytes);
 		offset += range.bytes.length;
 		if (offset === range.size) {
 			return bytes;
@@ -535,7 +529,7 @@ export const importRecordReader = <Type, Encoded>(
 			}
 			const range = window.bytes.subarray(position - window.offset);
 			const newline = range.indexOf(10);
-			bytes = joinBytes(bytes, newline < 0 ? range : range.subarray(0, newline));
+			bytes = concatBytes(bytes, newline < 0 ? range : range.subarray(0, newline));
 			if (!bytes.length && position === window.size) {
 				return null;
 			}

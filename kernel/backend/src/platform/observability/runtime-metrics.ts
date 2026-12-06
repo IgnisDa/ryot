@@ -1,4 +1,5 @@
 import type { SandboxMetricKind } from "@ryot-app/sandbox/host/metrics";
+import { observeMetric } from "@ryot-app/ts-utils/metrics";
 import { Effect, Metric } from "effect";
 
 // Effect metrics carry no dedicated unit field; `OtlpMetrics` reads the OTLP unit from a `unit`
@@ -19,12 +20,6 @@ const JOURNAL_SIZE_BOUNDARIES = [
 ] as const;
 
 const JOURNAL_ENTRY_BOUNDARIES = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1_000] as const;
-
-const observe = <Input>(
-	metric: Metric.Metric<Input, unknown>,
-	attributes: Metric.Metric.Attributes,
-	value: Input,
-) => Metric.update(Metric.withAttributes(metric, attributes), value);
 
 export type ProviderImportOutcome = "success" | "failure";
 
@@ -93,10 +88,10 @@ export const recordSandboxWorkflowReplayFinished = (input: {
 	const attributes = { kind: input.kind, outcome: input.outcome };
 	return Effect.all(
 		[
-			observe(sandboxWorkflowReplays, attributes, 1),
-			observe(sandboxWorkflowReplayDuration, attributes, input.durationMs),
-			observe(sandboxWorkflowJournalSize, { kind: input.kind }, input.journalBytes),
-			observe(sandboxWorkflowJournalEntries, { kind: input.kind }, input.journalEntries),
+			observeMetric(sandboxWorkflowReplays, attributes, 1),
+			observeMetric(sandboxWorkflowReplayDuration, attributes, input.durationMs),
+			observeMetric(sandboxWorkflowJournalSize, { kind: input.kind }, input.journalBytes),
+			observeMetric(sandboxWorkflowJournalEntries, { kind: input.kind }, input.journalEntries),
 		],
 		{ discard: true },
 	);

@@ -9,8 +9,8 @@ import { Effect, Result } from "effect";
 import { bundleSandboxPackage } from "./compiler-bundle";
 import { resolveSandboxCompilerDependencies } from "./compiler-dependencies";
 import {
+	asSandboxCompilationFailure,
 	pluginBackendCompilerDiagnostic,
-	PluginBackendCompilerFailure,
 	sandboxCompilationFailure,
 } from "./compiler-diagnostics";
 import { finalizeCompiledModule } from "./compiler-metadata";
@@ -133,18 +133,7 @@ const createSandboxPackageProject = (
 			entries,
 			dependencies.sdkEntries,
 			dependencies.tsserverPath,
-		).pipe(
-			Effect.mapError((error) =>
-				error instanceof PluginBackendCompilerFailure
-					? error
-					: sandboxCompilationFailure([
-							pluginBackendCompilerDiagnostic(
-								"RYOT_COMPILER",
-								`TypeScript compiler failed: ${String(error)}`,
-							),
-						]),
-			),
-		);
+		).pipe(Effect.mapError(asSandboxCompilationFailure));
 		return { project, sources, dependencies };
 	});
 

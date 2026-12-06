@@ -2,7 +2,6 @@ export { staticChoices } from "./choices";
 export { jsonValueEquals } from "@ryot-app/ts-utils/json";
 export { strictStruct } from "@ryot-app/contract/schema/utils";
 export { roundHalfUp } from "@ryot-app/contract/schema/numeric-normalization";
-export { JsonValue, type JsonPrimitive } from "@ryot-app/contract/schema/json";
 export { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "./submission";
 export type { RatingScale } from "@ryot-app/contract/modules/events/rating-scale";
 export { DataRecordEntry } from "@ryot-app/contract/modules/data-records/records";
@@ -12,6 +11,12 @@ export { UTC, TimeZone, isNamedTimeZone } from "@ryot-app/contract/schema/time-z
 export { PluginIdentityReference } from "@ryot-app/contract/modules/plugins/references";
 export type { AuthoredAppSchema } from "@ryot-app/contract/modules/plugins/manifest-text";
 export { EntitySyncState, EnrichmentState } from "@ryot-app/contract/modules/entities/schemas";
+export {
+	JsonValue,
+	isJsonObject,
+	type JsonObject,
+	type JsonPrimitive,
+} from "@ryot-app/contract/schema/json";
 export {
 	rememberValues,
 	uniqueIgnoringCase,

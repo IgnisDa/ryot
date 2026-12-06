@@ -1,13 +1,10 @@
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
-import type { JsonValue } from "@ryot-app/plugin-kit/schema";
+import { isJsonObject, type JsonValue } from "@ryot-app/plugin-kit/schema";
 
 import { MediaSandboxError } from "./failures";
 
 export type UnknownRecord = Record<string, unknown>;
-
-export const isJsonObject = (value: JsonValue): value is Readonly<Record<string, JsonValue>> =>
-	typeof value === "object" && value !== null && !Array.isArray(value);
 
 export const jsonObject = (value: JsonValue) => (isJsonObject(value) ? value : null);
 
