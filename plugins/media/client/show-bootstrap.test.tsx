@@ -27,7 +27,7 @@ import { servedProviderName } from "../tests/client/served-names";
 import { artworkSummaryFixture } from "../tests/client/summary-fixture";
 import { mediaMessages } from "../tests/client/test-support";
 import { ryotqlDocumentNodes } from "../tests/ryotql-test-utils";
-import ShowDetailPage from "./show/screen";
+import ShowDetailPage from "./entries/show/screen";
 
 const metadata = {
 	hash: "media-artifact-hash",

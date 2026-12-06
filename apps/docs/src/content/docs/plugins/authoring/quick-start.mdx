@@ -204,9 +204,9 @@ export default definePlugin({
     routes: { "/": "home", "/new": "new-plant" },
     entities: { plant: { detailPage: "plant-page" } },
     exports: {
-      home: page("client/home.tsx"),
-      "new-plant": page("client/new-plant.tsx"),
-      "plant-page": page("client/plant-page.tsx"),
+      home: page("client/entries/home.tsx"),
+      "new-plant": page("client/entries/new-plant.tsx"),
+      "plant-page": page("client/entries/plant-page.tsx"),
     },
   },
 });
@@ -271,7 +271,7 @@ export const plantsRecipe = (plugin: PluginIdentityReference) => {
 The home screen runs that query, lists each plant with a link to its page and has an **Add plant**
 button:
 
-```tsx title="client/home.tsx"
+```tsx title="client/entries/home.tsx"
 import { PluginLink } from "@ryot-app/plugin-client-sdk/plugin";
 import {
   createRyotQuery,
@@ -283,9 +283,9 @@ import {
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
 import { Button, QueryStatus } from "@ryot-app/plugin-ui-sdk";
 
-import { catalogMessage } from "../shared/messages.generated";
-import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
-import { plantsRecipe } from "./plants-recipe";
+import { catalogMessage } from "../../shared/messages.generated";
+import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import { plantsRecipe } from "../plants-recipe";
 
 const plantsQuery = createRyotQuery(({ client }) =>
   client.data.query(plantsRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)), {}),
@@ -338,10 +338,10 @@ export default function Home() {
 
 The other two screens reuse Ryot's built-in entity editor. One creates a plant:
 
-```tsx title="client/new-plant.tsx"
+```tsx title="client/entries/new-plant.tsx"
 import { EntityEditorScreen } from "@ryot-app/plugin-client-sdk/entity-editor";
 
-import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 
 export default function NewPlant() {
   return (
@@ -356,11 +356,11 @@ export default function NewPlant() {
 
 The other is the plant's own page, where you can edit or delete it:
 
-```tsx title="client/plant-page.tsx"
+```tsx title="client/entries/plant-page.tsx"
 import { EntityEditorScreen } from "@ryot-app/plugin-client-sdk/entity-editor";
 import { usePluginLocation } from "@ryot-app/plugin-client-sdk/plugin";
 
-import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 
 export default function PlantPage() {
   const location = usePluginLocation();

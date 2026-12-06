@@ -224,8 +224,8 @@ const detailPageExport = (slug: string) => ({
 	[`${slug}-detail`]: {
 		kind: "page" as const,
 		settingsSchema: { fields: {} },
-		entry: `client/${slug}/screen.tsx`,
 		automaticEntityPresentations: false,
+		entry: `client/entries/${slug}/screen.tsx`,
 	},
 });
 
@@ -242,12 +242,12 @@ const schemaClient = (slug: string) => ({
 		[`${slug}-row`]: {
 			kind: "presentation" as const,
 			automaticEntityPresentations: false,
-			entry: `client/${slug}-row-presentation.ts`,
+			entry: `client/entries/${slug}-row-presentation.ts`,
 		},
 		[`${slug}-card`]: {
 			kind: "presentation" as const,
 			automaticEntityPresentations: false,
-			entry: `client/${slug}-card-presentation.ts`,
+			entry: `client/entries/${slug}-card-presentation.ts`,
 		},
 		...detailPageExport(slug),
 	},
@@ -435,41 +435,41 @@ export const mediaPlugin = definePlugin({
 		exports: {
 			"show-progress": {
 				kind: "component",
-				entry: "client/show/progress.tsx",
 				automaticEntityPresentations: false,
+				entry: "client/entries/show/progress.tsx",
 			},
 			"media-row": {
 				kind: "presentation",
 				automaticEntityPresentations: false,
-				entry: "client/media-row-presentation.ts",
+				entry: "client/entries/media-row-presentation.ts",
 			},
 			"media-card": {
 				kind: "presentation",
 				automaticEntityPresentations: false,
-				entry: "client/media-card-presentation.ts",
+				entry: "client/entries/media-card-presentation.ts",
 			},
 			"media-analytics": {
 				kind: "analytics-section",
 				automaticEntityPresentations: false,
-				entry: "client/analytics/section.tsx",
+				entry: "client/entries/analytics/section.tsx",
 			},
 			"media-home": {
 				kind: "page",
 				settingsSchema: { fields: {} },
-				entry: "client/home/screen.tsx",
 				automaticEntityPresentations: false,
+				entry: "client/entries/home/screen.tsx",
 			},
 			"media-entity-editor": {
 				kind: "page",
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
-				entry: "client/entity-editor/page.tsx",
+				entry: "client/entries/entity-editor/page.tsx",
 			},
 			"media-collection-recommendations": {
 				kind: "page",
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
-				entry: "client/collection-recommendations/page.tsx",
+				entry: "client/entries/collection-recommendations/page.tsx",
 			},
 			...Object.fromEntries(entityClients.flatMap((client) => Object.entries(client.exports))),
 		},

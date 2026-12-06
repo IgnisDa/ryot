@@ -123,7 +123,8 @@ to each user-owned link, such as a library item's status.
 ## Client entry
 
 `client` declares what the plugin's client contributes. Client exports are stable names, each with an
-`entry` under `client/**` (`.ts` or `.tsx`) and a kind:
+`entry` under `client/**` (`.ts` or `.tsx`) and a kind. `ryot plugin build` requires entries under
+`client/entries/`:
 
 | Kind                | Used by                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------- |

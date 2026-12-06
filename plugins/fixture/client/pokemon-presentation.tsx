@@ -19,8 +19,8 @@ import {
 } from "../shared/entity-presentations";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+import PokemonTypes from "./entries/pokemon-types";
 import { PokemonArtwork, PokemonDetails } from "./pokemon-display";
-import PokemonTypes from "./pokemon-types";
 
 export type PokemonPresentationViewData = {
 	readonly name: string;

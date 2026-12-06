@@ -22,7 +22,7 @@ export default {
 		exports: {
 			"home-summary": {
 				kind: "component",
-				entry: "client/home.tsx",
+				entry: "client/entries/home.tsx",
 				automaticEntityPresentations: false,
 			},
 		},

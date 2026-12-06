@@ -14,7 +14,8 @@ page walks through the pieces, using the Houseplants plugin from the
 ## Register screens in the manifest
 
 Screens are listed in the manifest's `client` section. Each file under `exports` is one entry point
-whose default export is a React component:
+whose default export is a React component. Entry files live in `client/entries/`; `ryot plugin build`
+rejects an entry anywhere else:
 
 ```ts
 client: {
@@ -23,9 +24,9 @@ client: {
 	routes: { "/": "home", "/new": "new-plant" },
 	entities: { plant: { detailPage: "plant-page" } },
 	exports: {
-		home: page("client/home.tsx"),
-		"new-plant": page("client/new-plant.tsx"),
-		"plant-page": page("client/plant-page.tsx"),
+		home: page("client/entries/home.tsx"),
+		"new-plant": page("client/entries/new-plant.tsx"),
+		"plant-page": page("client/entries/plant-page.tsx"),
 	},
 },
 ```

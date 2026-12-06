@@ -44,8 +44,9 @@ A build stops at the first failing step and leaves any existing archive untouche
    and choice labels and the search options schemas of compiled provider scripts, to name an English
    key whose arguments are exactly the declared ones: none, except
    [row text](/plugins/reference/manifest#captions) bindings.
-5. **Client.** When the manifest declares `client`, compiles `client/` and the `shared/` sources it
-   reaches into a client artifact.
+5. **Client.** When the manifest declares `client`, requires every client export entry to live under
+   `client/entries/`, then compiles `client/` and the `shared/` sources it reaches into a client
+   artifact.
 6. **Full manifest.** Validates the manifest together with its derived entries and `scripts`.
 7. **Definitions.** Validates the plugin's definitions, declared queries, saved views and controls
    with the ingestion validator against the kernel baseline and the declared dependency closure.

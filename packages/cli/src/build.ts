@@ -385,6 +385,14 @@ const buildPlugin = Effect.fn("buildPlugin")(function* ({ cwd, output }: BuildOp
 			message: `Plugin messages have ${catalogErrorCount(diagnostics)} errors`,
 		});
 	}
+	const misplacedEntry = Object.values(authored.client?.exports ?? {}).find(
+		({ entry }) => !entry.startsWith("client/entries/"),
+	);
+	if (misplacedEntry !== undefined) {
+		return yield* new BuildError({
+			message: `Client export entries must live under client/entries/: ${misplacedEntry.entry}`,
+		});
+	}
 	const compiledClient = yield* compileClientArtifact(authored, sources, messages);
 	const manifest = yield* Schema.decodeEffect(PluginManifestSchema)({ ...declared, scripts }).pipe(
 		Effect.mapError(

@@ -5,17 +5,7 @@
 		"apps/website/server.ts",
 		"packages/plugin-backend-sdk/tests/*-types.ts",
 		"plugins/*/backend/**/*.sandbox.ts",
-		"plugins/fitness/client/analytics/section.tsx",
-		"plugins/fitness/client/{entity,workout}-{card,row}.ts",
-		"plugins/fitness/client/{exercise,workout}-editor/page.tsx",
-		"plugins/fitness/client/{exercise,home,measurements,workout,workout-template,workouts}/screen.tsx",
-		"plugins/fixture/client/{all-field-controls-create,details,full-bleed,home,not-found,pokemon-detail,pokemon-picker,pokemon-types}.tsx",
-		"plugins/fixture/client/{move,pokemon}-{card,row}.ts",
-		"plugins/media/client/*-{card,row}-presentation.ts",
-		"plugins/media/client/*/screen.tsx",
-		"plugins/media/client/{collection-recommendations,entity-editor}/page.tsx",
-		"plugins/media/client/analytics/section.tsx",
-		"plugins/media/client/show/progress.tsx"
+		"plugins/*/client/entries/**"
 	],
 	"dynamicallyLoaded": [
 		"apps/server/dev.ts",

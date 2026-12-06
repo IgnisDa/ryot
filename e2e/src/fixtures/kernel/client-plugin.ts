@@ -28,7 +28,7 @@ const archiveUrl = new URL(
 	import.meta.url,
 );
 const authoringUrl = new URL("../../../../plugins/fixture/", import.meta.url);
-const homeEntry = "client/home.tsx";
+const homeEntry = "client/entries/home.tsx";
 const homeRoot = '<div className="flex w-full flex-col items-center gap-4 text-text">';
 const pokemonPresentationEntry = "client/pokemon-presentation.tsx";
 const decoder = new TextDecoder("utf-8", { fatal: true });
