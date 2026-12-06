@@ -19,6 +19,7 @@ import * as tables from "#schema/tables/combined";
 
 import { PluginCatalogInvalidator } from "../catalog/events";
 import { PluginInstallationRepository } from "../installations/repository";
+import { PluginIngestionFence } from "../packages/ingestion-fence";
 import { PluginRepository } from "../packages/repository";
 import {
 	installRevisionPackage,
@@ -63,6 +64,7 @@ class RecordedIngestionLocks extends Context.Service<
 const recordedIngestionLocksLayer = Layer.effectContext(
 	Effect.gen(function* () {
 		const plugins = yield* PluginRepository;
+		const fence = yield* PluginIngestionFence;
 		const recorded = yield* Ref.make<ReadonlyArray<IngestionLock>>([]);
 		const record = (lock: IngestionLock) => Ref.update(recorded, (all) => [...all, lock]);
 		return Context.make(
@@ -70,12 +72,16 @@ const recordedIngestionLocksLayer = Layer.effectContext(
 			PluginRepository.of({
 				...plugins,
 				lockIngestion: () => record("exclusive").pipe(Effect.andThen(plugins.lockIngestion())),
-				lockIngestionShared: (userIds) =>
-					record("shared").pipe(Effect.andThen(plugins.lockIngestionShared(userIds))),
 				lockIngestionForUser: (userId) =>
 					record("exclusive").pipe(Effect.andThen(plugins.lockIngestionForUser(userId))),
 			}),
-		).pipe(Context.add(RecordedIngestionLocks, { all: Ref.get(recorded) }));
+		).pipe(
+			Context.add(PluginIngestionFence, {
+				lockShared: (userIds, transaction) =>
+					record("shared").pipe(Effect.andThen(fence.lockShared(userIds, transaction))),
+			}),
+			Context.add(RecordedIngestionLocks, { all: Ref.get(recorded) }),
+		);
 	}),
 );
 

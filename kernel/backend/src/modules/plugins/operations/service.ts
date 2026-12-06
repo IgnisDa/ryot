@@ -238,7 +238,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 				});
 				const contentHash = input.contentHash;
 				const resolveOperation = Effect.fn(function* (userId: UserId) {
-					yield* repository.lockIngestionShared([userId]);
+					yield* runtime.lockCatalog([userId]);
 					const selected = yield* runtime.resolveUserPackage(userId, input.packageId);
 					if (selected.kind === "absent") {
 						return null;
@@ -435,7 +435,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 					Effect.gen(function* () {
 						if (input.pageAuthority !== undefined) {
 							if (Result.isSuccess(authenticated)) {
-								yield* repository.lockIngestionShared([authenticated.success.user.id]);
+								yield* runtime.lockCatalog([authenticated.success.user.id]);
 								yield* database.acquireUserWriteLock(authenticated.success.user.id);
 								yield* admission.admitAccount(authenticated.success.user.id);
 							}

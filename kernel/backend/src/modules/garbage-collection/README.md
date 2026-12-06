@@ -1,8 +1,6 @@
 # Garbage collection
 
-The module owns script artifact and workflow garbage collectors. Domain repositories retain ownership of their tables and deletion rules.
-
-Uninstalled plugin installations use the automation retry window in elapsed 24-hour days, independent of the database session timezone. Live workflow references and retained automation artifacts still prevent removal.
+The module owns the workflow garbage collector. Domain repositories retain ownership of their tables and deletion rules.
 
 The workflow engine records execution membership and terminal results in `workflow_execution` and durable progress in `workflow_step`. Child admission, step writes and expiry lock the root execution row. Active executions, unfinished descendants, and unfired durable clocks prevent collection of the entire tree; completing an execution deletes the clocks it left unfired, such as one that lost a race.
 

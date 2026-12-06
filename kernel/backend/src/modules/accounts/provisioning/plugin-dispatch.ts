@@ -4,12 +4,11 @@ import { Context, Effect, Layer } from "effect";
 
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginBootstrapEntities } from "#modules/plugins/installations/bootstrap-entities";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginInstallationInitialization } from "#modules/plugins/installations/initialization";
 import {
 	runUserBootstrapScript,
 	type UserBootstrapRun,
 } from "#modules/scripts/executions/bootstrap";
-import { DatabaseSession } from "#platform/db/session";
 
 export const userBootstrapExecutionId = (userId: string, pluginId: string, bootstrapSlug: string) =>
 	`user-bootstrap-${userId.length}-${userId}-${pluginId.length}-${pluginId}-${bootstrapSlug.length}-${bootstrapSlug}`;
@@ -21,14 +20,8 @@ export const makePluginUserBootstrapDispatcher = (
 ) =>
 	Effect.gen(function* () {
 		const runtime = yield* PluginRuntimeResolver;
-		const installations = yield* PluginInstallationRepository;
+		const installationInitialization = yield* PluginInstallationInitialization;
 		const bootstrapEntities = yield* PluginBootstrapEntities;
-		const database = yield* DatabaseSession;
-		const completeInitialization = Effect.fn(
-			"PluginUserBootstrapDispatcher.completeInitialization",
-		)((input: Parameters<typeof installations.completeSystemInitialization>[0]) =>
-			database.transaction(installations.completeSystemInitialization(input)),
-		);
 
 		const dispatchAll = Effect.fn("PluginUserBootstrapDispatcher.dispatchAll")(function* (
 			userId: UserId,
@@ -47,9 +40,7 @@ export const makePluginUserBootstrapDispatcher = (
 				.filter(({ entries }) => entries.length === 0)
 				.map(({ activationId, installationId }) => ({ activationId, installationId }));
 			if (noEntries.length > 0) {
-				yield* database.transaction(
-					installations.completeNoEntryInitializations({ userId, installations: noEntries }),
-				);
+				yield* installationInitialization.completeNoEntries({ userId, installations: noEntries });
 			}
 			const entries = (yield* runtime.listSystemUserBootstraps()).filter(({ pluginId }) =>
 				initialization.has(pluginId),
@@ -62,7 +53,7 @@ export const makePluginUserBootstrapDispatcher = (
 				}
 				captured.completed.add(slug);
 				return captured.completed.size === captured.entries.length
-					? completeInitialization({
+					? installationInitialization.completeSystem({
 							userId,
 							activationId: captured.activationId,
 							installationId: captured.installationId,

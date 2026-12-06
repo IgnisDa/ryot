@@ -22,7 +22,9 @@ import { makeAppConfigLayer, makeConfigProviderLayer } from "#testing/effect";
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import { PluginConfigEncryptionKey } from "../configuration/encryption-key";
 import { PluginConfigRevisions } from "../configuration/revisions";
+import { PluginHomeSavedViewReferences } from "../installations/home-saved-view-references";
 import { PluginInstallationRepository } from "../installations/repository";
+import { PluginIngestionFence } from "./ingestion-fence";
 import { pluginContentHash, storedPluginScripts } from "./pipeline";
 import { PluginRepository } from "./repository";
 import type { NormalizedPlugin } from "./types";
@@ -51,6 +53,8 @@ export const revisionDatabaseLayer = Layer.unwrap(
 		const services = Layer.mergeAll(
 			dependencies,
 			repositoryLayer,
+			PluginIngestionFence.layer,
+			PluginHomeSavedViewReferences.layer,
 			PluginRuntimeResolver.layer.pipe(Layer.provide(Layer.merge(repositoryLayer, dependencies))),
 		).pipe(Layer.provideMerge(DatabaseSession.layer), Layer.provide(config));
 		const schemaLayer = Layer.effectDiscard(

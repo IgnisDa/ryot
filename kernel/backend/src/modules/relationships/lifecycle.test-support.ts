@@ -52,6 +52,7 @@ import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
 	installRevisionPackage,
@@ -432,6 +433,7 @@ export const relationshipDatabaseLayer = (
 			};
 			const dependencies = Layer.mergeAll(
 				PluginRepository.layer,
+				PluginIngestionFence.layer,
 				PluginInstallationRepository.layer,
 				PluginConfigRevisions.layer,
 				PluginConfigEncryptionKey.layer,

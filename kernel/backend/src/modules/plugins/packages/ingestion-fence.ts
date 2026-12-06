@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { Context, Effect, Layer } from "effect";
 
-import type { DatabaseSession } from "#platform/db/session";
+import { DatabaseSession } from "#platform/db/session";
 import { writeState, type WriteTransaction } from "#platform/db/write-transaction";
 
 export const PLUGIN_INGESTION_ADVISORY_LOCK_KEY = "ryot-plugin-ingestion";
@@ -74,3 +74,20 @@ export const lockPluginIngestionForUser = (session: DatabaseSession["Service"], 
 			),
 		)
 		.pipe(Effect.asVoid);
+
+export class PluginIngestionFence extends Context.Service<PluginIngestionFence>()(
+	"@ryot-app/kernel-backend/modules/plugins/packages/ingestion-fence/PluginIngestionFence",
+	{
+		make: Effect.gen(function* () {
+			const database = yield* DatabaseSession;
+			return {
+				lockShared: Effect.fn("PluginIngestionFence.lockShared")(
+					(userIds: ReadonlyArray<string>, transaction?: WriteTransaction) =>
+						lockPluginIngestionShared(database, userIds, transaction),
+				),
+			};
+		}),
+	},
+) {
+	static readonly layer = Layer.effect(this, this.make);
+}

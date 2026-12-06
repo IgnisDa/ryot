@@ -2,8 +2,9 @@ import { Layer } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
-import { ScriptGarbageCollector } from "#modules/garbage-collection/scripts";
-import { PluginRepositoryLive } from "#modules/plugins/packages/repository-layer";
+import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
+import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
+import { ScriptGarbageCollectorLive } from "#modules/plugins/packages/script-garbage-collector";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
@@ -20,7 +21,7 @@ import { SignalEmissionService } from "./signal-service";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 const plannerResolver = AutomationPlannerResolver.layer.pipe(
-	Layer.provide(PluginRepositoryLive),
+	Layer.provide(PluginRuntimeResolverLive),
 	Layer.provide(DefinitionRepository.layer),
 );
 
@@ -59,7 +60,7 @@ export const AutomationRetentionLive = AutomationRetention.layer.pipe(
 		Layer.mergeAll(
 			ScriptRunRepository.layer,
 			AutomationTriggerRepository.layer,
-			ScriptGarbageCollector.layer.pipe(Layer.provide(PluginRepositoryLive)),
+			ScriptGarbageCollectorLive,
 		),
 	),
 );
@@ -77,6 +78,6 @@ export const SignalEmissionServiceLive = SignalEmissionService.layer.pipe(
 			RelationshipsRepository.layer,
 		),
 	),
-	Layer.provide(PluginRepositoryLive),
+	Layer.provide(PluginIngestionFence.layer),
 	Layer.provide(DefinitionRepository.layer),
 );

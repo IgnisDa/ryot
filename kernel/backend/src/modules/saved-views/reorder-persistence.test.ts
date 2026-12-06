@@ -20,9 +20,8 @@ import {
 } from "#modules/entities/statement-recording.test-support";
 import { PluginCatalogInvalidator } from "#modules/plugins/catalog/events";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { lockPluginIngestionShared } from "#modules/plugins/packages/ingestion-fence";
-import { PluginRepository } from "#modules/plugins/packages/repository";
+import { PluginHomeSavedViewReferences } from "#modules/plugins/installations/home-saved-view-references";
+import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import { insertPluginRevision } from "#modules/plugins/test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -96,17 +95,14 @@ const database = recordingDatabaseLayer().pipe(
 );
 const testLayer = Layer.unwrap(
 	Effect.gen(function* () {
-		const session = yield* DatabaseSession;
 		const events = yield* Ref.make<ReadonlyArray<string>>([]);
 		const record = (event: string) => Ref.update(events, (all) => [...all, event]);
 		return SavedViewsService.layer.pipe(
 			Layer.provideMerge(
 				Layer.mergeAll(
 					SavedViewsRepository.layer,
-					Layer.mock(PluginRepository)({
-						lockIngestionShared: (userIds) => lockPluginIngestionShared(session, userIds),
-					}),
-					Layer.mock(PluginInstallationRepository)({}),
+					PluginIngestionFence.layer,
+					Layer.mock(PluginHomeSavedViewReferences)({}),
 					Layer.mock(PluginRuntimeResolver)({
 						listPluginsAvailableToUser: () =>
 							Effect.succeed(

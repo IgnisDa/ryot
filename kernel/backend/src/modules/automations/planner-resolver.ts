@@ -23,8 +23,8 @@ import { Context, Effect, Layer } from "effect";
 import { kernelAutomationTargets } from "#modules/definitions/builtin-scripts";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { lockPluginConfigShared } from "#modules/plugins/packages/ingestion-fence";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { writeState, type WriteTransaction } from "#platform/db/write-transaction";
 import * as tables from "#schema/tables/combined";
@@ -173,7 +173,7 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const repository = yield* PluginRepository;
+			const runtime = yield* PluginRuntimeResolver;
 			const definitions = yield* DefinitionRepository;
 			const catalogs = yield* DefinitionCatalog;
 			const lockCatalogUncached = Effect.fn(function* (
@@ -181,7 +181,7 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 				transaction: WriteTransaction,
 			) {
 				const userIds = users.filter((id) => id !== null);
-				yield* repository.lockIngestionShared(userIds, transaction);
+				yield* runtime.lockCatalog(userIds, transaction);
 				const rows = yield* session.run((db) =>
 					db
 						.select({ id: tables.plugin.id })
@@ -461,7 +461,7 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 					}
 					const slug = kernelSignal.notificationHookSlug;
 					const targets = kernelAutomationTargets.get(slug);
-					const script = yield* repository.findKernelScript(slug);
+					const script = yield* runtime.findKernelScript(slug);
 					if (script?.metadata.kind !== "automation" || targets === undefined) {
 						return yield* new DbError({ message: "Kernel notification script is unavailable" });
 					}

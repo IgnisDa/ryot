@@ -1,11 +1,12 @@
 import { Context, DateTime, Effect, Layer } from "effect";
 
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 
+import { PluginRepository } from "./repository";
+
 export class ScriptGarbageCollector extends Context.Service<ScriptGarbageCollector>()(
-	"@ryot-app/kernel-backend/modules/garbage-collection/scripts/ScriptGarbageCollector",
+	"@ryot-app/kernel-backend/modules/plugins/packages/script-garbage-collector/ScriptGarbageCollector",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;
@@ -67,3 +68,7 @@ export class ScriptGarbageCollector extends Context.Service<ScriptGarbageCollect
 ) {
 	static readonly layer = Layer.effect(this, this.make);
 }
+
+export const ScriptGarbageCollectorLive = ScriptGarbageCollector.layer.pipe(
+	Layer.provide(PluginRepository.layer),
+);

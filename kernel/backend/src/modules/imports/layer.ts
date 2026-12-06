@@ -10,7 +10,7 @@ import { EntitiesRepositoryLive } from "#modules/entities/repository";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { SourceCatalog } from "#modules/plugins/catalog/sources";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { samePluginPin } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import {
@@ -108,7 +108,7 @@ export const IntegrationIngestionLive = IntegrationIngestion.layer.pipe(
 			ImportWorkflowPinningLive,
 			IngestionExecutionLive,
 			IngestionReadinessService.layer,
-			PluginInstallationRepository.layer,
+			PluginUserSettingsReader.layer,
 			ScriptExecutionServiceLive,
 			SandboxPluginScriptResolverLive,
 		),
@@ -141,7 +141,7 @@ export const ImportsServiceLive = ImportsService.layer.pipe(
 			ImportWorkflowPinningLive,
 			DataImportAdmissionLive,
 			IngestionReadinessService.layer,
-			PluginInstallationRepository.layer,
+			PluginUserSettingsReader.layer,
 			IngestionExecutionLive,
 		),
 	),

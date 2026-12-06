@@ -6,8 +6,8 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { asc } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
 
-import { ScriptGarbageCollector } from "#modules/garbage-collection/scripts";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
+import { ScriptGarbageCollector } from "#modules/plugins/packages/script-garbage-collector";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";

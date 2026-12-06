@@ -35,6 +35,7 @@ import { EntitlementService } from "#platform/entitlements";
 import { PluginCatalogInvalidator, userCatalogTransaction } from "../catalog/events";
 import { PluginSavedViewReferences } from "../catalog/saved-view-references";
 import { isPluginConfigTooLarge, pluginConfigTooLargeMessage } from "../configuration/revisions";
+import { PluginIngestionFence } from "../packages/ingestion-fence";
 import { PluginIngestionLock } from "../packages/ingestion-lock";
 import {
 	PluginIngestionRetirement,
@@ -1123,12 +1124,12 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(PluginUserSettingsWriter.layer),
+		Layer.provide(PluginUserSettingsWriter.layer.pipe(Layer.provide(PluginIngestionFence.layer))),
 	);
 	static readonly layerRuntime = Layer.effect(this, this.make).pipe(
-		Layer.provide(PluginUserSettingsWriter.layer),
+		Layer.provide(PluginUserSettingsWriter.layer.pipe(Layer.provide(PluginIngestionFence.layer))),
 	);
 	static readonly layerMigration = Layer.effect(this, this.make).pipe(
-		Layer.provide(PluginUserSettingsWriter.layer),
+		Layer.provide(PluginUserSettingsWriter.layer.pipe(Layer.provide(PluginIngestionFence.layer))),
 	);
 }

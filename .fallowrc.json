@@ -50,7 +50,6 @@
 			},
 			{ "name": "sandbox", "patterns": ["kernel/sandbox/**"] },
 			{ "name": "backend-platform", "patterns": ["kernel/backend/src/platform/**"] },
-			{ "name": "backend-boot", "patterns": ["kernel/backend/src/boot/**"] },
 			{
 				"name": "backend-imports",
 				"patterns": ["kernel/backend/src/modules/imports/**"],
@@ -61,11 +60,184 @@
 				]
 			},
 			{
-				"name": "backend-modules",
-				"autoDiscover": ["kernel/backend/src/modules"],
-				"publicFiles": ["{,*/}{layer,service}.ts", "**/*test-support.ts"]
+				"name": "backend-accounts",
+				"patterns": ["kernel/backend/src/modules/accounts/**"],
+				"publicFiles": ["kernel/backend/src/modules/accounts/{layer,service}.ts", "kernel/backend/src/modules/accounts/*/{layer,service}.ts", "kernel/backend/src/modules/accounts/**/*test-support.ts"]
 			},
-			{ "name": "backend", "patterns": ["kernel/backend/**"] },
+			{
+				"name": "backend-agent-tools",
+				"patterns": ["kernel/backend/src/modules/agent-tools/**"],
+				"publicFiles": ["kernel/backend/src/modules/agent-tools/{layer,service}.ts", "kernel/backend/src/modules/agent-tools/*/{layer,service}.ts", "kernel/backend/src/modules/agent-tools/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-assets",
+				"patterns": ["kernel/backend/src/modules/assets/**"],
+				"publicFiles": ["kernel/backend/src/modules/assets/{layer,service}.ts", "kernel/backend/src/modules/assets/*/{layer,service}.ts", "kernel/backend/src/modules/assets/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-assistant",
+				"patterns": ["kernel/backend/src/modules/assistant/**"],
+				"publicFiles": ["kernel/backend/src/modules/assistant/{layer,service}.ts", "kernel/backend/src/modules/assistant/*/{layer,service}.ts", "kernel/backend/src/modules/assistant/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-automations",
+				"patterns": ["kernel/backend/src/modules/automations/**"],
+				"publicFiles": ["kernel/backend/src/modules/automations/{layer,service}.ts", "kernel/backend/src/modules/automations/*/{layer,service}.ts", "kernel/backend/src/modules/automations/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-calendar-sources",
+				"patterns": ["kernel/backend/src/modules/calendar-sources/**"],
+				"publicFiles": ["kernel/backend/src/modules/calendar-sources/{layer,service}.ts", "kernel/backend/src/modules/calendar-sources/*/{layer,service}.ts", "kernel/backend/src/modules/calendar-sources/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-changes",
+				"patterns": ["kernel/backend/src/modules/changes/**"],
+				"publicFiles": ["kernel/backend/src/modules/changes/{layer,service}.ts", "kernel/backend/src/modules/changes/*/{layer,service}.ts", "kernel/backend/src/modules/changes/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-collections",
+				"patterns": ["kernel/backend/src/modules/collections/**"],
+				"publicFiles": ["kernel/backend/src/modules/collections/{layer,service}.ts", "kernel/backend/src/modules/collections/*/{layer,service}.ts", "kernel/backend/src/modules/collections/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-data-records",
+				"patterns": ["kernel/backend/src/modules/data-records/**"],
+				"publicFiles": ["kernel/backend/src/modules/data-records/{layer,service}.ts", "kernel/backend/src/modules/data-records/*/{layer,service}.ts", "kernel/backend/src/modules/data-records/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-definitions",
+				"patterns": ["kernel/backend/src/modules/definitions/**"],
+				"publicFiles": ["kernel/backend/src/modules/definitions/{layer,service}.ts", "kernel/backend/src/modules/definitions/*/{layer,service}.ts", "kernel/backend/src/modules/definitions/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-derived-values",
+				"patterns": ["kernel/backend/src/modules/derived-values/**"],
+				"publicFiles": ["kernel/backend/src/modules/derived-values/{layer,service}.ts", "kernel/backend/src/modules/derived-values/*/{layer,service}.ts", "kernel/backend/src/modules/derived-values/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-entities",
+				"patterns": ["kernel/backend/src/modules/entities/**"],
+				"publicFiles": ["kernel/backend/src/modules/entities/{layer,service}.ts", "kernel/backend/src/modules/entities/*/{layer,service}.ts", "kernel/backend/src/modules/entities/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-events",
+				"patterns": ["kernel/backend/src/modules/events/**"],
+				"publicFiles": ["kernel/backend/src/modules/events/{layer,service}.ts", "kernel/backend/src/modules/events/*/{layer,service}.ts", "kernel/backend/src/modules/events/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-garbage-collection",
+				"patterns": ["kernel/backend/src/modules/garbage-collection/**"],
+				"publicFiles": ["kernel/backend/src/modules/garbage-collection/{layer,service}.ts", "kernel/backend/src/modules/garbage-collection/*/{layer,service}.ts", "kernel/backend/src/modules/garbage-collection/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-instance-admin",
+				"patterns": ["kernel/backend/src/modules/instance-admin/**"],
+				"publicFiles": ["kernel/backend/src/modules/instance-admin/{layer,service}.ts", "kernel/backend/src/modules/instance-admin/*/{layer,service}.ts", "kernel/backend/src/modules/instance-admin/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-integrations",
+				"patterns": ["kernel/backend/src/modules/integrations/**"],
+				"publicFiles": ["kernel/backend/src/modules/integrations/{layer,service}.ts", "kernel/backend/src/modules/integrations/*/{layer,service}.ts", "kernel/backend/src/modules/integrations/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-live-updates",
+				"patterns": ["kernel/backend/src/modules/live-updates/**"],
+				"publicFiles": ["kernel/backend/src/modules/live-updates/{layer,service}.ts", "kernel/backend/src/modules/live-updates/*/{layer,service}.ts", "kernel/backend/src/modules/live-updates/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-mcp",
+				"patterns": ["kernel/backend/src/modules/mcp/**"],
+				"publicFiles": ["kernel/backend/src/modules/mcp/{layer,service}.ts", "kernel/backend/src/modules/mcp/*/{layer,service}.ts", "kernel/backend/src/modules/mcp/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-mutations",
+				"patterns": ["kernel/backend/src/modules/mutations/**"],
+				"publicFiles": ["kernel/backend/src/modules/mutations/{layer,service}.ts", "kernel/backend/src/modules/mutations/*/{layer,service}.ts", "kernel/backend/src/modules/mutations/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-notifications",
+				"patterns": ["kernel/backend/src/modules/notifications/**"],
+				"publicFiles": ["kernel/backend/src/modules/notifications/{layer,service}.ts", "kernel/backend/src/modules/notifications/*/{layer,service}.ts", "kernel/backend/src/modules/notifications/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-oauth-connections",
+				"patterns": ["kernel/backend/src/modules/oauth-connections/**"],
+				"publicFiles": ["kernel/backend/src/modules/oauth-connections/{layer,service}.ts", "kernel/backend/src/modules/oauth-connections/*/{layer,service}.ts", "kernel/backend/src/modules/oauth-connections/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-pages",
+				"patterns": ["kernel/backend/src/modules/pages/**"],
+				"publicFiles": ["kernel/backend/src/modules/pages/{layer,service}.ts", "kernel/backend/src/modules/pages/*/{layer,service}.ts", "kernel/backend/src/modules/pages/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-plugins",
+				"patterns": ["kernel/backend/src/modules/plugins/**"],
+				"publicFiles": [
+					"kernel/backend/src/modules/plugins/{layer,service}.ts",
+					"kernel/backend/src/modules/plugins/*/{layer,service}.ts",
+					"kernel/backend/src/modules/plugins/catalog/{events,http-rate-limit-authority,http-rate-limits,readiness-projection,readiness-service,runtime-resolver,saved-view-references,script-resolver-live,sources,version}.ts",
+					"kernel/backend/src/modules/plugins/configuration/{access,encryption-key,redaction,revisions}.ts",
+					"kernel/backend/src/modules/plugins/installations/{bootstrap-entities,home-saved-view-references,initialization}.ts",
+					"kernel/backend/src/modules/plugins/operations/access.ts",
+					"kernel/backend/src/modules/plugins/packages/{ingestion-fence,ingestion-retirement,ingestion-service,script-garbage-collector}.ts",
+					"kernel/backend/src/modules/plugins/preferences/{user-settings-reader,user-settings-writer}.ts",
+					"kernel/backend/src/modules/plugins/**/*test-support.ts"
+				]
+			},
+			{
+				"name": "backend-publications",
+				"patterns": ["kernel/backend/src/modules/publications/**"],
+				"publicFiles": ["kernel/backend/src/modules/publications/{layer,service}.ts", "kernel/backend/src/modules/publications/*/{layer,service}.ts", "kernel/backend/src/modules/publications/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-relationships",
+				"patterns": ["kernel/backend/src/modules/relationships/**"],
+				"publicFiles": ["kernel/backend/src/modules/relationships/{layer,service}.ts", "kernel/backend/src/modules/relationships/*/{layer,service}.ts", "kernel/backend/src/modules/relationships/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-reminders",
+				"patterns": ["kernel/backend/src/modules/reminders/**"],
+				"publicFiles": ["kernel/backend/src/modules/reminders/{layer,service}.ts", "kernel/backend/src/modules/reminders/*/{layer,service}.ts", "kernel/backend/src/modules/reminders/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-ryotql",
+				"patterns": ["kernel/backend/src/modules/ryotql/**"],
+				"publicFiles": ["kernel/backend/src/modules/ryotql/{layer,service}.ts", "kernel/backend/src/modules/ryotql/*/{layer,service}.ts", "kernel/backend/src/modules/ryotql/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-saved-views",
+				"patterns": ["kernel/backend/src/modules/saved-views/**"],
+				"publicFiles": ["kernel/backend/src/modules/saved-views/{layer,service}.ts", "kernel/backend/src/modules/saved-views/*/{layer,service}.ts", "kernel/backend/src/modules/saved-views/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-scheduler",
+				"patterns": ["kernel/backend/src/modules/scheduler/**"],
+				"publicFiles": ["kernel/backend/src/modules/scheduler/{layer,service}.ts", "kernel/backend/src/modules/scheduler/*/{layer,service}.ts", "kernel/backend/src/modules/scheduler/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-scripts",
+				"patterns": ["kernel/backend/src/modules/scripts/**"],
+				"publicFiles": ["kernel/backend/src/modules/scripts/{layer,service}.ts", "kernel/backend/src/modules/scripts/*/{layer,service}.ts", "kernel/backend/src/modules/scripts/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-signal-schedules",
+				"patterns": ["kernel/backend/src/modules/signal-schedules/**"],
+				"publicFiles": ["kernel/backend/src/modules/signal-schedules/{layer,service}.ts", "kernel/backend/src/modules/signal-schedules/*/{layer,service}.ts", "kernel/backend/src/modules/signal-schedules/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-system",
+				"patterns": ["kernel/backend/src/modules/system/**"],
+				"publicFiles": ["kernel/backend/src/modules/system/{layer,service}.ts", "kernel/backend/src/modules/system/*/{layer,service}.ts", "kernel/backend/src/modules/system/**/*test-support.ts"]
+			},
+			{
+				"name": "backend-test-support",
+				"patterns": ["kernel/backend/src/modules/test-support/**"],
+				"publicFiles": ["kernel/backend/src/modules/test-support/{layer,service}.ts", "kernel/backend/src/modules/test-support/*/{layer,service}.ts", "kernel/backend/src/modules/test-support/**/*test-support.ts"]
+			},
+			{
+				"name": "backend",
+				"patterns": ["kernel/backend/src/{drizzle,lib,schema,testing}/**", "kernel/backend/{tooling/**,*.ts}"]
+			},
 			{ "name": "client-imports", "patterns": ["kernel/client/src/modules/imports/**"] },
 			{ "name": "client-integrations", "patterns": ["kernel/client/src/modules/integrations/**"] },
 			{ "name": "client-shell", "patterns": ["kernel/client/src/modules/shell/**"] },

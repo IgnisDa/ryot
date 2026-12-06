@@ -113,10 +113,7 @@ const fakeLayer = Layer.unwrap(
 		};
 		return Layer.mergeAll(
 			Layer.mock(IntegrationsRepository)({}),
-			Layer.mock(PluginRepository)({
-				lockIngestionShared: () => Effect.void,
-				isActiveRevision: () => Effect.succeed(true),
-			}),
+			Layer.mock(PluginRepository)({ isActiveRevision: () => Effect.succeed(true) }),
 			Layer.mock(AuthService)({
 				handler: () => Promise.reject(new Error("unused")),
 				resolveRequestCredential: () =>
@@ -145,6 +142,7 @@ const fakeLayer = Layer.unwrap(
 					}),
 			}),
 			Layer.mock(PluginRuntimeResolver)({
+				lockCatalog: () => Effect.void,
 				findOperationAvailableToUser: () => Effect.succeed(resolved),
 				resolveUserPackage: () =>
 					Effect.succeed({ kind: "effective" as const, pluginId: installed.pluginRevision.id }),

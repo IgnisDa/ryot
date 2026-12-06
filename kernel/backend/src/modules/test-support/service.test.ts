@@ -32,7 +32,6 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { PluginInstallationService } from "#modules/plugins/installations/service";
 import { PluginIngestionService } from "#modules/plugins/packages/ingestion-service";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import type { PluginSource } from "#modules/plugins/packages/types";
 import { fixtureClientArtifact, withCatalogs } from "#modules/plugins/source.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
@@ -55,7 +54,6 @@ const scriptId = SandboxScriptId.make("script-id");
 const mockAuth = Layer.mock(AuthService);
 const mockPluginIngestion = Layer.mock(PluginIngestionService);
 const mockPluginInstallations = Layer.mock(PluginInstallationService);
-const mockPluginRepository = Layer.mock(PluginRepository);
 const mockPluginCrons = Layer.mock(PluginCronService);
 const mockSandbox = Layer.mock(ScriptExecutionService);
 const mockTranslations = Layer.mock(TranslationsRepository);
@@ -71,7 +69,6 @@ const makeServiceLayer = (
 		translations?: MockOverrides<typeof mockTranslations>;
 		relationships?: MockOverrides<typeof mockRelationships>;
 		pluginIngestion?: MockOverrides<typeof mockPluginIngestion>;
-		pluginRepository?: MockOverrides<typeof mockPluginRepository>;
 		entitiesRepository?: MockOverrides<typeof mockEntitiesRepository>;
 		pluginInstallations?: MockOverrides<typeof mockPluginInstallations>;
 		relationshipSchemas?: MockOverrides<typeof mockRelationshipSchemas>;
@@ -94,7 +91,6 @@ const makeServiceLayer = (
 				}),
 				mockPluginIngestion({ ...overrides.pluginIngestion }),
 				mockPluginInstallations({ ...overrides.pluginInstallations }),
-				mockPluginRepository({ ...overrides.pluginRepository }),
 				mockTranslations({ ...overrides.translations }),
 				mockChangeSets({ ...overrides.changeSets }),
 				mockRelationships({ ...overrides.relationships }),
@@ -160,7 +156,7 @@ type SystemPluginObservation =
 	| { kind: "update"; input: PluginSource & { pluginId: string; contentHash: string } }
 	| {
 			kind: "result";
-			identity: Parameters<PluginRepository["Service"]["findTestSupportOperationResult"]>[0];
+			identity: Parameters<PluginIngestionService["Service"]["findTestSupportOperationResult"]>[0];
 	  };
 
 const systemPluginIngestion = recordingServiceLayer<SystemPluginObservation>(
@@ -174,8 +170,6 @@ const systemPluginIngestion = recordingServiceLayer<SystemPluginObservation>(
 				record({ input, kind: "update" }).pipe(
 					Effect.as({ pluginId: PluginId.make(input.pluginId) }),
 				),
-		},
-		pluginRepository: {
 			findTestSupportOperationResult: (identity) =>
 				record({ identity, kind: "result" }).pipe(
 					Effect.andThen(recorded),

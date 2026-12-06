@@ -8,7 +8,6 @@ import {
 	ClientArtifactStoreLive,
 } from "#modules/pages/bundles/layer";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
-import { PluginRepositoryLive } from "#modules/plugins/packages/repository-layer";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 
 import { ClientPageCompositionService } from "./composition-service";
@@ -31,7 +30,6 @@ export const PagesServiceLive = PagesService.layer.pipe(
 			ClientArtifactStoreLive,
 			ClientArtifactGrantServiceLive,
 			ImageClientArtifacts.layer,
-			PluginRepositoryLive,
 			PluginRuntimeResolverLive,
 		),
 	),

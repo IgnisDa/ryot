@@ -22,8 +22,8 @@ import {
 } from "#lib/domain/managed-asset-writes.test-support";
 import { PluginCatalogInvalidator } from "#modules/plugins/catalog/events";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { PluginRepository } from "#modules/plugins/packages/repository";
+import { PluginHomeSavedViewReferences } from "#modules/plugins/installations/home-saved-view-references";
+import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/auth";
 import { makeAppConfigLayer } from "#testing/effect";
@@ -184,9 +184,8 @@ const makeLayer = (options: {
 									record("update").pipe(Effect.andThen(updateCustom(...args))),
 							}),
 						}),
-						Layer.mock(PluginInstallationRepository)({
-							listForUser: () => Effect.succeed([]),
-							clearHomeSavedViewReferences: (_userId, reference) =>
+						Layer.mock(PluginHomeSavedViewReferences)({
+							clear: (_userId, reference) =>
 								encodeSavedViewReferenceJson(reference).pipe(
 									Effect.orDie,
 									Effect.flatMap((json) => record(`clear:${json}`)),
@@ -196,7 +195,7 @@ const makeLayer = (options: {
 							all: Effect.void,
 							user: () => record("invalidate"),
 						}),
-						Layer.mock(PluginRepository)({ lockIngestionShared: () => Effect.void }),
+						Layer.mock(PluginIngestionFence)({ lockShared: () => Effect.void }),
 						Layer.mock(PluginRuntimeResolver)({
 							listPluginsAvailableToUser: () =>
 								Effect.succeed([...(options.availablePlugins ?? [])]),

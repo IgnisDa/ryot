@@ -24,7 +24,7 @@ import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer, makeConfigProviderLayer } from "#testing/effect";
 import { IsolatedDatabase, isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { ScriptGarbageCollector } from "./scripts";
+import { ScriptGarbageCollector } from "./script-garbage-collector";
 
 const scheduledCollection = { limit: 500, scheduled: true, now: new Date(0) };
 

@@ -25,7 +25,7 @@ import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { DomainLifecycleCommand } from "#modules/entities/write-context";
-import { PluginRepository } from "#modules/plugins/packages/repository";
+import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
@@ -48,7 +48,7 @@ export class SignalEmissionService extends Context.Service<SignalEmissionService
 			const assetReferences = yield* ManagedAssetReferenceLocker.make;
 			const planner = yield* LifecyclePlanner;
 			const triggers = yield* AutomationTriggerRepository;
-			const plugins = yield* PluginRepository;
+			const fence = yield* PluginIngestionFence;
 			const entities = yield* EntitiesRepository;
 			const relationships = yield* RelationshipsRepository;
 			const definitions = yield* DefinitionRepository;
@@ -77,7 +77,7 @@ export class SignalEmissionService extends Context.Service<SignalEmissionService
 				const definitionContext = pinnedPlugin
 					? { pluginId: pinnedPlugin.id, pluginRevisionId: pinnedPlugin.revisionId }
 					: undefined;
-				yield* plugins.lockIngestionShared(actorUserId === null ? [] : [actorUserId], transaction);
+				yield* fence.lockShared(actorUserId === null ? [] : [actorUserId], transaction);
 				const snapshot = definitionContext
 					? yield* definitions.getSnapshotForContext(definitionContext, actorUserId)
 					: null;

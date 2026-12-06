@@ -15,6 +15,7 @@ import {
 	PluginBootstrapEntities,
 	type PluginBootstrapEntitiesInput,
 } from "#modules/plugins/installations/bootstrap-entities";
+import { PluginInstallationInitialization } from "#modules/plugins/installations/initialization";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
@@ -135,9 +136,9 @@ const layerFor = (installed: Array<ReturnType<typeof systemInstallation>>) =>
 	Layer.mergeAll(
 		databaseLayer,
 		recordedBootstrapEntities,
-		Layer.mock(PluginInstallationRepository)({
-			completeSystemInitialization: () => Effect.succeed(true),
-			completeNoEntryInitializations: () => Effect.succeed([]),
+		Layer.mock(PluginInstallationInitialization)({
+			completeSystem: () => Effect.succeed(true),
+			completeNoEntries: () => Effect.succeed([]),
 		}),
 		Layer.mock(PluginRuntimeResolver)({
 			resolveUserInstallationBootstraps: () => Effect.succeed(installed),
@@ -197,9 +198,9 @@ layer(layerFor([systemInstallation("example"), systemInstallation("sample")]))((
 		() =>
 			Effect.gen(function* () {
 				const marks: Array<
-					Parameters<PluginInstallationRepository["Service"]["completeSystemInitialization"]>[0]
+					Parameters<PluginInstallationInitialization["Service"]["completeSystem"]>[0]
 				> = [];
-				const repository = yield* PluginInstallationRepository;
+				const installationInitialization = yield* PluginInstallationInitialization;
 				const dispatcher = yield* makePluginUserBootstrapDispatcher((payload) =>
 					Effect.sync(() => {
 						if (payload.scriptId === "bootstrap.second-id") {
@@ -208,9 +209,9 @@ layer(layerFor([systemInstallation("example"), systemInstallation("sample")]))((
 						return { error: null };
 					}),
 				).pipe(
-					Effect.provideService(PluginInstallationRepository, {
-						...repository,
-						completeSystemInitialization: (input) =>
+					Effect.provideService(PluginInstallationInitialization, {
+						...installationInitialization,
+						completeSystem: (input) =>
 							Effect.sync(() => {
 								marks.push(input);
 								return true;
@@ -268,15 +269,15 @@ layer(layerFor([systemInstallation("idle")]))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const marks: Array<
-					Parameters<PluginInstallationRepository["Service"]["completeNoEntryInitializations"]>[0]
+					Parameters<PluginInstallationInitialization["Service"]["completeNoEntries"]>[0]
 				> = [];
-				const repository = yield* PluginInstallationRepository;
+				const installationInitialization = yield* PluginInstallationInitialization;
 				const dispatcher = yield* makePluginUserBootstrapDispatcher(() =>
 					Effect.die("No bootstrap script should run"),
 				).pipe(
-					Effect.provideService(PluginInstallationRepository, {
-						...repository,
-						completeNoEntryInitializations: (input) =>
+					Effect.provideService(PluginInstallationInitialization, {
+						...installationInitialization,
+						completeNoEntries: (input) =>
 							Effect.sync(() => {
 								marks.push(input);
 								return [];
@@ -304,21 +305,21 @@ layer(layerFor([systemInstallation("idle"), systemInstallation("sample")]))((tes
 		() =>
 			Effect.gen(function* () {
 				const steps: Array<string> = [];
-				const repository = yield* PluginInstallationRepository;
+				const installationInitialization = yield* PluginInstallationInitialization;
 				const dispatcher = yield* makePluginUserBootstrapDispatcher((payload) =>
 					Effect.sync(() => {
 						steps.push(`execute ${payload.scriptId}`);
 						return { error: null };
 					}),
 				).pipe(
-					Effect.provideService(PluginInstallationRepository, {
-						...repository,
-						completeSystemInitialization: ({ installationId }) =>
+					Effect.provideService(PluginInstallationInitialization, {
+						...installationInitialization,
+						completeSystem: ({ installationId }) =>
 							Effect.sync(() => {
 								steps.push(`complete ${installationId}`);
 								return true;
 							}),
-						completeNoEntryInitializations: ({ installations }) =>
+						completeNoEntries: ({ installations }) =>
 							Effect.sync(() => {
 								steps.push(
 									`no-entry ${installations.map(({ installationId }) => installationId).join(",")}`,
@@ -387,16 +388,16 @@ layer(layerFor([systemInstallation("example")]))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const marks: Array<
-					Parameters<PluginInstallationRepository["Service"]["completeSystemInitialization"]>[0]
+					Parameters<PluginInstallationInitialization["Service"]["completeSystem"]>[0]
 				> = [];
-				const repository = yield* PluginInstallationRepository;
+				const installationInitialization = yield* PluginInstallationInitialization;
 				const runtime = yield* PluginRuntimeResolver;
 				const dispatcher = yield* makePluginUserBootstrapDispatcher(() =>
 					Effect.succeed({ error: null }),
 				).pipe(
-					Effect.provideService(PluginInstallationRepository, {
-						...repository,
-						completeSystemInitialization: (input) =>
+					Effect.provideService(PluginInstallationInitialization, {
+						...installationInitialization,
+						completeSystem: (input) =>
 							Effect.sync(() => {
 								marks.push(input);
 								return true;
@@ -434,17 +435,17 @@ layer(layerFor([systemInstallation("example")]))((test) => {
 			let attempts = 0;
 			return Effect.gen(function* () {
 				const marks: Array<
-					Parameters<PluginInstallationRepository["Service"]["completeSystemInitialization"]>[0]
+					Parameters<PluginInstallationInitialization["Service"]["completeSystem"]>[0]
 				> = [];
-				const repository = yield* PluginInstallationRepository;
+				const installationInitialization = yield* PluginInstallationInitialization;
 				const dispatcher = yield* makePluginUserBootstrapDispatcher((payload) => {
 					executionIds.push(payload.executionId);
 					attempts += 1;
 					return Effect.succeed({ error: attempts === 1 ? { message: "script failed" } : null });
 				}).pipe(
-					Effect.provideService(PluginInstallationRepository, {
-						...repository,
-						completeSystemInitialization: (input) =>
+					Effect.provideService(PluginInstallationInitialization, {
+						...installationInitialization,
+						completeSystem: (input) =>
 							Effect.sync(() => {
 								marks.push(input);
 								return true;
@@ -493,15 +494,15 @@ layer(layerFor([systemInstallation("seeded")]))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const marks: Array<
-					Parameters<PluginInstallationRepository["Service"]["completeSystemInitialization"]>[0]
+					Parameters<PluginInstallationInitialization["Service"]["completeSystem"]>[0]
 				> = [];
-				const repository = yield* PluginInstallationRepository;
+				const installationInitialization = yield* PluginInstallationInitialization;
 				const dispatcher = yield* makePluginUserBootstrapDispatcher(() =>
 					Effect.die("No bootstrap script should run"),
 				).pipe(
-					Effect.provideService(PluginInstallationRepository, {
-						...repository,
-						completeSystemInitialization: (input) =>
+					Effect.provideService(PluginInstallationInitialization, {
+						...installationInitialization,
+						completeSystem: (input) =>
 							Effect.sync(() => {
 								marks.push(input);
 								return true;
@@ -532,7 +533,11 @@ layer(layerFor([systemInstallation("seeded")]))((test) => {
 	);
 });
 
-layer(Layer.merge(revisionDatabaseLayer, recordedBootstrapEntities))((test) => {
+layer(
+	PluginInstallationInitialization.layer.pipe(
+		Layer.provideMerge(Layer.mergeAll(revisionDatabaseLayer, recordedBootstrapEntities)),
+	),
+)((test) => {
 	test.effect(
 		"initializes a user's installations with and without bootstrap entries",
 		() =>

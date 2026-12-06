@@ -18,7 +18,7 @@ import type { IngestionRecoveryCursor } from "#modules/imports/runtime/recovery-
 import { ImportSourceStateStore } from "#modules/imports/runtime/source-state-store";
 import { ImportWorkflowPinning } from "#modules/imports/workflow-pinning";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxPluginScriptResolver } from "#modules/scripts/registry/plugin-script-resolver";
 import { DatabaseSession } from "#platform/db/session";
@@ -36,7 +36,7 @@ layer(
 				Layer.mock(ImportSourceStateStore)({}),
 				Layer.mock(ImportWorkflowPinning)({}),
 				Layer.mock(IngestionReadinessService)({}),
-				Layer.mock(PluginInstallationRepository)({}),
+				Layer.mock(PluginUserSettingsReader)({}),
 				Layer.mock(SandboxPluginScriptResolver)({}),
 				Layer.mock(ScriptExecutionService)({}),
 				ImportsRepository.layer,

@@ -29,7 +29,6 @@ import { Cache, Context, Duration, Effect, Exit, Layer, Schema } from "effect";
 import { DefinitionCatalog, type UserPlugin } from "#modules/definitions/catalog";
 import { referenceWhere } from "#platform/db/definition-owner";
 import { DatabaseSession } from "#platform/db/session";
-import type { WriteTransaction } from "#platform/db/write-transaction";
 import * as schema from "#schema/tables/combined";
 import { userSandboxProvider } from "#schema/user-catalog";
 
@@ -38,6 +37,7 @@ import {
 	type PluginInstallationHealth,
 	PluginInstallationRepository,
 } from "../installations/repository";
+import { PluginIngestionFence } from "../packages/ingestion-fence";
 import { storedScriptFields } from "../packages/persisted-projections";
 import { PluginRepository } from "../packages/repository";
 
@@ -203,8 +203,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 			const repository = yield* PluginRepository;
 			const configs = yield* PluginConfigRevisions;
 			const catalogs = yield* DefinitionCatalog;
-			const lockCatalog = (userIds: ReadonlyArray<string>, transaction?: WriteTransaction) =>
-				repository.lockIngestionShared(userIds, transaction);
+			const lockCatalog = (yield* PluginIngestionFence).lockShared;
 
 			// A revision's row and scripts never change after ingestion, so its decoded sections stay valid.
 			const executableSections = yield* revisionCache(
@@ -974,7 +973,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(DefinitionCatalog.layer),
+		Layer.provide(Layer.merge(DefinitionCatalog.layer, PluginIngestionFence.layer)),
 	);
 }
 

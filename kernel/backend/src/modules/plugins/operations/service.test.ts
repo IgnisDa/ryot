@@ -284,7 +284,6 @@ const makeLayer = (input: {
 					getByWebhookToken: () => Ref.get(state.integration),
 				}),
 				Layer.mock(PluginRepository)({
-					lockIngestionShared: () => recordEvent("lock"),
 					isActiveRevision: ({ contentHash }) =>
 						recordEvent("revision").pipe(
 							Effect.as(contentHash === (input.activeSourceHash ?? SOURCE_HASH)),
@@ -341,6 +340,7 @@ const makeLayer = (input: {
 							: Effect.fail(new AuthUnauthorized({ reason: { code: "authentication-required" } })),
 				}),
 				Layer.mock(PluginRuntimeResolver)({
+					lockCatalog: () => recordEvent("lock"),
 					findOperationAvailableToUser: ({ userId, pluginId, operationSlug }) =>
 						Ref.update(state.availableLookups, (count) => count + 1).pipe(
 							Effect.andThen(

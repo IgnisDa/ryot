@@ -12,6 +12,14 @@
 			"message": "The sandbox receives product capabilities through its ports and never imports the backend."
 		},
 		{
+			"id": "platform-boot",
+			"kind": "banned-import",
+			"severity": "error",
+			"zones": ["backend-platform"],
+			"specifiers": ["#boot", "../boot", "../../boot"],
+			"message": "Platform code provides mechanisms to features and never imports composition."
+		},
+		{
 			"id": "plugin-environment-neutral",
 			"kind": "banned-import",
 			"severity": "error",

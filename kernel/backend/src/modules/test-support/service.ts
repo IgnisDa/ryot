@@ -36,7 +36,6 @@ import { TranslationsRepository } from "#modules/entities/localization/repositor
 import { EntitiesRepository } from "#modules/entities/repository";
 import { PluginInstallationService } from "#modules/plugins/installations/service";
 import { PluginIngestionService } from "#modules/plugins/packages/ingestion-service";
-import { PluginRepository } from "#modules/plugins/packages/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { PluginCronService } from "#modules/scheduler/plugin-cron";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
@@ -116,13 +115,14 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 			const relationships = yield* RelationshipsRepository;
 			const pluginIngestion = yield* PluginIngestionService;
 			const pluginInstallations = yield* PluginInstallationService;
-			const pluginRepository = yield* PluginRepository;
 			const relationshipSchemas = yield* RelationshipSchemaReader;
 			const getPluginOperationResult = Effect.fn("TestSupportService.getPluginOperationResult")(
 				function* (
-					identity: Parameters<PluginRepository["Service"]["findTestSupportOperationResult"]>[0],
+					identity: Parameters<
+						PluginIngestionService["Service"]["findTestSupportOperationResult"]
+					>[0],
 				) {
-					const result = yield* pluginRepository.findTestSupportOperationResult(identity);
+					const result = yield* pluginIngestion.findTestSupportOperationResult(identity);
 					if (!result) {
 						return yield* new TestSupportOperationFailure({
 							reason: {

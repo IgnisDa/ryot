@@ -19,8 +19,13 @@ import { AccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 
-import { PluginCatalogInvalidator, userCatalogTransaction } from "../catalog/events";
+import {
+	PluginCatalogInvalidator,
+	PluginCatalogInvalidatorLive,
+	userCatalogTransaction,
+} from "../catalog/events";
 import { PluginInstallationRepository } from "../installations/repository";
+import { PluginIngestionFence } from "../packages/ingestion-fence";
 import { PluginRepository } from "../packages/repository";
 import {
 	isPluginUserSettingsTooLarge,
@@ -43,6 +48,7 @@ export class PluginUserSettingsWriter extends Context.Service<PluginUserSettings
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;
 			const plugins = yield* PluginRepository;
+			const fence = yield* PluginIngestionFence;
 			const installations = yield* PluginInstallationRepository;
 			const invalidator = yield* PluginCatalogInvalidator;
 			const admission = yield* AccountAdmission.make;
@@ -145,7 +151,7 @@ export class PluginUserSettingsWriter extends Context.Service<PluginUserSettings
 				userId: UserId,
 				writes: WriteTransaction,
 			) {
-				yield* plugins.lockIngestionShared([userId], writes);
+				yield* fence.lockShared([userId], writes);
 				yield* database.acquireUserWriteLock(userId);
 			});
 			/** Patches inside the caller's transaction, which holds `lockForPatch`. */
@@ -218,3 +224,14 @@ export class PluginUserSettingsWriter extends Context.Service<PluginUserSettings
 ) {
 	static readonly layer = Layer.effect(this, this.make);
 }
+
+export const PluginUserSettingsWriterLive = PluginUserSettingsWriter.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			PluginCatalogInvalidatorLive,
+			PluginRepository.layer,
+			PluginInstallationRepository.layer,
+			PluginIngestionFence.layer,
+		),
+	),
+);
