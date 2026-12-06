@@ -44,8 +44,6 @@
 			{
 				"name": "boundary-exempt-tests",
 				"patterns": [
-					"kernel/backend/src/modules/integrations/**/*.test.ts",
-					"kernel/backend/src/modules/integrations/**/*test-support.ts",
 					"plugins/*/**/*.test.{ts,tsx}",
 					"plugins/*/**/*test-support.{ts,tsx}"
 				]
@@ -53,16 +51,20 @@
 			{ "name": "sandbox", "patterns": ["kernel/sandbox/**"] },
 			{ "name": "backend-platform", "patterns": ["kernel/backend/src/platform/**"] },
 			{ "name": "backend-boot", "patterns": ["kernel/backend/src/boot/**"] },
-			{ "name": "backend-integrations", "patterns": ["kernel/backend/src/modules/integrations/**"] },
 			{
-				"name": "backend-imports-public",
-				"patterns": [
+				"name": "backend-imports",
+				"patterns": ["kernel/backend/src/modules/imports/**"],
+				"publicFiles": [
 					"kernel/backend/src/modules/imports/{data-admission,ingestion-lifecycle,integration-ingestion,layer,retirement-service,script-host,service}.ts",
-					"kernel/backend/src/modules/imports/runtime/recovery-cursor.ts"
+					"kernel/backend/src/modules/imports/runtime/recovery-cursor.ts",
+					"kernel/backend/src/modules/imports/**/*test-support.ts"
 				]
 			},
-			{ "name": "backend-imports", "patterns": ["kernel/backend/src/modules/imports/**"] },
-			{ "name": "backend-modules", "patterns": ["kernel/backend/src/modules/**"] },
+			{
+				"name": "backend-modules",
+				"autoDiscover": ["kernel/backend/src/modules"],
+				"publicFiles": ["{,*/}{layer,service}.ts", "**/*test-support.ts"]
+			},
 			{ "name": "backend", "patterns": ["kernel/backend/**"] },
 			{ "name": "client-imports", "patterns": ["kernel/client/src/modules/imports/**"] },
 			{ "name": "client-integrations", "patterns": ["kernel/client/src/modules/integrations/**"] },
@@ -77,17 +79,6 @@
 		"rules": [
 			{ "from": "sandbox", "allow": [] },
 			{ "from": "backend-platform", "allow": ["backend", "sandbox"] },
-			{
-				"from": "backend-integrations",
-				"allow": [
-					"backend",
-					"backend-boot",
-					"backend-imports-public",
-					"backend-modules",
-					"backend-platform",
-					"sandbox"
-				]
-			},
 			{ "from": "client-imports", "allow": ["client-pages", "client-shell"] },
 			{ "from": "client-shell", "allow": ["client-imports", "client-integrations"] },
 			{ "from": "plugin-manifest", "allow": ["plugin-backend-contracts", "plugin-shared"] },
@@ -95,6 +86,7 @@
 		]
 	},
 	"rulePacks": ["ci/import-rules.json"],
+	"baselines": { "deadCode": "ci/fallow-baseline.json" },
 	"rules": {
 		"unused-dev-dependencies": "error",
 		"unused-class-members": "off",

@@ -3,6 +3,15 @@
 The backend kernel implements domain-independent services. Plugins supply domain schemas, source
 normalization, provider scripts, and lifecycle behavior; `apps/server` assembles the runtime.
 
+## Module Surfaces
+
+Each directory under `src/modules` is a module. Other modules, boot code, and other modules' tests
+reach it only through its `layer.ts` and `service.ts`, at the module root or one feature folder down,
+and its `*test-support.ts` files. The imports module documents a wider surface in its
+[README](src/modules/imports/README.md). The fallow boundary zones in the root `.fallowrc.json`
+enforce this; `ci/fallow-baseline.json` lists the reach-ins that predate the rule, and each change
+that removes one prunes its entry with `fallow baselines prune`.
+
 ## Persistence And Transactions
 
 Routes decode requests and call services. Services own access control, business rules, and transaction
