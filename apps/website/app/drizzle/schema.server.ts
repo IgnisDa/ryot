@@ -1,4 +1,4 @@
-import { isNull } from "drizzle-orm";
+import { isNull, sql } from "drizzle-orm";
 import {
 	bigint,
 	boolean,
@@ -56,6 +56,54 @@ export const contactSubmission = pgTable("contact_submission", {
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	ticketNumber: bigint("ticket_number", { mode: "bigint" }),
 });
+
+export const ticketStatuses = pgEnum("ticket_status", [
+	"awaiting_support",
+	"awaiting_customer",
+	"closed",
+]);
+
+export type TTicketStatuses = (typeof ticketStatuses.enumValues)[number];
+
+export const ticketMessageAuthors = pgEnum("ticket_message_author", ["customer", "support"]);
+
+export type TTicketMessageAuthors = (typeof ticketMessageAuthors.enumValues)[number];
+
+export const ticket = pgTable(
+	"ticket",
+	{
+		subject: text("subject").notNull(),
+		id: uuid("id").notNull().primaryKey().defaultRandom(),
+		status: ticketStatuses("status").notNull().default("awaiting_support"),
+		customerId: uuid("customer_id")
+			.notNull()
+			.references(() => customer.id),
+		createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
+		updatedOn: timestamp("updated_on", { withTimezone: true }).defaultNow().notNull(),
+		ticketNumber: bigint("ticket_number", { mode: "number" })
+			.notNull()
+			.unique()
+			.default(sql`nextval('ticket_number_seq')`),
+	},
+	(table) => [
+		index("ticket_customer_id_idx").on(table.customerId),
+		index("ticket_status_updated_on_idx").on(table.status, table.updatedOn),
+	],
+);
+
+export const ticketMessage = pgTable(
+	"ticket_message",
+	{
+		body: text("body").notNull(),
+		author: ticketMessageAuthors("author").notNull(),
+		id: uuid("id").notNull().primaryKey().defaultRandom(),
+		createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
+		ticketId: uuid("ticket_id")
+			.notNull()
+			.references(() => ticket.id, { onDelete: "cascade" }),
+	},
+	(table) => [index("ticket_message_ticket_id_idx").on(table.ticketId)],
+);
 
 export const customerPurchase = pgTable(
 	"customer_purchase",
