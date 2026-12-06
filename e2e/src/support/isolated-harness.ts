@@ -14,6 +14,7 @@ import {
 export const startIsolatedApiServer = Effect.fn("startIsolatedApiServer")(function* (input: {
 	readonly label: string;
 	readonly frontendHost?: string;
+	readonly frontendPort?: number;
 	readonly extraEnv?: Record<string, string | undefined>;
 }) {
 	const bucketName = `ryot-${input.label.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
@@ -28,7 +29,7 @@ export const startIsolatedApiServer = Effect.fn("startIsolatedApiServer")(functi
 		dbUrl: infrastructure.dbUrl,
 		s3Endpoint: infrastructure.s3Endpoint,
 		extraEnv: { ...harnessApiEnv, ...input.extraEnv },
-		frontendUrl: `http://${input.frontendHost ?? "127.0.0.1"}:${port}`,
+		frontendUrl: `http://${input.frontendHost ?? "127.0.0.1"}:${input.frontendPort ?? port}`,
 	});
 	const apiProcess = yield* startApiProcess(env, input.label);
 	return { target: apiProcess.target };

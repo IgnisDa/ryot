@@ -27,6 +27,7 @@ import { type ContractSession, makeSession } from "./contract-client";
 export type Client = ContractSession;
 
 export type PendingOAuth = {
+	nonce: string;
 	state: string;
 	redirectUri: string;
 	codeVerifier: string;
@@ -84,6 +85,7 @@ export const prepareOAuth = (baseUrl: string) =>
 		const serverOrigin = new URL(baseUrl).origin;
 		const frontendOrigin = yield* getServerFrontendOrigin(baseUrl);
 		const redirectUri = getWebOAuthCallbackUri(frontendOrigin);
+		const nonce = randomValue();
 		const state = randomValue();
 		const codeVerifier = randomValue();
 		const digest = yield* Effect.promise(() =>
@@ -91,9 +93,9 @@ export const prepareOAuth = (baseUrl: string) =>
 		);
 		const authorizationUrl = new URL(getOAuthEndpoint(serverOrigin, OAUTH_AUTHORIZE_PATH));
 		authorizationUrl.search = new URLSearchParams({
+			nonce,
 			state,
 			scope: OAUTH_SCOPE,
-			nonce: randomValue(),
 			response_type: "code",
 			redirect_uri: redirectUri,
 			client_id: OAUTH_WEB_CLIENT_ID,
@@ -107,6 +109,7 @@ export const prepareOAuth = (baseUrl: string) =>
 			`OAuth authorize did not redirect to login: ${response.status}`,
 		);
 		return {
+			nonce,
 			state,
 			redirectUri,
 			serverOrigin,

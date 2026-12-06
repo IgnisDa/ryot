@@ -67,10 +67,7 @@ const makeHarness = Effect.fn(function* () {
 			oauthResource: [records.resource, records.mcpResource],
 		}),
 	});
-	const server = yield* Effect.acquireRelease(
-		Effect.sync(() => Bun.serve({ port: 0, fetch: auth.handler, hostname: "127.0.0.1" })),
-		(runningServer) => Effect.promise(() => runningServer.stop(true)),
-	);
+	const jwks = () => auth.api.getJwks();
 	const send = Effect.fn(function* (path: string, body: unknown, cookie?: Headers) {
 		const encoded = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(body);
 		return yield* Effect.promise(() =>
@@ -150,10 +147,7 @@ const makeHarness = Effect.fn(function* () {
 		Effect.tryPromise({
 			catch: () => new AuthUnauthorized({ reason: { code: "authentication-required" } }),
 			try: () =>
-				verifyBearerToken(accessToken, {
-					...getOAuthVerificationOptions(origin, resource),
-					jwksUrl: new URL("/api/auth/jwks", server.url).href,
-				}),
+				verifyBearerToken(accessToken, getOAuthVerificationOptions(origin, jwks, resource)),
 		});
 	return { send, token, cookie, verify, register, userInfo, authorize, user: signup.response.user };
 });

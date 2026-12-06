@@ -23,7 +23,8 @@ import { UTC } from "@ryot-app/contract/schema/time-zone";
 import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Redacted } from "effect";
+import { verifyBearerToken } from "better-auth/oauth2";
+import { Effect, Exit, Redacted } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { unhandled } from "effect/Types";
 
@@ -144,10 +145,13 @@ it("extracts only explicit application credentials", () => {
 	});
 });
 
-it("configures OAuth verification for the Ryot issuer, resource, JWKS, and API scope", () => {
-	expect(getOAuthVerificationOptions("https://ryot.example")).toEqual({
+const jwks = () => Promise.resolve({ keys: [] });
+
+it("configures OAuth verification for the Ryot issuer, resource, local JWKS, and API scope", () => {
+	expect(getOAuthVerificationOptions("https://ryot.example", jwks)).toEqual({
+		jwksFetch: jwks,
+		jwksCacheKey: jwks,
 		requiredScopes: ["ryot:read"],
-		jwksUrl: "https://ryot.example/api/auth/jwks",
 		verifyOptions: {
 			audience: "https://ryot.example/api",
 			issuer: "https://ryot.example/api/auth",
@@ -166,6 +170,41 @@ it.effect(
 				() => Effect.succeed(userRecord),
 			);
 			expect(resolved).toEqual(resolvedOAuth);
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"rejects an invalid OAuth token as unauthenticated",
+	() =>
+		Effect.gen(function* () {
+			const error = yield* Effect.flip(
+				resolveCredential(
+					{ kind: "oauth", token: "token" },
+					(token) =>
+						verifyBearerToken(token, getOAuthVerificationOptions("https://ryot.example", jwks)),
+					() => Promise.reject(new Error("unused")),
+					() => Effect.succeed(userRecord),
+				),
+			);
+			expect(error).toEqual(new AuthUnauthorized({ reason: { code: "authentication-required" } }));
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"treats a signing-key failure as a server fault",
+	() =>
+		Effect.gen(function* () {
+			const exit = yield* Effect.exit(
+				resolveCredential(
+					{ kind: "oauth", token: "token" },
+					() => Promise.reject(new Error("JWKS fetch failed")),
+					() => Promise.reject(new Error("unused")),
+					() => Effect.succeed(userRecord),
+				),
+			);
+			expect(Exit.hasDies(exit)).toBe(true);
 		}),
 	testTimeout,
 );
@@ -608,10 +647,11 @@ it.effect(
 
 it("verifies MCP tokens against their own resource audience", () => {
 	expect(
-		getOAuthVerificationOptions("https://ryot.example", "https://ryot.example/api/mcp"),
+		getOAuthVerificationOptions("https://ryot.example", jwks, "https://ryot.example/api/mcp"),
 	).toEqual({
+		jwksFetch: jwks,
+		jwksCacheKey: jwks,
 		requiredScopes: ["ryot:read"],
-		jwksUrl: "https://ryot.example/api/auth/jwks",
 		verifyOptions: {
 			issuer: "https://ryot.example/api/auth",
 			audience: "https://ryot.example/api/mcp",

@@ -43,9 +43,15 @@ import {
 } from "@ryot-app/instance-contract/admin-auth";
 import { createSha256Hasher } from "@ryot-app/ts-utils/crypto";
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
-import { APIError, createAuthMiddleware, getOAuthState, getSessionFromCtx } from "better-auth/api";
+import {
+	APIError,
+	createAuthMiddleware,
+	getOAuthState,
+	getSessionFromCtx,
+	isAPIError,
+} from "better-auth/api";
 import { deleteSessionCookie } from "better-auth/cookies";
-import { verifyBearerToken } from "better-auth/oauth2";
+import { type VerifyAccessTokenOptions, verifyBearerToken } from "better-auth/oauth2";
 import { genericOAuth, jwt, twoFactor } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { Cause, Context, Duration, Effect, Layer, Option, Redacted, Schema } from "effect";
@@ -615,7 +621,12 @@ const resolveOAuthCredential = (
 	token: string,
 	verifyOAuth: (token: string) => Promise<unknown>,
 ): Effect.Effect<VerifiedCredential, AuthUnauthorized> =>
-	Effect.tryPromise({ try: () => verifyOAuth(token), catch: authenticationRequired }).pipe(
+	Effect.promise(() => verifyOAuth(token)).pipe(
+		Effect.catchDefect((defect) =>
+			isAPIError(defect) && defect.statusCode < 500
+				? Effect.fail(authenticationRequired())
+				: Effect.die(defect),
+		),
 		Effect.flatMap(
 			Schema.decodeUnknownEffect(
 				Schema.Struct({
@@ -663,10 +674,12 @@ const resolveApiKeyCredential = Effect.fn("resolveApiKeyCredential")(function* (
 
 export const getOAuthVerificationOptions = (
 	frontendUrl: string,
+	jwks: NonNullable<VerifyAccessTokenOptions["jwksFetch"]>,
 	resource = getOAuthResource(frontendUrl),
 ) => ({
+	jwksFetch: jwks,
+	jwksCacheKey: jwks,
 	requiredScopes: [...oauthPolicy.requiredScopes],
-	jwksUrl: getOAuthEndpoint(frontendUrl, "/api/auth/jwks"),
 	verifyOptions: { audience: resource, issuer: getOAuthIssuer(frontendUrl) },
 });
 
@@ -813,11 +826,15 @@ export class AuthService extends Context.Service<AuthService>()(
 				revokeResetToken: (token) => revokeResetToken(token),
 				revokePasswordResetAccess: (userId) => revokePasswordResetAccess(userId),
 			});
+			const jwks = () => auth.api.getJwks();
 			const authenticate = (credential: CredentialInput, resource?: string) =>
 				resolveCredential(
 					credential,
 					(token) =>
-						verifyBearerToken(token, getOAuthVerificationOptions(config.frontendUrl, resource)),
+						verifyBearerToken(
+							token,
+							getOAuthVerificationOptions(config.frontendUrl, jwks, resource),
+						),
 					(key) => auth.api.verifyApiKey({ body: { key } }),
 					repository.findUserById,
 					Option.getOrNull(config.users.demoAccountId),

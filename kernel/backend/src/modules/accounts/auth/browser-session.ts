@@ -17,7 +17,7 @@ import {
 import { AuthUnauthorized } from "@ryot-app/instance-contract/admin-auth";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { parseCookies } from "better-auth/cookies";
-import { Clock, Effect, Schema } from "effect";
+import { Clock, Effect, Result, Schema } from "effect";
 
 import { generateOpaqueTicket, isOpaqueTicket } from "#platform/http/opaque-tickets";
 import type { TransientValues } from "#platform/transient-values";
@@ -34,6 +34,10 @@ const Grant = Schema.Struct({
 
 const grantJson = Schema.fromJsonString(Grant);
 const nonceJson = Schema.fromJsonString(Schema.Struct({ nonce: Schema.String }));
+const TokenError = Schema.Struct({
+	error: Schema.optional(Schema.String),
+	error_description: Schema.optional(Schema.String),
+});
 const unauthorized = () => new AuthUnauthorized({ reason: { code: "authentication-required" } });
 const grantKey = (ticket: string) => `auth:browser-session:${sha256Hex(ticket)}`;
 const mutation = (method: string) => !["GET", "HEAD", "OPTIONS"].includes(method);
@@ -47,6 +51,12 @@ const reply = (status: number, body?: unknown, cookies: ReadonlyArray<string> = 
 		? new Response(null, { status, headers })
 		: Response.json(body, { status, headers });
 };
+
+const rejected = (reason: string, details: Record<string, unknown> = {}) =>
+	Effect.logWarning("browser session exchange rejected").pipe(
+		Effect.annotateLogs({ reason, ...details }),
+		Effect.as(reply(401)),
+	);
 
 export const makeBrowserSessions = (options: {
 	readonly origin: string;
@@ -137,14 +147,21 @@ export const makeBrowserSessions = (options: {
 			),
 		);
 		if (!exchange.ok) {
-			return reply(401);
+			const failure = yield* Effect.tryPromise({
+				catch: unauthorized,
+				try: (): Promise<unknown> => exchange.json(),
+			}).pipe(
+				Effect.flatMap(Schema.decodeUnknownEffect(TokenError)),
+				Effect.orElseSucceed(() => ({})),
+			);
+			return yield* rejected("token-exchange-failed", { status: exchange.status, ...failure });
 		}
 		const tokens = yield* Effect.tryPromise({
 			catch: unauthorized,
 			try: (): Promise<unknown> => exchange.json(),
 		}).pipe(Effect.flatMap(Schema.decodeUnknownEffect(OAuthTokenResponse)), Effect.option);
 		if (tokens._tag === "None") {
-			return reply(401);
+			return yield* rejected("token-response-invalid");
 		}
 		const payload = tokens.value.id_token?.split(".")[1];
 		const claims =
@@ -152,20 +169,20 @@ export const makeBrowserSessions = (options: {
 				? undefined
 				: Schema.decodeOption(nonceJson)(Buffer.from(payload, "base64url").toString("utf8"));
 		if (claims?._tag !== "Some" || claims.value.nonce !== nonce) {
-			return reply(401);
+			return yield* rejected("nonce-mismatch");
 		}
-		const account = yield* options.verify(tokens.value.access_token).pipe(Effect.option);
-		if (account._tag === "None") {
-			return reply(401);
+		const account = yield* options.verify(tokens.value.access_token).pipe(Effect.result);
+		if (Result.isFailure(account)) {
+			return yield* rejected("credential-rejected", { error: account.failure });
 		}
-		const { user, authorization } = account.value;
+		const { user, authorization } = account.success;
 		const { credential, writeAccess } = authorization;
 		if (
 			credential.kind !== "oauth" ||
 			credential.clientId !== clientId ||
 			credential.sessionId === undefined
 		) {
-			return reply(401);
+			return yield* rejected("credential-mismatch");
 		}
 		const ttl =
 			clientId === OAUTH_IMPERSONATION_WEB_CLIENT_ID
