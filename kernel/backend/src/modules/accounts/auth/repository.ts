@@ -346,6 +346,14 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				);
 			});
 
+			const deleteUserPasskeys = Effect.fn("AuthRepository.deleteUserPasskeys")(function* (
+				userId: UserId,
+			) {
+				yield* database.run((db) =>
+					db.delete(schema.passkey).where(eq(schema.passkey.userId, userId)),
+				);
+			});
+
 			const deleteUserApiKey = Effect.fn("AuthRepository.deleteUserApiKey")(function* (
 				userId: UserId,
 				apiKeyId: ApiKeyId,
@@ -464,6 +472,7 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				listUserApiKeys,
 				deleteUserApiKey,
 				deleteUserApiKeys,
+				deleteUserPasskeys,
 				deleteUserSessions,
 				updateUserDisabled,
 				getUserPreferences,

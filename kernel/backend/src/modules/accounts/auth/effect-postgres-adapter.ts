@@ -50,6 +50,7 @@ const tables: Record<string, AuthTable> = {
 	apikey: authSchema.apikey,
 	account: authSchema.account,
 	session: authSchema.session,
+	passkey: authSchema.passkey,
 	twoFactor: authSchema.twoFactor,
 	oauthClient: authSchema.oauthClient,
 	oauthConsent: authSchema.oauthConsent,

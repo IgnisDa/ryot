@@ -50,7 +50,7 @@ it changes.
 
 Preference-only consumers capture `AuthRepository` at construction and call `getUserPreferences`, which returns decoded preferences or `null` for a missing user. Its Layer requires only `DatabaseSession`; it does not load the auth runtime. Consumers retain their own missing-user behavior. Reads that already need user columns decode preferences from that same row.
 
-Disable deletes the user's sessions. Reset and deletion also revoke its OAuth token records and password reset links and clear its API-key caches. Password reset ends its sessions, revokes its OAuth token records and remaining reset links, and deletes its API keys. Ordinary issued access tokens remain valid until expiry because verification does not read token records.
+Disable deletes the user's sessions. Reset and deletion also revoke its OAuth token records and password reset links and clear its API-key caches. Password reset ends its sessions, revokes its OAuth token records and remaining reset links, and deletes its API keys and passkeys. Ordinary issued access tokens remain valid until expiry because verification does not read token records.
 
 ## Account Bootstrap
 
@@ -86,6 +86,19 @@ The client replaces its previous login and shows an impersonation banner. Browse
 God-mode password reset capture reserves a random ID for each email, listens before initiating an internal Better Auth request, and carries that ID in the internal request header. The link arrives through a callback of that in-process request, so capture stays local. The reset callback delivers only if that request's ID still owns the reservation. The capture scope releases its subscriber and its own reservation on success, failure, timeout, or interruption. A late Better Auth Promise cannot deliver into a later reservation.
 
 Reset links expire after 30 minutes. The server tracks the latest delivered link per user. Before publishing a link, delivery atomically records it only while the request's ID still owns the reservation and then revokes the link it replaced; failures abort delivery. Password reset and account reset or deletion revoke every reset link of the user.
+
+## Passkeys
+
+Better Auth's passkey plugin runs only while local sign-in is enabled. Its relying party is the
+`FRONTEND_URL` hostname and origin, so WebAuthn ceremonies happen on hosted pages; native clients
+open them in the system browser. Credentials are discoverable and require user verification, so a
+passkey sign-in creates a session directly without the TOTP step. Its body carries the signed
+`oauth_query`, so the provider continues the pending authorization like any other sign-in.
+
+`passkey-policy-plugin.ts` guards registration, renaming and deletion. They require a hosted session
+created within the last 5 minutes and refuse impersonation sessions; the paths are also lifecycle-
+and demo-protected. A newly registered passkey without a name takes its authenticator's name from
+its AAGUID when it is known. Registration asks for the account email as the WebAuthn user name.
 
 ## External OIDC
 

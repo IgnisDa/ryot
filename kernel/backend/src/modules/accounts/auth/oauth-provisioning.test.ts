@@ -201,6 +201,7 @@ const fakeAuthRepositoryLayer = Layer.effectContext(
 				listUserApiKeys: () => Effect.die("unused"),
 				deleteUserApiKey: () => Effect.die("unused"),
 				deleteUserApiKeys: () => Effect.die("unused"),
+				deleteUserPasskeys: () => Effect.die("unused"),
 				deleteUserSessions: () => Effect.die("unused"),
 				updateUserDisabled: () => Effect.die("unused"),
 				getUserPreferences: () => Effect.die("unused"),

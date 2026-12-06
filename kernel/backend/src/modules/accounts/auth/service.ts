@@ -1,5 +1,6 @@
 import { apiKey } from "@better-auth/api-key";
 import { oauthProvider } from "@better-auth/oauth-provider";
+import { passkey } from "@better-auth/passkey";
 import {
 	AuthMiddleware,
 	AuthorizationContext,
@@ -71,6 +72,7 @@ import { LifecycleWriteGuard } from "./lifecycle-write-guard";
 import { mcpOAuthPlugin } from "./mcp-oauth-plugin";
 import { oauthPolicy, oauthProviderOptions } from "./oauth-policy";
 import { allowFrontendHttpRedirectUri } from "./oauth-provisioning";
+import { passkeyManagementPaths, passkeyPolicyPlugin } from "./passkey-policy-plugin";
 import { AuthRepository, PASSWORD_RESET_IDENTIFIER_PREFIX } from "./repository";
 import { captureResetLink, deliverResetLink, type ResetCaptureTransport } from "./reset-capture";
 import { SessionCreationGate } from "./session-gate";
@@ -97,6 +99,7 @@ const lifecycleProtectedAuthPaths = new Set([
 	"/two-factor/disable",
 	"/revoke-other-sessions",
 	"/two-factor/generate-backup-codes",
+	...passkeyManagementPaths,
 ]);
 
 export const isLifecycleProtectedAuthPath = (path: string) => lifecycleProtectedAuthPaths.has(path);
@@ -112,6 +115,7 @@ const demoProtectedAuthPaths = new Set([
 	"/get-access-token",
 	"/two-factor/verify-totp",
 	"/two-factor/get-totp-uri",
+	"/passkey/list-user-passkeys",
 ]);
 
 export const isDemoProtectedAuthRequest = (path: string, accessClass: unknown, clientId?: string) =>
@@ -345,6 +349,14 @@ const makeAuthInstance = (args: {
 				args.impersonationSessions,
 			),
 			twoFactor({ allowPasswordless: true }),
+			...(args.config.users.disableLocalAuth
+				? []
+				: [
+						passkey({
+							authenticatorSelection: { residentKey: "required", userVerification: "required" },
+						}),
+						passkeyPolicyPlugin(),
+					]),
 			apiKey({
 				storage: "database",
 				enableSessionForAPIKeys: false,
@@ -913,6 +925,7 @@ export class AuthService extends Context.Service<AuthService>()(
 					yield* repository.revokeUserOAuthTokens(userId);
 					yield* purgeApiKeyCaches(userId, yield* repository.deleteUserApiKeys(userId));
 					yield* repository.revokeUserPasswordResetLinks(userId);
+					yield* repository.deleteUserPasskeys(userId);
 				},
 			);
 			const deleteUserSessions = Effect.fn("AuthService.deleteUserSessions")(function* (

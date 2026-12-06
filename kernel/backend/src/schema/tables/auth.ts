@@ -167,6 +167,26 @@ export const twoFactor = snakeCase.table("two_factor", {
 		.references(() => user.id, { onDelete: "cascade" }),
 });
 
+export const passkey = snakeCase.table(
+	"passkey",
+	{
+		name: text(),
+		aaguid: text(),
+		transports: text(),
+		id: text().primaryKey(),
+		publicKey: text().notNull(),
+		counter: integer().notNull(),
+		deviceType: text().notNull(),
+		backedUp: boolean().notNull(),
+		createdAt: timestamptz().defaultNow(),
+		credentialID: text().notNull().unique(),
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+	},
+	(table) => [index("passkey_userId_idx").on(table.userId)],
+);
+
 export const jwks = snakeCase.table("jwks", {
 	alg: text(),
 	crv: text(),
