@@ -9,18 +9,27 @@ fixture; `postgresTestSetup` provisions scoped infrastructure for the native Bun
 
 ## Test Runner
 
-`bun run test` runs workspace tests without e2e. Use filtered root-level Turbo runs for affected
-packages and select explicit e2e files through the e2e package script. Do not invoke `bun test` at
-the repository root: client packages need the shared environment dispatcher and integration suites
-need parent-owned setup.
+`bun run test` runs workspace host tests. Use filtered root-level Turbo runs for affected packages
+and select explicit e2e files through the e2e package script. Do not invoke `bun test` at the
+repository root: client packages need the shared environment dispatcher and integration suites need
+parent-owned setup.
+
+Tests that need the provisioned database or the sandbox sidecar are integration tests, named
+`*.integration.test.ts`. `ryot-test` skips them; `ryot-test --integration` runs only them and sets
+`RYOT_TEST_INTEGRATION`. Test support that provides the database or the live sidecar requires that
+variable through `requireIntegrationTest` or `integrationTestLayer` from
+`@ryot-app/testing/integration-test`, so a misnamed file fails with an instruction to rename it.
+A package declares `test:integration` only when it has integration tests, and CI runs those scripts
+in the `sandbox-test` image. Database-backed packages use `ryot-database-test` from
+`@ryot-app/kernel-backend`, which provisions PostgreSQL before running `ryot-test --integration`.
 
 Package scripts run `ryot-test`, which launches `bun test --isolate` through `runTests`. Effect tests import `it` and `layer` from
 `@voila.dev/effect-bun-test`; native assertions, suites, and hooks come from `bun:test`.
 Callable narrowing assertions use `@ryot-app/testing/assert`. Plain tuple-based parameterized tests use native
 `test.each`, while Effect parameterized tests use `it.effect.each`.
 
-`runTests` owns the child runner in an Effect Scope. Backend, sandbox, and e2e setup runs in the
-parent process so isolated test files cannot stop shared infrastructure. Test failures propagate
+`runTests` owns the child runner in an Effect Scope. Database and e2e setup runs in the parent
+process so isolated test files cannot stop shared infrastructure. Test failures propagate
 after scoped teardown. Worker processes inherit the provisioned database URL. `testWorkers`
 resolves the worker count the same way Bun does (the last `--parallel`, else the caller's default)
 so setup can size shared infrastructure before the runner starts.
@@ -44,8 +53,8 @@ File filters and native Bun test flags can be passed through the package test sc
 Use repetition and a recorded order seed through the owning package script:
 
 ```sh
-bun run --cwd kernel/backend test src/modules/backups/streaming-memory.test.ts --rerun-each 3 --seed 42
-bun run --cwd e2e test src/api/kernel/backups/lifecycle.test.ts --rerun-each 3 --seed 42
+bun run --cwd kernel/backend test:integration src/modules/backups/streaming-memory.integration.test.ts --rerun-each 3 --seed 42
+bun run --cwd e2e test:e2e src/api/kernel/backups/lifecycle.test.ts --rerun-each 3 --seed 42
 ```
 
 These are diagnostic runs, separate from cached Turbo acceptance runs. Every repetition must pass;

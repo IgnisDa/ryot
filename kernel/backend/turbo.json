@@ -2,6 +2,7 @@
 	"extends": ["//"],
 	"tasks": {
 		"test": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
+		"test:integration": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
 		"check": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
 		"test:memory": { "outputLogs": "errors-only", "dependsOn": ["build"] },
 		"build": {

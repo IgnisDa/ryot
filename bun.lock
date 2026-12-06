@@ -218,6 +218,9 @@
     },
     "kernel/backend": {
       "name": "@ryot-app/kernel-backend",
+      "bin": {
+        "ryot-database-test": "./src/testing/run-database-tests.ts",
+      },
       "dependencies": {
         "@better-auth/api-key": "1.7.21",
         "@better-auth/core": "1.7.21",
@@ -845,7 +848,6 @@
         "@ryot-app/cli": "workspace:*",
         "@ryot-app/definitions": "workspace:*",
         "@ryot-app/i18n": "workspace:*",
-        "@ryot-app/kernel-backend": "workspace:*",
         "@ryot-app/kernel-messages": "workspace:*",
         "@ryot-app/plugin-client-compiler": "workspace:*",
         "@ryot-app/plugin-client-contract": "workspace:*",

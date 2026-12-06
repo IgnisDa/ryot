@@ -272,7 +272,7 @@ instance credentials. Assistant history or any provider override makes the desti
 
 ## Memory regression coverage
 
-`streaming-memory.test.ts` starts a dedicated workload process for each dataset size (1,000 and
+`streaming-memory.integration.test.ts` starts a dedicated workload process for each dataset size (1,000 and
 5,000 entities, with relationships, events and reminders). Each process owns a fresh schema, runs
 with live time, and checks restored references and staging cleanup. The 512 MiB lifetime peak-RSS
 budget includes module loading, service setup, SQL fixture seeding, export, validation and restore.

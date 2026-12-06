@@ -1,5 +1,8 @@
 {
 	"name": "@ryot-app/kernel-backend",
+	"bin": {
+		"ryot-database-test": "./src/testing/run-database-tests.ts"
+	},
 	"imports": {
 		"#*": "./src/*.ts"
 	},
@@ -59,17 +62,17 @@
 		"./schema/tables/entities": "./src/schema/tables/entities.ts",
 		"./schema/tables/events": "./src/schema/tables/events.ts",
 		"./testing/effect": "./src/testing/effect.ts",
-		"./testing/database-runner": "./src/testing/database-runner.ts",
 		"./testing/isolated-database": "./src/testing/isolated-database.ts",
 		"./testing/plugin-revision": "./src/testing/plugin-revision.ts"
 	},
 	"scripts": {
-		"test": "bun ./test.ts",
+		"test": "ryot-test --parallel=4 --timeout=120000",
+		"test:integration": "bun ./src/testing/run-database-tests.ts --timeout=120000",
 		"db:generate": "bun --bun drizzle-kit generate",
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix",
 		"build": "bun run tooling/kernel-script-messages.ts && bun run tooling/kernel-scripts.ts && bun run tooling/sdk-reference.ts",
-		"test:memory": "bun ./test.ts src/modules/backups/streaming-memory.test.ts --parallel=1 --rerun-each 3 --seed 42"
+		"test:memory": "bun ./src/testing/run-database-tests.ts src/modules/backups/streaming-memory.integration.test.ts --parallel=1 --timeout=120000 --rerun-each 3 --seed 42"
 	},
 	"dependencies": {
 		"@better-auth/api-key": "1.7.21",

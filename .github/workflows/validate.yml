@@ -20,7 +20,7 @@ jobs:
       relevant: ${{ steps.plan.outputs.relevant }}
       affected: ${{ steps.plan.outputs.affected }}
       build-version: ${{ steps.plan.outputs.build-version }}
-      run-tests: ${{ steps.plan.outputs.run-tests }}
+      integration-filters: ${{ steps.plan.outputs.integration-filters }}
       run-e2e: ${{ steps.plan.outputs.run-e2e }}
       run-website: ${{ steps.plan.outputs.run-website }}
       run-kubernetes: ${{ steps.plan.outputs.run-kubernetes }}
@@ -51,10 +51,11 @@ jobs:
               payload: context.payload,
               fullValidation: process.env.FULL_VALIDATION === "true",
               affected: (filter) =>
-                new Set(
-                  JSON.parse(run("bun", ["turbo", "ls", `--filter=${filter}`, "--output=json"])).packages.items.map(
-                    ({ name }) => name,
-                  ),
+                JSON.parse(run("bun", ["turbo", "ls", `--filter=${filter}`, "--output=json"])).packages.items.map(
+                  ({ name, path }) => ({
+                    name,
+                    integration: typeof require(`./${path}/package.json`).scripts?.["test:integration"] === "string",
+                  }),
                 ),
               changedPaths: (base) => run("git", ["diff", "--name-only", "--no-renames", "-z", base, "HEAD"]).split("\0"),
             });
@@ -88,12 +89,10 @@ jobs:
         env:
           AFFECTED: ${{ needs.plan.outputs.affected }}
         run: bun turbo run check check:references --filter="$AFFECTED"
-      - name: Test the affected workspaces outside Docker
+      - name: Test the affected workspaces
         env:
           AFFECTED: ${{ needs.plan.outputs.affected }}
-        run: >-
-          bun turbo run test --concurrency=100% --filter="$AFFECTED" --filter='!@ryot-app/kernel-backend'
-          --filter='!@ryot-app/sandbox' --filter='!@ryot-app/e2e'
+        run: bun turbo run test --concurrency=100% --filter="$AFFECTED"
 
   validate-chart:
     needs: plan
@@ -140,11 +139,11 @@ jobs:
   validate-images:
     needs: [plan, image-candidates]
     if: >-
-      needs.plan.outputs.run-tests == 'true' || needs.plan.outputs.run-e2e == 'true' ||
+      needs.plan.outputs.integration-filters != '' || needs.plan.outputs.run-e2e == 'true' ||
       needs.plan.outputs.run-kubernetes == 'true'
     uses: ./.github/workflows/image-validation.yml
     with:
       build-version: ${{ needs.plan.outputs.build-version }}
-      run-tests: ${{ needs.plan.outputs.run-tests == 'true' }}
+      integration-filters: ${{ needs.plan.outputs.integration-filters }}
       run-e2e: ${{ needs.plan.outputs.run-e2e == 'true' }}
       run-kubernetes: ${{ needs.plan.outputs.run-kubernetes == 'true' }}

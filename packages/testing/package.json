@@ -18,6 +18,10 @@
 			"types": "./src/runner.ts",
 			"default": "./src/runner.ts"
 		},
+		"./integration-test": {
+			"types": "./src/integration-test.ts",
+			"default": "./src/integration-test.ts"
+		},
 		"./postgres-container": {
 			"types": "./src/postgres-container.ts",
 			"default": "./src/postgres-container.ts"

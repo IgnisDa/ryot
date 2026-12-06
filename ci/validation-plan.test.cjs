@@ -4,6 +4,14 @@ const { test } = require("node:test");
 const { planValidation } = require("./validation-plan.cjs");
 
 const before = "a".repeat(40);
+const catalog = [
+	{ name: "@ryot-app/docs", integration: false },
+	{ name: "@ryot-app/e2e", integration: false },
+	{ name: "@ryot-app/kernel-backend", integration: true },
+	{ name: "@ryot-app/kernel-client", integration: false },
+	{ name: "@ryot-app/sandbox", integration: true },
+];
+const everyIntegration = "--filter=@ryot-app/kernel-backend --filter=@ryot-app/sandbox";
 
 function plan({ eventName = "pull_request", ref = "refs/pull/1/merge", payload = {}, ...input }) {
 	const filters = [];
@@ -14,7 +22,9 @@ function plan({ eventName = "pull_request", ref = "refs/pull/1/merge", payload =
 		fullValidation: input.fullValidation ?? false,
 		affected: (filter) => {
 			filters.push(filter);
-			return new Set(input.workspaces ?? []);
+			return filter === "*"
+				? catalog
+				: catalog.filter(({ name }) => (input.workspaces ?? []).includes(name));
 		},
 		changedPaths: () => input.paths ?? [],
 	});
@@ -31,7 +41,7 @@ test("a pull request limited to the docs builds only the docs", () => {
 	assert.deepEqual(outputs, {
 		affected: "...[HEAD^1]",
 		relevant: false,
-		"run-tests": false,
+		"integration-filters": "",
 		"run-e2e": false,
 		"run-kubernetes": false,
 		"run-docs": true,
@@ -40,27 +50,38 @@ test("a pull request limited to the docs builds only the docs", () => {
 });
 
 test("an image input change runs every image validation", () => {
-	const { outputs } = plan({ paths: ["Dockerfile"] });
+	const { outputs, filters } = plan({ paths: ["Dockerfile"] });
+	assert.deepEqual(filters, ["...[HEAD^1]", "*"]);
 	assert.equal(outputs.relevant, true);
-	assert.equal(outputs["run-tests"], true);
+	assert.equal(outputs["integration-filters"], everyIntegration);
 	assert.equal(outputs["run-e2e"], true);
 	assert.equal(outputs["run-kubernetes"], true);
 });
 
-test("an affected image workspace runs the image tests without e2e or Kubernetes", () => {
+test("an affected workspace with integration tests runs only its own in the image", () => {
 	const { outputs } = plan({
 		paths: ["kernel/backend/src/index.ts"],
 		workspaces: ["@ryot-app/kernel-backend"],
 	});
-	assert.equal(outputs["run-tests"], true);
+	assert.equal(outputs["integration-filters"], "--filter=@ryot-app/kernel-backend");
 	assert.equal(outputs["run-e2e"], false);
 	assert.equal(outputs["run-kubernetes"], false);
+});
+
+test("an affected workspace without integration tests skips the image tests", () => {
+	const { outputs } = plan({
+		paths: ["kernel/client/src/index.ts"],
+		workspaces: ["@ryot-app/kernel-client"],
+	});
+	assert.equal(outputs.relevant, true);
+	assert.equal(outputs["integration-filters"], "");
+	assert.equal(outputs["run-e2e"], false);
 });
 
 test("a chart change runs only the Kubernetes validation", () => {
 	const { outputs } = plan({ paths: ["ci/helm/ryot/values.yaml"] });
 	assert.equal(outputs.relevant, true);
-	assert.equal(outputs["run-tests"], false);
+	assert.equal(outputs["integration-filters"], "");
 	assert.equal(outputs["run-kubernetes"], true);
 });
 
@@ -87,7 +108,7 @@ for (const [name, payload] of [
 		});
 		assert.equal(warning, "Running full validation: Push has no reliable comparison base");
 		assert.deepEqual(filters, ["*"]);
-		assert.equal(outputs["run-tests"], true);
+		assert.equal(outputs["integration-filters"], everyIntegration);
 		assert.equal(outputs["run-kubernetes"], true);
 	});
 }
@@ -100,19 +121,16 @@ test("a release tag validates everything without a comparison", () => {
 	});
 	assert.equal(warning, undefined);
 	assert.deepEqual(filters, ["*"]);
+	assert.equal(outputs["integration-filters"], everyIntegration);
 	assert.equal(outputs["run-e2e"], true);
 });
 
 test("a manual run without full validation only publishes", () => {
-	const { outputs } = plan({
-		eventName: "workflow_dispatch",
-		ref: "refs/heads/main",
-		workspaces: ["@ryot-app/kernel-client", "@ryot-app/docs", "@ryot-app/kernel-backend"],
-	});
+	const { outputs } = plan({ eventName: "workflow_dispatch", ref: "refs/heads/main" });
 	assert.deepEqual(outputs, {
 		affected: "*",
 		relevant: true,
-		"run-tests": false,
+		"integration-filters": "",
 		"run-e2e": false,
 		"run-kubernetes": false,
 		"run-docs": false,
@@ -126,7 +144,7 @@ test("a manual full validation runs every image validation", () => {
 		ref: "refs/heads/main",
 		fullValidation: true,
 	});
-	assert.equal(outputs["run-tests"], true);
+	assert.equal(outputs["integration-filters"], everyIntegration);
 	assert.equal(outputs["run-e2e"], true);
 	assert.equal(outputs["run-kubernetes"], true);
 });

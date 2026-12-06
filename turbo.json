@@ -6,6 +6,7 @@
 		"dev": { "cache": false, "persistent": true },
 		"check:references": { "outputLogs": "errors-only" },
 		"test": { "outputLogs": "errors-only", "dependsOn": ["^build", "^check", "messages"] },
+		"test:integration": { "outputLogs": "errors-only", "dependsOn": ["^build", "messages"] },
 		"build": {
 			"env": ["RYOT_VERSION"],
 			"outputLogs": "errors-only",

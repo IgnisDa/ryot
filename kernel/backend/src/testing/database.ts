@@ -1,4 +1,5 @@
 import { PgClient } from "@effect/sql-pg";
+import { requireIntegrationTest } from "@ryot-app/testing/integration-test";
 import { Duration, Effect, Layer, Redacted, Schema } from "effect";
 
 import { sessionParameters } from "#platform/db/postgres";
@@ -21,14 +22,16 @@ class TestDatabaseRunMissingError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("TestDatabaseRunMissingError", { message: Schema.String }) {}
 
-const testDatabaseRun = Effect.suspend(() =>
-	decodeTestDatabaseRun(Bun.env[testDatabaseRunVariable]),
-).pipe(
-	Effect.mapError(
-		() =>
-			new TestDatabaseRunMissingError({
-				message: "Run database tests through the package test script",
-			}),
+const testDatabaseRun = requireIntegrationTest.pipe(
+	Effect.andThen(
+		Effect.suspend(() => decodeTestDatabaseRun(Bun.env[testDatabaseRunVariable])).pipe(
+			Effect.mapError(
+				() =>
+					new TestDatabaseRunMissingError({
+						message: "Run database tests through the package's test:integration script",
+					}),
+			),
+		),
 	),
 );
 

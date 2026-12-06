@@ -29,10 +29,10 @@ export const testWorkers = Effect.fn(function* (
 
 export const runTests = Effect.fn(function* (
 	options: {
-		workers?: number;
 		timeout?: number;
+		workers?: number | undefined;
 		args?: ReadonlyArray<string>;
-		env?: Readonly<Record<string, string>>;
+		env?: undefined | Readonly<Record<string, string>>;
 	} = {},
 ) {
 	const args = options.args ?? process.argv.slice(2);

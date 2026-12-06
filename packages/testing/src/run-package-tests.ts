@@ -2,6 +2,7 @@
 import { BunRuntime } from "@effect/platform-bun";
 import { Effect } from "effect";
 
+import { integrationTestVariable } from "./integration-test.js";
 import { runTests } from "./runner.js";
 
 export const runPackageTests = (
@@ -34,6 +35,7 @@ export const runPackageTests = (
 			const positionals: string[] = [];
 			const flags: string[] = [];
 			let positionalOnly = false;
+			let integration = false;
 			for (let index = 0; index < args.length; index += 1) {
 				const argument = args[index];
 				if (argument === undefined) {
@@ -41,6 +43,8 @@ export const runPackageTests = (
 				}
 				if (argument === "--") {
 					positionalOnly = true;
+				} else if (!positionalOnly && argument === "--integration") {
+					integration = true;
 				} else if (!positionalOnly && argument.startsWith("-")) {
 					flags.push(argument);
 					const next = args[index + 1];
@@ -69,6 +73,7 @@ export const runPackageTests = (
 						!file
 							.split("/")
 							.some((part) => ["out", "dist", "build", "node_modules"].includes(part)) &&
+						/\.integration\.test\.tsx?$/.test(file) === integration &&
 						(positionals.length === 0 || positionals.some((pattern) => file.includes(pattern))),
 				)
 				.sort();
@@ -76,6 +81,7 @@ export const runPackageTests = (
 			if (files.length === 0) {
 				return yield* Effect.die(new Error("No matching test files"));
 			}
+			const env = integration ? { ...options.env, [integrationTestVariable]: "true" } : options.env;
 			for (const dom of [false, true]) {
 				const selected = files.filter((file) => file.endsWith(".tsx") === dom);
 				if (selected.length === 0) {
@@ -83,7 +89,7 @@ export const runPackageTests = (
 				}
 				const preloads = dom ? ["--preload", import.meta.resolve("./dom.ts")] : [];
 				yield* runTests({
-					env: options.env,
+					env,
 					workers: options.workers,
 					args: [...flags, ...preloads, ...selected.map((file) => `./${file}`)],
 				});

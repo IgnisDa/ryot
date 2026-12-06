@@ -1,1 +1,1 @@
-{ "extends": ["//"], "tasks": { "test": { "dependsOn": ["^transit"] } } }
+{ "extends": ["//"], "tasks": { "test:e2e": { "dependsOn": ["^transit"] } } }

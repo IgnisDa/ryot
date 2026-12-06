@@ -9,6 +9,8 @@ unbundled server.
 hashes, compiles the client runtime and kernel renderers, and writes `plugins/client-image.json`.
 It also copies the canonical native executable, launcher, and snapshots to `sandboxd/`.
 Run it with `bun run assemble` from `apps/server`; its output matches the `/home/ryot` image layout.
+`shipped-plugins.integration.test.ts` compiles every shipped plugin's declared sandbox scripts from
+source and loads them in the real sidecar.
 
 `prepare-sandbox-runtime.ts` is bundled into `dist/prepare-sandbox-runtime.js`. CI runs it in the
 built release image with no network. It loads the precompiled fixtures and executes real definitions through the supervisor and host-call

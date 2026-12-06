@@ -119,7 +119,6 @@
 		"@ryot-app/cli": "workspace:*",
 		"@ryot-app/definitions": "workspace:*",
 		"@ryot-app/i18n": "workspace:*",
-		"@ryot-app/kernel-backend": "workspace:*",
 		"@ryot-app/kernel-messages": "workspace:*",
 		"@ryot-app/plugin-client-compiler": "workspace:*",
 		"@ryot-app/plugin-client-contract": "workspace:*",

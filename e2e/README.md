@@ -7,7 +7,7 @@ API and browser integration tests run with Bun's native test runner and file iso
 Do not run the entire e2e suite together. For final acceptance, run files separately so failures remain isolated:
 
 ```bash
-bun turbo --filter=@ryot-app/e2e test -- '<file1>' '<file2>'
+bun turbo --filter=@ryot-app/e2e test:e2e -- '<file1>' '<file2>'
 ```
 
 The test cache key includes workspace dependencies through Turbo transit tasks, which track source
@@ -20,11 +20,11 @@ standard files. Turbo does not pass their opt-in variables to tasks, so run them
 script:
 
 ```bash
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test 'src/api/plugins/media/imports/media-population-operational-gate.test.ts'
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test 'src/api/plugins/media/imports/media-population-overlap-gate.test.ts'
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test 'src/api/plugins/fitness/imports/checkpoint-recovery.test.ts'
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test 'src/api/plugins/media/integrations/checkpoint-scale.test.ts'
-RUN_LIVE_PROVIDER_TESTS=1 bun --cwd e2e run test 'src/api/plugins/media/smoke/providers-live-smoke.test.ts'
+RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/imports/media-population-operational-gate.test.ts'
+RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/imports/media-population-overlap-gate.test.ts'
+RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/fitness/imports/checkpoint-recovery.test.ts'
+RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/integrations/checkpoint-scale.test.ts'
+RUN_LIVE_PROVIDER_TESTS=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/smoke/providers-live-smoke.test.ts'
 ```
 
 The capacity gate exercises production-size durable execution with a 15-minute budget. The overlap
@@ -38,8 +38,8 @@ Live smoke may require credentials and tests stable provider properties, not exa
 ## CI
 
 CI runs e2e in the Dockerfile's `e2e` stage: the provisioned `sandbox-test` image plus Chromium,
-as UID/GID 1001 with the host Docker socket for the PostgreSQL and object-storage containers. It
-runs whenever Turbo reports this workspace affected, as three launcher runs: kernel API files, the
+as UID/GID 1001 with the host Docker socket for the PostgreSQL and object-storage containers, through
+`ci/images/sandbox-run.sh`, which the integration test step shares. It runs whenever Turbo reports this workspace affected, as three launcher runs: kernel API files, the
 other API files, and browser files. Opt-in gates skip themselves there.
 
 ## Harness
@@ -96,7 +96,7 @@ users through the admin token and only read through `databaseUrl`, so give that 
 ```bash
 E2E_TARGET_URL=http://127.0.0.1:18000 E2E_TARGET_CREDENTIALS=/path/to/credentials.json \
   RUN_LIBRARY_CHECK=1 LIBRARY_CHECK_OUT=/tmp/reads.ndjson \
-  bun run test --timeout=3600000 'src/api/perf/library-check.test.ts'
+  bun run test:e2e --timeout=3600000 'src/api/perf/library-check.test.ts'
 ```
 
 To measure a V1 backup, keep the data and the server on a Docker network created with `--internal`:

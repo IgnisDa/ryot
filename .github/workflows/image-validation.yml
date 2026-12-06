@@ -6,9 +6,9 @@ on:
       build-version:
         required: true
         type: string
-      run-tests:
+      integration-filters:
         required: true
-        type: boolean
+        type: string
       run-e2e:
         required: true
         type: boolean
@@ -30,31 +30,15 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: arm64
     runs-on: ${{ matrix.runner }}
-    env:
-      TEST_DATABASE_URL: postgres://test_user:test_password@127.0.0.1:5432/test_db
-    services:
-      postgres:
-        image: ${{ inputs.run-tests && 'postgres:18-alpine' || '' }}
-        env:
-          POSTGRES_USER: test_user
-          POSTGRES_PASSWORD: test_password
-          POSTGRES_DB: test_db
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U test_user -d test_db"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Docker Buildx
-        if: inputs.run-tests || inputs.run-e2e
+        if: inputs.integration-filters != '' || inputs.run-e2e
         uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
       - name: Build the sandbox test image
-        if: inputs.run-tests
+        if: inputs.integration-filters != ''
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
         with:
           context: .
@@ -68,44 +52,22 @@ jobs:
             ${{ github.event_name == 'pull_request' && format('type=gha,scope=runner-linux-{0}', matrix.arch) || '' }}
           cache-to: ${{ github.event_name == 'pull_request' && format('type=gha,mode=max,ignore-error=true,scope=sandbox-test-linux-{0}', matrix.arch) || '' }}
       - name: Check the sidecar, launcher, and protocol fixtures
-        if: inputs.run-tests && matrix.arch == 'amd64'
+        if: inputs.integration-filters != '' && matrix.arch == 'amd64'
         run: docker run --rm --user 1001 --workdir /app/kernel/sandbox ryot-sandbox-test bun run check
-      - name: Test the sidecar
-        if: inputs.run-tests
-        run: docker run --rm --user 1001 --workdir /app/kernel/sandbox/native ryot-sandbox-test cargo test
       - name: Test the launcher under Docker defaults
-        if: inputs.run-tests
+        if: inputs.integration-filters != ''
         run: |
           docker run --rm --user 0 --workdir /app/kernel/sandbox/native ryot-sandbox-test \
             cargo test --bin ryot-sandbox-launcher -- --test-threads=1
           docker run --rm --user 0 --workdir /app/kernel/sandbox/native ryot-sandbox-test \
             cargo test --test launcher -- --ignored --test-threads=1
-      - name: Test the sandbox host under Docker confinement
-        if: inputs.run-tests
+      - name: Test the affected integration workspaces
+        if: inputs.integration-filters != ''
+        env:
+          INTEGRATION_FILTERS: ${{ inputs.integration-filters }}
         run: >-
-          docker run --rm --user 1001 --network host
-          --workdir /app/kernel/sandbox
-          ryot-sandbox-test bun ./test.ts --parallel=1
-      - name: Test the kernel backend under Docker confinement
-        if: inputs.run-tests
-        run: >-
-          docker run --rm --user 1001 --network host
-          --env TEST_DATABASE_URL
-          --workdir /app/kernel/backend
-          ryot-sandbox-test bun ./test.ts --parallel=1
-      - name: Repeat the backup memory contract in fresh processes
-        if: inputs.run-tests
-        run: >-
-          docker run --rm --user 1001 --network host
-          --env TEST_DATABASE_URL
-          --workdir /app
-          ryot-sandbox-test bun turbo --filter=@ryot-app/kernel-backend test:memory
-      - name: Test the sandbox SDK workflow
-        if: inputs.run-tests
-        run: >-
-          docker run --rm --user 1001 --network host
-          --workdir /app/packages/plugin-backend-sdk
-          ryot-sandbox-test bun test --isolate tests/workflow.test.ts
+          bash ci/images/sandbox-run.sh ryot-sandbox-test
+          bun turbo run test:integration test:memory --concurrency=1 $INTEGRATION_FILTERS
       - name: Build the e2e image
         if: inputs.run-e2e && matrix.arch == 'amd64'
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
@@ -125,14 +87,10 @@ jobs:
         env:
           RYOT_VERSION: ${{ inputs.build-version }}
         run: |
-          docker_gid=$(stat -c %g /var/run/docker.sock)
           status=0
           for suite in src/api/kernel "src/api/plugins src/api/perf src/api/website" src/browser; do
-            docker run --rm --user 1001:1001 --group-add "$docker_gid" --network host \
-              --volume /var/run/docker.sock:/var/run/docker.sock \
-              --env TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1 --env RYOT_VERSION \
-              --workdir /app ryot-e2e \
-              bash -c "files=\$(cd e2e && find $suite -name '*.test.ts' | sort) && bun turbo --filter=@ryot-app/e2e test -- \$files" ||
+            bash ci/images/sandbox-run.sh ryot-e2e \
+              bash -c "files=\$(cd e2e && find $suite -name '*.test.ts' | sort) && bun turbo --filter=@ryot-app/e2e test:e2e -- \$files" ||
               status=1
           done
           exit "$status"

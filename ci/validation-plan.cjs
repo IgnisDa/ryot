@@ -2,7 +2,6 @@ const imagePaths =
 	/^(Dockerfile|\.dockerignore|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json|\.oxlintrc\.json)$|^(patches|ci\/(images|oxlint))\/|^ci\/validation-plan\.cjs$|^\.github\/workflows\/(main|pr-ci|validate|image-validation|image-candidate)\.yml$/;
 const kubernetesPaths = /^ci\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/;
 const previewPaths = /^\.github\/workflows\/preview\.yml$/;
-const imageWorkspaces = ["@ryot-app/kernel-backend", "@ryot-app/sandbox", "@ryot-app/server"];
 
 function planValidation({ eventName, ref, payload, fullValidation, affected, changedPaths }) {
 	let filter = "*";
@@ -26,12 +25,17 @@ function planValidation({ eventName, ref, payload, fullValidation, affected, cha
 			warning = `Running full validation: ${error.message}`;
 		}
 	}
-	const workspaces = affected(filter);
+	const affectedWorkspaces = affected(filter);
+	const workspaces = new Set(affectedWorkspaces.map(({ name }) => name));
 	const changed = (pattern) => paths === null || paths.some((path) => pattern.test(path));
 	const imageChanged = changed(imagePaths);
 	const dispatchOnly = dispatch && !full;
-	const runTests =
-		!dispatchOnly && (imageChanged || imageWorkspaces.some((name) => workspaces.has(name)));
+	const integration = dispatchOnly
+		? []
+		: (imageChanged && filter !== "*" ? affected("*") : affectedWorkspaces)
+				.filter((workspace) => workspace.integration)
+				.map(({ name }) => `--filter=${name}`);
+	const runIntegration = integration.length > 0;
 	const runE2e = !dispatchOnly && (imageChanged || workspaces.has("@ryot-app/e2e"));
 	const runKubernetes = !dispatchOnly && (imageChanged || changed(kubernetesPaths));
 	return {
@@ -39,12 +43,12 @@ function planValidation({ eventName, ref, payload, fullValidation, affected, cha
 		outputs: {
 			affected: filter,
 			relevant:
-				runTests ||
+				runIntegration ||
 				runE2e ||
 				runKubernetes ||
 				workspaces.has("@ryot-app/kernel-client") ||
 				changed(previewPaths),
-			"run-tests": runTests,
+			"integration-filters": integration.join(" "),
 			"run-e2e": runE2e,
 			"run-kubernetes": runKubernetes,
 			"run-docs": !dispatchOnly && workspaces.has("@ryot-app/docs"),

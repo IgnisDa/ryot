@@ -24,5 +24,5 @@ before running browser tests. The tests use a local SMTP inbox and fake provider
 ```sh
 bun turbo --filter=@ryot-app/website check
 bun turbo --filter=@ryot-app/website test test:e2e
-bun turbo --filter=@ryot-app/e2e test -- src/api/website/cloud-purchase.test.ts
+bun turbo --filter=@ryot-app/e2e test:e2e -- src/api/website/cloud-purchase.test.ts
 ```

@@ -11,6 +11,7 @@ import {
 	type SidecarOutboundFrame,
 	type SidecarTier,
 } from "@ryot-app/sandbox/protocol/messages";
+import { integrationTestLayer } from "@ryot-app/testing/integration-test";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Context, Effect, Exit, Layer, Result, Schema, Semaphore } from "effect";
@@ -49,6 +50,7 @@ const pluginLoadFailure = (script: string, reason: string) =>
 	new SandboxRunError({ kind: "script-failure", message: boundedText(`${script}: ${reason}`) });
 
 export const pluginLoadLayer = Layer.mergeAll(
+	integrationTestLayer,
 	SandboxSidecarClient.layer.pipe(
 		Layer.provideMerge(
 			Layer.mergeAll(BunServices.layer, compilerPlatformLayer, makeAppConfigLayer()),
