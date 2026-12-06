@@ -1,1 +1,4 @@
-{ "extends": ["//"], "tasks": { "test:e2e": { "dependsOn": ["^transit"] } } }
+{
+	"extends": ["//"],
+	"tasks": { "test:e2e": { "env": ["RYOT_VERSION"], "dependsOn": ["^transit"] } }
+}
