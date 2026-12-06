@@ -11,8 +11,8 @@ import type { DefinitionOwner } from "@ryot-app/contract/modules/plugins/referen
 import type { EntityId, EventId, UserId } from "@ryot-app/contract/schema/brands";
 import { Effect, Layer } from "effect";
 
+import { automationTriggersLayer } from "#modules/automations/lifecycle.test-support";
 import { SignalEmissionService } from "#modules/automations/signal-service";
-import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { Folds } from "#modules/derived-values/service";
 import { unfoldedFolds } from "#modules/derived-values/test-support";
@@ -158,7 +158,7 @@ export const changeSetsLayerWithNotificationSources = (authorized: boolean) =>
 		Layer.provideMerge(
 			Layer.mergeAll(
 				EntityUserDataService.layer.pipe(Layer.provideMerge(EntityUserDataGraphRepository.layer)),
-				SignalEmissionService.layer.pipe(Layer.provideMerge(AutomationTriggerRepository.layer)),
+				SignalEmissionService.layer.pipe(Layer.provideMerge(automationTriggersLayer)),
 				NotificationsService.layer.pipe(
 					Layer.provideMerge(NotificationAdmissions.layer),
 					Layer.provideMerge(

@@ -12,11 +12,13 @@ import { DateTime, Effect, Layer } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { LifecyclePlannerServiceLive } from "#modules/automations/layer";
-import { noLifecycleWorkLayer, noPoliciesLayer } from "#modules/automations/lifecycle.test-support";
+import {
+	automationTriggersLayer,
+	noLifecycleWorkLayer,
+	noPoliciesLayer,
+} from "#modules/automations/lifecycle.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { SignalEmissionService } from "#modules/automations/signal-service";
-import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
-import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
 import {
 	clearUserData,
 	mergeUserData,
@@ -54,8 +56,7 @@ const repositories = Layer.mergeAll(
 	EntityUserDataGraphRepository.layer,
 	RelationshipsRepository.layer,
 	ScriptRunRepository.layer,
-	AutomationTriggerRepository.layer,
-	AutomationTriggerPayloads.layer,
+	automationTriggersLayer,
 	NotificationRunLedger.layer,
 	EventsRepository.layer,
 );

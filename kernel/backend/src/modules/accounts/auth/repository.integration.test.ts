@@ -11,7 +11,6 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { eq, inArray, sql } from "drizzle-orm";
 import { Deferred, Effect, Layer } from "effect";
 
-import { TranslationsRepository } from "#modules/entities/localization/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { DatabaseSession } from "#platform/db/session";
@@ -134,7 +133,10 @@ layer(testLayer)((test) => {
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
 				const repository = yield* AuthRepository;
-				const translations = yield* TranslationsRepository.make;
+				const contentLanguage = (userId: UserId) =>
+					Effect.map(repository.getUserPreferences(userId), (preferences) =>
+						preferences === null ? null : preferences.contentLanguage,
+					);
 				const id = UserId.make("independent-languages");
 				yield* session.run((db) =>
 					db
@@ -142,15 +144,15 @@ layer(testLayer)((test) => {
 						.values({ id, name: "Reader", email: "independent-languages@example.test" }),
 				);
 				yield* repository.patchUserPreferences(id, { interfaceLocale: "fr" });
-				expect(yield* translations.findUserLanguage(id)).toBeNull();
+				expect(yield* contentLanguage(id)).toBeNull();
 				yield* repository.patchUserPreferences(id, { interfaceLocale: "zh-Hans" });
-				expect(yield* translations.findUserLanguage(id)).toBeNull();
+				expect(yield* contentLanguage(id)).toBeNull();
 				yield* repository.patchUserPreferences(id, { contentLanguage: "pt-PT" });
-				expect(yield* translations.findUserLanguage(id)).toBe("pt-PT");
+				expect(yield* contentLanguage(id)).toBe("pt-PT");
 				yield* repository.patchUserPreferences(id, { interfaceLocale: "de" });
-				expect(yield* translations.findUserLanguage(id)).toBe("pt-PT");
+				expect(yield* contentLanguage(id)).toBe("pt-PT");
 				yield* repository.patchUserPreferences(id, { contentLanguage: null });
-				expect(yield* translations.findUserLanguage(id)).toBeNull();
+				expect(yield* contentLanguage(id)).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -161,12 +163,10 @@ layer(testLayer)((test) => {
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
 				const repository = yield* AuthRepository;
-				const translations = yield* TranslationsRepository.make;
 				const integrations = yield* IntegrationsRepository.make;
 				const id = UserId.make("read-user");
 				const missing = UserId.make("missing-read-user");
 				expect(yield* repository.getUserPreferences(missing)).toBeNull();
-				expect(yield* translations.findUserLanguage(missing)).toBeNull();
 				expect(yield* integrations.getUserDisableIntegrations({ userId: missing })).toBe(false);
 				yield* session.run((db) =>
 					db.insert(user).values({ id, name: "Reader", email: "read@example.test" }),
@@ -186,7 +186,6 @@ layer(testLayer)((test) => {
 					ratingScale: "three-point",
 					reportingTimeZone: TimeZone.make("America/New_York"),
 				});
-				expect(yield* translations.findUserLanguage(id)).toBe("fr");
 				expect(yield* integrations.getUserDisableIntegrations({ userId: id })).toBe(true);
 				const exit = yield* Effect.exit(
 					session.transaction(
@@ -201,9 +200,6 @@ layer(testLayer)((test) => {
 							);
 							expect(
 								(yield* Effect.flip(repository.getUserPreferences(id)).pipe(Effect.orDie)).message,
-							).toContain("Invalid stored user preferences");
-							expect(
-								(yield* Effect.flip(translations.findUserLanguage(id)).pipe(Effect.orDie)).message,
 							).toContain("Invalid stored user preferences");
 							expect(
 								(yield* Effect.flip(integrations.getUserDisableIntegrations({ userId: id })).pipe(
@@ -263,14 +259,10 @@ layer(testLayer)((test) => {
 							disableIntegrations: true,
 						}),
 				});
-				const translations = yield* TranslationsRepository.make.pipe(
-					Effect.provideService(AuthRepository, replacement),
-				);
 				const integrations = yield* IntegrationsRepository.make.pipe(
 					Effect.provideService(AuthRepository, replacement),
 				);
 				const id = UserId.make("not-in-database");
-				expect(yield* translations.findUserLanguage(id)).toBe("de");
 				expect(yield* integrations.getUserDisableIntegrations({ userId: id })).toBe(true);
 			}),
 		testTimeout,

@@ -43,6 +43,8 @@ import {
 	managedAssetProperty,
 } from "#lib/domain/managed-asset-writes.test-support";
 import {
+	automationTriggerInsert,
+	automationTriggersLayer,
 	noHooksFixture,
 	policyFixture,
 	withLifecycleBatchPlanning,
@@ -53,7 +55,6 @@ import {
 	AutomationPolicyExecutionError,
 	LifecyclePolicies,
 } from "#modules/automations/lifecycle/policies";
-import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
 import {
 	entityChangeSets,
 	entityUpdate,
@@ -303,12 +304,12 @@ const entitiesLayer = (options: TestOptions = {}) =>
 					DomainWriteChecksLive,
 					EventsRepository.layer,
 					EventSchemaReader.layer.pipe(Layer.provide(runtime)),
-					AutomationTriggerRepository.layer,
+					automationTriggersLayer,
 				);
 				const ports = Layer.effect(
 					LifecyclePlanner,
 					Effect.gen(function* () {
-						const triggers = yield* AutomationTriggerRepository;
+						const insertTrigger = yield* automationTriggerInsert;
 						const session = yield* DatabaseSession;
 						return LifecyclePlanner.of(
 							withLifecycleBatchPlanning(
@@ -319,7 +320,7 @@ const entitiesLayer = (options: TestOptions = {}) =>
 											if (options.noHooks) {
 												return noHooksFixture();
 											}
-											const persisted = yield* triggers.insert({ ...trigger, blockedReason: null });
+											const persisted = yield* insertTrigger({ ...trigger, blockedReason: null });
 											const changePlanCount =
 												trigger.kind.category === "change"
 													? yield* Ref.updateAndGet(changePlans, (count) => count + 1)

@@ -98,6 +98,8 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/automations/{layer,service}.ts",
 					"kernel/backend/src/modules/automations/*/{layer,service}.ts",
+					"kernel/backend/src/modules/automations/{kernel-signals,notification-subscriptions-service,signal-service,trigger-payloads}.ts",
+					"kernel/backend/src/modules/automations/lifecycle/{api-command,batch,command,planning,policies}.ts",
 					"kernel/backend/src/modules/automations/**/*test-support.ts"
 				]
 			},
@@ -164,6 +166,11 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/entities/{layer,service}.ts",
 					"kernel/backend/src/modules/entities/*/{layer,service}.ts",
+					"kernel/backend/src/modules/entities/{automation-drafts,prepared-entity-create,repository,write-context}.ts",
+					"kernel/backend/src/modules/entities/enrichment/requests.ts",
+					"kernel/backend/src/modules/entities/localization/message.ts",
+					"kernel/backend/src/modules/entities/providers/{entity-import-job,operations-workflow}.ts",
+					"kernel/backend/src/modules/entities/user-data/{attachments,graph-repository}.ts",
 					"kernel/backend/src/modules/entities/**/*test-support.ts"
 				]
 			},
@@ -227,6 +234,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/mutations/{layer,service}.ts",
 					"kernel/backend/src/modules/mutations/*/{layer,service}.ts",
+					"kernel/backend/src/modules/mutations/{account-admission,idempotency,submission-window,workflow-catalogue,workflow-dispatch}.ts",
 					"kernel/backend/src/modules/mutations/**/*test-support.ts"
 				]
 			},
@@ -356,15 +364,6 @@
 					"kernel/backend/src/modules/system/{layer,service}.ts",
 					"kernel/backend/src/modules/system/*/{layer,service}.ts",
 					"kernel/backend/src/modules/system/**/*test-support.ts"
-				]
-			},
-			{
-				"name": "backend-test-support",
-				"patterns": ["kernel/backend/src/modules/test-support/**"],
-				"publicFiles": [
-					"kernel/backend/src/modules/test-support/{layer,service}.ts",
-					"kernel/backend/src/modules/test-support/*/{layer,service}.ts",
-					"kernel/backend/src/modules/test-support/**/*test-support.ts"
 				]
 			},
 			{

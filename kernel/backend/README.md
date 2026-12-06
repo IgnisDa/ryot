@@ -5,12 +5,13 @@ normalization, provider scripts, and lifecycle behavior; `apps/server` assembles
 
 ## Module Surfaces
 
-Each directory under `src/modules` is a module. Other modules, boot code, and other modules' tests
+Each directory under `src/modules` is a module. Other modules and their tests
 reach it only through its `layer.ts` and `service.ts`, at the module root or one feature folder down,
 its `*test-support.ts` files, and the ports and shared types its zone names as public files. A
 repository is public only when it is the module's documented read API or other modules write its
 table inside their own transactions. The fallow boundary zones in the root `.fallowrc.json`
-enforce this; `ci/fallow-baseline.json` lists the reach-ins that predate the rule, and each change
+enforce this. Boot and the end-to-end `test-support` module compose and seed across modules, so they
+belong to no zone; `ci/fallow-baseline.json` lists the reach-ins that predate the rule, and each change
 that removes one prunes its entry with `fallow baselines prune`.
 
 ## Persistence And Transactions

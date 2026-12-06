@@ -14,9 +14,12 @@ import { Context, Deferred, Effect, Fiber, Layer, Ref, References } from "effect
 import { TestClock } from "effect/testing";
 
 import { LifecyclePlannerServiceLive } from "#modules/automations/layer";
-import { noLifecycleWorkLayer, noPoliciesLayer } from "#modules/automations/lifecycle.test-support";
+import {
+	automationTriggersLayer,
+	noLifecycleWorkLayer,
+	noPoliciesLayer,
+} from "#modules/automations/lifecycle.test-support";
 import { SignalEmissionService } from "#modules/automations/signal-service";
-import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
 import { userDataChangeSets } from "#modules/changes/change-sets.test-support";
 import { ChangeSets } from "#modules/changes/service";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";
@@ -293,7 +296,7 @@ const services = SignalScheduleWorker.layer.pipe(
 			),
 			Layer.provideMerge(
 				Layer.mergeAll(
-					AutomationTriggerRepository.layer,
+					automationTriggersLayer,
 					EntitiesRepository.layer,
 					RelationshipsRepository.layer,
 					EventsRepository.layer,

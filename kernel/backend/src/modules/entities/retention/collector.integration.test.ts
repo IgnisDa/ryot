@@ -10,8 +10,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { eq, inArray, sql } from "drizzle-orm";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 
-import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
-import { AutomationTriggerRepository } from "#modules/automations/trigger-repository";
+import { automationTriggersLayer } from "#modules/automations/lifecycle.test-support";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph-repository";
@@ -41,8 +40,7 @@ const testLayer = Layer.mergeAll(EntityGraphCollector.layer, RemindersService.la
 			EntityUserDataGraphRepository.layer,
 			RemindersRepository.layer,
 			ScriptRunRepository.layer,
-			AutomationTriggerRepository.layer,
-			AutomationTriggerPayloads.layer,
+			automationTriggersLayer,
 			NotificationDeliveryRepository.layer,
 			NotificationRunLedger.layer,
 			EnrichmentRequests.layer.pipe(Layer.provide(deferredCompletionsTestLayer)),
