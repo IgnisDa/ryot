@@ -1,6 +1,6 @@
 ---
 title: Authentication
-description: Control how people sign in to your Ryot server, with passwords, OpenID Connect single sign-on and API keys.
+description: Control how people sign in to your Ryot server, with passwords, passkeys, OpenID Connect single sign-on and API keys.
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
@@ -8,6 +8,20 @@ import { Aside, Steps } from "@astrojs/starlight/components";
 By default, people sign in to Ryot with an email address and password. You can also let them sign
 in with an existing account from an OpenID Connect (OIDC) provider such as Google, Authentik,
 Authelia or Keycloak, and you can turn off passwords entirely.
+
+## Passkeys
+
+People can add passkeys to their accounts and sign in with them instead of their password. There
+is nothing to configure. Passkeys belong to the host name in `FRONTEND_URL`, so:
+
+- They need a domain name over HTTPS, such as `https://ryot.example.com`, or `http://localhost`.
+  At an IP address such as `https://192.168.1.50` or any other plain-HTTP address, Ryot hides
+  passkeys.
+- If you change the domain in `FRONTEND_URL`, existing passkeys stop working. People can still
+  sign in with their password and add new passkeys.
+- They are turned off when `USERS_DISABLE_LOCAL_AUTH=true`.
+
+When someone sets a new password with a reset link, their passkeys are deleted too.
 
 ## Control who can sign up
 

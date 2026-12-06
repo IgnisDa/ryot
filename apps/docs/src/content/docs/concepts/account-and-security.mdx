@@ -1,6 +1,6 @@
 ---
 title: Account and security
-description: Change your name and avatar, turn on two-factor authentication, sign out and manage API keys.
+description: Change your name and avatar, add passkeys, turn on two-factor authentication, sign out and manage API keys.
 sidebar:
   label: Account and security
 ---
@@ -18,6 +18,34 @@ In **Settings → Account → Profile**:
 - **New avatar**: generates a new picture for your account.
 
 Your email address and account ID are shown here too.
+
+## Sign in with a passkey
+
+A passkey lets you sign in with your fingerprint, face or device screen lock instead of your
+password. Passkeys are saved by your device or password manager, such as iCloud Keychain, Google
+Password Manager, 1Password or Bitwarden.
+
+<Steps>
+
+1. Open **Settings → Account** and select **Manage** next to **Passkeys**.
+2. Sign in again with your password, your sign-on provider or an existing passkey.
+3. Select **Add a passkey** and follow your device's prompts.
+4. Select **Done**.
+
+</Steps>
+
+The next time you sign in, select **Sign in with a passkey**, or choose your passkey from the
+suggestions in the email field. Signing in with a passkey skips the two-factor code, because your
+device already checks that it is you.
+
+From **Manage** you can also rename a passkey or delete one you no longer use. You need to sign in
+again after 5 minutes on that page.
+
+Passkeys are an extra way to sign in: your password keeps working. They are not available when
+your server only allows single sign-on, or when you open Ryot at an IP address or over plain HTTP
+at an address other than `localhost`.
+
+On the mobile apps, **Manage** opens the same page in your browser.
 
 ## Turn on two-factor authentication
 
@@ -58,6 +86,9 @@ also how you connect to a different server.
 There is no self-service password reset. Ask the person who runs your Ryot server to create a reset
 link for you. They can do this in **Settings → Administration → Instance Admin → Users** with
 **Generate reset link**. Open the link, choose a new password of at least 8 characters and sign in.
+
+Resetting your password signs you out everywhere, deletes your passkeys and API keys, and
+disconnects apps you approved. Add your passkeys and create API keys again afterwards.
 
 ## Apps and API keys
 
