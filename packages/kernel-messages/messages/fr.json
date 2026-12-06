@@ -1866,7 +1866,6 @@
 	"recipe.collections.oldest-first": "Les plus anciens d’abord",
 	"recipe.collections.type": "Type",
 	"recipe.parameter.collection": "Collection",
-	"recipe.parameter.collections": "Collections",
 	"recipe.parameter.comparison": "Comparaison",
 	"recipe.parameter.comparison-calendar-period-offset": "Décalage de période calendaire de comparaison",
 	"recipe.parameter.comparison-exclusive-calendar-period-offset": "Décalage exclusif de période calendaire de comparaison",

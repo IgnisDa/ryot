@@ -7,7 +7,6 @@ type RemoteImage = {
 	readonly purpose: typeof MediaImagePurposeSchema.Type;
 };
 
-/** Remote images for the candidates that hold a URL, first occurrence of each URL kept. */
 export const remoteImages = (
 	...candidates: ReadonlyArray<readonly [url: unknown, purpose: RemoteImage["purpose"]]>
 ): RemoteImage[] => {

@@ -184,3 +184,14 @@ new clusters are resolved by moving each body to one owner:
 - Verified: notification trigger targets and projections are identical as sets before and after;
   `turbo check` for the 12 affected workspaces; `bun ci/duplicate-functions.ts` and
   `bun ci/unused-exports.ts`.
+
+## Final pass: cleanup and repository-wide verification
+
+- The kernel catalogs drop `recipe.parameter.collections`, orphaned when batch 4 deleted its recipe.
+- The `ci` workspace's own lint now passes: `unused-exports.ts` reads files without an async
+  callback, resolves paths with `URL` instead of `node:path`, and imports the plugin-facing package
+  manifests as typed JSON instead of casting `JSON.parse`. Its exemption set is unchanged (381
+  files). `workspace-coverage.ts` no longer spreads inside `flatMap`.
+- `isUploadContentType` drops its cast, and five comments that restated plugin helpers are removed.
+- Verified: `bun run check` (52/52 tasks, 10,074 files type-checked); `turbo test` for the
+  contract, kernel messages, Fitness, and Media.

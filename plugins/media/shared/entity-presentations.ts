@@ -92,7 +92,6 @@ export const mediaPresentationImageSelection = (
 	),
 });
 
-/** A synced entity's identity with its preferred presentation image. */
 export const syncedMediaPresentationSelection = (
 	entity: Table,
 	purpose?: MediaImage["purpose"],

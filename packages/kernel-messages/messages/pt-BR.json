@@ -947,7 +947,6 @@
 	"recipe.browse.collections": "Coleções",
 	"recipe.collections.type": "Tipo",
 	"recipe.parameter.collection": "Coleção",
-	"recipe.parameter.collections": "Coleções",
 	"recipe.parameter.disabled": "Desativado",
 	"renderer.collection-detail.edit": "Editar coleção",
 	"renderer.collection-order.loading": "Carregando coleção…",

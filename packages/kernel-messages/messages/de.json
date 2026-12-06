@@ -1866,7 +1866,6 @@
 	"recipe.collections.oldest-first": "Älteste zuerst",
 	"recipe.collections.type": "Typ",
 	"recipe.parameter.collection": "Sammlung",
-	"recipe.parameter.collections": "Sammlungen",
 	"recipe.parameter.comparison": "Vergleich",
 	"recipe.parameter.comparison-calendar-period-offset": "Versatz des Vergleichskalenderzeitraums",
 	"recipe.parameter.comparison-exclusive-calendar-period-offset": "Exklusiver Versatz des Vergleichskalenderzeitraums",

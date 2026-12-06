@@ -1866,7 +1866,6 @@
 	"recipe.collections.oldest-first": "Más antiguos primero",
 	"recipe.collections.type": "Tipo",
 	"recipe.parameter.collection": "Colección",
-	"recipe.parameter.collections": "Colecciones",
 	"recipe.parameter.comparison": "Comparación",
 	"recipe.parameter.comparison-calendar-period-offset": "Desplazamiento del periodo de calendario de comparación",
 	"recipe.parameter.comparison-exclusive-calendar-period-offset": "Desplazamiento exclusivo del periodo de calendario de comparación",

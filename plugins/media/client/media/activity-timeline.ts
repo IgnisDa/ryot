@@ -126,7 +126,6 @@ type ActivityRowPredicates<Row extends ActivityAnchor> = {
 	readonly isCompletion: (row: Row) => boolean;
 };
 
-/** The collections that an entity's activity events change. */
 export const activityCollectionIds = (data: {
 	readonly events: ReadonlyArray<
 		| { readonly kind: "media" }

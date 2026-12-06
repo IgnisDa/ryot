@@ -24,7 +24,7 @@ assert.deepEqual(
 
 const ownership = await Bun.file(`${root}AGENTS.md`).text();
 const unowned = rootPackage.workspaces
-	.flatMap((workspace) => [...directories(`${workspace}/package.json`)])
+	.flatMap((workspace) => Array.from(directories(`${workspace}/package.json`)))
 	.filter(
 		(directory) =>
 			!ownership.includes(`\`${directory}\``) &&

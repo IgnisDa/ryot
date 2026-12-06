@@ -2664,7 +2664,6 @@
 	"recipe.collections.oldest-first": "Oldest first",
 	"recipe.collections.type": "Type",
 	"recipe.parameter.collection": "Collection",
-	"recipe.parameter.collections": "Collections",
 	"recipe.parameter.comparison": "Comparison",
 	"recipe.parameter.comparison-calendar-period-offset": "Comparison calendar period offset",
 	"recipe.parameter.comparison-exclusive-calendar-period-offset": "Comparison exclusive calendar period offset",

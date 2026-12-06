@@ -1,4 +1,3 @@
-/** Watches the page's entity in the foreground and the items it lists as visible. */
 export const watchEntityItems = ({
 	data,
 	input,
