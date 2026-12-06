@@ -32,3 +32,14 @@ Each record states the standard, why it was chosen over the alternatives, and ho
   re-exported with `export *` (the drizzle schema), tests and test support, type tests, the legacy
   migration directory, and framework-convention apps (website, docs, browser extension).
 - **Enforcement:** `ci/unused-exports.ts` in `bun run check:tooling`.
+
+## ADR-004: Machine ordering is code-unit order
+
+- **Context:** `localeCompare` orders by the host's ICU locale, which is not guaranteed in the
+  sandbox and differs across machines. That makes lock order, archive layout, and content hashes
+  environment-dependent.
+- **Decision:** Ordering of identifiers, keys, paths, slugs, timestamps, and hashes uses
+  `compareCodeUnits` (`@ryot-app/ts-utils/order`, or `@ryot-app/plugin-kit/schema` for plugin
+  code). Display collation is decided separately (T26).
+- **Enforcement:** `ryot/no-locale-compare` in `.oxlintrc.json` for the backend, sandbox, server,
+  and non-UI packages.

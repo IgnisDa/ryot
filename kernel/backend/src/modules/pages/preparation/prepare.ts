@@ -11,6 +11,7 @@ import {
 	PluginId,
 	type PluginPackageId,
 } from "@ryot-app/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect } from "effect";
 
 import type {
@@ -40,7 +41,7 @@ export const clientPageOperationTargets = (
 			installationId,
 			pluginId: PluginId.make(id),
 		}))
-		.sort((left, right) => left.pluginId.localeCompare(right.pluginId));
+		.sort((left, right) => compareCodeUnits(left.pluginId, right.pluginId));
 
 export const operationTargetsCurrent = (
 	current: ReadonlyArray<AvailablePlugin>,

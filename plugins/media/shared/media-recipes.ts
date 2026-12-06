@@ -41,6 +41,7 @@ import {
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
 import {
+	compareCodeUnits,
 	EntityId,
 	EntitySchemaSlug,
 	EventId,
@@ -740,9 +741,9 @@ export const compareMediaActivityDescending = (
 	left: { readonly id: string; readonly createdAt: string; readonly occurredAt: string },
 	right: { readonly id: string; readonly createdAt: string; readonly occurredAt: string },
 ) =>
-	right.occurredAt.localeCompare(left.occurredAt) ||
-	right.createdAt.localeCompare(left.createdAt) ||
-	right.id.localeCompare(left.id);
+	compareCodeUnits(right.occurredAt, left.occurredAt) ||
+	compareCodeUnits(right.createdAt, left.createdAt) ||
+	compareCodeUnits(right.id, left.id);
 type MediaActivityOrdered = {
 	readonly id: string;
 	readonly createdAt: string;

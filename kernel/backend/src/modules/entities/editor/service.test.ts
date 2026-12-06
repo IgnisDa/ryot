@@ -22,6 +22,7 @@ import { column, field, rows, table } from "@ryot-app/ryotql";
 import { assert } from "@ryot-app/testing/assert";
 import { objectContaining, stringContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { DateTime, Effect, Layer, Ref } from "effect";
@@ -416,7 +417,7 @@ describe("EntityEditorService", () => {
 				state.relationshipRows
 					.filter(({ sourceEntityId }) => sourceEntityId === savedId)
 					.map(({ properties, targetEntityId }) => ({ properties, targetEntityId }))
-					.sort((left, right) => left.targetEntityId.localeCompare(right.targetEntityId)),
+					.sort((left, right) => compareCodeUnits(left.targetEntityId, right.targetEntityId)),
 			).toEqual([
 				{ targetEntityId: "part-a", properties: { role: "main" } },
 				{ targetEntityId: "part-b", properties: { role: "side" } },
@@ -546,7 +547,7 @@ describe("EntityEditorService", () => {
 				state.relationshipRows
 					.filter(({ sourceEntityId }) => sourceEntityId === sourceId)
 					.map(({ properties, targetEntityId }) => ({ properties, targetEntityId }))
-					.sort((left, right) => left.targetEntityId.localeCompare(right.targetEntityId)),
+					.sort((left, right) => compareCodeUnits(left.targetEntityId, right.targetEntityId)),
 			).toEqual([
 				{ targetEntityId: "diff-a", properties: { role: "changed" } },
 				{ targetEntityId: "diff-c", properties: { role: "new" } },
@@ -1331,7 +1332,7 @@ describe("EntityEditorService", () => {
 			expect(
 				result.items
 					.filter((row) => row["slug"] === "item" || row["slug"] === "part")
-					.sort((left, right) => String(left["slug"]).localeCompare(String(right["slug"]))),
+					.sort((left, right) => compareCodeUnits(String(left["slug"]), String(right["slug"]))),
 			).toEqual([
 				{ slug: "item", editor: itemEditor },
 				{ slug: "part", editor: partEditor },
@@ -1392,7 +1393,7 @@ describe("EntityEditorService", () => {
 				state.relationshipRows
 					.filter(({ targetEntityId }) => targetEntityId === partId)
 					.map((row) => [row.relationshipSchemaSlug, row.sourceEntityId, row.userId])
-					.sort((left, right) => left.join(",").localeCompare(right.join(","))),
+					.sort((left, right) => compareCodeUnits(left.join(","), right.join(","))),
 			);
 			expect(yield* incoming).toEqual([
 				["item-child", "parent-a", userId],

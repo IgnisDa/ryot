@@ -11,9 +11,9 @@ import {
 	writeImportCapture,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
-import { compareText } from "../fold/history";
 import {
 	type MediaSourceInput,
 	type MediaSourceOutput,
@@ -55,10 +55,10 @@ export const compareMediaRecords = (left: MediaSourceRecord, right: MediaSourceR
 	const leftMembership = left.group && !left.group.events.length ? (left.dedupKey ?? "") : "";
 	const rightMembership = right.group && !right.group.events.length ? (right.dedupKey ?? "") : "";
 	return (
-		compareText(left.key, right.key) ||
+		compareCodeUnits(left.key, right.key) ||
 		(left.group?.events[0] ? Date.parse(left.group.events[0].occurredAt) : -8640000000000000) -
 			(right.group?.events[0] ? Date.parse(right.group.events[0].occurredAt) : -8640000000000000) ||
-		compareText(leftMembership, rightMembership) ||
+		compareCodeUnits(leftMembership, rightMembership) ||
 		left.itemIndex - right.itemIndex ||
 		left.eventIndex - right.eventIndex
 	);

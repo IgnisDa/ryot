@@ -612,7 +612,7 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 								},
 							]),
 						).values(),
-					].sort((left, right) => left.id.localeCompare(right.id));
+					].sort((left, right) => compareCodeUnits(left.id, right.id));
 				},
 			);
 			const listSessionEventIds = Effect.fn("EventsRepository.listSessionEventIds")(

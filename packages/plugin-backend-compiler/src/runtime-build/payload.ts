@@ -1,4 +1,5 @@
 import { canonicalFileSetHash, sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { buildSandboxEsm } from "@ryot-app/vite-compiler";
 import { Effect, Schema } from "effect";
 
@@ -81,6 +82,6 @@ export const buildSandboxRuntimePayload = (resolveFrom: string) =>
 		const files = [
 			...contentFiles,
 			{ path: "runtime-metadata.json", contents: `${yield* encodeJson(metadata)}\n` },
-		].sort(({ path: left }, { path: right }) => left.localeCompare(right));
+		].sort(({ path: left }, { path: right }) => compareCodeUnits(left, right));
 		return { files, metadata, contentHash: canonicalFileSetHash(files) };
 	});

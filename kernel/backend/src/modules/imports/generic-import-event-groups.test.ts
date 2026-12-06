@@ -20,6 +20,7 @@ import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
@@ -571,7 +572,7 @@ layer(
 							Effect.map((rows) =>
 								rows
 									.map(({ properties }) => String(properties["text"]))
-									.sort((left, right) => left.localeCompare(right)),
+									.sort((left, right) => compareCodeUnits(left, right)),
 							),
 						);
 				expect(yield* texts(entityId)).toEqual(["One", "Two"]);

@@ -5,6 +5,7 @@ import { UserId } from "@ryot-app/contract/schema/brands";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { partialFake } from "@ryot-app/testing/fakes";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { DateTime, Effect, Layer } from "effect";
@@ -125,7 +126,7 @@ layer(testLayer)((test) => {
 					db.select().from(job).where(eq(job.userId, userId)),
 				);
 				expect(
-					queued.map(({ key }) => key).sort((a, b) => (a ?? "").localeCompare(b ?? "")),
+					queued.map(({ key }) => key).sort((a, b) => compareCodeUnits(a ?? "", b ?? "")),
 				).toEqual([`${userId}:plugin-a`, `${userId}:plugin-b`]);
 				expect(queued.every(({ kind }) => kind === "fold-rebuild")).toBe(true);
 				expect(yield* rebuilds(userId)).toEqual([

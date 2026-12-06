@@ -23,6 +23,7 @@ import { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { rejectWithLoggedCause } from "#lib/domain/logged-rejection";
@@ -349,7 +350,7 @@ export class EventMutations extends Context.Service<EventMutations>()(
 					}
 				}
 				for (const [, account] of [...accounts].sort(([left], [right]) =>
-					left.localeCompare(right),
+					compareCodeUnits(left, right),
 				)) {
 					yield* admission.admitAccount(account, transaction);
 				}

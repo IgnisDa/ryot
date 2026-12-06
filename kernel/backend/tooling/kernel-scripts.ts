@@ -6,6 +6,7 @@ import { compilePluginSandboxSourceEntries } from "@ryot-app/plugin-backend-comp
 import { walkSourceFiles } from "@ryot-app/plugin-backend-compiler/runtime-build/source-tree";
 import { canonicalFileRecordHash } from "@ryot-app/ts-utils/crypto";
 import { encodeJsonString } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import { Effect, FileSystem, Layer, Path, Ref, Schema } from "effect";
 
@@ -24,7 +25,7 @@ const embedKernelScripts = (kernelDirectory: string, scripts: Readonly<Record<st
 		const path = yield* Path.Path;
 		const registryDirectory = path.join(kernelDirectory, "src/modules/definitions");
 		const entries = Object.entries(scripts)
-			.sort(([left], [right]) => left.localeCompare(right))
+			.sort(([left], [right]) => compareCodeUnits(left, right))
 			.map(([entry, source]) => `\t${encodeJsonString(entry)}: ${encodeJsonString(source)},`)
 			.join("\n");
 		yield* fs.writeFileString(

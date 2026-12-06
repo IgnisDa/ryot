@@ -4,6 +4,7 @@ import { BunServices } from "@effect/platform-bun";
 import { PgClient } from "@effect/sql-pg";
 import { UserId } from "@ryot-app/contract/schema/brands";
 import { randomUuid } from "@ryot-app/testing/random";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import {
 	Cause,
@@ -665,7 +666,7 @@ layer(Layer.mergeAll(BunServices.layer, isolatedDatabase), { excludeTestServices
 				expect(yield* accountColumns(Child, childId)).toEqual([owned]);
 				expect(
 					[...(yield* (yield* WorkflowAccounts).listActive(account))].sort((left, right) =>
-						left.workflowName.localeCompare(right.workflowName),
+						compareCodeUnits(left.workflowName, right.workflowName),
 					),
 				).toEqual([
 					{ executionId: childId, workflowName: Child._tag },

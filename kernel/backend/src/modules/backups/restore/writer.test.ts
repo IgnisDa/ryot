@@ -46,6 +46,7 @@ import { anyOf, arrayContaining } from "@ryot-app/testing/matchers";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { and, count, eq, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, FileSystem, Layer, Ref, Schema, Stream } from "effect";
@@ -1817,7 +1818,9 @@ describe("account backup restore in PostgreSQL", () => {
 					expect(
 						subscriptions
 							.map(({ isActive, signalSchemaSlug }) => ({ isActive, signalSchemaSlug }))
-							.sort((left, right) => left.signalSchemaSlug.localeCompare(right.signalSchemaSlug)),
+							.sort((left, right) =>
+								compareCodeUnits(left.signalSchemaSlug, right.signalSchemaSlug),
+							),
 					).toEqual([
 						{ isActive: true, signalSchemaSlug: "portable.other-signal" },
 						{ isActive: false, signalSchemaSlug: "portable.signal" },

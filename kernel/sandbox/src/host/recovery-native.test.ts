@@ -8,6 +8,7 @@ import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Clock, Deferred, Effect, Fiber, Layer, Queue, Schema } from "effect";
 
@@ -662,7 +663,7 @@ layer(Layer.provideMerge(nativeRecoveryLayer, BunCrypto.layerSecureRandom), {
 						value: { output: "healthy" },
 					});
 					const expectedOrder = yield* Effect.forEach(
-						[...initial].sort((a, b) => a.handle.localeCompare(b.handle)),
+						[...initial].sort((a, b) => compareCodeUnits(a.handle, b.handle)),
 						executionId,
 					);
 					const recovered = runs().slice(2);

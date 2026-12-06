@@ -33,6 +33,7 @@ import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { partialFake } from "@ryot-app/testing/fakes";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Exit, Layer, Option, Ref, Schema } from "effect";
@@ -718,7 +719,7 @@ const changeShape = (changes: null | undefined | ReadonlyArray<FoldEventChange>)
 			before?.revision ?? null,
 			after?.revision ?? null,
 		])
-		.sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)));
+		.sort((left, right) => compareCodeUnits(JSON.stringify(left), JSON.stringify(right)));
 
 layer(testLayer)((test) => {
 	test.effect(

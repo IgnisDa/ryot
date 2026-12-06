@@ -8,6 +8,7 @@ import {
 	type PluginClientArtifactFile,
 	pluginExportSpecifier,
 } from "@ryot-app/plugin-client-contract";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 
 import { pageModule } from "./graph";
 import { kernelRendererModule } from "./kernel-renderers";
@@ -51,7 +52,7 @@ export const composeClientPage = (input: {
 	}
 	const imports: Record<string, ClientArtifactFileReference> = {};
 	for (const [specifier, path] of Object.entries(runtimeEntries).sort(([a], [b]) =>
-		a.localeCompare(b),
+		compareCodeUnits(a, b),
 	)) {
 		if (specifier !== "bootstrap") {
 			imports[specifier] = file(identity.runtimeArtifactHash, path);

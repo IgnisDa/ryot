@@ -3,6 +3,7 @@ import { Array, DateTime, Duration } from "@ryot-app/plugin-kit/effect";
 import {
 	addCalendarDays,
 	calendarPeriod,
+	compareCodeUnits,
 	localDateOf,
 	REPORTING_BUCKET_LIMIT,
 	type TimeZone,
@@ -79,7 +80,7 @@ export const selectPinnedMetrics = (summaries: readonly MeasurementSummary[]) =>
 		)
 		.sort(
 			(left, right) =>
-				left.pinnedAt - right.pinnedAt || left.summary.id.localeCompare(right.summary.id),
+				left.pinnedAt - right.pinnedAt || compareCodeUnits(left.summary.id, right.summary.id),
 		)
 		.slice(0, MEASUREMENT_PIN_LIMIT)
 		.map(({ summary }) => summary);
@@ -162,7 +163,7 @@ export const groupReadings = (entries: readonly MeasurementLogEntry[]): readonly
 		.sort(
 			(left, right) =>
 				Date.parse(left.occurredAt) - Date.parse(right.occurredAt) ||
-				right.id.localeCompare(left.id),
+				compareCodeUnits(right.id, left.id),
 		)
 		.map(({ id, comment, readings, occurredAt }) => {
 			const values = new Map(
@@ -180,7 +181,7 @@ export const groupReadings = (entries: readonly MeasurementLogEntry[]): readonly
 		.sort(
 			(left, right) =>
 				Date.parse(right.occurredAt) - Date.parse(left.occurredAt) ||
-				left.id.localeCompare(right.id),
+				compareCodeUnits(left.id, right.id),
 		);
 };
 

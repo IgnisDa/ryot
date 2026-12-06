@@ -1,6 +1,7 @@
 import type { Formatters, RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 import type { SelectedRow } from "@ryot-app/plugin-kit/ryotql";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 import { formatDuration } from "@ryot-app/plugin-ui-sdk";
 import { formatDateLabel } from "@ryot-app/plugin-ui-sdk/datetime";
 
@@ -410,7 +411,7 @@ export const mediaActivityRowsView = <Row extends ActivityAnchor>(
 ) => {
 	const sorted = [...rows].sort(
 		(left, right) =>
-			right.occurredAt.localeCompare(left.occurredAt) || left.key.localeCompare(right.key),
+			compareCodeUnits(right.occurredAt, left.occurredAt) || compareCodeUnits(left.key, right.key),
 	);
 	const spanned = nonEmpty(sorted);
 	const timeline = mediaActivityTimeline(

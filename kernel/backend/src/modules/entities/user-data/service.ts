@@ -19,6 +19,7 @@ import type {
 } from "@ryot-app/contract/modules/relationships/schemas";
 import { EntityId, type UserId } from "@ryot-app/contract/schema/brands";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Context, Effect, Layer } from "effect";
 
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
@@ -258,7 +259,7 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 					graph,
 					attachments: attached,
 					relationships: selectedRelationships.sort((left, right) =>
-						left.id.localeCompare(right.id),
+						compareCodeUnits(left.id, right.id),
 					),
 					eventIds: [
 						...new Set([
@@ -268,7 +269,7 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 					].sort(),
 					eventReferences: [
 						...new Map(eventReferences.map((event) => [event.id, event])).values(),
-					].sort((left, right) => left.id.localeCompare(right.id)),
+					].sort((left, right) => compareCodeUnits(left.id, right.id)),
 				};
 			});
 			const prepareRelationshipChanges = (

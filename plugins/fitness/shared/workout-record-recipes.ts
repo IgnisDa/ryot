@@ -31,7 +31,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import { EventId } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, EventId } from "@ryot-app/plugin-kit/schema";
 
 import { projectionNumber } from "./entity-selections";
 import { type ExerciseKind, exerciseKindSchema } from "./exercise-kinds";
@@ -290,13 +290,6 @@ export const workoutRecordPosition = (set: WorkoutRecordSet): WorkoutRecordPosit
 	set.id,
 ];
 
-const compareText = (left: string, right: string) => {
-	if (left === right) {
-		return 0;
-	}
-	return left < right ? -1 : 1;
-};
-
 /** Record order: occurrence, workout start (a missing one last), workout, exercise and set order, ID. */
 export const compareWorkoutRecordPositions = (
 	left: WorkoutRecordPosition,
@@ -306,10 +299,10 @@ export const compareWorkoutRecordPositions = (
 	(left[1] === null || right[1] === null
 		? Number(left[1] === null) - Number(right[1] === null)
 		: Date.parse(left[1]) - Date.parse(right[1])) ||
-	compareText(left[2], right[2]) ||
+	compareCodeUnits(left[2], right[2]) ||
 	left[3] - right[3] ||
 	left[4] - right[4] ||
-	compareText(left[5], right[5]);
+	compareCodeUnits(left[5], right[5]);
 
 /**
  * The range read's arguments: each record type's widest bound across kinds. Set properties and the

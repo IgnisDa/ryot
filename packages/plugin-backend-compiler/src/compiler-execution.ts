@@ -5,6 +5,7 @@ import {
 } from "@ryot-app/contract/modules/scripts/wire";
 import { sandboxHostContracts } from "@ryot-app/plugin-backend-sdk/core";
 import { SANDBOX_SDK_INTRINSICS } from "@ryot-app/plugin-backend-sdk/intrinsics";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import {
 	type TypeScriptProjectAccess,
 	type TypeScriptProjectError,
@@ -841,7 +842,7 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 				requiredPluginConfigKeys: [...required].sort(),
 				optionalPluginConfigKeys: [...optional].filter((key) => !required.has(key)).sort(),
 				executableDependencies: [...unique.entries()]
-					.sort(([left], [right]) => left.localeCompare(right))
+					.sort(([left], [right]) => compareCodeUnits(left, right))
 					.map(([, dependency]) => dependency),
 			} satisfies SandboxSourceExecutionMetadata,
 		};

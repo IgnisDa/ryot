@@ -23,6 +23,7 @@ import {
 	SyncPip,
 } from "@ryot-app/plugin-ui-sdk/sync";
 import { createListeners } from "@ryot-app/ts-utils/listeners";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -624,7 +625,7 @@ export const EntityResults = ({
 				const unique = [
 					...new Map(contextGroup.map((reference) => [reference.entityId, reference])).values(),
 				];
-				unique.sort((left, right) => left.entityId.localeCompare(right.entityId));
+				unique.sort((left, right) => compareCodeUnits(left.entityId, right.entityId));
 				for (let offset = 0; offset < unique.length; offset += 100) {
 					const batchReferences = unique.slice(offset, offset + 100);
 					const sources = new Map<string, EntityPresentationSource>();

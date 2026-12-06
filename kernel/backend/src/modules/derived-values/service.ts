@@ -20,6 +20,7 @@ import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import { parseAppSchemaProperties } from "@ryot-app/contract/schema/property-values";
 import { TimeZone } from "@ryot-app/contract/schema/time-zone";
 import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { sql } from "drizzle-orm";
 import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -209,7 +210,7 @@ const pack = (prepared: ReadonlyArray<Prepared>) => {
 	}
 	return runs.map(({ subjects }) =>
 		subjects.sort((left, right) =>
-			left.entry.subject.entityId.localeCompare(right.entry.subject.entityId),
+			compareCodeUnits(left.entry.subject.entityId, right.entry.subject.entityId),
 		),
 	);
 };

@@ -22,6 +22,7 @@ import { decodeStoredSchema } from "@ryot-app/contract/schema/core";
 import type { PluginClientImport } from "@ryot-app/plugin-client-contract";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { Cache, Context, Duration, Effect, Exit, Layer, Schema } from "effect";
 
@@ -175,7 +176,8 @@ const byPackageAndSlug = <Entry extends { readonly packageId: PluginPackageId }>
 ) =>
 	entries.sort(
 		(left, right) =>
-			left.packageId.localeCompare(right.packageId) || slug(left).localeCompare(slug(right)),
+			compareCodeUnits(left.packageId, right.packageId) ||
+			compareCodeUnits(slug(left), slug(right)),
 	);
 
 export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver>()(
@@ -298,7 +300,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 						}),
 					),
 				);
-				return result.sort((a, b) => a.packageId.localeCompare(b.packageId));
+				return result.sort((a, b) => compareCodeUnits(a.packageId, b.packageId));
 			});
 
 			const listPluginsAvailableToUser = Effect.fn(
@@ -697,8 +699,8 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 					}))
 					.sort(
 						(left, right) =>
-							left.entitySchemaSlug.localeCompare(right.entitySchemaSlug) ||
-							left.provider.slug.localeCompare(right.provider.slug),
+							compareCodeUnits(left.entitySchemaSlug, right.entitySchemaSlug) ||
+							compareCodeUnits(left.provider.slug, right.provider.slug),
 					);
 			});
 			const findProviderAvailableToUser = Effect.fn(function* (

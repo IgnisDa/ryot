@@ -25,6 +25,7 @@ import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { stringContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sha256Hex } from "@ryot-app/ts-utils/crypto";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Context, Effect, Exit, Layer, Option, Ref, Stream } from "effect";
 
@@ -998,7 +999,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 				assert(failure instanceof PluginRequestError);
 				assert(failure.reason.code === "unsupported-manifest-surface");
 				expect(
-					[...failure.reason.surfaces].sort((left, right) => left.localeCompare(right)),
+					[...failure.reason.surfaces].sort((left, right) => compareCodeUnits(left, right)),
 				).toEqual(["httpRateLimits"]);
 			}),
 		testTimeout,
@@ -1777,6 +1778,7 @@ const operationScript = {
 
 const operationScriptSource = `import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 
 export default defineOperation({
 	name: "Fixture Operation",

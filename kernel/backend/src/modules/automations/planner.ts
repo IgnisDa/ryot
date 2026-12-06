@@ -321,7 +321,7 @@ export const LifecyclePlannerLive = Layer.effect(
 			if (existing) {
 				return { id, hasCandidates: existing.candidates.length > 0 };
 			}
-			const scopes = [...new Set(input.scopes)].sort((a, b) => (a ?? "").localeCompare(b ?? ""));
+			const scopes = [...new Set(input.scopes)].sort((a, b) => compareCodeUnits(a ?? "", b ?? ""));
 			yield* resolver.lockCatalog(scopes, transaction);
 			const candidates = (yield* Effect.forEach(scopes, (userId) =>
 				resolver.resolveBatchCandidates({

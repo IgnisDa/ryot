@@ -41,7 +41,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import {
 	mediaImageOfPurpose,
@@ -215,9 +215,9 @@ const titlesFromEpisodes = (
 	return [...titles.values()]
 		.sort(
 			([a], [b]) =>
-				a.releaseDay.localeCompare(b.releaseDay) ||
-				(a.airingAt ?? "").localeCompare(b.airingAt ?? "") ||
-				a.id.localeCompare(b.id),
+				compareCodeUnits(a.releaseDay, b.releaseDay) ||
+				compareCodeUnits(a.airingAt ?? "", b.airingAt ?? "") ||
+				compareCodeUnits(a.id, b.id),
 		)
 		.slice(0, TITLE_LIMIT)
 		.map((episodes) => {

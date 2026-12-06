@@ -265,6 +265,22 @@ export default {
 				};
 			},
 		},
+		"no-locale-compare": {
+			create(context) {
+				return {
+					CallExpression(node) {
+						const { callee } = node;
+						if (callee.type === "MemberExpression" && propertyName(callee) === "localeCompare") {
+							context.report({
+								node: callee.property,
+								message:
+									"Order machine values with compareCodeUnits from @ryot-app/ts-utils/order; localeCompare depends on the host locale.",
+							});
+						}
+					},
+				};
+			},
+		},
 		"no-workflow-to-layer": {
 			create(context) {
 				return {

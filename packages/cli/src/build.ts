@@ -36,6 +36,7 @@ import {
 	CATALOG_MESSAGES_DIRECTORY,
 	CATALOG_MESSAGES_MODULE,
 } from "@ryot-app/plugin-kit/messages-module";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
 import {
 	Effect,
@@ -248,7 +249,7 @@ const collectSources = Effect.fn("collectSources")(function* (cwd: string) {
 			.readFile(path.join(cwd, sourcePath))
 			.pipe(Effect.map((contents) => ({ contents, path: sourcePath }))),
 	);
-	return sources.sort((left, right) => left.path.localeCompare(right.path));
+	return sources.sort((left, right) => compareCodeUnits(left.path, right.path));
 });
 
 const backendDecoder = new TextDecoder("utf-8", { fatal: true });

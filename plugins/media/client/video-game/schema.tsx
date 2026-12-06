@@ -4,6 +4,7 @@ import {
 	useDisplayText,
 } from "@ryot-app/plugin-client-sdk/react";
 import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 import { formatDuration } from "@ryot-app/plugin-ui-sdk";
 
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../shared/media-recipes";
@@ -100,7 +101,7 @@ const derivativesByKind = (items: readonly Derivative[]) => {
 		children.set(kind, [...(children.get(kind) ?? []), item]);
 	}
 	return [...children].sort(
-		([left], [right]) => kindRank(left) - kindRank(right) || left.localeCompare(right),
+		([left], [right]) => kindRank(left) - kindRank(right) || compareCodeUnits(left, right),
 	);
 };
 

@@ -1,5 +1,6 @@
 import type { Formatters } from "@ryot-app/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 
 import type {
 	MediaFlatActivityEvent,
@@ -139,7 +140,7 @@ const mediaFlatActivityPredicates = {
 const latestProgressPercent = (rows: readonly MediaFlatActivityRow<unknown>[]) => {
 	const [latest] = rows
 		.flatMap((row) => (row.type === "progress" ? [row] : []))
-		.sort((left, right) => right.occurredAt.localeCompare(left.occurredAt));
+		.sort((left, right) => compareCodeUnits(right.occurredAt, left.occurredAt));
 	return latest?.percent;
 };
 

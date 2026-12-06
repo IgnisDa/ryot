@@ -11,6 +11,7 @@ import {
 } from "@ryot-app/contract/schema/brands";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect, Layer } from "effect";
@@ -227,7 +228,7 @@ describe("Signal emission PostgreSQL", () => {
 							expect(
 								(yield* db.select().from(tables.scriptRun))
 									.map((run) => run.executionUserId)
-									.sort((left, right) => (left ?? "").localeCompare(right ?? "")),
+									.sort((left, right) => compareCodeUnits(left ?? "", right ?? "")),
 							).toEqual([owner, recipient]);
 							yield* db.delete(tables.relationship);
 							yield* db.update(tables.notificationSubscription).set({ isActive: false });

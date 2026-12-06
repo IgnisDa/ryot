@@ -20,7 +20,12 @@ import {
 } from "@ryot-app/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-app/plugin-client-sdk/screen";
 import { Effect, Result } from "@ryot-app/plugin-kit/effect";
-import { localDateOf, startOfLocalDay, type TimeZone } from "@ryot-app/plugin-kit/schema";
+import {
+	compareCodeUnits,
+	localDateOf,
+	startOfLocalDay,
+	type TimeZone,
+} from "@ryot-app/plugin-kit/schema";
 import {
 	Button,
 	type GroupColor,
@@ -137,10 +142,10 @@ const useCalendarLabels = (timeZone: TimeZone) => {
 const compareEntries = (left: Entry, right: Entry) =>
 	(left.occurrence.precision === "date" ? 0 : 1) -
 		(right.occurrence.precision === "date" ? 0 : 1) ||
-	left.occurrence.startAt.localeCompare(right.occurrence.startAt) ||
+	compareCodeUnits(left.occurrence.startAt, right.occurrence.startAt) ||
 	left.source.label.localeCompare(right.source.label) ||
 	left.occurrence.subject.name.localeCompare(right.occurrence.subject.name) ||
-	(left.caption ?? "").localeCompare(right.caption ?? "");
+	compareCodeUnits(left.caption ?? "", right.caption ?? "");
 
 const sourcesQuery = createRyotQuery(({ client }) => client.data.query(calendarSourcesRecipe, {}), {
 	cancelOnUnmount: true,
@@ -771,7 +776,7 @@ function Calendar({
 			(left, right) =>
 				(left.pluginLabel ?? "").localeCompare(right.pluginLabel ?? "") ||
 				left.label.localeCompare(right.label) ||
-				left.sourceKey.localeCompare(right.sourceKey),
+				compareCodeUnits(left.sourceKey, right.sourceKey),
 		);
 	const colors = new Map(
 		sources.map((source, position) => [
@@ -807,7 +812,9 @@ function Calendar({
 			];
 		});
 	});
-	entries.sort((left, right) => left.day.localeCompare(right.day) || compareEntries(left, right));
+	entries.sort(
+		(left, right) => compareCodeUnits(left.day, right.day) || compareEntries(left, right),
+	);
 	const byDay = new Map<string, Entry[]>();
 	for (const entry of entries) {
 		byDay.set(entry.day, [...(byDay.get(entry.day) ?? []), entry]);

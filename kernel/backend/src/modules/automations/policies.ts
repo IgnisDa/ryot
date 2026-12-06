@@ -18,6 +18,7 @@ import {
 	PluginRevisionId,
 	SandboxScriptId,
 } from "@ryot-app/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -45,8 +46,8 @@ class PolicyCallFailed extends Schema.TaggedError<
 
 const comparePolicies = (left: LifecyclePolicy, right: LifecyclePolicy) =>
 	left.position - right.position ||
-	left.pluginId.localeCompare(right.pluginId) ||
-	left.hook.slug.localeCompare(right.hook.slug);
+	compareCodeUnits(left.pluginId, right.pluginId) ||
+	compareCodeUnits(left.hook.slug, right.hook.slug);
 
 export const LifecyclePoliciesLive = Layer.effect(
 	LifecyclePolicies,

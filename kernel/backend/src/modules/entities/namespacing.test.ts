@@ -23,6 +23,7 @@ import { assert } from "@ryot-app/testing/assert";
 import { arrayContaining } from "@ryot-app/testing/matchers";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { sortBy } from "@ryot-app/ts-utils/lodash";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, inArray } from "drizzle-orm";
 import { DateTime, Effect, Layer, Schema } from "effect";
@@ -1736,8 +1737,8 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 						.map(({ userId, entitySchemaPluginId }) => [userId, entitySchemaPluginId])
 						.sort(
 							(left, right) =>
-								String(left[0]).localeCompare(String(right[0])) ||
-								String(left[1]).localeCompare(String(right[1])),
+								compareCodeUnits(String(left[0]), String(right[0])) ||
+								compareCodeUnits(String(left[1]), String(right[1])),
 						),
 				).toEqual(
 					[
@@ -1745,8 +1746,8 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 						[secondUser, second.pluginId],
 					].sort(
 						(left, right) =>
-							String(left[0]).localeCompare(String(right[0])) ||
-							String(left[1]).localeCompare(String(right[1])),
+							compareCodeUnits(String(left[0]), String(right[0])) ||
+							compareCodeUnits(String(left[1]), String(right[1])),
 					),
 				);
 				yield* populate(

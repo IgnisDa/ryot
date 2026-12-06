@@ -9,6 +9,7 @@ import {
 	RelationshipSchemaSlug,
 	UserId,
 } from "@ryot-app/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { generateId } from "better-auth";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -550,7 +551,7 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 				);
 				const byId = new Map(rows.flat().map((row) => [row.id, row]));
 				return [...byId.values()]
-					.sort((left, right) => left.id.localeCompare(right.id))
+					.sort((left, right) => compareCodeUnits(left.id, right.id))
 					.map(toRelationship);
 			});
 

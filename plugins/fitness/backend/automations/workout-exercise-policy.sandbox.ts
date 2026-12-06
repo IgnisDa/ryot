@@ -6,6 +6,7 @@ import {
 import { executeRyotqlRecipe } from "@ryot-app/plugin-backend-sdk/core";
 import { Array, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 import type { PluginExecutionRequest } from "@ryot-app/plugin-kit/ryotql";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";
@@ -55,7 +56,7 @@ const allLinks = <E, R>(
 		return links.sort(
 			(left, right) =>
 				left.name.localeCompare(right.name) ||
-				left.relationshipId.localeCompare(right.relationshipId),
+				compareCodeUnits(left.relationshipId, right.relationshipId),
 		);
 	});
 

@@ -35,6 +35,7 @@ import type { Message } from "@ryot-app/i18n/message";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { sha256Base64Url } from "@ryot-app/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
@@ -90,7 +91,7 @@ const relationshipBasis = (
 	stableStringify(
 		rows
 			.map((row) => [row.relationshipSchemaSlug, row.targetEntityId, row.properties])
-			.sort((left, right) => stableStringify(left).localeCompare(stableStringify(right))),
+			.sort((left, right) => compareCodeUnits(stableStringify(left), stableStringify(right))),
 	);
 
 const relationshipRows = (groups: EntityEditorSaveSubmission["relationships"]) =>

@@ -1,4 +1,5 @@
 import type { Message } from "@ryot-app/i18n/message";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { canonicalRelativePosixPathIssue } from "@ryot-app/ts-utils/path";
 import { DateTime, Option, Result, Schema, SchemaGetter } from "effect";
 
@@ -78,12 +79,12 @@ export const comparePluginRoutePaths = (left: string, right: string) => {
 		if (dynamicOrder !== 0) {
 			return dynamicOrder;
 		}
-		const segmentOrder = leftSegment.localeCompare(rightSegment);
+		const segmentOrder = compareCodeUnits(leftSegment, rightSegment);
 		if (segmentOrder !== 0) {
 			return segmentOrder;
 		}
 	}
-	return left.localeCompare(right);
+	return compareCodeUnits(left, right);
 };
 
 export const pluginManifestSlug = Schema.String.pipe(

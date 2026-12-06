@@ -26,6 +26,7 @@ import {
 import { assert } from "@ryot-app/testing/assert";
 import { makeRecordingTracer } from "@ryot-app/testing/recording-tracer";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect, Result, type Tracer } from "effect";
@@ -1052,7 +1053,10 @@ describe("catalog reads across revision boundaries", () => {
 						).toEqual(
 							[withEntry, withoutEntry]
 								.sort((left, right) =>
-									left.manifest.metadata.packageId.localeCompare(right.manifest.metadata.packageId),
+									compareCodeUnits(
+										left.manifest.metadata.packageId,
+										right.manifest.metadata.packageId,
+									),
 								)
 								.map(({ manifest }) => ({
 									client: manifest.client,

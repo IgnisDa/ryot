@@ -31,6 +31,7 @@ import { assert } from "@ryot-app/testing/assert";
 import { assertExitFails } from "@ryot-app/testing/effect-assertions";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Redacted, Ref } from "effect";
@@ -1255,7 +1256,7 @@ describe("EntitiesService committed lifecycle", () => {
 					expect(
 						eventBatches
 							.map(({ scopeUserId }) => scopeUserId)
-							.sort((left, right) => (left ?? "").localeCompare(right ?? "")),
+							.sort((left, right) => compareCodeUnits(left ?? "", right ?? "")),
 					).toEqual([owner, secondUser]);
 				}),
 			testTimeout,

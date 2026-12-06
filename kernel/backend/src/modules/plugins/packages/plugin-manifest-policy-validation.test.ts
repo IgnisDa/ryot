@@ -4,6 +4,7 @@ import { PluginPackageId } from "@ryot-app/contract/schema/brands";
 import { fixtureManifest } from "@ryot-app/contract/testing";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { it } from "@voila.dev/effect-bun-test";
 import { Cause, Effect, Exit, Option } from "effect";
 
@@ -75,7 +76,7 @@ it.effect(
 			assert(Exit.isFailure(rejected));
 			const failure = Option.getOrThrow(Cause.findErrorOption(rejected.cause));
 			assert(failure instanceof PluginSurfaceError);
-			expect([...failure.surfaces].sort((left, right) => left.localeCompare(right))).toEqual([
+			expect([...failure.surfaces].sort((left, right) => compareCodeUnits(left, right))).toEqual([
 				"httpRateLimits",
 			]);
 		}),

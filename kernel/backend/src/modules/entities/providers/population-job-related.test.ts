@@ -15,6 +15,7 @@ import type { JsonValue } from "@ryot-app/contract/schema/json";
 import type { ProviderDetailsRelatedEntityGroup } from "@ryot-app/plugin-backend-sdk/provider";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { DateTime, Deferred, Effect, Fiber, Layer, Ref, Result, Schema } from "effect";
@@ -253,7 +254,9 @@ const harness = Effect.fnUntraced(function* (
 				Effect.map((rows) =>
 					rows
 						.map(({ role, externalId }) => ({ role, externalId }))
-						.sort((left, right) => String(left.externalId).localeCompare(String(right.externalId))),
+						.sort((left, right) =>
+							compareCodeUnits(String(left.externalId), String(right.externalId)),
+						),
 				),
 			);
 	const stored = (externalId: string) =>

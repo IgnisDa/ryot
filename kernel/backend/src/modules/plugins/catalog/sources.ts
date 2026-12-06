@@ -17,6 +17,7 @@ import {
 import type { Entitlement } from "@ryot-app/contract/schema/entitlement";
 import type { AppSchema } from "@ryot-app/contract/schema/property-schema";
 import type { Message } from "@ryot-app/i18n/message";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { and, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -186,8 +187,8 @@ export class SourceCatalog extends Context.Service<SourceCatalog>()(
 					})
 					.sort(
 						(left, right) =>
-							left.source.packageId.localeCompare(right.source.packageId) ||
-							left.source.slug.localeCompare(right.source.slug),
+							compareCodeUnits(left.source.packageId, right.source.packageId) ||
+							compareCodeUnits(left.source.slug, right.source.slug),
 					);
 			});
 			const queryUploads = Effect.fn(function* (userId: UserId, filter?: SQL) {

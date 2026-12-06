@@ -114,3 +114,23 @@ tracked code, manifest, and MDX file and fails when an exported `const`, `let`, 
   those references used. Net: 3 files, −40.
 - Verified: Plugin Backend SDK `turbo check` and `turbo test`. Type checks pass for the backend,
   sandbox, Fitness, Fixture, Media, CLI, backend compiler, and e2e.
+
+## Batch 8: Deterministic ordering without the host locale
+
+`localeCompare` was the default "stable" sort, so lock ordering, backup archive entry order,
+fingerprints, and `canonicalFileSetHash` all depended on the ICU locale (T20).
+
+- An AST rewrite turned 106 machine-key calls (ids, keys, paths, slugs, ISO timestamps, hashes)
+  into `compareCodeUnits` across 71 files, including 25 test expectations. Plugins and kernel
+  renderers reach it through `@ryot-app/plugin-kit/schema`. The Fitness and Media local
+  `compareText` copies are deleted.
+- The 22 display-name sorts (names, labels, titles) are unchanged pending a collation decision (T26).
+- Backup archives stay readable: the reader validates section order against
+  `ARCHIVE_SECTION_PATHS`, not a comparator.
+- New lint rule `ryot/no-locale-compare`, with rule tests, applies to the backend, sandbox, server,
+  and every non-UI package.
+- The CLI gains its `@ryot-app/ts-utils` dependency. The lockfile change is that one line. A plain
+  `bun install` here rewrote every resolved URL to a private registry, so it was not committed.
+- Net: 82 files changed, 254 insertions(+), 137 deletions(-).
+- Verified: `turbo check` and `turbo test` for all 14 affected workspaces (54/54, including the
+  full kernel-backend suite) and `bun run check:tooling`.

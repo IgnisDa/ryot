@@ -5,6 +5,7 @@ import { PluginPackageId, SandboxScriptId, UserId } from "@ryot-app/contract/sch
 import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-app/contract/testing";
 import { assert } from "@ryot-app/testing/assert";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -154,8 +155,8 @@ const layerFor = (installed: Array<ReturnType<typeof systemInstallation>>) =>
 						)
 						.sort(
 							(left, right) =>
-								left.packageId.localeCompare(right.packageId) ||
-								left.bootstrap.slug.localeCompare(right.bootstrap.slug),
+								compareCodeUnits(left.packageId, right.packageId) ||
+								compareCodeUnits(left.bootstrap.slug, right.bootstrap.slug),
 						),
 				),
 			resolveActivePluginUserBootstrap: ({ pluginId, bootstrapSlug }) => {

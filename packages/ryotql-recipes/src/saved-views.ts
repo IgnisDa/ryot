@@ -28,6 +28,7 @@ import {
 import { isJsonObject, JsonValue } from "@ryot-app/contract/schema/json";
 import { DisplayText } from "@ryot-app/i18n/message";
 import { entitySchemaPredicate, or } from "@ryot-app/ryotql";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { DateTime, Option, Result, Schema } from "effect";
 
 type SavedViewResult<Item> = {
@@ -173,7 +174,7 @@ const typedKeyPart = (value: JsonValue): JsonValue => {
 			type: "object",
 			value: Object.fromEntries(
 				Object.entries(value)
-					.sort(([left], [right]) => left.localeCompare(right))
+					.sort(([left], [right]) => compareCodeUnits(left, right))
 					.map(([key, part]) => [key, typedKeyPart(part)]),
 			),
 		};

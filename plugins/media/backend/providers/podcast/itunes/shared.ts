@@ -2,6 +2,7 @@ import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { defineProviderOperation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
@@ -283,8 +284,10 @@ export const details = defineProviderOperation("details", (input, host) => {
 							}
 							const episodes = [...uniqueEpisodes.values()]
 								.sort((left, right) => {
-									const publishDateDiff = left.publishDate.localeCompare(right.publishDate);
-									return publishDateDiff !== 0 ? publishDateDiff : left.id.localeCompare(right.id);
+									const publishDateDiff = compareCodeUnits(left.publishDate, right.publishDate);
+									return publishDateDiff !== 0
+										? publishDateDiff
+										: compareCodeUnits(left.id, right.id);
 								})
 								.map((episode, index) => {
 									episode.number = index + 1;

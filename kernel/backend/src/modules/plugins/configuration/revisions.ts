@@ -12,6 +12,7 @@ import {
 	parseAppSchemaPropertiesSafe,
 } from "@ryot-app/contract/schema/property-values";
 import { exceedsJsonBytes } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { isObjectRecord } from "@ryot-app/ts-utils/predicates";
 import { generateId } from "better-auth";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
@@ -103,7 +104,7 @@ const comparePointerPaths = (left: ReadonlyArray<string>, right: ReadonlyArray<s
 				return difference;
 			}
 		}
-		return leftSegment.localeCompare(rightSegment);
+		return compareCodeUnits(leftSegment, rightSegment);
 	}
 	return 0;
 };

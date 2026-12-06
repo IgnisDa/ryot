@@ -5,6 +5,7 @@ import { assert } from "@ryot-app/testing/assert";
 import { randomUuid } from "@ryot-app/testing/random";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, inArray, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
@@ -204,7 +205,7 @@ const userPlugins = Effect.fn(function* (userId: string) {
 			activeRevisionId: plugin.activeRevisionId,
 			isDefinitionEffective: plugin.isDefinitionEffective,
 		}))
-		.sort((left, right) => left.pluginId.localeCompare(right.pluginId));
+		.sort((left, right) => compareCodeUnits(left.pluginId, right.pluginId));
 });
 
 const sandboxProviderCount = Effect.fn(function* (world: World) {

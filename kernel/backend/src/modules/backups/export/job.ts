@@ -1,5 +1,6 @@
 import { InternalError } from "@ryot-app/contract/errors";
 import { BackupRunId, UserId } from "@ryot-app/contract/schema/brands";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { sql } from "drizzle-orm";
 import { Context, DateTime, Effect, FileSystem, Layer, Result, Schema, Stream } from "effect";
 
@@ -156,7 +157,7 @@ export const ExportBackupOperationsLive = Layer.effect(
 					}
 					const assets = [];
 					for (const asset of [...assetsBySha.values()].sort((a, b) =>
-						a.sha256.localeCompare(b.sha256),
+						compareCodeUnits(a.sha256, b.sha256),
 					)) {
 						const stream = Stream.unwrap(
 							uploads.openObject({ key: asset.key, type: asset.provider }),

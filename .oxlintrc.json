@@ -214,6 +214,15 @@
 	},
 	"overrides": [
 		{
+			"files": [
+				"kernel/backend/**",
+				"kernel/sandbox/**",
+				"packages/{cli,compiler-worker,config,contract,definitions,i18n,plugin-archive,plugin-backend-compiler,plugin-backend-sdk,plugin-client-compiler,plugin-kit,ryotql,ryotql-recipes,ts-utils,typescript-compiler,vite-compiler}/**",
+				"apps/server/**"
+			],
+			"rules": { "ryot/no-locale-compare": "error" }
+		},
+		{
 			"files": ["kernel/backend/src/**/*.ts"],
 			"rules": {
 				"ryot/no-hot-manifest-read": [
@@ -539,7 +548,7 @@
 					{
 						"noStrings": true,
 						"ignoreProps": true,
-						"allowedStrings": [" ", "·", "—", "–", "★", "≥"],
+						"allowedStrings": [" ", "\u00b7", "\u2014", "\u2013", "\u2605", "\u2265"],
 						"restrictedAttributes": [
 							"aria-label",
 							"title",

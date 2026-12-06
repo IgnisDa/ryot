@@ -9,7 +9,7 @@ import {
 } from "@ryot-app/plugin-client-sdk/react";
 import { Effect } from "@ryot-app/plugin-kit/effect";
 import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
-import { localDateOf, type TimeZone, UTC } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, localDateOf, type TimeZone, UTC } from "@ryot-app/plugin-kit/schema";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { upcomingRecipe } from "../../shared/upcoming-recipes";
@@ -64,7 +64,7 @@ const upcomingTiles = (
 				};
 			}),
 		)
-		.sort((left, right) => left.order.localeCompare(right.order))
+		.sort((left, right) => compareCodeUnits(left.order, right.order))
 		.filter(({ entity }) => {
 			if (!onePerTitle) {
 				return true;

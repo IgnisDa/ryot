@@ -1,6 +1,7 @@
 import { useFormatters } from "@ryot-app/plugin-client-sdk/react";
 import type { Formatters, RyotQueryResult } from "@ryot-app/plugin-client-sdk/react";
 import type { Recipe } from "@ryot-app/plugin-kit/ryotql";
+import { compareCodeUnits } from "@ryot-app/plugin-kit/schema";
 
 import {
 	type EpisodicByLifecycleStateResult,
@@ -29,7 +30,7 @@ export const libraryEntries = (data: LibraryStateData): readonly LibraryEntry[] 
 		...data.show.items.map((item) => ({ item, kind: "episodic" as const })),
 		...data.podcast.items.map((item) => ({ item, kind: "episodic" as const })),
 	]
-		.sort((left, right) => activityOrder(right).localeCompare(activityOrder(left)))
+		.sort((left, right) => compareCodeUnits(activityOrder(right), activityOrder(left)))
 		.slice(0, RAIL_LIMIT);
 export const libraryStateQuery = createHomeSectionQuery(
 	(input: { readonly state: "backlog" | "in_progress" }, client) =>

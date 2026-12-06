@@ -15,7 +15,7 @@ import {
 	selectedAggregate,
 	table,
 } from "@ryot-app/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
+import { compareCodeUnits, type PluginIdentityReference } from "@ryot-app/plugin-kit/schema";
 
 import { projectionNumber, projectionProperty } from "./entity-selections";
 import { exerciseKinds } from "./exercise-kinds";
@@ -181,7 +181,7 @@ export const countMuscleSets = (sources: readonly MuscleSource[]): readonly Musc
 		(left, right) =>
 			right.sets - left.sets ||
 			left.name.localeCompare(right.name) ||
-			left.id.localeCompare(right.id),
+			compareCodeUnits(left.id, right.id),
 	);
 };
 

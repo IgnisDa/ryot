@@ -1,5 +1,6 @@
 export { staticChoices } from "./choices";
 export { jsonValueEquals } from "@ryot-app/ts-utils/json";
+export { compareCodeUnits } from "@ryot-app/ts-utils/order";
 export { strictStruct } from "@ryot-app/contract/schema/utils";
 export { roundHalfUp } from "@ryot-app/contract/schema/numeric-normalization";
 export { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "./submission";

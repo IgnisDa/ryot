@@ -11,6 +11,7 @@ import {
 	UserId,
 } from "@ryot-app/contract/schema/brands";
 import { stableStringify } from "@ryot-app/ts-utils/json";
+import { compareCodeUnits } from "@ryot-app/ts-utils/order";
 import { type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Schema } from "effect";
 
@@ -453,7 +454,7 @@ export class EventGroupConstraints extends Context.Service<EventGroupConstraints
 				transaction: WriteTransaction,
 			) {
 				for (const [userId, captured] of [...pendingGroups(transaction)].sort(([left], [right]) =>
-					left.localeCompare(right),
+					compareCodeUnits(left, right),
 				)) {
 					yield* validate({
 						userId,

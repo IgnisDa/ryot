@@ -212,3 +212,13 @@ ruleTester.run("no-hot-manifest-read", plugin.rules["no-hot-manifest-read"], {
 		{ filename: manifestFile, code: "db.update(schema.plugin).set({ status });" },
 	],
 });
+
+const localeCompareError = { message: /compareCodeUnits/ };
+
+ruleTester.run("no-locale-compare", plugin.rules["no-locale-compare"], {
+	valid: ["compareCodeUnits(left, right);", "left.compare(right);"],
+	invalid: [
+		{ errors: [localeCompareError], code: "left.localeCompare(right);" },
+		{ errors: [localeCompareError], code: 'left["localeCompare"](right, "en");' },
+	],
+});
