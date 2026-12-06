@@ -1,10 +1,6 @@
 import { csvRecordEnds } from "@ryot-app/plugin-backend-sdk/csv";
 import type { zipEntrySchema } from "@ryot-app/plugin-backend-sdk/fflate";
-import {
-	listZipEntries,
-	readGzipRange,
-	readZipEntryRange,
-} from "@ryot-app/plugin-backend-sdk/fflate";
+import { readGzipRange, readZipEntryRange } from "@ryot-app/plugin-backend-sdk/fflate";
 import { readArtifactRange } from "@ryot-app/plugin-backend-sdk/filesystem";
 import {
 	IMPORT_RECORD_MAX_BYTES,
@@ -341,10 +337,6 @@ export const mergeMediaRecords = Effect.fn(function* (input: MediaSourceInput) {
 		...(yield* writeImportCapture([{ contents, name: "records.jsonl" }])),
 		...merged,
 	});
-});
-
-export const mediaArchiveDirectory = Effect.fn(function* (key: string, after?: number) {
-	return yield* listZipEntries({ key, limit: 25, ...(after === undefined ? {} : { after }) });
 });
 
 export const readMediaSourceRange = Effect.fn(function* (input: {

@@ -373,9 +373,6 @@ export const mediaCreditQueries = <const PersonFields extends SelectedSelection>
 	};
 };
 
-export type MediaCreditRows<PersonFields extends SelectedSelection> = SelectedQueryRows<
-	ReturnType<typeof mediaCreditQueries<PersonFields>>
->;
 export const mediaPeopleRecipe =
 	<const Fields extends SelectedSelection>(config: {
 		readonly slug: string | readonly string[];
@@ -746,10 +743,6 @@ export const compareMediaActivityDescending = (
 	right.occurredAt.localeCompare(left.occurredAt) ||
 	right.createdAt.localeCompare(left.createdAt) ||
 	right.id.localeCompare(left.id);
-export type MediaHistoryInput = {
-	readonly entityId: ScalarExpression;
-	readonly reference: PluginIdentityReference;
-};
 type MediaActivityOrdered = {
 	readonly id: string;
 	readonly createdAt: string;

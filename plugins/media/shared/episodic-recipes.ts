@@ -726,18 +726,6 @@ export type EpisodicOverviewInput = {
 	readonly reference: PluginIdentityReference;
 };
 
-export type EpisodicActivityInput = {
-	readonly coverageLimit: number;
-	readonly watchDayLimit: number;
-	readonly parentEventLimit: number;
-	readonly episodeEventLimit: number;
-	readonly entityId: ScalarExpression;
-	readonly episodeProgressLimit: number;
-	readonly collectionEventLimit: number;
-	readonly reference: PluginIdentityReference;
-	readonly timeZone: Parameters<typeof dateBucket>[1]["timeZone"];
-};
-
 type EpisodicCoverageRows<Row> = {
 	readonly items: readonly Row[];
 	readonly pageInfo: { readonly hasMore: boolean };

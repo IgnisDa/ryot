@@ -3,7 +3,7 @@ import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { Effect, Schema } from "effect";
 
 import { DbError } from "../errors";
-import { type AppPropertyDefinition, AppSchema } from "./property-schema";
+import type { AppPropertyDefinition } from "./property-schema";
 
 export const decodeStoredSchema = <S extends Schema.Constraint>(
 	value: unknown,
@@ -13,9 +13,6 @@ export const decodeStoredSchema = <S extends Schema.Constraint>(
 	Schema.decodeUnknownEffect(valueSchema)(value).pipe(
 		Effect.mapError(() => new DbError({ message })),
 	);
-
-export const decodeStoredAppSchema = (value: unknown, message: string) =>
-	decodeStoredSchema(value, AppSchema, message);
 
 export const stringField = <Text>(label: Text, description: string) =>
 	({ label, description, type: "string" }) as const;

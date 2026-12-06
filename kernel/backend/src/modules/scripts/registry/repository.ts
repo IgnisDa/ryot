@@ -46,10 +46,6 @@ export const isWorkflowCallTarget = (
 		metadata.kind === "workflow") ||
 	(request.kind === "activity" && metadata.kind === "operation");
 
-export const pinnedRevisionScript = (revisionId: string) =>
-	sql`exists (select 1 from ${schema.sandboxScript} s where s.plugin_revision_id = ${revisionId}
-		and s.slug = ${schema.sandboxScript.slug} and s.content_hash = ${schema.sandboxScript.contentHash})`;
-
 export class SandboxRepository extends Context.Service<SandboxRepository>()(
 	"@ryot-app/kernel-backend/modules/scripts/registry/repository/SandboxRepository",
 	{

@@ -79,4 +79,3 @@ export const backupRunRecipe = (() => {
 
 export type BackupRunItem = BackupRunsPage["items"][number];
 export type BackupRunsPage = Recipe.Success<typeof backupRunsRecipe>;
-export type BackupRunDetail = Recipe.Success<typeof backupRunRecipe>;

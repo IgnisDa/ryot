@@ -77,8 +77,6 @@ export type WorkoutFilterPredicate = ReturnType<typeof and>;
 type Reference = PluginIdentityReference;
 type Table = Parameters<typeof column>[0];
 type Range = (at: ScalarExpression) => Predicate;
-export const WORKOUT_LIST_PAGE_SIZE = 20;
-
 const nullableString = Schema.NullOr(Schema.String);
 const templateSlug = "workout-to-workout-template";
 

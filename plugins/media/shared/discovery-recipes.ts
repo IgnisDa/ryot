@@ -137,10 +137,6 @@ export const latestCompletionSuggestionsRecipe = (input: {
 		},
 	});
 };
-export type LatestCompletionSuggestionsResult = Recipe.Success<
-	ReturnType<typeof latestCompletionSuggestionsRecipe>
->;
-
 const trendingFetchedAt = (relationship: Table) => propertyDate(relationship, "fetchedAt");
 
 /**
@@ -198,9 +194,6 @@ export const trendingLatestMediaRecipe = (input: {
 		},
 	});
 };
-export type TrendingLatestMediaResult = Recipe.Success<
-	ReturnType<typeof trendingLatestMediaRecipe>
->;
 const collectionMembership = (membership: Table, collectionId: Parameters<typeof eq>[1]) =>
 	and(
 		eq(column(membership, "targetEntityId"), collectionId),

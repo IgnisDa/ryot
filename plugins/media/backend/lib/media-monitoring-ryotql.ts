@@ -128,7 +128,6 @@ export const mediaMonitoringSweepRecipe = (reference: PluginIdentityReference) =
 	});
 };
 
-export type MediaMonitoringSweep = Recipe.Success<ReturnType<typeof mediaMonitoringSweepRecipe>>;
 export type MediaMonitoringTarget = Recipe.Success<
 	ReturnType<typeof mediaMonitoringTargetsRecipe>
 >[number];

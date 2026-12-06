@@ -112,22 +112,6 @@ export const specialProgressRow = {
 	occurredAt: "2025-11-08T12:00:00.000Z",
 };
 
-export const showOnHoldEventRow = {
-	...emptyParentProperties,
-	id: "show-on-hold",
-	eventSchemaSlug: "on_hold",
-	createdAt: "2025-11-02T12:00:05.000Z",
-	occurredAt: "2025-11-02T12:00:00.000Z",
-};
-
-export const showDroppedEventRow = {
-	...emptyParentProperties,
-	id: "show-dropped",
-	eventSchemaSlug: "dropped",
-	createdAt: "2025-11-03T12:00:05.000Z",
-	occurredAt: "2025-11-03T12:00:00.000Z",
-};
-
 export const firstWatchDayRow = {
 	missing: 0,
 	minutes: 66,
@@ -152,12 +136,6 @@ export const secondWatchDayRow = {
 	day: "2025-11-05T00:00:00.000Z",
 	episodeName: "Episode 2: The Interview",
 	lastWatchedAt: "2025-11-05T21:00:00.000Z",
-};
-
-export const sameDayWatchRow = {
-	...secondWatchDayRow,
-	day: firstWatchDayRow.day,
-	lastWatchedAt: "2025-11-04T22:00:00.000Z",
 };
 
 export const rewatchWatchDayRow = {
@@ -275,23 +253,3 @@ export const decodeShowActivity = (input: ActivityRows = {}) => {
 		}),
 	);
 };
-
-export const emptyShowActivity = () =>
-	decodeShowActivity({
-		watchDays: [],
-		watchCount: 0,
-		parentEvents: [],
-		episodeEvents: [],
-		episodeProgress: [],
-		collectionEvents: [],
-	});
-
-export const rewatchedShowActivity = () =>
-	decodeShowActivity({
-		watchCount: 2,
-		episodeEvents: [],
-		episodeProgress: [],
-		collectionEvents: [],
-		watchDays: [rewatchWatchDayRow, firstWatchDayRow],
-		parentEvents: [showCompletionEventRow, rewatchCompletionEventRow],
-	});

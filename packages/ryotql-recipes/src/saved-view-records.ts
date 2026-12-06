@@ -172,5 +172,4 @@ export const savedViewRecordRecipe = defineRecipe({
 	},
 });
 
-export type SavedViewRecordList = Recipe.Success<typeof savedViewRecordsRecipe>;
 export type SavedViewRecord = NonNullable<Recipe.Success<typeof savedViewRecordRecipe>>;

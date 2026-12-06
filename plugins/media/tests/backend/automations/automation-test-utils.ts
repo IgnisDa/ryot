@@ -70,31 +70,6 @@ export const eventAutomationContext = (
 		hookMetadata === undefined ? {} : { hookMetadata },
 	);
 
-export const eventBatchContext = Effect.fnUntraced(function* (
-	...events: Parameters<typeof eventAutomationContext>[0][]
-) {
-	const items = yield* Effect.forEach(
-		events,
-		Effect.fnUntraced(function* (event) {
-			const { payload } = (yield* eventAutomationContext(event)).automation;
-			if (
-				payload.category !== "change" ||
-				payload.resource !== "event" ||
-				payload.operation !== "create"
-			) {
-				return yield* Effect.die(new Error("Expected event create change"));
-			}
-			return payload;
-		}),
-	);
-	return yield* automationContext({
-		items,
-		resource: "event",
-		category: "change",
-		operation: "batch",
-	});
-});
-
 const policyEventDraft = {
 	properties: {},
 	entityId: "entity-1",

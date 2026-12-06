@@ -11,8 +11,6 @@ export type MediaCreditPerson = MediaCreatorCredit;
 
 export type MediaUnlinkedCreator = UnlinkedCreator;
 
-export type MediaPerson = MediaOverviewRows["people"]["items"][number];
-
 export type MediaCompany = MediaOverviewRows["companies"]["items"][number];
 
 export type MediaRecommendation = MediaOverviewRows["recommendations"]["items"][number];

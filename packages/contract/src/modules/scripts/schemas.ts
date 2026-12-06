@@ -136,8 +136,6 @@ export const EnqueueSandboxBody = strictStruct({
 
 export type EnqueueSandboxBody = Schema.Schema.Type<typeof EnqueueSandboxBody>;
 
-export const EnqueueResponse = Schema.Struct({ jobId: Schema.String });
-
 const automationRunSubjectFields = {
 	accountUserId: Schema.NullOr(UserId),
 	type: Schema.Literal("automation-run"),

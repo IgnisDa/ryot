@@ -37,5 +37,3 @@ export const RelationshipMutationOutcome = Schema.Union([
 ]);
 
 export type RelationshipMutationOutcome = typeof RelationshipMutationOutcome.Type;
-
-export const RelationshipMutationOutcomes = Schema.Array(RelationshipMutationOutcome);

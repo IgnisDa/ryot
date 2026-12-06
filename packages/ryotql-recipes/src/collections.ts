@@ -290,8 +290,6 @@ export const allCollectionsRecipe = (() => {
 	});
 })();
 
-export type AllCollectionsResult = Recipe.Success<typeof allCollectionsRecipe>;
-
 export const collectionMembershipTargetRecipe = (() => {
 	const recipeParameters = parameters({
 		fields: {
@@ -743,10 +741,6 @@ export const collectionMembersCountRecipe = (input?: {
 	};
 };
 export type CollectionMembersResult = Recipe.Success<ReturnType<typeof collectionMembersRecipe>>;
-export type CollectionMembersCountResult = Recipe.Success<
-	ReturnType<typeof collectionMembersCountRecipe>
->;
-
 export const collectionMembersCountsRecipe = (() => {
 	const recipeParameters = parameters({
 		fields: {
@@ -793,8 +787,6 @@ export const collectionMembersCountsRecipe = (() => {
 		},
 	});
 })();
-
-export type CollectionMembersCountsResult = Recipe.Success<typeof collectionMembersCountsRecipe>;
 
 export const collectionMembersAggregateRecipe = (() => {
 	const recipeParameters = parameters({

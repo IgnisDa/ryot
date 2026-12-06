@@ -103,10 +103,6 @@ export const queryAliases = (source: Pick<CorrelatedQuerySet, "from" | "joins">)
 	),
 ];
 
-export type FilterInput =
-	| { readonly filter: Filter; readonly now: DateTime.Utc }
-	| { readonly now?: undefined; readonly filter?: undefined };
-
 type CompileContext = Omit<CompileInput, "filter"> & { readonly aliases: Set<string> };
 
 type CompileInput = {
@@ -402,14 +398,6 @@ const compileNode = (
 		},
 	);
 };
-
-export const compileOptionalFilter = (
-	input: FilterInput,
-	context: Omit<CompileInput, "now" | "filter">,
-): Result.Result<Predicate | undefined, Error> =>
-	input.filter === undefined
-		? Result.succeed(undefined)
-		: compileFilter({ ...context, now: input.now, filter: input.filter });
 
 export const compileFilter = ({
 	filter,

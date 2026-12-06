@@ -114,8 +114,6 @@ export const notificationDeliveriesRecipe = (() => {
 })();
 
 export type NotificationOutcomeResult = Recipe.Success<typeof notificationOutcomeRecipe>;
-export type NotificationDeliveriesResult = Recipe.Success<typeof notificationDeliveriesRecipe>;
-
 export const reminderDeliveriesRecipe = (() => {
 	const recipeParameters = parameters({
 		fields: {

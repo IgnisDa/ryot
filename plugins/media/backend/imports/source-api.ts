@@ -27,8 +27,6 @@ export const normalizeSourceApiUrl = (value: string) => {
 	return parsed.toString().replace(/\/+$/, "");
 };
 
-export const sourceApiHost = (value: string) => new URL(normalizeSourceApiUrl(value)).host;
-
 export const sourceApiUrl = (baseUrl: string, path: string, query?: Record<string, QueryValue>) => {
 	const url = new URL(path.replace(/^\/+/, ""), `${normalizeSourceApiUrl(baseUrl)}/`);
 	for (const [key, value] of Object.entries(query ?? {})) {
