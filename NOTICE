@@ -2,3 +2,6 @@ Ryot
 Copyright 2023-2026 Diptesh Choudhuri and contributors.
 
 Licensor: Diptesh Choudhuri <ignisda2001@gmail.com>
+
+Folders that contain their own LICENSE file are licensed under that file's
+terms instead of the Elastic License 2.0 in the root LICENSE file.

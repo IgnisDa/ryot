@@ -1,5 +1,25 @@
 {
 	"name": "@ryot-app/cli",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/cli"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
 	"bin": {
 		"ryot": "./src/index.ts"
 	},
@@ -31,5 +51,8 @@
 		"@ryot-app/testing": "workspace:*",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"bun-types": "1.4.4"
+	},
+	"engines": {
+		"bun": ">=1.4.4"
 	}
 }

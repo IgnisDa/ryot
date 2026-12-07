@@ -115,6 +115,10 @@ modify, and redistribute it subject to the license's restrictions, including
 the restrictions against offering Ryot as a hosted or managed service and
 circumventing Pro license-key functionality.
 
+The plugin SDKs, the `ryot` command-line tool and the packages they depend on are
+published to npm under the MIT License. Each of those packages has its own
+`LICENSE` file, and that license applies to the package's folder instead.
+
 Copyright 2023-2026 Diptesh Choudhuri and contributors. Diptesh Choudhuri is
 the licensor.
 

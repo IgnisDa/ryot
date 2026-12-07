@@ -1,6 +1,28 @@
 {
 	"name": "@ryot-app/media-plugin",
 	"private": true,
+	"version": "0.0.0",
+	"license": "Elastic-2.0",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "plugins/media"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"backend",
+		"client",
+		"manifest",
+		"shared",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
 	"exports": {
 		"./shared/analytics-recipes": {
 			"types": "./shared/analytics-recipes.ts",
@@ -175,10 +197,6 @@
 		"./contracts/operations": {
 			"types": "./shared/integration-operations.ts",
 			"default": "./shared/integration-operations.ts"
-		},
-		"./contracts/schema-slugs": {
-			"types": "./backend/contracts/schema-slugs.ts",
-			"default": "./backend/contracts/schema-slugs.ts"
 		},
 		"./contracts/operation-recipes": {
 			"types": "./backend/contracts/operation-recipes.ts",

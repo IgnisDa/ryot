@@ -361,6 +361,7 @@
     },
     "packages/cli": {
       "name": "@ryot-app/cli",
+      "version": "0.0.0",
       "bin": {
         "ryot": "./src/index.ts",
       },
@@ -387,6 +388,7 @@
     },
     "packages/compiler-worker": {
       "name": "@ryot-app/compiler-worker",
+      "version": "0.0.0",
       "dependencies": {
         "@effect/platform-bun": "4.1.2",
         "effect": "4.1.2",
@@ -399,6 +401,7 @@
     },
     "packages/config": {
       "name": "@ryot-app/config",
+      "version": "0.0.0",
       "dependencies": {
         "@ryot-app/contract": "workspace:*",
         "effect": "4.1.2",
@@ -411,6 +414,7 @@
     },
     "packages/contract": {
       "name": "@ryot-app/contract",
+      "version": "0.0.0",
       "dependencies": {
         "@ryot-app/i18n": "workspace:*",
         "@ryot-app/instance-contract": "workspace:*",
@@ -426,6 +430,7 @@
     },
     "packages/definitions": {
       "name": "@ryot-app/definitions",
+      "version": "0.0.0",
       "dependencies": {
         "@ryot-app/contract": "workspace:*",
         "@ryot-app/i18n": "workspace:*",
@@ -454,6 +459,7 @@
     },
     "packages/i18n": {
       "name": "@ryot-app/i18n",
+      "version": "0.0.0",
       "dependencies": {
         "@formatjs/icu-messageformat-parser": "3.5.22",
         "@ryot-app/ts-utils": "workspace:*",
@@ -473,6 +479,7 @@
     },
     "packages/instance-contract": {
       "name": "@ryot-app/instance-contract",
+      "version": "0.0.0",
       "dependencies": {
         "effect": "4.1.2",
       },
@@ -484,6 +491,7 @@
     },
     "packages/kernel-messages": {
       "name": "@ryot-app/kernel-messages",
+      "version": "0.0.0",
       "dependencies": {
         "@ryot-app/i18n": "workspace:*",
         "effect": "4.1.2",
@@ -523,6 +531,7 @@
     },
     "packages/languages": {
       "name": "@ryot-app/languages",
+      "version": "0.0.0",
       "dependencies": {
         "iso-639-3": "3.0.1",
       },
@@ -533,6 +542,7 @@
     },
     "packages/plugin-archive": {
       "name": "@ryot-app/plugin-archive",
+      "version": "0.0.0",
       "dependencies": {
         "@ryot-app/contract": "workspace:*",
         "@ryot-app/i18n": "workspace:*",
@@ -549,6 +559,7 @@
     },
     "packages/plugin-backend-compiler": {
       "name": "@ryot-app/plugin-backend-compiler",
+      "version": "0.0.0",
       "dependencies": {
         "@effect/platform-bun": "4.1.2",
         "@ryot-app/compiler-worker": "workspace:*",
@@ -570,6 +581,7 @@
     },
     "packages/plugin-backend-sdk": {
       "name": "@ryot-app/plugin-backend-sdk",
+      "version": "0.0.0",
       "dependencies": {
         "@nodable/entities": "3.1.0",
         "@ryot-app/contract": "workspace:*",
@@ -604,6 +616,7 @@
     },
     "packages/plugin-client-compiler": {
       "name": "@ryot-app/plugin-client-compiler",
+      "version": "0.0.0",
       "dependencies": {
         "@effect/platform-bun": "4.1.2",
         "@fontsource-variable/geist": "5.3.0",
@@ -641,6 +654,7 @@
     },
     "packages/plugin-client-contract": {
       "name": "@ryot-app/plugin-client-contract",
+      "version": "0.0.0",
       "dependencies": {
         "@ryot-app/contract": "workspace:*",
         "@ryot-app/i18n": "workspace:*",
@@ -654,6 +668,7 @@
     },
     "packages/plugin-client-sdk": {
       "name": "@ryot-app/plugin-client-sdk",
+      "version": "0.0.0",
       "dependencies": {
         "@effect/atom-react": "4.1.2",
         "@ryot-app/contract": "workspace:*",
@@ -681,6 +696,7 @@
     },
     "packages/plugin-kit": {
       "name": "@ryot-app/plugin-kit",
+      "version": "0.0.0",
       "dependencies": {
         "@ryot-app/config": "workspace:*",
         "@ryot-app/contract": "workspace:*",
@@ -699,6 +715,7 @@
     },
     "packages/plugin-ui-sdk": {
       "name": "@ryot-app/plugin-ui-sdk",
+      "version": "0.0.0",
       "dependencies": {
         "@base-ui/react": "1.9.0",
         "@ryot-app/contract": "workspace:*",
@@ -737,6 +754,7 @@
     },
     "packages/ryotql": {
       "name": "@ryot-app/ryotql",
+      "version": "0.0.0",
       "dependencies": {
         "@ryot-app/ts-utils": "workspace:*",
         "effect": "4.1.2",
@@ -752,6 +770,7 @@
     },
     "packages/ryotql-recipes": {
       "name": "@ryot-app/ryotql-recipes",
+      "version": "0.0.0",
       "dependencies": {
         "@ryot-app/contract": "workspace:*",
         "@ryot-app/i18n": "workspace:*",
@@ -794,6 +813,7 @@
     },
     "packages/ts-utils": {
       "name": "@ryot-app/ts-utils",
+      "version": "0.0.0",
       "dependencies": {
         "@types/lodash": "4.17.24",
         "effect": "4.1.2",
@@ -805,6 +825,7 @@
     },
     "packages/typescript-compiler": {
       "name": "@ryot-app/typescript-compiler",
+      "version": "0.0.0",
       "dependencies": {
         "@oxc-project/types": "0.156.0",
         "effect": "4.1.2",
@@ -820,6 +841,7 @@
     },
     "packages/vite-compiler": {
       "name": "@ryot-app/vite-compiler",
+      "version": "0.0.0",
       "dependencies": {
         "@effect/platform-bun": "4.1.2",
         "@ryot-app/ts-utils": "workspace:*",
@@ -835,6 +857,7 @@
     },
     "plugins/fitness": {
       "name": "@ryot-app/fitness-plugin",
+      "version": "0.0.0",
       "dependencies": {
         "@ryot-app/contract": "workspace:*",
         "@ryot-app/plugin-backend-sdk": "workspace:*",
@@ -898,6 +921,7 @@
     },
     "plugins/media": {
       "name": "@ryot-app/media-plugin",
+      "version": "0.0.0",
       "dependencies": {
         "@ryot-app/contract": "workspace:*",
         "@ryot-app/plugin-backend-sdk": "workspace:*",

@@ -1,5 +1,6 @@
 {
 	"name": "@ryot-app/kernel-backend",
+	"private": true,
 	"bin": {
 		"ryot-database-test": "./src/testing/run-database-tests.ts"
 	},

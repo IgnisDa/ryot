@@ -1,6 +1,25 @@
 {
 	"name": "@ryot-app/instance-contract",
 	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/instance-contract"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
 	"exports": {
 		"./account-admin": "./src/account-admin.ts",
 		"./admin-auth": "./src/admin-auth.ts",
