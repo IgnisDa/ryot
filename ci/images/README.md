@@ -9,7 +9,8 @@ Workspace tests run in three `RYOT_TEST_SHARD` jobs. Once checks and tests pass,
 and test images start together. One job per architecture builds the `sandbox-test` image (and, on
 amd64, the `e2e` image), runs the launcher checks, and uploads the images as a zstd archive.
 Integration tests then run in three shards per architecture and e2e in eight amd64 shards, each
-loading that archive. Kubernetes acceptance runs on the amd64 candidate archive.
+loading that archive. `sandbox-run.sh` mounts `TEST_OUTPUT_DIR`, when set, as the container's temp
+directory so test logs outlive the container; failed e2e shards upload it. Kubernetes acceptance runs on the amd64 candidate archive.
 
 On pull requests, the Actions cache holds only what a later commit can reuse. Image builds export
 the `ci-dependencies` target alone: the Rust toolchain and cooked crates and the pruned `bun

@@ -153,8 +153,20 @@ jobs:
       - name: Serve the Turbo cache from GitHub Actions
         if: github.event_name == 'pull_request'
         uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+      - name: Prepare the test output directory
+        run: mkdir -p "$RUNNER_TEMP/e2e-output/ryot-e2e-traces"
       - name: Run the e2e shard
         env:
           RYOT_VERSION: ${{ inputs.build-version }}
           RYOT_TEST_SHARD: ${{ matrix.shard }}/8
+          TEST_OUTPUT_DIR: ${{ runner.temp }}/e2e-output
+          E2E_TRACE_DIRECTORY: ${{ runner.temp }}/e2e-output/ryot-e2e-traces
         run: bash ci/images/sandbox-run.sh ryot-e2e bun turbo --filter=@ryot-app/e2e test:e2e -- ALL
+      - name: Upload the server logs and failed-test traces
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: e2e-output-${{ matrix.shard }}
+          path: ${{ runner.temp }}/e2e-output/ryot-*
+          if-no-files-found: ignore
+          retention-days: 7

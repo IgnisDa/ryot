@@ -42,10 +42,13 @@ as UID/GID 1001 with the host Docker socket for the PostgreSQL and object-storag
 `ci/images/sandbox-run.sh`, which the integration test jobs share. It runs whenever Turbo reports
 this workspace affected, as eight parallel jobs that each run `test:e2e -- ALL` with
 `RYOT_TEST_SHARD`, so each job owns its backend and an eighth of every file group. Opt-in gates skip
-themselves there.
+themselves there. Each job points the container's temp directory at a runner directory and sets
+`E2E_TRACE_DIRECTORY`, so every browser context records a Playwright trace that is kept only when
+its test fails. A failed job uploads the server and PostgreSQL logs and those traces as
+`e2e-output-<shard>`; open a trace with `bunx playwright show-trace <file>`.
 `test:e2e` declares `RYOT_VERSION`, so the harness builds artifacts under the same Turbo cache keys
-as the image and reuses its provisioned sandbox build, and passes `PLAYWRIGHT_BROWSERS_PATH` through
-to the image's Chromium.
+as the image and reuses its provisioned sandbox build, and passes `PLAYWRIGHT_BROWSERS_PATH`,
+`TMPDIR`, and `E2E_TRACE_DIRECTORY` through.
 
 ## Harness
 

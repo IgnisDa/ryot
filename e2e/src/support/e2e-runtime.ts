@@ -1,14 +1,58 @@
 import { BunCrypto, BunPath } from "@effect/platform-bun";
 import { compilerPlatformLayer } from "@ryot-app/vite-compiler/platform";
-import { Effect, Layer } from "effect";
+import { Config, Context, Effect, Exit, Layer, Option } from "effect";
 import { chromium, Playwright, PlaywrightSpawner } from "effect-playwright";
+import { SecureRandom } from "effect/crypto";
 import { FetchHttpClient } from "effect/http";
+
+export const TestName = Context.Reference<string>("ryot/e2e/TestName", {
+	defaultValue: () => "unnamed",
+});
+
+const traceContexts = (
+	directory: string,
+	random: SecureRandom.SecureRandom["Service"],
+	browser: Playwright.Browser,
+): Playwright.Browser => ({
+	...browser,
+	newContext: (options) =>
+		Effect.gen(function* () {
+			const context = yield* browser.newContext(options);
+			const name = yield* TestName;
+			const suffix = (yield* random.uuidV4()).slice(0, 8);
+			const path = `${directory}/${name.replaceAll(/[^\w-]+/g, "-").slice(0, 120)}-${suffix}.zip`;
+			yield* context.tracing.start({ title: name, snapshots: true, screenshots: true });
+			yield* Effect.addFinalizer((exit) =>
+				context.tracing
+					.stop(Exit.isFailure(exit) ? { path } : undefined)
+					.pipe(Effect.ignore({ log: true })),
+			);
+			return context;
+		}),
+});
+
+// With E2E_TRACE_DIRECTORY set, every browser context records a trace, kept only when its test fails.
+const spawnerLayer = Layer.effect(
+	PlaywrightSpawner.PlaywrightSpawner,
+	Effect.gen(function* () {
+		const spawner = yield* PlaywrightSpawner.PlaywrightSpawner;
+		const random = yield* SecureRandom.SecureRandom;
+		const directory = yield* Config.option(Config.String("E2E_TRACE_DIRECTORY"));
+		return Option.isNone(directory)
+			? spawner
+			: PlaywrightSpawner.PlaywrightSpawner.of({
+					browser: Effect.map(spawner.browser, (browser) =>
+						traceContexts(directory.value, random, browser),
+					),
+				});
+	}),
+).pipe(Layer.provide(Layer.merge(PlaywrightSpawner.layer(chromium), BunCrypto.layerSecureRandom)));
 
 const e2eLayer = Layer.mergeAll(
 	BunPath.layer,
 	BunCrypto.layerSecureRandom,
 	FetchHttpClient.layer,
-	PlaywrightSpawner.layer(chromium),
+	spawnerLayer,
 	compilerPlatformLayer,
 );
 
