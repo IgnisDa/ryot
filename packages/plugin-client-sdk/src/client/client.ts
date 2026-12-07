@@ -156,6 +156,11 @@ const decodeQuery = <Success>(
 		),
 	);
 
+type MutationSubscriber = {
+	readonly hint: () => void;
+	readonly refresh: () => Effect.Effect<void>;
+};
+
 export const createRyotClient = (adapter: RyotClientAdapter) => {
 	const overlays: Array<() => boolean> = [];
 	adapter.overlays?.setDismissHandler(() => overlays.at(-1)?.() ?? false);
@@ -172,16 +177,21 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			};
 		},
 	};
-	const mutationRefreshes = new Set<() => Effect.Effect<void>>();
+	const mutationSubscribers = new Set<MutationSubscriber>();
 	const mutationCompleted = {
-		subscribe: (refresh: () => Effect.Effect<void>) => {
-			mutationRefreshes.add(refresh);
+		hint: () => {
+			for (const subscriber of mutationSubscribers) {
+				subscriber.hint();
+			}
+		},
+		subscribe: (subscriber: MutationSubscriber) => {
+			mutationSubscribers.add(subscriber);
 			return () => {
-				mutationRefreshes.delete(refresh);
+				mutationSubscribers.delete(subscriber);
 			};
 		},
 		refresh: Effect.suspend(() =>
-			Effect.forEach([...mutationRefreshes], (refresh) => refresh(), {
+			Effect.forEach([...mutationSubscribers], (subscriber) => subscriber.refresh(), {
 				discard: true,
 				concurrency: "unbounded",
 			}),

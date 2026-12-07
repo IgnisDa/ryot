@@ -138,9 +138,8 @@ function AuthenticatedLayout() {
 		const controller = new AbortController();
 		runtime.runFork(
 			Effect.flatMap(EntityWatchService, (service) =>
-				Stream.runForEach(
-					service.derivedDataUpdates({ userId, serverUrl }),
-					() => ryot.mutationCompleted.refresh,
+				Stream.runForEach(service.derivedDataUpdates({ userId, serverUrl }), () =>
+					Effect.sync(ryot.mutationCompleted.hint),
 				),
 			),
 			{ signal: controller.signal },

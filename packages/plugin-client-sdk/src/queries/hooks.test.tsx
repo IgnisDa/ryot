@@ -656,7 +656,10 @@ describe("Effect-native React definitions", () => {
 					invokeOperation: ({ input }) =>
 						Effect.succeed({ value: input, committed: { events: [] } }),
 				});
-				clock.client.mutationCompleted.subscribe(() => Effect.sync(() => hints++));
+				clock.client.mutationCompleted.subscribe({
+					hint: () => undefined,
+					refresh: () => Effect.sync(() => hints++),
+				});
 				const mutation = createRyotMutation<string, string>(({ input, client }) =>
 					Effect.gen(function* () {
 						const first = yield* client.operations.invoke({

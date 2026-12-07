@@ -129,7 +129,10 @@ describe("useBackgroundSubmission", () => {
 				const background = createTestBackgroundSubmissions();
 				const { hook, clock } = mount(background);
 				const reloaded = yield* Deferred.make<void>();
-				clock.client.mutationCompleted.subscribe(() => Deferred.await(reloaded));
+				clock.client.mutationCompleted.subscribe({
+					hint: () => undefined,
+					refresh: () => Deferred.await(reloaded),
+				});
 				act(() => {
 					hook().submit({ values: [1] });
 				});

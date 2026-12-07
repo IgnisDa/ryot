@@ -953,7 +953,7 @@ export const createPluginRuntime = (
 					});
 					return;
 				case "page-refresh":
-					Effect.runFork(client.mutationCompleted.refresh);
+					client.mutationCompleted.hint();
 					return;
 				case "asset-result":
 					settle(

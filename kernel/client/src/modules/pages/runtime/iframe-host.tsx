@@ -302,19 +302,16 @@ export function PageIframeHost(
 		bridge.current?.sendViewport(props.viewport);
 	}, [props.viewport]);
 
-	useEffect(
-		() =>
-			props.mutationCompleted.subscribe(() =>
-				Effect.sync(() => {
-					mutationRevision.current++;
-					if (latest.current.active) {
-						refreshedMutationRevision.current = mutationRevision.current;
-						bridge.current?.sendPageRefresh();
-					}
-				}),
-			),
-		[props.mutationCompleted],
-	);
+	useEffect(() => {
+		const hint = () => {
+			mutationRevision.current++;
+			if (latest.current.active) {
+				refreshedMutationRevision.current = mutationRevision.current;
+				bridge.current?.sendPageRefresh();
+			}
+		};
+		return props.mutationCompleted.subscribe({ hint, refresh: () => Effect.sync(hint) });
+	}, [props.mutationCompleted]);
 	useEffect(() => {
 		if (props.active && refreshedMutationRevision.current !== mutationRevision.current) {
 			refreshedMutationRevision.current = mutationRevision.current;

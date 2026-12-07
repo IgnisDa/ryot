@@ -448,9 +448,9 @@ it.live(
 		}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("retains Fitness ranking rows after an offline refresh and retries the real read", () =>
+it.live("retains Fitness ranking rows after a failed refresh and retries the real read", () =>
 	Effect.gen(function* () {
-		const { frame, context, fixture } = yield* openFitnessAnalytics;
+		const { page, frame, fixture } = yield* openFitnessAnalytics;
 		const target = requirePresent(
 			fixture.taxonomy.targets.find(({ role }) => role === "primary"),
 			"Expected the primary exercise target",
@@ -461,7 +461,9 @@ it.live("retains Fitness ranking rows after an offline refresh and retries the r
 		const row = rowWithName(targetTable, targetEntity.name);
 		yield* row.waitFor({ state: "visible" });
 
-		yield* context.setOffline(true);
+		yield* page.use((native) =>
+			native.route("**/api/ryotql/plugin/execute", (route) => route.abort()),
+		);
 		yield* frame.getByRole("button", { exact: true, name: "Refresh" }).click();
 		yield* frame
 			.getByText("The targets rankings couldn't be refreshed.", { exact: true })
@@ -475,7 +477,7 @@ it.live("retains Fitness ranking rows after an offline refresh and retries the r
 			"View workouts",
 		]);
 
-		yield* context.setOffline(false);
+		yield* page.use((native) => native.unroute("**/api/ryotql/plugin/execute"));
 		yield* frame.getByRole("button", { exact: true, name: "Try again" }).click();
 		yield* frame
 			.getByText("The targets rankings couldn't be refreshed.", { exact: true })

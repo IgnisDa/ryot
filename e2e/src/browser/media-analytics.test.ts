@@ -426,9 +426,9 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("accepts Media ranking records, real source correction, and offline refresh recovery", () =>
+it.live("accepts Media ranking records, real source correction, and failed refresh recovery", () =>
 	Effect.gen(function* () {
-		const { page, frame, summary, context, fixture, section } = yield* openMediaAnalytics();
+		const { page, frame, summary, fixture, section } = yield* openMediaAnalytics();
 		const input = {
 			now: fixture.now,
 			timeZone: fixture.timeZone,
@@ -823,7 +823,9 @@ it.live("accepts Media ranking records, real source correction, and offline refr
 		).toBe(true);
 
 		const retainedRankings = yield* refreshedRankingTable.innerText();
-		yield* context.setOffline(true);
+		yield* page.use((native) =>
+			native.route("**/api/ryotql/plugin/execute", (route) => route.abort()),
+		);
 		yield* Effect.gen(function* () {
 			yield* refreshedFrame
 				.getByRole("region", { exact: true, name: "Media rankings" })
@@ -833,7 +835,11 @@ it.live("accepts Media ranking records, real source correction, and offline refr
 				.getByText("The rankings couldn't be refreshed.", { exact: true })
 				.waitFor();
 			expect(yield* refreshedRankingTable.innerText()).toBe(retainedRankings);
-		}).pipe(Effect.ensuring(context.setOffline(false).pipe(Effect.orDie)));
+		}).pipe(
+			Effect.ensuring(
+				page.use((native) => native.unroute("**/api/ryotql/plugin/execute")).pipe(Effect.orDie),
+			),
+		);
 		yield* refreshedFrame.getByRole("button", { exact: true, name: "Try again" }).click();
 		yield* refreshedFrame
 			.getByText("The rankings couldn't be refreshed.", { exact: true })

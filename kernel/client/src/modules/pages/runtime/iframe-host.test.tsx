@@ -145,15 +145,26 @@ function mount(
 			entityPicks.push(request);
 			return Effect.succeed({ kind: "cancelled" as const });
 		});
-	const refreshListeners = new Set<() => Effect.Effect<void>>();
+	const subscribers = new Set<{
+		readonly hint: () => void;
+		readonly refresh: () => Effect.Effect<void>;
+	}>();
 	const mutationCompleted = {
+		hint: () => {
+			for (const subscriber of subscribers) {
+				subscriber.hint();
+			}
+		},
 		refresh: Effect.suspend(() =>
-			Effect.forEach([...refreshListeners], (listener) => listener(), { discard: true }),
+			Effect.forEach([...subscribers], (subscriber) => subscriber.refresh(), { discard: true }),
 		),
-		subscribe: (listener: () => Effect.Effect<void>) => {
-			refreshListeners.add(listener);
+		subscribe: (subscriber: {
+			readonly hint: () => void;
+			readonly refresh: () => Effect.Effect<void>;
+		}) => {
+			subscribers.add(subscriber);
 			return () => {
-				refreshListeners.delete(listener);
+				subscribers.delete(subscriber);
 			};
 		},
 	};
