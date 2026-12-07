@@ -27,7 +27,7 @@ import { manifestText } from "~/fixtures/kernel/manifest-text";
 import { requirePresent } from "~/support/assertions";
 
 import type { Client } from "./auth";
-import { checkpointWaitSource } from "./checkpoint-wait";
+import { checkpointPauseSource } from "./checkpoint-pause";
 import { pollUntil } from "./polling";
 import { executeRyotQLRecipe } from "./ryotql";
 import { providerSandboxScript, providerSandboxSource } from "./sandbox-provider";
@@ -512,33 +512,23 @@ export const installTestPartialResultCancellationImportPlugin = Effect.flatMap(
 
 const testImportPinningWorkflowSource = (scriptSlug: string) => `
 import {
-  genericImportSealReference,
   genericImportWorkflowInputSchema,
   genericImportWorkflowResultSchema,
 } from "@ryot-app/plugin-backend-sdk/imports";
 import { Effect, defineOperationReference, defineWorkflow } from "@ryot-app/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-app/plugin-kit/effect";
 
-const wait = defineOperationReference({ input: Schema.Int, output: Schema.Null, operationSlug: ${JSON.stringify(`${scriptSlug}-wait`)} });
+const pause = defineOperationReference({ input: Schema.Struct({}), output: Schema.Null, operationSlug: ${JSON.stringify(`${scriptSlug}-pause`)} });
 export default defineWorkflow({
   name: "E2E import pinning",
   slug: ${JSON.stringify(scriptSlug)},
   input: genericImportWorkflowInputSchema,
   output: genericImportWorkflowResultSchema,
-  checkpoint: Schema.Int,
-  run: (input, replay, checkpoint) =>
+  checkpoint: Schema.Null,
+  run: (_input, replay) =>
     Effect.gen(function* () {
-      const remaining = checkpoint ?? 30_000;
-      if (remaining > 0) {
-        yield* replay.activity("wait", wait, remaining);
-        return yield* replay.save(Math.max(0, remaining - 1000));
-      }
-       const sealed = yield* replay.child("complete-import", genericImportSealReference, {
-         operation: { action: "seal" },
-         runId: input.runId,
-         command: input.command,
-       });
-       return { output: { summary: sealed.summary, issues: [] } };
+      yield* replay.activity("pause", pause, {});
+      return yield* replay.save(null);
     }),
 });
 `;
@@ -554,7 +544,7 @@ export const installTestImportPinningPlugin = Effect.flatMap(randomUuid, (suffix
 		workflows: [{ scriptSlug, slug: workflowSlug }],
 		files: {
 			[entry]: testImportPinningWorkflowSource(scriptSlug),
-			"backend/scripts/wait.sandbox.ts": checkpointWaitSource(`${scriptSlug}-wait`),
+			"backend/scripts/pause.sandbox.ts": checkpointPauseSource(`${scriptSlug}-pause`),
 		},
 		importSources: [
 			{
@@ -562,17 +552,17 @@ export const installTestImportPinningPlugin = Effect.flatMap(randomUuid, (suffix
 				workflowSlug,
 				name: manifestText("E2E import pinning"),
 				inputSchema: { fields: {}, unknownKeys: "strict" },
-				description: manifestText("Hold an accepted import open for plugin pinning coverage"),
+				description: manifestText("Hold an accepted import open until it is cancelled"),
 			},
 		],
 		scripts: [
 			{
 				capabilities: [],
 				kind: "operation",
-				name: "Checkpoint wait",
-				slug: `${scriptSlug}-wait`,
+				name: "Checkpoint pause",
+				slug: `${scriptSlug}-pause`,
 				requiredPluginConfigKeys: [],
-				entry: "backend/scripts/wait.sandbox.ts",
+				entry: "backend/scripts/pause.sandbox.ts",
 			},
 			{
 				entry,
