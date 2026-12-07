@@ -48,6 +48,13 @@ checkpoint and discards completed step receipts. Calls within that step must rem
 Body failures retain their boundary reason and external delivery ambiguity; checkpoints do not make
 an uncertain external action safe to retry. See the [authoring reference](../../apps/docs/src/content/docs/plugins/reference/execution.md#checkpoint-workflows).
 
+## JSON endpoints
+
+`@ryot-app/plugin-backend-sdk/http` exports `httpCallJson(host, label, method, url, options?)`,
+which calls `httpCall` and decodes the body as JSON, and `decodeHttpJson(body, label)` for a
+response a script inspects first. A body that is not JSON fails with `HttpJsonError`, whose message
+names `label`. `httpCallJson` is an intrinsic that requires the `httpCall` capability.
+
 ## CSV imports
 
 `@ryot-app/plugin-backend-sdk/csv` exports `parseCsvText(text, delimiter?)`. It reads a header row,

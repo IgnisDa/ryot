@@ -1,6 +1,5 @@
-import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
 import { asArray, asRecord } from "@ryot-app/plugin-backend-sdk/wire";
-import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
+import { Schema } from "@ryot-app/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-app/plugin-kit/messages";
 
 import type { UnresolvedEpisodeRef } from "../../shared/media-history";
@@ -143,20 +142,6 @@ export const truthy = (value: unknown) =>
 	value === true ||
 	(typeof value === "number" && value !== 0) ||
 	(typeof value === "string" && ["1", "y", "yes", "true"].includes(value.trim().toLowerCase()));
-
-export const requestJson = (
-	host: Pick<ScriptHost, "httpCall">,
-	method: string,
-	url: string,
-	options?: { body?: string; headers?: Record<string, string> },
-) =>
-	host
-		.httpCall(method, url, options)
-		.pipe(
-			Effect.flatMap((response) =>
-				Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(response.body),
-			),
-		);
 
 export const baseUrl = (value: unknown) =>
 	typeof value === "string" ? value.trim().replace(/\/$/, "") : "";

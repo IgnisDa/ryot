@@ -352,8 +352,8 @@ function CopyEditor(props: {
 										{(control) => (
 											<TextField
 												{...control}
+												type="date"
 												value={inputValue}
-												type={field.type === "date" ? "date" : "text"}
 												onChange={(event) => onChange(key, event.currentTarget.value)}
 											/>
 										)}

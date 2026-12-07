@@ -1,5 +1,6 @@
 import { load } from "@ryot-app/plugin-backend-sdk/cheerio";
 import { executionStartedAt, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
@@ -13,7 +14,7 @@ import { hardcoverGql } from "../../lib/vendors/hardcover";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
-import { baseUrl, requestJson } from "../shared";
+import { baseUrl } from "../shared";
 
 const definitionSlug = "integration.komga";
 
@@ -244,12 +245,14 @@ export default defineOperation({
 				: { page: 0, itemIndex: 0, ownership: false, occurredAt: startedAt };
 			const occurredAt = cursor.occurredAt;
 			let itemIndex = cursor.itemIndex;
-			const response = yield* requestJson(
+			const response = yield* httpCallJson(
 				host,
+				"Komga",
 				"POST",
 				`${url}/api/v1/books/list?page=${cursor.page}&size=500`,
 				{
 					headers,
+					idempotent: true,
 					body: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(
 						cursor.ownership
 							? {}

@@ -106,6 +106,7 @@ const requestAniList = Effect.fn("AniList.request")(function* (
 	});
 	const response = yield* host
 		.httpCall("POST", ANILIST_GRAPHQL_URL, {
+			idempotent: true,
 			body: yield* encodeRequest({ query, ...(variables ? { variables } : {}) }).pipe(Effect.orDie),
 			headers: {
 				Accept: "application/json",

@@ -1,4 +1,5 @@
 import { executionStartedAt } from "@ryot-app/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
@@ -11,7 +12,7 @@ import { isValidIsbn, normalizeIsbn } from "../../lib/isbn";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
-import { baseUrl, requestJson } from "../shared";
+import { baseUrl } from "../shared";
 
 const definitionSlug = "integration.audiobookshelf";
 
@@ -125,7 +126,8 @@ export default defineOperation({
 			const root = baseUrl(settings?.["baseUrl"]);
 			const url = root.endsWith("/api") ? root : `${root}/api`;
 			const headers = { Accept: "application/json", Authorization: `Bearer ${token}` };
-			const fetch = (path: string) => requestJson(host, "GET", `${url}/${path}`, { headers });
+			const fetch = (path: string) =>
+				httpCallJson(host, "Audiobookshelf", "GET", `${url}/${path}`, { headers });
 			let cursor: typeof Cursor.Type;
 			if (input.ingestionArtifacts) {
 				cursor = yield* Schema.decodeEffect(cursorJson)(

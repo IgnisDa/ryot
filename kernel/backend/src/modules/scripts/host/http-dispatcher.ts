@@ -41,6 +41,7 @@ import {
 	SandboxHttpPolicy,
 	type SandboxHttpProgress,
 	SandboxHttpRateLimitResult,
+	SandboxHttpTransientResult,
 } from "./http-progress";
 
 type HostRequest = Extract<WorkflowDurableCallRequest, { readonly kind: "host" }>;
@@ -191,28 +192,18 @@ const networkAttemptLogLevel = (result: WorkflowDurableResult) => {
 	return "Error" as const;
 };
 
-const retryAfterDelay = (
-	result: typeof SandboxHttpRateLimitResult.Type,
-	responseTimeMs: number,
-	intervalMs: number,
-) => {
-	const data = result.error.data;
-	const headers = data.headers;
-	let retryAfter: string | undefined;
-	for (const [name, value] of Object.entries(headers)) {
-		if (name.toLowerCase() === "retry-after") {
-			retryAfter = value;
-			break;
-		}
-	}
-	const limit = PROVIDER_HTTP_RETRY_AFTER_LIMIT_MS;
-	const fallback = Math.min(limit, intervalMs);
+const IDEMPOTENT_HTTP_METHODS = new Set(["GET", "PUT", "HEAD", "DELETE", "OPTIONS"]);
+
+const retryAfterMs = (headers: Readonly<Record<string, string>>, responseTimeMs: number) => {
+	const retryAfter = Object.entries(headers).find(
+		([name]) => name.toLowerCase() === "retry-after",
+	)?.[1];
 	if (retryAfter === undefined) {
-		return fallback;
+		return undefined;
 	}
 	const value = retryAfter.trim();
 	if (/^\d+$/.test(value)) {
-		return Math.min(limit, Number(value) * 1_000);
+		return Number(value) * 1_000;
 	}
 	const date =
 		/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(
@@ -221,9 +212,36 @@ const retryAfterDelay = (
 			? Date.parse(value)
 			: Number.NaN;
 	return Number.isFinite(date) && date >= 0 && new Date(date).toUTCString() === value
-		? Math.min(limit, Math.max(0, date - responseTimeMs))
-		: fallback;
+		? Math.max(0, date - responseTimeMs)
+		: undefined;
 };
+
+const rateLimitDelayMs = (
+	result: typeof SandboxHttpRateLimitResult.Type,
+	responseTimeMs: number,
+	intervalMs: number,
+) =>
+	Math.min(
+		PROVIDER_HTTP_RETRY_AFTER_LIMIT_MS,
+		retryAfterMs(result.error.data.headers, responseTimeMs) ?? intervalMs,
+	);
+
+const transientDelayMs = (
+	result: typeof SandboxHttpTransientResult.Type,
+	responseTimeMs: number,
+	retry: number,
+) => {
+	const limit = SANDBOX_LIMITS.http.transientBackoffMs;
+	const data = result.error.data;
+	return Math.min(
+		limit,
+		("headers" in data ? retryAfterMs(data.headers, responseTimeMs) : undefined) ??
+			exponentialBackoffMs(retry, limit),
+	);
+};
+
+const retriesTransientFailures = (hop: SandboxHttpHop) =>
+	hop.idempotent ?? IDEMPOTENT_HTTP_METHODS.has(hop.method);
 
 const makeSandboxHttpDispatcher = Effect.gen(function* () {
 	const executionAuthority = yield* SandboxExecutionAuthority;
@@ -280,6 +298,7 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 			state = {
 				attempt: 0,
 				networkAttempt: 0,
+				transientRetry: 0,
 				admissionAttempt: 0,
 				coordinationAttempt: 0,
 				current: prepared.current,
@@ -457,6 +476,16 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 				yield* finishBlock(phase);
 				continue;
 			}
+			if (phase._tag === "BackingOffTransientFailure") {
+				yield* inline
+					? pause(phase.delayMs)
+					: DurableClock.sleep({
+							duration: Duration.millis(phase.delayMs),
+							name: `sandbox-http-${request.index}-transient-backoff-${state.transientRetry}`,
+						});
+				state = { ...state, phase: { rateLimit: null, _tag: "Admitting" } };
+				continue;
+			}
 			const current = state.current;
 			let policy: null | MatchedHttpRateLimit = null;
 			const admitted = yield* admit(current);
@@ -477,10 +506,34 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 				continue;
 			}
 			const result = attempted.outcome.result;
+			if (
+				Schema.is(SandboxHttpTransientResult)(result) &&
+				state.transientRetry < SANDBOX_LIMITS.http.transientRetries &&
+				retriesTransientFailures(current)
+			) {
+				const retry = state.transientRetry + 1;
+				const delayMs = transientDelayMs(result, attempted.responseTimeMs, retry);
+				yield* Effect.logWarning("sandbox HTTP request failed transiently").pipe(
+					Effect.annotateLogs({
+						attempt: retry,
+						waitMs: delayMs,
+						stage: "transient",
+						status: "retrying",
+						sandboxWorkflowExecutionId: executionId,
+						...(policy ? policyLogFields(policy) : {}),
+					}),
+				);
+				state = {
+					...state,
+					transientRetry: retry,
+					phase: { delayMs, _tag: "BackingOffTransientFailure" },
+				};
+				continue;
+			}
 			if (policy === null || !Schema.is(SandboxHttpRateLimitResult)(result)) {
 				return result;
 			}
-			const delayMs = retryAfterDelay(
+			const delayMs = rateLimitDelayMs(
 				result,
 				attempted.responseTimeMs,
 				policy.declaration.intervalMs,

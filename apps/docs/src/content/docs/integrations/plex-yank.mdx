@@ -5,6 +5,8 @@ description: Have Ryot check your Plex server on a schedule to record watched it
 
 import { Steps } from "@astrojs/starlight/components";
 
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
 Plex Yank has Ryot check your Plex server regularly. On each check it records the movies and
 episodes you have watched, dated to the last time you watched them. With **Sync owned copies**
 turned on, it also keeps a list of the movies and episodes on your server as owned copies in Ryot,
@@ -22,6 +24,8 @@ For live progress while you watch, use [Plex Sink](/integrations/plex-sink) as w
   is enough.
 - Your Ryot server needs a TMDB access token. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+<PrivateServerAccess server="Plex" />
 
 ## Set it up
 

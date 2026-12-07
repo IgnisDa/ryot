@@ -53,6 +53,7 @@ export const anilistGraphql = (
 	variables: Readonly<Record<string, unknown>>,
 ) =>
 	fetchVendorJson(host, "Anilist", `Anilist ${label} request failed`, "POST", ANILIST_GRAPHQL_URL, {
+		idempotent: true,
 		body: JSON.stringify({ query, variables }),
 		headers: { Accept: "application/json", "Content-Type": "application/json" },
 	}).pipe(

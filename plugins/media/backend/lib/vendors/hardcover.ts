@@ -48,6 +48,7 @@ export const hardcoverGql = (
 	failureMessage: string,
 ) =>
 	fetchVendorJson(host, "Hardcover", failureMessage, "POST", HARDCOVER_GQL_URL, {
+		idempotent: true,
 		body: JSON.stringify(body),
 		headers: { Authorization: apiKey, "Content-Type": "application/json" },
 	});

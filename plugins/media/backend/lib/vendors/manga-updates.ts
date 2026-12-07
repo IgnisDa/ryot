@@ -44,7 +44,11 @@ export const mangaUpdatesPost = (
 		`MangaUpdates ${label} request failed`,
 		"POST",
 		`${MANGA_UPDATES_API_BASE_URL}${path}`,
-		{ body: JSON.stringify(body), headers: { "Content-Type": "application/json" } },
+		{
+			idempotent: true,
+			body: JSON.stringify(body),
+			headers: { "Content-Type": "application/json" },
+		},
 	);
 
 export const searchTotalItems = (payload: null | UnknownRecord) => {

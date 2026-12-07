@@ -9,6 +9,8 @@ sidebar:
 
 import { Steps } from "@astrojs/starlight/components";
 
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
 Jellyfin Push keeps Jellyfin's "played" marks in step with Ryot. When you mark a movie or a whole
 show as finished in Ryot, Ryot marks the same movie or series as played for your Jellyfin user. This
 integration needs [Ryot Pro](/self-hosting/pro-key).
@@ -18,6 +20,8 @@ integration needs [Ryot Pro](/self-hosting/pro-key).
 - You need your Jellyfin server's address, reachable from your Ryot server.
 - You need the username and password of your Jellyfin user.
 - Your Ryot server needs Ryot Pro.
+
+<PrivateServerAccess server="Jellyfin" />
 
 ## Set it up
 

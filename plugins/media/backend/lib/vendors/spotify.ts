@@ -1,4 +1,5 @@
 import { httpFailureResponse, type ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { decodeHttpJson } from "@ryot-app/plugin-backend-sdk/http";
 import { decodeOffsetContinuation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import type { SandboxHostError } from "@ryot-app/plugin-backend-sdk/wire";
@@ -6,7 +7,6 @@ import { Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { cacheBestEffort } from "../host";
-import { decodeJsonResponse } from "../records";
 
 export type SpotifyHost = Pick<
 	ScriptHost,
@@ -192,6 +192,7 @@ const getAccessToken = (host: SpotifyHost) =>
 					const credentials = btoa(`${clientId}:${clientSecret}`);
 					return host
 						.httpCall("POST", SPOTIFY_TOKEN_URL, {
+							idempotent: true,
 							body: "grant_type=client_credentials",
 							headers: {
 								Authorization: `Basic ${credentials}`,
@@ -200,7 +201,7 @@ const getAccessToken = (host: SpotifyHost) =>
 						})
 						.pipe(
 							Effect.mapError((error) => spotifyHostFailure(error, "Spotify token request failed")),
-							Effect.flatMap((response) => decodeJsonResponse(response.body, "Spotify")),
+							Effect.flatMap((response) => decodeHttpJson(response.body, "Spotify")),
 							Effect.flatMap((response) => {
 								const payload = asRecord(response);
 								const accessToken = stringValue(payload?.["access_token"]);
@@ -237,7 +238,7 @@ export const spotifyGet = (
 				})
 				.pipe(
 					Effect.mapError((error) => spotifyHostFailure(error, `Spotify request failed: ${path}`)),
-					Effect.flatMap((response) => decodeJsonResponse(response.body, "Spotify")),
+					Effect.flatMap((response) => decodeHttpJson(response.body, "Spotify")),
 				);
 		}),
 	);

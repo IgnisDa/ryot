@@ -146,6 +146,7 @@ describe("Komga collection", () => {
 						"POST",
 						"http://komga.test/api/v1/books/list?page=0&size=500",
 						{
+							idempotent: true,
 							body: yield* encodeJson({
 								condition: { readStatus: { operator: "is", value: "IN_PROGRESS" } },
 							}),
@@ -249,6 +250,7 @@ describe("Komga collection", () => {
 					"POST",
 					"https://api.hardcover.app/v1/graphql",
 					{
+						idempotent: true,
 						headers: { Authorization: "hardcover-key", "Content-Type": "application/json" },
 						body: yield* encodeJson({
 							variables: { slug: "dune" },

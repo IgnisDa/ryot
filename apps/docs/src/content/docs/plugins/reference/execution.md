@@ -274,6 +274,22 @@ that zone.
 See [folds](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src/modules/derived-values/README.md)
 for the kernel side.
 
+## HTTP retries
+
+Each `host.httpCall` attempt times out after 8 seconds. The kernel retries an attempt up to three
+times when it times out, cannot connect, or receives HTTP 502, 503 or 504, waiting 1, 2 and then 4
+seconds, or the response's `Retry-After` when it is shorter than 30 seconds.
+
+- Only requests that are safe to repeat retry: `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE` by
+  default.
+- Pass `idempotent: true` for a read-only `POST`, such as a GraphQL query, or `idempotent: false`
+  for a `GET` with side effects.
+- Retries happen inside one host call, so they do not count toward the execution's `httpCall`
+  limit. Scripts should not add their own retry loops.
+- `httpCallJson(host, label, method, url, options?)` from `@ryot-app/plugin-backend-sdk/http` calls a
+  JSON endpoint and decodes its body; `decodeHttpJson(body, label)` decodes a response the script
+  checked first. An invalid body fails with `HttpJsonError`, naming `label`.
+
 ## HTTP rate limits
 
 Every manifest includes `httpRateLimits`, using `[]` when empty.

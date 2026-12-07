@@ -38,7 +38,7 @@ export const collectJellyfin = Effect.fn(function* (input: MediaSourceInput, hos
 			Username: username,
 			Pw: typeof input.settings["password"] === "string" ? input.settings["password"] : "",
 		});
-		const response = yield* requestSourceJson(requestHost, {
+		const response = yield* requestSourceJson(requestHost, "Jellyfin", {
 			body,
 			baseUrl,
 			method: "POST",
@@ -51,7 +51,7 @@ export const collectJellyfin = Effect.fn(function* (input: MediaSourceInput, hos
 			tasks.push({ kind, page: 0, name: "", context: {}, path: `Users/${response.User.Id}/Items` });
 		}
 	} else {
-		const response = yield* requestSourceJson(requestHost, {
+		const response = yield* requestSourceJson(requestHost, "Jellyfin", {
 			baseUrl,
 			path: task.path,
 			headers: headers(credentials["token"]),

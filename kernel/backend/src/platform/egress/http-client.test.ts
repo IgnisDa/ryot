@@ -37,6 +37,8 @@ const RESOLUTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"empty.test": [],
 	"example.test": ["93.184.215.14"],
 	"loopback.test": ["127.0.0.1", "::1"],
+	"private.test": ["10.0.0.1", "fd00::1"],
+	"v6-first.test": ["fd00::1", "127.0.0.1"],
 	"mixed.test": ["93.184.215.14", "10.0.0.1"],
 	"v6.test": ["2606:2800:21f:cb07:6820:80da:af6b:8b2c"],
 };
@@ -107,13 +109,14 @@ layer(egressLayer([IpNetwork.fromStringUnsafe("10.0.0.0/24")]))((test) => {
 				expect(yield* deniedGet("http://example.test/")).toBe("address");
 				expect(yield* deniedGet("http://10.0.1.1/")).toBe("address");
 				expect(yield* deniedGet("https://169.254.169.254/")).toBe("address");
-				expect(yield* deniedGet("http://mixed.test/")).toBe("address");
 				yield* client.execute(HttpClientRequest.post("https://example.test/"));
 				yield* client.execute(HttpClientRequest.post("http://10.0.0.1/"));
+				yield* client.execute(HttpClientRequest.get("http://mixed.test/"));
 
 				const recorded = yield* Recorded;
 				expect(yield* recorded.fetches).toMatchObject([
 					{ redirect: "manual", url: "https://93.184.215.14/" },
+					{ redirect: "manual", url: "http://10.0.0.1/" },
 					{ redirect: "manual", url: "http://10.0.0.1/" },
 				]);
 			}).pipe(Effect.provideService(RequirePublicHttps, true)),
@@ -264,7 +267,6 @@ layer(egressLayer())((test) => {
 		() =>
 			Effect.gen(function* () {
 				const unixSocketRequestInit: BunFetchRequestInit = { unix: "/var/run/docker.sock" };
-				expect(yield* deniedGet("http://mixed.test/")).toBe("address");
 				expect(yield* deniedGet("http://loopback.test/")).toBe("address");
 				expect(yield* deniedGet("http://169.254.169.254/latest/meta-data/")).toBe("address");
 				expect(yield* deniedGet("http://[::1]:3000/")).toBe("address");
@@ -310,11 +312,15 @@ layer(
 
 layer(egressLayer([IpNetwork.fromStringUnsafe("127.0.0.1/32")]))((test) => {
 	test.effect(
-		"denies a hostname when any resolved address is outside the allowlist",
+		"pins the first allowlisted address when a hostname also resolves outside the allowlist",
 		() =>
 			Effect.gen(function* () {
-				expect(yield* denialReason(HttpClientRequest.get("http://loopback.test/"))).toBe("address");
-				expect(yield* (yield* Recorded).fetches).toEqual([]);
+				const client = yield* HttpClient.HttpClient;
+				yield* client.execute(HttpClientRequest.get("http://v6-first.test/"));
+				expect(yield* denialReason(HttpClientRequest.get("http://private.test/"))).toBe("address");
+				expect((yield* (yield* Recorded).fetches).map(({ url, host }) => [url, host])).toEqual([
+					["http://127.0.0.1/", "v6-first.test"],
+				]);
 			}),
 		testTimeout,
 	);

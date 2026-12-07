@@ -28,7 +28,7 @@ export const collectAudiobookshelf = Effect.fn(function* (input: MediaSourceInpu
 			: undefined,
 	);
 	const fetch = (path: string, query?: Record<string, string | number>) =>
-		requestSourceJson(requestHost, {
+		requestSourceJson(requestHost, "Audiobookshelf", {
 			path,
 			baseUrl,
 			headers: {

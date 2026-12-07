@@ -7,6 +7,8 @@ sidebar:
 
 import { Steps } from "@astrojs/starlight/components";
 
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
 Bring over what you have already watched on your Plex server. Ryot reads every movie and show
 library and records each watched movie and episode, dated to the last time you watched it. Earlier
 rewatches are not in Plex's data, so only the most recent watch comes across. Unwatched items are
@@ -24,6 +26,8 @@ titles you own, use [Plex Yank](/integrations/plex-yank).
   to find yours.
 - Your Ryot server needs a TMDB access token. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+<PrivateServerAccess server="Plex" />
 
 ## Import your watch history
 

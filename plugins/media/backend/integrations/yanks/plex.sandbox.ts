@@ -1,3 +1,4 @@
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-app/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-app/plugin-backend-sdk/wire";
@@ -10,7 +11,7 @@ import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
 import { technicalCopyDetails } from "../inventory/technical-details";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
-import { baseUrl, requestJson } from "../shared";
+import { baseUrl } from "../shared";
 
 const definitionSlug = "integration.plex-yank";
 
@@ -130,9 +131,10 @@ export default defineOperation({
 						directoryIndex: 0,
 						continuation: { phase: "directory" },
 						directories:
-							(yield* requestJson(host, "GET", `${url}/library/sections`, { headers }).pipe(
-								Effect.flatMap(Schema.decodeUnknownEffect(LibrariesResponse)),
-							)).MediaContainer?.Directory ?? [],
+							(yield* httpCallJson(host, "Plex", "GET", `${url}/library/sections`, {
+								headers,
+							}).pipe(Effect.flatMap(Schema.decodeUnknownEffect(LibrariesResponse)))).MediaContainer
+								?.Directory ?? [],
 					};
 			const failures: Array<MediaIntegrationAdapterResult["failures"][number]> = [];
 			const entityGroups: Array<MediaIntegrationAdapterResult["entityGroups"][number]> = [];
@@ -157,7 +159,7 @@ export default defineOperation({
 				const detail =
 					apiUrl === undefined
 						? Option.none()
-						: yield* requestJson(host, "GET", apiUrl, { headers }).pipe(
+						: yield* httpCallJson(host, "Plex", "GET", apiUrl, { headers }).pipe(
 								Effect.flatMap(Schema.decodeUnknownEffect(ItemsResponse)),
 								Effect.option,
 							);
@@ -222,8 +224,9 @@ export default defineOperation({
 			const directory = cursor.directories[cursor.directoryIndex];
 			if (directory && (directory.type === "movie" || directory.type === "show")) {
 				if (continuation.phase === "directory") {
-					const listingResult = yield* requestJson(
+					const listingResult = yield* httpCallJson(
 						host,
+						"Plex",
 						"GET",
 						`${url}/library/sections/${directory.key}/all?includeGuids=1`,
 						{ headers },
@@ -298,8 +301,9 @@ export default defineOperation({
 								(item.lastViewedAt || syncCopies) &&
 								item.ratingKey
 							) {
-								const leavesResult = yield* requestJson(
+								const leavesResult = yield* httpCallJson(
 									host,
+									"Plex",
 									"GET",
 									`${url}/library/metadata/${item.ratingKey}/allLeaves`,
 									{ headers },

@@ -21,7 +21,6 @@ import {
 	measureSandboxScratchBytes,
 	sandboxArtifactGrant,
 	sandboxGrantPathError,
-	sanitizeSandboxExecutionSegment,
 } from "./filesystem-grants";
 import { type SandboxRunInput, toSandboxHostError } from "./invocation";
 
@@ -100,12 +99,12 @@ export class ExecutionFiles extends Context.Service<ExecutionFiles>()(
 					Effect.orElseSucceed(() => false),
 				);
 
-			const acquireTemporaryDirectory = (prefix: string, executionId: string) =>
+			const acquireScratchDirectory = () =>
 				Effect.acquireRelease(
 					fs
 						.makeTempDirectory({
 							directory: localTempRoot,
-							prefix: `${prefix}${config.runId}-${sanitizeSandboxExecutionSegment(executionId)}-`,
+							prefix: `ryot-sandbox-scratch-${config.runId}-`,
 						})
 						.pipe(Effect.mapError((error) => sandboxFailure(error, "infrastructure"))),
 					(directory) => fs.remove(directory, { force: true, recursive: true }).pipe(Effect.ignore),
@@ -256,9 +255,7 @@ export class ExecutionFiles extends Context.Service<ExecutionFiles>()(
 					);
 				}
 
-				const scratchDirectory = scratchAllowed
-					? yield* acquireTemporaryDirectory("ryot-sandbox-scratch-", input.executionId)
-					: undefined;
+				const scratchDirectory = scratchAllowed ? yield* acquireScratchDirectory() : undefined;
 				if (scratchDirectory !== undefined) {
 					yield* inspectPath(scratchDirectory, "Sandbox scratch directory", "Directory");
 				}

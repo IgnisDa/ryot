@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { kernelMessage } from "@ryot-app/kernel-messages/message";
 import { testTimeout } from "@ryot-app/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Cause, Effect, Result, Schema } from "effect";
+import { Cause, Effect, PlatformError, Result, Schema } from "effect";
 
 import {
 	badRequest,
@@ -18,6 +18,17 @@ test.each([
 	{ cause: "Request failed", expected: "Request failed", label: "plain string failure" },
 	{ expected: "TimeoutError", label: "unnamed Effect timeout", cause: new Cause.TimeoutError() },
 	{ cause: undefined, expected: "undefined", label: "undefined failure" },
+	{
+		label: "system error with an unmapped code",
+		expected: "Unknown: FileSystem.makeTempDirectory (/tmp/scratch-) [ENAMETOOLONG]",
+		cause: PlatformError.systemError({
+			_tag: "Unknown",
+			module: "FileSystem",
+			method: "makeTempDirectory",
+			pathOrDescriptor: "/tmp/scratch-",
+			cause: Object.assign(new Error("name too long"), { code: "ENAMETOOLONG" }),
+		}),
+	},
 	{
 		label: "message reason",
 		expected: "error.internal.unexpected",

@@ -102,6 +102,7 @@ const httpDeclaration = { requests: 1, intervalMs: 1_000, key: "http:api.test" }
 const httpProgress: SandboxHttpProgress = {
 	attempt: 1,
 	networkAttempt: 2,
+	transientRetry: 1,
 	admissionAttempt: 4,
 	coordinationAttempt: 5,
 	coordinationBackoffAttempt: 7,

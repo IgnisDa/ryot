@@ -26,17 +26,19 @@ export const SANDBOX_LIMITS = {
 	cache: { keyBytes: 256, valueBytes: 256 * KiB, ttlSeconds: 30 * 24 * 60 * 60 },
 	observability: { entryCount: 500, entryBytes: 8 * KiB, totalBytes: 256 * KiB },
 	scratch: { maxEntries: 4_096, chunkBytes: 256 * KiB, totalBytes: SANDBOX_SCRATCH_MAX_BYTES },
-	http: {
-		timeoutMs: 8_000,
-		requestBytes: MiB,
-		responseBytes: 10 * MiB,
-		coordinationBackoffMs: 30_000,
-	},
 	execution: {
 		timeoutMs: 30_000,
 		resultBytes: 4 * MiB,
 		requestBytes: 2 * MiB,
 		contextBytes: 64 * KiB,
+	},
+	http: {
+		timeoutMs: 8_000,
+		requestBytes: MiB,
+		transientRetries: 3,
+		responseBytes: 10 * MiB,
+		transientBackoffMs: 30_000,
+		coordinationBackoffMs: 30_000,
 	},
 	bridge: {
 		requestBytes: MiB,

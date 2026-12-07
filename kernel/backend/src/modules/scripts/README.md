@@ -124,8 +124,8 @@ persisting returned entries ahead of the ending request.
 HTTP continuation carries one prepared current hop, including its redirect index, normalized request,
 and TLS option. Admission and network attempts consume that same hop; a redirect replaces it as a
 whole. `Admitting` retains any prior 429 result, `ApplyingRateLimitBlock` requires that result and its
-declaration/delay, and `WaitingForRateLimitBlock` retains the acknowledged deadline and result. Resuming
-an acknowledged block waits only its remaining time, without sending its response or applying it again.
+declaration/delay, and `BackingOffTransientFailure` retains the backoff delay; `transientRetry`
+counts the retries already spent.
 Drain or reset retained executions when replacing this private continuation shape.
 
 Inline admission waits share a 1,000 ms allowance per replay and a 1,000 ms per-wait threshold.
@@ -235,9 +235,13 @@ instead of taking a later one; an admission re-executed without its checkpoint o
 slot. Unmatched hops take no slot. There is no lane or tenant ordering: callers are served in the
 order they reserve.
 
-Only matched HTTP 429s retry automatically: delta/date `Retry-After`, or the policy interval when it
+Matched HTTP 429s retry automatically: delta/date `Retry-After`, or the policy interval when it
 is absent or invalid, pushes the provider's row forward (capped at one hour and never shortening a
-longer block), then the hop reserves again. Coordination failures back off 1–30 seconds, in memory
+longer block), then the hop reserves again. Transport failures, timeouts, and 502/503/504 responses
+retry up to three times per call when the hop's method is idempotent (GET, HEAD, OPTIONS, PUT,
+DELETE) or the script set `idempotent`; `BackingOffTransientFailure` waits `Retry-After` or 1, 2,
+then 4 seconds (capped at 30), then the hop is admitted again. An oversized response body is a
+certain failure, not an uncertain one. Coordination failures back off 1–30 seconds, in memory
 during admission and durably elsewhere. Matched calls wait while coordination is unavailable;
 proven unmatched calls continue.
 
@@ -247,8 +251,8 @@ matched/unresolved hops hand off for admission, including inline settlement. An 
 inherit another hostname's declared limit.
 
 All application HTTP, including notifications/OAuth, passes the
-`src/platform/egress/address-policy.ts` checks on every hop. Only HTTP(S) and permitted resolved
-addresses are allowed. `SERVER_EGRESS_ALLOWED_NETWORKS` may permit private ranges, never unspecified,
+`src/platform/egress/address-policy.ts` checks on every hop. Only HTTP(S) is allowed, and a
+hostname connects to its first permitted resolved address; it is denied only when none is permitted. `SERVER_EGRESS_ALLOWED_NETWORKS` may permit private ranges, never unspecified,
 link-local, metadata, multicast, 6to4, or Teredo destinations. Connections use a checked address with
 the original Host/TLS name, ignore proxy environment, and return redirects for rechecking. Denial is
 certain failure with `data.code: "destination-denied"`.

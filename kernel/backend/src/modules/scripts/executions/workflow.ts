@@ -25,7 +25,6 @@ import {
 	workflowReplayJournalEntrySchema,
 } from "@ryot-app/plugin-backend-sdk/workflow/protocol";
 import { ExecutionFileStore } from "@ryot-app/sandbox/host/execution-files";
-import { sanitizeSandboxExecutionSegment } from "@ryot-app/sandbox/host/filesystem-grants";
 import { sandboxMetricKind } from "@ryot-app/sandbox/host/metrics";
 import { SANDBOX_LIMITS, sandboxWorkflowJournalByteError } from "@ryot-app/sandbox/protocol/limits";
 import { sha256Base64Url, sha256Hex } from "@ryot-app/ts-utils/crypto";
@@ -382,7 +381,7 @@ const replayPinnedSandbox = Effect.fn("replayPinnedSandbox")(function* (
 });
 
 export const sandboxWorkflowChildExecutionId = (executionId: string, name: string, index: number) =>
-	`${executionId}-child-${sanitizeSandboxExecutionSegment(name)}-${index}`;
+	`${executionId}-child-${name.replaceAll(/[^a-zA-Z0-9._-]/g, "-")}-${index}`;
 
 const nondeterminismMessage = (
 	index: number,

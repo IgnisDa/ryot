@@ -28,6 +28,7 @@ export const collectPlex = Effect.fn(function* (input: MediaSourceInput, host: H
 					? input.settings["allowInsecureConnections"]
 					: undefined,
 			),
+			"Plex",
 			{
 				path,
 				baseUrl: String(input.settings["apiUrl"]),

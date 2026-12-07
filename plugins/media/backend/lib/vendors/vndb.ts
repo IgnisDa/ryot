@@ -37,6 +37,7 @@ export const vndbPost = (
 	failureMessage: string,
 ) =>
 	fetchVendorJson(host, "VNDB", failureMessage, "POST", `${BASE_URL}/${path}`, {
+		idempotent: true,
 		body: JSON.stringify(body),
 		headers: { Accept: "application/json", "Content-Type": "application/json" },
 	});

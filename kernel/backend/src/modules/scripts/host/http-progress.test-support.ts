@@ -18,4 +18,5 @@ export const httpProgressPhases = (
 	{ _tag: "Admitting", rateLimit: rateLimitFailure },
 	{ slotAtMs: 1_500, _tag: "Admitting", rateLimit: rateLimitFailure },
 	{ declaration, delayMs: 2_000, rateLimit: rateLimitFailure, _tag: "ApplyingRateLimitBlock" },
+	{ delayMs: 4_000, _tag: "BackingOffTransientFailure" },
 ];

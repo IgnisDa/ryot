@@ -1,4 +1,5 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import { readImportCapture } from "@ryot-app/plugin-backend-sdk/imports";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
@@ -7,7 +8,7 @@ import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { movieOrShowImportRef, sourceFetchFailure } from "../../imports/source-helpers";
 import { captureIntegrationWindow } from "../artifacts";
 import type { YankInput } from "../schemas";
-import { baseUrl, requestJson } from "../shared";
+import { baseUrl } from "../shared";
 import { technicalCopyDetails } from "./technical-details";
 
 const Stream = Schema.Struct({
@@ -67,6 +68,7 @@ export const scanMediaServer = Effect.fn(function* (
 	const apiKey = yield* Schema.decodeUnknownEffect(Schema.NonEmptyString)(settings["apiKey"]);
 	const userId = yield* Schema.decodeUnknownEffect(Schema.NonEmptyString)(settings["userId"]);
 	const url = baseUrl(settings["baseUrl"]);
+	const label = source === "jellyfin" ? "Jellyfin" : "Emby";
 	const headers: Record<string, string> =
 		source === "jellyfin"
 			? { Accept: "application/json", Authorization: `MediaBrowser Token="${apiKey}"` }
@@ -87,9 +89,9 @@ export const scanMediaServer = Effect.fn(function* (
 		IncludeItemTypes: "Movie,Episode",
 		Fields: "ProviderIds,MediaSources,MediaStreams,DateCreated",
 	});
-	const listing = yield* requestJson(host, "GET", `${url}/Items?${query}`, { headers }).pipe(
-		Effect.flatMap(Schema.decodeUnknownEffect(Listing)),
-	);
+	const listing = yield* httpCallJson(host, label, "GET", `${url}/Items?${query}`, {
+		headers,
+	}).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Listing)));
 	const groups: MediaIntegrationAdapterResult["entityGroups"][number][] = [];
 	const failures: MediaIntegrationAdapterResult["failures"][number][] = [];
 	const seriesById = new Map<string, typeof Title.Type>();
@@ -108,10 +110,9 @@ export const scanMediaServer = Effect.fn(function* (
 						source === "jellyfin"
 							? `/Items/${itemId}?UserId=${viewer}`
 							: `/Users/${viewer}/Items/${itemId}`;
-					const series = yield* requestJson(host, "GET", `${url}${seriesPath}`, { headers }).pipe(
-						Effect.flatMap(Schema.decodeUnknownEffect(Title)),
-						Effect.result,
-					);
+					const series = yield* httpCallJson(host, label, "GET", `${url}${seriesPath}`, {
+						headers,
+					}).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Title)), Effect.result);
 					if (series._tag === "Success") {
 						title = series.success;
 						seriesById.set(item.SeriesId, title);

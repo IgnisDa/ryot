@@ -51,7 +51,7 @@ export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput,
 			: undefined,
 	);
 	const fetch = (path: string, query?: Record<string, number>) =>
-		requestSourceJson(requestHost, {
+		requestSourceJson(requestHost, "Media Tracker", {
 			path,
 			baseUrl,
 			headers: { Accept: "application/json", "access-token": String(input.settings["apiKey"]) },

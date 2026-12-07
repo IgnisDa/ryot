@@ -1,10 +1,10 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import { decodeOffsetContinuation } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
-import { decodeJsonResponse } from "../records";
 import { fetchVendorJson } from "./http";
 
 type MusicBrainzHost = Pick<ScriptHost, "httpCall">;
@@ -87,8 +87,9 @@ export const fetchCoverArtUrl = (
 	resourceId: string,
 ): Effect.Effect<null | string> => {
 	const url = `${CAA_BASE}/${resourceType}/${resourceId}`;
-	return host.httpCall("GET", url, { headers: { Accept: "application/json" } }).pipe(
-		Effect.flatMap((response) => decodeJsonResponse(response.body, "MusicBrainz")),
+	return httpCallJson(host, "MusicBrainz", "GET", url, {
+		headers: { Accept: "application/json" },
+	}).pipe(
 		Effect.map((payload) => {
 			const images = asArray(asRecord(payload)?.["images"]);
 			const frontImage = images.find((image) => asRecord(image)?.["front"] === true) ?? images[0];

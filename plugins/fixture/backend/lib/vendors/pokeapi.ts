@@ -1,4 +1,5 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import type { ProviderSearchInput } from "@ryot-app/plugin-backend-sdk/provider";
 import { asArray, asRecord, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
@@ -23,17 +24,7 @@ export const titleCase = (value: string) =>
 		.join(" ");
 
 export const loadJson = (host: PokeApiHost, url: string) =>
-	host
-		.httpCall("GET", url)
-		.pipe(
-			Effect.flatMap((response) =>
-				Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(response.body).pipe(
-					Effect.mapError(
-						() => new PokeApiError({ message: `PokeAPI returned invalid JSON: ${url}` }),
-					),
-				),
-			),
-		);
+	httpCallJson(host, "PokeAPI", "GET", url);
 
 const toEntry = (value: unknown): null | PokeApiEntry => {
 	const record = asRecord(value);

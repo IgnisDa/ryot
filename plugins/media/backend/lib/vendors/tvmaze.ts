@@ -1,10 +1,11 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { decodeHttpJson } from "@ryot-app/plugin-backend-sdk/http";
 import type { ProviderDetailsChildEntity } from "@ryot-app/plugin-backend-sdk/provider";
 import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { DateTime, Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
-import { decodeJsonResponse, jsonObject, recordsValue } from "../records";
+import { jsonObject, recordsValue } from "../records";
 import { releaseInstant } from "../release-time";
 
 type ShowIdentity = { readonly id: string; readonly kind: "imdb" | "thetvdb" };
@@ -34,7 +35,7 @@ const get = Effect.fnUntraced(function* (host: TvmazeHost, path: string) {
 	if (response.status !== 200) {
 		return yield* new MediaSandboxError({ message: `TVmaze request returned ${response.status}` });
 	}
-	return yield* decodeJsonResponse(response.body, "TVmaze");
+	return yield* decodeHttpJson(response.body, "TVmaze");
 });
 
 const readCache = (host: TvmazeHost, key: string) =>

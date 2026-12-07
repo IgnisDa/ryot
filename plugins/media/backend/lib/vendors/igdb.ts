@@ -1,10 +1,10 @@
 import type { ScriptHost } from "@ryot-app/plugin-backend-sdk/core";
+import { decodeHttpJson } from "@ryot-app/plugin-backend-sdk/http";
 import { asRecord, numberValue, stringValue } from "@ryot-app/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-app/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { cacheBestEffort } from "../host";
-import { decodeJsonResponse } from "../records";
 import { fetchVendorJson } from "./http";
 
 export type IgdbHost = Pick<
@@ -74,7 +74,7 @@ const getAccessToken = (host: IgdbHost) =>
 						"Twitch OAuth token request failed",
 						"POST",
 						authUrl,
-						{ headers: { "Content-Type": "application/x-www-form-urlencoded" } },
+						{ idempotent: true, headers: { "Content-Type": "application/x-www-form-urlencoded" } },
 					).pipe(
 						Effect.flatMap((response) => {
 							const payload = asRecord(response);
@@ -108,6 +108,7 @@ export const makeIgdbRequest = (host: IgdbHost, path: string, body: string) =>
 			host
 				.httpCall("POST", `${BASE_URL}/${path}`, {
 					body,
+					idempotent: true,
 					headers: {
 						"Client-ID": clientId,
 						Accept: "application/json",
@@ -121,7 +122,7 @@ export const makeIgdbRequest = (host: IgdbHost, path: string, body: string) =>
 						message: error.message || `IGDB ${path} request failed`,
 					})),
 					Effect.flatMap((response) =>
-						decodeJsonResponse(response.body, "IGDB").pipe(
+						decodeHttpJson(response.body, "IGDB").pipe(
 							Effect.flatMap((data) =>
 								Schema.decodeUnknownEffect(Schema.Array(Schema.Unknown))(data).pipe(
 									Effect.mapError(

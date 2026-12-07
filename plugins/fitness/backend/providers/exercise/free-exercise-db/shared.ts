@@ -3,6 +3,7 @@ import {
 	executionStartedAt,
 	type ScriptHost,
 } from "@ryot-app/plugin-backend-sdk/core";
+import { httpCallJson } from "@ryot-app/plugin-backend-sdk/http";
 import type {
 	ProviderDetailsInput,
 	ProviderResolveInput,
@@ -328,14 +329,7 @@ const loadExercises = (host: ExerciseSourceHost, execution: ExecutionMetadata) =
 			return cached;
 		}
 
-		const response = yield* host.httpCall("GET", EXERCISES_URL);
-		const payload = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(
-			response.body,
-		).pipe(
-			Effect.mapError(
-				() => new FitnessExerciseError({ message: "Exercise database returned invalid JSON" }),
-			),
-		);
+		const payload = yield* httpCallJson(host, "Exercise database", "GET", EXERCISES_URL);
 		const exercises = yield* Schema.decodeUnknownEffect(exercisePayloadSchema)(payload).pipe(
 			Effect.mapError(
 				() =>
