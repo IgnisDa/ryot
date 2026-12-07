@@ -21,8 +21,15 @@ impl MiscellaneousGroupingQueryResolver {
         gql_ctx: &Context<'_>,
         metadata_group_id: String,
     ) -> Result<CachedResponse<MetadataGroupDetails>> {
-        let service = self.dependency(gql_ctx);
-        Ok(dependent_details_utils::metadata_group_details(service, &metadata_group_id).await?)
+        let (service, user_id) = self.dependency_and_maybe_user(gql_ctx).await?;
+        let details =
+            dependent_details_utils::metadata_group_details(service, &metadata_group_id).await?;
+        dependent_details_utils::ensure_user_can_view_entity(
+            details.response.details.source,
+            details.response.details.created_by_user_id.as_ref(),
+            user_id.as_ref(),
+        )?;
+        Ok(details)
     }
 
     /// Get paginated list of metadata groups.

@@ -19,8 +19,14 @@ impl MiscellaneousMetadataQueryResolver {
         gql_ctx: &Context<'_>,
         metadata_id: String,
     ) -> Result<CachedResponse<GraphqlMetadataDetails>> {
-        let service = self.dependency(gql_ctx);
-        Ok(dependent_details_utils::metadata_details(service, &metadata_id).await?)
+        let (service, user_id) = self.dependency_and_maybe_user(gql_ctx).await?;
+        let details = dependent_details_utils::metadata_details(service, &metadata_id).await?;
+        dependent_details_utils::ensure_user_can_view_entity(
+            details.response.source,
+            details.response.created_by_user_id.as_ref(),
+            user_id.as_ref(),
+        )?;
+        Ok(details)
     }
 
     /// Get all the media items related to a user for a specific media type.

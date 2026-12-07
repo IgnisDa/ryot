@@ -1,6 +1,6 @@
 use std::{cmp::Reverse, collections::HashMap, sync::Arc};
 
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, bail};
 use common_models::{SearchDetails, UserLevelCacheKey};
 use database_models::{
     metadata_group_to_person, metadata_to_genre, metadata_to_metadata_group, metadata_to_person,
@@ -15,6 +15,7 @@ use dependent_models::{
     ApplicationCacheKey, ApplicationCacheValue, CachedResponse, GenreDetails, GraphqlPersonDetails,
     MetadataBaseData, MetadataGroupDetails, SearchResults,
 };
+use enum_models::MediaSource;
 use futures::{TryFutureExt, try_join};
 use itertools::Itertools;
 use media_models::{
@@ -26,6 +27,17 @@ use sea_orm::{
     QuerySelect,
 };
 use supporting_service::SupportingService;
+
+pub fn ensure_user_can_view_entity(
+    source: MediaSource,
+    created_by_user_id: Option<&String>,
+    user_id: Option<&String>,
+) -> Result<()> {
+    if source != MediaSource::Custom || (user_id.is_some() && created_by_user_id == user_id) {
+        return Ok(());
+    }
+    bail!("The requested entity could not be found");
+}
 
 pub async fn person_details(
     person_id: &String,

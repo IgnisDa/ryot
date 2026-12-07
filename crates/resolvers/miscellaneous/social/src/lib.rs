@@ -20,8 +20,14 @@ impl MiscellaneousSocialQueryResolver {
         gql_ctx: &Context<'_>,
         person_id: String,
     ) -> Result<CachedResponse<GraphqlPersonDetails>> {
-        let service = self.dependency(gql_ctx);
-        Ok(dependent_details_utils::person_details(&person_id, service).await?)
+        let (service, user_id) = self.dependency_and_maybe_user(gql_ctx).await?;
+        let details = dependent_details_utils::person_details(&person_id, service).await?;
+        dependent_details_utils::ensure_user_can_view_entity(
+            details.response.details.source,
+            details.response.details.created_by_user_id.as_ref(),
+            user_id.as_ref(),
+        )?;
+        Ok(details)
     }
 
     /// Get details that can be displayed to a user for a creator.
