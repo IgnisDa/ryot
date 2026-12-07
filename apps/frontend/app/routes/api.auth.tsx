@@ -55,9 +55,9 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 				headers.append("set-cookie", cookie);
 			return redirect($path("/"), { headers });
 		}
-		if (completeOidcLogin.__typename === "StringIdObject") {
+		if (completeOidcLogin.__typename === "TwoFactorLoginChallenge") {
 			const session = await twoFactorSessionStorage.getSession();
-			session.set("userId", completeOidcLogin.id);
+			session.set("challengeToken", completeOidcLogin.challengeToken);
 			headers.append(
 				"set-cookie",
 				await twoFactorSessionStorage.commitSession(session),

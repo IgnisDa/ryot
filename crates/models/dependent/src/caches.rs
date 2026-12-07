@@ -56,6 +56,12 @@ pub struct UserPasswordChangeSessionValue {
     pub user_id: String,
 }
 
+#[derive(Clone, Hash, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UserTwoFactorLoginChallengeValue {
+    pub user_id: String,
+    pub failed_attempts: u8,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OidcAuthorizationSessionValue {
     pub nonce: String,
@@ -110,6 +116,7 @@ pub enum ApplicationCacheKey {
     MetadataGroupDetails(String),
     UserPasswordChangeSession(String),
     CollectionRecommendations(String),
+    UserTwoFactorLoginChallenge(String),
     MetadataLookup(MetadataLookupCacheInput),
     TmdbMultiSearch(MetadataLookupCacheInput),
     TmdbEpisodeShowId(String),
@@ -200,6 +207,7 @@ pub enum ApplicationCacheValue {
     UserCollectionContents(Box<CollectionContentsResponse>),
     UserMetadataGroupDetails(Box<UserMetadataGroupDetails>),
     UserPasswordChangeSession(UserPasswordChangeSessionValue),
+    UserTwoFactorLoginChallenge(UserTwoFactorLoginChallengeValue),
     YoutubeMusicSongListened(YoutubeMusicSongListenedResponse),
     UserMetadataRecommendationsSet(ApplicationRecommendations),
     UserWorkoutTemplateDetails(Box<UserWorkoutTemplateDetails>),

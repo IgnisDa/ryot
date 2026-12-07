@@ -94,11 +94,17 @@ pub struct ApiKeyResponse {
     pub api_key: String,
 }
 
+#[derive(Debug, SimpleObject)]
+pub struct TwoFactorLoginChallenge {
+    #[graphql(secret)]
+    pub challenge_token: String,
+}
+
 #[derive(Union)]
 pub enum LoginResult {
     Error(LoginError),
     Ok(ApiKeyResponse),
-    TwoFactorRequired(StringIdObject),
+    TwoFactorRequired(TwoFactorLoginChallenge),
 }
 
 #[derive(Debug, Serialize, Deserialize, SimpleObject, Clone, Default)]
@@ -179,9 +185,11 @@ pub enum UserTwoFactorVerifyMethod {
 
 #[derive(Debug, InputObject, Serialize, Deserialize, Clone)]
 pub struct UserTwoFactorVerifyInput {
+    #[graphql(secret)]
     pub code: String,
-    pub user_id: String,
     pub method: UserTwoFactorVerifyMethod,
+    #[graphql(secret)]
+    pub challenge_token: String,
 }
 
 #[derive(Debug, SimpleObject)]
@@ -193,6 +201,8 @@ pub struct UserTwoFactorBackupCodesResponse {
 pub enum VerifyTwoFactorErrorVariant {
     Invalid,
     RateLimited,
+    SessionExpired,
+    AccountDisabled,
 }
 
 #[derive(Debug, SimpleObject)]

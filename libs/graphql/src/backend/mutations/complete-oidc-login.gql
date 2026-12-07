@@ -7,8 +7,8 @@ mutation CompleteOidcLogin($input: CompleteOidcLoginInput!) {
 		... on LoginError {
 			error
 		}
-		... on StringIdObject {
-			id
+		... on TwoFactorLoginChallenge {
+			challengeToken
 		}
 	}
 }

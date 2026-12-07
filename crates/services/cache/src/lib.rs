@@ -11,8 +11,8 @@ use dependent_models::{
 };
 use itertools::Itertools;
 use sea_orm::{
-    ActiveValue, ColumnTrait, ConnectionTrait, EntityTrait, ModelTrait, QueryFilter, QuerySelect,
-    TransactionTrait, sea_query::OnConflict,
+    ActiveModelTrait, ActiveValue, ColumnTrait, ConnectionTrait, EntityTrait, IntoActiveModel,
+    ModelTrait, QueryFilter, QuerySelect, TransactionTrait, sea_query::OnConflict,
 };
 use serde::de::DeserializeOwned;
 use supporting_service::SupportingService;
@@ -23,6 +23,8 @@ fn get_expiry_for_key(ss: &Arc<SupportingService>, key: &ApplicationCacheKey) ->
         ApplicationCacheKey::UserTwoFactorRateLimit { .. } => Duration::seconds(5),
 
         ApplicationCacheKey::LogDownloadToken { .. } => Duration::minutes(1),
+
+        ApplicationCacheKey::UserTwoFactorLoginChallenge { .. } => Duration::minutes(5),
 
         ApplicationCacheKey::MediaTranslationInProgress { .. } => Duration::minutes(15),
 
@@ -261,6 +263,17 @@ pub async fn get_value_for_update<T: DeserializeOwned, C: ConnectionTrait>(
         .cloned()
         .ok_or_else(|| anyhow::anyhow!("Invalid cache value"))?;
     Ok(Some((cache, serde_json::from_value(value)?)))
+}
+
+pub async fn replace_value_for_update<C: ConnectionTrait>(
+    db: &C,
+    cache: application_cache::Model,
+    value: ApplicationCacheValue,
+) -> Result<()> {
+    let mut cache = cache.into_active_model();
+    cache.value = ActiveValue::Set(serde_json::to_value(&value)?);
+    cache.update(db).await?;
+    Ok(())
 }
 
 pub async fn consume_value<T: DeserializeOwned>(

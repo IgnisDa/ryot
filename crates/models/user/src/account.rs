@@ -70,6 +70,7 @@ pub struct UserTwoFactorInformationBackupCode {
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, FromJsonQueryResult)]
 pub struct UserTwoFactorInformation {
     pub secret: String,
+    pub last_used_totp_step: Option<i64>,
     pub backup_codes: Vec<UserTwoFactorInformationBackupCode>,
 }
 
