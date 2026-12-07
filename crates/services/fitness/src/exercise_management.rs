@@ -27,12 +27,19 @@ use crate::{IMAGES_PREFIX_URL, JSON_URL};
 
 pub async fn exercise_details(
     ss: &Arc<SupportingService>,
+    user_id: Option<String>,
     exercise_id: String,
 ) -> Result<exercise::Model> {
-    Exercise::find_by_id(exercise_id)
-        .one(&ss.db)
-        .await?
-        .ok_or(anyhow!("Exercise with the given ID could not be found."))
+    let exercise = Exercise::find_by_id(exercise_id).one(&ss.db).await?;
+    match exercise {
+        Some(exercise)
+            if exercise.source != ExerciseSource::Custom
+                || (user_id.is_some() && exercise.created_by_user_id == user_id) =>
+        {
+            Ok(exercise)
+        }
+        _ => bail!("Exercise with the given ID could not be found."),
+    }
 }
 
 pub async fn user_exercise_details(

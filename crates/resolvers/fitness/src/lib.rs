@@ -73,8 +73,8 @@ impl FitnessQueryResolver {
         gql_ctx: &Context<'_>,
         exercise_id: String,
     ) -> Result<exercise::Model> {
-        let service = self.dependency(gql_ctx);
-        Ok(exercise_management::exercise_details(service, exercise_id).await?)
+        let (service, user_id) = self.dependency_and_maybe_user(gql_ctx).await?;
+        Ok(exercise_management::exercise_details(service, user_id, exercise_id).await?)
     }
 
     /// Get details about a workout.
